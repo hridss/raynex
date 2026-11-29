@@ -61,7 +61,7 @@ def tools_digest():
 def same_rows():
     """{tools digest: library version} from vk_android_same.tsv: tool changes whose libraries were shown byte-identical to an earlier version's (a full build compared)"""
     rows = {}
-    for line in open(SAME_TSV):
+    for line in open(SAME_TSV, encoding='utf-8'):
         if line.startswith('#') or not line.strip(): continue
         digest, version = line.rstrip('\n').split('\t')[:2]
         rows[digest] = version
@@ -84,7 +84,7 @@ def header_text(v, a):
 
 
 def committed_version(name='DMSH_VK_CHAIN'):
-    m = re.search(r'#define ' + name + r' "([0-9a-f]+)"', open(HEADER_VK).read()) if os.path.exists(HEADER_VK) else None
+    m = re.search(r'#define ' + name + r' "([0-9a-f]+)"', open(HEADER_VK, encoding='utf-8').read()) if os.path.exists(HEADER_VK) else None
     return m.group(1) if m else None
 
 
@@ -106,7 +106,7 @@ class XlateLib:
         argv = (ctypes.c_char_p * len(args))(*[a.encode() for a in args])
         rc = self.fn(len(args), argv, log.encode())
         try:
-            text = open(log, errors='replace').read(); os.unlink(log)
+            text = open(log, errors='replace', encoding='utf-8').read(); os.unlink(log)
         except OSError: text = ''
         return Done(rc, text, text)
 
@@ -160,7 +160,7 @@ def spirv_validator(path):
 def check_translator(xlate=None):
     """The translator half of tool_lock.check_tools: the dlls and the embedded source digest (the Metal compilers are not used here). The library form (an XlateLib: dmsh_xlate_android,
     NativeAOT) has no dlls to fingerprint: its embedded Program.cs digest must be the lock's and the repository's, and its embedded source tree digest (xlate_tree.py) this tree's"""
-    want = dict(l.rstrip('\n').split('\t', 1) for l in open(dmsh_chain.LOCK) if '\t' in l and not l.startswith('#'))
+    want = dict(l.rstrip('\n').split('\t', 1) for l in open(dmsh_chain.LOCK, encoding='utf-8') if '\t' in l and not l.startswith('#'))
     if xlate is not None:
         with tempfile.TemporaryDirectory(dir=os.environ.get('WORK')) as d:
             r = xlate(['--source-sha'], os.path.join(d, 'log.txt'))
@@ -188,7 +188,7 @@ BORROWED = ('record_index', 'vertex_ab', 'early_fragment_tests', 'tf_layout', 'j
 
 
 def borrow(namespace):
-    tree = ast.parse(open(BUILD).read(), BUILD)
+    tree = ast.parse(open(BUILD, encoding='utf-8').read(), BUILD)
     fns = {n.name: n for n in tree.body if isinstance(n, ast.FunctionDef)}
     missing = [n for n in BORROWED if n not in fns]
     if missing: sys.exit(f'[RED] {BUILD} no longer defines {", ".join(missing)}: vk_android_build.py takes them from there')
@@ -203,7 +203,7 @@ KEY_FNS, KEY_CONSTS = ('nvn2_ctl', 'ctl_len', 'key_ctl', 'skey'), ('NVN2_KEY_CTL
 
 def borrow_key(key_skip):
     """skey(ctl, code) of shader_split.py, with the profile's shader_key_skip (its KEY_SKIP)"""
-    tree = ast.parse(open(SPLIT).read(), SPLIT)
+    tree = ast.parse(open(SPLIT, encoding='utf-8').read(), SPLIT)
     fns = {n.name: n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name in KEY_FNS}
     consts = [n for n in tree.body if isinstance(n, ast.Assign) and any(isinstance(t, (ast.Name, ast.Tuple)) and
               {e.id for e in (t.elts if isinstance(t, ast.Tuple) else [t]) if isinstance(e, ast.Name)} & set(KEY_CONSTS) for t in n.targets)]
@@ -305,7 +305,7 @@ if argv[:1] == ['--publish-delta'] and len(argv) >= 2:
     # "stamp" rows: an older library named that differs from this build's library only in the header's version and abi (vk_android_delta.py stamp_only), with both SHA-256s
     _d, _olds = argv[1], argv[2:]
     _g = dmsh_chain.load_game()
-    try: _m = delta.parse_manifest(open(os.path.join(_d, delta.MANIFEST)).read())
+    try: _m = delta.parse_manifest(open(os.path.join(_d, delta.MANIFEST), encoding='utf-8').read())
     except (OSError, ValueError) as _e: sys.exit(f'[RED] {_d}: no manifest a full build wrote: {_e}')
     _mapk = {c[3] for c in (l.rstrip('\n').split('\t') for l in open(_g.table('shader_map.tsv'))) if len(c) > 4 and c[0].endswith('.bin')}
     _seen = _g.table(delta.SELECTED); _ns = borrow({'os': os, 'collections': collections})

@@ -12,9 +12,23 @@
 #                    (without it CR LF is read as LF and 0x1a ends the read) and os.pread is a locked lseek + read, as in dm/tools/nup.py
 # Elsewhere (macOS, Linux) nothing is changed: this only runs vk_android_build.py. When vk_android_build.py changes for another reason, these belong in it.
 # Usage: as vk_android_build.py (vk_android_win.py --target vulkan <package dir> <output cache dir> [key... | @<file of keys>])
-import builtins, functools, io, os, runpy, subprocess, sys, tempfile, threading
+import builtins, functools, io, os, runpy, shutil, subprocess, sys, tempfile, threading
 HERE = os.path.dirname(os.path.abspath(__file__))
 BUILD = os.path.join(HERE, 'vk_android_build.py')
+
+
+def xlate_command(path):
+    """The command that starts the translator at path: [path] where the apphost runs; on Windows <path>.exe when there is one, else `dotnet <path>.dll`
+    (the dlls are portable; the lock still checks them). This was tool_lock.xlate_command in this tree; upstream nxnative's tool_lock only launches
+    the committed native executable."""
+    linux = sys.platform.startswith('linux') and not path.lower().endswith('.dll') and os.path.isfile(path + '.dll')
+    if not linux and (os.name != 'nt' or os.path.splitext(path)[1].lower() in ('.exe', '.cmd', '.bat')): return [path]
+    if os.path.isfile(path + '.exe'): return [path + '.exe']
+    dll = path if path.lower().endswith('.dll') else path + '.dll'
+    root = os.environ.get('DOTNET_ROOT')
+    exe = 'dotnet.exe' if os.name == 'nt' else 'dotnet'
+    dotnet = os.path.join(root, exe) if root and os.path.isfile(os.path.join(root, exe)) else shutil.which('dotnet') or 'dotnet'
+    return [dotnet, dll]
 
 
 def install():
@@ -29,7 +43,7 @@ def install():
     @functools.wraps(run)
     def run_(args, *a, **k):
         if isinstance(args, (list, tuple)) and args and isinstance(args[0], str) and os.path.normcase(os.path.abspath(args[0])) == xlate:
-            args = tool_lock.xlate_command(args[0]) + list(args[1:])
+            args = xlate_command(args[0]) + list(args[1:])
         return run(args, *a, **k)
     subprocess.run = run_
     if os.name != 'nt': return   # Linux needs only the translator's start (scripts/pack_android.py starts this file there too); the rest is Windows's
