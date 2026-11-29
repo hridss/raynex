@@ -43,6 +43,13 @@ class Game:
             out[ver] = dict([('display', disp)] + [tuple(m.split('=', 1)) for m in mods])
         return out
 
+    def build_modules(self):
+        """{main build ID: [modules]} for each build row with a main (upstream nxnative's hle.h DM_GAME_BUILD_MODULES)"""
+        order, out = self.words('modules'), {}
+        for b in self.builds().values():
+            if 'main' in b: out[b['main']] = [m for m in order if m in b]
+        return out
+
     def pairs(self, key):   # "a=b c=d" → [(a, b), (c, d)]
         return [tuple(w.split('=', 1)) for w in self.words(key)]
 
@@ -476,6 +483,12 @@ def header(g):
          '#define DM_GAME_RT_POOL {' + (', '.join(rtp) or '{"", "", 0, 0, 0, 0, {0}, {0}, {0}, 0}') + '}', f'#define DM_GAME_NRT_POOL {len(rtp)}',
          '#define DM_GAME_RES_LEVELS {' + (', '.join(rlv) or '{"", 0, 0, 0, {{0, 0}}}') + '}', f'#define DM_GAME_NRES_LEVELS {len(rlv)}',
          *([f'#define DM_GAME_NVN_API_MAJOR {api.split(".")[0]}', f'#define DM_GAME_NVN_API_MINOR {api.split(".")[1]}'] if g.get('device_api', '') else []),   # without the key: by the SDK version (hle_nvn.c nvn_api)
+         f'#define DM_GAME_BUILD_MODULES {{0, ""}}',   # upstream nxnative's per-build module table: this tree's host does not read one
+         f'#define DM_GAME_LAUNCH_PARAM {q(g.get("launch_param", ""))}',
+         '#define DM_GAME_MULTI 1',
+         f'#define DM_GAME_SCREEN_ASPECT {int(g.get("screen_aspect", "off") == "on")}',
+         f'#define DM_GAME_FPS_MAX {int(g.get("fps_max", "60") or 60)}',
+         f'#define DM_GAME_UPSCALER_KEYS {q("")}', '#define DM_GAME_UPSCALER_N 0',
          '']
     return '\n'.join(L)
 
