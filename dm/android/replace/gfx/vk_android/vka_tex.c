@@ -254,10 +254,27 @@ static inline void im_unhold_locked(vka_img *im) {
 // again (g_tver / g_sver, per ID) and no texture mapping was dropped or image let go since (g_tgen). It saves the table lock and the lookups 3-4 times a texture binding
 static vka_img *g_big[64]; static int g_nbig;   // large images (DM_VK_BIGIMG_MB), for the storage overlap check (big_note)
 static vka_img *g_lrz_prev;   // the depth image of the last pass that had one (vka_lrz_touch), under g_tmu
+static int img_pool_dead(vka_img *im);
+// The last reference to a GPU-written image let go while its pool is live: the image is kept, not destroyed. On the Switch a texture's content is its pool memory, so a texture
+// object the game finalizes and immediately registers again over the same storage (Mario Kart 8 Deluxe's menu composite: 6061 is written by a composite, its texture
+// finalized, and a new object over it registered before the next sample) finds the content the memory holds; here the image that holds it would be destroyed with the last
+// reference, and the new object's image made empty, so the sample read a cleared layer every few frames (the menu background flickering). Kept, it stays in the live list with
+// no reference and the new texture object takes it over through same_shape (vka_tex_get), as the pool's memory would. It costs what the cache's limit measures, and goes with
+// its pool (vka_tex_drop_pool) or as an eviction, first, once its pool slot is not in use (vka_tex_prune_locked: a kept image has the GPU images' protection only while it is
+// referenced). DM_VK_KEEP_GPU=0 destroys it with the last reference, as before. Caller holds g_tmu; 1 = kept
+static int img_keep_release(vka_img *im) {
+    if (!VKA_ENV("DM_VK_KEEP_GPU", 1)) return 0;   // (0: destroy it with the last reference, as before)
+    if (im->kept == 2 || !im->gpu_owned || im->par || im->soft || im->m.z || im->rs || im->is_video || im->wt || im->zold || !im->mem || !im->img) return 0;
+    if (!im->pool || !im->pgen || img_pool_dead(im)) return 0;   // (no pool, or the pool was finalized: its memory is not the texture's any more)
+    im->kept = 1;
+    vka_seq('V', im->serial, 7, 0);   // (DM_VK_SEQLOG: its last reference let go, the image kept for a texture over the same storage)
+    return 1;
+}
 static void unref_locked(vka_img *im) {
     atomic_fetch_add_explicit(&g_tgen, 1, memory_order_release);
     if (--im->refs) return;
     if (g_lrz_prev == im) g_lrz_prev = NULL;   // (vka_lrz_touch)
+    if (img_keep_release(im)) { map_del_im(im); return; }   // (its serial's entries go; the image stays with the content the GPU wrote into that storage)
     vka_seq('V', im->serial, 3, 0);   // (DM_VK_SEQLOG: its last reference let go, the image destroyed and its serial re-made on the next use)
     map_del_im(im);
     if (im->par) {   // a level child: destroyed after its last use, then its reference on the parent let go (the parent's image outlives the child's views' use)
@@ -1557,7 +1574,7 @@ static int img_keep_reason(const vka_img *im, uint64_t cur, uint64_t done, int w
     uint64_t age = cur - im->last_frame;
     if (age < VKTL_KEEP_FRAMES) return IR_RECENT;
     if (ws) return IR_WS;
-    if (im->gpu_owned && !(g_psi_shrink && age >= VKTL_GPU_FRAMES)) return IR_GPU_GRACE;
+    if (im->gpu_owned && !im->kept && !(g_psi_shrink && age >= VKTL_GPU_FRAMES)) return IR_GPU_GRACE;   // (a kept image is not protected here: vka_tex_prune_locked)
     return IR_EVICTABLE;
 }
 void vka_tex_kind_log(void) {
@@ -1666,6 +1683,7 @@ static void img_evict_locked(vka_img *im) {
     vka_seq('V', im->serial, 2, 0);   // (DM_VK_SEQLOG: the cache evicted it)
     redirty_ids(im);
     map_del_im(im);
+    im->kept = 2;   // (a kept image, whose last reference already went: this release destroys it rather than keeping it again, unref_locked)
     im->refs = 1;
     unref_locked(im);
 }
@@ -1852,8 +1870,12 @@ static void vka_tex_prune_locked(void) {
         if (pool_keep && im->pool_frame == cur_frame) continue;
         if (im->nkids) continue;   // (a level child's parent: its children see its image)
         if (vktl_skip_ws(&cfg, pinned, cur_frame, im->last_frame)) continue;
-        if (vktl_evictable(cur_frame, im->last_frame, im->holds, im->gpu_owned, im->is_video && video, im->last_fence && done_fence < im->last_fence, g_psi_shrink))
-            c[nc++] = (prune_ent){im, im->last_frame, im->gpu_owned != 0};
+        // A kept image (unref_locked: its texture object went, its content held for the same storage's next texture) is protected as the GPU's only while it is
+        // referenced: after the working set and VKTL_KEEP_FRAMES it can be evicted, so a game that builds and drops GPU images without registering them again does not
+        // hold them for VKTL_GPU_FRAMES
+        int gpu = im->gpu_owned && !im->kept;
+        if (vktl_evictable(cur_frame, im->last_frame, im->holds, gpu, im->is_video && video, im->last_fence && done_fence < im->last_fence, g_psi_shrink))
+            c[nc++] = (prune_ent){im, im->last_frame, gpu};
         else if (im->gpu_owned) { gpu_kept += im->bytes; ngpu_kept++; }
     }
     qsort(c, (size_t)nc, sizeof *c, prune_cmp);
@@ -1971,7 +1993,7 @@ vka_img *vka_tex_get(const tex_t *t, VkCommandBuffer cb) {
         // and its pages were never protected for that image, so its tracking would not see the CPU's writes there and it kept the old pool's texels (tiles of the scene
         // before; docs/reference/nvn-objects.md "An image of a finalized pool taken over with its old content")
         int lk; for (vka_img *o = t->mem ? live_first(t->mem, &lk) : NULL; o && !im; o = live_next(o, t->mem, &lk)) if (same_shape(o, t, &f, 1) && !(o->base && sparse_gpu(t, &f)) && (!img_pool_dead(o) || o->gpu_owned)) {
-            im = o; im->refs++;
+            im = o; im->refs++; im->kept = 0;   // (a kept image over this storage, unref_locked: its content is taken up again)
             { static int sl = -1; if (sl < 0) sl = getenv("DM_VK_SHARELOG") ? 1 : 0;   // diagnostic: which texture serials share one image
               if (sl) VLOG("sharelog serial %llu takes image of serial %llu mem %p %ux%u fmt %d", (unsigned long long)t->serial, (unsigned long long)o->serial,
                            t->mem, o->w, o->h, o->f.vk); }

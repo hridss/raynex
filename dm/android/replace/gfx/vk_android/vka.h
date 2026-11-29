@@ -298,6 +298,9 @@ typedef struct vka_img {
     uint32_t w, h, depth, layers, levels, samples; uint64_t bytes;
     VkImageCreateFlags cflags; uint32_t nvf; VkFormat vf[6];   // as created: flags and the view format list (none: nvf 0), for imageless framebuffers (DM_VK_CLASSIC_RP)
     int refs, inited, gpu_owned, cpu_dirty;
+    // kept: its last reference let go while its pool is live, and its content (the GPU's) is kept for a texture object that registers the same storage again (vka_tex.c unref_locked);
+    // 2: being destroyed (img_evict_locked, a finalized pool), so the release destroys it instead of keeping it
+    int kept;
     int is_video;
     uint64_t last_frame;
     uint64_t wr_frame, wr_prev;   // the frame of its last GPU write, and the frame of the write before that frame (vka_img_written): vka_draw.c pass_redrawn
@@ -606,8 +609,9 @@ int vka_rp_clear(const p_set_rt *rt, int has_rt, const vka_dstate *d, const vka_
 // into it, 's' a fragment stage sampling it ('v' / 'e': the vertex / another stage), 'G' a shader image its draw writes ('g': reads), 'x' a copy, 'u' an upload,
 // 'm' its image made, 'M' its image taken over from another serial's, 'R' its image remade with storage use, 'I' the game's nvnTextureInitialize for it (@<object>),
 // 'V' its image destroyed (the reason: 2 the cache's eviction,
-// 3 its last reference let go, 4 its pool finalized, 5 / 6 / 8 the game's Finalize, of an object no Initialize was recorded for / the object it was recorded for /
-// a copy whose recorded owner's bytes no longer hold the serial), and in every line 'b' a new part (command buffer), 'Q'
+// 3 its last reference let go, 4 its pool finalized, 7 its last reference let go and the image kept for a texture over the same storage, 5 / 6 / 8 the game's Finalize, of an
+// object no Initialize was recorded for / the object it was recorded for / a copy whose recorded owner's bytes no longer hold the serial), and in every line 'b' a new part
+// (command buffer), 'Q'
 // the submission's commit and 'p' a present. A token marked '!' is a sample recorded after the frame's clear and before its first draw into the serial, '?' a draw
 // into it recorded after the frame sampled it: the two orders a flicker of GPU-written content shows up as
 void vka_seq(char kind, uint64_t serial, uint64_t a, uint64_t b);
