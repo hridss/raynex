@@ -558,10 +558,10 @@ final class Ui {
         return r;
     }
 
-    /** The RayNex star in a white circle (Home's header) */
+    /** The RayNex leaf logo in a white circle (Home's header) */
     static ImageView badge(Context c, int sizeDp) {
         ImageView v = new ImageView(c);
-        v.setImageDrawable(new android.graphics.drawable.InsetDrawable(c.getDrawable(R.drawable.raynex_foreground), -0.16f));   // the star fills more of the circle
+        v.setImageDrawable(new android.graphics.drawable.InsetDrawable(c.getDrawable(R.drawable.raynex_background), -0.16f));   // the leaf fills more of the circle
         GradientDrawable g = new GradientDrawable();
         g.setShape(GradientDrawable.OVAL);
         g.setColor(0xFFFFFFFF);

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The icon's background (white) behind the RayNex star -->
+    <!-- The test app badge's ring (white, like the leaf logo's background) -->
     <color name="ic_launcher_background">#FFFFFFFF</color>
 
     <!-- The launcher's palette (Ui.java, themes.xml): ripe banana on a light grey home, peel brown and the icon's leaf green. values-night has the dark set -->
