@@ -14,15 +14,15 @@ W=$D/040074A01BF12000-work
 ```sh
 $D/.venv-nxnative/bin/python scripts/pack_android.py $D/DonkeyKongBananza   # → $W/android-pack (about 60 MB); not needed when the phone prepares it (below)
 android/ondevice/build.sh $W/packer                                             # once: the app's packer (stage)
-cd android/app && ./gradlew -PnxPackStage=$W/packer/stage apk && cd ../..      # → android/app/out/nxnative-android.apk
+cd android/app && ./gradlew -PnxPackStage=$W/packer/stage apk && cd ../..      # → android/app/out/raynex-android.apk
 ```
 
-Without a pack from the Mac, the app prepares one from the dump on the phone: copy only the dump (step 3 without `android-pack`), then in step 5 **Add game** finds no pack and offers **Prepare** (about 30-45 minutes in the background, ONDEVICE.md). Kill it (`adb shell am force-stop dev.nxnative.android`) or restart the phone halfway: **Resume** on the main screen goes on from the shader it had reached.
+Without a pack from the Mac, the app prepares one from the dump on the phone: copy only the dump (step 3 without `android-pack`), then in step 5 **Add game** finds no pack and offers **Prepare** (about 30-45 minutes in the background, ONDEVICE.md). Kill it (`adb shell am force-stop dev.raynex.android.test`) or restart the phone halfway: **Resume** on the main screen goes on from the shader it had reached.
 
 ## 2. Install the APK
 
 ```sh
-adb install -r android/app/out/nxnative-android.apk
+adb install -r android/app/out/raynex-android.apk
 ```
 
 Or copy the APK to the phone and open it from Files (allow installs from that app when asked).
@@ -47,14 +47,14 @@ Without adb: copy the same folders over USB file transfer (MTP) into a folder `S
 Open nxnative and tap **Grant All files access**, then turn on "Allow access to manage all files" for nxnative and go back. With adb:
 
 ```sh
-adb shell appops set --uid dev.nxnative.android MANAGE_EXTERNAL_STORAGE allow
+adb shell appops set --uid dev.raynex.android.test MANAGE_EXTERNAL_STORAGE allow
 ```
 
-Without it, Add game offers **A .nup file (used where it is)**, read through the file picker's permission with nothing copied, and **A dump folder (copied into the app)** ([The launcher](README.md#the-launcher)): the copy lands in `Android/data/<app>/files/games/`; both run without All files access, and Back up saves then exports a `.zip` through the picker. To try that path on a phone that has it on, turn it off first (`adb shell appops set --uid dev.nxnative.android MANAGE_EXTERNAL_STORAGE default`) and back on afterwards.
+Without it, Add game offers **A .nup file (used where it is)**, read through the file picker's permission with nothing copied, and **A dump folder (copied into the app)** ([The launcher](README.md#the-launcher)): the copy lands in `Android/data/<app>/files/games/`; both run without All files access, and Back up saves then exports a `.zip` through the picker. To try that path on a phone that has it on, turn it off first (`adb shell appops set --uid dev.raynex.android.test MANAGE_EXTERNAL_STORAGE default`) and back on afterwards.
 
 ### ADB control
 
-The launcher's adb commands in this guide (`--es game`, `add_game`, `save`, `run`, `no_pause`, `ondevice_*`, `show_when_locked`, `gpu_driver_zip`, `gpu_driver`, `pack_*`, `release_page_sample` (the release page with a sample body, `--ez release_page_sample true`); the full list is `AdbControl.EXTRAS`) work in the test app `dev.nxnative.android` as they are. The play and release apps ignore them, with a toast and the logcat line `launcher intent from <referrer> with [<extras>] ignored: ADB control is off`, until **Settings › Help › ADB control (debug)** is on: their launcher is exported, as every launcher is, so any app on the phone could otherwise add a game, start Prepare or install a GPU driver through it. The switch is off by default, asks before it turns on and is shown only in those apps; turn it off again after testing. Starting a game from a frontend (the `.Launch` and `.Open` aliases, [FRONTENDS.md](FRONTENDS.md)) is not a command and is unchanged. Ported from Anka Native 0.2.2 (EddizEge, MIT). Tests: `python3 dm/tools/tests/test_android_adbcontrol.py` (every extra the handlers read is in the list; the gate's rule on the JVM).
+The launcher's adb commands in this guide (`--es game`, `add_game`, `save`, `run`, `no_pause`, `ondevice_*`, `show_when_locked`, `gpu_driver_zip`, `gpu_driver`, `pack_*`, `release_page_sample` (the release page with a sample body, `--ez release_page_sample true`); the full list is `AdbControl.EXTRAS`) work in the test app `dev.raynex.android.test` as they are. The play and release apps ignore them, with a toast and the logcat line `launcher intent from <referrer> with [<extras>] ignored: ADB control is off`, until **Settings › Help › ADB control (debug)** is on: their launcher is exported, as every launcher is, so any app on the phone could otherwise add a game, start Prepare or install a GPU driver through it. The switch is off by default, asks before it turns on and is shown only in those apps; turn it off again after testing. Starting a game from a frontend (the `.Launch` and `.Open` aliases, [FRONTENDS.md](FRONTENDS.md)) is not a command and is unchanged. Ported from Anka Native 0.2.2 (EddizEge, MIT). Tests: `python3 dm/tools/tests/test_android_adbcontrol.py` (every extra the handlers read is in the list; the gate's rule on the JVM).
 
 ## 5. Add the game
 
@@ -63,9 +63,9 @@ Tap **Add game**, open `SW2`, then `DonkeyKongBananza`, and tap **Use this folde
 With adb, adding and starting it in one step:
 
 ```sh
-adb shell am start -n dev.nxnative.android/.MainActivity --es game /sdcard/SW2/DonkeyKongBananza --ez run true
+adb shell am start -n dev.raynex.android.test/dev.nxnative.android.MainActivity --es game /sdcard/SW2/DonkeyKongBananza --ez run true
 # any app (files/saves/<id> by default): --es save <folder> names the save folder, as Folders does, so a test run never opens the user's save
-adb shell am start -n dev.nxnative.android/.MainActivity --es add_game /sdcard/SW2   # Add game's own path for a picked folder or .nup: all its games, one summary
+adb shell am start -n dev.raynex.android.test/dev.nxnative.android.MainActivity --es add_game /sdcard/SW2   # Add game's own path for a picked folder or .nup: all its games, one summary
 ```
 
 ## 6. Start it and watch the log
@@ -87,7 +87,7 @@ The screen stays black with the last log lines at the bottom. Give it a minute: 
 Tap **Share log** in the game list (it sends the newest run's log), or pull every log:
 
 ```sh
-adb pull /sdcard/Android/data/dev.nxnative.android/files/logs/
+adb pull /sdcard/Android/data/dev.raynex.android.test/files/logs/
 ```
 
 If the game crashed, also send `nxnative-logcat.txt` (it has the phone's own crash report, a `DEBUG` backtrace) or `adb logcat -d -b crash`.
@@ -115,7 +115,7 @@ A crash prints `[dm] CRASH sig=… pc=… lr=…` with module offsets (`main+0x�
 
 ## Saves
 
-A game's save is in the app's own storage (`AppStorage`, as Eden keeps its user folder): `/sdcard/Android/data/<app>/files/saves/<title ID>/`, its device save `saves/<title ID>_device/` beside it. Each app (test `dev.nxnative.android`, play `dev.nxnative.android.play`, release `dev.bananative.android`) has its own. A save folder picked in the game's ⋯ › Folders is used as it is instead. Android deletes the app's storage with the app; the manifest's `hasFragileUserData` makes uninstalling ask whether to keep it. **Back up saves** writes to shared storage (`/sdcard/Switch2/save-backups/<title ID>/`, below), which an uninstall never touches.
+A game's save is in the app's own storage (`AppStorage`, as Eden keeps its user folder): `/sdcard/Android/data/<app>/files/saves/<title ID>/`, its device save `saves/<title ID>_device/` beside it. Each app (test `dev.raynex.android.test`, play `dev.raynex.android.play`, release `dev.raynex.android`) has its own. A save folder picked in the game's ⋯ › Folders is used as it is instead. Android deletes the app's storage with the app; the manifest's `hasFragileUserData` makes uninstalling ask whether to keep it. **Back up saves** writes to shared storage (`/sdcard/Switch2/save-backups/<title ID>/`, below), which an uninstall never touches.
 
 Up to 0.1.0 the default was on shared storage, beside the game (the folder holding the game folder or the `.nup`, `/sdcard/Switch2`):
 
@@ -138,13 +138,13 @@ Prepare writes a new pack into the app's `files/packs/<title ID>/` (the job's wo
 
 A game's page (tap its tile) has **Export pack…** and **Import pack…** (`PackUi`, `PackZip`). Export writes the pack as one stored zip, `banana-pack-<title ID>-<version>.zip`, into a picked folder (`<name>.partial`, read back entry by entry against the pack's files, then renamed; a name taken gets `-2`). Import takes such a zip (pack.tsv at its root or in its one top folder) or a pack folder: its title must have a profile in this APK and be the sheet's game; it is unpacked into `files/packs/<title ID>.partial` (an entry named outside it, `..`, an absolute path or a backslash, refuses the whole zip before anything is written), checked (`Pack.read`, finished code, a shader library of some version, `PackCheck.blocking` against the game folder), and only then swapped in: the pack that was there is kept as `<title ID>.replaced` until the new one has its name (a stop between the renames is put back by `PackZip.recover`). The card then uses it; a picked pack folder is let go (kept on the storage). An older library goes through the usual restamp or shader update. Both refuse while the game runs.
 
-Without the pickers (test app only): `adb shell am start -n dev.nxnative.android/.MainActivity --es pack_title <title ID> [--es pack_game <game folder or .nup>] --es pack_export <folder>` (or `--es pack_import <zip or pack folder>`) runs the same for the listed game of that path (else the first of that title). Tests: `python3 dm/tools/tests/test_android_packzip.py` (round trip, zip slip, wrong titles, damaged packs, the swap).
+Without the pickers (test app only): `adb shell am start -n dev.raynex.android.test/dev.nxnative.android.MainActivity --es pack_title <title ID> [--es pack_game <game folder or .nup>] --es pack_export <folder>` (or `--es pack_import <zip or pack folder>`) runs the same for the listed game of that path (else the first of that title). Tests: `python3 dm/tools/tests/test_android_packzip.py` (round trip, zip slip, wrong titles, damaged packs, the swap).
 
 ### Save backups
 
 A game's page (tap its tile) has **Back up saves**, **Restore saves** and **Import save** (`SaveUi`, `SaveStore`). The save is `DM_SAVE` and, for a game whose main imports both `MountSaveData` and `MountDeviceSaveData`, its device save `<DM_SAVE>_device` beside it (`hle_fs.c` `h_fs_MountDeviceSave`; of the Switch 2 games here neither Donkey Kong Bananza's main nor Mario Kart World 1.8.0's imports `MountDeviceSaveData`, so both have the main save only). A backup holds both: `/sdcard/Switch2/save-backups/<title ID>/<yyyyMMdd-HHmmss>/main/` and `device/`, with a manifest `<name>.manifest.tsv` beside it (the layout, the source folder, then one line per file: SHA-256, size, path). The play and the test app share that folder; the list shows which save folder a backup came from. The app never deletes a finished backup (delete old ones with a file manager or `adb shell rm -r`).
 
-- **The lock**: every backup, restore and recovery holds `<save>.lock` (`FileChannel.lock`). A game start takes it before the save is used and keeps it while its process lives (the kernel lets it go when the process ends, also after a crash), so **Back up** / **Restore** say "is running" exactly while that game runs, and a failed start (no host for the game, a save in use, any start error) ends its `:game` process at once instead of leaving it idle with a host loaded. Play on another game while one runs is answered by the running game ("stop it first"), one game at a time. The game's screen going for good (Stop, Back, its card swiped from Recents) ends the `:game` process with it; the app's icon while a game runs returns to the game and does not end it ([The game's task](README.md#the-launcher)). Check with `adb shell ps -A | grep :game` (nothing once the screen ended) and `adb shell dumpsys activity recents` (one Banana Native card while a game shows).
+- **The lock**: every backup, restore and recovery holds `<save>.lock` (`FileChannel.lock`). A game start takes it before the save is used and keeps it while its process lives (the kernel lets it go when the process ends, also after a crash), so **Back up** / **Restore** say "is running" exactly while that game runs, and a failed start (no host for the game, a save in use, any start error) ends its `:game` process at once instead of leaving it idle with a host loaded. Play on another game while one runs is answered by the running game ("stop it first"), one game at a time. The game's screen going for good (Stop, Back, its card swiped from Recents) ends the `:game` process with it; the app's icon while a game runs returns to the game and does not end it ([The game's task](README.md#the-launcher)). Check with `adb shell ps -A | grep :game` (nothing once the screen ended) and `adb shell dumpsys activity recents` (one RayNex card while a game shows).
 - A backup without a device save is not restored into a save that has one (the two parts would not belong together); an app backup always holds both.
 - **Back up**: the save (both parts) is copied into `.partial-<name>/`, each file synced; the copy is compared with the save file by file (path, size, SHA-256) and the save is scanned again (a save that changed during the copy fails); the manifest is written, then the folder gets its name. Older than a day, at the next backup: a `.partial-*` folder that matches the manifest beside it (stopped just before its rename) gets its name; other `.partial-*` folders and manifests without their folder are removed (never a finished backup). The save is only read.
 - **Restore / Import**: refused from the save itself, from inside it, from a folder holding it, and from its working folders (`<save>.restore`, `.new`, `.re`, `.work`, `.old`), compared by canonical paths. The source is checked against its manifest (a backup whose files no longer match is refused as damaged; an imported folder has none, and its `<folder>_device` beside it, if any, is its device save); a current save with anything in it is backed up first as `<time>-before-restore` (checked; when that fails, nothing else happens); each part is copied into `<part>.restore` beside its target and checked; then the set file `<save>.restore-set` names the pairs, each part gets `<part>.pend1` (naming its copy, fsynced), the set file goes, and each part is swapped in under the host's roll-forward journal (`plat_android.c` `plat_rename_swap`: FUSE has no `RENAME_EXCHANGE` and no xattrs): stage 1 deletes what the part has and the copy lacks, `.pend2` replaces `.pend1`, stage 2 renames the copy's files over the part's (each rename atomic), the markers go. A kill before the set file leaves the save as it was; after it, the next backup, restore or game start finishes it (`SaveStore.recover`), so both parts are the old version or the restored one. The final check compares names without case (shared storage is case-insensitive).
@@ -161,8 +161,8 @@ Press Home with the game running, wait, open it again: the log has `[lifecycle] 
 A file `env.txt` in the app's folder adds `KEY=VALUE` lines to the host's environment for the next run, as `Documents/env.txt` does on the iPhone. For example:
 
 ```sh
-adb shell 'f=/sdcard/Android/data/dev.nxnative.android/files/env.txt; printf "DM_SVC=1\nDM_THR=1\nDM_WATCH_STALL=20\n" > $f; chmod 666 $f'
-adb shell rm /sdcard/Android/data/dev.nxnative.android/files/env.txt     # back to a normal run
+adb shell 'f=/sdcard/Android/data/dev.raynex.android.test/files/env.txt; printf "DM_SVC=1\nDM_THR=1\nDM_WATCH_STALL=20\n" > $f; chmod 666 $f'
+adb shell rm /sdcard/Android/data/dev.raynex.android.test/files/env.txt     # back to a normal run
 ```
 
 **Paths stay the launcher's.** Lines of `env.txt`, `env-<title ID>.txt` or a game's own lines (Game settings) that set `DM_SAVE`, `DM_ROMFS`, `DM_TEMP`, `DM_ROOT`, `DM_AOC_DIR` or `HOME` are not taken: the game shows a message and the log has `[nxlaunch] [RED] env: not taken: …`. One exception, in the **test app only**: `DM_SAVE=<folder>` in `env-<title ID>.txt` (never `env.txt`, which every game reads) runs that game on that folder (a copied seed, for test runs that must not touch the app's own save), locked and recovered like any save, never migrated into or seeded; the log says `[nxlaunch] test app: DM_SAVE from env-<title ID>.txt: <folder>`. The play app ignores it with the same `[RED]` line.
@@ -171,7 +171,7 @@ The `chmod` is needed: a file `adb shell` writes there belongs to the shell user
 
 `DM_SVC=1` logs the memory SVCs, `DM_THR=1` the thread SVCs, `DM_FS=1` file opens, `DM_NVN_LOG=1` NVN objects, `DM_WATCH_STALL=<s>` dumps every thread when the game stops making progress for that long ([03-bringup.md](../docs/agents/03-bringup.md)).
 
-**A test crash** (test app only): `DM_TEST_CRASH=java` throws an exception on the game's main thread 10 s after the start, `DM_TEST_CRASH=native` faults on a thread of its own; the game's screen goes and the launcher shows "The game stopped unexpectedly" with the cause and Share log ([README, When the game stops unexpectedly](README.md#the-launcher)). The log has `[RED] crash:` lines (java) or `CRASH sig=11` (native); `adb shell run-as dev.nxnative.android cat files/last-exit.txt` shows the record. Remove the line afterwards.
+**A test crash** (test app only): `DM_TEST_CRASH=java` throws an exception on the game's main thread 10 s after the start, `DM_TEST_CRASH=native` faults on a thread of its own; the game's screen goes and the launcher shows "The game stopped unexpectedly" with the cause and Share log ([README, When the game stops unexpectedly](README.md#the-launcher)). The log has `[RED] crash:` lines (java) or `CRASH sig=11` (native); `adb shell run-as dev.raynex.android.test cat files/last-exit.txt` shows the record. Remove the line afterwards.
 
 ## Frame capture and replay on the phone
 
@@ -188,14 +188,14 @@ A fresh copy of the seed save (a save at the first level: [Saves](#saves)), give
 
 ```sh
 a() { adb "$@"; }
-F=/sdcard/Android/data/dev.nxnative.android/files/env.txt
+F=/sdcard/Android/data/dev.raynex.android.test/files/env.txt
 S=/sdcard/Switch2/saves-run-$(date +%m%d%H%M); a shell cp -r /sdcard/Switch2/save-seed/040074A01BF12000 $S   # a fresh level-1 save of its own
 K=$(python3 -c "print(','.join('%d:A'%t for t in range(15,90,2)))")
 a shell "printf 'DM_WATCH_STALL=25\nDM_KEYS=$K\nDM_NVN_CAPTURE=@100:1:/storage/emulated/0/Switch2/040074A01BF12000-work/captures/tunnel.nvncap\n' > $F"
-a shell am start --user 0 -n dev.nxnative.android/.MainActivity --es game /storage/emulated/0/Switch2/DonkeyKongBananza --es save $S --ez run true
+a shell am start --user 0 -n dev.raynex.android.test/dev.nxnative.android.MainActivity --es game /storage/emulated/0/Switch2/DonkeyKongBananza --es save $S --ez run true
 # about 2 minutes; the game log (files/logs/, newest) ends the capture with
 #   [dm] DM_NVN_CAPTURE: frame 2673: 4 submits, 1052 segments, 2147 regions, … 3170.6 MB in 15969 ms → …/tunnel.nvncap; live digest 0640c5… (2880x1620 VkFormat 37)
-a shell am force-stop --user 0 dev.nxnative.android
+a shell am force-stop --user 0 dev.raynex.android.test
 a shell "printf 'DM_WATCH_STALL=25\n' > $F"                          # restore env.txt
 ```
 
@@ -254,7 +254,7 @@ For the NaN hunt (`DM_VK_NANSCAN`): `--env DM_VK_NANSCAN=1` (or 2) on the replay
 For an agent's test run that only has to reach the first level, one line in `env.txt` does it as fast as the game allows:
 
 ```sh
-adb shell 'f=/sdcard/Android/data/dev.nxnative.android/files/env.txt; printf "DM_WATCH_STALL=25\nDM_FASTBOOT=1\n" > $f; chmod 666 $f'
+adb shell 'f=/sdcard/Android/data/dev.raynex.android.test/files/env.txt; printf "DM_WATCH_STALL=25\nDM_FASTBOOT=1\n" > $f; chmod 666 $f'
 ```
 
 `DM_FASTBOOT=1` sets the switches of the profile's `fastboot_env` that `env.txt` does not set already (each is logged as `DM_FASTBOOT: KEY=VALUE`). For Donkey Kong Bananza:
@@ -267,7 +267,7 @@ Start from a fresh copy of the seed save ([Saves](#saves)). Measured on the PNM-
 
 ## Live control
 
-While the game runs, an agent can change the replay's switches, take screenshots and read frame statistics without restarting it: the launcher sets `DM_CTL=<app files>/ctl.txt` (`/sdcard/Android/data/dev.nxnative.android/files/ctl.txt`), the host reads each line appended to it within 100 ms (`dm/host/hle_hid.c`, the Mac's `DM_CTL`; on Android it starts at the file's end, so an old run's lines are not replayed), and `android/tools/nxctl.sh` appends a line with adb and prints the log lines that answer it (`[vk] ctl: …`):
+While the game runs, an agent can change the replay's switches, take screenshots and read frame statistics without restarting it: the launcher sets `DM_CTL=<app files>/ctl.txt` (`/sdcard/Android/data/dev.raynex.android.test/files/ctl.txt`), the host reads each line appended to it within 100 ms (`dm/host/hle_hid.c`, the Mac's `DM_CTL`; on Android it starts at the file's end, so an old run's lines are not replayed), and `android/tools/nxctl.sh` appends a line with adb and prints the log lines that answer it (`[vk] ctl: …`):
 
 ```sh
 android/tools/nxctl.sh env DM_VK_DRAW=0          # draws off from the next frame; env DM_VK_DRAW= clears it again
@@ -279,7 +279,7 @@ android/tools/nxctl.sh A~0.2                     # any other DM_CTL line: a pres
 android/tools/nxctl.sh log 40                    # the run's last log lines (nothing sent)
 ```
 
-`NX_SERIAL` picks the phone (default: adb's, `ANDROID_SERIAL` or the only phone), `NX_PKG` the app (default the test app `dev.nxnative.android`). Without the script: `adb shell 'f=/sdcard/Android/data/dev.nxnative.android/files/ctl.txt; echo "env DM_VK_STATS=0" >> $f; chmod 666 $f'` (the `chmod` as for `env.txt`). `DM_CTL=` in `env.txt` turns the reader off.
+`NX_SERIAL` picks the phone (default: adb's, `ANDROID_SERIAL` or the only phone), `NX_PKG` the app (default the test app `dev.raynex.android.test`). Without the script: `adb shell 'f=/sdcard/Android/data/dev.raynex.android.test/files/ctl.txt; echo "env DM_VK_STATS=0" >> $f; chmod 666 $f'` (the `chmod` as for `env.txt`). `DM_CTL=` in `env.txt` turns the reader off.
 
 An `env KEY=VALUE` line is queued and applied at the next frame boundary: the first submission after the next present, under the host's submit lock, so no submission is half recorded with the old value. It sets the value for the replay's switches and in the process environment (host switches read at use see it too), then bumps a generation counter: each switch read through `VKA_ENV` (`dm/gfx/vk_android/vka.h`) is read again at its next use. The log line says which kind the switch is:
 
@@ -352,14 +352,14 @@ adb -s emulator-5554 wait-for-device
 Then steps 2–4 and 6 with `adb -s emulator-5554` (the push takes about 5 minutes), and start the game with the intent of step 5. Without a display the window is the emulator's virtual one, and `adb shell input` events come from a virtual device, which the launcher does not give a player; press buttons with the host's scripted input instead, in `env.txt` ([Diagnostic switches](#diagnostic-switches)), for example A every 5 s from 25 s to leave the title:
 
 ```sh
-adb -s emulator-5554 shell 'f=/sdcard/Android/data/dev.nxnative.android/files/env.txt; printf "DM_KEYS=25:A,30:A,35:A,40:A,45:A,50:A\nDM_FS=1\n" > $f; chmod 666 $f'
+adb -s emulator-5554 shell 'f=/sdcard/Android/data/dev.raynex.android.test/files/env.txt; printf "DM_KEYS=25:A,30:A,35:A,40:A,45:A,50:A\nDM_FS=1\n" > $f; chmod 666 $f'
 ```
 
 A good run on the emulator (Donkey Kong Bananza 458752): stages 1–8 within about 7 s (2 s once the RomFS is in the page cache), the title menu at 67 draws a frame; after the presses the first level loads and its opening runs at about 740 draws a frame with 3.5 GB resident. The `[RED]` lines are the graphics stubs of [PORTING.md](PORTING.md#stubs-in-this-build) and the placed-memory ones above. The game's note has the details ([Boot (Android)](../dm/games/040074A01BF12000/README.md#boot-android)).
 
 ## Overlay and frame generation (LSFG)
 
-The overlay is on by default: the build tag at the top left (`Banana Native test · <branch>@<commit> · <time>`, the same as the log's first line `[nxlaunch] build …`) and at the top right the throttle dot with the frame rate (`<n> fps`; `-- fps` before the first frame and while nothing is presented), the frame time and GPU time, the CPU clock caps and the battery (README, Overlay: the dot's thresholds; each item has its own switch). Turn it off in the main screen or in the controls' settings (hold the top-centre button); `DM_OVERLAY=0` in `env.txt` hides it for a run.
+The overlay is on by default: the build tag at the top left (`RayNex test · <branch>@<commit> · <time>`, the same as the log's first line `[nxlaunch] build …`) and at the top right the throttle dot with the frame rate (`<n> fps`; `-- fps` before the first frame and while nothing is presented), the frame time and GPU time, the CPU clock caps and the battery (README, Overlay: the dot's thresholds; each item has its own switch). Turn it off in the main screen or in the controls' settings (hold the top-centre button); `DM_OVERLAY=0` in `env.txt` hides it for a run.
 
 Frame generation needs the user's own `Lossless.dll` (Lossless Scaling for Windows):
 

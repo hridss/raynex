@@ -6,7 +6,7 @@ The unit tests cannot say that a game still reaches its frame loop, so a release
 
 ## Rules
 
-- **The test app only** (`dev.nxnative.android`, `./gradlew apk` without `-PnxLive`), never the release app. Never delete or overwrite a save folder: copy a save to a new folder for each run and point the run at it with `DM_SAVE` ([Saves](../../android/TESTING.md#saves)).
+- **The test app only** (`dev.raynex.android.test`, `./gradlew apk` without `-PnxLive`), never the release app. Never delete or overwrite a save folder: copy a save to a new folder for each run and point the run at it with `DM_SAVE` ([Saves](../../android/TESTING.md#saves)).
 - **About 20 seconds of walking play per run**, after the load is done. Measure while moving, not standing still: a standing scene hides what the camera reveals. A load is slow, not a failure; never stop a game during one.
 - **Two drivers per round**: the phone's system driver and a Turnip driver through `DM_VK_DRIVER` ([Custom GPU drivers](../../android/README.md#custom-gpu-drivers)). Never tune only for the newest GPU generation. Mario Kart World runs on Turnip only (the Qualcomm system driver bleeds white).
 - **Force-stop the app afterwards.** If several people share a phone, agree on who has it before starting a run.

@@ -7,9 +7,9 @@
 #   nxctl.sh stats                  averages of the last 60 frames, the switches set live
 #   nxctl.sh dump                   any other DM_CTL line as it is (key presses "A~0.2", "dump", ...)
 #   nxctl.sh log [n]                the last n (40) lines of the run's log, nothing sent
-# NX_SERIAL (default: adb's, ANDROID_SERIAL or the only phone) picks the phone, NX_PKG (default dev.nxnative.android) the app, NX_WAIT (default 3) the seconds to wait for the answer.
+# NX_SERIAL (default: adb's, ANDROID_SERIAL or the only phone) picks the phone, NX_PKG (default dev.raynex.android.test) the app, NX_WAIT (default 3) the seconds to wait for the answer.
 set -eu
-PKG=${NX_PKG:-dev.nxnative.android}
+PKG=${NX_PKG:-dev.raynex.android.test}
 WAIT=${NX_WAIT:-3}
 FILES=/sdcard/Android/data/$PKG/files
 A="adb${NX_SERIAL:+ -s $NX_SERIAL}"

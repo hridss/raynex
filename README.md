@@ -1,12 +1,15 @@
-<p align="center"><img src="android/images/logo.svg" alt="Banana Native logo" width="128"></p>
+<p align="center"><img src="android/images/raynex.png" alt="RayNex logo" width="128"></p>
 
-# Banana Native
+# RayNex
 
-> [!IMPORTANT]
-> **Updates are moving to a new lead maintainer.** Banana Native is now led by **Wick3dPhant0m** ([MAINTAINERS.md](MAINTAINERS.md)). The next release is built and signed by the new maintainer from now on; it installs once as a new app and receives updates from there, so [back up your saves first](wiki/Updates.md#project-hand-over). Previous versions keep working.
+> [!NOTE]
+> RayNex is a renamed derivative of [Banana Native](https://github.com/moceure/BananaNative), moceure's Android
+> compatibility layer for Switch 2 titles, itself built on [nxnative](https://github.com/seedds/nxnative). The
+> code, its history and its documentation are theirs; the release links below still point to Banana Native until
+> RayNex has releases of its own.
 
-Banana Native runs Switch 2 games from your own dumps on Android phones. Like Wine, it emulates no hardware: the
-game's own ARM64 code runs on the phone's CPU, Banana Native supplies the system services it calls and translates its
+RayNex runs Switch 2 games from your own dumps on Android phones. Like Wine, it emulates no hardware: the
+game's own ARM64 code runs on the phone's CPU, RayNex supplies the system services it calls and translates its
 graphics to Vulkan. It is an Android port of [nxnative](https://github.com/seedds/nxnative) by seedds.
 
 > [!NOTE]

@@ -12,7 +12,7 @@ Start here if you take over the project. It is an order to read and do things in
 ## The first week
 
 5. **A release machine.** Releases are built on a Mac: the shader translator and the packer's native side are made there. [releasing.md, section 0](releasing.md#0-the-release-machine-once) lists what to install and how to make the stage the APK needs.
-6. **A test build on your own phone** with the test app (`dev.nxnative.android`, `./gradlew apk` without `-PnxLive`), to see that your machine builds and the app starts ([android/README.md](../../android/README.md), [android/TESTING.md](../../android/TESTING.md)).
+6. **A test build on your own phone** with the test app (`dev.raynex.android.test`, `./gradlew apk` without `-PnxLive`), to see that your machine builds and the app starts ([android/README.md](../../android/README.md), [android/TESTING.md](../../android/TESTING.md)).
 7. **Run the checks once** so you know what green looks like: the unit tests and the Python tests ([CONTRIBUTING.md](../../CONTRIBUTING.md#checking-a-change)).
 8. **Open work and pull requests**: [open-work.md](open-work.md). Review each pull request with [07-pr-review.md](../agents/07-pr-review.md) and `python3 dm/tools/pr_risk.py` before merging.
 
