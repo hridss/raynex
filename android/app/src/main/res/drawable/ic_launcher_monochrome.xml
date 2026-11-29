@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@drawable/ic_banana_happy_mono" />
+    <item>
+        <bitmap android:src="@drawable/raynex_monochrome" android:gravity="fill" />
+    </item>
     <item android:drawable="@drawable/ic_launcher_badge_mono" />
 </layer-list>

@@ -36,7 +36,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <!-- Emulator frontends (FRONTENDS.md): reached only by the exported alias <application ID>.Launch (dev.bananative.android/.Launch); draws nothing of its own -->
+        <!-- Emulator frontends (FRONTENDS.md): reached only by the exported alias <application ID>.Launch (dev.raynex.android/.Launch); draws nothing of its own -->
         <activity
             android:name=".FrontendLaunch"
             android:exported="false"

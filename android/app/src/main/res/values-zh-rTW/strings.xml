@@ -92,7 +92,7 @@
     <string name="home_allow">允許</string>
     <string name="home_allow_file_access">允許檔案存取</string>
     <string name="home_back_up_saves">備份存檔</string>
-    <string name="home_banana_native">Banana Native</string>
+    <string name="home_banana_native">RayNex</string>
     <string name="home_continue_preparing">繼續準備</string>
     <string name="home_copy_into_the_app">複製到應用程式中</string>
     <string name="home_delete">刪除</string>
@@ -222,7 +222,7 @@
     <string name="settings_theme">主題</string>
     <string name="settings_this_launcher_cannot_pin_shortcuts">此啟動器無法固定快捷方式。</string>
     <string name="settings_this_release_has_no_notes">此版本沒有更新說明。</string>
-    <string name="settings_to_install_the_update_allow">要安裝更新，請允許 Banana Native 安裝應用程式（“安裝未知應用程式”），然後返回。</string>
+    <string name="settings_to_install_the_update_allow">要安裝更新，請允許 RayNex 安裝應用程式（“安裝未知應用程式”），然後返回。</string>
     <string name="settings_ui_sounds">界面聲音</string>
     <string name="settings_update">更新</string>
     <string name="settings_updates">更新</string>
@@ -554,7 +554,7 @@
     <string name="err_save_busy">%1$s 的存檔備份或恢復仍在進行：“開始遊戲”將等待其完成。</string>
     <string name="err_pack_busy">%1$s 的遊戲包匯出或匯入仍在進行：“開始遊戲”將等待其完成。</string>
     <string name="err_no_app_can_open">沒有應用程式可以開啟 %1$s</string>
-    <string name="settings_adb_control_warning">開啟後，adb 以及這部手機上的任何其他應用程式都可以透過 Banana Native 的啟動器新增遊戲、開始準備、安裝或選擇 GPU 驅動，而無需詢問你。GPU 驅動是在遊戲內部執行的程式碼。請僅在使用 adb 時開啟，用完後再關閉。</string>
+    <string name="settings_adb_control_warning">開啟後，adb 以及這部手機上的任何其他應用程式都可以透過 RayNex 的啟動器新增遊戲、開始準備、安裝或選擇 GPU 驅動，而無需詢問你。GPU 驅動是在遊戲內部執行的程式碼。請僅在使用 adb 時開啟，用完後再關閉。</string>
     <string name="home_pick_dump_folder_again">重新選擇 %1$s 的傾印資料夾</string>
     <string name="err_no_game_in_folder">%1$s 中沒有 main.npdm（base/exefs/、updates/&lt;version&gt;/exefs/ 或 exefs/）、沒有 .nup 檔案，也沒有遊戲資料夾。請選擇遊戲自己的資料夾、其 .nup 檔案，或存放你遊戲的資料夾。</string>
     <string name="err_nup_rename">%1$s：請重命名，使其名稱以“.nup”或“.nsp”結尾（小寫）；遊戲和工具只讀取該名稱。</string>
@@ -663,7 +663,7 @@
     <string name="game_no_zip_assets">%1$s：其發佈版本中沒有 .zip 資源</string>
     <string name="game_not_installed_reason">未安裝：%1$s</string>
     <string name="game_installed_and_picked">已安裝並選用 %1$s</string>
-    <string name="settings_banana_native_version">Banana Native %1$s</string>
+    <string name="settings_banana_native_version">RayNex %1$s</string>
     <string name="settings_version_is_available">版本 %1$s 可用</string>
     <string name="settings_you_have_install_over">你當前的版本是 %1$s。直接覆蓋安裝：存檔、遊戲包和設定都會保留。</string>
     <string name="settings_apk_size_from">%1$s · %2$s · 來自 %3$s</string>
@@ -1118,7 +1118,7 @@
     <string name="prepare_simulated">（模擬）</string>
     <string name="prepare_starting">正在開始…</string>
     <string name="prepare_name_is_ready_title">%1$s 已可遊玩</string>
-    <string name="prepare_open_and_tap_play">開啟 Banana Native 並點按“開始遊戲”。</string>
+    <string name="prepare_open_and_tap_play">開啟 RayNex 並點按“開始遊戲”。</string>
     <string name="prepare_waiting_name">等待中：%1$s</string>
     <string name="prepare_could_not_prepare_name">無法準備 %1$s</string>
     <string name="prepare_paused_name">已暫停：%1$s</string>
@@ -1135,7 +1135,7 @@
     <string name="prepare_copying_progress">正在複製 %1$s：%2$s / %3$s GiB（%4$d %%）\n%5$s\n\n請保持應用程式開啟。複製到應用程式自己的儲存空間，因此不需要“所有檔案”存取權限。</string>
     <string name="game_turnip_slow_note">Turnip 驅動執行此遊戲較慢（性能低）。Qualcomm 驅動（如 891.14）或“系統”更快。</string>
     <string name="game_aspect_native_laid_out">（原生：鏡頭和選單按 %1$s 佈局）</string>
-    <string name="game_hold60_text">關：遊戲無法維持 60 時降到 30 fps，與主機相同。開：遊戲始終執行其 60 fps 模式，Banana Native 不會停影格，因此不會降到 30；影格率不夠均勻，且低於 60 時遊戲會稍慢一些。僅在使用 60 fps 上限時</string>
+    <string name="game_hold60_text">關：遊戲無法維持 60 時降到 30 fps，與主機相同。開：遊戲始終執行其 60 fps 模式，RayNex 不會停影格，因此不會降到 30；影格率不夠均勻，且低於 60 時遊戲會稍慢一些。僅在使用 60 fps 上限時</string>
     <string name="game_present_only_note">此遊戲為實驗性：上限只限制畫面顯示的頻率，不限制遊戲本身。可能出現問題（例如遊戲變慢或變快）。</string>
     <string name="prepare_save_default_earlier">（預設：你早期版本的存檔，位於遊戲旁邊。遊戲下次啟動時會把它複製到應用程式儲存 %1$s 中，並從那裡遊玩；此資料夾不會被更改）</string>
     <string name="prepare_save_default_in_app_copied">（預設：在應用程式儲存中；從 %1$s 複製而來，原資料夾保持不變）。</string>
@@ -1269,7 +1269,7 @@
     <string name="settings_the_release_sources">發佈來源</string>
     <string name="settings_is_not_a_release_version">）不是正式版本號：無法比較。</string>
     <string name="settings_this_build_s_version">此版本的版本號（</string>
-    <string name="settings_only_the_release_app_dev">只有正式版應用程式（dev.bananative.android）會檢查更新。測試版應用程式在其 files 資料夾中的 update.txt 指定了 repo= 或 url= 時才會檢查。</string>
+    <string name="settings_only_the_release_app_dev">只有正式版應用程式（dev.raynex.android）會檢查更新。測試版應用程式在其 files 資料夾中的 update.txt 指定了 repo= 或 url= 時才會檢查。</string>
     <string name="settings_no_release_source">無發佈來源</string>
     <string name="settings_did_not_answer_in_time">" 未及時回應）"</string>
     <string name="settings_s_answer_is_too_large">" 的回應過大"</string>
@@ -1401,6 +1401,6 @@
     <string name="settings_build_preview_channel">你的更新頻道是%1$s：穩定版 v%2$s 發佈後，應用程式會將你切換到該版本。</string>
     <string name="settings_build_hotfix">你正在使用熱修復版（v%1$s）：兩次每週版本之間的小修復。下一個每週版本已包含它。</string>
     <string name="home_moved_title">更新將轉由新的主要維護者負責</string>
-    <string name="home_moved_body">Banana Native 的下一個版本今後由新維護者建置並簽署。它將作為新應用程式安裝一次,並從此持續獲得更新。舊版本仍可繼續使用。請關注專案頁面。</string>
+    <string name="home_moved_body">RayNex 的下一個版本今後由新維護者建置並簽署。它將作為新應用程式安裝一次,並從此持續獲得更新。舊版本仍可繼續使用。請關注專案頁面。</string>
     <string name="home_moved_open">開啟專案頁面</string>
 </resources>

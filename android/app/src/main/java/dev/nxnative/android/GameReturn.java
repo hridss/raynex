@@ -18,7 +18,7 @@ import android.util.Log;
  * brings its screen (its task) forward again: the game shows its Paused screen as after any return. Only the launcher's own intent does this (MAIN + LAUNCHER,
  * no extras): a shortcut, a frontend or an adb start that names what it wants is left alone.
  * <p>
- * While the game's screen shows, Home's task is left out of Recents ({@link #homeInRecents}), so Recents has one Banana Native card for the game, not two; Home
+ * While the game's screen shows, Home's task is left out of Recents ({@link #homeInRecents}), so Recents has one RayNex card for the game, not two; Home
  * puts its card back each time it shows. The game's task leaves Recents when its screen finishes (autoRemoveFromRecents; GameActivity ends its process then).
  */
 final class GameReturn {
