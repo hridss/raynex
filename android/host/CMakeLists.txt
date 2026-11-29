@@ -25,11 +25,13 @@ get_filename_component(ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
 add_compile_options(-ffile-prefix-map=${ROOT}/=)
 set(HOST ${ROOT}/dm/host)
 set(GFX ${ROOT}/dm/gfx)
+set(VG ${ROOT}/dm/android/replace/gfx)   # the Android port's own graphics snapshot (NVN front, tex, vk_android replay): dm/gfx keeps upstream's bytes
+set(VHOST ${ROOT}/dm/android/replace/host)   # the Android port's host snapshot: dm/host keeps upstream's bytes
 set(TP ${ROOT}/dm/third_party)
 set(GEN ${CMAKE_CURRENT_BINARY_DIR}/gen)
 
 # Mach-O assembly → ELF assembly (macho_asm_to_elf.py), so the Apple sources stay as they are
-set(ASM_IN ${HOST}/entry.S ${GFX}/nvn/nvn_entry.S ${GFX}/nvn/nvn_thunks.S)
+set(ASM_IN ${VHOST}/entry.S ${VG}/nvn/nvn_entry.S ${VG}/nvn/nvn_thunks.S)
 set(ASM_OUT)
 foreach(s ${ASM_IN})
   get_filename_component(n ${s} NAME_WE)
@@ -40,10 +42,11 @@ foreach(s ${ASM_IN})
   list(APPEND ASM_OUT ${o})
 endforeach()
 
-# The host: every C file of dm/host but the Apple-only ones (the same wildcard as the Makefile, so a new hle_*.c needs no change here)
-file(GLOB HOST_C CONFIGURE_DEPENDS ${HOST}/*.c)
-list(REMOVE_ITEM HOST_C ${HOST}/hle_movie_avc.c)   # VideoToolbox: dm/host/plat/movie_avc_android.c stands in
-list(APPEND HOST_C ${HOST}/plat/plat_android.c ${HOST}/plat/movie_avc_android.c ${HOST}/plat/front_android.c)
+# The host sources come from this tree's Android port of it (dm/android/replace/host, the host as it was before upstream reworked it for the Apple
+# platforms only), so dm/host keeps upstream nxnative's bytes and every merge of upstream applies cleanly. Apple-only .m files are left out here.
+file(GLOB HOST_C CONFIGURE_DEPENDS ${VHOST}/*.c)
+list(REMOVE_ITEM HOST_C ${VHOST}/hle_movie_avc.c)   # VideoToolbox: dm/host/plat/movie_avc_android.c stands in
+list(APPEND HOST_C ${VHOST}/plat/plat_android.c ${VHOST}/plat/movie_avc_android.c ${VHOST}/plat/front_android.c)
 # Local wireless (nn::ldn) over IP: pokopia-native's portable co-op module, wired by dm/host/hle_coop.c and inert unless DM_COOP is set. The module is a pinned
 # third-party source the tree vendors separately (dm/third_party/pokopia-coop by default; -DNX_COOP_VENDOR_DIR=<dir> builds against a copy elsewhere). Where it is absent
 # the host builds as before: NX_COOP_VENDOR=0, dm_coop_node() is NULL and every hook keeps its offline answer
@@ -68,15 +71,21 @@ else()
   message(STATUS "co-op module not found at ${NX_COOP_VENDOR_DIR}: local wireless stays offline (NX_COOP_VENDOR=0)")
 endif()
 # Audio (AAudio, in hle_audio.c), AAC and H.264 (AMediaCodec), input, motion, rumble and the JNI bindings: dm/host/android
-file(GLOB HOST_ANDROID_C CONFIGURE_DEPENDS ${HOST}/android/*.c)
+file(GLOB HOST_ANDROID_C CONFIGURE_DEPENDS ${VHOST}/android/*.c)
 list(APPEND HOST_C ${HOST_ANDROID_C})
 # dm/gfx without Metal: the NVN front (hle_nvn.c and its C helpers), nn::vi, nvdrv, the CPU texture code; android_stub.c answers for nvn_mtl.m, hle_vk.m, hle_gl.m and the other .m files
-file(GLOB GFX_C CONFIGURE_DEPENDS ${GFX}/*.c ${GFX}/nvn/*.c ${GFX}/tex/*.c ${GFX}/vk_android/*.c)   # vk_android: the NVN → Vulkan replay
+file(GLOB GFX_C CONFIGURE_DEPENDS ${VG}/*.c ${VG}/nvn/*.c ${VG}/tex/*.c ${VG}/vk_android/*.c)   # vk_android: the NVN → Vulkan replay
+# The Darwin compatibility layer (dm/android/compat, adapted from nx2androidX's Android port): headers and implementations that stand in for the Apple
+# frameworks the upstream host sources include (TargetConditionals, CommonCrypto, mach, dispatch, ...), so those sources compile here unmodified.
+file(GLOB COMPAT_C CONFIGURE_DEPENDS ${ROOT}/dm/android/compat/*.c)
+list(REMOVE_ITEM COMPAT_C ${ROOT}/dm/android/compat/audiotoolbox_aaudio.c ${ROOT}/dm/android/compat/audioconverter_mediacodec.c)   # audio: dm/host/android and plat_android.c
+# The Android layer's own glue sources (dm/android/*.c): the host calls upstream nxnative does not have, and the adapters the replay needs.
+file(GLOB ANDROID_C CONFIGURE_DEPENDS ${ROOT}/dm/android/*.c)
 # Lossless Scaling frame generation (dm/gfx/vk_android/lsfg, ported from Eden): GPL-3.0-or-later, so a libnxhost.so built with it (the default) is GPL-3.0-or-later as a whole
 # (android/README.md, android/NOTICE.md). -DNX_LSFG=OFF (Gradle -PnxLsfg=false) leaves it out: the rest of nxnative is MIT, and vka_framegen.c then reports "not in this build"
 option(NX_LSFG "Lossless Scaling frame generation (GPL-3.0-or-later)" ON)
 if(NX_LSFG)
-  file(GLOB LSFG_C CONFIGURE_DEPENDS ${GFX}/vk_android/lsfg/*.c)
+  file(GLOB LSFG_C CONFIGURE_DEPENDS ${VG}/vk_android/lsfg/*.c)
   list(APPEND GFX_C ${LSFG_C})
 endif()
 
@@ -114,16 +123,19 @@ function(nxhost_add tgt game)
   # every build (a seed file added after CMake configured would not be seen by a DEPENDS list); game.py writes the header only when it changes
   set(SEED_H ${GEN}/${game}/vk_prewarm_seed.h)
   add_custom_target(${tgt}_seed COMMAND ${Python3_EXECUTABLE} ${ROOT}/dm/games/game.py seed ${game} ${SEED_H} BYPRODUCTS ${SEED_H} COMMENT "prewarm seed ${game}")
-  add_library(${tgt} SHARED ${HOST_C} ${GFX_C} ${ASM_OUT} ${GAME_H} ${SEED_H})
+  add_library(${tgt} SHARED ${HOST_C} ${GFX_C} ${COMPAT_C} ${ANDROID_C} ${ASM_OUT} ${GAME_H} ${SEED_H})
   add_dependencies(${tgt} ${tgt}_seed)
-  target_include_directories(${tgt} PRIVATE ${GEN}/${game} ${GFX}/nvn/include ${TP}/vulkan-headers/include ${TP}/libvpx ${TP}/libvpx/config ${TP}/dav1d/include ${TP}/stb_vorbis ${HOST} ${NX_COOP_VENDOR_DIR})
+  target_include_directories(${tgt} PRIVATE ${GEN}/${game} ${VG}/nvn/include ${TP}/vulkan-headers/include ${TP}/libvpx ${TP}/libvpx/config ${TP}/dav1d/include ${TP}/stb_vorbis ${VG} ${VHOST} ${NX_COOP_VENDOR_DIR} ${ROOT}/dm/android/compat/include)
+  # The Darwin compatibility header is force-included into every host source, as nx2androidX's Android build does: it maps the Darwin library calls
+  # the upstream sources use onto their bionic counterparts (pthread_setname_np, pthread_get_stackaddr_np, ...).
+  target_compile_options(${tgt} PRIVATE $<$<COMPILE_LANGUAGE:C,CXX>:-include$<SEMICOLON>${ROOT}/dm/android/android_force.h>)
   # DM_NUP_ZSTD: compressed files of a NUP container are decompressed with zstddec (dm/host/nup_image.h)
   target_compile_definitions(${tgt} PRIVATE _GNU_SOURCE DM_NUP_ZSTD NX_COOP_VENDOR=${NX_COOP_VENDOR} $<$<BOOL:${NX_LSFG}>:NX_LSFG>)
   # As the Mac host (-O1 -g -Wall -Wno-unused-function). Hidden visibility: the assembly reaches C symbols with adrp, which a shared library allows only for symbols it binds itself
   # -Wno-format: the host prints uint64_t with %ll* (unsigned long long on Darwin, unsigned long on Linux: the same 64 bits)
   target_compile_options(${tgt} PRIVATE -O1 -g -Wall -Wno-unused-function -Wno-format -fvisibility=hidden)
   # The replay's draw path runs per draw (thousands a frame): -O2 there (the rest stays at the Mac host's -O1, a later option wins)
-  file(GLOB VKA_C ${GFX}/vk_android/*.c)
+  file(GLOB VKA_C ${VG}/vk_android/*.c)
   set_source_files_properties(${VKA_C} PROPERTIES COMPILE_OPTIONS -O2)
   target_link_options(${tgt} PRIVATE -Wl,-Bsymbolic -Wl,--no-undefined -Wl,--error-limit=0 -Wl,--version-script=${CMAKE_CURRENT_SOURCE_DIR}/libnxhost.map)
   set_target_properties(${tgt} PROPERTIES LINK_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/libnxhost.map)
