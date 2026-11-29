@@ -591,7 +591,11 @@ def shader_python(want, split=False):
 def lib_stamp(lib_dir):
     """{'game', 'inputs'} of a library directory: its inputs.tsv, else the library's own header (game and inputs fields, dmsh_abi_vk.h), which a library copied
     without its inputs.tsv still carries"""
-    st = dmsh_chain.read_stamp(str(lib_dir))
+    try:
+        from shader_lib import read_stamp   # upstream nxnative keeps the stamp reader here
+    except ImportError:
+        read_stamp = dmsh_chain.read_stamp   # this tree's older chain module
+    st = read_stamp(str(lib_dir))
     if st: return st
     try: h = (lib_dir / VK_LIB).open('rb').read(72)
     except OSError: return {}
