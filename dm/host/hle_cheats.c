@@ -2,7 +2,7 @@
 // atmosphere/contents/<title ID>/cheats/<build ID>.txt, loaded by the first 16 hex digits (8 bytes) of the main NSO's
 // build ID (dm_main_build(), from the rewriter's fixups header). The Mac front end shows them in the window's Cheats menu
 // and panel (front_mac.m); toggles are remembered per build in <build>.enabled in the cheats folder and restored at the next launch.
-// The host applies the enabled cheats once per presented frame (hle_nvn.c dump_frame -> dm_cheats_present) and at a fixed
+// The host applies the enabled cheats once per presented frame (hle_os.c dm_guest_frame_tick -> dm_cheats_present) and at a fixed
 // ~60 Hz from its own thread when the game is not presenting (window minimized, graphics suspended, start-up).
 // The cheat VM follows the reference implementation (Atmosphère stratosphere/dmnt/source/cheat/impl/dmnt_cheat_vm.cpp and
 // docs/features/cheats.md; the semantics are written down in docs/reference/cheats.md) in word order, conditions, loops
@@ -40,13 +40,9 @@
 //   - "X - on" / "X - off" entries (or a meta pair) form one switch: turning it off runs the off entry (the restore) for one
 //     pass; whatever <build>.enabled says is kept as it is
 //   - a dry run (dm_cheat_preview) describes what a cheat would write right now and writes nothing
-//   - a master switch (the folder's .cheats-off-<title> file) and a safe mode (the Mac only): a run that ended without a
+//   - a master switch (the folder's .cheats-off-<title> file) and a safe mode (not on iOS): a run that ended without a
 //     clean exit while cheats were on leaves the folder's .cheats-running-<title> file behind, and the next launch starts
-//     with every cheat off (masters too) until the player restores the saved toggles or turns a cheat on (which restores them).
-//     Not on iOS or Android: their apps usually end killed (swiped away, force-stopped, suspended), so nearly every launch
-//     would start in safe mode, and the Android launcher keeps the toggles itself (its Game settings › Cheats switch is the
-//     player's way to start without cheats; it writes <build>.enabled before each start)
-//   - a cheat set on or off by its key while the game runs (dm_cheat_set; the Android in-game panel through nxhost_cheat_set)
+//     with every cheat off (masters too) until the player restores the saved toggles or turns a cheat on (which restores them)
 //   - <build>.enabled names a duplicate name's later entries "Name #2", "Name #3", ...; a compiled file (one with a meta
 //     file) of a build without <build>.enabled takes its toggles from the newest other build's compiled from the same source
 //   - a load report (dm_cheats_report): counts, duplicate names, skipped lines, Atmosphère's size limits
@@ -56,9 +52,17 @@
 //   DM_CHEATS_ON=<n>,…      cheats turned on by name at launch (the menu's own toggle states stay what they were)
 //   DM_CHEATS_DEBUG=1       log every applied write (cheat name, where, value)
 #include "dm.h"
+#include "code_write.h"
 #include "dm_input.h"   // dm_cheats_keys, the key mask the type-8 conditional reads
+#include <libkern/OSCacheControl.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
+#include <mach/mach.h>       // vm_read_overwrite / vm_write: guest pages the game maps and unmaps while a pass runs (guest_page_read / _write)
+#if !TARGET_OS_IPHONE
+#include <mach/mach_vm.h>    // the alias mapping of main's pages (mach_vm_remap), below; the iPhone SDK has no mach_vm.h
+#include <mach/vm_prot.h>
+#endif
+#include <dispatch/dispatch.h>   // the state files are written off the presenting thread (files_queue)
 #include <errno.h>
 #include <dirent.h>
 #include <unistd.h>
@@ -71,7 +75,7 @@
 // hand-made one can exhaust the arrays
 #define CHEAT_MAX 256          // cheats in one file
 #define INS_MAX  0x2000        // dwords of one cheat's program
-#define CHEAT_NAME_MAX 128           // characters of a [Name] / {Name} header
+#define NAME_MAX 128           // characters of a [Name] / {Name} header
 #define OTHER_MAX 24           // another build's .txt files listed in the menu
 #define CAND_MAX 64            // .txt files scanned in the cheats folder and its Atmosphère tree
 #define VM_STEP_CAP 4000000    // instructions of one cheat in one pass (the reference has none; a runaway loop must never stall a frame)
@@ -84,7 +88,7 @@
 #define ATM_PROGRAM 0x400      // ... and words of all enabled cheats together (the load report warns past them)
 
 typedef struct {
-    char name[CHEAT_NAME_MAX];       // the [Name] / {Name} header line, trimmed
+    char name[NAME_MAX];       // the [Name] / {Name} header line, trimmed
     uint32_t ins[INS_MAX];     // the cheat's code words, one program run per pass
     int nins;
     uint8_t master;            // {Name} header: always on, applied first, not toggleable from the menu
@@ -111,10 +115,10 @@ typedef struct {
     int dup;                   // how many earlier entries carry the same name (its <build>.enabled key is "Name #dup+1")
     char why[80];              // the reason text the menu appends to the name: the disabled state (broken, dead) filled at load or
                                // at run time, or, on a running cheat, the failed-access note (" (no effect: N accesses …)")
-    char section[CHEAT_NAME_MAX];    // the section it lies in ("" outside any)
+    char section[NAME_MAX];    // the section it lies in ("" outside any)
     char note[200];            // the meta file's "resolved" and "note", for the panel's tooltip
     char type[8];              // the meta type (u8 … u64, s8 … s64, f32, f64), "" unknown
-    char pairname[CHEAT_NAME_MAX];   // the meta pair's name, linked to an index after the meta file is read
+    char pairname[NAME_MAX];   // the meta pair's name, linked to an index after the meta file is read
     int vw[VW_MAX], nvw;       // the program words holding the value (an 8-byte value: its high word, then its low word)
     double vmin, vmax; uint8_t has_min, has_max;   // the meta ask bounds
     uint8_t nd_region; uint64_t nd_off;            // never-decrease: region 0 main / 1 heap, offset in it
@@ -130,8 +134,8 @@ static char g_tid[17];         // this game's title ID (the profile's DM_GAME_PR
 static char g_others[OTHER_MAX][17]; static int g_nothers;   // builds on disk that are not this game's build
 static char g_other_ver[OTHER_MAX][24];                      // their display versions, from their meta files ("" unknown)
 static char g_version[24];     // this build's display version (the profile's build rows, else the meta file), "" unknown
-static char g_on[16][CHEAT_NAME_MAX]; static int g_non;            // the names of DM_CHEATS_ON, turned on at load time
-static char g_skip_name[SKIP_MAX][CHEAT_NAME_MAX], g_skip_why[SKIP_MAX][160]; static int g_nskip;   // the compiler's left-outs
+static char g_on[16][NAME_MAX]; static int g_non;            // the names of DM_CHEATS_ON, turned on at load time
+static char g_skip_name[SKIP_MAX][NAME_MAX], g_skip_why[SKIP_MAX][160]; static int g_nskip;   // the compiler's left-outs
 static char g_src[SRC_MAX][256]; static int g_nsrc;          // *.cheats.toml sources in the folder
 static char g_report[4096];    // the load report (dm_cheats_report)
 static int g_have_meta;        // the loaded file came with a meta file
@@ -153,6 +157,7 @@ static int g_any;              // DM_CHEATS_ANY_BUILD
 static module_t *g_main_mod;   // the "main" module of the profile (not an NRO), found at init; its loaded fields come from loader.c
 int dm_guest_as_contains(uintptr_t a);              // hle_svc.c: the address lies in the reserved guest address block
 void svc_guest_range(uint8_t **base, size_t *size); // hle_svc.c: that block (the aslr region of GetInfo), NULL before mem_init
+void svc_alias_range(uint8_t **base, size_t *size); // hle_svc.c: the alias region in it, NULL before mem_init
 
 // A second mapping of main's memory (same physical pages, mach_vm_remap with copy = false), protected read+write for the
 // whole process: a cheat's write to a code page goes through it while the game's own mapping stays executable. Toggling
@@ -165,18 +170,10 @@ static uint8_t *g_alias;       // the alias mapping of main's image (same layout
                                // cheat reaches is bounds-checked against main's own span first, so the page-rounded
                                // size needs no variable of its own
 
-// Map main's image a second time, writable. Called once a cheat file is actually picked (at init that is before the
-// guest starts, so nothing protects or tracks these pages yet); the mapping stays for the process's lifetime, the
-// loader's per-page protections never change after load. Not on the iPhone: its SDK has no mach_vm.h, and its code pages
-// are the app's signed pages, which no mapping can make writable; cheats write only data there
-static void alias_setup(void) {
-    module_t *m = g_main_mod;
-    long pg = sysconf(_SC_PAGESIZE); if (pg <= 0) pg = 0x4000;   // 16 KB on Apple Silicon, a safe floor elsewhere
-    uint64_t size = ((uint64_t)m->size + (uint64_t)pg - 1) & ~((uint64_t)pg - 1);   // the remap wants whole pages
-    // The alias's protections are independent of the original mapping's: plat_mem_alias makes everything writable once. The key page
-    // stays refused by the write path; the alias is only ever used by a check-passing write
-    g_alias = plat_mem_alias(m->base, size);
-}
+// Map main's image a second time, writable (code_write.h dm_code_alias_map). Called once a cheat file is actually
+// picked (at init that is before the guest starts, so nothing protects or tracks these pages yet); the mapping stays
+// for the process's lifetime, the loader's per-page protections never change after load. NULL on iOS (signed pages).
+static void alias_setup(void) { g_alias = dm_code_alias_map(g_main_mod); }
 
 // The cheats list, the toggles and one VM pass at a time
 static pthread_mutex_t g_lock = PTHREAD_MUTEX_INITIALIZER;
@@ -487,14 +484,17 @@ static int where_get(uint64_t addr, uint64_t len, where_t *w) {
 
 // Copy len bytes of a WH_GUEST page out (0) or fail (-1) without faulting: the kernel's copy refuses an unmapped or
 // PROT_NONE page (KERN_INVALID_ADDRESS / KERN_PROTECTION_FAILURE) where a memcpy would take the signal
-static int guest_page_read(uint64_t addr, void *out, uint64_t len) { return plat_mem_read(addr, out, (size_t)len); }
+static int guest_page_read(uint64_t addr, void *out, uint64_t len) {
+    vm_size_t got = 0;
+    return vm_read_overwrite(mach_task_self(), (vm_address_t)addr, (vm_size_t)len, (vm_address_t)(uintptr_t)out, &got) == KERN_SUCCESS && got == len ? 0 : -1;
+}
 
 // The counterpart for a write: the write-protect dirty tracking of the graphics layer is told first (a page it holds
 // read-only is unprotected and marked dirty, as every guest write path does), then the kernel copies, failing on a page
 // that is not mapped writable right now
 static int guest_page_write(uint64_t addr, const void *src, uint64_t len) {
     dm_guest_write_prepare((void *)(uintptr_t)addr, (size_t)len);
-    return plat_mem_write(addr, src, (size_t)len);
+    return vm_write(mach_task_self(), (vm_address_t)addr, (vm_offset_t)(uintptr_t)src, (mach_msg_type_number_t)len) == KERN_SUCCESS ? 0 : -1;
 }
 
 // Read len bytes at a guest address into a zero-extended little-endian value: 0, or -1 when the range is not readable
@@ -509,43 +509,14 @@ static int mem_read(uint64_t addr, uint64_t len, uint64_t *out) {
     return 0;
 }
 
-// The rewriter's list of main's text words whose instructions no longer run as the file has them (patch_nso.py
-// <name>.changed.tsv: the words it changed, the windows and spin waits whose copies run instead), as sorted runs of
-// image offsets; read once, when a cheat file is first picked. -1: no list beside the modules (an older rewriter's
-// output) or one of another build, and then no text word can be shown to be the game's own
-static uint32_t (*g_changed)[2];   // {offset, length} runs
-static int g_nchanged, g_changed_state;   // state 0 not read yet, 1 read, -1 missing or wrong
+// The rewriter's list of main's text words whose instructions no longer run as the file has them (code_write.h
+// dm_changed_load, <name>.changed.tsv), read once when a cheat file is first picked. Macros preserve the test-visible
+// state names used by t_cheats.c.
+static dm_changed_t g_changed_tbl;
+#define g_nchanged (g_changed_tbl.n)
+#define g_changed_state (g_changed_tbl.state)
 
-static void changed_load(void) {
-    if (g_changed_state) return;
-    g_changed_state = -1;
-    char p[1100]; snprintf(p, sizeof p, "%s/main.changed.tsv", dm_main_dir());
-    FILE *f = fopen(p, "r");
-    if (!f) { LOG("[RED] cheats: no %s (the modules come from an older rewriter): code writes are refused; rewrite them with dm/tools/patch_nso.py", p); return; }
-    char line[256], bid[40] = ""; int cap = 0; unsigned long off, len;
-    while (fgets(line, sizeof line, f)) {   // NOLINT(clang-analyzer-unix.BlockInCriticalSection): a file load under the cheats lock; the per-frame pass only trylocks it, so a load never stalls a frame
-        if (sscanf(line, "# BUILD_ID %39s", bid) == 1) continue;
-        if (sscanf(line, "%lx %lx", &off, &len) != 2) continue;
-        if (g_nchanged == cap) {
-            cap = cap ? cap * 2 : 1024;
-            uint32_t (*grown)[2] = realloc(g_changed, (size_t)cap * sizeof *g_changed);
-            if (!grown) { fclose(f); g_nchanged = 0; return; }   // state -1: code writes stay refused
-            g_changed = grown;
-        }
-        g_changed[g_nchanged][0] = (uint32_t)off; g_changed[g_nchanged][1] = (uint32_t)len; g_nchanged++;
-    }
-    fclose(f);
-    if (strcasecmp(bid, g_main_mod->build_id)) { LOG("[RED] cheats: %s is for build %s, not main's %s: code writes are refused", p, bid, g_main_mod->build_id); g_nchanged = 0; return; }
-    g_changed_state = 1;
-    LOG("cheats: %d runs of text words the rewriter changed or moved (code writes into them are refused)", g_nchanged);
-}
-
-// The first changed run that [off, off + len) overlaps, or -1 (the runs are sorted and never overlap each other)
-static int changed_hit(uint64_t off, uint64_t len) {
-    int lo = 0, hi = g_nchanged;
-    while (lo < hi) { int mid = (lo + hi) / 2; if ((uint64_t)g_changed[mid][0] + g_changed[mid][1] <= off) lo = mid + 1; else hi = mid; }
-    return lo < g_nchanged && g_changed[lo][0] < off + len ? lo : -1;
-}
+static void changed_load(void) { dm_changed_load(&g_changed_tbl, g_main_mod, dm_module_dir(), "cheats"); }
 
 // Cheats writing into main's image (dmnt's WriteCheatProcessMemoryUnsafe on this host). Only the Switch's own image is
 // a cheat's: [0, key page), text, read-only data, data and bss; the key page, the frame step page and the patch areas
@@ -569,14 +540,14 @@ static int main_write_check(cheat_t *c, uint64_t addr, uint64_t len) {
     }
     if (off < main_rx_end()) {   // the text, to its last page as the loader sealed it
         if (!g_alias) {
-            cheat_kill(c, "%s", PLAT_IOS ? "code writes are not possible on the iPhone (the app's signed code pages)" : "code write without the writable alias of main");
+            cheat_kill(c, "%s", TARGET_OS_IPHONE ? "code writes are not possible on the iPhone (the app's signed code pages)" : "code write without the writable alias of main");
             return -1;
         }
-        int k = g_changed_state == 1 ? changed_hit(off, len) : -2;
+        int k = dm_changed_hit(&g_changed_tbl, off, len);
         if (k == -2) { cheat_kill(c, "code write refused: no rewriter list of changed words (main.changed.tsv) for this build"); return -1; }
         if (k >= 0) {
             cheat_kill(c, "writes main+0x%llX, which the rewriter changed or moved (main+0x%X..+0x%X)", (unsigned long long)off,
-                       g_changed[k][0], g_changed[k][0] + g_changed[k][1]);
+                       g_changed_tbl.run[k][0], g_changed_tbl.run[k][0] + g_changed_tbl.run[k][1]);
             return -1;
         }
     }
@@ -586,7 +557,7 @@ static void main_write_pages(uint64_t addr, uint64_t len, const void *src) {
     uint64_t off = addr - (uint64_t)(uintptr_t)g_main_mod->base; int code = off < main_rx_end();
     dm_guest_write_prepare((void *)(uintptr_t)addr, len);   // the write-protect dirty tracking must see this write coming
     memcpy(g_alias ? g_alias + (size_t)off : (uint8_t *)(uintptr_t)addr, src, len);
-    if (code) plat_icache_invalidate((void *)(uintptr_t)addr, len);   // the game's own fetches must see the new instructions
+    if (code) sys_icache_invalidate((void *)(uintptr_t)addr, len);   // the game's own fetches must see the new instructions
 }
 
 // Read len bytes at a guest address without any consequence for a cheat: 0 and the value, or -1 when unmapped (the dry run
@@ -601,7 +572,8 @@ static void addr_name(uint64_t addr, char *out, size_t n) {
     where_t w;
     uint64_t ab = region_base(2);
     if (where_get(addr, 1, &w) || w.kind == WH_GUEST) {
-        if (ab && addr >= ab && addr - ab < (uint64_t)DM_GAME_MEM_ALIAS) snprintf(out, n, "alias+0x%llX", (unsigned long long)(addr - ab));
+        uint8_t *ap = NULL; size_t an = 0; svc_alias_range(&ap, &an);
+        if (ab && addr >= ab && addr - ab < (uint64_t)an) snprintf(out, n, "alias+0x%llX", (unsigned long long)(addr - ab));
         else snprintf(out, n, "0x%llX", (unsigned long long)addr);
     } else snprintf(out, n, "%s+0x%llX", w.kind == WH_MAIN ? "main" : w.kind == WH_HEAP ? "heap" : w.mod->name, (unsigned long long)(addr - w.base));
 }
@@ -692,16 +664,14 @@ static uint64_t g_static[256];              // the reference's static registers 
 // Region base for the memory-type nybble m, the reference's GetCheatProcessAddress table (docs/reference/cheats.md,
 // Memory regions): 0 main NSO, 1 heap, 2 alias, 3 aslr, 4 non-relative (the offset is an absolute address), 5..F main
 // (the reference's default case). The bases come from the host's own layout: main from the loader, the heap and the
-// block from hle_svc.c (dm_guest_heap_range, svc_guest_range), and the alias region from that file's fixed partition
-// (mem_init_once: alias, then the profile's stack region, then the heap, so alias = heap - stack - alias sizes); the
-// aslr base check in region_ready keeps a changed partition from silently misplacing region 2. The caller checks
+// block and the alias region from hle_svc.c (dm_guest_heap_range, svc_guest_range, svc_alias_range). The caller checks
 // region_ready(m) first: with no span open the base is 0, and a cheat resolved against 0 could by luck fall inside
 // main's mapped span, which a failed-access line then does not explain
 static uint64_t region_base(int m) {
     uint64_t hb; size_t hopen;
     switch (m) {
         case 1: dm_guest_heap_range(&hb, &hopen); return hb && hopen ? hb : 0;
-        case 2: dm_guest_heap_range(&hb, &hopen); return hb ? hb - (uint64_t)DM_GAME_MEM_STACK - (uint64_t)DM_GAME_MEM_ALIAS : 0;
+        case 2: { uint8_t *ap = NULL; size_t an = 0; svc_alias_range(&ap, &an); return (uint64_t)(uintptr_t)ap; }
         case 3: { uint8_t *as = NULL; size_t n = 0; svc_guest_range(&as, &n); return (uint64_t)(uintptr_t)as; }
         case 4: return 0;
         default: return g_main_mod ? (uint64_t)(uintptr_t)g_main_mod->base : 0;
@@ -711,8 +681,8 @@ static uint64_t region_base(int m) {
 // The named region must have its base right now: a cheat that names the heap (region 1) before the game's first
 // SetHeapSize would compute its addresses from base 0, so its pass stops here and it waits (logged once): a cheat turned
 // on from <build>.enabled at launch runs as soon as the game opens its heap instead of failing its accesses before that.
-// The alias region (2) is ready as soon as the block is reserved, which is before any cheat runs; its base must agree
-// with the block's partition (alias = block + 256 MB in hle_svc.c mem_init_once), else region 2 stays refused, logged once
+// The alias region (2) is ready as soon as the block is reserved, which is before any cheat runs; its base must lie in
+// the block, else region 2 stays refused, logged once
 static int region_ready(cheat_t *c, int m) {
     if (m == 1) {
         uint64_t hb; size_t hopen; dm_guest_heap_range(&hb, &hopen);
@@ -728,9 +698,9 @@ static int region_ready(cheat_t *c, int m) {
             if (g_dry) dry_line("waits: region 2 (alias) is not reserved yet");
             return 0;
         }
-        if (ab == as + 0x10000000ull) return 1;
-        if (g_dry) dry_line("stops: region 2 (alias) is not where the host's layout puts it");
-        else if (!warned++) LOG("[RED] cheat \"%s\": region 2 (alias) refused: its base 0x%llx is not the guest block 0x%llx + 256 MB (hle_svc.c mem_init_once changed its partition)", c->name, (unsigned long long)ab, (unsigned long long)as);
+        if (dm_guest_as_contains((uintptr_t)ab)) return 1;
+        if (g_dry) dry_line("stops: region 2 (alias) is not in the guest block");
+        else if (!warned++) LOG("[RED] cheat \"%s\": region 2 (alias) refused: its base 0x%llx is not in the guest block at 0x%llx", c->name, (unsigned long long)ab, (unsigned long long)as);
         return 0;
     }
     if (m == 3) return region_base(3) != 0;
@@ -1026,7 +996,7 @@ static void cheats_pass(void) {
     pthread_mutex_unlock(&g_lock);
 }
 
-// Per presented frame (hle_nvn.c dump_frame): apply the cheats and note the present, so the idle thread stands down
+// Per presented frame (hle_os.c dm_guest_frame_tick): apply the cheats and note the present, so the idle thread stands down
 // (brief: once per presented frame; the idle thread only when it is not presenting)
 void dm_cheats_present(void) {
     atomic_store(&g_present_ns, now_ns());
@@ -1069,33 +1039,26 @@ static void cheat_key(const cheat_t *c, char *out, size_t n) {
 static void flag_file(char *out, size_t n, const char *what) { snprintf(out, n, "%s/.cheats-%s-%s", g_dir, what, g_tid); }
 
 // The state files (<build>.enabled, the safe-mode flag) are written from one serial dispatch queue, never on the thread
-// that asked: a "set" cheat fires inside a pass on the presenting thread (hle_nvn.c dump_frame), where an fopen on the
+// that asked: a "set" cheat fires inside a pass on the presenting thread (hle_os.c dm_guest_frame_tick), where an fopen on the
 // cheats folder (a slow or external volume) would hold the frame. What to write is captured under g_lock by the caller
 // and handed to the queue, which writes in the order it was asked, so the files end as a synchronous write would have
 // left them. files_drain waits for everything queued: before the engine reads <build>.enabled back (states_load) and at
 // a clean exit, so nothing is lost or read stale. The queue's blocks take no lock of this file: a drain under g_lock
 // cannot deadlock
-static plat_queue_t *g_files_q; static pthread_once_t g_files_once = PTHREAD_ONCE_INIT;
-static void files_queue_make(void) { g_files_q = plat_queue_create("nxnative.cheats.files"); }
-static plat_queue_t *files_queue(void) { pthread_once(&g_files_once, files_queue_make); return g_files_q; }
-static void files_drain(void) { plat_queue_drain(files_queue()); }
+static dispatch_queue_t files_queue(void) {
+    static dispatch_queue_t q; static dispatch_once_t once;
+    dispatch_once(&once, ^{ q = dispatch_queue_create("nxnative.cheats.files", DISPATCH_QUEUE_SERIAL); });
+    return q;
+}
+static void files_drain(void) { dispatch_sync(files_queue(), ^{}); }
 
 // The safe-mode flag: <dir>/.cheats-running-<title> exists while some cheat runs (a plain cheat on, or the masters while
 // not in safe mode, with the master switch on); a clean exit removes it (dm_cheats_exit), a crash leaves it for the next
 // launch. Not on iOS: an iOS app usually ends killed (swiped away, or while suspended), and the app has no cheats panel
 // to leave safe mode with. The verdict is taken here, under g_lock; the file itself is written by the files queue, where
 // it checks g_exiting again: a flag queued just before a clean exit must not come back after the exit removed it
-typedef struct { char *path, *build; int want; } running_job;
-static void running_write(void *p) {
-    running_job *j = p;
-    if (!atomic_load(&g_exiting)) {
-        if (j->want) { FILE *f = fopen(j->path, "w"); if (f) { fprintf(f, "%s\n", j->build); fclose(f); } }
-        else unlink(j->path);
-    }
-    free(j->path); free(j->build); free(j);
-}
 static void running_update(void) {
-#if !PLAT_MAC   // the Mac alone keeps safe mode (the header: iOS and Android apps usually end killed)
+#if TARGET_OS_IPHONE
     return;
 #endif
     if (!g_dir[0] || atomic_load(&g_exiting)) return;
@@ -1107,43 +1070,44 @@ static void running_update(void) {
     }
     char p[1100]; flag_file(p, sizeof p, "running");
     int want = any && atomic_load(&g_master);
-    char *path = strdup(p), *build = strdup(g_build); running_job *j = malloc(sizeof *j);
-    if (!path || !build || !j) { free(path); free(build); free(j); return; }
-    *j = (running_job){path, build, want};
-    plat_queue_async(files_queue(), running_write, j);
+    char *path = strdup(p), *build = strdup(g_build);
+    if (!path || !build) { free(path); free(build); return; }
+    dispatch_async(files_queue(), ^{
+        if (!atomic_load(&g_exiting)) {
+            if (want) { FILE *f = fopen(path, "w"); if (f) { fprintf(f, "%s\n", build); fclose(f); } }
+            else unlink(path);
+        }
+        free(path); free(build);
+    });
 }
 
 // Save the enabled states: one key per line, <build>.enabled in the cheats folder (masters are always on, labels never
 // run, and a "set" cheat or a pending restore runs one pass only, so none of them is saved). Rewritten on every menu
 // toggle and when a one-pass cheat fired, read at each load; the safe-mode flag follows the states. The content is
 // built here under g_lock and written by the files queue
-typedef struct { char *text, *path; } states_job;
-static void states_write(void *p) {
-    states_job *j = p; const char *path = j->path;
-    // Written to a temporary beside it and renamed over the old file: fopen("w") truncates first, so an exit (or a
-    // crash) in the middle would leave the saved toggles empty; the rename is atomic, the old file stays until then
-    char tmp[1500]; snprintf(tmp, sizeof tmp, "%s.tmp", path);
-    FILE *f = fopen(tmp, "w");
-    if (!f) LOG("cheats: cannot write %s (errno %d)", tmp, errno);
-    else if (fputs(j->text, f) < 0 || fclose(f)) { LOG("cheats: cannot write %s (errno %d)", tmp, errno); unlink(tmp); }
-    else if (rename(tmp, path)) { LOG("cheats: cannot rename %s over %s (errno %d)", tmp, path, errno); unlink(tmp); }
-    free(j->text); free(j->path); free(j);
-}
 static void states_save(void) {
     if (!g_dir[0] || !g_build[0]) return;
     char p[1400]; snprintf(p, sizeof p, "%s/%s.enabled", g_dir, g_build);
-    size_t cap = (size_t)g_ncheat * (CHEAT_NAME_MAX + 16) + 1, o = 0;   // every key with its newline fits
-    char *text = malloc(cap), *path = strdup(p); states_job *j = malloc(sizeof *j);
-    if (!text || !path || !j) { free(text); free(path); free(j); return; }
+    size_t cap = (size_t)g_ncheat * (NAME_MAX + 16) + 1, o = 0;   // every key with its newline fits
+    char *text = malloc(cap), *path = strdup(p);
+    if (!text || !path) { free(text); free(path); return; }
     text[0] = 0;
     for (int i = 0; i < g_ncheat; i++) {
         const cheat_t *c = &g_cheat[i];
         if (!c->on || c->master || c->label || c->once || c->restore_once) continue;   // one-pass cheats are never saved as on
-        char k[CHEAT_NAME_MAX + 16]; cheat_key(c, k, sizeof k);
+        char k[NAME_MAX + 16]; cheat_key(c, k, sizeof k);
         o += (size_t)snprintf(text + o, cap - o, "%s\n", k);
     }
-    *j = (states_job){text, path};
-    plat_queue_async(files_queue(), states_write, j);
+    dispatch_async(files_queue(), ^{
+        // Written to a temporary beside it and renamed over the old file: fopen("w") truncates first, so an exit (or a
+        // crash) in the middle would leave the saved toggles empty; the rename is atomic, the old file stays until then
+        char tmp[1500]; snprintf(tmp, sizeof tmp, "%s.tmp", path);
+        FILE *f = fopen(tmp, "w");
+        if (!f) LOG("cheats: cannot write %s (errno %d)", tmp, errno);
+        else if (fputs(text, f) < 0 || fclose(f)) { LOG("cheats: cannot write %s (errno %d)", tmp, errno); unlink(tmp); }
+        else if (rename(tmp, path)) { LOG("cheats: cannot rename %s over %s (errno %d)", tmp, path, errno); unlink(tmp); }
+        free(text); free(path);
+    });
     running_update();
 }
 
@@ -1160,7 +1124,7 @@ static int states_read(const char *path) {
         int hit = -1;
         for (int i = 0; i < g_ncheat && hit < 0; i++) {
             cheat_t *c = &g_cheat[i];
-            char k[CHEAT_NAME_MAX + 16]; cheat_key(c, k, sizeof k);
+            char k[NAME_MAX + 16]; cheat_key(c, k, sizeof k);
             if (!c->master && !c->label && !c->on && !strcmp(k, s)) hit = i;
         }
         for (int i = 0; i < g_ncheat && hit < 0; i++)
@@ -1287,7 +1251,7 @@ static void values_save(void) {
     if (!f) { LOG("cheats: cannot write %s (errno %d)", path, errno); return; }
     for (int i = 0; i < g_ncheat; i++) {
         if (!g_cheat[i].ask) continue;
-        char k[CHEAT_NAME_MAX + 16], v[64]; cheat_key(&g_cheat[i], k, sizeof k); value_get(&g_cheat[i], v, sizeof v);
+        char k[NAME_MAX + 16], v[64]; cheat_key(&g_cheat[i], k, sizeof k); value_get(&g_cheat[i], v, sizeof v);
         fprintf(f, "%s\t%s\n", k, v);
     }
     fclose(f);
@@ -1306,7 +1270,7 @@ static void values_load(void) {
         char *save = NULL;
         *tab = 0; char *v = strtok_r(tab + 1, "\r\n", &save);
         for (int i = 0; i < g_ncheat && v; i++) {
-            char k[CHEAT_NAME_MAX + 16]; cheat_key(&g_cheat[i], k, sizeof k);
+            char k[NAME_MAX + 16]; cheat_key(&g_cheat[i], k, sizeof k);
             if (!strcmp(k, line)) { value_set_locked(&g_cheat[i], v); break; }
         }
     }
@@ -1415,7 +1379,7 @@ static void parse_file(const char *path) {
     if (!text) { LOG("[RED] cheats: cannot read %s (errno %d)", path, errno); return; }
     cheat_t *cur = NULL;
     int lineno = 1, warned = 0;   // the file line of the next piece
-    char section[CHEAT_NAME_MAX] = "";
+    char section[NAME_MAX] = "";
     static uint32_t got[INS_MAX];   // one line's words (static: 32 KB, parse_file runs under g_lock only)
     for (char *line = text, *next; line; line = next) {
         // one piece: a file line, or part of one when a glued header was split off with '\v'
@@ -1441,18 +1405,18 @@ static void parse_file(const char *path) {
             cur = &g_cheat[g_ncheat++];
             memset(cur, 0, sizeof *cur);
             cur->pair = -1;
-            // the name keeps CHEAT_NAME_MAX - 1 characters: a shorter cut once let two long-named cheats share a line in <build>.enabled
+            // the name keeps NAME_MAX - 1 characters: a shorter cut once let two long-named cheats share a line in <build>.enabled
             // a cut name ends on a UTF-8 character boundary: the first byte left out must not be a continuation byte
             int keep = (int)(nl > 127 ? 127 : nl);
             if (nl > 127) while (keep > 0 && ((unsigned char)p[1 + keep] & 0xC0) == 0x80) keep--;
-            snprintf(cur->name, CHEAT_NAME_MAX, "%.*s", keep, p + 1);
+            snprintf(cur->name, NAME_MAX, "%.*s", keep, p + 1);
             cur->master = end == '}';
             cur->on = cur->master;
-            char sec[CHEAT_NAME_MAX];
+            char sec[NAME_MAX];
             int mark = section_marker(cur->name, sec, sizeof sec);
             if (mark == 1) snprintf(section, sizeof section, "%s", sec);
             if (mark) cur->sec_mark = (uint8_t)mark;
-            snprintf(cur->section, CHEAT_NAME_MAX, "%s", mark == 1 ? sec : section);
+            snprintf(cur->section, NAME_MAX, "%s", mark == 1 ? sec : section);
             if (mark == 2) section[0] = 0;
             for (int i = 0; i < g_ncheat - 1; i++) if (!strcmp(g_cheat[i].name, cur->name)) cur->dup++;
             p = q + 1;                 // dmnt reads on after the header: code words may follow on the same line
@@ -1601,7 +1565,7 @@ static void meta_load(const char *txt_path) {
         #define COL(k) (at[k] >= 0 && at[k] < nf ? fld[at[k]] : "")
         const char *name = COL(NAME), *kind = COL(KIND);
         if (!strcmp(kind, "unresolved")) {
-            if (g_nskip < SKIP_MAX) { snprintf(g_skip_name[g_nskip], CHEAT_NAME_MAX, "%s", name); snprintf(g_skip_why[g_nskip], 160, "%s", COL(NOTE)); g_nskip++; }
+            if (g_nskip < SKIP_MAX) { snprintf(g_skip_name[g_nskip], NAME_MAX, "%s", name); snprintf(g_skip_why[g_nskip], 160, "%s", COL(NOTE)); g_nskip++; }
             continue;
         }
         int j = cursor;
@@ -1609,11 +1573,11 @@ static void meta_load(const char *txt_path) {
         if (j >= g_ncheat) continue;   // no entry of that name after the previous one: the row is ignored
         cursor = j + 1;
         cheat_t *c = &g_cheat[j];
-        if (COL(SECTION)[0] && !c->section[0]) snprintf(c->section, CHEAT_NAME_MAX, "%s", COL(SECTION));
+        if (COL(SECTION)[0] && !c->section[0]) snprintf(c->section, NAME_MAX, "%s", COL(SECTION));
         snprintf(c->type, sizeof c->type, "%s", COL(TYPE));
         if (!strcmp(COL(ONCE), "1")) c->once = 1;
         if (!strcmp(kind, "patch-off")) c->pair_off = 1;
-        snprintf(c->pairname, CHEAT_NAME_MAX, "%s", COL(PAIR));
+        snprintf(c->pairname, NAME_MAX, "%s", COL(PAIR));
         if (strstr(COL(RESOLVED), "weak")) c->weak = 1;
         snprintf(c->note, sizeof c->note, "%s%s%s", COL(RESOLVED), COL(RESOLVED)[0] && COL(NOTE)[0] ? "; " : "", COL(NOTE));
         if (COL(ASK)[0]) {   // "min..max", either side may be empty
@@ -1674,10 +1638,10 @@ static void pairs_link(void) {
         }
     }
     for (int i = 0; i < g_ncheat; i++) {
-        cheat_t *a = &g_cheat[i]; char ba[CHEAT_NAME_MAX]; int offa;
+        cheat_t *a = &g_cheat[i]; char ba[NAME_MAX]; int offa;
         if (a->pair >= 0 || a->master || a->label || a->nd || !onoff_split(a->name, ba, sizeof ba, &offa)) continue;
         for (int j = i + 1; j < g_ncheat; j++) {
-            cheat_t *b = &g_cheat[j]; char bb[CHEAT_NAME_MAX]; int offb;
+            cheat_t *b = &g_cheat[j]; char bb[NAME_MAX]; int offb;
             if (b->pair >= 0 || b->master || b->label || b->nd || !onoff_split(b->name, bb, sizeof bb, &offb)) continue;
             if (offa == offb || strcasecmp(ba, bb)) continue;
             a->pair = j; b->pair = i; a->pair_off = (uint8_t)offa; b->pair_off = (uint8_t)offb;
@@ -1720,9 +1684,9 @@ static void report_build(void) {
 // This build's display version from the profile's build rows (by the whole main build ID), as GetDisplayVersion answers it
 static void profile_version(void) {
 #ifdef DM_GAME_DISPLAY_VERSIONS
-    static const struct { const char *build, *ver; } k[] = {DM_GAME_DISPLAY_VERSIONS};
+    const struct { const char *build, *ver; } k[] = {DM_GAME_DISPLAY_VERSIONS};
     const char *bid = dm_main_build();
-    for (unsigned j = 0; j < sizeof k / sizeof *k; j++) if (!strcasecmp(bid, k[j].build)) snprintf(g_version, sizeof g_version, "%s", k[j].ver);
+    for (unsigned j = 0; j < sizeof k / sizeof *k; j++) if (k[j].build && !strcasecmp(bid, k[j].build)) snprintf(g_version, sizeof g_version, "%s", k[j].ver);
 #endif
 }
 
@@ -1793,8 +1757,7 @@ static void load_all(void) {
     if (g_main_mod && !g_alias) {
         alias_setup();
         if (g_alias) LOG("cheats: writable alias of main mapped");
-        else if (PLAT_IOS) LOG("cheats: the iPhone's code pages are signed: cheats write data only");
-        else if (PLAT_ANDROID) LOG("cheats: no writable alias of main on Android yet (plat_mem_alias, android/PORTING.md): cheats write data only");
+        else if (TARGET_OS_IPHONE) LOG("cheats: the iPhone's code pages are signed: cheats write data only");
         else LOG("[RED] cheats: no writable alias of main (mach_vm_remap failed): cheats write data only");
     }
     if (g_alias) changed_load();   // which text words a code write must leave alone (only where code can be written at all)
@@ -1827,7 +1790,7 @@ static void folder_flags(void) {
     char p[1100];
     flag_file(p, sizeof p, "off");
     atomic_store(&g_master, access(p, F_OK) != 0);
-#if PLAT_MAC   // iOS and Android keep no safe mode (running_update)
+#if !TARGET_OS_IPHONE   // iOS keeps no safe mode (running_update)
     flag_file(p, sizeof p, "running");
     g_safe = access(p, F_OK) == 0;
 #endif
@@ -1856,7 +1819,7 @@ void dm_cheats_init(void) {
         while (s && g_non < 16) {
             char *t = strchr(s, ',');
             if (t) *t = 0;
-            if (*s) snprintf(g_on[g_non++], CHEAT_NAME_MAX, "%s", s);
+            if (*s) snprintf(g_on[g_non++], NAME_MAX, "%s", s);
             s = t ? t + 1 : NULL;
         }
         free(dup);
@@ -1879,7 +1842,7 @@ void dm_cheats_exit(void) {
     unlink(p);
 }
 
-// ---------- the Mac cheats menu and panel (callers: front_mac.m), and the Android in-game panel's dm_cheat_set ----------
+// ---------- the Mac cheats menu and panel (callers: front_mac.m; nothing else uses these) ----------
 // Cheap accessors read straight from the shared state: the list itself is rebuilt only from the main thread (this
 // menu's own actions, and init on the Mac's main thread), and a VM pass mutates only its own cheat's dead / why / fails /
 // noted fields, the on / restore_once flags of a one-pass cheat, the never-decrease state, and (through the files queue)
@@ -1937,9 +1900,11 @@ int dm_cheat_on_at(int i) { return i >= 0 && i < g_ncheat ? g_cheat[i].on != 0 :
 // restore) for one pass, turning the on half on turns the off half off, and turning the off half on turns the on half off.
 // Turning a cheat on ends safe mode (the player chose: the saved toggles come back too) and starts a never-decrease from
 // the value there now
-static int toggles(const cheat_t *c) { return !c->master && !c->broken && !c->dead && !c->label; }   // a plain row: the player may flip it
-static void toggle_locked(cheat_t *c) {
-    if (toggles(c)) {
+void dm_cheat_toggle(int i) {
+    if (i < 0 || i >= g_ncheat) return;
+    pthread_mutex_lock(&g_lock);
+    cheat_t *c = &g_cheat[i];
+    if (!c->master && !c->broken && !c->dead && !c->label) {
         int now = !c->on;
         if (now && g_safe) { g_safe = 0; states_load(); }   // the player turns a cheat on in safe mode: the saved toggles come back first
         c->on = (uint8_t)now;
@@ -1953,36 +1918,8 @@ static void toggle_locked(cheat_t *c) {
         }
         states_save();
     }
-}
-void dm_cheat_toggle(int i) {
-    if (i < 0 || i >= g_ncheat) return;
-    pthread_mutex_lock(&g_lock);
-    toggle_locked(&g_cheat[i]);
     pthread_mutex_unlock(&g_lock);
 }
-
-// A cheat set on or off by its key, the name <build>.enabled keeps ("Name", "Name #2" for a duplicate's second entry),
-// compared case-insensitively as DM_CHEATS_ON's names: the Android in-game panel's toggles, live (nxhost_cheat_set). The
-// same switch as the menu's toggle (a pair moves as one, <build>.enabled is rewritten), taken only when the state
-// differs. 1: the cheat is now in that state; 0: it is no plain cheat (a master, a label, broken or turned off at run
-// time), nothing changed; -1: no entry has that key (no file loaded, another build's file, a renamed cheat)
-int dm_cheat_set(const char *key, int on) {
-    if (!key || !*key) return -1;
-    pthread_mutex_lock(&g_lock);
-    int r = -1;
-    for (int i = 0; i < g_ncheat && r < 0; i++) {
-        cheat_t *c = &g_cheat[i];
-        char k[CHEAT_NAME_MAX + 16]; cheat_key(c, k, sizeof k);
-        if (strcasecmp(k, key)) continue;
-        if (!toggles(c)) { r = 0; break; }
-        if (!c->on != !on) toggle_locked(c);
-        r = !c->on == !on;
-    }
-    pthread_mutex_unlock(&g_lock);
-    if (r < 0) LOG("[RED] cheats: no cheat \"%s\" in %s to turn %s", key, g_path[0] ? g_path : "the cheats folder (no file loaded)", on ? "on" : "off");
-    return r;
-}
-__attribute__((visibility("default"))) int nxhost_cheat_set(const char *key, int on) { return dm_cheat_set(key, on); }
 
 // "Reload cheats": re-read the file (the same path), so edits during play do not need a re-launch
 void dm_cheats_reload(void) {

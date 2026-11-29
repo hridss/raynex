@@ -15,11 +15,6 @@ struct SettingRow: View {
         guard locked else { return s.note }
         return (s.note.isEmpty ? "" : s.note + " · ") + (m.fromLaunch.contains(s.env) ? "Set at launch" : "Set by an env file")
     }
-    private var rangeValue: Binding<Double> {
-        Binding(get: { Double(m.values[s.env] ?? s.def) ?? s.max ?? 1 },
-                set: { m.values[s.env] = String(format: "%.2f", $0) })
-    }
-    private var percentage: String { m.rangeLabel(s, rangeValue.wrappedValue) }
 
     private var settingLabel: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -33,21 +28,32 @@ struct SettingRow: View {
             switch s.kind {
             case "choice":
                 Picker(selection: m.binding(s)) {
-                    ForEach(s.options ?? [], id: \.[0]) { Text($0[1]).tag($0[0]) }
+                    ForEach(offeredOptions(s, current: m.values[s.env]), id: \.[0]) { Text($0[1]).tag($0[0]) }
                 } label: {
                     settingLabel
                 }
                 .pickerStyle(.menu)
             case "range":
-                VStack(alignment: .leading, spacing: 8) {
+                switch m.rangeDisplay(s) {
+                case .slider(let value, let bounds, let step, let label):
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack {
+                            settingLabel
+                            Spacer()
+                            Text(label).monospacedDigit().foregroundStyle(.secondary)
+                        }
+                        Slider(value: Binding(get: { s.validRangeValue(m.values[s.env] ?? s.def) ?? value },
+                                              set: { m.values[s.env] = String(format: "%.2f", $0) }),
+                               in: bounds, step: step)
+                            .accessibilityLabel(s.label)
+                            .accessibilityValue(label)
+                    }
+                case .raw(let text):
                     HStack {
                         settingLabel
                         Spacer()
-                        Text(percentage).monospacedDigit().foregroundStyle(.secondary)
+                        Text(text).monospacedDigit().foregroundStyle(.secondary)
                     }
-                    Slider(value: rangeValue, in: (s.min ?? 0)...(s.max ?? 1), step: s.step ?? 0.05)
-                        .accessibilityLabel(s.label)
-                        .accessibilityValue(percentage)
                 }
             default:
                 Toggle(isOn: Binding(get: { (m.values[s.env] ?? s.def) == s.onValue }, set: { m.values[s.env] = $0 ? s.onValue : s.offValue })) {

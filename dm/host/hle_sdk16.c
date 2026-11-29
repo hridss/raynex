@@ -3,6 +3,7 @@
 #include "hle.h"
 #include <fcntl.h>
 #include <pthread.h>
+#include <pthread/qos.h>
 #include <stdatomic.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
@@ -11,12 +12,18 @@
 
 // ---------- oe ----------
 HLE_FORCE("_ZN2nn2oe15SetCpuBoostModeENS0_12CpuBoostModeE", "CPU boost mode; the host does not scale clocks", void, h_oe_CpuBoost, int m) { (void)m; }
-// DisplayVersion = char[16] (the application's display version): the value from that version's control data (NACP), chosen by main's build ID (the game profile's build rows); unknown builds get 1.0.0
-HLE_FORCE("_ZN2nn2oe17GetDisplayVersionEPNS0_14DisplayVersionE", "display version (by the main build ID)", void, h_oe_DispVer, char *v) {
-    static const struct { const char *build, *ver; } k[] = {DM_GAME_DISPLAY_VERSIONS};
+// DisplayVersion = char[16] (the application's display version): the 16-byte string from control.nacp (+0x3060), as Horizon serves it (Fate/hollow ataraxia REMASTERED 1.0.2 ships
+// "1.0.2 b723" and parses the trailing build number 723 for its savedata version check); without control data (dumps / NUPs), falls back to the profile's build rows by main's build ID, else 1.0.0
+HLE_FORCE("_ZN2nn2oe17GetDisplayVersionEPNS0_14DisplayVersionE", "display version (from control.nacp, else the main build ID)", void, h_oe_DispVer, char *v) {
+    char nacp[16];
+    if (!dm_control_read(0x3060, nacp, sizeof nacp, NULL, 0) && nacp[0]) {
+        size_t n = strnlen(nacp, 15);
+        memset(v, 0, 16); memcpy(v, nacp, n); return;
+    }
+    const struct { const char *build, *ver; } k[] = {DM_GAME_DISPLAY_VERSIONS};
     const char *ver = "1.0.0";
     for (int i = 0; i < g_nmod; i++) if (!strcmp(g_mod[i].name, "main"))
-        for (unsigned j = 0; j < sizeof k / sizeof *k; j++) if (!strcmp(g_mod[i].build_id, k[j].build)) ver = k[j].ver;
+        for (unsigned j = 0; j < sizeof k / sizeof *k; j++) if (k[j].build && !strcmp(g_mod[i].build_id, k[j].build)) ver = k[j].ver;
     memset(v, 0, 16); strlcpy(v, ver, 16);
 }
 HLE_FORCE("_ZN2nn2oe24GetExpectedVolumeBalanceEPfS1_", "system / application volume balance; the host always reports 1:1", void, h_oe_GetVolBal, float *sys, float *app) { *sys = 1.0f; *app = 1.0f; }
@@ -33,33 +40,30 @@ HLE_FORCE("_ZN2nn4time19ToCalendarTimeInUtcERKNS0_9PosixTimeE", "absolute second
     return (uint64_t)(uint16_t)(tm.tm_year + 1900) | (uint64_t)(uint8_t)(tm.tm_mon + 1) << 16 | (uint64_t)(uint8_t)tm.tm_mday << 24 |
            (uint64_t)(uint8_t)tm.tm_hour << 32 | (uint64_t)(uint8_t)tm.tm_min << 40 | (uint64_t)(uint8_t)tm.tm_sec << 48;
 }
-// LocationName = char[0x24] (time zone name): follows the host's system time zone
-HLE_FORCE("_ZN2nn4time21GetDeviceLocationNameEPNS0_12LocationNameE", "device time zone name → host time zone", Result, h_time_LocName, char *out) {
-    memset(out, 0, 0x24); tzset(); strlcpy(out, tzname[0] && *tzname[0] ? tzname[0] : "UTC", 0x24); return RES_OK;
-}
+// LocationName (nn::time::GetDeviceLocationName) lives in hle_time.c beside ClockSnapshot and detail::GetDeviceLocationNameAndUpdatedTime
 HLE_FORCE("_ZN2nn4time8FinalizeEv", "pairs with Initialize; the host has no session", Result, h_time_Finalize, void) { return RES_OK; }
 // "Ensure network clock availability" async task: no request is sent; the finish event fires immediately and the result is failure. The object itself is untouched (constructor / destructor no-ops), the event lives in host static storage
 static _Alignas(16) uint8_t g_ev_netclock[0x100];
 HLE_FORCE("_ZN2nn4time39AsyncEnsureNetworkClockAvailabilityTaskC1Ev", "network clock task constructor; the host opens no session", void, h_time_NcCtor, void *self) { (void)self; }
 HLE_FORCE("_ZN2nn4time39AsyncEnsureNetworkClockAvailabilityTaskD1Ev", "network clock task destructor; no session to close", void, h_time_NcDtor, void *self) { (void)self; }
 HLE_FORCE("_ZN2nn4time39AsyncEnsureNetworkClockAvailabilityTask10InitializeENS_2os14EventClearModeE", "network clock task init (offline)", Result, h_time_NcInit, void *self, int mode) { (void)self; (void)mode; return RES_OK; }
-HLE_FORCE("_ZN2nn4time39AsyncEnsureNetworkClockAvailabilityTask9StartTaskEv", "network clock task start: finishes at once with failure", Result, h_time_NcStart, void *self) { (void)self; NET_TRACE("time::AsyncEnsureNetworkClockAvailabilityTask::StartTask"); hle_signal_system_event(g_ev_netclock); return RES_OK; }
+HLE_FORCE("_ZN2nn4time39AsyncEnsureNetworkClockAvailabilityTask9StartTaskEv", "network clock task start: finishes at once with failure", Result, h_time_NcStart, void *self) { (void)self; hle_signal_system_event(g_ev_netclock); return RES_OK; }
 HLE_FORCE("_ZN2nn4time39AsyncEnsureNetworkClockAvailabilityTask14GetFinishEventEv", "network clock task finish event: already signalled", void *, h_time_NcEvent, void *self) { (void)self; hle_signal_system_event(g_ev_netclock); return g_ev_netclock; }
-HLE_FORCE("_ZN2nn4time39AsyncEnsureNetworkClockAvailabilityTask9GetResultEv", "network clock task result: offline, failure (success with DM_ONLINE=1)", Result, h_time_NcResult, void *self) { (void)self; NET_TRACE("time::AsyncEnsureNetworkClockAvailabilityTask::GetResult -> %s", dm_online() ? "ok" : "fail"); return dm_online() ? RES_OK : RES_FAIL; }
+HLE_FORCE("_ZN2nn4time39AsyncEnsureNetworkClockAvailabilityTask9GetResultEv", "network clock task result: offline, failure", Result, h_time_NcResult, void *self) { (void)self; return RES_FAIL; }
 
-// The host has none of the original system shared fonts (0 standard / 1 Simplified Chinese / 2 Simplified Chinese extension / 3 Traditional Chinese / 4 Korean / 5 Nintendo extension) and uses stand-ins:
-//   Nintendo extension = DM_SHARED_FONT_EXT or $DM_FONT_DIR/nintendo_ext.ttf (generated by dm/tools/make_ext_font.py: button icons at the original private-use code points, e.g. U+E0E0 = A button);
-//   the Chinese and Korean types (1-4) = DM_SHARED_FONT, else $DM_FONT_DIR/cjk_sc.ttf / cjk_tc.ttf / cjk_kr.ttf, else a plain-TTF CJK font of the phone, else the standard font;
-//   the standard font (type 0) = DM_SHARED_FONT or $DM_FONT_DIR/standard.ttf (Android: the APK's Noto Sans, dm/third_party/fonts, so text does not depend on the phone's fonts), then the system's own (SYSTEM_FONT): macOS's
-//   Arial Unicode (that path does not exist on iOS; the App ships dm/font/), Android's Roboto (Latin, Greek, Cyrillic; no CJK: the CJK fonts there are CFF .ttc collections, not one TTF). Without any, Splatoon
-//   Raiders (SDK 21's GetBuiltInFontData, which then fills nothing) read its font record uninitialised and crashed at boot on the phone (main+0x8109d8).
-//   If the extension font cannot be opened it falls back to the standard font (button icons draw as "?", everything else works).
+// The host has none of the original system shared fonts (0 standard / 1 Simplified Chinese / 2 Simplified Chinese extension / 3 Traditional Chinese / 4 Korean / 5 Nintendo extension) and uses stand-ins,
+//   one file per type in $DM_FONT_DIR (font_file), all made by dm/tools/make_shared_fonts.py: types 0-4 are unhinted cuts of one source font (macOS's Arial Unicode), each with its type's characters,
+//   type 5 holds button icons at the original private-use code points (make_ext_font.py; U+E0E0 = A button). A game sizes each nn::fontll engine's work memory for Nintendo's font of the type it loads,
+//   and Arial Unicode as it is needs more than that (Mario Tennis Fever's 50 KB engine: 56-60 KB, LoadFont 201, then nro0+0xaef8a8 crashed on a null pointer); the cuts fit, on the game's own buffers
+//   (docs/reference/services.md, "Shared font stand-ins sized for the game's font engines"). DM_SHARED_FONT (one font for types 0-4) and DM_SHARED_FONT_EXT (type 5) override the folder.
+//   A type with no file takes the standard font, and that one macOS's Arial Unicode as it is, with a yellow line: some games' engines cannot load it (that path does not exist on iOS; the app ships dm/font/).
+//   Without the extension font button icons draw as "?", everything else works.
 // The game's own text uses the fonts in its RomFS; shared fonts are only used in a few places such as system names and button icons.
 // Format: each font is BFTTF - an 8-byte header + the TTF (obfuscated by per-word XOR in the system archive). Wonder calls nn::fontll::ScalableFontEngineHelper::Decode(address, size) on the address
 //   (SMBW sdk +0x3093c0), which deobfuscates in place and returns address + 8. Decode first checks the first word: if it is already the "decoded" marker (little-endian 0x18029a7f) it returns address + 8 without touching the data.
 //   So the host provides the "decoded" marker + the TTF as is; the second word holds the obfuscated length as in the original (key 0x49621806: stored as bswap(length ^ key)). A raw TTF would be XORed into garbage as if it were ciphertext,
 //   and the font engine then crashes on a wild pointer (SMBW main +0x107dbc0). Games that read the address as a TTF get it past the header (font_skip below).
-typedef struct { uint8_t *p; size_t n; char src[200]; } font_t;   // p: BFTTF header + TTF, n: both; src: the file it came from (for the log and to share one mapping between types)
+typedef struct { uint8_t *p; size_t n; } font_t;
 static font_t font_map(const char *p) {
     font_t f = {0}; int fd = open(p, O_RDONLY); struct stat st;
     if (fd < 0 || fstat(fd, &st)) { if (fd >= 0) close(fd); return f; }
@@ -71,97 +75,41 @@ static font_t font_map(const char *p) {
     if (got != n) { LOG("[RED] shared font read short: %s (%zu / %zu bytes)", p, got, n); munmap(m, n + 8); return f; }
     uint32_t done = 0x18029a7fu, len = __builtin_bswap32((uint32_t)n ^ 0x49621806u);
     memcpy(m, &done, 4); memcpy(m + 4, &len, 4);
-    f.p = m; f.n = n + 8; snprintf(f.src, sizeof f.src, "%s", p); return f;
+    f.p = m; f.n = n + 8; return f;
 }
-// A TrueType font with variations (an 'fvar' table): its glyf outlines are the default instance, which a renderer without variation support may still not draw
-static int font_variable(const font_t *f) {
-    const uint8_t *t = f->p + 8; size_t n = f->n - 8;
-    if (n < 12) return 0;
-    unsigned k = (unsigned)t[4] << 8 | t[5];
-    for (unsigned i = 0; i < k && 12 + 16 * (size_t)i + 4 <= n; i++) if (!memcmp(t + 12 + 16 * i, "fvar", 4)) return 1;
-    return 0;
+static font_t font_open(const char *path, const char *file) {   // path (an override), else $DM_FONT_DIR/file when file is given
+    char buf[1024]; const char *dir = getenv("DM_FONT_DIR");
+    if ((!path || !*path) && file && dir && *dir) { snprintf(buf, sizeof buf, "%s/%s", dir, file); path = buf; }
+    if (!path || !*path) return (font_t){0};
+    font_t f = font_map(path);
+    if (f.p) LOG("shared font (%s): %s (%zu bytes, BFTTF 'decrypted' header + TTF as is)", file ? file : "fallback", path, f.n - 8);
+    return f;
 }
-// Whether the file is a plain single TrueType font the SDK's font engine can be handed: an sfnt header (0x00010000 or 'true'), not a collection ('ttcf': the phones' CJK fonts, which the engine is not known
-//   to take) and not CFF outlines ('OTTO': Noto Sans CJK .otf), a table directory that lies inside the file, and the tables a TrueType renderer needs (head, cmap, glyf, loca, maxp). Returns NULL, or why not.
-//   A TTC is not unpacked: Android's CJK collection holds CFF faces, which this would reject anyway, and no TrueType-flavoured CJK face has been seen on a phone to test one with.
-static const char *font_unusable(const font_t *f) {
-    const uint8_t *t = f->p + 8; size_t n = f->n - 8;
-    if (n < 12) return "shorter than an sfnt header";
-    if (!memcmp(t, "ttcf", 4)) return "a font collection (.ttc)";
-    if (!memcmp(t, "OTTO", 4)) return "CFF outlines (OpenType, not TrueType)";
-    if (memcmp(t, "\0\1\0\0", 4) && memcmp(t, "true", 4)) return "not an sfnt font";
-    unsigned k = (unsigned)t[4] << 8 | t[5], seen = 0;
-    if (k == 0 || 12 + 16 * (size_t)k > n) return "table directory outside the file";
-    static const char *need[] = {"head", "cmap", "glyf", "loca", "maxp"};
-    for (unsigned i = 0; i < k; i++) {
-        const uint8_t *r = t + 12 + 16 * (size_t)i;
-        uint64_t off = (uint64_t)r[8] << 24 | r[9] << 16 | r[10] << 8 | r[11], len = (uint64_t)r[12] << 24 | r[13] << 16 | r[14] << 8 | r[15];
-        if (off + len > n) return "a table lies outside the file";
-        for (unsigned j = 0; j < 5; j++) if (!memcmp(r, need[j], 4)) seen |= 1u << j;
-    }
-    return seen == 31 ? NULL : "no TrueType outlines (head, cmap, glyf, loca, maxp)";
-}
-// The first of: the switch env (taken as the player's choice, not checked), $DM_FONT_DIR/file, then each of fallback's paths (separated by ':') that opens and is usable (font_unusable)
-static font_t font_first(const char *env, const char *file, const char *fallback) {
-    char buf[1024], fb[1024]; const char *dir = getenv("DM_FONT_DIR"), *c[2] = {env ? getenv(env) : NULL, NULL};
-    if (dir && *dir) { snprintf(buf, sizeof buf, "%s/%s", dir, file); c[1] = buf; }
-    snprintf(fb, sizeof fb, "%s", fallback ? fallback : "");
-    char *save = NULL, *next = strtok_r(fb, ":", &save);
-    for (int i = 0; i < 2 || next; i++) {
-        const char *p = i < 2 ? c[i] : next;
-        if (i >= 2) next = strtok_r(NULL, ":", &save);
-        if (!p || !*p) continue;
-        font_t f = font_map(p);
-        if (!f.p) continue;
-        const char *why = i == 0 ? NULL : font_unusable(&f);
-        if (why) { LOG("shared font (%s): %s not used: %s", file, p, why); munmap(f.p, f.n); continue; }
-        LOG("shared font (%s): %s (%zu bytes, BFTTF 'decrypted' header + TTF as is%s)", file, p, f.n - 8, font_variable(&f) ? "; a variable font" : "");
+static pthread_mutex_t font_mu = PTHREAD_MUTEX_INITIALIZER;
+#define FONT_TYPES 6
+static const char *const font_file[FONT_TYPES] = {"standard.ttf", "chinese_simplified.ttf", "chinese_simplified_ext.ttf", "chinese_traditional.ttf", "korean.ttf", "nintendo_ext.ttf"};
+static font_t font_by_type[FONT_TYPES];   // what each type is served: its own file, or the standard font's mapping
+static font_t font_open_type(int type) {   // font_mu held; an empty font_t: the type takes the standard font
+    if (type == 5) {
+        font_t f = font_open(getenv("DM_SHARED_FONT_EXT"), font_file[5]);
+        if (!f.p) LOG("[YELLOW] Nintendo extended shared font missing (dm/tools/make_shared_fonts.py makes nintendo_ext.ttf): button icons will be drawn as '?'");
         return f;
     }
-    return (font_t){0};
-}
-// The standard font (types 0 and the fallback of every other): DM_SHARED_FONT, then $DM_FONT_DIR/standard.ttf (Android: the APK's Noto Sans Regular, dm/third_party/fonts), then the system's own (SYSTEM_FONT), last
-// because it differs per phone: macOS's Arial Unicode; Android's RobotoStatic-Regular.ttf (Android 13 and later) before Roboto-Regular.ttf, which since Android 12 is a variable font (fvar, gvar, no kern)
-#ifdef __ANDROID__
-#define SYSTEM_FONT "/system/fonts/RobotoStatic-Regular.ttf:/system/fonts/Roboto-Regular.ttf"
-// Types 1-4 (Chinese, Korean): a plain TrueType CJK font of the phone, if it has one (older Androids: DroidSansFallback; some ROMs: NotoSans<script>-Regular.ttf); the stock Noto Sans CJK is a CFF .ttc and is skipped
-#define SYSTEM_FONT_SC "/system/fonts/NotoSansSC-Regular.ttf:/system/fonts/NotoSansHans-Regular.ttf:/system/fonts/DroidSansFallbackFull.ttf:/system/fonts/DroidSansFallback.ttf"
-#define SYSTEM_FONT_TC "/system/fonts/NotoSansTC-Regular.ttf:/system/fonts/NotoSansHant-Regular.ttf:/system/fonts/DroidSansFallbackFull.ttf:/system/fonts/DroidSansFallback.ttf"
-#define SYSTEM_FONT_KR "/system/fonts/NotoSansKR-Regular.ttf:/system/fonts/NotoSansKorean-Regular.ttf:/system/fonts/DroidSansFallbackFull.ttf:/system/fonts/DroidSansFallback.ttf"
-#else
-#define SYSTEM_FONT "/System/Library/Fonts/Supplemental/Arial Unicode.ttf"   // has the CJK characters itself
-#define SYSTEM_FONT_SC NULL
-#define SYSTEM_FONT_TC NULL
-#define SYSTEM_FONT_KR NULL
-#endif
-// Per shared-font type: its name for the log, the file in $DM_FONT_DIR (the downloaded or bundled CJK fonts, one TTF each), the phone's own plain-TTF CJK fonts. Types 1 and 2 share a file
-static const struct { const char *name, *file, *sys; } FONT_TYPE[6] = {
-    {"standard", "standard.ttf", NULL}, {"ChineseSimplified", "cjk_sc.ttf", SYSTEM_FONT_SC}, {"ExtChineseSimplified", "cjk_sc.ttf", SYSTEM_FONT_SC},
-    {"ChineseTraditional", "cjk_tc.ttf", SYSTEM_FONT_TC}, {"Korean", "cjk_kr.ttf", SYSTEM_FONT_KR}, {"NintendoExtension", "nintendo_ext.ttf", NULL}};
-static pthread_mutex_t font_mu = PTHREAD_MUTEX_INITIALIZER;
-static font_t type_f[6];   // what each type is served (the same mapping for types that resolved to one file); resolved at the first query of the type, once
-static unsigned char type_done[6];
-// The order for a type: 0 standard: DM_SHARED_FONT, DM_FONT_DIR/standard.ttf, the system's. 1-4: DM_SHARED_FONT (the player's one font for all of them), else DM_FONT_DIR/cjk_*.ttf, the phone's plain-TTF CJK fonts,
-//   then the standard font. 5: DM_SHARED_FONT_EXT, DM_FONT_DIR/nintendo_ext.ttf, then the standard font (which has no button icons: they draw as the notdef box; make_ext_font.py makes the stand-in the apps ship). Called with font_mu held
-static font_t font_resolve(int t) {
-    if (type_done[t]) return type_f[t];
-    type_done[t] = 1;
-    font_t f = {0}; int fallback = 0;
-    if (t == 0) f = font_first("DM_SHARED_FONT", FONT_TYPE[0].file, SYSTEM_FONT);
-    else if (t == 5) f = font_first("DM_SHARED_FONT_EXT", FONT_TYPE[5].file, NULL);
-    else if (!getenv("DM_SHARED_FONT") || !*getenv("DM_SHARED_FONT")) f = font_first(NULL, FONT_TYPE[t].file, FONT_TYPE[t].sys);
-    if (!f.p && t) { f = font_resolve(0); fallback = 1; }
-    else if (f.p) for (int u = 0; u < t; u++) if (type_f[u].p && !strcmp(type_f[u].src, f.src)) { munmap(f.p, f.n); f = type_f[u]; break; }
-    type_f[t] = f;
-    if (f.p) LOG("shared font type %d (%s): %s, %zu bytes%s", t, FONT_TYPE[t].name, f.src, f.n - 8, fallback ? " (the standard font: nothing of its own was found)" : "");
-    else LOG("shared font type %d (%s): none", t, FONT_TYPE[t].name);
-    if (t == 0 && !f.p) LOG("[RED] cannot open a usable standard shared font (point DM_SHARED_FONT or DM_FONT_DIR/standard.ttf at a TrueType font)");
-    if (t == 5 && fallback) LOG("[YELLOW] Nintendo extended shared font missing (dm/tools/make_ext_font.py generates nintendo_ext.ttf): button icons will be drawn as the notdef box, not the buttons");
+    const char *one = getenv("DM_SHARED_FONT");   // one font for types 0-4
+    if (type) return one && *one ? (font_t){0} : font_open(NULL, font_file[type]);
+    font_t f = font_open(one, font_file[0]);
+    if (!f.p && (f = font_open("/System/Library/Fonts/Supplemental/Arial Unicode.ttf", NULL)).p)
+        LOG("[YELLOW] no standard.ttf in DM_FONT_DIR: the shared fonts are macOS's Arial Unicode as it is, which some games' font engines cannot load (dm/tools/make_shared_fonts.py makes the set)");
+    if (!f.p) LOG("[RED] cannot open the standard shared font (DM_FONT_DIR with dm/tools/make_shared_fonts.py's fonts, or DM_SHARED_FONT naming a TTF)");
     return f;
 }
 static font_t font_get(int type) {
+    static int done[FONT_TYPES];
+    if (type < 0 || type >= FONT_TYPES) type = 0;
     pthread_mutex_lock(&font_mu);
-    font_t f = font_resolve(type >= 1 && type <= 5 ? type : 0);
+    if (!done[0]) { done[0] = 1; font_by_type[0] = font_open_type(0); }
+    if (!done[type]) { done[type] = 1; font_t f = font_open_type(type); font_by_type[type] = f.p ? f : font_by_type[0]; }
+    font_t f = font_by_type[type];
     pthread_mutex_unlock(&font_mu);
     return f;
 }
@@ -169,9 +117,9 @@ static font_t font_get(int type) {
 //   The Legend of Zelda: Echoes of Wisdom (1.1.0, SDK 20.5.1) records shared fonts as type 0, calls no Decode for them, and with the header LoadFont failed with 403 and SetFont with 301 on every font,
 //   every glyph lookup then returned null and main+0x8b37c crashed at address 0x38 (GitHub PR #55). Only the host's own BFTTF bases qualify; Decode's result (base + 8), game-owned font data and NULL pass as is.
 static const void *font_payload(const void *p) {
-    pthread_mutex_lock(&font_mu);
     const void *r = p;
-    for (int t = 0; p && t < 6; t++) if (p == type_f[t].p) r = (const uint8_t *)p + 8;
+    pthread_mutex_lock(&font_mu);
+    for (int t = 0; p && t < FONT_TYPES; t++) if (p == font_by_type[t].p) { r = (const uint8_t *)p + 8; break; }
     pthread_mutex_unlock(&font_mu);
     return r;
 }
@@ -183,97 +131,7 @@ static void font_load_init(void) {
 }
 HLE_FORCE("_ZN2nn6fontll18ScalableFontEngine8LoadFontEPcPKvjj", "shared font BFTTF allocation base → TTF payload; parsing and errors stay in the SDK", uint32_t, h_font_LoadFont, void *self, char *name, const void *data, unsigned index, unsigned capacity) {
     pthread_once(&font_load_once, font_load_init);
-    const void *q = font_payload(data);
-    uint32_t r = font_load(self, name, q, index, capacity);
-    if (q != data) { static int logged; if (r && !__atomic_exchange_n(&logged, 1, __ATOMIC_RELAXED)) LOG("[RED] shared font: ScalableFontEngine::LoadFont(%s) of the host's stand-in returned %u", name ? name : "?", r); }
-    return r;
-}
-// A game sizes an engine's work memory for Nintendo's fonts, and the stand-in can be far larger: on the Mac, Arial Unicode's 23 MB did not fit the 50 KB Mario Tennis Fever gives its
-//   second engine (nn::font's texture cache keeps one per glyph thread), so FSS_load_font ran out of memory (error 201), SetFont failed with 301, every lookup of the "?" glyph missed
-//   and nro0+0xaef8a8 crashed on a null pointer (nxnative b6dbb851). An engine gets at least FONT_WORK_MIN of host memory then; the game's buffer stays unused, and
-//   GetPointerToWorkBuffer still gives it back, which is what the game frees. Android's stand-in (Roboto) is much smaller; whether it alone fits 50 KB was not checked
-#define FONT_WORK_MIN 0x80000   // what the same game's first engine gets, in which that font loads
-// Finalize leaves the SDK's work-pointer accessor intact. Keep the small pointer record after
-// releasing its backing allocation, so a later getter still returns game-owned memory. A new
-// Initialize replaces it (a large-buffer initialization removes it). No SDK object layout is assumed.
-typedef struct font_work { void *self, *game, *host; struct font_work *next; } font_work_t;
-static font_work_t *font_work;
-static font_work_t **font_work_link(void *self) {   // font_mu held; each engine's calls remain caller-serialized
-    font_work_t **link = &font_work;
-    while (*link && (*link)->self != self) link = &(*link)->next;
-    return link;
-}
-static int (*font_initialize)(void *, void *, unsigned);
-static int (*font_finalize)(void *);
-static void *(*font_workbuffer)(void *);
-static pthread_once_t font_initialize_once = PTHREAD_ONCE_INIT;
-static pthread_once_t font_finalize_once = PTHREAD_ONCE_INIT;
-static pthread_once_t font_workbuffer_once = PTHREAD_ONCE_INIT;
-static void font_initialize_init(void) {
-    font_initialize = guest_sym("_ZN2nn6fontll18ScalableFontEngine10InitializeEPvj");
-    if (!font_initialize) die("ScalableFontEngine::Initialize not found in the guest");
-}
-static void font_finalize_init(void) {
-    font_finalize = guest_sym("_ZN2nn6fontll18ScalableFontEngine8FinalizeEv");
-    if (!font_finalize) die("ScalableFontEngine::Finalize not found in the guest");
-}
-static void font_workbuffer_init(void) {
-    font_workbuffer = guest_sym("_ZN2nn6fontll18ScalableFontEngine22GetPointerToWorkBufferEv");
-    if (!font_workbuffer) die("ScalableFontEngine::GetPointerToWorkBuffer not found in the guest");
-}
-HLE_FORCE("_ZN2nn6fontll18ScalableFontEngine10InitializeEPvj", "a work buffer the stand-in font fits in; the engine itself stays in the SDK", int, h_font_Initialize, void *self, void *buf, unsigned size) {
-    pthread_once(&font_initialize_once, font_initialize_init);
-    font_work_t *retired = NULL;
-    pthread_mutex_lock(&font_mu);
-    font_work_t **link = font_work_link(self), *e = *link;
-    if (size < FONT_WORK_MIN) {
-        if (!e) {
-            e = malloc(sizeof *e);
-            if (!e) { pthread_mutex_unlock(&font_mu); die("font engine work record"); }
-            *e = (font_work_t){.self = self};
-        }
-        if (!e->host) {
-            e->host = malloc(FONT_WORK_MIN);
-            if (!e->host) {
-                if (!*link) free(e);
-                pthread_mutex_unlock(&font_mu); die("font engine work memory");
-            }
-        }
-        *link = e; e->game = buf;
-        buf = e->host; size = FONT_WORK_MIN;
-    } else if (e) {
-        e->game = buf; retired = e;
-    }
-    pthread_mutex_unlock(&font_mu);
-    // The SDK stores the buffer even on failure; retain it until its successful Finalize or
-    // successful replacement Initialize. A failed replacement may retain old SDK state.
-    int result = font_initialize(self, buf, size);
-    if (retired && !result) {
-        pthread_mutex_lock(&font_mu);
-        *font_work_link(self) = retired->next;
-        pthread_mutex_unlock(&font_mu);
-        free(retired->host); free(retired);
-    }
-    return result;
-}
-HLE_FORCE("_ZN2nn6fontll18ScalableFontEngine8FinalizeEv", "SDK font finalization, then release the enlarged host work memory", int, h_font_Finalize, void *self) {
-    pthread_once(&font_finalize_once, font_finalize_init);
-    int result = font_finalize(self);
-    if (!result) {
-        pthread_mutex_lock(&font_mu);
-        font_work_t *e = *font_work_link(self);
-        if (e) { free(e->host); e->host = NULL; }
-        pthread_mutex_unlock(&font_mu);
-    }
-    return result;
-}
-HLE_FORCE("_ZN2nn6fontll18ScalableFontEngine22GetPointerToWorkBufferEv", "the game's own buffer, also when the engine runs on host memory", void *, h_font_WorkBuffer, void *self) {
-    pthread_mutex_lock(&font_mu);
-    font_work_t *e = *font_work_link(self);
-    if (e) { void *game = e->game; pthread_mutex_unlock(&font_mu); return game; }
-    pthread_mutex_unlock(&font_mu);
-    pthread_once(&font_workbuffer_once, font_workbuffer_init);
-    return font_workbuffer(self);
+    return font_load(self, name, font_payload(data), index, capacity);
 }
 // The address points straight at the TTF (past the 8-byte header) and the size excludes the header, except for a game on SDK 11 or later whose main imports ScalableFontEngineHelper::Decode
 //   (dm_sdk_major, dm_game_imports; the profile's shared_font overrides). Super Mario 3D World + Bowser's Fury (SDK 10) records shared fonts as type 0 (main+0x975658), calls no Decode and hands the address
@@ -302,7 +160,7 @@ HLE_FORCE("_ZN2nn2pl17GetSharedFontSizeENS0_14SharedFontTypeE", "shared font siz
 // Every shared font at once (Rhythm Heaven Groove, SDK 21): the SDK asks the pl service for GetSharedFontInOrderOfPriority and, when the fonts are loaded, fills min(count, max) SharedFontData {u32 type; const void *address; size_t size}
 //   (0x18 bytes) with the shared memory base + each font's offset (sdk+0x40f270), then returns whether they are loaded; the game retries every 10 ms until they are (main+0x501f04). The service's offsets point past each font's 8-byte
 //   BFTTF header, and the game hands each address straight to ScalableFontEngine::LoadFont (main+0x501ff0), so this always gives the TTF itself, whatever the profile's shared_font. Unhooked, the SDK opens the pl service and aborts
-//   in nn::sm::Initialize. All six types in their numeric order, whatever the language, as the pl service reimplementations do; types 0-4 are one font unless a CJK font was found (font_resolve)
+//   in nn::sm::Initialize. All six types in their numeric order, whatever the language, as the pl service reimplementations do; a type with no stand-in of its own gives the standard font
 typedef struct { uint32_t type, pad; const void *address; size_t size; } pl_font_data_t;
 HLE_FORCE("_ZN2nn2pl13GetSharedFontEPiPNS0_14SharedFontDataEiNS_8settings12LanguageCodeE", "every shared font: the stand-in TTFs (past the BFTTF header), types 0-5 in order", unsigned, h_pl_GetSharedFont, int *count, pl_font_data_t *out, int max, uint64_t lang) {
     (void)lang; int n = 0;
@@ -315,39 +173,34 @@ HLE_FORCE("_ZN2nn2pl13GetSharedFontEPiPNS0_14SharedFontDataEiNS_8settings12Langu
 }
 // One built-in font (SDK 21's pl, Switch 2 and Switch 1 overloads; Splatoon Raiders, sdk+0x59a2b0 and sdk+0x59a670): fills {u8, u8, pad, const void *address, u64 size} from the service's reply and returns whether
 //   it is loaded. Unhooked, the SDK connects to pl:u and aborts. The two bytes are the low bits of the reply's first word, which the game does not read (main+0x36c8518). Types 0-5 are the shared font types, by the
-//   file names main maps to them (main+0x36c8020: nintendo_udsg-r_std, _org_zh-cn, _ext_zh-cn, udjxh-db_zh-tw, udsg-r_ko, nintendo_ext). The address is the plain TTF, past the 8-byte BFTTF header, as
-//   GetSharedFont's above: the service's offsets point past the header, whatever the older GetSharedFontAddress / Decode convention of the game's main is (the Switch 2 Edition of Super Mario Bros. Wonder,
-//   whose main imports Decode, got the header with font_skip's answer; PR #1639 upstream)
+//   file names main maps to them (main+0x36c8020: nintendo_udsg-r_std, _org_zh-cn, _ext_zh-cn, udjxh-db_zh-tw, udsg-r_ko, nintendo_ext). The address is the same form as GetSharedFontAddress
 typedef struct { uint8_t type, flag, pad[6]; const void *address; uint64_t size; } pl_builtin_font_t;
 static unsigned pl_builtin_font(pl_builtin_font_t *out, int type) {
     font_t f = font_get(type); if (!f.p) return 0;
-    *out = (pl_builtin_font_t){ .type = (uint8_t)type, .address = f.p + 8, .size = f.n - 8 };
+    *out = (pl_builtin_font_t){ .type = (uint8_t)type, .address = f.p + font_skip(), .size = f.n - font_skip() };
     return 1;
 }
 HLE_FORCE("_ZN2nn2pl18GetBuiltInFontDataEPNS0_17BuiltInFontDataNxENS0_17BuiltInFontTypeNxEb", "one built-in font (Switch 1 type): the stand-in TTFs", unsigned, h_pl_BuiltInNx, pl_builtin_font_t *out, int type, unsigned b) { (void)b; return pl_builtin_font(out, type); }
 HLE_FORCE("_ZN2nn2pl18GetBuiltInFontDataEPNS0_20BuiltInFontDataOunceENS0_20BuiltInFontTypeOunceEb", "one built-in font (Switch 2 type): the stand-in TTFs", unsigned, h_pl_BuiltInOunce, pl_builtin_font_t *out, int type, unsigned b) { (void)b; return pl_builtin_font(out, type); }
-// Several built-in fonts at once (Kirby and the Forgotten Land - Nintendo Switch 2 Edition, SDK 19.3.7: sdk+0x4fc780, from main+0x65b534): types is an array of n type bytes (the game asks for 0-5);
-//   the SDK takes at most 6, asks the pl service for them, fills one entry per font it returns with the same fill as GetBuiltInFontData's (sdk+0x4fc650) and returns whether they are loaded. The game
-//   retries every 100 ms until they are. Unhooked, the SDK connects to pl:u and aborts (result 0xe15, sdk+0x4fd4a4). The fonts come in the order asked.
-//   The Switch 1 overload (Splatoon Raiders' sdk+0x59a720) takes at most 7 types and has the service write *count only when the fonts are loaded; the Switch 2 one writes it whatever
-//   the answer. A type with no stand-in font is left out of the count
+// Several built-in fonts by a list of types (SDK 21's pl; Kirby and the Forgotten Land's Nintendo Switch 2 Edition, 04004D300C5AE001, calls the Switch 2 overload at boot, sdk+0x4fc780 in its v65536;
+//   Splatoon Raiders' sdk+0x59a3c0 and, for Switch 1 types, sdk+0x59a720): the SDK takes at most 6 Switch 2 or 7 Switch 1 types, sends them to pl:u as one byte each, fills *count entries of
+//   0x18 bytes in order, each as GetBuiltInFontData fills one, and returns whether the fonts are loaded; a failed request aborts. The Switch 2 overload has the service write *count whatever
+//   the answer, the Switch 1 overload writes it only when the fonts are loaded. Unhooked, both abort on pl:u as GetBuiltInFontData does. Each type is filled as the takeover above fills it,
+//   in the order asked; a type with no stand-in font is left out of the count
 static unsigned pl_builtin_font_set(int *count, pl_builtin_font_t *out, const uint8_t *types, int n, int max, int count_if_unloaded) {
     int k = 0;
     for (int i = 0; i < n && i < max; i++) k += (int)pl_builtin_font(&out[k], types[i]);
     if (k > 0 || count_if_unloaded) *count = k;
     return k > 0;
 }
-HLE_FORCE("_ZN2nn2pl21GetBuiltInFontDataSetEPiPNS0_20BuiltInFontDataOunceEPKNS0_20BuiltInFontTypeOunceEiNS_8settings12LanguageCodeEb", "several built-in fonts (Switch 2 types, at most 6): the stand-in TTFs, in the order asked",
-          unsigned, h_pl_BuiltInSetOunce, int *count, pl_builtin_font_t *out, const uint8_t *types, int n, uint64_t lang, unsigned b) {
+HLE_FORCE("_ZN2nn2pl21GetBuiltInFontDataSetEPiPNS0_20BuiltInFontDataOunceEPKNS0_20BuiltInFontTypeOunceEiNS_8settings12LanguageCodeEb", "built-in fonts by a list of types (Switch 2 types, at most 6): the stand-in TTFs", unsigned, h_pl_BuiltInSetOunce, int *count, pl_builtin_font_t *out, const uint8_t *types, int n, uint64_t lang, unsigned b) {
     (void)lang; (void)b; return pl_builtin_font_set(count, out, types, n, 6, 1);
 }
-HLE_FORCE("_ZN2nn2pl21GetBuiltInFontDataSetEPiPNS0_17BuiltInFontDataNxEPKNS0_17BuiltInFontTypeNxEiNS_8settings12LanguageCodeEb", "several built-in fonts (Switch 1 types, at most 7): the stand-in TTFs, in the order asked",
-          unsigned, h_pl_BuiltInSetNx, int *count, pl_builtin_font_t *out, const uint8_t *types, int n, uint64_t lang, unsigned b) {
+HLE_FORCE("_ZN2nn2pl21GetBuiltInFontDataSetEPiPNS0_17BuiltInFontDataNxEPKNS0_17BuiltInFontTypeNxEiNS_8settings12LanguageCodeEb", "built-in fonts by a list of types (Switch 1 types, at most 7): the stand-in TTFs", unsigned, h_pl_BuiltInSetNx, int *count, pl_builtin_font_t *out, const uint8_t *types, int n, uint64_t lang, unsigned b) {
     (void)lang; (void)b; return pl_builtin_font_set(count, out, types, n, 7, 0);
 }
-// Whether running on a Switch 2 (codename Ounce) (returns bool): what the loaded sdk module was built for (dm_sdk_ounce, its spec string). A Switch 1 program hears no, as before: Mario 1.2.1
-// (program 0, SDK 16) uses it to decide whether to count add-on content (the upgrade pack) and suggest the Switch 2 Edition; a Switch 2 program (the Edition's program 1, SDK 21) hears yes (PR #1639 upstream)
-HLE_FORCE("_ZN2nn2pl16IsRunningOnOunceEv", "running on Switch 2: as the loaded SDK was built", unsigned, h_pl_IsOunce, void) { return (unsigned)dm_sdk_ounce(); }
+// Whether running on a Switch 2 (codename Ounce) (returns bool): the host reports false, as a Switch 1. Mario 1.2.1 uses it to decide whether to count add-on content (the upgrade pack) and suggest the Switch 2 Edition
+HLE_FORCE("_ZN2nn2pl16IsRunningOnOunceEv", "running on Switch 2: no", unsigned, h_pl_IsOunce, void) { return 0; }
 // The Legend of Zelda: Breath of the Wild (SDK 20): asks for the shared fonts to be loaded before querying their state; the host's stand-in fonts are there on demand. VR mode (the Labo VR goggles): the host never enters VR; the query is always false,
 // and BeginVrMode returns what the SDK's own returns when pctl::CheckStereoVisionPermission refuses (hle_misc.c), 0xd08e (BotW's sdk+0x412970; Super Smash Bros. Ultimate tests it with cbz); EndVrMode is a no-op
 HLE_FORCE("_ZN2nn2pl21RequestSharedFontLoadENS0_14SharedFontTypeE", "request shared font load; the stand-in font is always available, no-op", void, h_pl_ReqLoad, int type) { (void)type; }
@@ -391,6 +244,8 @@ static Result nfp_no_tag(const char *what) {
     return NFP_RES_TAG_NOT_FOUND;
 }
 HLE_FORCE("_ZN2nn3nfp10InitializeEv", "amiibo library init; the host has one NFC device that never finds a tag", void, h_nfp_Init, void) { atomic_store(&g_nfp_lib, 1); LOG("nfp::Initialize: the host has one NFC device and finds no amiibo tag"); }
+// Kirby Air Riders initializes it with this one instead; on the host the extended application area is no different, as no tag ever has one
+HLE_FORCE("_ZN2nn3nfp37InitializeWithExtendedApplicationAreaEv", "amiibo library init with the extended application area; the same device that never finds a tag", void, h_nfp_InitExt, void) { atomic_store(&g_nfp_lib, 1); LOG("nfp::InitializeWithExtendedApplicationArea: the host has one NFC device that never finds a tag"); }
 HLE_FORCE("_ZN2nn3nfp29AttachAvailabilityChangeEventEPNS_2os15SystemEventTypeE", "NFC availability change event; bound to a kernel event, never signalled", void, h_nfp_AttachAvail, void *ev) { hle_bind_system_event(ev, 0); }
 HLE_FORCE("_ZN2nn3nfp11ListDevicesEPNS0_12DeviceHandleEPii", "NFC device list: one device", Result, h_nfp_List, NfpDeviceHandle *out, int *n, int max) {
     *n = 0; if (max >= 1) { memset(&out[0], 0, sizeof out[0]); out[0].id = NFP_DEVICE_ID; *n = 1; }
@@ -419,19 +274,23 @@ HLE_FORCE("_ZN2nn3nfp18GetApplicationAreaEPvPmRKNS0_12DeviceHandleEm", "read app
 HLE_FORCE("_ZN2nn3nfp18SetApplicationAreaERKNS0_12DeviceHandleEPKvm", "write application area: no tag", Result, h_nfp_SetArea, const NfpDeviceHandle *h, const void *buf, uint64_t sz) { (void)h; (void)buf; (void)sz; return nfp_no_tag("SetApplicationArea"); }
 HLE_FORCE("_ZN2nn3nfp21CreateApplicationAreaERKNS0_12DeviceHandleERKNS0_25ApplicationAreaCreateInfoE", "create application area: no tag", Result, h_nfp_CreateArea, const NfpDeviceHandle *h, const void *info) { (void)h; (void)info; return nfp_no_tag("CreateApplicationArea"); }
 HLE_FORCE("_ZN2nn3nfp23RecreateApplicationAreaERKNS0_12DeviceHandleERKNS0_25ApplicationAreaCreateInfoE", "recreate application area: no tag", Result, h_nfp_RecreateArea, const NfpDeviceHandle *h, const void *info) { (void)h; (void)info; return nfp_no_tag("RecreateApplicationArea"); }
+HLE_FORCE("_ZN2nn3nfp26GetExtendedApplicationAreaEPvPmRKNS0_12DeviceHandleEm", "read extended application area: no tag", Result, h_nfp_GetAreaExt, void *buf, uint64_t *n, const NfpDeviceHandle *h, uint64_t sz) { (void)buf; (void)n; (void)h; (void)sz; return nfp_no_tag("GetExtendedApplicationArea"); }
+HLE_FORCE("_ZN2nn3nfp26SetExtendedApplicationAreaERKNS0_12DeviceHandleEPKvm", "write extended application area: no tag", Result, h_nfp_SetAreaExt, const NfpDeviceHandle *h, const void *buf, uint64_t sz) { (void)h; (void)buf; (void)sz; return nfp_no_tag("SetExtendedApplicationArea"); }
+HLE_FORCE("_ZN2nn3nfp30GetExtendedApplicationAreaInfoEPNS0_27ExtendedApplicationAreaInfoERKNS0_12DeviceHandleE", "extended application area info: no tag", Result, h_nfp_AreaExtInfo, void *out, const NfpDeviceHandle *h) { (void)out; (void)h; return nfp_no_tag("GetExtendedApplicationAreaInfo"); }
+HLE_FORCE("_ZN2nn3nfp7RestoreERKNS0_12DeviceHandleE", "restore tag: no tag", Result, h_nfp_Restore, const NfpDeviceHandle *h) { (void)h; return nfp_no_tag("Restore"); }
 HLE_FORCE("_ZN2nn3nfp13StartRestorerEPNS0_12DeviceHandleERKNS0_24AmiiboSettingsStartParamERKNS0_7TagInfoE", "amiibo restorer applet: no tag", Result, h_nfp_Restorer, NfpDeviceHandle *h, const void *p, const void *tag) { (void)h; (void)p; (void)tag; return nfp_no_tag("StartRestorer"); }
 HLE_FORCE("_ZN2nn3nfp19StartGameDataEraserEPNS0_12DeviceHandleERKNS0_24AmiiboSettingsStartParamERKNS0_7TagInfoE", "amiibo game data eraser applet: no tag", Result, h_nfp_Eraser, NfpDeviceHandle *h, const void *p, const void *tag) { (void)h; (void)p; (void)tag; return nfp_no_tag("StartGameDataEraser"); }
 HLE_FORCE("_ZN2nn3nfp29StartNicknameAndOwnerSettingsEPNS0_12DeviceHandleEPbPNS0_12RegisterInfoERKNS0_24AmiiboSettingsStartParamERKNS0_7TagInfoE", "amiibo nickname and owner settings applet: no tag", Result, h_nfp_Nick, NfpDeviceHandle *h, uint8_t *changed, void *reg, const void *p, const void *tag) { (void)h; (void)reg; (void)p; (void)tag; if (changed) *changed = 0; return nfp_no_tag("StartNicknameAndOwnerSettings"); }
 HLE_FORCE("_ZN2nn3nfp29StartNicknameAndOwnerSettingsEPNS0_12DeviceHandleEPbPNS0_12RegisterInfoERKNS0_24AmiiboSettingsStartParamERKNS0_7TagInfoERKS4_", "amiibo nickname and owner settings applet (with the old register info): no tag", Result, h_nfp_Nick2, NfpDeviceHandle *h, uint8_t *changed, void *reg, const void *p, const void *tag, const void *old) { (void)h; (void)reg; (void)p; (void)tag; (void)old; if (changed) *changed = 0; return nfp_no_tag("StartNicknameAndOwnerSettings"); }
 
 // ---------- vi: vsync event ----------
-// The game passes a SystemEventType; after binding, a host thread fires it at 60 Hz (DM_VSYNC_HZ can change it). While the display link presents, the event follows its ticks, as a
+// The game passes a SystemEventType; after binding, a host thread fires it at 60 Hz, at 120 while 120 fps holds one tick of 1/120 s (nvn_vsync_hz; DM_VSYNC_HZ fixes another rate). While the display link presents, the event follows its ticks, as a
 // Switch's follows its display: Super Mario Galaxy 2 runs the Wii's VI retrace (and with it each emulated frame) on this event, and on a clock of the host's own the frames drifted
 // against the screen's vsyncs, two in some display-link ticks and none in others (iPhone: about one tick in seven, a stutter the frame-rate counter showed as 50 to 60).
 // One thread per binding lifetime: repeated requests must not double its rate.
 // A destroyed binding retires its worker even if another service reuses the same
 // guest storage and handle number before the next tick (MacNativeGames dab728a).
-void dm_host_helper_qos(plat_qos_t q);   // hle_thread.c
+void dm_host_helper_qos(qos_class_t q);   // hle_thread.c
 typedef struct vsync_event { void *ev; uint64_t binding; struct vsync_event *next; } vsync_event_t;
 static pthread_mutex_t g_vs_mu = PTHREAD_MUTEX_INITIALIZER;
 static vsync_event_t *g_vs_events;
@@ -445,12 +304,14 @@ static int vsync_tick(vsync_event_t *v) {   // 0: the event is gone and this thr
     return 0;
 }
 __attribute__((weak)) int mtl_link_wait_vsync(uint64_t *seen, uint64_t timeout_ns) { (void)seen; (void)timeout_ns; return 0; }   // nvn_mtl.m
+__attribute__((weak)) int nvn_vsync_hz(void) { return 60; }   // hle_nvn.c: 120 while 120 fps holds one tick of 1/120 s
 static void *vsync_thread(void *arg) {
     vsync_event_t *v = arg;
-    dm_host_helper_qos(PLAT_QOS_USER_INTERACTIVE);   // the game paces frames on this event
+    dm_host_helper_qos(QOS_CLASS_USER_INTERACTIVE);   // the game paces frames on this event
     const char *e = getenv("DM_VSYNC_HZ"); double hz = e ? atof(e) : 60.0; if (hz <= 0) hz = 60.0;
     uint64_t period = (uint64_t)(1e9 / hz), next = now_ns() + period, seen = 0;
     for (;;) {
+        if (!e) period = nvn_vsync_hz() == 120 ? 1000000000ull / 120 : 1000000000ull / 60;   // follows 120 fps (a game that waits for each vblank is held to its rate)
         if (!e && mtl_link_wait_vsync(&seen, 2 * period)) { if (!vsync_tick(v)) break; next = now_ns() + period; continue; }
         uint64_t t = now_ns(); if (next > t) { struct timespec ts = {(time_t)((next - t) / 1000000000ull), (long)((next - t) % 1000000000ull)}; nanosleep(&ts, NULL); }
         if (!vsync_tick(v)) break;
@@ -488,8 +349,8 @@ static void diag_abort(uint32_t res, void *lr) {
     dm_backtrace((uint64_t)__builtin_frame_address(1));
     die("game aborted");
 }
-HLE_FORCE("_ZN2nn4diag6detail9AbortImplEv", "game aborted", void, h_diag_Abort0, void) { diag_abort(0, __builtin_return_address(0)); }
-HLE_FORCE("_ZN2nn4diag6detail9AbortImplEPKNS_6ResultE", "game aborted (with Result)", void, h_diag_AbortR, const uint32_t *r) { diag_abort(r ? *r : 0, __builtin_return_address(0)); }
+HLE_FORCE("_ZN2nn4diag6detail9AbortImplEv", "game aborted", void, h_diag_Abort0, void) { diag_abort(0, dm_bigstack_caller(__builtin_return_address(0))); }
+HLE_FORCE("_ZN2nn4diag6detail9AbortImplEPKNS_6ResultE", "game aborted (with Result)", void, h_diag_AbortR, const uint32_t *r) { diag_abort(r ? *r : 0, dm_bigstack_caller(__builtin_return_address(0))); }
 HLE_FORCE("_ZN2nn4diag12GetBacktraceEPmi", "backtrace; the host provides none (0 frames)", int, h_diag_Bt, uint64_t *out, int n) { (void)out; (void)n; return 0; }
 // An assert, a C++ exception that nothing caught (std::terminate) or an SDK check reached VAbortImpl: print where it came from and the message's FORMAT, which
 // names the failure on its own ("libc++abi: terminating due to uncaught exception of type ...", Well Dweller's first boot). The arguments the format would fill
@@ -499,12 +360,14 @@ HLE_FORCE("_ZN2nn4diag6detail10VAbortImplEPKcS3_S3_iPKNS_6ResultEPKNS_2os17UserE
           const char *fn, const char *expr, const char *file, int line, const void *res, const void *info, const char *fmt, void *ap) {
     (void)info; (void)ap;
     LOG("[diag] abort at %s: %s (%s:%d) message format %s", fn ? fn : "?", expr ? expr : "?", file ? file : "?", line, fmt ? fmt : "?");
-    diag_abort(res ? *(const uint32_t *)res : 0, __builtin_return_address(0));   // VAbortImpl never returns to its caller
+    diag_abort(res ? *(const uint32_t *)res : 0, dm_bigstack_caller(__builtin_return_address(0)));   // VAbortImpl never returns to its caller
 }
 HLE_FORCE("_ZN2nn4diag13GetSymbolNameEPcmm", "symbol name; the host provides none (empty string)", uint64_t, h_diag_SymName, char *buf, size_t n, uint64_t addr) { (void)addr; if (buf && n) buf[0] = 0; return 0; }
 
 // ---------- settings: language enum <-> language code ----------
-// On the real device MakeLanguageCode asks the settings service; the table is public and fixed (nn::settings::Language order, then Polish and Thai: the list SDK 21 holds itself has 18 codes and ends pt-BR, pl, th, at sdk+0xc62b5c in Ocarina of Time). LanguageCode = char[8]
+// On the real device MakeLanguageCode asks the settings service; the table is public and fixed (nn::settings::Language order). LanguageCode = char[8].
+// The settings-service fallback lists the first 18 codes. Make and the comparisons also know Polish (18) and Thai (19).
+enum { LANG_FALLBACK_COUNT = 18 };
 static const char *const k_lang_code[] = {"ja", "en-US", "fr", "de", "it", "es", "zh-CN", "ko", "nl", "pt", "ru", "zh-TW", "en-GB", "fr-CA", "es-419", "zh-Hans", "zh-Hant", "pt-BR", "pl", "th"};
 // The real operators compare bytes with MakeLanguageCode(lang). Older games (Super Mario Odyssey, SDK 7.3.2) compare
 // GetDesiredLanguage's code for Chinese only with Language::Chinese (6) and Taiwanese (11), so the system must hand
@@ -535,15 +398,22 @@ HLE_FORCE("_ZN2nn8settings12LanguageCode4MakeENS0_8LanguageE", "language enum �
     if ((unsigned)lang < sizeof k_lang_code / sizeof *k_lang_code) strncpy(code, k_lang_code[lang], sizeof code);
     uint64_t v; memcpy(&v, code, 8); return v;
 }
-// Every language code the system offers, in nn::settings::Language order, as the settings service lists them; returns how many were written (Paper Mario: The Thousand-Year Door, SDK 15:
+// Before SDK 4 the wrappers use set commands 1/3, whose list is fixed at
+// 15 entries. SDK 4+ uses the extensible commands 5/6 instead.
+static int settings_language_count(void) {
+    int major = dm_sdk_major();
+    return major > 0 && major < 4 ? 15 : LANG_FALLBACK_COUNT;
+}
+// The legacy settings-service list in nn::settings::Language order. The loader leaves verified self-contained SDK implementations bound to their guest exports.
+// Returns how many were written (Paper Mario: The Thousand-Year Door, SDK 15:
 // nnMain asks for 32 and takes the index of GetDesiredLanguage's code in the list as its language, main+0x327888; the SDK's own version aborted in sm::Initialize)
-HLE_FORCE("_ZN2nn8settings25GetAvailableLanguageCodesEPNS0_12LanguageCodeEi", "available language codes (the fixed system table)", int, h_set_AvailLang, char *out, int count) {
-    int n = 0;
-    for (; n < count && n < (int)(sizeof k_lang_code / sizeof *k_lang_code); n++) { memset(out + 8 * n, 0, 8); strncpy(out + 8 * n, k_lang_code[n], 8); }
+HLE_FORCE("_ZN2nn8settings25GetAvailableLanguageCodesEPNS0_12LanguageCodeEi", "available language codes (settings-service fallback)", int, h_set_AvailLang, char *out, int count) {
+    int n = 0, limit = settings_language_count();
+    for (; n < count && n < limit; n++) { memset(out + 8 * n, 0, 8); strncpy(out + 8 * n, k_lang_code[n], 8); }
     return n;
 }
 // How many codes that list holds (Catherine: Full Body, SDK 8.2.1: nnMain compares LanguageCode::Make(0 … count − 1) with GetDesiredLanguage's code and keeps the matching index,
 // main+0x117590; the SDK's own version aborted in sm::Initialize)
-HLE_FORCE("_ZN2nn8settings29GetAvailableLanguageCodeCountEv", "number of available language codes (the fixed system table)", int, h_set_AvailLangN, void) {
-    return (int)(sizeof k_lang_code / sizeof *k_lang_code);
+HLE_FORCE("_ZN2nn8settings29GetAvailableLanguageCodeCountEv", "number of available language codes (settings-service fallback)", int, h_set_AvailLangN, void) {
+    return settings_language_count();
 }

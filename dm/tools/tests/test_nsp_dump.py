@@ -1,21 +1,28 @@
-"""NSP script with a dump folder (scripts/pack_dump.py), its only input: the folder's layout is read and packed into what the script's later steps read.
-The run stops at the prerequisite check; no game files or Xcode needed."""
+"""NSP script with a dump folder (scripts/pack_dump.py): the folder's layout is read and packed into what the script's later steps read, and the script asks for no keys.
+The run stops at the prerequisite check; no game files, keys or Xcode needed."""
+import collections
 import importlib.util
-import io
+import os
 from pathlib import Path
+import plistlib
 import shutil
 import struct
+import subprocess
 import sys
 import tempfile
 import unittest
 from unittest import mock
 
 REPO = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(REPO / 'dm/tools')); sys.path.insert(0, str(REPO / 'dm/games')); sys.path.insert(0, str(REPO / 'dm/gfx/tools'))
-import cnmt, romfs_image
+sys.path.insert(0, str(REPO / 'dm/games'))
+sys.path.insert(0, str(REPO / 'dm/tools'))
+import nacp
+import profile_guess
+import romfs_image
 spec = importlib.util.spec_from_file_location('build_ipa_from_nsp', REPO / 'scripts/build_ipa_from_nsp.py')
 if spec is None or spec.loader is None: raise ImportError('scripts/build_ipa_from_nsp.py')
 nsp = importlib.util.module_from_spec(spec); spec.loader.exec_module(nsp)
+nsp.__dict__.update(pg=profile_guess, nacp=nacp)   # main sets them
 pack_dump = nsp.pack_dump
 
 TID = 0x040074A01BF12000   # a game with a profile in dm/games, whose registered version is an update
@@ -31,10 +38,15 @@ def npdm(tid):
     return bytes(d)
 
 
-def cnmt_record(rid, ver, typ, ext, contents, extdata=b''):   # a content meta record in switchbrew's layout: header, extended header, content infos, extended data, digest
-    b = struct.pack('<QIBBHHHB3xI4x', rid, ver, typ, 1, len(ext), len(contents), 0, 0, 0) + ext
-    for t, off in contents: b += b'\0' * 0x20 + b'\x11' * 0x10 + (1000).to_bytes(5, 'little') + bytes([1, t, off])
-    return b + extdata + b'\0' * 0x20
+def make_nacp(title, display='1.0.0', lang_mask=0b101, aoc_base=0, owner=0):
+    d = bytearray(0x4000)
+    raw = title.encode('utf-8')
+    d[:len(raw)] = raw
+    struct.pack_into('<I', d, 0x302C, lang_mask)
+    ver = display.encode('ascii')
+    d[0x3060:0x3060 + len(ver)] = ver
+    struct.pack_into('<QQ', d, nacp.NACP_AOC_BASE, aoc_base, owner)
+    return bytes(d)
 
 
 def version(folder, tid=TID, main=b'code', marker='marker'):
@@ -64,117 +76,36 @@ class Scan(Base):
         d = self.dump.parent / 'alone'; version(d / 'base')
         self.assertEqual(pack_dump.scan(d), (TID, {}, {}))
 
-    def test_update_romfs_only(self):   # a phone's dump: base/exefs only, the update's RomFS is the whole tree
-        shutil.rmtree(self.dump / 'base/romfs')
-        self.assertEqual(pack_dump.scan(self.dump)[1], {VER: self.dump / f'updates/{VER}'})
-        self.assertTrue(nsp.dump_folder(self.dump))
-        shutil.rmtree(self.dump / f'updates/{VER}/romfs')
-        with self.assertRaisesRegex(pack_dump.Error, 'base/romfs'): pack_dump.scan(self.dump)
-        with self.assertRaisesRegex(pack_dump.Error, 'romfs'): pack_dump.pack_version(self.dump / 'base', TID, self.dump / 'out', say=lambda s: None)
+    def test_update_romfs_alone(self):   # the update's RomFS is whole, so a dump may leave the base's out; only packing the base itself then fails
+        d = self.dump.parent / 'slim'; version(d / 'base'); version(d / f'updates/{VER}', main=b'new code', marker='new')
+        shutil.rmtree(d / 'base/romfs')
+        self.assertTrue(pack_dump.is_dump(d))
+        self.assertEqual(pack_dump.scan(d), (TID, {VER: d / f'updates/{VER}'}, {}))
+        with self.assertRaisesRegex(pack_dump.Error, 'no exefs/main'): pack_dump.pack_version(d / 'base', TID, d / 'out', say=lambda s: None)
+        shutil.rmtree(d / f'updates/{VER}/romfs')
+        self.assertFalse(pack_dump.is_dump(d))
 
-    def test_ouncecake_dlc(self):   # OunceCake's DLC layout: <version>/base/program/<index>/romfs and its data patches' updates/<version>/...; the newest patch is the patched tree
-        d = self.dump / 'dlc/040074a01bf13002/0'
-        for p in ('base/program/0/romfs', 'updates/65536/program/0/romfs', 'updates/131072/program/0/romfs', 'base/program/0/meta'): (d / p).mkdir(parents=True)
-        self.assertEqual(pack_dump.scan(self.dump)[2][TID + 0x1002], d / 'updates/131072/program/0/romfs')
-        shutil.rmtree(d / 'updates')
-        self.assertEqual(pack_dump.scan(self.dump)[2][TID + 0x1002], d / 'base/program/0/romfs')
-        shutil.rmtree(d / 'base/program/0/romfs'); (d / 'base/program/0/data/romfs').mkdir(parents=True)   # a program and a data content at one index
-        self.assertEqual(pack_dump.scan(self.dump)[2][TID + 0x1002], d / 'base/program/0/data/romfs')
-        (d / 'base/program/1/romfs').mkdir(parents=True)
-        with self.assertRaisesRegex(pack_dump.Error, 'expected one RomFS folder'): pack_dump.scan(self.dump)
-
-    def test_ouncecake_game(self):   # OunceCake's unflattened layout: each version's package at program/0/; a Switch 2 Edition's program/1 is not program 0's
-        d = self.dump.parent / 'ounce'
-        version(d / 'base/program/0', marker='old')
-        version(d / f'updates/{VER}/program/0', main=b'new code', marker='new')
-        version(d / f'updates/{VER}/program/1', tid=TID + 0x1, main=b'switch 2 code')
-        (d / f'updates/{VER}/program/0/control').mkdir()
+    def test_update_alone(self):   # an update's folder is the whole game, so a dump may have no base/ (Fire Emblem Fortune's Weave)
+        d = self.dump.parent / 'update'; version(d / f'updates/{VER}')
         self.assertTrue(nsp.dump_folder(d))
-        app, vers, _ = pack_dump.scan(d)
-        self.assertEqual((app, vers), (TID, {VER: d / f'updates/{VER}/program/0'}))
-        self.assertEqual(pack_dump.version_dir(d, vers, 0), d / 'base/program/0')
-        self.assertEqual(pack_dump.version_part(d, vers, VER, 'exefs'), d / f'updates/{VER}/program/0/exefs')
-        shutil.rmtree(d / f'updates/{VER}/program/0/romfs')   # an update without a RomFS of its own: the base's
-        self.assertEqual(pack_dump.version_part(d, vers, VER, 'romfs'), d / 'base/program/0/romfs')
-        e = self.dump.parent / 'ounce-data'; version(e / 'base/program/0/program')   # a program and a data content at one index
-        self.assertEqual(pack_dump.scan(e)[0], TID)
-        self.assertEqual(pack_dump.base_dir(e), e / 'base/program/0/program')
+        self.assertEqual(pack_dump.scan(d), (TID, {VER: d / f'updates/{VER}'}, {}))
+        app, fam = nsp.scan_dump(d)
+        self.assertIsNone(fam['base'])
+        self.assertEqual(nsp.nsp_versions(fam), {f'v{VER}': d / f'updates/{VER}'})
 
-    def test_program_1(self):   # a Switch 2 Edition's program 1 (pack_dump.program_dir): the newest version that has it, its own ID; the add-ons stay the application's
-        d = self.dump.parent / 'edition'
-        version(d / 'base/program/0', marker='old')
-        version(d / f'updates/{VER}/program/0', main=b'new code', marker='new')
-        self.assertIsNone(pack_dump.program_dir(d, 1))
-        version(d / 'updates/65536/program/1', tid=TID + 1, main=b'older switch 2 code')
-        version(d / f'updates/{VER}/program/1', tid=TID + 1, main=b'switch 2 code')
-        self.assertEqual(pack_dump.program_dir(d, 1), (VER, d / f'updates/{VER}/program/1'))
-        self.assertEqual(pack_dump.program_id(pack_dump.program_dir(d, 1)[1] / 'exefs/main.npdm'), TID + 1)
-        self.assertEqual(pack_dump.scan(d)[0], TID)   # the dump is still the game's (program 0)
-        f = self.dump.parent / 'edition-flat'   # the flattened layout: program 0 in the version folder, program 1 at program1/
-        version(f / 'base'); version(f / f'updates/{VER}', main=b'new code'); version(f / f'updates/{VER}/program1', tid=TID + 1, main=b'switch 2 code')
-        self.assertEqual(pack_dump.program_dir(f, 1), (VER, f / f'updates/{VER}/program1'))
-        self.assertEqual(pack_dump.scan(f)[1], {VER: f / f'updates/{VER}'})
-        z = self.dump.parent / 'edition-zeros'; version(z / 'base'); version(z / 'base/program01', tid=TID + 1)   # leading zeros, in the base
-        self.assertEqual(pack_dump.program_dir(z, 1), (0, z / 'base/program01'))
-        y = self.dump.parent / 'edition-yoink'   # Yoink's: program 1 at switch2/base/ and switch2/updates/<version>/, flattened
-        version(y / 'base'); version(y / f'updates/{VER}', main=b'new code')
-        version(y / 'switch2/base', tid=TID + 1); version(y / f'switch2/updates/{VER}', tid=TID + 1, main=b'switch 2 code')
-        self.assertEqual(pack_dump.program_dir(y, 1), (VER, y / f'switch2/updates/{VER}'))
-        self.assertIsNone(pack_dump.program_dir(y, 2))
+    def test_title_id_of_the_newest_whole_update(self):
+        d = self.dump.parent / 'updates2'; version(d / f'updates/{VER}'); (d / f'updates/{VER + 1}/romfs').mkdir(parents=True)
+        self.assertEqual(pack_dump.scan(d)[0], TID)
 
-    def test_program_1_splits_the_addons(self):   # BananaNative #356: a program n > 0 keeps its shaders in the application's add-ons, also when base/ is the program itself
-        self.assertEqual(pack_dump.split_addons(*pack_dump.scan(self.dump)[::2]), [])   # program 0: the game alone
-        d = self.dump.parent / 'edition-as-base'   # program 1's exefs in base/, program 0's RomFS beside it, the application's add-on under dlc/
-        version(d / 'base', tid=TID + 1)
-        (d / 'dlc/040074a01bf13001/0/romfs').mkdir(parents=True)
-        app, _, dlc = pack_dump.scan(d)
-        self.assertEqual((app, dlc), (TID + 1, {TID + 0x1001: d / 'dlc/040074a01bf13001/0/romfs'}))
-        self.assertEqual(pack_dump.dlc_index(TID + 0x1001, app), 1)
-        self.assertEqual(pack_dump.split_addons(app, dlc), [d / 'dlc/040074a01bf13001/0/romfs'])
-        with mock.patch.dict('os.environ', DM_GAME=f'{TID:016X}'): import shader_split   # it loads a profile on import
-        with mock.patch('builtins.print'):
-            self.assertEqual(shader_split.dump_addons(str(d)), [str(d / 'dlc/040074a01bf13001/0/romfs')])   # the phone's split (DM_SPLIT_DUMP)
-            self.assertEqual(shader_split.dump_addons(str(self.dump)), [])
-        self.assertEqual(shader_split.dump_addons(''), [])
-
-    def test_split_finds_pack_dump_on_its_own(self):   # BananaNative #400/#403: the phone's split has only its own folder's relatives on sys.path; 'No module named pack_dump'
-        with mock.patch.dict('os.environ', DM_GAME=f'{TID:016X}'): import shader_split
-        keep = [p for p in sys.path if Path(p or '.').resolve() != REPO / 'scripts']
-        mods = {k: v for k, v in sys.modules.items() if k != 'pack_dump'}
-        with mock.patch.object(sys, 'path', keep), mock.patch.dict(sys.modules, mods, clear=True), mock.patch('builtins.print'):
-            self.assertEqual(shader_split.dump_addons(str(self.dump)), [])
-
-    def test_yoink_data_patch(self):   # Yoink files an add-on's data patch as its own dlc/<data patch ID>/<version>/ (ID + 0x800): its RomFS, the patched tree, is the add-on's
-        (self.dump / 'dlc/040074a01bf13801/131072/romfs').mkdir(parents=True)
-        (self.dump / 'addons/040074a01bf13002/0/romfs').mkdir(parents=True)   # add-ons under addons/ too
-        dlc = pack_dump.scan(self.dump)[2]
-        self.assertEqual(dlc, {TID + 0x1001: self.dump / 'dlc/040074a01bf13801/131072/romfs', TID + 0x1002: self.dump / 'addons/040074a01bf13002/0/romfs'})
-        self.assertEqual(pack_dump.dlc_index(0x010074A01BF13001, TID + 1), 1)   # an add-on keeps the application's 01… and relates to it without the program index
-        self.assertEqual(pack_dump.dlc_index(TID + 0x1002, TID), 2)
-
-    def test_content_meta_records(self):   # the records in meta/ (the layout of Super Mario Bros. Wonder's add-on and data patch records): checked, and their version needs read
-        d = self.dump / 'dlc/040074a01bf13002/0'
-        (d / 'base/program/0/romfs').mkdir(parents=True); (d / 'updates/131072/program/0/romfs').mkdir(parents=True)
-        def put(path, rec): (d / path).mkdir(parents=True, exist_ok=True); (d / path / 'r.cnmt').write_bytes(rec)
-        put('base/program/0/meta', cnmt_record(TID + 0x1002, 0, 0x82, struct.pack('<QIB3xQ', TID, 196608, 0, TID + 0x1802), [(2, 0)]))
-        put('updates/131072/program/0/meta', cnmt_record(TID + 0x1802, 131072, 0x84, struct.pack('<QQII8x', TID + 0x1002, TID, VER, 0), [(2, 0), (6, 0)]))
-        rom = pack_dump.scan(self.dump)[2][TID + 0x1002]
-        self.assertEqual(rom, d / 'updates/131072/program/0/romfs')
-        self.assertEqual(pack_dump.dlc_required_version(rom), VER)   # the data patch's need, the package the RomFS came from
-        self.assertEqual(pack_dump.dlc_required_version(d / 'base/program/0/romfs'), 196608)
-        r = cnmt.read(d / 'base/program/0/meta/r.cnmt')
-        self.assertEqual((r.id, r.type, r.application_id, r.data_patch_id, r.contents), (TID + 0x1002, cnmt.ADDON, TID, TID + 0x1802, [(2, 0, 1000)]))
-        put('updates/131072/program/0/meta', cnmt_record(TID + 0x1803, 131072, 0x84, struct.pack('<QQII8x', TID + 0x1003, TID, VER, 0), []))   # another add-on's
-        with self.assertRaisesRegex(pack_dump.Error, 'data patch 040074A01BF13803 of add-on 040074A01BF13003'): pack_dump.scan(self.dump)
-        put('base/program/0/meta', cnmt_record(TID + 0x1009, 0, 0x82, struct.pack('<QIB3xQ', TID, 0, 0, 0), []))
-        with self.assertRaisesRegex(pack_dump.Error, 'add-on 040074A01BF13009, the folder is 040074A01BF13002'): pack_dump.scan(self.dump)
-        (d / 'base/program/0/meta/r.cnmt').write_bytes(b'\0' * 0x10)
-        with self.assertRaisesRegex(pack_dump.Error, 'shorter than a content meta header'): pack_dump.scan(self.dump)
-
-    def test_dlc_highest_version(self):   # the console keeps one version of an add-on installed: of several version folders the highest is read
-        d = self.dump / 'dlc/040074a01bf13003'
-        for p in ('0/base/program/0/romfs', '65536/base/program/0/romfs', '65536/updates/131072/program/0/romfs', '9/romfs'): (d / p).mkdir(parents=True)
-        self.assertEqual(pack_dump.scan(self.dump)[2][TID + 0x1003], d / '65536/updates/131072/program/0/romfs')
+    def test_flat_folder_is_the_base_game(self):   # exefs/ and romfs/ directly in the folder, as nup extract writes them (issue #1265)
+        d = self.dump.parent / 'flat'; version(d)
+        self.assertTrue(nsp.dump_folder(d))
+        self.assertEqual(pack_dump.scan(d), (TID, {}, {}))
+        app, fam = nsp.scan_dump(d)
+        self.assertEqual((app, fam['base']), (TID, d))
+        self.assertEqual(nsp.nsp_versions(fam), {'v0': None})
+        (d / 'base/exefs').mkdir(parents=True); (d / 'base/romfs').mkdir(); (d / 'base/exefs/main.npdm').write_bytes(npdm(TID + 0x2000))
+        self.assertEqual(pack_dump.scan(d)[0], TID + 0x2000)   # base/ wins
 
     def test_refuses(self):
         (self.dump / 'dlc/0100000000000000/romfs').mkdir(parents=True)
@@ -183,78 +114,34 @@ class Scan(Base):
         with self.assertRaisesRegex(pack_dump.Error, 'not a base title ID'): pack_dump.scan(d)
         with self.assertRaisesRegex(pack_dump.Error, 'no base/exefs'): pack_dump.scan(self.dump.parent)
 
-    def test_layout_is_the_only_input(self):
+    def test_npdm_bounds_and_header_aci0_text(self):
+        p = self.dump / 'test.npdm'
+        with self.assertRaises(FileNotFoundError): pack_dump.program_id(p)
+        # Earlier ACI0 in header text is ignored in favor of the header-declared ACI0 section
+        d = bytearray(npdm(TID)); d[0x20:0x24] = b'ACI0'; d[0x30:0x38] = b'1.0.0\0\0\0'
+        p.write_bytes(bytes(d))
+        self.assertEqual(pack_dump.program_id(p), TID)
+        # Truncated META header and out-of-bounds ACI0 raise pack_dump.Error, never struct.error
+        for raw, msg in ((b'META', 'not an NPDM'),
+                         (b'META' + bytes(0x70), 'not an NPDM'),
+                         (d[:0x90], 'no ACI0 section')):
+            p.write_bytes(bytes(raw))
+            with self.assertRaisesRegex(pack_dump.Error, msg): pack_dump.program_id(p)
+        bad = bytearray(d); struct.pack_into('<II', bad, 0x70, 0x20, 0x20)
+        p.write_bytes(bytes(bad))
+        with self.assertRaisesRegex(pack_dump.Error, 'no ACI0 section'): pack_dump.program_id(p)
+        bad = bytearray(d); struct.pack_into('<II', bad, 0x70, 0x80, 0x200)
+        p.write_bytes(bytes(bad))
+        with self.assertRaisesRegex(pack_dump.Error, 'no ACI0 section'): pack_dump.program_id(p)
+
+    def test_packages_win_over_the_layout(self):
         self.assertTrue(nsp.dump_folder(self.dump))
-        self.assertFalse(nsp.dump_folder(self.dump / 'dlc'))
+        (self.dump / 'game.nsp').write_bytes(b'x')
+        self.assertFalse(nsp.dump_folder(self.dump))
 
-
-sys.path.insert(0, str(REPO / 'scripts'))
-import dump_layout, nup_pack
-
-
-class Layout(Base):
-    """scripts/dump_layout.py: a flattened dump (a Switch 2 Edition's program1/, control/, a flattened add-on) moved into the console's layout and back"""
-    def setUp(self):
-        super().setUp()
-        version(self.dump / f'updates/{VER}/program1', tid=TID + 1, main=b'switch 2 code')
-        (self.dump / f'updates/{VER}/control').mkdir(); (self.dump / f'updates/{VER}/control/control.nacp').write_bytes(b'nacp')
-        (self.dump / '.listing').write_text('ftp listing')
-        self.files = sorted(p.relative_to(self.dump).as_posix() for p in self.dump.rglob('*') if p.is_file())
-
-    def run_layout(self, *opts):
-        with mock.patch('builtins.print'): return dump_layout.main([str(self.dump), *opts])
-
-    def test_moves_and_undo(self):
-        before = pack_dump.scan(self.dump)
-        self.assertEqual(self.run_layout(), 0)   # a listing only
-        self.assertTrue((self.dump / 'base/exefs').is_dir())
-        self.assertEqual(self.run_layout('--apply'), 0)
-        for p in ('base/program/0/exefs/main', 'base/program/0/romfs/dir/old', f'updates/{VER}/program/0/exefs/main', f'updates/{VER}/program/0/control/control.nacp',
-                  f'updates/{VER}/program/1/exefs/main', 'dlc/040074a01bf13001/0/base/program/0/romfs/dlcfile', '.listing'):
-            self.assertTrue((self.dump / p).is_file(), p)
-        self.assertFalse((self.dump / 'base/exefs').exists() or (self.dump / f'updates/{VER}/program1').exists())
-        app, vers, dlc = pack_dump.scan(self.dump)
-        self.assertEqual((app, sorted(vers), sorted(dlc)), (before[0], sorted(before[1]), sorted(before[2])))
-        self.assertEqual(vers[VER], self.dump / f'updates/{VER}/program/0')
-        self.assertEqual(dump_layout.plan(self.dump), [])   # already in it
-        self.assertEqual(self.run_layout('--undo'), 0)
-        self.assertEqual(sorted(p.relative_to(self.dump).as_posix() for p in self.dump.rglob('*') if p.is_file()), self.files)   # every file back, the log gone
-        self.assertFalse((self.dump / 'base/program').exists())
-
-    def test_both_layouts_refused(self):
-        (self.dump / 'base/program/0/exefs').mkdir(parents=True)
-        with self.assertRaisesRegex(dump_layout.Error, 'both layouts'): dump_layout.plan(self.dump)
-
-    def test_yoink(self):   # Yoink's: program 1 at switch2/updates/<version>/, a data patch as dlc/<data patch ID>/<version>/, an add-on under addons/
-        shutil.rmtree(self.dump / f'updates/{VER}/program1')
-        version(self.dump / f'switch2/updates/{VER}', tid=TID + 1, main=b'switch 2 code')
-        (self.dump / 'dlc/040074a01bf13801/131072/romfs').mkdir(parents=True); (self.dump / 'dlc/040074a01bf13801/131072/romfs/patched').write_text('p')
-        (self.dump / 'addons/040074a01bf13002/0/romfs').mkdir(parents=True); (self.dump / 'addons/040074a01bf13002/0/romfs/f').write_text('a')
-        before = dump_layout.read(self.dump)
-        self.assertEqual(before[3][0], VER)   # program 1 found in switch2/
-        self.assertEqual(self.run_layout('--apply'), 0)
-        for p in (f'updates/{VER}/program/1/exefs/main', 'dlc/040074a01bf13001/0/updates/131072/program/0/romfs/patched',
-                  'dlc/040074a01bf13001/0/base/program/0/romfs/dlcfile', 'dlc/040074a01bf13002/0/base/program/0/romfs/f'):
-            self.assertTrue((self.dump / p).is_file(), p)
-        self.assertFalse((self.dump / 'switch2').exists() or (self.dump / 'addons').exists() or (self.dump / 'dlc/040074a01bf13801').exists())
-        self.assertEqual(dump_layout.read(self.dump), before)
-        self.assertEqual(self.run_layout('--undo'), 0)
-        self.assertTrue((self.dump / f'switch2/updates/{VER}/exefs/main').is_file() and (self.dump / 'dlc/040074a01bf13801/131072/romfs/patched').is_file())
-
-    def test_one_version_folder(self):   # exefs/, romfs/ and program1/ in the dump folder itself: the base
-        d = self.dump.parent / 'one'; version(d); version(d / 'program1', tid=TID + 1)
-        with mock.patch('builtins.print'): self.assertEqual(dump_layout.main([str(d), '--apply']), 0)
-        self.assertTrue((d / 'base/program/0/exefs/main').is_file() and (d / 'base/program/1/exefs/main').is_file())
-        self.assertEqual(pack_dump.program_dir(d, 1), (0, d / 'base/program/1'))
-        self.assertEqual(pack_dump.scan(d)[0], TID)
-
-    def test_nup_writer_reads_both(self):   # dm/tools/nup_pack.py finds the same packages in either layout
-        def packages():
-            return [(k, t, v, sorted(c.name for c in r.kids)) for k, t, v, _, r in nup_pack.discover(str(self.dump), ('base', 'update', 'addon'))]
-        flat = packages()
-        self.run_layout('--apply')
-        self.assertEqual(packages(), flat)
-        self.assertEqual([p[3] for p in flat], [[b'exefs', b'romfs']] * 2 + [[b'romfs']])
+    def test_appledouble_is_no_package(self):
+        (self.dump / '._game.nsp').write_bytes(b'x')
+        self.assertTrue(nsp.dump_folder(self.dump))
 
 
 class Pack(Base):
@@ -267,6 +154,95 @@ class Pack(Base):
         names = romfs_image.read_index(self.out() / 'RomFS.img')
         self.assertIn('dir/new', names)
         self.assertNotIn('dir/old', names)   # an update's RomFS is the patched tree, never laid over the base
+
+    def test_extracted_control_and_edition_identity(self):
+        src = self.dump / f'updates/{VER}'
+        (src / 'control/Acd_1').mkdir(parents=True)
+        std_nacp = make_nacp('Standard Title', '1.0.0', 0b01)
+        ed_nacp = make_nacp('Edition Title', '1.2.1', 0b101)
+        (src / 'control/control.nacp').write_bytes(std_nacp)
+        (src / 'control/icon_AmericanEnglish.dat').write_bytes(b'normal icon')
+        (src / 'control/Acd_1/control.nacp').write_bytes(ed_nacp)
+        (src / 'control/Acd_1/icon_AmericanEnglish.dat').write_bytes(b'edition icon')
+        (src / 'control.nacp').write_bytes(make_nacp('Legacy Loose'))
+        # Switch 1 (0100) program uses control/, ignoring Acd_1/.
+        (src / 'exefs/main.npdm').write_bytes(npdm(0x010015100B514000))
+        pack_dump.copy_control(src, self.out())
+        self.assertEqual(nacp.name(self.out() / 'control.nacp'), 'Standard Title')
+        self.assertEqual(nacp.display_version(self.out() / 'control.nacp'), '1.0.0')
+        self.assertEqual(nacp.languages(self.out() / 'control.nacp'), ['en-US'])
+        self.assertEqual((self.out() / 'icon.jpg').read_bytes(), b'normal icon')
+        # Ounce (0400) program prefers Acd_1/ for both NACP and icon; pack_version and survey_dump agree.
+        (src / 'exefs/main.npdm').write_bytes(npdm(0x040015100B514001))
+        pack_dump.pack_version(src, 0x040015100B514001, self.out(), say=lambda s: None)
+        self.assertEqual(nacp.name(self.out() / 'control.nacp'), 'Edition Title')
+        self.assertEqual(nacp.display_version(self.out() / 'control.nacp'), '1.2.1')
+        self.assertEqual(nacp.languages(self.out() / 'control.nacp'), ['en-US', 'ja'])
+        self.assertEqual((self.out() / 'icon.jpg').read_bytes(), b'edition icon')
+        survey = self.dump / 'survey'
+        nsp.survey_dump(src, survey)
+        self.assertEqual(nacp.name(survey / 'control.nacp'), 'Edition Title')
+        self.assertEqual((survey / 'icon.jpg').read_bytes(), b'edition icon')
+        # Partial Acd_1: missing Acd_1 icon falls back to control/ icon; missing Acd_1 NACP falls back to control/ NACP.
+        (src / 'control/Acd_1/icon_AmericanEnglish.dat').unlink()
+        pack_dump.copy_control(src, self.out())
+        self.assertEqual(nacp.name(self.out() / 'control.nacp'), 'Edition Title')
+        self.assertEqual((self.out() / 'icon.jpg').read_bytes(), b'normal icon')
+        (src / 'control/Acd_1/icon_BritishEnglish.dat').write_bytes(b'edition uk icon')
+        (src / 'control/Acd_1/control.nacp').unlink()
+        pack_dump.copy_control(src, self.out())
+        self.assertEqual(nacp.name(self.out() / 'control.nacp'), 'Standard Title')
+        self.assertEqual((self.out() / 'icon.jpg').read_bytes(), b'edition uk icon')
+
+    def test_icon_locale_priority_matches_nx_extract(self):
+        src = self.dump / f'updates/{VER}'
+        (src / 'control').mkdir()
+        (src / 'control/icon_BrazilianPortuguese.dat').write_bytes(b'pt-br')
+        (src / 'control/icon_BritishEnglish.dat').write_bytes(b'en-gb')
+        pack_dump.copy_control(src, self.out())
+        self.assertEqual((self.out() / 'icon.jpg').read_bytes(), b'en-gb')   # BritishEnglish beats alphabetically earlier BrazilianPortuguese
+        (src / 'control/icon_BritishEnglish.dat').unlink()
+        pack_dump.copy_control(src, self.out())
+        self.assertEqual((self.out() / 'icon.jpg').read_bytes(), b'pt-br')
+        (src / 'control/icon_BrazilianPortuguese.dat').unlink()
+        (src / 'control/icon_CustomLocale.dat').write_bytes(b'custom')
+        pack_dump.copy_control(src, self.out())
+        self.assertEqual((self.out() / 'icon.jpg').read_bytes(), b'custom')   # unknown locale caught by sorted fallback
+
+    def test_control_removal_clears_stale_without_parent_fallback(self):
+        src = self.dump / f'updates/{VER}'
+        # Place decoy metadata in top-level dump/ and updates/ parents: must never be read for src.
+        (self.dump / 'control').mkdir()
+        (self.dump / 'control/control.nacp').write_bytes(make_nacp('Wrong Top-Level'))
+        (self.dump / 'control/icon_AmericanEnglish.dat').write_bytes(b'wrong top icon')
+        (self.dump / 'updates/control.nacp').write_bytes(make_nacp('Wrong Parent'))
+        (self.dump / 'updates/icon.jpg').write_bytes(b'wrong parent icon')
+        (src / 'control').mkdir()
+        (src / 'control/control.nacp').write_bytes(make_nacp('Chosen Version', '2.0.0'))
+        (src / 'control/icon_German.dat').write_bytes(b'de icon')
+        pack_dump.copy_control(src, self.out())
+        self.assertEqual(nacp.name(self.out() / 'control.nacp'), 'Chosen Version')
+        self.assertEqual((self.out() / 'icon.jpg').read_bytes(), b'de icon')
+        # Unchanged rerun keeps existing files in place; read-only destination still updates cleanly on change.
+        before_ino = (self.out() / 'icon.jpg').stat().st_ino
+        pack_dump.copy_control(src, self.out())
+        self.assertEqual((self.out() / 'icon.jpg').stat().st_ino, before_ino)
+        os.chmod(self.out() / 'icon.jpg', 0o444)
+        (src / 'control/icon_German.dat').write_bytes(b'de icon v2')
+        with mock.patch.object(pack_dump.subprocess, 'run', return_value=subprocess.CompletedProcess(['cp'], 1)):
+            pack_dump.copy_control(src, self.out())
+        self.assertEqual((self.out() / 'icon.jpg').read_bytes(), b'de icon v2')
+        # Moving/deleting src/control removes stale outputs instead of falling back to parent directories.
+        shutil.rmtree(src / 'control')
+        pack_dump.copy_control(src, self.out())
+        self.assertFalse((self.out() / 'control.nacp').exists())
+        self.assertFalse((self.out() / 'icon.jpg').exists())
+        # Loose src/control.nacp and src/icon.jpg still work when present in src itself.
+        (src / 'control.nacp').write_bytes(make_nacp('Loose Title', '3.0.0'))
+        (src / 'icon.jpg').write_bytes(b'loose icon')
+        pack_dump.copy_control(src, self.out())
+        self.assertEqual(nacp.name(self.out() / 'control.nacp'), 'Loose Title')
+        self.assertEqual((self.out() / 'icon.jpg').read_bytes(), b'loose icon')
 
     def test_other_title_refused(self):
         with self.assertRaisesRegex(pack_dump.Error, 'the base is'): pack_dump.pack_version(self.dump / f'updates/{VER}', TID + 0x2000, self.out(), say=lambda s: None)
@@ -290,6 +266,76 @@ class Pack(Base):
         self.assertEqual(sorted(p.name for p in aoc.iterdir()), ['1.img', '1.img.inputs.json'])
         self.assertIn('dlcfile', romfs_image.read_index(aoc / '1.img'))
 
+    def test_cli_and_packer_preserve_edition_program_id_and_aoc_base(self):
+        cli = REPO / 'scripts/pack_dump.py'
+        sw1_app = 0x010015100B514000
+        sw2_ed = 0x040015100B514001
+        explicit_aoc = 0x010015100B516000
+        cases = (
+            ('program_zero', sw1_app, None, sw1_app + 0x1001, None, None),
+            ('edition_owner_fallback', sw2_ed, ('Acd_1', make_nacp('Wonder S2E', '2.0.0', owner=sw1_app)), sw1_app + 0x1001, 'Wonder S2E', False),
+            ('explicit_nacp_aoc_base', sw2_ed, ('Acd_1', make_nacp('Wonder Explicit', '2.0.1', aoc_base=explicit_aoc, owner=sw1_app)), explicit_aoc + 1, 'Wonder Explicit', False),
+            ('edition_absent_metadata', sw2_ed, None, (sw2_ed & ~0xFFF) + 0x1001, None, False),
+            ('edition_base_plus_update', sw2_ed, ('Acd_1', make_nacp('Wonder Update', '2.1.0', owner=sw1_app)), sw1_app + 0x1001, 'Wonder Update', True),
+        )
+        for label, pid, ctrl, dlc_tid, expect_title, with_update in cases:
+            with self.subTest(case=label):
+                d = self.dump.parent / f'case_{label}'
+                version(d / 'base', tid=pid, marker='base_m')
+                if with_update:
+                    version(d / f'updates/{VER}', tid=pid, main=b'upd', marker='upd_m')
+                    target_dir = d / f'updates/{VER}'
+                    ver_tag = f'v{VER}'
+                else:
+                    target_dir = d / 'base'
+                    ver_tag = 'v0'
+                if ctrl is not None:
+                    sub, nacp_bytes = ctrl
+                    cdir = target_dir / 'control' / sub
+                    cdir.mkdir(parents=True)
+                    (cdir / 'control.nacp').write_bytes(nacp_bytes)
+                    (cdir / 'icon_AmericanEnglish.dat').write_bytes(b'ed-icon')
+                    # Decoy control/ with wrong owner/title must be ignored for Ounce 0400 when Acd_1/ exists
+                    (target_dir / 'control/control.nacp').write_bytes(make_nacp('Decoy', owner=0x0100999999990000))
+                dlc_dir = d / f'dlc/{dlc_tid:016x}/0/romfs'
+                dlc_dir.mkdir(parents=True)
+                (dlc_dir / 'bonus.bin').write_text(label)
+
+                # Standalone pack_dump.py CLI
+                r = subprocess.run([sys.executable, str(cli), str(d)], capture_output=True, text=True)
+                self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+                self.assertIn(f'{pid:016X}', r.stdout)
+                work = d / f'{pid:016X}_build'
+                out_ver = work / 'extract' / ver_tag
+                self.assertTrue((out_ver / 'ExeFS/main').is_file())
+                self.assertTrue((out_ver / 'RomFS.img').is_file())
+                if expect_title is not None:
+                    self.assertEqual(nacp.name(out_ver / 'control.nacp'), expect_title)
+                    self.assertEqual((out_ver / 'icon.jpg').read_bytes(), b'ed-icon')
+                self.assertIn('bonus.bin', romfs_image.read_index(work / 'aoc/1.img'))
+
+                # Main packer scan_dump + extract_aoc agree on identity and aoc/1.img
+                app, fam = nsp.scan_dump(d)
+                self.assertEqual(app, pid)
+                work2 = self.dump.parent / f'main_{label}'
+                work2.mkdir()
+                with mock.patch.object(nsp, 'PROG'):
+                    aoc_out = nsp.extract_aoc(None, None, REPO, work2, app, fam, work2)
+                self.assertEqual(aoc_out, work2 / 'aoc')
+                self.assertIn('bonus.bin', romfs_image.read_index(work2 / 'aoc/1.img'))
+
+        # Foreign DLC rejected by both standalone CLI and main packer
+        bad = self.dump.parent / 'case_foreign_dlc'
+        version(bad / 'base', tid=sw2_ed)
+        (bad / 'base/control/Acd_1').mkdir(parents=True)
+        (bad / 'base/control/Acd_1/control.nacp').write_bytes(make_nacp('Wonder S2E', owner=sw1_app))
+        (bad / 'dlc/0100000000001001/0/romfs').mkdir(parents=True)
+        r = subprocess.run([sys.executable, str(cli), str(bad)], capture_output=True, text=True)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn('is not a DLC of', r.stderr)
+        with self.assertRaisesRegex(nsp.BuildError, 'is not a DLC of'):
+            nsp.scan_dump(bad)
+
 
 class Stop(Exception): pass
 
@@ -299,46 +345,287 @@ class Main(Base):
         args = nsp.parse_args([str(self.dump), *opts])
         seen, said = {}, []
         def stop(env, *a): seen.update(env); raise Stop()
-        with mock.patch.object(nsp, 'find_repo', return_value=REPO), mock.patch.object(nsp, 'configure_dotnet'), mock.patch.object(nsp, 'WORK_DIR', ''), \
+        with mock.patch.object(nsp, 'find_repo', return_value=REPO), mock.patch.object(nsp, 'WORK_DIR', ''), mock.patch.object(nsp, 'PROD_KEYS', ''), \
              mock.patch.object(nsp, 'check_prereqs', side_effect=stop), mock.patch.object(nsp, 'say', side_effect=said.append), \
-             mock.patch.object(nsp, 'ask', side_effect=AssertionError('asked for something')):
+             mock.patch.object(nsp, 'ask', side_effect=AssertionError('asked for something')), mock.patch.object(nsp, 'package_reader', side_effect=AssertionError('read a package')):
             with self.assertRaises(Stop): nsp.main(args)
         return Path(seen['DM_ROOT']), said
 
-    def test_asks_for_nothing_and_builds_beside_the_dump(self):
+    def test_needs_no_keys_and_builds_beside_the_dump(self):
         work, said = self.run_main()
         self.assertEqual(work, self.dump / f'{TID:016X}_build')
         self.assertTrue(any(s.startswith('a dump folder: ') for s in said), said)
 
+    def test_icon_is_checked_before_the_build(self):   # a dump has no control data, so --icon / ICON is its only icon: a wrong path stops at once, not after the extraction
+        with mock.patch.object(nsp, 'find_repo', return_value=REPO), mock.patch.object(nsp, 'WORK_DIR', ''), \
+             mock.patch.object(nsp, 'check_prereqs', side_effect=AssertionError('went on')), self.assertRaisesRegex(nsp.BuildError, r'no such icon file \(--icon / ICON\)'):
+            nsp.main(nsp.parse_args([str(self.dump), '--icon', str(self.dump / 'missing.png')]))
+        (self.dump.parent / 'icon.png').write_bytes(b'png')
+        self.run_main('--icon', str(self.dump.parent / 'icon.png'))
+        with mock.patch.object(nsp, 'ICON', str(self.dump / 'missing.jpg')), self.assertRaisesRegex(nsp.BuildError, 'no such icon file'): self.run_main()
+
+    def test_fallback_icon_never_replaces_the_games_own(self):   # --fallback-icon / FALLBACK_ICON: a front end's stand-in, passed without knowing whether the game carries an icon
+        with mock.patch.object(nsp, 'find_repo', return_value=REPO), mock.patch.object(nsp, 'WORK_DIR', ''), \
+             mock.patch.object(nsp, 'check_prereqs', side_effect=AssertionError('went on')), self.assertRaisesRegex(nsp.BuildError, r'no such icon file \(--fallback-icon / FALLBACK_ICON\)'):
+            nsp.main(nsp.parse_args([str(self.dump), '--fallback-icon', str(self.dump / 'missing.png')]))
+        with mock.patch.object(nsp, 'FALLBACK_ICON', str(self.dump / 'missing.jpg')), self.assertRaisesRegex(nsp.BuildError, 'no such icon file'): self.run_main()
+        given, spare = self.dump.parent / 'given.png', self.dump.parent / 'spare.png'; given.write_bytes(b'png'); spare.write_bytes(b'png')
+        self.run_main('--fallback-icon', str(spare))
+        game, base = self.dump.parent / 'icons/v', self.dump.parent / 'icons/base'; game.mkdir(parents=True); base.mkdir()
+        self.assertEqual(nsp.app_icon(None, None, game, base), (None, False))
+        self.assertEqual(nsp.app_icon(None, spare, game, base), (spare, True))        # a dump, a NUP without an icon: the stand-in
+        self.assertEqual(nsp.app_icon(given, spare, game, base), (given, False))      # --icon is asked for by name: it wins over both
+        (base / 'icon.jpg').write_bytes(b'base')
+        self.assertEqual(nsp.app_icon(None, spare, game, base), (base / 'icon.jpg', False))   # the game's own icon stays
+        (game / 'icon.jpg').write_bytes(b'game')
+        self.assertEqual(nsp.app_icon(None, spare, game, base), (game / 'icon.jpg', False))   # the packed version's before the base game's
+        self.assertEqual(nsp.app_icon(given, None, game, base), (given, False))
+
+    def test_kept_icon_reads_existing_mac_app_bundle(self):
+        work = self.dump.parent / 'work'; work.mkdir()
+        app = self.dump.parent / 'Game.app'
+        self.assertIsNone(nsp.kept_icon(app, work))   # no app yet
+        (app / 'Contents/Resources').mkdir(parents=True)
+        plist = app / 'Contents/Info.plist'
+        plist.write_bytes(b'<plist><dict><key>broken')   # malformed XML raises ExpatError, not ValueError
+        self.assertIsNone(nsp.kept_icon(app, work))
+        plist.write_bytes(plistlib.dumps(['not', 'a', 'dict']))
+        self.assertIsNone(nsp.kept_icon(app, work))
+        for bad in (123, '', '../escape.icns'):
+            plist.write_bytes(plistlib.dumps({'CFBundleIconFile': bad}))
+            self.assertIsNone(nsp.kept_icon(app, work))
+        plist.write_bytes(plistlib.dumps({'CFBundleIconFile': 'AppIcon'}))
+        self.assertIsNone(nsp.kept_icon(app, work))   # missing .icns
+        icns = app / 'Contents/Resources/AppIcon.icns'; icns.write_bytes(b'icns')
+        calls = []
+        def fake_sips(cmd, **kw):
+            calls.append(cmd)
+            out = Path(cmd[cmd.index('--out') + 1])
+            out.write_bytes(b'png-from-' + Path(cmd[4]).read_bytes())
+            return subprocess.CompletedProcess(cmd, 0)
+        with mock.patch.object(nsp.subprocess, 'run', side_effect=fake_sips):
+            got = nsp.kept_icon(app, work)
+        self.assertEqual(got, work / 'kept-icon.png')
+        self.assertEqual((work / 'kept-icon.png').read_bytes(), b'png-from-icns')
+        self.assertEqual(calls[0][:5], ['sips', '-s', 'format', 'png', str(icns)])
+        # Explicit .icns extension in CFBundleIconFile
+        custom = app / 'Contents/Resources/Custom.icns'; custom.write_bytes(b'custom')
+        plist.write_bytes(plistlib.dumps({'CFBundleIconFile': 'Custom.icns'}))
+        with mock.patch.object(nsp.subprocess, 'run', side_effect=fake_sips):
+            got = nsp.kept_icon(app, work)
+        self.assertEqual(got, work / 'kept-icon.png')
+        self.assertEqual((work / 'kept-icon.png').read_bytes(), b'png-from-custom')
+        # Failed sips must not reuse a stale kept-icon.png from an earlier run
+        with mock.patch.object(nsp.subprocess, 'run', return_value=subprocess.CompletedProcess(['sips'], 1)):
+            self.assertIsNone(nsp.kept_icon(app, work))
+        self.assertFalse((work / 'kept-icon.png').exists())
+        with mock.patch.object(nsp.subprocess, 'run', side_effect=OSError('no sips')):
+            self.assertIsNone(nsp.kept_icon(app, work))
+
+    def test_mac_app_rebuild_in_place_icon_selection(self):
+        out_app = self.dump.parent / 'Game.app'
+        (out_app / 'Contents/Resources').mkdir(parents=True)
+        (out_app / 'Contents/Info.plist').write_bytes(plistlib.dumps({'CFBundleIconFile': 'AppIcon'}))
+        (out_app / 'Contents/Resources/AppIcon.icns').write_bytes(b'old-icns')
+        explicit = self.dump.parent / 'new.png'; explicit.write_bytes(b'new')
+        named_kept = self.dump.parent / 'kept-icon.png'; named_kept.write_bytes(b'spare')
+
+        def run_to_say_game(*opts, game_icon=False, in_programs=None):
+            args = nsp.parse_args([str(self.dump), '--platform', 'mac-app', '-o', str(out_app), *opts])
+            if in_programs is not None: args.in_programs = in_programs
+            said, game_events, kept_calls = [], [], []
+            def fake_extract(ex, ver, src, app, total=None):
+                d = ex / ver; (d / 'ExeFS').mkdir(parents=True, exist_ok=True); (d / 'RomFS').mkdir(exist_ok=True)
+                if game_icon: (d / 'icon.jpg').write_bytes(b'game-jpg')
+                else: (d / 'icon.jpg').unlink(missing_ok=True)
+                return d
+            def fake_kept(app_path, work):
+                kept_calls.append(app_path)
+                out = work / 'kept-icon.png'; out.write_bytes(b'kept-png'); return out
+            def fake_say_game(app, name, version, bundle_id, out, icon):
+                game_events.append((out, icon))
+            src_stub = {'graphics': ('vulkan', 'Vulkan'), 'glslc_capture': (False, ''), 'vk_capture': (False, ''),
+                        'gl_capture': (False, ''), 'gl_fixed': (False, ''), 'ue_decode': (False, ''),
+                        'oodle_packs': (False, ''), 'ue_legacy': (False, '')}
+            with mock.patch.object(nsp, 'find_repo', return_value=REPO), mock.patch.object(nsp, 'WORK_DIR', ''), \
+                 mock.patch.object(nsp, 'PROD_KEYS', ''), mock.patch.object(nsp, 'ICON', ''), mock.patch.object(nsp, 'FALLBACK_ICON', ''), \
+                 mock.patch.object(nsp, 'apple_silicon', return_value=True), mock.patch.object(nsp, 'check_prereqs'), \
+                 mock.patch.object(nsp, 'extract_dump', side_effect=fake_extract), mock.patch.object(nsp, 'check_formats'), \
+                 mock.patch.object(nsp, 'check_versions_aarch64'), mock.patch.object(nsp, 'build_mismatch', return_value=[]), \
+                 mock.patch.object(nsp, 'build_sources', return_value=src_stub), mock.patch.object(nsp, 'extract_aoc', return_value=None), \
+                 mock.patch.object(nsp, 'kept_icon', side_effect=fake_kept), mock.patch.object(nsp, 'say_game', side_effect=fake_say_game), \
+                 mock.patch.object(nsp, 'say', side_effect=said.append), mock.patch.object(nsp, 'rewrite', side_effect=Stop()), \
+                 mock.patch.object(nsp, 'ask', side_effect=AssertionError('asked')):
+                with self.assertRaises(Stop): nsp.main(args)
+            return game_events, said, kept_calls
+
+        # Terminal rebuild in place with no icon option and no game icon keeps the existing app's icon
+        events, said, kept_calls = run_to_say_game()
+        self.assertEqual(kept_calls, [out_app])
+        self.assertEqual(events[0][1].name, 'kept-icon.png')
+        self.assertTrue(any('keeps the icon it has (Game.app)' in s for s in said), said)
+
+        # Rebuild that chooses a different explicit --icon overrides the existing app's icon
+        events, said, kept_calls = run_to_say_game('--icon', str(explicit))
+        self.assertEqual(kept_calls, [])
+        self.assertEqual(events[0][1], explicit)
+        self.assertFalse(any('keeps the icon it has' in s for s in said), said)
+
+        # Rebuild with explicit --fallback-icon overrides the existing app's icon, even if named kept-icon.png
+        events, said, kept_calls = run_to_say_game('--fallback-icon', str(named_kept))
+        self.assertEqual(kept_calls, [])
+        self.assertEqual(events[0][1], named_kept)
+        self.assertTrue(any('takes the fallback icon' in s for s in said), said)
+        self.assertFalse(any('keeps the icon it has' in s for s in said), said)
+
+        # A game with its own extracted icon.jpg uses it instead of the old app's icon
+        events, said, kept_calls = run_to_say_game(game_icon=True)
+        self.assertEqual(kept_calls, [])
+        self.assertEqual(events[0][1].name, 'icon.jpg')
+
+        # Secondary program call in a multi-program build does not extract kept_icon
+        events, said, kept_calls = run_to_say_game(in_programs=True)
+        self.assertEqual(kept_calls, [])
+        self.assertEqual(events, [])
+
+    def test_packed_update_control_name_beats_base(self):
+        out_app = self.dump.parent / 'Game.app'
+        seen = []
+        args = nsp.parse_args([str(self.dump), '--platform', 'mac-app', '-o', str(out_app)])
+        def fake_extract(ex, ver, src, app, total=None):
+            d = ex / ver; (d / 'ExeFS').mkdir(parents=True, exist_ok=True); (d / 'RomFS').mkdir(exist_ok=True)
+            title = 'Update Edition Name' if ver == f'v{VER}' else 'Base Name'
+            (d / 'control.nacp').write_bytes(make_nacp(title, '1.2.1' if ver == f'v{VER}' else '1.0.0'))
+            return d
+        src_stub = {'graphics': ('vulkan', 'Vulkan'), 'glslc_capture': (False, ''), 'vk_capture': (False, ''),
+                    'gl_capture': (False, ''), 'gl_fixed': (False, ''), 'ue_decode': (False, ''),
+                    'oodle_packs': (False, ''), 'ue_legacy': (False, '')}
+        with mock.patch.object(nsp, 'find_repo', return_value=REPO), mock.patch.object(nsp, 'WORK_DIR', ''), \
+             mock.patch.object(nsp, 'PROD_KEYS', ''), mock.patch.object(nsp, 'ICON', ''), mock.patch.object(nsp, 'FALLBACK_ICON', ''), \
+             mock.patch.object(nsp, 'apple_silicon', return_value=True), mock.patch.object(nsp, 'check_prereqs'), \
+             mock.patch.object(nsp, 'extract_dump', side_effect=fake_extract), mock.patch.object(nsp, 'check_formats'), \
+             mock.patch.object(nsp, 'check_versions_aarch64'), mock.patch.object(nsp, 'build_mismatch', return_value=[]), \
+             mock.patch.object(nsp, 'build_sources', return_value=src_stub), mock.patch.object(nsp, 'extract_aoc', return_value=None), \
+             mock.patch.object(nsp, 'say_game', side_effect=lambda app, name, ver, *a: seen.append((name, ver))), \
+             mock.patch.object(nsp, 'say'), mock.patch.object(nsp, 'rewrite', side_effect=Stop()), \
+             mock.patch.object(nsp, 'ask', side_effect=AssertionError('asked')):
+            with self.assertRaises(Stop): nsp.main(args)
+        self.assertEqual(seen, [('Update Edition Name', '1.2.1')])
+
     def test_title_id_must_match(self):
-        with mock.patch.object(nsp, 'find_repo', return_value=REPO), mock.patch.object(nsp, 'configure_dotnet'), self.assertRaisesRegex(nsp.BuildError, 'which holds'):
+        with mock.patch.object(nsp, 'find_repo', return_value=REPO), self.assertRaisesRegex(nsp.BuildError, 'which holds'):
             nsp.main(nsp.parse_args([str(self.dump), '--title-id', '0100000000010000']))
 
-    def test_not_a_dump_refused(self):
-        d = self.dump.parent / 'empty'; d.mkdir(); (d / 'game.bin').write_bytes(b'x')
-        with mock.patch.object(nsp, 'find_repo', return_value=REPO), mock.patch.object(nsp, 'configure_dotnet'), self.assertRaisesRegex(nsp.BuildError, 'no base/exefs'):
+    def surveyed(self, d):   # the real survey on a dump with no profile: this NPDM is a 32-bit program's, which stops it right after the code modules and the manifest
+        with mock.patch.object(nsp, 'find_repo', return_value=REPO), mock.patch.object(nsp, 'WORK_DIR', ''), mock.patch.object(nsp, 'PROD_KEYS', ''), \
+             mock.patch.object(nsp, 'check_capstone'), mock.patch.object(nsp, 'say'), \
+             mock.patch.object(nsp, 'find_nx_extract', side_effect=AssertionError('built nx_extract')), mock.patch.object(nsp, 'ask', side_effect=AssertionError('asked for something')), \
+             self.assertRaisesRegex(nsp.BuildError, rf'{d.name} \(0400000000000000\) is a 32-bit'):
             nsp.main(nsp.parse_args([str(d)]))
+        self.assertTrue((d / '0400000000000000_survey/extract/ExeFS/main').is_file())
 
-    def test_no_profile_is_surveyed_from_the_dump(self):
-        d = self.dump.parent / 'unknown'; version(d / 'base', tid=0x0400000000000000)
-        with mock.patch.object(nsp, 'find_repo', return_value=REPO), mock.patch.object(nsp, 'configure_dotnet'), mock.patch.object(nsp, 'say'), \
-             mock.patch.object(nsp, 'same_build', return_value=None), mock.patch.object(nsp, '_importable', return_value=True), mock.patch.object(nsp, 'check_capstone'), \
-             mock.patch.object(nsp, 'survey', side_effect=Stop()) as survey:
-            with self.assertRaises(Stop): nsp.main(nsp.parse_args([str(d), '--survey-only']))
-        self.assertEqual(survey.call_args.args[:2], (d, 0x0400000000000000))
+    def test_no_profile_surveyed(self):   # it used to stop: the survey read NSPs only. The folder names the game, as a dump has no control data
+        d = self.dump.parent / 'unknown'; version(d / 'base', tid=0x0400000000000000); self.surveyed(d)
 
-    def test_survey_lists_the_newest_version(self):   # the survey's extraction: the code modules, a RomFS manifest and the RomFS's NROs, read from the dump in place
-        (self.dump / f'updates/{VER}/romfs/nro').mkdir(); (self.dump / f'updates/{VER}/romfs/nro/m.nro').write_bytes(b'nro')
-        _, fam = nsp.scan_dump(self.dump)
-        import nacp, profile_guess
-        with mock.patch.object(nsp, 'pg', profile_guess, create=True), mock.patch.object(nsp, 'nacp', nacp, create=True), mock.patch.object(nsp, 'say'), \
-             mock.patch.object(nsp, 'PROG', mock.Mock()), mock.patch.object(nsp, 'check_aarch64'), mock.patch.object(profile_guess, 'facts_of', side_effect=Stop()):
-            with self.assertRaises(Stop): nsp.survey(self.dump, TID, fam, REPO, sys.executable, {})
-        ex = self.dump / f'{TID:016X}_survey/extract'
-        self.assertEqual((ex / 'ExeFS/main').read_bytes(), b'new code')
-        rows = sorted(l.split('\t')[:2] for l in (ex / 'romfs_manifest.tsv').read_text().splitlines() if not l.startswith('#'))
-        self.assertEqual(rows, [['/dir/new', '4'], ['/nro/m.nro', '3']])
-        self.assertEqual((ex / 'romfs_nro/nro/m.nro').read_bytes(), b'nro')
+    def test_update_alone_surveyed(self):
+        d = self.dump.parent / 'update'; version(d / f'updates/{VER}', tid=0x0400000000000000); self.surveyed(d)
+
+    def test_flat_folder_surveyed(self):
+        d = self.dump.parent / 'flat'; version(d, tid=0x0400000000000000); self.surveyed(d)
+
+
+class Survey(Base):
+    def test_files_as_the_manifest_pass_leaves_them(self):
+        src = self.dump.parent / 'v'; version(src, marker='a.bin')
+        nro = b'\0' * 16 + b'NRO0' + b'x' * 300
+        (src / 'romfs/nro').mkdir(); (src / 'romfs/nro/m.NRO').write_bytes(nro)
+        out = self.dump.parent / 'out'
+        self.assertEqual(nsp.survey_dump(src, out), 2)
+        self.assertEqual((out / 'ExeFS/main').read_bytes(), b'code')
+        self.assertFalse((out / 'ExeFS/.listing').exists())
+        rows = (out / 'romfs_manifest.tsv').read_text().splitlines()
+        self.assertEqual(rows[0], nsp.MANIFEST_HEAD.rstrip('\n'))
+        self.assertEqual(sorted(rows[1:]), sorted([f'/dir/a.bin\t4\t{b"data".hex()}', f'/nro/m.NRO\t{len(nro)}\t{nro[:32].hex()}']))
+        self.assertEqual((out / 'romfs_nro/nro/m.NRO').read_bytes(), nro)
+
+    def test_a_version_without_code_or_romfs_stops(self):
+        src = self.dump.parent / 'v'; (src / 'romfs').mkdir(parents=True)
+        with self.assertRaisesRegex(nsp.BuildError, 'no exefs/main.npdm and romfs'): nsp.survey_dump(src, self.dump.parent / 'out')
+
+    def test_same_build_reads_main_from_the_folders(self):   # a known build under another title ID: the newest update's main, then the base game's; an update with no code is passed over
+        def nso(bid): return b'NSO0' + bytes(0x3c) + bytes.fromhex(bid) + bytes(0x50)
+        d = self.dump.parent / 'alias'; version(d / 'base', main=nso('ab' * 16)); version(d / f'updates/{VER}', main=nso('cd' * 16))
+        app, fam = nsp.scan_dump(d)
+        seen, prof = [], mock.Mock(id='P', builds=lambda: {'v0': {'main': 'ab' * 16}})
+        games = mock.Mock(by_build=lambda bid, skip=(): seen.append(bid) or (prof if bid == 'ab' * 16 else None))
+        with mock.patch.dict(sys.modules, {'game': games}), mock.patch.object(nsp, 'PROG', mock.Mock()), mock.patch.object(nsp, 'find_nx_extract', side_effect=AssertionError('built nx_extract')):
+            self.assertEqual(nsp.same_build(d, app, fam, None, REPO, {}), (prof, 'v0', 'ab' * 16))
+            self.assertEqual(seen, ['cd' * 16, 'ab' * 16])
+            shutil.rmtree(d / f'updates/{VER}/exefs'); seen.clear()
+            self.assertEqual(nsp.same_build(d, app, fam, None, REPO, {}), (prof, 'v0', 'ab' * 16))
+            self.assertEqual(seen, ['ab' * 16])
+
+    def test_preflight_romfs_size_reused_for_extract_progress_and_low_space_refused(self):
+        d = self.dump.parent / 'sized'; version(d / 'base', marker='a.bin'); version(d / f'updates/{VER}', marker='b.bin')
+        (d / f'updates/{VER}/romfs/big.bin').write_bytes(b'x' * 4096)
+        args = nsp.parse_args([str(d), '--platform', 'mac'])
+        real_tree_size, walked, stages = nsp.tree_size, [], []
+        def counting_tree_size(path):
+            walked.append(Path(path))
+            return real_tree_size(path)
+        def fake_stage(title, **kw): stages.append((title, kw.get('total')))
+        prog = mock.Mock(stage=mock.Mock(side_effect=fake_stage))
+        with mock.patch.object(nsp, 'find_repo', return_value=REPO), mock.patch.object(nsp, 'WORK_DIR', ''), \
+             mock.patch.object(nsp, 'PROD_KEYS', ''), mock.patch.object(nsp, 'apple_silicon', return_value=True), \
+             mock.patch.object(nsp, 'check_prereqs'), mock.patch.object(nsp, 'free_gb', return_value=1.0), \
+             mock.patch.object(nsp, 'tree_size', side_effect=counting_tree_size), mock.patch.object(nsp, 'say'), \
+             mock.patch.object(nsp, 'ask', side_effect=AssertionError('asked')), \
+             self.assertRaisesRegex(nsp.BuildError, 'less than .* GB free'):
+            nsp.main(args)
+        self.assertEqual(len(walked), 1)   # only the selected version walked before low-space refusal
+        walked.clear(); stages.clear()
+        with mock.patch.object(nsp, 'find_repo', return_value=REPO), mock.patch.object(nsp, 'WORK_DIR', ''), \
+             mock.patch.object(nsp, 'PROD_KEYS', ''), mock.patch.object(nsp, 'apple_silicon', return_value=True), \
+             mock.patch.object(nsp, 'check_prereqs'), mock.patch.object(nsp, 'free_gb', return_value=100.0), \
+             mock.patch.object(nsp, 'tree_size', side_effect=counting_tree_size), mock.patch.object(nsp, 'PROG', prog), \
+             mock.patch.object(nsp, 'check_formats', side_effect=Stop()), mock.patch.object(nsp, 'say'), \
+             mock.patch.object(nsp, 'ask', side_effect=AssertionError('asked')):
+            with self.assertRaises(Stop): nsp.main(args)
+        expected_romfs = d / f'updates/{VER}/romfs'
+        self.assertEqual(walked, [expected_romfs])   # preflight + extract_dump progress share one walk
+        self.assertEqual(stages, [(f'pack v{VER}', real_tree_size(expected_romfs)[1])])
+
+    def test_survey_queries_package_size_once_per_row(self):
+        d = self.dump.parent / 'survey_once'
+        version(d / 'base', tid=0x0400000000000000)
+        version(d / f'updates/{VER}', tid=0x0400000000000000)
+        dlc_lic = d / 'dlc' / f'{0x0400000000001001:016X}'; (dlc_lic / 'romfs').mkdir(parents=True)
+        (dlc_lic / 'romfs/ticket.bin').write_bytes(b'x' * 512)
+        dlc_big = d / 'dlc' / f'{0x0400000000001002:016X}'; (dlc_big / 'romfs').mkdir(parents=True)
+        (dlc_big / 'romfs/content.bin').write_bytes(b'y' * (2 * 1024 * 1024))
+        app, fam = nsp.scan_dump(d)
+        real_pkg_size, queried = nsp.package_size, []
+        def counting_pkg_size(f, k):
+            queried.append(k)
+            return real_pkg_size(f, k)
+        facts = {'mods': {'main': {'kind': 'main', 'bid': '00' * 16, 'sizes': (0, 0, 0), 'bss': 0, 'imports': {'nvnBootstrapLoader'}, 'exports': set()}},
+                 'romfs': {'n': 1, 'bytes': 4, 'tops': collections.Counter(), 'topb': collections.Counter(),
+                           'mags': collections.Counter(), 'magb': collections.Counter(), 'exts': collections.Counter()},
+                 'program': app, 'sysres': 0, 'sdkver': set(), 'comps': set(), 'unity': set(), 'markers': {}, 'glsl_src': 0, 'glslc': 0}
+        with mock.patch.object(nsp, 'package_size', side_effect=counting_pkg_size), \
+             mock.patch.object(nsp, 'check_aarch64'), mock.patch.object(nsp, 'say'), mock.patch.object(nsp, 'PROG', mock.Mock()), \
+             mock.patch.object(nsp.pg, 'facts_of', return_value=facts), mock.patch.object(nsp.pg, 'guess', return_value={'modules': ('main', '')}), \
+             mock.patch.object(nsp, 'run') as run_mock:
+            def fake_run(cmd, log, **kw): log.parent.mkdir(parents=True, exist_ok=True); log.write_text('ok\n')
+            run_mock.side_effect = fake_run
+            nsp.survey(d, app, fam, None, REPO, Path(sys.executable), {})
+        self.assertEqual(len(queried), 4)   # 1 base + 1 update + 2 DLC rows
+        text = (d / f'{app:016X}_survey/survey.md').read_text()
+        self.assertIn('- base: `base` (0.00 GB)', text)
+        self.assertIn(f'- update: `{VER}` (v{VER}, 0.00 GB) (used for this survey)', text)
+        self.assertIn('- DLC: `romfs` (0 KB, licence only, no content)', text)
+        self.assertIn('- DLC: `romfs` (2048 KB)', text)
+        self.assertNotIn('- DLC: `romfs` (2048 KB, licence only', text)
 
 
 if __name__ == '__main__':

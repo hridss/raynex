@@ -17,11 +17,9 @@ HLE_FORCE("_ZN2nv16FinalizeGraphicsEv", WHY, void, h_nv_Fin, void) { g_nv_pool =
 HLE_FORCE("_ZN2nv9InitCheckEv", WHY "; nv::InitializeGraphics recorded on the host", void, h_nv_InitCheck, void) {
     if (!g_nv_pool.inited) die("nv::InitCheck: graphics not initialised (nv::InitializeGraphics was not called)");
 }
-// The Switch 2's form of the same check: nn::gs::sdk::CheckGraphicsSystemInitialized(caller name) aborts unless BootGraphicsSystem set the sdk's flag, and BootGraphicsSystem runs only
-// inside the driver's nv::InitializeGraphics, which the host takes over. Mario Kart World 1.8.0's nn::camera::Initialize (in its main, main+0xcdebc0, at boot) aborted at sdk+0x46e8b8
-HLE_FORCE("_ZN2nn2gs3sdk30CheckGraphicsSystemInitializedEPKcm", "the graphics system's boot is nv::InitializeGraphics, recorded on the host", void, h_gs_CheckInit, const char *who, unsigned long n) {
-    if (!g_nv_pool.inited) die("%.*s: the graphics system is not booted (nv::InitializeGraphics was not called)", (int)(n < 64 ? n : 64), who ? who : "?");
-}
+// The Switch 2's graphics system (nn::gs) check: SDK 22.2.0's (sdk+0x476d60) aborts unless the SDK's own flag reads 1, which the SDK's graphics boot sets on the console and the host, whose
+// graphics layer stands in for that system from the start, never runs. Mario Kart World 1.8.0 checks it before it makes its camera context (by pull request #1116)
+HLE_FORCE("_ZN2nn2gs3sdk30CheckGraphicsSystemInitializedEPKcm", "the graphics system is the host's graphics layer, up from the start", void, h_gs_Check, const char *who, unsigned long n) { (void)who; (void)n; }
 // The graphics server's application GPU scheduling time: how much of [begin, end] (TimeSpan ns on the system tick clock) the GPU was given to the application rather than to
 // another client of the console's GPU (the system's own rendering). SDK 20.5.29's query (sdk+0x411dc0) asks the gsv session (command 27), which the host never opens: its
 // null context faulted at sdk+0x151fb0. The callers time GPU work with their own counter timestamps: Welcome Tour's Bezel profiler passes each render pass's GPU region

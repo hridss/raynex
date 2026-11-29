@@ -14,6 +14,10 @@
 - Phone, chip, RAM and Android version: <!-- e.g. Snapdragon 8 Elite Gen 5, 16 GB, Android 16 -->
 - Measurements before and after, where the change is about speed, memory, power or heat
 
+## Front ends
+
+<!-- Usually delete this. Only for what a front end has to act on and git does not show (docs/frontends.md, Following main): one line each, `Front-ends: break: …`, `Front-ends: interface: …` or `Front-ends: new: …`, kept in the commit message too. -->
+
 ## Docs
 
 - [ ] The finding is in its game note or its `docs/reference/<subsystem>.md` entry, and `python3 dm/tools/docs_symptoms.py` was run (the symptom index)

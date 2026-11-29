@@ -9,16 +9,24 @@
 void dm_thread_native_wait(int entering) { (void)entering; } // queue-only test, without the guest scheduler
 uint64_t now_ns(void) { return 0; }
 void dm_audio_suspend(int on) { (void)on; }   // stubs for the bg item of DM_OE_SCRIPT (hle_audio.c / hle_os.c / hle_nvn.c)
-void guest_clock_freeze_for(int reason, int on) { (void)reason; (void)on; }
+static int applet_suspended;
+void guest_clock_freeze_for(int reason, int on) { if (reason == DM_CLOCK_APPLET) applet_suspended = on; }
 void dm_gfx_suspend(int on) { (void)on; }
+void dm_gfx_quit_begin(void) {}
+void dm_host_shutdown_then(const char *why, void (*then)(void *), void *arg) { (void)why; (void)then; (void)arg; }   // oe_start, which never returns: this test checks its plan (oe_plan)
+void dm_host_shutdown(const char *why) { (void)why; }
 // The notification event (hle_thread.c binds a kernel event): the unit test only tracks whether it is signalled
-static int ev_bound, ev_sig, defres_sig;   // defres_sig: signals of any other event (the default display resolution change event)
-void hle_bind_system_event(void *g, int autoclear) { (void)autoclear; if (g == g_mq_ev) ev_bound = 1; }
-void hle_signal_system_event(void *g) { if (g == g_mq_ev) ev_sig = 1; else defres_sig++; }
+static int ev_bound, ev_sig;
+void hle_bind_system_event(void *g, int autoclear) { (void)g; (void)autoclear; ev_bound = 1; }
+void hle_signal_system_event(void *g) { (void)g; ev_sig = 1; }
 void hle_clear_system_event(void *g) { (void)g; ev_sig = 0; }
+static int hid_moves;   // hle_hid.c signals the npads' style events there; here only that a mode change reports to it
+void dm_hid_opmode_changed(void) { hid_moves++; }
+static unsigned pushed_users;
+unsigned dm_account_pushed_users(void) { return pushed_users; }
 static int checks, fails;
 #define CHECK(c, s) do { checks++; int ok = !!(c); fails += !ok; printf("%s %s\n", ok ? "✓" : "✗", s); } while (0)
-static void reset(void) { g_mqh = g_mqn = 0; g_focus = 1; g_seen = 1; g_applets = 0; g_opmode = 1; g_ntf_opmode = g_ntf_perfmode = g_ntf_gfxscale = 0; g_gfx_scale = 3; g_focus_mode = -1; }
+static void reset(void) { g_mqh = g_mqn = 0; g_focus = 1; g_seen = 1; g_applets = 0; g_opmode = 1; g_ntf_opmode = g_ntf_perfmode = 0; g_focus_mode = -1; }
 static int pop_is(uint32_t want) { uint32_t m = 999; return h_oe_TryPopMsg(&m) && m == want; }
 static int empty(void) { uint32_t m = 999; return !h_oe_TryPopMsg(&m) && m == 999; }
 static int child_kind;
@@ -57,6 +65,108 @@ static int child_burst(int kind) {
     int st; if (waitpid(p, &st, 0) != p) return 0;
     return WIFEXITED(st) && WEXITSTATUS(st) == 0;
 }
+// oe::ExecuteProgram and oe::RequestToRelaunchApplication on the Mac: the plan of what starts (oe_plan), not the execve
+static int env_count(char **env, const char *kv, int prefix) { int c = 0; for (; env && *env; env++) c += prefix ? !strncmp(*env, kv, strlen(kv)) : !strcmp(*env, kv); return c; }
+static const char *env_get(char **env, const char *key) { size_t l = strlen(key); for (; env && *env; env++) if (!strncmp(*env, key, l) && (*env)[l] == '=') return *env + l + 1; return NULL; }
+static int file_is(const char *path, const char *want, size_t n) { char b[64] = {0}; FILE *f = fopen(path, "rb"); if (!f) return 0; size_t got = fread(b, 1, sizeof b, f); fclose(f); return got == n && !memcmp(b, want, n); }
+static void plan_checks(void) {
+    char dir[] = "/tmp/t_oe_plan.XXXXXX", old[4096], path[4200], self[4096], tsv[4200]; uint32_t ssz = sizeof self;
+    if (!mkdtemp(dir) || !getcwd(old, sizeof old) || chdir(dir) || _NSGetExecutablePath(self, &ssz)) { CHECK(0, "plan: a scratch folder"); return; }
+    int cur = (int)(DM_GAME_PROGRAM_ID & 0xfff); prog_plan P = {0};   // each oe_plan frees the plan before it
+    pushed_users = 0x5;
+    unsetenv("DM_PROGRAMS"); setenv("DM_OPEN_USERS", "5", 1); setenv("DM_LAUNCH_PARAM", "/x/launch_param.bin", 1); setenv("DM_PREV_PROGRAM", "3", 1); setenv("DM_RELAUNCH", "1", 1); setenv("T_OE_KEEP", "yes", 1);
+    // a program run by itself: the relaunch is this host again, same arguments and folder, DM_RELAUNCH=1 once, no parameter, previous program or open-user handoff
+    CHECK(oe_plan(0, NULL, 0, 1, &P, "relaunch") && !strcmp(P.exe, self) && P.argv == *_NSGetArgv() && !P.cwd, "relaunch, no table: this host again, its own arguments, this folder");
+    CHECK(env_count(P.env, "DM_RELAUNCH=1", 0) == 1 && !env_count(P.env, "DM_OPEN_USERS=", 1) && !env_count(P.env, "DM_LAUNCH_PARAM=", 1) && !env_count(P.env, "DM_PREV_PROGRAM=", 1) && env_count(P.env, "T_OE_KEEP=yes", 0) == 1,
+          "relaunch, no table: DM_RELAUNCH=1 once, no open users, no launch parameter, no previous program, the rest kept");
+    snprintf(path, sizeof path, "%s/launch_param.bin", dir); unlink(path);
+    CHECK(access(path, F_OK) != 0, "relaunch, no table: no launch parameter file");
+    // ExecuteProgram of its own index restarts it with the parameters; inherited DM_OPEN_USERS is dropped unless this process pushed open users
+    pushed_users = 0;
+    CHECK(oe_plan(cur, "ab", 2, 0, &P, "exec self unpushed") && !strcmp(P.exe, self) && !env_count(P.env, "DM_RELAUNCH=", 1) && !env_count(P.env, "DM_OPEN_USERS=", 1),
+          "ExecuteProgram(own index), no table, unpushed: stale DM_OPEN_USERS dropped, no DM_RELAUNCH");
+    pushed_users = 0x3;
+    CHECK(oe_plan(cur, "ab", 2, 0, &P, "exec self") && !strcmp(P.exe, self) && !env_count(P.env, "DM_RELAUNCH=", 1), "ExecuteProgram(own index), no table: this host again, no DM_RELAUNCH");
+    const char *lp = env_get(P.env, "DM_LAUNCH_PARAM"), *pv = env_get(P.env, "DM_PREV_PROGRAM"); char cv[16]; snprintf(cv, sizeof cv, "%d", cur);
+    CHECK(env_count(P.env, "DM_OPEN_USERS=3", 0) == 1 && env_count(P.env, "DM_OPEN_USERS=", 1) == 1 && lp && file_is(lp, "ab", 2) && pv && !strcmp(pv, cv) && env_count(P.env, "DM_LAUNCH_PARAM=", 1) == 1,
+          "ExecuteProgram(own index), no table: pushed DM_OPEN_USERS=3 once, launch_param.bin, DM_PREV_PROGRAM this program");
+    CHECK(!oe_plan(cur + 1, NULL, 0, 0, &P, "exec other"), "ExecuteProgram(another), no table: nothing starts, this program ends");
+    // a table: the relaunch starts program 0's row with its keys, and drops the keys any row sets
+    snprintf(tsv, sizeof tsv, "%s/programs.tsv", dir); FILE *f = fopen(tsv, "w");
+    if (!f) { CHECK(0, "plan: a program table"); prog_plan_free(&P); return; }
+    fprintf(f, "# programs\n0\texe=/h/p0\targ=/d/p0\tcwd=%s\tT_OE_ROW=zero\n1\texe=/h/p1\targ=/d/p1\tcwd=%s\tT_OE_ROW=one\tT_OE_ONLY1=x\n16\texe=/h/p16\targ=/d/p16\tcwd=%s\tT_OE_ROW=sixteen\n", dir, dir, dir); fclose(f);
+    setenv("DM_PROGRAMS", tsv, 1); unlink(path); setenv("T_OE_ONLY1", "old", 1); setenv("T_OE_ROW", "old", 1);
+    CHECK(oe_plan(0, NULL, 0, 1, &P, "relaunch") && !strcmp(P.exe, "/h/p0") && P.argv[0] && !strcmp(P.argv[1], "/d/p0") && !P.argv[2] && P.cwd && !strcmp(P.cwd, dir),
+          "relaunch, table: program 0's host, modules and folder");
+    CHECK(env_count(P.env, "T_OE_ROW=zero", 0) == 1 && !env_count(P.env, "T_OE_ROW=old", 0) && !env_count(P.env, "T_OE_ONLY1=", 1) && env_count(P.env, "T_OE_KEEP=yes", 0) == 1
+          && env_count(P.env, "DM_RELAUNCH=1", 0) == 1 && !env_count(P.env, "DM_OPEN_USERS=", 1) && !env_count(P.env, "DM_LAUNCH_PARAM=", 1) && !env_count(P.env, "DM_PREV_PROGRAM=", 1) && access(path, F_OK) != 0,
+          "relaunch, table: row 0's keys, every row's keys dropped, DM_RELAUNCH=1, no open users, parameter or previous program");
+    CHECK(oe_plan(1, "xyz", 3, 0, &P, "exec 1") && !strcmp(P.exe, "/h/p1") && env_count(P.env, "T_OE_ROW=one", 0) == 1 && env_count(P.env, "T_OE_ONLY1=x", 0) == 1
+          && env_count(P.env, "DM_OPEN_USERS=3", 0) == 1 && env_count(P.env, "DM_OPEN_USERS=", 1) == 1
+          && !env_count(P.env, "DM_RELAUNCH=", 1) && (lp = env_get(P.env, "DM_LAUNCH_PARAM")) && file_is(lp, "xyz", 3), "ExecuteProgram(1), table: its row, its keys, pushed DM_OPEN_USERS=3, the parameters");
+    pushed_users = 0;
+    CHECK(oe_plan(1, "xyz", 3, 0, &P, "exec 1 unpushed") && !strcmp(P.exe, "/h/p1") && !env_count(P.env, "DM_OPEN_USERS=", 1),
+          "ExecuteProgram(1), table, unpushed: stale DM_OPEN_USERS not leaked across hops");
+    CHECK(oe_plan(16, "p16", 3, 0, &P, "exec 16") && !strcmp(P.exe, "/h/p16") && env_count(P.env, "T_OE_ROW=sixteen", 0) == 1
+          && (lp = env_get(P.env, "DM_LAUNCH_PARAM")) && file_is(lp, "p16", 3), "ExecuteProgram(16), table: index >= 16 routes to row 16");
+    pushed_users = 0x3;
+    CHECK(oe_plan(7, "xyz", 3, 0, &P, "exec 7") && !strcmp(P.exe, "/h/p0") && !env_count(P.env, "DM_OPEN_USERS=", 1) && (lp = env_get(P.env, "DM_LAUNCH_PARAM")) && file_is(lp, "", 0),
+          "ExecuteProgram(7), no such row: program 0, no open users, no parameters");
+    pushed_users = 0;
+    unsetenv("DM_PROGRAMS"); unsetenv("DM_OPEN_USERS"); unsetenv("DM_LAUNCH_PARAM"); unsetenv("DM_PREV_PROGRAM"); unsetenv("DM_RELAUNCH"); unsetenv("T_OE_KEEP"); unsetenv("T_OE_ONLY1"); unsetenv("T_OE_ROW");
+    CHECK(!oe_plan(cur + 1, NULL, 0, 0, &P, "exec other") && !P.env && !P.tsv && !P.own[0] && !P.own[1] && !P.own[2], "a plan that cannot be made frees the one before and holds nothing");
+    prog_plan_free(&P);
+    unlink(path); unlink(tsv); if (chdir(old)) {} rmdir(dir);
+}
+static int lang_is(const char *want) {
+    uint64_t got = h_oe_GetLang(); char exp[8] = {0};
+    strncpy(exp, want, sizeof exp - 1);
+    return !memcmp(&got, exp, 8);
+}
+static int write_nacp_flag(const char *path, uint32_t flag) {
+    uint8_t nacp[0x4000] = {0};
+    nacp[0x302C] = (uint8_t)(flag & 0xff); nacp[0x302D] = (uint8_t)((flag >> 8) & 0xff);
+    nacp[0x302E] = (uint8_t)((flag >> 16) & 0xff); nacp[0x302F] = (uint8_t)((flag >> 24) & 0xff);
+    FILE *f = fopen(path, "wb"); if (!f) return 0;
+    size_t n = fwrite(nacp, 1, sizeof nacp, f); fclose(f);
+    return n == sizeof nacp;
+}
+static void lang_checks(void) {
+    char dir[] = "/tmp/t_oe_lang.XXXXXX", nacp[4200], other[4200], rom[4200];
+    if (!mkdtemp(dir)) { CHECK(0, "lang: a scratch folder"); return; }
+    snprintf(nacp, sizeof nacp, "%s/control.nacp", dir);
+    snprintf(other, sizeof other, "%s/other.nacp", dir);
+    snprintf(rom, sizeof rom, "%s/RomFS", dir);
+    unsetenv("DM_LANG"); unsetenv("DM_CONTROL_NACP"); setenv("DM_ROMFS", rom, 1);
+    CHECK(lang_is("en-US") && h_oe_GetRegion() == 1, "lang: missing control.nacp falls back to en-US / Americas");
+    CHECK(write_nacp_flag(nacp, (1u << 1) | (1u << 2)), "lang: write en-GB + ja control.nacp");
+    CHECK(lang_is("en-GB") && h_oe_GetRegion() == 2, "lang: en-GB without en-US beside DM_ROMFS selects en-GB / Europe");
+    CHECK(write_nacp_flag(nacp, (1u << 0) | (1u << 1)), "lang: write en-US + en-GB control.nacp");
+    CHECK(lang_is("en-US") && h_oe_GetRegion() == 1, "lang: en-US preferred when supported");
+    CHECK(write_nacp_flag(nacp, 1u << 2), "lang: write ja-only control.nacp");
+    CHECK(lang_is("ja") && h_oe_GetRegion() == 0, "lang: single non-English language selects ja / Japan");
+    CHECK(write_nacp_flag(nacp, 1u << 14), "lang: write zh-Hans-only control.nacp");
+    CHECK(lang_is("zh-Hans") && h_oe_GetRegion() == 4, "lang: zh-Hans selects zh-Hans / HK-TW-KR");
+    CHECK(write_nacp_flag(nacp, 1u << 16), "lang: write pl-only control.nacp");
+    CHECK(lang_is("pl") && h_oe_GetRegion() == 2, "lang: bit 16 selects pl");
+    CHECK(write_nacp_flag(nacp, 1u << 17), "lang: write th-only control.nacp");
+    CHECK(lang_is("th") && h_oe_GetRegion() == 2, "lang: bit 17 selects th");
+    CHECK(write_nacp_flag(nacp, 0), "lang: write empty-flag control.nacp");
+    CHECK(lang_is("en-US") && h_oe_GetRegion() == 1, "lang: zero SupportedLanguageFlag falls back to en-US");
+    CHECK(write_nacp_flag(nacp, 1u << 18), "lang: write unknown-bit control.nacp");
+    CHECK(lang_is("en-US"), "lang: unknown SupportedLanguageFlag bit falls back to en-US");
+    FILE *f = fopen(nacp, "wb"); if (f) { uint8_t short_buf[16] = {0}; fwrite(short_buf, 1, sizeof short_buf, f); fclose(f); }
+    CHECK(lang_is("en-US"), "lang: truncated control.nacp falls back to en-US");
+    CHECK(write_nacp_flag(nacp, 1u << 2) && write_nacp_flag(other, 1u << 3), "lang: write both nacp files");
+    setenv("DM_CONTROL_NACP", other, 1);
+    CHECK(lang_is("fr") && h_oe_GetRegion() == 2, "lang: DM_CONTROL_NACP takes precedence over DM_ROMFS sibling");
+    setenv("DM_LANG", "", 1);
+    CHECK(lang_is("fr"), "lang: empty DM_LANG falls back to control.nacp");
+    setenv("DM_LANG", "zh-CN", 1);
+    CHECK(lang_is("zh-CN") && h_oe_GetRegion() == 4, "lang: explicit DM_LANG passes through unchanged over control.nacp");
+    unsetenv("DM_LANG"); unsetenv("DM_CONTROL_NACP"); unsetenv("DM_ROMFS");
+    unlink(nacp); unlink(other); rmdir(dir);
+}
 int main(void) {
     unsetenv("DM_OE_SCRIPT"); reset();
     CHECK(h_oe_InactivityMode() == 0 && !h_oe_InactivityExtQ(), "inactivity extension starts disabled");
@@ -74,7 +184,9 @@ int main(void) {
     h_oe_GetMsgEv();
     h_oe_EnableStartupLogoMessage();
     CHECK(ev_sig && pop_is(95) && !ev_sig && empty(), "startup-logo notification signals and clears the existing message event");
-    dm_focus_set(1); dm_set_opmode(1); CHECK(empty(), "same state sends no notification");
+    dm_focus_set(1); dm_set_opmode(1); CHECK(empty(), "same state sends no notification"); CHECK(hid_moves == 0, "an unchanged mode moves no npad");
+    dm_set_opmode(0); CHECK(hid_moves == 1, "to handheld: hid is told that the npads moved");
+    dm_set_opmode(1); CHECK(hid_moves == 2 && empty(), "and back to console (no notification: the game has not turned it on)");
     dm_focus_set(3); CHECK(h_oe_GetFocus() == 3, "background state 3 can be queried before popping");
     CHECK(pop_is(15) && empty(), "background change notification 15 exactly once");
     dm_focus_set(2); dm_focus_set(1);
@@ -158,97 +270,23 @@ int main(void) {
     dm_applet_enter("test"); dm_applet_leave(); CHECK(empty() && h_oe_GetFocus() == 2, "a nested applet: the outer one keeps the game out of focus");
     dm_applet_leave(); CHECK(pop_is(15) && empty() && h_oe_GetFocus() == 1, "the outer applet closes: 15, state 1");
     h_oe_SetFocusMode(3); dm_applet_enter("test");
-    CHECK(empty() && h_oe_GetFocus() == 2, "focus mode 3: an applet changes the state without a notification");
-    dm_applet_leave(); CHECK(empty() && h_oe_GetFocus() == 1, "focus mode 3: back to 1 without a notification");
-    // Graphics scale: without DM_GRAPHICS_SCALE it follows the operation mode (0 handheld, 1 docked) and the scaling parameters agree (10 / 20); with it, that scale in every mode
-    {
-        unsetenv("DM_GRAPHICS_SCALE"); reset(); g_gfx_scale = -1;
-        g_opmode = 1; int d = h_oe_GfxScale(); unsigned dp = h_oe_GfxScaleParams();
-        g_opmode = 0; int h = h_oe_GfxScale(); unsigned hp = h_oe_GfxScaleParams();
-        CHECK(d == 1 && dp == 20 && h == 0 && hp == 10, "graphics scale follows the operation mode: docked 1 / 20, handheld 0 / 10");
-        fflush(stdout); pid_t p = fork();
-        if (!p) { setenv("DM_GRAPHICS_SCALE", "2", 1); g_gfx_scale = -1; g_opmode = 0; int a = h_oe_GfxScale() == 2 && h_oe_GfxScaleParams() == 30; g_opmode = 1; a = a && h_oe_GfxScale() == 2 && h_oe_GfxScaleParams() == 30; _exit(a ? 0 : 1); }
-        int st = 0; waitpid(p, &st, 0);
-        CHECK(p > 0 && WIFEXITED(st) && WEXITSTATUS(st) == 0, "DM_GRAPHICS_SCALE=2: scale 2 / parameters 30 in both modes");
-        g_opmode = 1;
-    }
-    // Live graphics scale (the launcher's in-game panel, nxhost_graphics_mode_set): the state changes first, then 30 / 31 for a mode change and 300 for a scale change, each
-    // only when the game turned it on. Mario Kart World, Ocarina of Time and Splatoon Raiders turn 300 on and take it to GetCurrentGraphicsScale (main+0x29957b8 in MKW 1.8.0)
-    reset(); g_opmode = 0; g_gfx_scale = 0;
-    nxhost_graphics_mode_set(2, 0);
-    CHECK(empty() && h_oe_GfxScale() == 2 && h_oe_GfxScaleParams() == 30, "scale change with the notification off: the new scale is queried, nothing queued");
-    reset(); g_opmode = 0; g_gfx_scale = 0; h_oe_GfxScaleNotify(0x101); g_ntf_opmode = g_ntf_perfmode = 1;
-    nxhost_graphics_mode_set(2, 0);
-    CHECK(pop_is(300) && empty() && h_oe_GfxScale() == 2 && h_oe_GetOpMode() == 0, "handheld scale 0 → 2: only 300, mode unchanged");
-    nxhost_graphics_mode_set(2, 0); CHECK(empty(), "the same scale again: nothing queued");
-    nxhost_graphics_mode_set(1, 1);
-    CHECK(pop_is(30) && pop_is(31) && pop_is(300) && empty() && h_oe_GetOpMode() == 1 && h_oe_GetPerfMode() == 1 && h_oe_GfxScale() == 1,
-          "handheld 2 → console 1: 30, 31, 300 in that order, the whole new state queried");
-    nxhost_graphics_mode_set(0, 0); nxhost_graphics_mode_set(2, 0);
-    CHECK(pop_is(30) && pop_is(31) && pop_is(300) && empty() && h_oe_GfxScale() == 2, "two changes before a pop: one of each, the latest scale queried");
-    nxhost_graphics_mode_set(-1, 1);
-    CHECK(pop_is(30) && pop_is(31) && pop_is(300) && empty() && g_gfx_scale == 3 && h_oe_GfxScale() == 1, "-1: back to the game's own, the scale follows the mode (console 1)");
-    dm_set_opmode(0);
-    CHECK(pop_is(30) && pop_is(31) && pop_is(300) && empty() && h_oe_GfxScale() == 0, "following the mode: a mode change alone changes the scale too, so 300 as well");
-    nxhost_graphics_mode_set(0, 1);
-    CHECK(pop_is(30) && pop_is(31) && empty() && h_oe_GfxScale() == 0, "a fixed scale equal to the one the mode gave: the mode messages only");
-    { uint8_t ev[0x80]; defres_sig = 0; h_oe_DefResEv(ev); h_oe_DefResEv(ev);
-      nxhost_graphics_mode_set(0, 1); CHECK(defres_sig == 0, "default display resolution change event: not signalled without a mode change");
-      nxhost_graphics_mode_set(0, 0); CHECK(defres_sig == 1, "default display resolution change event: signalled once on a mode change (asked for twice, kept once)");
-      while (h_oe_TryPopMsg(&(uint32_t){0})) {}
-      g_defres_n = 0; }
-    // Graphics size (DM_GRAPHICS_SIZE, the in-game panel's nxhost_graphics_set): read once, 0x0 the game's own; a live change posts 300 so the game sizes its scenes again
-    { fflush(stdout); pid_t p = fork();
-      if (!p) { int w, h, a; setenv("DM_GRAPHICS_SIZE", "960x540", 1); g_gfx_size = UINT32_MAX; dm_graphics_size(&w, &h); a = w == 960 && h == 540;
-                setenv("DM_GRAPHICS_SIZE", "960", 1); g_gfx_size = UINT32_MAX; dm_graphics_size(&w, &h); a = a && !w && !h; _exit(a ? 0 : 1); }
-      int st = 0; waitpid(p, &st, 0);
-      CHECK(p > 0 && WIFEXITED(st) && WEXITSTATUS(st) == 0, "DM_GRAPHICS_SIZE=960x540 read; a malformed one is the game's own (0x0)"); }
-    { int w, h; reset(); unsetenv("DM_GRAPHICS_SIZE"); g_gfx_size = UINT32_MAX; g_opmode = 0; g_gfx_scale = 2; h_oe_GfxScaleNotify(1);
-      dm_graphics_size(&w, &h); CHECK(!w && !h && empty(), "no DM_GRAPHICS_SIZE: 0x0, nothing queued");
-      nxhost_graphics_set(2, 0, 960, 540); dm_graphics_size(&w, &h);
-      CHECK(w == 960 && h == 540 && pop_is(300) && empty(), "live size: the new size, then 300");
-      nxhost_graphics_set(2, 0, 960, 540); CHECK(empty(), "the same size again: nothing queued");
-      nxhost_graphics_set(0, 0, 0, 0); dm_graphics_size(&w, &h);
-      CHECK(!w && !h && h_oe_GfxScale() == 0 && pop_is(300) && empty(), "540p to 1080p: size and scale together, one 300 (no 720p between)");
-      nxhost_graphics_mode_set(2, 0); dm_graphics_size(&w, &h); CHECK(!w && !h && pop_is(300) && empty(), "the mode setter alone keeps the size"); }
-    // DM_LANG: the console's codes as they are, BCP-47 style tags mapped to them (fr-FR fell back to Japanese when it went to the game as typed), others en-US
-    static const char *const lang_in[][2] = {
-        {"ja", "ja"}, {"en-US", "en-US"}, {"en-GB", "en-GB"}, {"fr", "fr"}, {"fr-CA", "fr-CA"}, {"de", "de"}, {"it", "it"}, {"es", "es"}, {"es-419", "es-419"}, {"nl", "nl"},
-        {"pt", "pt"}, {"pt-BR", "pt-BR"}, {"ru", "ru"}, {"ko", "ko"}, {"zh-Hans", "zh-Hans"}, {"zh-Hant", "zh-Hant"}, {"pl", "pl"}, {"pl-PL", "pl"}, {"PL_pl", "pl"}, {"th", "th"}, {"th-TH", "th"},
-        {"fr-FR", "fr"}, {"FR-fr", "fr"}, {"fr_BE", "fr"}, {"fr-ca", "fr-CA"}, {"de-DE", "de"}, {"de-AT", "de"}, {"it-IT", "it"}, {"ja-JP", "ja"}, {"ko-KR", "ko"},
-        {"es-ES", "es"}, {"es-MX", "es-419"}, {"es-US", "es-419"}, {"pt-PT", "pt"}, {"pt-br", "pt-BR"}, {"nl-BE", "nl"}, {"ru-RU", "ru"},
-        {"en", "en-US"}, {"en-us", "en-US"}, {"en-AU", "en-GB"}, {"en-IE", "en-GB"}, {"en-CA", "en-US"},
-        {"zh", "zh-Hans"}, {"zh-CN", "zh-Hans"}, {"zh-TW", "zh-Hant"}, {"zh-HK", "zh-Hant"}, {"zh-Hant-HK", "zh-Hant"}, {"zh-Hans-SG", "zh-Hans"},
-    };
-    for (unsigned i = 0; i < sizeof lang_in / sizeof *lang_in; i++) {
-        char out[8]; char msg[64]; snprintf(msg, sizeof msg, "DM_LANG %s is %s", lang_in[i][0], lang_in[i][1]);
-        CHECK(dm_lang_code(lang_in[i][0], out) == 1 && !strcmp(out, lang_in[i][1]) && !out[7], msg);
-    }
-    static const char *const lang_bad[] = {"xx", "sv-SE", "", "e", "english"};
-    for (unsigned i = 0; i < sizeof lang_bad / sizeof *lang_bad; i++) { char out[8]; CHECK(dm_lang_code(lang_bad[i], out) == 0 && !strcmp(out, "en-US"), "an unknown language tag gives en-US"); }
-    // a game gets only a language it lists (issue #290: Thai for Ocarina of Time, which has no Thai data): the nearest listed one, else en-US, en-GB, the first
-    {   static const char *const ootl = "ja en-US en-GB fr fr-CA de it es es-419 nl pt-BR ru ko zh-Hans zh-Hant pl";
-        static const struct { const char *list, *ask, *want; } lim[] = {
-            {"", "th", "th"}, {ootl, "th", "en-US"}, {ootl, "pl", "pl"}, {ootl, "pt", "pt-BR"}, {ootl, "fr", "fr"}, {ootl, "zh-Hans", "zh-Hans"},
-            {"ja fr", "th", "ja"}, {"fr en-GB", "th", "en-GB"}, {"fr en-GB", "en-US", "en-GB"}, {"en-US es", "es-419", "es"}, {"zh-Hant ja", "zh-Hans", "zh-Hant"}, {"de ja", "fr-CA", "de"},
-            {" ja  fr ", "th", "ja"}, {"ja", "ja", "ja"}, {"ja fr-CAx", "fr-CA", "ja"},
-        };
-        for (unsigned i = 0; i < sizeof lim / sizeof *lim; i++) {
-            char c[8] = {0}; strncpy(c, lim[i].ask, 7); int changed = dm_lang_limit(lim[i].list, c); char msg[96];
-            snprintf(msg, sizeof msg, "language %s of [%s] is %s", lim[i].ask, lim[i].list, lim[i].want);
-            int moved = strcmp(lim[i].ask, lim[i].want) != 0;
-            CHECK(!strcmp(c, lim[i].want) && changed == moved, msg);
-        }
-    }
-    if (DM_GAME_LANGUAGES[0] && !lang_listed(DM_GAME_LANGUAGES, "th")) {   // a profile with a list that lacks Thai (Ocarina of Time): the phone's Thai reaches the game as a language it has
-        setenv("DM_LANG", "th", 1); uint64_t v = h_oe_GetLang(); char c[9] = {0}; memcpy(c, &v, 8);
-        CHECK(!strcmp(c, "en-US") && h_oe_GetRegion() == 1, "GetDesiredLanguage: DM_LANG=th is en-US for a game without Thai, and its region follows");
-    }
-    setenv("DM_LANG", "fr-FR", 1);
-    { uint64_t v = h_oe_GetLang(); char c[9] = {0}; memcpy(c, &v, 8); CHECK(!strcmp(c, "fr"), "GetDesiredLanguage maps DM_LANG=fr-FR to fr"); }
-    CHECK(h_oe_GetRegion() == 2, "fr-FR is a European console");
-    setenv("DM_LANG", "es-MX", 1); CHECK(h_oe_GetRegion() == 1, "es-MX is an American console");
-    unsetenv("DM_LANG");
-    { uint64_t v = h_oe_GetLang(); char c[9] = {0}; memcpy(c, &v, 8); CHECK(!strcmp(c, "en-US"), "no DM_LANG is en-US"); }
+    CHECK(empty() && h_oe_GetFocus() == 2 && applet_suspended, "AlwaysSuspend parks the guest while the applet is open");
+    dm_applet_enter("nested"); dm_applet_leave();
+    CHECK(applet_suspended, "closing the inner applet keeps the guest suspended");
+    h_oe_SetFocusMode(0);
+    CHECK(!applet_suspended, "SuspendHomeSleep keeps the guest running during an applet");
+    h_oe_SetFocusMode(3);
+    CHECK(applet_suspended, "switching to AlwaysSuspend applies to the active applet");
+    dm_applet_leave();
+    CHECK(empty() && h_oe_GetFocus() == 1 && !applet_suspended, "closing the last applet resumes the guest without a notification");
+    // the graphics scale does not follow the operation mode: tier 0 in both modes; DM_GFX_SCALE picks a reduced tier, nonsense keeps 0
+    unsetenv("DM_GFX_SCALE"); dm_set_opmode(1); CHECK(h_oe_GfxScale() == 0, "graphics scale docked: tier 0 (the whole GPU)");
+    dm_set_opmode(0); CHECK(h_oe_GfxScale() == 0, "graphics scale handheld: tier 0");
+    setenv("DM_GFX_SCALE", "2", 1); CHECK(h_oe_GfxScale() == 2, "DM_GFX_SCALE=2: tier 2");
+    setenv("DM_GFX_SCALE", "7", 1); CHECK(h_oe_GfxScale() == 0, "DM_GFX_SCALE=7: no such tier, 0"); unsetenv("DM_GFX_SCALE");
+    reset(); h_oe_EnableCrashReport(); h_oe_DisableCrashReport();
+    CHECK(empty() && h_oe_GetFocus() == 1, "crash-report service switches require no SDK proxy or notifications");
+    plan_checks();
+    lang_checks();
     printf("== oe %d checks, %d failed ==\n", checks, fails); return fails != 0;
 }

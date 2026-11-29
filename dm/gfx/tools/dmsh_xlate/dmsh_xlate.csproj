@@ -5,23 +5,25 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>disable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <!-- AnyCPU under any -r: a build for a runtime ID otherwise ties the dll to that architecture, and the universal launcher's x86_64 half cannot load an arm64 dll (GitHub issue #803) -->
-    <PlatformTarget>AnyCPU</PlatformTarget>
-    <!-- No build-machine paths in the binaries (a home path once reached the public repository through them): source paths map to /_/, and no SourceLink
-         (it would embed the git remote and commit) -->
-    <PathMap>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../../../../'))=/_/</PathMap>
-    <Deterministic>true</Deterministic>
-    <EnableSourceLink>false</EnableSourceLink>
-    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
+    <!-- A native executable (NativeAOT), so running it needs no .NET (GitHub issue #1853): dm/tools/native_tools.sh publishes it for arm64 and x86_64 and joins them into dm/gfx/tools/dmsh_xlate_bin/dmsh_xlate -->
+    <PublishAot>true</PublishAot>
     <RyuSrc Condition="'$(RyuSrc)' == ''">$(MSBuildThisFileDirectory)../../../third_party/ryujinx</RyuSrc>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="$(RyuSrc)/src/Ryujinx.Graphics.Shader/Ryujinx.Graphics.Shader.csproj" />
     <ProjectReference Include="$(RyuSrc)/src/Ryujinx.Common/Ryujinx.Common.csproj" />
   </ItemGroup>
-  <!-- Embeds its own source: the source-sha argument prints its hash, by which dmsh_chain.py checks that the translator was built from the in-repo source -->
-  <ItemGroup>
-    <EmbeddedResource Include="Program.cs" LogicalName="src0" />
-    <EmbeddedResource Include="dmsh_xlate.csproj" LogicalName="src1" />
-  </ItemGroup>
+  <!-- Stamps the source digest passed by dm/tools/native_tools.sh (computed by dmsh_chain.xlate_source_sha() over Program.cs, dmsh_xlate.csproj and dm/third_party/ryujinx) -->
+  <PropertyGroup>
+    <XlateSourceSha Condition="'$(XlateSourceSha)' == ''">unknown</XlateSourceSha>
+  </PropertyGroup>
+  <Target Name="WriteXlateSourceSha" BeforeTargets="CoreCompile">
+    <PropertyGroup>
+      <_XlateSourceShaFile>$(IntermediateOutputPath)XlateSourceSha.g.cs</_XlateSourceShaFile>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(_XlateSourceShaFile)" Lines="static partial class SwshXlate { const string SourceSha = &quot;$(XlateSourceSha)&quot;%3B }" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <Compile Include="$(_XlateSourceShaFile)" />
+    </ItemGroup>
+  </Target>
 </Project>

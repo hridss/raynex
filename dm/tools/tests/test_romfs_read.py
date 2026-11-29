@@ -40,11 +40,34 @@ class ReadImage(unittest.TestCase):
         actual = sorted((p.relative_to(self.src).as_posix(), p.is_dir(), p.stat().st_size if p.is_file() else 0) for p in self.src.rglob('*'))
         virtual = sorted((p.relative_to(self.virtual).as_posix(), p.is_dir(), p.stat().st_size if p.is_file() else 0) for p in self.virtual.rglob('*'))
         self.assertEqual(virtual, actual)
+        self.assertEqual([p.relative_to(self.virtual).as_posix() for p in sorted(self.virtual.rglob('*.vert'))],
+                         [p.relative_to(self.src).as_posix() for p in sorted(self.src.rglob('*.vert'))])
         self.assertFalse((self.virtual / 'missing').exists())
         with self.assertRaises(FileNotFoundError): (self.virtual / 'missing').read_bytes()
         with self.assertRaises(OSError): (self.virtual / 'data/archive').open('wb')
         with romfs.open(self.root / 'output', 'wb') as f: f.write(b'normal output')
         self.assertEqual((self.root / 'output').read_bytes(), b'normal output')
+
+    def test_scan_reuses_descriptors_and_closes_the_backing_on_error(self):
+        with patch.object(romfs._os, 'dup', wraps=romfs._os.dup) as duplicate:
+            with self.assertRaisesRegex(RuntimeError, 'stop scan'), romfs.reuse_descriptors([self.image]):
+                with romfs.open(self.image / 'a', 'rb') as a, romfs.open(self.image / 'data/archive', 'rb') as b:
+                    self.assertNotEqual(a.fileno(), b.fileno())
+                    self.assertEqual((a.read(), b.read()), (b'prefix!', self.data))
+                self.assertEqual(duplicate.call_count, 2)
+                backing = duplicate.call_args.args[0]
+                self.assertEqual([call.args[0] for call in duplicate.call_args_list], [backing, backing])
+                raise RuntimeError('stop scan')
+            with self.assertRaises(OSError): os.fstat(backing)
+            self.assertEqual((self.virtual / 'a').read_bytes(), b'prefix!')
+            self.assertEqual(duplicate.call_count, 2)
+
+    def test_scan_does_not_use_a_replaced_images_backing_descriptor(self):
+        with romfs.reuse_descriptors([self.image]):
+            self.assertEqual((self.virtual / 'a').read_bytes(), b'prefix!')
+            (self.src / 'a').write_bytes(b'replaced')
+            romfs_image.pack(self.src, self.image)
+            self.assertEqual((self.virtual / 'a').read_bytes(), b'replaced')
 
     def test_scan_entries_answer_from_the_index_the_scan_found(self):
         for parent in (self.image, self.image / 'data'):
@@ -94,7 +117,7 @@ class ReadImage(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which('zstd'), 'zstd command required')
     def test_zstd_file_inside_an_image(self):
-        # Mario Wonder's .zs files: the zstd command cannot open a path inside the image, so unzs feeds it the bytes.
+        # Mario Wonder's .zs files are decompressed from the image entry's bytes.
         with patch.dict(os.environ, DM_GAME='010020D01AD24000'):
             import shader_split
         (self.src / 'data/table.byml.zs').write_bytes(subprocess.run(['zstd', '-c', '-q'], input=self.data, capture_output=True, check=True).stdout)
@@ -120,6 +143,117 @@ class ReadImage(unittest.TestCase):
         with self.assertRaises(ValueError): romfs.Image(flagged(file_k, 2))
         with self.assertRaises(ValueError): romfs.Image(flagged(dir_k, 1))
         self.assertEqual(romfs_image.read_index(flagged(file_k, 1)), romfs_image.read_index(self.image))
+
+
+# Reflection fixture for the extractor's damaged paths: a real RomFS (LibHac's builder) behind a real CachedStorage of 4 blocks, as the NCA's hash layers put it, over a storage
+# that fails each block holding MAGIC with an integrity result. Prints one line per path: "<path name> <Damaged() exit code> <damaged files, comma-separated>".
+DAMAGED_FIXTURE = r'''
+using System; using System.Collections.Generic; using System.IO; using System.Reflection;
+using LibHac; using LibHac.Fs; using LibHac.Fs.Fsa; using LibHac.FsSystem; using LibHac.Tools.FsSystem; using LibHac.Tools.FsSystem.RomFs; using Path = System.IO.Path;
+class Failing : IStorage {
+    readonly IStorage b; public Failing(IStorage s) { b = s; }
+    public override Result Read(long o, Span<byte> d) { var r = b.Read(o, d); if (r.IsFailure()) return r; return d.IndexOf("HASHFAILED!!"u8) >= 0 ? new Result(2, 4602) : Result.Success; }
+    public override Result Write(long o, ReadOnlySpan<byte> s) => b.Write(o, s);
+    public override Result Flush() => b.Flush();
+    public override Result SetSize(long s) => b.SetSize(s);
+    public override Result GetSize(out long s) => b.GetSize(out s);
+    public override Result OperateRange(Span<byte> o, OperationId i, long a, long c, ReadOnlySpan<byte> d) => b.OperateRange(o, i, a, c, d);
+}
+class Fixture {
+    const BindingFlags S = BindingFlags.NonPublic | BindingFlags.Static;
+    static object F(string n) => typeof(P).GetField(n, S).GetValue(null);
+    static void Run(string name, bool allow, string method, params object[] args) {
+        var list = (List<string>)F("g_damaged"); list.Clear();
+        typeof(P).GetField("g_allow", S).SetValue(null, allow);
+        typeof(P).GetMethod(method, S).Invoke(null, args);
+        var paths = new List<string>(list); paths.Sort(StringComparer.Ordinal);
+        int code = (int)typeof(P).GetMethod("Damaged", S).Invoke(null, null);
+        Console.WriteLine($"RESULT {name} {code} {string.Join(",", paths)}");
+    }
+    static void Main(string[] a) {
+        IStorage rom = new RomFsBuilder(new LocalFileSystem(a[0])).Build();
+        Func<IFileSystem> open = () => new RomFsFileSystem(new CachedStorage(new Failing(rom), 0x4000, 4, true));
+        typeof(P).GetField("g_lenient", S).SetValue(null, (Func<IFileSystem>)(() => new RomFsFileSystem(rom)));
+        string o = a[1];
+        Run("image-strict", false, "WriteImage", open, Path.Combine(o, "strict.img"));
+        Run("image-allow", true, "WriteImage", open, Path.Combine(o, "allow.img"));
+        Run("copy-strict", false, "Copy", open, Path.Combine(o, "strict"), null);
+        Run("copy-allow", true, "Copy", open, Path.Combine(o, "allow"), null);
+        Run("manifest", false, "Manifest", open, Path.Combine(o, "manifest", "romfs_manifest.tsv"));
+    }
+}
+'''
+
+
+@unittest.skipUnless(shutil.which('dotnet'), '.NET SDK required')
+class ExtractImage(unittest.TestCase):
+    def test_every_damaged_file_is_listed_past_the_hash_cache(self):
+        # 8 damaged files use up CachedStorage's 4 blocks: a filesystem kept after its failures throws "The LinkedList is empty" and no list comes out (issue #810).
+        # MAGIC sits in the middle of a 64 KB file, so the 16 KB block that fails holds only that file; .nro makes the manifest read the whole file.
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary); src = root / 'files'; src.mkdir(); out = root / 'out'; out.mkdir()
+            bad, good = {}, {}
+            for i in range(8):
+                body = bytearray(bytes([0x40 + i]) * 0x10000); body[0x8000:0x800c] = b'HASHFAILED!!'
+                bad[f'bad{i}.nro'] = bytes(body); good[f'good{i}'] = bytes([0x60 + i]) * 0x10000
+            for name, data in {**bad, **good}.items(): (src / name).write_bytes(data)
+            project = root / 'fixture.csproj'
+            project.write_text('<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework>'
+                               '<StartupObject>Fixture</StartupObject><AllowUnsafeBlocks>true</AllowUnsafeBlocks></PropertyGroup><ItemGroup>'
+                               f'<Compile Include="{REPO}/dm/tools/nx_extract/Program.cs" Link="Extractor.cs" />'
+                               '<PackageReference Include="LibHac" Version="0.19.0" /></ItemGroup></Project>')
+            (root / 'Fixture.cs').write_text(DAMAGED_FIXTURE)
+            result = subprocess.run(['dotnet', 'run', '--project', str(project), '--', str(src), str(out)], capture_output=True, text=True, timeout=240)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            rows = {r[1]: r[2:] for r in (line.split(' ') for line in result.stdout.splitlines() if line.startswith('RESULT '))}
+            listed = ','.join(f'/{name}' for name in sorted(bad))
+            self.assertEqual(rows, {'image-strict': ['3', listed], 'image-allow': ['0', listed], 'copy-strict': ['3', listed], 'copy-allow': ['0', listed], 'manifest': ['3', listed]})
+            self.assertEqual(result.stdout.count('[RED] hash check failed: /bad0.nro'), 5)   # the list itself, on each of the five paths
+
+            self.assertFalse((out / 'strict.img').exists()); self.assertFalse(Path(str(out / 'strict.img') + '.part').exists())
+            image = romfs.Image(out / 'allow.img'); virtual = romfs.Path(out / 'allow.img')
+            for name, data in {**bad, **good}.items():
+                self.assertEqual((virtual / name).read_bytes(), data, name)
+                self.assertEqual(image.entry(image.find(name))[5], 1 if name in bad else 0, name)
+
+            self.assertEqual(sorted(p.name for p in (out / 'strict').iterdir()), sorted(good))
+            self.assertEqual({p.name: p.read_bytes() for p in (out / 'allow').iterdir()}, {**bad, **good})
+            self.assertEqual(len((out / 'manifest/romfs_manifest.tsv').read_text().splitlines()), 17)   # its header and each file, damaged ones too
+
+
+    def test_extractor_streams_populated_and_empty_filesystems(self):
+        # Exercise the actual LibHac writer without an NSP or keys, including empty
+        # directories and a file larger than its streaming buffer.
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary); src = root / 'files'; (src / 'data/empty').mkdir(parents=True)
+            data = b'\x00\x01\x02\xff' * (2 << 20)
+            (src / 'data/large').write_bytes(data); (src / 'zero').touch()
+            (src / 'sample').write_bytes(b'archived DLC')
+            project = root / 'fixture.csproj'
+            project.write_text('<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework>'
+                               '<StartupObject>Fixture</StartupObject><AllowUnsafeBlocks>true</AllowUnsafeBlocks></PropertyGroup><ItemGroup>'
+                               f'<Compile Include="{REPO}/dm/tools/nx_extract/Program.cs" Link="Extractor.cs" />'
+                               '<PackageReference Include="LibHac" Version="0.19.0" /></ItemGroup></Project>')
+            (root / 'Fixture.cs').write_text('using System; using System.Reflection; using LibHac.Common; using LibHac.Fs; using LibHac.Fs.Fsa; '
+                'using LibHac.FsSystem; using LibHac.Tools.Fs; using LibHac.Tools.FsSystem.RomFs; class Fixture { static void Main(string[] a) {'
+                'var write = typeof(P).GetMethod("WriteImage", BindingFlags.NonPublic | BindingFlags.Static);'
+                'using var fs = new LocalFileSystem(a[0]); write.Invoke(null, new object[]{(Func<IFileSystem>)(() => fs), a[1]});'
+                'write.Invoke(null, new object[]{null, a[2]});'
+                'using var file = new UniqueRef<IFile>(); fs.OpenFile(ref file.Ref, "/sample".ToU8Span(), OpenMode.Read).ThrowIfFailure();'
+                'var builder = new RomFsBuilder(); builder.AddFile("/D:/sample", file.Get);'
+                'using var archive = new RomFsFileSystem(builder.Build());'
+                'write.Invoke(null, new object[]{(Func<IFileSystem>)(() => archive), a[3]}); }}')
+            image, empty, dlc = root / 'RomFS.img', root / 'empty.img', root / 'dlc.img'
+            result = subprocess.run(['dotnet', 'run', '--project', str(project), '--', str(src), str(image), str(empty), str(dlc)], capture_output=True, text=True, timeout=120)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            shutil.rmtree(src)
+            virtual = romfs.Path(image)
+            loaded = romfs.Image(image); self.assertEqual({loaded.entry(k)[5] for k in range(loaded.count)}, {0})   # no flag without a failed file: a clean image's identity stays as it was
+            self.assertEqual((virtual / 'data/large').read_bytes(), data)
+            self.assertTrue((virtual / 'data/empty').is_dir()); self.assertEqual((virtual / 'zero').read_bytes(), b'')
+            self.assertEqual(list(romfs.Path(empty).iterdir()), [])
+            self.assertEqual((romfs.Path(dlc) / 'D:/sample').read_bytes(), b'archived DLC')
+            self.assertFalse((root / 'RomFS').exists()); self.assertFalse(Path(str(image) + '.part').exists())
 
 
 if __name__ == '__main__': unittest.main()

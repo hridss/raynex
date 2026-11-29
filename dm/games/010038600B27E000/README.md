@@ -36,7 +36,7 @@ No `pad_layout`: the virtual gamepad starts in the 2D layout (the default). No `
 ## Mac routes
 
 - A fresh save into The Rippling Walls: `DM_KEYS="24:A,28:A,32:A"` (the title at about 20 s, Story, Normal Mode); the Kid lies in bed until the stick moves, from about 60 s. Then `62:LDown~1.5,65:LRight~1.5,68:LRight~2,71:LUp~2,74:LRight~2,77:LUp~2,80:LRight~2,83:LUp~2` gets him up and walks him along the first path. [`smoke.tsv`](smoke.tsv) is the first part.
-- The prewarm list ([`pso_manifest.tsv`](pso_manifest.tsv)) was recorded over that whole route.
+- The prewarm list ([`pso_manifest.tsv`](pso_manifest.tsv.gz)) was recorded over that whole route.
 
 ## Found on this game
 
@@ -45,6 +45,7 @@ General host changes first needed here; each applies to every game:
 - **MGFX version 5** (MonoGame 3.0) effects, whose shaders are whole GLSLC outputs (`mgfx_effect` in `shader_split.py`): [MGFX version 5 effects (MonoGame 3.0)](../../../docs/reference/shaders.md#mgfx-version-5-effects-monogame-30).
 - **A storage texture is resolved where the present is queued** (`present_enqueue` in `nvn_mtl.m`): [A CPU-written window texture resolved where the present is queued](../../../docs/reference/rendering.md#a-cpu-written-window-texture-resolved-where-the-present-is-queued).
 - **SDK 5's audio command list**: a header layout only from a list that walks in exactly one, and the 0x138-byte DeviceSink (`hle_audren.c`): [SDK 5: a startup list that walks in two layouts, and a 0x138-byte DeviceSink](../../../docs/reference/audio.md#sdk-5-a-startup-list-that-walks-in-two-layouts-and-a-0x138-byte-devicesink).
+- [Screenshots of a cropped window held what lay outside the crop](../../../docs/reference/rendering.md#screenshots-of-a-cropped-window-held-what-lay-outside-the-crop) (general, current): the game crops its 1920x1080 window textures to 1600x900, and a strip outside the crop that was black in some runs and purple in others made regression checks flag the 70 and 78 s shots; shots are now the picture as presented.
 
 ## Open
 

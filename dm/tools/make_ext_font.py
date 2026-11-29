@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 # Generate a stand-in for the "Nintendo extension" shared font (nintendo_ext.ttf): controller-button icons at the original private-use code points (A/B/X/Y, L/R/ZL/ZR/SL/SR, +/−, D-pad, stick direction arrows).
-# The host has no original system fonts; button icons in game text (e.g. Mario's GameMsg/Key.msbt: U+E0E0 = A button) render as "?" when the glyph is missing. Letters come from macOS's Arial Rounded Bold
-# (else the repository's Noto Sans: LETTER_FONTS), knocked out of a solid plate. The iOS app, the Mac app and the Android APK ship the result.
+# The host has no original system fonts; button icons in game text (e.g. Mario's GameMsg/Key.msbt: U+E0E0 = A button) render as "?" when the glyph is missing. Letters come from macOS's Arial Rounded Bold, knocked out of a solid plate.
 # Usage: make_ext_font.py out.ttf [letter-font.ttf]; needs fontTools (pip install fonttools)
 import math, sys
 from fontTools.ttLib import TTFont
@@ -44,7 +43,7 @@ def rot(pts, cx, cy, deg):
 
 class Letters:
     def __init__(self, path):
-        self.f = TTFont(path); self.gs = self.f.getGlyphSet(); self.cmap = self.f.getBestCmap()
+        self.f = TTFont(path, fontNumber=0); self.gs = self.f.getGlyphSet(); self.cmap = self.f.getBestCmap()
     def knock(self, pen, text, cx, cy, h):
         # knock text out of the plate, centred at (cx, cy) with height h
         names = [self.cmap[ord(ch)] for ch in text]; x = 0; parts = []
@@ -114,6 +113,9 @@ def build(out, letter_font):
     for c, (nm, deg) in zip(range(0xE090, 0xE098), [('right', 0), ('left', 180), ('up', 90), ('down', 270), ('rightup', 45), ('rightdown', 315), ('leftdown', 225), ('leftup', 135)]):
         glyph('arrow_' + nm, [c], 1000, arrow(deg))
     glyph('stick', [0xE100], 1000, stick(None)); glyph('stickL', [0xE101, 0xE0C1], 1000, stick('L')); glyph('stickR', [0xE102, 0xE0C2], 1000, stick('R'))
+    # The other code points of the private-use block the real font covers get a plain ring: a game may take one of its glyphs without a null check (Super Mario 3D All-Stars' launcher
+    # sets U+E06B as its font's alternate character at boot and read through the null glyph), and in text a ring is no worse than the "?" of a missing icon
+    glyph('icon', [c for c in range(0xE000, 0xE200) if c not in cmap], 1000, lambda pen, cx: (contour(pen, circle(cx, CY, R)), contour(pen, circle(cx, CY, R - 70), hole=True)))
 
     order = ['.notdef'] + sorted(n for n in glyphs if n != '.notdef')
     fb = FontBuilder(EM, isTTF=True)
@@ -122,22 +124,11 @@ def build(out, letter_font):
     for n in order: glyf[n].recalcBounds(glyf)
     fb.setupHorizontalMetrics({n: (adv[n], getattr(glyf[n], 'xMin', 0)) for n in order})
     fb.setupHorizontalHeader(ascent=ASC, descent=DESC)
-    fb.setupNameTable({'familyName': 'DM Nintendo Extension Stand-in', 'styleName': 'Regular'})
+    fb.setupNameTable({'familyName': 'DM Nintendo Extension Stand-in', 'styleName': 'Regular', 'fullName': 'DM Nintendo Extension', 'psName': 'DM-Nintendo-Extension'})   # the full name is what the font engine reports (LoadFont): one of its own, as a game can load every shared font into one engine
     fb.setupOS2(sTypoAscender=ASC, sTypoDescender=DESC, sTypoLineGap=0, usWinAscent=ASC, usWinDescent=-DESC)
     fb.setupPost(); fb.save(out)
     print('%s: %d glyphs, %d code points' % (out, len(order), len(cmap)))
 
-# The letters' font when none is given: macOS's Arial Rounded Bold, else the repository's Noto Sans (dm/third_party/fonts, SIL OFL), which the Android APK's build
-# (android/app/build.gradle nxExtFont) always passes, so that no system font's glyphs end up in a shipped file
-LETTER_FONTS = ['/System/Library/Fonts/Supplemental/Arial Rounded Bold.ttf',
-                __import__('os').path.join(__import__('os').path.dirname(__file__), '..', 'third_party', 'fonts', 'NotoSans-Regular-subset.ttf')]
-
-def letter_font():
-    import os
-    for p in LETTER_FONTS:
-        if os.path.isfile(p): return p
-    sys.exit('make_ext_font.py: no letter font found (%s): give one as the second argument' % ', '.join(LETTER_FONTS))
-
 if __name__ == '__main__':
     if len(sys.argv) < 2: sys.exit(__doc__ or 'usage: make_ext_font.py out.ttf [letter-font.ttf]')
-    build(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else letter_font())
+    build(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else '/System/Library/Fonts/Supplemental/Arial Rounded Bold.ttf')

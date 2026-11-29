@@ -1,5 +1,5 @@
 """NSP script progress (scripts/build_ipa_from_nsp.py --progress): the json mode's events, a count held back and sent by the ticker, a failed step's log tail,
-and the human modes' lines; no game files or Xcode needed (temporary files only in a temporary folder)."""
+and the human modes' lines; no game files, keys or Xcode needed (temporary files only in a temporary folder)."""
 import contextlib
 import importlib.util
 import io
@@ -32,6 +32,13 @@ class Json(unittest.TestCase):
     def events(self, ev=None):
         return [e for e in map(json.loads, self.out.getvalue().splitlines()) if ev in (None, e['ev'])]
 
+    def test_warned_stage_end(self):   # a stage that finished without what it makes (the pipeline archive): ok, with a warn flag the launcher can show
+        self.prog.plan(2)
+        self.prog.stage('Pipeline archive'); self.prog.end('failed, the app is packed without one', warn=True)
+        self.prog.stage('pack'); self.prog.end('done')
+        e = self.events('stage_end')
+        self.assertEqual([(x['ok'], x.get('warn')) for x in e], [(True, True), (True, None)])
+
     def test_events(self):
         self.prog.plan(2)
         self.prog.stage('extract Pokémon', step='reading', done=0, total=10, unit='files', est=True)
@@ -50,6 +57,77 @@ class Json(unittest.TestCase):
         self.assertEqual([es[7][k] for k in ('done', 'total', 'frac')], [None, None, None])
         self.assertFalse(es[8]['ok'])
         self.assertIn('Pokémon', self.out.getvalue())   # not escaped
+
+    def test_pipeline_archive_batches_and_prewarm(self):   # pso_offline.py's lines count on the stage's line; compute groups finish in any order
+        self.prog.stage('Pipeline archive', step='applegpu_g16g (metal-tt)')
+        lines = nsp.PsoLines()
+        for line in ('pso_offline: 2 pairs: 2 bases',
+                     'pso_offline: applegpu_g16g: batch 1/3: 1000 bases, compiling or checking cache',
+                     'pso_offline: applegpu_g16g: batch 1/3: ready (compiled)',
+                     'pso_offline: applegpu_g16g: batch 2/3: 1000 bases, compiling or checking cache',
+                     'pso_offline: applegpu_g16g: batch 3/3: ready (reused)'):
+            lines(line); self.now += 1
+        lines('pso_offline: applegpu_g16g: merging 3 batches'); self.now += 1
+        lines('pso_offline: prewarm: 2 R and M rows')
+        es = [e for e in self.events() if e['ev'] in ('step', 'progress')]
+        compile_counts = [(e['done'], e['total'], e['unit']) for e in es if e['ev'] == 'progress' and e['step'] == 'applegpu_g16g: compiling']
+        self.assertEqual(compile_counts, [(0, 3, 'batches'), (1, 3, 'batches'), (2, 3, 'batches')])   # batch 2 start does not push a duplicate done=1 sample
+        steps = [e['step'] for e in es if e['ev'] == 'step']
+        self.assertEqual(steps, ['applegpu_g16g: compiling', 'applegpu_g16g: merging 3 batches (metal-pack)', 'prewarm: 2 R and M rows'])
+
+    def test_ipa_watch_forwards_pso_progress(self):   # build_ipa.sh pipes pso_offline.py through t "$ln" into IpaWatch.line
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            self.prog.stage('app build', step='starting')
+            w = nsp.IpaWatch(Path(__file__).resolve().parents[3], t, t / 'G.ipa')
+            for line in ('[12:00:00] pipeline archive for g18p (metal-tt; minutes when its inputs changed)',
+                         '[12:00:01] pso_offline: applegpu_g18p: batch 1/2: 1000 bases, compiling or checking cache',
+                         '[12:00:02] pso_offline: applegpu_g18p: batch 1/2: ready (compiled)',
+                         '[12:00:03] pso_offline: applegpu_g18p: merging 2 batches',
+                         '[12:00:04] pso_offline: prewarm: applegpu_g18p: prewarm-00.mtl4-json, metal-tt ...'):
+                w.line(line); self.now += 1
+        steps = [e['step'] for e in self.events('step')]
+        self.assertEqual(steps, ['pipeline archive (metal-tt)', 'applegpu_g18p: compiling', 'applegpu_g18p: merging 2 batches (metal-pack)',
+                                 'prewarm: applegpu_g18p: prewarm-00.mtl4-json, metal-tt ...'])
+        counts = [(e['done'], e['total'], e['unit']) for e in self.events('progress') if e['step'] == 'applegpu_g18p: compiling']
+        self.assertEqual(counts, [(0, 2, 'batches'), (1, 2, 'batches')])
+
+    def test_build_shaders_tail_and_regression_failure(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp); sh, logs = t / 'sh', t / 'logs'; logs.mkdir()
+            g = mock.Mock(); g.dir = t; g.id = '0100'; g.table.side_effect = lambda n: t / n
+            def fake_run(cmd, log, env=None, cwd=None, on_line=None):
+                log.write_text('shaders 2: ok 2\nshader cache: hit 1\n')
+                nsp.shader_lib.write({'k_b.metallib': b'lib', 'inputs.tsv': b'game\t0100\ninputs\ta\n'}, str(sh / 'cache/b-NEW.img'))
+            with mock.patch.object(nsp, 'chain_of', return_value='NEW'), mock.patch.object(nsp, 'run', fake_run), \
+                 mock.patch.object(nsp, 'chain_tables', return_value=True), mock.patch.object(nsp, 'stale_shaders', return_value=None), \
+                 mock.patch.object(nsp, 'shader_regressions'), mock.patch.object(nsp, 'prune_stale_chains'), mock.patch.object(nsp, 'prune_shader_cache'):
+                nsp.build_shaders('py', t, sh, t / 'xlate', {'WORK': tmp}, logs, g, mac=True)
+            steps = [e['step'] for e in self.events('step')]
+            self.assertEqual(steps, ['checking for regressions', 'pruning old libraries and cache entries'])   # no duplicate library-image write when dmsh_build already wrote .img
+            ends = self.events('stage_end')
+            self.assertEqual(len(ends), 1); self.assertTrue(ends[0]['ok']); self.assertIn('2 of 2 shaders ready', ends[0]['summary'])
+            # A legacy loose folder packed by pack_libraries does report writing the library image before stage_end
+            self.out.seek(0); self.out.truncate(0)
+            def fake_run_folder(cmd, log, env=None, cwd=None, on_line=None):
+                log.write_text('shaders 1: ok 1\n')
+                d = sh / 'cache/b-NEW'; d.mkdir(parents=True, exist_ok=True)
+                (d / 'k_b.metallib').write_bytes(b'lib'); (d / 'inputs.tsv').write_text('game\t0100\ninputs\ta\n')
+            with mock.patch.object(nsp, 'chain_of', return_value='NEW'), mock.patch.object(nsp, 'run', fake_run_folder), \
+                 mock.patch.object(nsp, 'chain_tables', return_value=True), mock.patch.object(nsp, 'stale_shaders', return_value=None), \
+                 mock.patch.object(nsp, 'shader_regressions'), mock.patch.object(nsp, 'prune_stale_chains'), mock.patch.object(nsp, 'prune_shader_cache'):
+                nsp.build_shaders('py', t, sh, t / 'xlate', {'WORK': tmp}, logs, g, mac=True)
+            self.assertIn('writing the Mac library image', [e['step'] for e in self.events('step')])
+            # A regression failure ends the stage with ok=False through PROG.close, never ok=True first
+            self.out.seek(0); self.out.truncate(0)
+            with mock.patch.object(nsp, 'chain_of', return_value='NEW'), mock.patch.object(nsp, 'run', fake_run), \
+                 mock.patch.object(nsp, 'chain_tables', return_value=True), mock.patch.object(nsp, 'stale_shaders', return_value=None), \
+                 mock.patch.object(nsp, 'shader_regressions', side_effect=nsp.BuildError('regressed')):
+                with self.assertRaisesRegex(nsp.BuildError, 'regressed'):
+                    nsp.build_shaders('py', t, sh, t / 'xlate', {'WORK': tmp}, logs, g, mac=True)
+            self.assertEqual(self.events('stage_end'), [])
+            self.prog.close(ok=False)
+            self.assertEqual([(e['ev'], e['ok']) for e in self.events('stage_end')], [('stage_end', False)])
 
     def test_count_held_back(self):
         self.prog.stage('rewrite', done=0, total=3, unit='modules')
@@ -80,6 +158,20 @@ class Json(unittest.TestCase):
         self.assertEqual([e['ev'] for e in es], ['stage', 'progress', 'stage_end', 'say'])
         self.assertFalse(es[2]['ok'])
         self.assertTrue('out' in es[3]['msg'] and 'err' in es[3]['msg'])
+
+    def test_game(self):   # which game the app is (issue #1627): the event, then the message for people
+        app, icon = Path('/b/Zelda.app'), Path('/b/x/extract/v131072/icon.jpg')
+        nsp.say_game(0x0400486024DEC000, 'The Legend of Zelda', '1.0', 'org.nxnative.0400486024dec000', app, icon)
+        nsp.say_game(0x0400486024DEC000, 'Zelda', '1.0', 'b', None, None)   # an Xcode project, a game without an icon
+        es = self.events()
+        self.assertEqual([e['ev'] for e in es], ['game', 'say', 'game', 'say'])
+        self.assertEqual({k: v for k, v in es[0].items() if k != 't'}, {'ev': 'game', 'title_id': '0400486024DEC000', 'name': 'The Legend of Zelda', 'version': '1.0',
+                                                                   'bundle_id': 'org.nxnative.0400486024dec000', 'out': str(app), 'icon': str(icon)})
+        self.assertIn(f'; app: {app}', es[1]['msg'])
+        self.assertEqual((es[2]['out'], es[2]['icon']), (None, None))
+        self.assertNotIn('; app:', es[3]['msg'])
+        self.prog.mode = 'lines'; nsp.say_game(1, 'Zelda', '1.0', 'b', Path('/b/z.ipa'), None)   # the human modes get only the message
+        self.assertNotIn('"ev"', self.out.getvalue().splitlines()[-1])
 
 class ShadersStale(unittest.TestCase):
     """build_shaders tells a front end (event shaders_stale, json mode) that cached libraries cannot be reused, once, before it rebuilds them"""
@@ -191,7 +283,7 @@ class Cli(unittest.TestCase):
 
     def test_json_error(self):
         with tempfile.TemporaryDirectory() as tmp:
-            r = subprocess.run([sys.executable, '-B', str(SCRIPT), '--progress', 'json', str(Path(tmp) / 'missing')],
+            r = subprocess.run([sys.executable, '-B', str(SCRIPT), '--progress', 'json', str(Path(tmp) / 'missing'), '-k', str(Path(tmp) / 'keys')],
                                capture_output=True, text=True, timeout=30)
         self.assertEqual((r.returncode, r.stderr), (1, ''))
         es = [json.loads(l) for l in r.stdout.splitlines()]
@@ -209,6 +301,9 @@ class HumanModes(unittest.TestCase):
             text = out.getvalue()
             self.assertIn('message', text)
             self.assertIn('✓ [1/1] compile', text)
+            with contextlib.redirect_stdout(io.StringIO()) as out2:
+                prog = nsp.Progress(mode); prog.plan(1); prog.stage('archive'); prog.end('failed', warn=True); prog.close()
+            self.assertIn('⚠ [1/1] archive', out2.getvalue())
             self.assertEqual('\r' in text, mode == 'bar')
             self.assertEqual(ticker is None, mode == 'off')
 

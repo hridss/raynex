@@ -4,6 +4,7 @@
 void dm_applet_enter(const char *name) { (void)name; }   // hle_oe.c: the shop and error stand-ins hold the game out of focus
 void dm_applet_leave(void) {}
 #include <mach-o/getsect.h>
+#include <fcntl.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -11,12 +12,10 @@ static int unexpected, checks, fails;
 void *guest_sym(const char *name) { (void)name; unexpected++; return NULL; }
 module_t *module_of(const void *p) { (void)p; unexpected++; return NULL; }
 void hle_bind_system_event(void *g, int autoclear) { (void)g; (void)autoclear; unexpected++; }
-uint32_t dm_sf_host_session(const char *name) { (void)name; unexpected++; return 0; }   // hle_sf.c: the camera library's context (h_cam_Context), not reached here
-// hle_fs.c: whether an add-on's DM_AOC_DIR entry opens; here index 2 does not (a .nup without that add-on, a cut-off image), the rest do
-static int usable_calls;
-int dm_aoc_usable(int index) { usable_calls++; return index != 2; }
-// The big-stack take-overs' stubs (HLE_FORCE_BIG) jump here with the implementation in x16; off a guest stack the real entry calls it straight
-__asm__(".text\n.p2align 2\n.globl _dm_bigstack_enter\n_dm_bigstack_enter:\n    br x16\n");
+// hle_codec_video.c: GameChat's camera images, recorded
+static int blanks_live, blank_w, blank_h; static uint32_t blank_next = 0x80000000u;
+uint32_t dm_native_image_blank(uint32_t w, uint32_t h) { blanks_live++; blank_w = (int)w; blank_h = (int)h; return ++blank_next; }
+void dm_native_image_blank_free(uint32_t handle) { if (handle >> 31) blanks_live--; }
 extern const struct mach_header_64 _mh_execute_header;
 #define CHECK(c, msg) do { checks++; if (!(c)) { fails++; fprintf(stderr, "FAIL: %s\n", msg); } } while (0)
 static void *hook(const char *name) {
@@ -31,13 +30,71 @@ static void *hook(const char *name) {
     CHECK(count == 1 && fn, name);
     return count == 1 ? fn : NULL;
 }
+static void aoc_checks(void) {
+    int (*count)(void) = hook("_ZN2nn3aoc17CountAddOnContentEv");
+    int (*list)(int *, int, int) = hook("_ZN2nn3aoc16ListAddOnContentEPiii");
+    if (!count || !list) return;
+    char dir[] = "/tmp/t_aoc.XXXXXX";
+    if (!mkdtemp(dir)) { CHECK(0, "aoc: temp dir"); return; }
+    int made = 1; char path[256];
+    for (int k = 0; k < 1250; k++) {
+        int idx = k < 1249 ? k + 1 : 2000;
+        snprintf(path, sizeof path, "%s/%d", dir, idx);
+        if (mkdir(path, 0700)) made = 0;
+        snprintf(path, sizeof path, "%s/%d.img", dir, idx);
+        int fd = open(path, O_CREAT | O_WRONLY, 0600);
+        if (fd < 0) made = 0; else close(fd);
+    }
+    const char *bad[] = {"0", "0.img", "2001", "2001.img", "01", "1.img.bak", "abc"};
+    for (size_t i = 0; i < sizeof bad / sizeof *bad; i++) {
+        snprintf(path, sizeof path, "%s/%s", dir, bad[i]);
+        int fd = open(path, O_CREAT | O_WRONLY, 0600);
+        if (fd < 0) made = 0; else close(fd);
+    }
+    CHECK(made, "aoc: 1250 paired directory/image entries and rejected names created");
+    setenv("DM_AOC_DIR", dir, 1); unsetenv("DM_AOC_OWNED"); g_naoc = -1;
+    CHECK(count() == 1250, "aoc: 1250 unique indices across 2500 paired entries");
+    int out[1250] = {0}, order = list(out, 0, 1250) == 1250;
+    for (int k = 0; k < 1250 && order; k++) order &= out[k] == (k < 1249 ? k + 1 : 2000);
+    CHECK(order, "aoc: sorted 1..1249 and 2000, rejected names excluded");
+    int page[4] = {0};
+    CHECK(list(page, 1248, 4) == 2 && page[0] == 1249 && page[1] == 2000, "aoc: pagination past end");
+    CHECK(list(page, -5, 2) == 2 && page[0] == 1 && page[1] == 2, "aoc: negative offset starts at 0");
+    setenv("DM_AOC_OWNED", "0", 1); g_naoc = -1;
+    CHECK(count() == 0 && list(page, 0, 2) == 0, "aoc: DM_AOC_OWNED=0 reports none");
+    unsetenv("DM_AOC_DIR"); unsetenv("DM_AOC_OWNED"); g_naoc = -1;
+    for (int k = 0; k < 1250; k++) {
+        int idx = k < 1249 ? k + 1 : 2000;
+        snprintf(path, sizeof path, "%s/%d.img", dir, idx); unlink(path);
+        snprintf(path, sizeof path, "%s/%d", dir, idx); rmdir(path);
+    }
+    for (size_t i = 0; i < sizeof bad / sizeof *bad; i++) {
+        snprintf(path, sizeof path, "%s/%s", dir, bad[i]); unlink(path);
+    }
+    rmdir(dir);
+}
 int main(void) {
+    // Resolve the exact public SDK symbols: missing the getter let the guest open stpl:u from its input loop even after the Initialize takeover.
+    void (*set_features)(uint32_t) = hook("_ZN2nn10streamplay25SetSupportedHidFeatureSetENS_4util10BitFlagSetILi32ENS0_13HidFeatureTagEEE");
+    uint32_t (*get_features)(void) = hook("_ZN2nn10streamplay25GetSupportedHidFeatureSetEv");
+    if (set_features && get_features) {
+        CHECK(get_features() == 0, "no guest HID features configured initially");
+        const uint32_t masks[] = {8, 1, 0, 0x80000000u, 0xffffffffu, 0};
+        for (size_t i = 0; i < sizeof masks / sizeof *masks; i++) {
+            set_features(masks[i]);
+            CHECK(get_features() == masks[i], "HID feature mask round-trips, including clearing and high bits");
+        }
+        CHECK(unexpected == 0, "streamplay feature queries need no guest service or event");
+    }
     // bool arguments are widened as hle.h requires (only the low 8 bits count); the returns are bools in w0, not nn::Result
     unsigned (*check)(unsigned) = hook("_ZN2nn4pctl32CheckFreeCommunicationPermissionEb");
     unsigned (*begin)(unsigned) = hook("_ZN2nn4pctl25TryBeginFreeCommunicationEb");
     unsigned (*available)(void) = hook("_ZN2nn4pctl28IsFreeCommunicationAvailableEv");
     void (*end)(void) = hook("_ZN2nn4pctl20EndFreeCommunicationEv");
     unsigned (*stereo)(unsigned) = hook("_ZN2nn4pctl27CheckStereoVisionPermissionEb");
+    unsigned (*agc)(const void *) = hook("_ZN2nn4pctl33CheckAgcPermissionUnderMinimumAgeERKNS_7account3UidE");
+    const uint64_t agc_uid[2] = {1, 2};
+    CHECK(agc(agc_uid) == 0, "a user under the minimum age: not permitted, as the free communication queries answer");
     const unsigned args[] = {0, 1, 0x100, 0x101, ~0u};
     if (available) CHECK(available() == 0, "communication unavailable before any permission query");
     for (size_t i = 0; i < sizeof args / sizeof *args; i++) {
@@ -48,21 +105,37 @@ int main(void) {
         if (check) CHECK(check(args[i]) == 0, "ending communication does not grant permission");
         if (available) CHECK(available() == 0, "permission queries do not make communication available");
     }
-    // add-on content (hle_misc.c aoc_load): the numbered entries of DM_AOC_DIR, each asked once whether it opens; one that does not is not owned (Forgejo #30)
-    {   char dir[1024], p[1100]; const char *tmp = getenv("TMPDIR"); snprintf(dir, sizeof dir, "%s/t_pctl_aoc.XXXXXX", tmp && *tmp ? tmp : "/private/tmp");
-        int (*count)(void) = hook("_ZN2nn3aoc17CountAddOnContentEv");
-        int (*list)(int *, int, int) = hook("_ZN2nn3aoc16ListAddOnContentEPiii");
-        CHECK(mkdtemp(dir) != NULL, "a DM_AOC_DIR");
-        const char *names[] = {"1", "2.nup", "3.img", "notes.txt"};
-        for (int i = 0; i < 4; i++) { snprintf(p, sizeof p, "%s/%s", dir, names[i]); if (i) { FILE *f = fopen(p, "w"); if (f) fclose(f); } else mkdir(p, 0755); }
-        setenv("DM_AOC_DIR", dir, 1);
-        int out[8] = {0};
-        if (count) CHECK(count() == 2, "two owned: 1 and 3; 2 does not open, notes.txt is no index");
-        if (list) CHECK(list(out, 0, 8) == 2 && out[0] == 1 && out[1] == 3, "the list leaves out the add-on that does not open");
-        if (count) CHECK(count() == 2 && usable_calls == 3, "each numbered entry is checked once, at the first query");
-        for (int i = 0; i < 4; i++) { snprintf(p, sizeof p, "%s/%s", dir, names[i]); i ? unlink(p) : rmdir(p); }
-        rmdir(dir); unsetenv("DM_AOC_DIR");
+    // GameChat's camera video storage with no camera: blank images of the size, their handles in the 0xe0-byte storage type, released at Finalize; the game's buffer needs a page
+    size_t (*lsize)(int, int, int) = hook("_ZN2nn4chat35CalculateLocalCameraVideoBufferSizeEiii");
+    void (*linit)(void *, int, int, int, void *, size_t) = hook("_ZN2nn4chat33InitializeLocalCameraVideoStorageEPNS0_20LocalCameraVideoTypeEiiiPvm");
+    uint32_t (*limg)(const void *, int) = hook("_ZN2nn4chat25GetLocalCameraImageHandleEPKNS0_20LocalCameraVideoTypeEi");
+    void (*lfini)(void *) = hook("_ZN2nn4chat31FinalizeLocalCameraVideoStorageEPNS0_20LocalCameraVideoTypeE");
+    void (*rinit)(void *, int, int, int, void *, size_t) = hook("_ZN2nn4chat34InitializeRemoteCameraVideoStorageEPNS0_21RemoteCameraVideoTypeEiiiPvm");
+    uint32_t (*rimg)(const void *, int) = hook("_ZN2nn4chat26GetRemoteCameraImageHandleEPKNS0_21RemoteCameraVideoTypeEi");
+    void (*rfini)(void *) = hook("_ZN2nn4chat32FinalizeRemoteCameraVideoStorageEPNS0_21RemoteCameraVideoTypeE");
+    CHECK(hook("_ZN2nn4chat36CalculateRemoteCameraVideoBufferSizeEiii") && hook("_ZN2nn4chat28AttachToRoomInfoChangedEventEPNS_2os11SystemEventE"), "the other GameChat takeovers");
+    if (lsize && linit && limg && lfini && rinit && rimg && rfini) {
+        uint8_t local[0xe0 + 16], remote[0xe0];
+        memset(local, 0xcc, sizeof local);
+        size_t n = lsize(384, 216, 3);
+        CHECK(n && n % 0x1000 == 0, "the buffer size is page-aligned, as the SDK checks");
+        linit(local, 384, 216, 3, NULL, n);
+        CHECK(blanks_live == 3 && blank_w == 384 && blank_h == 216, "three blank images of the size");
+        CHECK(limg(local, 0) && limg(local, 2) && limg(local, 0) != limg(local, 2) && !limg(local, 3) && !limg(local, -1), "an image handle for each of the three, none past them");
+        CHECK(local[0xe0] == 0xcc, "nothing written past the 0xe0-byte type");
+        rinit(remote, 32, 32, 4, NULL, 0x1000);
+        CHECK(blanks_live == 7 && rimg(remote, 3) && rimg(remote, 3) != limg(local, 0), "remote images apart from the local ones");
+        lfini(local); rfini(remote);
+        CHECK(blanks_live == 0 && !limg(local, 0) && !rimg(remote, 0), "Finalize releases the images");
+        linit(local, 4000, 216, 3, NULL, n);
+        CHECK(blanks_live == 0 && !limg(local, 0), "a size out of the SDK's range makes no image");
     }
+    // GameChat's virtual camera window: the host's off-screen native window, not 0 (Star Fox passes it to NVN window creation without checking for 0)
+    uint64_t (*vwin)(const void *) = hook("_ZN2nn4chat34GetVirtualCameraNativeWindowHandleEPKNS0_17VirtualCameraTypeE");
+    if (vwin) { uint64_t nw = vwin(NULL); CHECK(nw && dm_native_window_offscreen((const void *)(uintptr_t)nw), "the virtual camera's native window is the off-screen one"); }
+    int other = 0;
+    CHECK(!dm_native_window_offscreen(NULL) && !dm_native_window_offscreen(&other), "display or null native windows are not off-screen");
+    aoc_checks();
     CHECK(unexpected == 0, "no guest symbol lookup or event binding");
     printf("pctl: %d checks, %d failed\n", checks, fails);
     return fails != 0;

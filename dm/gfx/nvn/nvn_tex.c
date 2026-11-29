@@ -88,6 +88,12 @@ static int sparse_of(const nvn_texdesc *d) { return (d->flags & 0x20) && !(d->fl
 // height: Yoshi's Crafted World's 192×160 DXT5 loading icon (12 × 5 GOBs) is laid out in 4 GOBs, its 384×384 DXT1 textures (12 GOBs wide, 96 block rows) in 16; read with 8, the icon lost
 // its right half and bottom to the padding
 static int sparse_tile_h(unsigned bpb) { return bpb == 1 ? 5 : bpb == 2 || bpb == 4 ? 4 : bpb == 8 || bpb == 16 ? 3 : -1; }
+// A sparse 3D texture without a packaged layout whose level 0 is at least one tile wide, high and deep takes the standard 3D shape of its 64 KB tile: 64x32x32 / 32x32x32 / 32x32x16 / 32x16x16 / 16x16x16
+// blocks for 1 / 2 / 4 / 8 / 16 bytes per block, so its blocks are 4 / 4 / 4 / 2 / 2 GOBs high and 32 / 32 / 16 / 16 / 16 GOBs deep (log2 below; -1 for other block sizes). Metroid Prime Remastered's lighting
+// volumes (512x256x368 BC1 and BC6H, streamed around the player) map the same tile indices whatever the host's tile layout says, so its layout is fixed: with this shape BC1's tiles 5-7 and 9-11 of a 16-slice
+// slab and BC6H's 10-15 and 18-23 are the same texels (128..512 x 64..192); laid out 1 GOB high they were two different patchworks (GitHub issue #783). Seen for 8 and 16 bytes per block; the others follow the same table
+static int sparse_tile_h3(unsigned bpb) { return bpb == 1 || bpb == 2 || bpb == 4 ? 2 : bpb == 8 || bpb == 16 ? 1 : -1; }
+static int sparse_tile_d3(unsigned bpb) { return bpb == 1 || bpb == 2 ? 5 : bpb == 4 || bpb == 8 || bpb == 16 ? 4 : -1; }
 // The block height that shapes a sparse texture's 64 KB tiles: the standard one for its block size, or its own when it has a packaged layout or another block size
 static unsigned tile_shape_h(const nvn_texdesc *d, unsigned dpl, fmt_t t, unsigned tileH) {
     return dpl == 2 && !d->pkg_layout && sparse_tile_h(t.bpb) >= 0 ? (unsigned)sparse_tile_h(t.bpb) : tileH;
@@ -160,6 +166,8 @@ void nvn_tex_layout(const nvn_texdesc *d, nvn_texlayout *o) {
         if (dpl == 3) tileD = pl >> 4;
     } else if (dpl == 2 && sparse_of(d) && sparse_tile_h(t.bpb) >= 0 && blk(w * sx, t.bw) * t.bpb >= (128u >> sparse_tile_h(t.bpb)) * 64
                && blk(h * sy, t.bh) >= 8u << sparse_tile_h(t.bpb)) tileH = (unsigned)sparse_tile_h(t.bpb);
+    else if (dpl == 3 && sparse_of(d) && sparse_tile_h3(t.bpb) >= 0 && blk(w * sx, t.bw) * t.bpb >= (128u >> (sparse_tile_h3(t.bpb) + sparse_tile_d3(t.bpb))) * 64
+             && blk(h * sy, t.bh) >= 8u << sparse_tile_h3(t.bpb) && z >= 1u << sparse_tile_d3(t.bpb)) { tileH = (unsigned)sparse_tile_h3(t.bpb); tileD = (unsigned)sparse_tile_d3(t.bpb); }
     else if (dpl == 2) { uint32_t ah = blk(h * sy, t.bh); tileH = pick_tile(ah * 3 / 16); }
     else if (dpl == 3) tileD = pick_tile(z + z / 2);
     uint64_t ls = layer_bytes(d, dpl, layered, w, h, z, tileH, tileD, t);
@@ -184,35 +192,6 @@ uint64_t nvn_tex_level_offset(const nvn_texdesc *d, unsigned level) {
     if (!t.bpb || (d->flags & 0x50) || d->target == 10) return 0;
     nvn_texlayout L; nvn_tex_layout(d, &L);
     return level_offset(d, level, dpl, w, h, z, L.tileH, L.tileD, t);
-}
-
-// A single-layer, single-sample, block-linear 2D texture (not sparse): its levels are one run of storage, level after level
-static int level_run(const nvn_texdesc *d) { return d->target == 1 && !(d->flags & 0x70) && d->samples <= 1 && fmt_of(d->format).bpb; }
-static uint32_t dim_at(uint32_t v, unsigned lv) { return v >> lv ? v >> lv : 1; }
-static uint64_t level_end(const nvn_texdesc *d, unsigned lv) {   // where level lv's bytes end in a layer
-    unsigned n = d->levels ? d->levels : 1;
-    if (lv + 1 < n) return nvn_tex_level_offset(d, lv + 1);
-    nvn_texlayout L; nvn_tex_layout(d, &L); return L.layer_size;
-}
-int nvn_tex_level_of(const nvn_texdesc *p, const nvn_texdesc *c, uint64_t off, unsigned *k) {
-    if (!off || !level_run(p) || !level_run(c) || p->format != c->format) return 0;
-    unsigned pn = p->levels ? p->levels : 1, cn = c->levels ? c->levels : 1, kk = 1;
-    while (kk < pn && nvn_tex_level_offset(p, kk) < off) kk++;
-    if (kk >= pn || nvn_tex_level_offset(p, kk) != off || kk + cn > pn) return 0;
-    for (unsigned j = 0; j < cn; j++) {
-        unsigned pl = kk + j, ph, pd, ch, cd;
-        if (dim_at(p->width, pl) != dim_at(c->width, j) || dim_at(p->height, pl) != dim_at(c->height, j)) return 0;
-        uint64_t po = nvn_tex_level_offset(p, pl) - off, co = nvn_tex_level_offset(c, j);
-        if (po != co || level_end(c, j) - co > level_end(p, pl) - off - po) return 0;
-        nvn_tex_level_tiles(p, pl, &ph, &pd); nvn_tex_level_tiles(c, j, &ch, &cd);
-        if (ph != ch || pd != cd || nvn_tex_level_gobs(p, pl) != nvn_tex_level_gobs(c, j)) return 0;
-    }
-    *k = kk; return 1;
-}
-uint64_t nvn_tex_parent_off(const nvn_texdesc *c, unsigned k) {
-    if (!k || k > 15 || !level_run(c) || (uint64_t)c->width << k > 65536 || (uint64_t)c->height << k > 65536) return 0;
-    nvn_texdesc g = *c; g.width = c->width << k; g.height = c->height << k; g.levels = (c->levels ? c->levels : 1) + k;
-    return nvn_tex_level_offset(&g, k);
 }
 
 uint32_t nvn_tex_level_gobs(const nvn_texdesc *d, unsigned level) {

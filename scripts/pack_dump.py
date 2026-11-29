@@ -1,14 +1,12 @@
 #!/usr/bin/env python3
-# A game's dump folder (its files already extracted, made from your own console) → the layout build_ipa_from_nsp.py builds from. build_ipa_from_nsp.py calls this for its
-# dump folder, and goes on with its other steps; run on its own, this script does only this step.
-# The dump folder holds the console's packages, one folder for each content meta record (the console's layout; scripts/dump_layout.py puts a dump in it):
-#   base/program/<index>/{exefs,romfs,control,meta}/   the application (exefs: main, main.npdm, sdk, rtld, subsdk*); each content at its program index
-#   updates/<version>/program/<index>/...               its updates (patches); <version> is the title version in decimal, 458752 = 0x70000
-#   dlc/<DLC title ID>/<version>/base/program/<index>/romfs/                     add-ons (the DLC title ID in hex)
-#   dlc/<DLC title ID>/<version>/updates/<patch version>/program/<index>/romfs/  their data patches: the newest one's RomFS, the patched tree, is used (dlc_romfs)
-# Program 0 is the game (package_root); a Switch 2 Edition's program/1 is another program, found by program_dir. base/romfs may be left out when an update has its romfs: that
-# one is the whole tree. The flattened layout is read too: base/exefs/, base/romfs/, updates/<version>/{exefs,romfs}/ (program 0's folders in the version folder)
-# and dlc/<DLC title ID>/<version>/romfs/ (the add-on's RomFS with its patch applied); NSP-Box and nxnative take only that one.
+# Game files already extracted (a console dump: folders, not NSPs) → the layout build_ipa_from_nsp.py extracts NSPs into. build_ipa_from_nsp.py calls this when it is given such a folder, and
+# goes on with its other steps; run on its own, this script does only this step.
+# The dump folder holds:
+#   base/exefs/ (main, main.npdm, sdk, rtld, subsdk*), base/romfs/   (base/romfs is optional when an update has its RomFS: that one is whole, and nothing packs the base's for it)
+#   updates/<version>/exefs/, updates/<version>/romfs/   (optional; <version> is the title version as a decimal number, 458752 = 0x70000)
+#   dlc/<DLC title ID>/<n>/romfs/   (optional; the DLC title ID in hex)
+#   A dump may have no base/ when it holds an update: the update's folder is the whole game (below), so the base game adds nothing to it (Fire Emblem Fortune's Weave: updates/131072 only).
+#   exefs/ and romfs/ directly in the folder count as base/: one version of the game, as `nup extract` writes it (issue #1265).
 # An update's RomFS in such a dump is the patched RomFS (base + the update's BKTR patch, the tree the game sees), not a patch: it is packed on its own, never laid over the base
 # (Donkey Kong Bananza 458752 drops 42 base files, among them the Product.100 tables its Product.200 ones replace).
 # Writes, under the build folder (<dump folder>/<title ID>_build unless --work-dir names another):
@@ -37,11 +35,8 @@ class Error(Exception): pass
 
 
 def program_id(npdm):   # the ACI0 program ID of main.npdm
-    d = npdm.read_bytes()
-    if d[:4] != b'META': raise Error(f'{npdm}: not an NPDM')
-    off, size = struct.unpack_from('<II', d, 0x70)
-    if d[off:off + 4] != b'ACI0' or size < 0x18: raise Error(f'{npdm}: no ACI0 section')
-    return struct.unpack_from('<Q', d, off + 0x10)[0]
+    try: return _npdm.program_id(npdm.read_bytes())
+    except _npdm.Error as e: raise Error(f'{npdm}: {e}') from None
 
 
 def in_nup(p): return nup.split(p) is not None   # a path inside a NUP file (romfs.Path), read through romfs.py
@@ -62,11 +57,11 @@ def same(f, d): return d.is_file() and (f.read_bytes() == d.read_bytes() if in_n
 
 def exefs(src, dst):
     files = sorted(f for f in src.iterdir() if f.is_file() and not f.name.startswith('.'))
-    if dst.is_dir() and {f.name for f in files} == {f.name for f in dst.iterdir()} and all(same(f, dst / f.name) for f in files): return
+    if dst.is_dir() and {f.name for f in files} == {f.name for f in dst.iterdir()} and all(filecmp.cmp(f, dst / f.name, shallow=False) for f in files): return
     tmp = dst.with_name(dst.name + '.partial')
     shutil.rmtree(tmp, ignore_errors=True); tmp.mkdir(parents=True)
     for f in files: clone(f, tmp / f.name)
-    shutil.rmtree(dst, ignore_errors=True); os.replace(tmp, dst)
+    shutil.rmtree(dst, ignore_errors=True); tmp.rename(dst)
 
 
 def pack(src, img, say=print):
@@ -77,13 +72,39 @@ def pack(src, img, say=print):
     say(f'  {n:,} entries, {img.stat().st_size / 2**30:.2f} GB')
 
 
-def package_root(v):
-    """A version folder's package (base/ or updates/<version>/ of a folder dump), the folder that holds its exefs/ and romfs/: the version folder itself, or in
-    OunceCake's layout program/0/ in it (each content at program/<index>/, with program/ below that when a data content shares the index). Program 0 is the
-    application's own program; a Switch 2 Edition's program 1 (program/1/) is another program, which no profile of the program-0 title runs"""
-    for r in (v, v / 'program/0', v / 'program/0/program'):
-        if (r / 'exefs').is_dir() or (r / 'romfs').is_dir(): return r
-    return v
+def has_code(src):   # base/ or updates/<version>/ with its code
+    return (src / 'exefs/main.npdm').is_file()
+
+
+def is_version(src):   # base/ or updates/<version>/ with its code and its RomFS
+    return has_code(src) and (src / 'romfs').is_dir()
+
+
+def updates(folder):   # {version: updates/<version>/}
+    u = folder / 'updates'
+    return {int(p.name): p for p in u.iterdir() if p.is_dir() and p.name.isdigit()} if u.is_dir() else {}
+
+
+def base_of(folder):   # the base game's folder: base/, or the folder itself when it holds the version directly; None when it has neither
+    if has_code(folder / 'base'): return folder / 'base'
+    return folder if is_version(folder) else None
+
+
+def is_dump(folder):   # whether a folder has the layout above: a base game's code with a RomFS beside it or in an update, or an update with its code and RomFS and no base
+    base, ups = base_of(folder), updates(folder).values()
+    if base: return (base / 'romfs').is_dir() or any((p / 'romfs').is_dir() for p in ups)
+    return any(is_version(p) for p in ups)
+
+
+def identities(dump, app, vers):
+    """(application owner ID, add-on content base ID) from the dump's selected control metadata (newest update, then base),
+    falling back to owner = app & ~0xFFF and aoc_base = owner + 0x1000 (matching pack_nup.py)."""
+    base = base_of(dump)
+    ordered = [vers[v] for v in sorted(vers, reverse=True)] + ([base] if base else [])
+    parsed = [_nacp.ids(p) for src in ordered if (p := control_sources(src, app=app)['control.nacp']) is not None]
+    owner = next((o for o, _ in parsed if o is not None), app & ~0xFFF)
+    aoc = next((a for _, a in parsed if a is not None), owner + 0x1000)
+    return owner, aoc
 
 
 def base_dir(dump): return package_root(dump / 'base')   # a folder dump's base package
@@ -190,13 +211,11 @@ def scan(dump):
     for d in sorted(p for r in ('dlc', 'addons') if (dump / r).is_dir() for p in (dump / r).iterdir() if p.is_dir()):
         try: tid = int(d.name, 16)
         except ValueError: raise Error(f'{d}: not a DLC title ID') from None
-        if (addon := data_patch_of(d, tid)) is not None:
-            if not 0 < (index := dlc_index(addon, app)) <= 2000: raise Error(f'{d}: data patch {tid:016X} of {addon:016X}, which is not a DLC of {app:016X}')
-            patches[(app & ~0xFF) + 0x1000 + index] = dlc_romfs(d)
-            continue
-        if not 0 < (index := dlc_index(tid, app)) <= 2000: raise Error(f'{d}: {tid:016X} is not a DLC of {app:016X}')
-        dlc[(app & ~0xFF) + 0x1000 + index] = dlc_romfs(d)   # named in the game's range, as nup_scan names them
-    dlc.update(patches)
+        if not 0 < tid - aoc_base <= 2000:
+            raise Error(f'{d}: {tid:016X} is not a DLC of {owner:016X} (its add-on content IDs start at {aoc_base:016X})')
+        roms = sorted(d.glob('*/romfs')) or ([d / 'romfs'] if (d / 'romfs').is_dir() else [])
+        if len(roms) != 1: raise Error(f'{d}: expected one <n>/romfs folder, found {len(roms)}')
+        dlc[tid] = roms[0]
     return app, vers, dlc
 
 
@@ -270,11 +289,13 @@ def pack_version(src, app, out, say=print):   # one version's folder (base/ or u
     if not (src / 'exefs/main').is_file() or not (src / 'exefs/main.npdm').is_file() or not (src / 'romfs').is_dir(): raise Error(f'{src}: no exefs/main, exefs/main.npdm and romfs')
     if (pid := program_id(src / 'exefs/main.npdm')) != app: raise Error(f'{src}: program ID {pid:016X}, the base is {app:016X}')
     exefs(src / 'exefs', out / 'ExeFS')
+    copy_control(src, out)
     pack(src / 'romfs', out / 'RomFS.img', say)
 
 
-def pack_dlc(app, dlc, aoc, say=print):   # {DLC title ID: its RomFS folder} → aoc/<index>.img; images of DLC no longer in the folder go
-    want = {f'{dlc_index(tid, app)}.img': roms for tid, roms in dlc.items()}
+def pack_dlc(app, dlc, aoc, say=print, *, aoc_base=None):   # {DLC title ID: its RomFS folder} → aoc/<index>.img; images of DLC no longer in the folder go
+    base = (app & ~0xFFF) + 0x1000 if aoc_base is None else aoc_base
+    want = {f'{tid - base}.img': roms for tid, roms in dlc.items()}
     if aoc.is_dir():
         for f in aoc.iterdir():
             if f.name.removesuffix('.inputs.json') not in want: f.unlink()
@@ -298,7 +319,7 @@ def main():
         print(f'{app:016X} version {ver}: {src}', flush=True)
         say = lambda s: print(s, flush=True)
         pack_version(src, app, out, say)
-        pack_dlc(app, dlc, work / 'aoc', say)
+        pack_dlc(app, dlc, work / 'aoc', say, aoc_base=aoc_base)
     except Error as e: sys.exit(f'[RED] {e}')
     print(f'done: {out}' + (f', {len(dlc)} DLC in {work / "aoc"}' if dlc else ''))
 

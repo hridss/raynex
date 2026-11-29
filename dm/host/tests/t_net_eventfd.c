@@ -1,79 +1,90 @@
-// eventfd unit test (hle_net.c): the counter's read / write semantics, the semaphore flag, nonblocking reads and their errno (the socket error code and the C library's),
-// poll and select readiness, a poll woken by a write from another thread, fcntl's O_NONBLOCK, close, and that other descriptors are offline sockets (a poll on one reports nothing ready).
-// gRPC's poller (The Legend of Zelda: Ocarina of Time) checks for an eventfd, then drains one with EAGAIN and EINTR handled as on Linux. Expected values are written by hand.
+// nn::socket::EventFd offline (hle_net.c): the local descriptor gRPC needs to wake its poll engine. Remote networking stays unavailable.
 #include "../hle_net.c"
-void dm_guest_sleep_ns(int64_t ns) { struct timespec t = {ns / 1000000000, ns % 1000000000}; nanosleep(&t, NULL); }
-static int g_errno;
-static int *errno_loc(void) { return &g_errno; }   // the guest's __errno_location
-void *guest_sym(const char *name) { return !strcmp(name, "__errno_location") ? (void *)errno_loc : NULL; }
-static int checks, fails;
-#define CHECK(c, s) do { checks++; int ok_ = !!(c); fails += !ok_; printf("%s %s\n", ok_ ? "✓" : "✗", s); } while (0)
-static uint64_t now_ms(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (uint64_t)t.tv_sec * 1000 + (uint64_t)t.tv_nsec / 1000000; }
-static int g_wfd;
-static void *late_write(void *p) { (void)p; dm_guest_sleep_ns(50000000); h_sk_EventFdWrite(g_wfd, 3); return NULL; }
+__thread _Atomic int dm_host_work;
+#include <assert.h>
+#include <stdio.h>
+#include <time.h>
+#include <unistd.h>
+
+void dm_guest_sleep_ns(int64_t ns) { struct timespec ts = {ns / 1000000000, ns % 1000000000}; nanosleep(&ts, 0); }
+void dm_guest_cond_wait_ns(pthread_cond_t *c, pthread_mutex_t *m, int64_t ns) { struct timespec ts = {ns / 1000000000, ns % 1000000000}; pthread_cond_timedwait_relative_np(c, m, &ts); }
+uint64_t guest_ns(void) { struct timespec ts; clock_gettime(CLOCK_MONOTONIC, &ts); return (uint64_t)ts.tv_sec * 1000000000u + (uint64_t)ts.tv_nsec; }
+int dm_detclock_enabled(void) { return 0; }
+
+static void *writer(void *fd) { dm_guest_sleep_ns(20000000); assert(h_sk_EventFdWrite((int)(intptr_t)fd, 1) == 0); return NULL; }
+static void *closer(void *fd) { dm_guest_sleep_ns(20000000); assert(h_sk_Close((int)(intptr_t)fd) == 0); return NULL; }
 
 int main(void) {
-    uint64_t v = 0;
-    // gRPC's availability check: EventFd(0, 0), then close
-    int a = h_sk_EventFd(0, 0);
-    CHECK(a >= 512 && a < 1024, "EventFd(0, 0) gives a descriptor below select's 1024");
-    CHECK(h_nsk_Close(a) == 0, "nnsocketClose closes it");
-    CHECK(h_sk_EventFdWrite(a, 1) == -1 && t_skerr == SK_EBADF && g_errno == LIBC_EBADF, "a closed eventfd: EBADF");
+    int fd = h_sk_EventFd(0, 6);   // the flags gRPC creates its descriptor with: never blocks
+    assert(fd == 0);   // the bsd service's numbers: the lowest free one, from 0
+    unsigned long v = 99;
+    assert(h_sk_EventFdRead(fd, &v) == -1 && h_sk_GetLastError() == SK_EAGAIN && v == 99);
 
-    // counter semantics, nonblocking (gRPC's flags 6)
-    int fd = h_sk_EventFd(5, 6);
-    CHECK(h_sk_EventFdRead(fd, &v) == 0 && v == 5, "read takes the initial value");
-    g_errno = 0;
-    CHECK(h_sk_EventFdRead(fd, &v) == -1 && t_skerr == SK_EAGAIN && g_errno == LIBC_EAGAIN, "an empty nonblocking read: EAGAIN (socket code 35, errno 11)");
-    CHECK(h_sk_EventFdWrite(fd, 2) == 0 && h_sk_EventFdWrite(fd, 3) == 0, "writes add");
-    CHECK(h_sk_EventFdRead(fd, &v) == 0 && v == 5, "read takes their sum and resets");
-    CHECK(h_sk_EventFdWrite(fd, UINT64_MAX) == -1 && g_errno == LIBC_EINVAL, "writing 2^64-1: EINVAL");
+    sk_pollfd p = {fd, SK_POLLIN, 0x7f};
+    uint64_t t0 = guest_ns();
+    assert(h_nsk_Poll(&p, 1, 20) == 0 && p.revents == 0);   // nothing written: the timeout passes
+    assert(guest_ns() - t0 >= 15000000);
 
-    // semaphore flag: one at a time
-    int sem = h_sk_EventFd(2, EFD_SEMAPHORE | EFD_NONBLOCK);
-    CHECK(h_sk_EventFdRead(sem, &v) == 0 && v == 1 && h_sk_EventFdRead(sem, &v) == 0 && v == 1 && h_sk_EventFdRead(sem, &v) == -1, "semaphore: 1 per read, then EAGAIN");
+    assert(h_sk_EventFdWrite(fd, 2) == 0 && h_sk_EventFdWrite(fd, 3) == 0);
+    assert(h_sk_Poll(&p, 1, 1000) == 1 && p.revents == SK_POLLIN);
+    assert(h_sk_EventFdRead(fd, &v) == 0 && v == 5);   // the counter, whole, then empty
+    assert(h_sk_EventFdRead(fd, &v) == -1);
 
-    // poll: readable only while the counter is not zero; writable always
-    sk_pollfd p[2] = {{fd, SK_POLLIN, 0}, {sem, SK_POLLIN | SK_POLLOUT, 0}};
-    uint64_t t0 = now_ms();
-    CHECK(dm_sk_poll(p, 2, 0) == 1 && p[0].revents == 0 && p[1].revents == SK_POLLOUT, "poll with timeout 0: nothing readable, one writable");
-    CHECK(now_ms() - t0 < 50, "a zero timeout does not wait");
-    p[1].events = SK_POLLIN;
-    t0 = now_ms();
-    CHECK(dm_sk_poll(p, 2, 30) == 0 && now_ms() - t0 >= 25, "nothing ready: the timeout passes, 0");
-    g_wfd = fd; pthread_t th; pthread_create(&th, NULL, late_write, NULL);
-    t0 = now_ms();
-    int got = dm_sk_poll(p, 2, 2000);
-    CHECK(got == 1 && p[0].revents == SK_POLLIN && now_ms() - t0 < 1000, "a write from another thread wakes the poll");
+    // A write from another thread ends a wait at once, and an endless wait comes back with 0 now and then, as with nothing to wait on
+    pthread_t th; pthread_create(&th, NULL, writer, (void *)(intptr_t)fd);
+    t0 = guest_ns();
+    assert(h_sk_Poll(&p, 1, 10000) == 1 && p.revents == SK_POLLIN);
+    assert(guest_ns() - t0 < 5000000000u);
     pthread_join(th, NULL);
-    CHECK(h_sk_EventFdRead(fd, &v) == 0 && v == 3, "and its value is read");
+    assert(h_sk_EventFdRead(fd, &v) == 0 && v == 1);
+    t0 = guest_ns();
+    assert(h_sk_Poll(&p, 1, -1) == 0 && guest_ns() - t0 < 1000000000u);
 
-    // select on the same descriptors
-    uint64_t rset[16] = {0}, wset[16] = {0}; int64_t tv[2] = {0, 0};
-    rset[fd >> 6] |= 1ull << (fd & 63); wset[sem >> 6] |= 1ull << (sem & 63);
-    h_sk_EventFdWrite(fd, 1);
-    CHECK(dm_sk_select(1024, rset, wset, NULL, tv) == 2 && (rset[fd >> 6] >> (fd & 63) & 1) && (wset[sem >> 6] >> (sem & 63) & 1), "select: readable and writable set");
-    h_sk_EventFdRead(fd, &v);
-    memset(rset, 0, sizeof rset); rset[fd >> 6] |= 1ull << (fd & 63);
-    CHECK(dm_sk_select(1024, rset, NULL, NULL, tv) == 0 && !(rset[fd >> 6] >> (fd & 63) & 1), "select: an empty eventfd is cleared from the read set");
+    sk_pollfd w = {fd, SK_POLLOUT, 0};   // writable whenever it is open
+    assert(h_sk_Poll(&w, 1, 0) == 1 && w.revents == SK_POLLOUT);
 
-    // fcntl: O_NONBLOCK on a blocking eventfd
-    int b = h_sk_EventFd(0, 0);
-    CHECK(h_nsk_Fcntl(b, SK_F_GETFL, 0) == 0, "F_GETFL of a blocking eventfd: 0");
-    CHECK(h_nsk_Fcntl(b, SK_F_SETFL, SK_O_NONBLOCK) == 0 && h_nsk_Fcntl(b, SK_F_GETFL, 0) == SK_O_NONBLOCK, "F_SETFL O_NONBLOCK sticks");
-    CHECK(h_sk_EventFdRead(b, &v) == -1 && g_errno == LIBC_EAGAIN, "and its empty read no longer blocks");
+    // Select is Poll over its sets (Minecraft's NetherNet sets its descriptor's bit in a 1024-bit fd_set on the stack and waits on it this way)
+    uint64_t rs[16] = {0}, ws[16] = {0}; int64_t tv[2] = {0, 20000};
+    rs[fd >> 6] |= 1ull << (fd & 63);
+    t0 = guest_ns();
+    assert(h_sk_Select(fd + 1, rs, NULL, NULL, tv) == 0 && !(rs[fd >> 6] >> (fd & 63) & 1));   // nothing written: the timeout passes and the set comes back empty
+    assert(guest_ns() - t0 >= 15000000);
+    assert(h_sk_EventFdWrite(fd, 1) == 0);
+    rs[fd >> 6] |= 1ull << (fd & 63); ws[fd >> 6] |= 1ull << (fd & 63); ws[0] |= 1ull << 40;   // with a descriptor the host never made beside it: not ready
+    assert(h_sk_Select(41, rs, ws, NULL, tv) == 2 && rs[fd >> 6] >> (fd & 63) & 1 && ws[fd >> 6] >> (fd & 63) & 1 && !(ws[0] >> 40 & 1));
+    assert(h_sk_EventFdRead(fd, &v) == 0 && v == 1);
+    uint64_t only[16] = {[15] = 1ull << 63};   // only a descriptor the host never made (1023): nothing ready at the timeout, as Poll
+    t0 = guest_ns();
+    assert(h_sk_Select(1024, only, NULL, NULL, tv) == 0 && only[15] == 0 && guest_ns() - t0 >= 15000000);
+    assert(h_sk_Select(0, NULL, NULL, NULL, tv) == 0);
 
-    // everything else stays offline
-    CHECK(h_nsk_Socket(2, 1, 0) == -1 && t_skerr == SK_ENETDOWN, "socket(): still ENETDOWN");
-    sk_pollfd other = {7, SK_POLLIN, 0};
-    other.revents = -1;
-    CHECK(dm_sk_poll(&other, 1, 0) == 0 && other.revents == 0, "poll on a descriptor the host never made: nothing ready at the timeout (Star Fox)");
-    h_sk_EventFdWrite(fd, 1);
-    sk_pollfd mixed[2] = {{7, SK_POLLIN, -1}, {fd, SK_POLLIN, 0}};
-    CHECK(dm_sk_poll(mixed, 2, 0) == 1 && mixed[0].revents == 0 && mixed[1].revents == SK_POLLIN, "with an eventfd beside it: only the eventfd is ready");
-    h_sk_EventFdRead(fd, &v);
-    CHECK(h_sk_Close(7) == -1, "close of one: fails");
-    h_sk_Close(fd); h_sk_Close(sem); h_sk_Close(b);
-    printf("eventfd: %d checks, %d failed\n", checks, fails);
-    return fails != 0;
+    int sem = h_sk_EventFd(2, 1 | 2);   // one at a time
+    assert(sem == 1);
+    assert(h_sk_EventFdRead(sem, &v) == 0 && v == 1 && h_sk_EventFdRead(sem, &v) == 0 && v == 1 && h_sk_EventFdRead(sem, &v) == -1);
+
+    assert(h_nsk_Close(fd) == 0 && h_sk_EventFd(0, 6) == 0 && h_nsk_Close(0) == 0);   // the lowest free number is taken again
+    // Closed during a Select: EBADF, as select
+    uint64_t cs[16] = {0}; int64_t tv1[2] = {5, 0};
+    cs[0] = 1ull << sem;
+    pthread_create(&th, NULL, closer, (void *)(intptr_t)sem);
+    assert(h_sk_Select(sem + 1, cs, NULL, NULL, tv1) == -1 && h_sk_GetLastError() == SK_EBADF);
+    pthread_join(th, NULL);
+    assert(h_nsk_Close(fd) == -1);   // closed already
+    assert(h_sk_EventFdWrite(fd, 1) == -1 && h_sk_GetLastError() == SK_EBADF);
+    assert(h_sk_EventFdRead(fd, &v) == -1 && h_sk_GetLastError() == SK_EBADF);
+
+    // The table is reused and bounded
+    int all[EFD_MAX];
+    for (int i = 0; i < EFD_MAX; i++) { all[i] = h_sk_EventFd(0, 6); assert(all[i] == i); }
+    assert(h_sk_EventFd(0, 6) == -1 && h_sk_GetLastError() == 24);
+    for (int i = 0; i < EFD_MAX; i++) assert(h_sk_Close(all[i]) == 0);
+
+    // What needs the network stays offline
+    assert(h_nsk_Socket(2, 1, 0) == -1 && h_sk_GetLastError() == SK_ENETDOWN);
+    sk_pollfd bad = {EFD_MAX, SK_POLLIN, 0};
+    assert(h_nsk_Poll(&bad, 1, 0) == 0 && bad.revents == 0);   // one the host never made: nothing ready, as a socket with nothing to say
+    sk_pollfd none = {-1, SK_POLLIN, 0x7f};
+    assert(h_nsk_Poll(&none, 1, 1) == 0 && none.revents == 0);
+    puts("ok t_net_eventfd");
+    return 0;
 }

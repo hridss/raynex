@@ -52,52 +52,18 @@ VARIANT_MASK = 0x11111111, 0x22222223, 0x33333333, 0x44444445, 0x55555555, 0x666
 M64 = (1 << 64) - 1
 
 
-CRA_LIB_ENV = 'DM_CRA_LIB'   # the path (or a bare name the dynamic linker finds) of libcra, dm/gfx/tools/cra_unscramble.c
-_libs = {}   # path → the library's unscramble, each loaded once
-
-
-def native():
-    """libcra's unscramble loop (cra_unscramble.c) through ctypes, or None: $DM_CRA_LIB, else libcra.so on Android (the APK's lib/ has it), else none
-    (the Python loop below; a PC or Mac runs the split in several processes). A $DM_CRA_LIB that does not load is an Error, not a fallback, so a test or the
-    phone never runs the slow loop unnoticed"""
-    path = os.environ.get(CRA_LIB_ENV) or ('libcra.so' if sys.platform == 'android' else '')
-    if not path: return None
-    if path not in _libs: _libs[path] = _load(path)
-    return _libs[path]
-
-
-def _load(path):
-    import ctypes
-    try: lib = ctypes.CDLL(path)
-    except OSError as e: raise Error(f'{CRA_LIB_ENV}: {path} does not load ({e})') from None
-    f = lib.cra_unscramble
-    f.argtypes = [ctypes.c_char_p, ctypes.c_size_t, ctypes.c_void_p, ctypes.c_uint32, ctypes.c_void_p, ctypes.c_uint64, ctypes.c_int, ctypes.c_int]
-    f.restype = ctypes.c_uint64
-    tabs = {id(t): (ctypes.c_uint32 * 2048)(*(x for row in t for x in row)) for t in (CRC32, CRC32C)}
-
-    def run(raw, n, w, tab, mul, src, first):
-        out = bytearray(16 * n)
-        dst = (ctypes.c_char * len(out)).from_buffer(out) if n else None
-        total = f(bytes(raw), n, dst, w, tabs[id(tab)], mul, src, first)   # ctypes lets go of the GIL for the call
-        del dst   # the buffer export ends before out is copied
-        return bytes(out), total
-    return run
-
-
 def unscramble(path, raw):
     """The blocks of a file, unscrambled, and the sum that gives its checksum. A variant takes a block's low (bit 1 clear) or high word, by CRC-32 (bit 2 clear) or CRC-32C, and writes its two results low
-    word first (bit 0 clear) or high word first. libcra does the loop when there is one (native)"""
+    word first (bit 0 clear) or high word first"""
     w = key(path); v = w & 7
     tab = CRC32C if v & 4 else CRC32
+    t0, t1, t2, t3, t4, t5, t6, t7 = tab
     mul = (w & 0xfffffffe ^ VARIANT_MASK[v]) << 32 | 1
     n = len(raw) // 16
-    src, oth, a, b = (1, 0, 0, 1) if v & 2 else (0, 1, 0, 1)
-    if v & 1: a, b = 1, 0
-    lib = native()
-    if lib: return lib(raw, n, w, tab, mul, src, a)
-    t0, t1, t2, t3, t4, t5, t6, t7 = tab
     q = struct.unpack(f'<{2 * n}Q', raw[:n * 16])
     out = [0] * (2 * n); total = 0
+    src, oth, a, b = (1, 0, 0, 1) if v & 2 else (0, 1, 0, 1)
+    if v & 1: a, b = 1, 0
     for i in range(0, 2 * n, 2):
         s = q[i + src]
         x = s ^ w
@@ -300,41 +266,55 @@ def head(f, entry):   # the first block of a file, unscrambled: its magic, to le
 
 def narc_members(d, where='NARC'):
     if d[:4] != b'NARC': raise Error(f'{where}: not a NARC')
+    if len(d) < 16: raise Error(f'{where}: NARC header cut short')
     o, n = struct.unpack_from('<HH', d, 0xc); secs = {}
+    if o < 16: raise Error(f'{where}: NARC sections overlap the header')
     for _ in range(n):
         if o + 8 > len(d): raise Error(f'{where}: a section past the end')
-        s = struct.unpack_from('<I', d, o + 4)[0]; secs[d[o:o + 4]] = o; o += s
+        s = struct.unpack_from('<I', d, o + 4)[0]
+        if s < 8 or o + s > len(d): raise Error(f'{where}: invalid NARC section size at {o:#x}')
+        secs[d[o:o + 4]] = (o, s); o += s
     if b'BTAF' not in secs or b'GMIF' not in secs: raise Error(f'{where}: no BTAF or GMIF')
-    fat = secs[b'BTAF']; data = secs[b'GMIF'] + 8
+    fat, size = secs[b'BTAF']; image, image_size = secs[b'GMIF']; data = image + 8
+    if size < 12: raise Error(f'{where}: NARC BTAF header cut short')
+    count = struct.unpack_from('<I', d, fat + 8)[0]
+    if count > (size - 12) // 8: raise Error(f'{where}: NARC BTAF member table cut short')
     out = []
-    for i in range(struct.unpack_from('<I', d, fat + 8)[0]):
+    for i in range(count):
         a, b = struct.unpack_from('<II', d, fat + 12 + 8 * i)
-        if not data + a <= data + b <= len(d): raise Error(f'{where}: member {i} past the end')
+        if not a <= b <= image_size - 8: raise Error(f'{where}: member {i} past the GMIF end')
         out.append(d[data + a:data + b])
     return out
 
 
 def lz_undo(d, at):   # kinds 0x50 and 0x60 (nro0+0x1237f04): flag bytes, each negated and read from its high bit (1 a match, 0 a literal); a flag byte 0 is 8 literals; a distance 0 ends
     out = bytearray(); n = len(d)
-    while at < n:
-        f = d[at]; at += 1
-        if not f:
-            out += d[at:at + 8]; at += 8; continue
-        f = -f & 0xff
-        for bit in range(7, -1, -1):
-            if not f >> bit & 1:
-                out.append(d[at]); at += 1; continue
-            lo, hi = d[at], d[at + 1]
-            dist = lo >> 4 | hi << 4
-            if not dist: return bytes(out)
-            ln = lo & 0xf
-            if ln > 1: at += 2
-            elif ln == 1: ln = d[at + 2] + 0x11 + (d[at + 3] << 8) + 0xff; at += 4
-            else: ln = d[at + 2] + 0x10; at += 3
-            s = len(out) - dist
-            if s < 0: raise Error('an LZ distance before the start')
-            for k in range(ln): out.append(out[s + k])
+    try:
+        while at < n:
+            f = d[at]; at += 1
+            if not f:
+                out += d[at:at + 8]; at += 8; continue
+            f = -f & 0xff
+            for bit in range(7, -1, -1):
+                if not f >> bit & 1:
+                    out.append(d[at]); at += 1; continue
+                lo, hi = d[at], d[at + 1]
+                dist = lo >> 4 | hi << 4
+                if not dist: return bytes(out)
+                ln = lo & 0xf
+                if ln > 1: at += 2
+                elif ln == 1: ln = d[at + 2] + 0x11 + (d[at + 3] << 8) + 0xff; at += 4
+                else: ln = d[at + 2] + 0x10; at += 3
+                s = len(out) - dist
+                if s < 0: raise Error('an LZ distance before the start')
+                for k in range(ln): out.append(out[s + k])
+    except IndexError:
+        raise Error('an LZ stream cut inside a token') from None
     return bytes(out)
+
+
+LZ4_RATIO = 255   # an LZ4 block expands at most about 255 times (each extra match-length byte adds 255)
+MMMM_DEPTH = 8
 
 
 def zstd_mod():
@@ -343,20 +323,32 @@ def zstd_mod():
     return zstd
 
 
-def undo(d):
+def undo(d, _depth=0):
     """A member, unpacked by the kind in its first byte, as the game does (nro0+0x1237c80). Anything else is the member itself"""
     if not d: return d
     k = d[0]
     if k == 0x4d and d[:4] == b'MMMM':   # chunks of any kind: u32 total, u32 count, u32 length of each, 16-aligned
+        if _depth >= MMMM_DEPTH: raise Error('MMMM chunks nested too deeply')
+        if len(d) < 12: raise Error(f'an MMMM header cut at {len(d)} of 12 bytes')
         total, n = struct.unpack_from('<II', d, 4)
+        if 12 + 4 * n > len(d): raise Error(f'an MMMM table of {n} chunks past the end')
         at = (12 + 4 * n + 15) & ~15
         out = []
         for i in range(n):
             s = struct.unpack_from('<I', d, 12 + 4 * i)[0]
-            out.append(undo(d[at:at + s])); at += (s + 15) & ~15
+            if at + s > len(d): raise Error(f'MMMM chunk {i} past the end')
+            out.append(undo(d[at:at + s], _depth + 1)); at += (s + 15) & ~15
         return b''.join(out)
-    if k == 0x94 and len(d) >= 8: return lz4.block.decompress(d[8:], uncompressed_size=struct.unpack_from('<I', d, 4)[0])
-    if k == 0x5a and d[:4] == b'Z\0\0\0': return zstd_mod().decompress(d[8:])
+    if k == 0x94 and len(d) >= 8:
+        size = struct.unpack_from('<I', d, 4)[0]
+        if size > LZ4_RATIO * (len(d) - 8): raise Error(f'an LZ4 member of {len(d) - 8} bytes that would expand to {size}')   # more than LZ4 can encode: not an allocation to make
+        try: return lz4.block.decompress(d[8:], uncompressed_size=size)
+        except lz4.block.LZ4BlockError as e: raise Error(f'an LZ4 member: {e}') from None
+    if k == 0x5a and d[:4] == b'Z\0\0\0':
+        if len(d) < 8: raise Error(f'a zstd member header cut at {len(d)} of 8 bytes')
+        zstd = zstd_mod()
+        try: return zstd.decompress(d[8:])
+        except zstd.ZstdError as e: raise Error(f'a zstd member: {e}') from None
     if k == 0x50 and len(d) >= 8: return lz_undo(d, 8)
     if k == 0x60 and len(d) >= 4: return lz_undo(d, 4)
     if k in (0x70, 0x80) and len(d) >= 0x10: return d[0x10:]

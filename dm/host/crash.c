@@ -1,13 +1,22 @@
+#include <TargetConditionals.h>
 // Crash state: prints the faulting address, pc, lr (converted to module-relative offsets) and the registers; dispatches page fault hooks.
 // Only signal handling itself lives here: diagnostic features (probes / UI messages / sampling) are in diag.c, and this file does not depend on them (the graphics unit tests link only this file).
 #include "dm.h"
 #include <signal.h>
 #include <dlfcn.h>
+#include <sys/ucontext.h>
 #include <unistd.h>
 #include <sys/mman.h>
+#include <libkern/OSCacheControl.h>
+#include <mach/mach.h>
 #include <stdatomic.h>
 #include <time.h>
-#include "lse_unaligned.h"
+#if TARGET_OS_OSX
+#include <crt_externs.h>
+#include <fcntl.h>
+#include <spawn.h>
+#include <sys/wait.h>
+#endif
 
 static _Atomic uint64_t g_watch_last_ns;
 static _Atomic uint64_t g_watch_count;
@@ -32,13 +41,32 @@ void crash_watch_progress(uint32_t tick, const char *stage) {
     atomic_fetch_add(&g_watch_count, 1);
     atomic_store(&g_watch_last_ns, watch_now_ns());
 }
-// While the app is suspended (paused, in the background: nxhost_lifecycle) nothing progresses on purpose: the watchdog counts no stall then, and counts from the resume
-static _Atomic int g_watch_hold;
-void crash_watch_hold(int on) { atomic_store(&g_watch_hold, on != 0); atomic_store(&g_watch_last_ns, watch_now_ns()); }
 void crash_watch_frame(void) { if (atomic_load(&g_watch_pregame)) crash_watch_progress(0, "present frame"); }
 void crash_watch_pregame_done(void) { atomic_store(&g_watch_pregame, 0); }
 void crash_watch_pregame_again(void) { atomic_store(&g_watch_pregame, 1); }   // Back from a run to the front end: count progress by presented frames again (diag.c)
 void crash_dump_now(const char *why);
+#if TARGET_OS_OSX
+// Keep the output path as one argument: shell quoting breaks apostrophes and can
+// execute path contents, and a command buffer can truncate a long path.
+static int watch_sample(const char *path) {
+    char pid[32];
+    snprintf(pid, sizeof pid, "%d", (int)getpid());
+    char *argv[] = {"/usr/bin/sample", pid, "1", "-f", (char *)path, NULL};
+    posix_spawn_file_actions_t actions;
+    int error = posix_spawn_file_actions_init(&actions);
+    if (error) return -1;
+    error = posix_spawn_file_actions_addopen(&actions, STDOUT_FILENO, "/dev/null", O_WRONLY, 0);
+    if (!error) error = posix_spawn_file_actions_adddup2(&actions, STDOUT_FILENO, STDERR_FILENO);
+    pid_t child;
+    if (!error) error = posix_spawn(&child, argv[0], &actions, NULL, argv, *_NSGetEnviron());
+    posix_spawn_file_actions_destroy(&actions);
+    if (error) return -1;
+    int status;
+    pid_t waited;
+    do { waited = waitpid(child, &status, 0); } while (waited < 0 && errno == EINTR);
+    return waited == child && WIFEXITED(status) && WEXITSTATUS(status) == 0 ? 0 : -1;
+}
+#endif
 static void *watchdog_main(void *arg) {
     (void)arg;
     for (;;) {
@@ -47,7 +75,6 @@ static void *watchdog_main(void *arg) {
         // which is misjudged on the spot as a hang and exits (accept inv_drag_out, local load 11, the watchdog thread was switched out between the two reads). Reading this way gives last ≤ now; and if the clock ever wraps around it is not judged either
         uint64_t last = atomic_load(&g_watch_last_ns), now = watch_now_ns();
         if (last > now) continue;
-        if (atomic_load(&g_watch_hold)) { atomic_store(&g_watch_last_ns, now); continue; }   // suspended: no stall (crash_watch_hold)
         // Second-scale stall (progress has stopped for more than 1 second but has not yet reached the kill threshold): do not exit, dump what each thread is waiting on. When hitting a case of "only one frame every 2 seconds", the 15-second threshold cannot catch it and the log has nothing on what it is waiting for.
         // Dump only after entering a run; at most 3 dumps per process, at least 10 seconds between two dumps (the loading screen and the pause menu also stop ticks, do not let them flood the log)
         { static int dumps; static uint64_t last_dump, dumped_for;
@@ -60,28 +87,37 @@ static void *watchdog_main(void *arg) {
                 atomic_load(&g_watch_tick), g_watch_stage[idx]);
             if (g_dump_hook) g_dump_hook();
             if (g_wait_dump) g_wait_dump();   // State of all blocking wait points on the graphics side (registered when nvn_mtl.m initializes)
-#if PLAT_MAC
+#if TARGET_OS_OSX
             { const char *d = getenv("DM_WATCH_SAMPLE");   // Mac diagnostics: when stuck, sample itself for 1 second and write the thread stacks to this path
-              if (d) { char c[1200]; snprintf(c, sizeof c, "/usr/bin/sample %d 1 -f '%s' >/dev/null 2>&1", (int)getpid(), d); if (system(c)) LOG("watchdog: sampling failed"); else LOG("watchdog: thread stacks written to %s", d); } }
+              if (d) { if (watch_sample(d)) LOG("watchdog: sampling failed"); else LOG("watchdog: thread stacks written to %s", d); } }
 #endif
             _exit(128 + SIGALRM);
         }
     }
     return NULL;
 }
+// Format an address for crash dumps: guest module offset, host symbol offset, or (when iOS redacts or omits the symbol) image basename + image offset + raw PC.
+int crash_fmt_addr(char *buf, size_t cap, const char *tag, uint64_t a, const module_t *m, const Dl_info *di) {
+    const char *sep = (tag && *tag) ? "=" : "";
+    if (!tag) tag = "";
+    if (m) return snprintf(buf, cap, " %s%s%s+%#llx", tag, sep, m->name, (unsigned long long)(a - (uint64_t)m->base));
+    if (di && di->dli_sname && strcmp(di->dli_sname, "<redacted>") != 0)
+        return snprintf(buf, cap, " %s%s%s+%#lx", tag, sep, di->dli_sname, (unsigned long)(a - (uint64_t)di->dli_saddr));
+    if (di && di->dli_fname && *di->dli_fname) {
+        const char *slash = strrchr(di->dli_fname, '/');
+        const char *img = (slash && slash[1]) ? slash + 1 : di->dli_fname;
+        return snprintf(buf, cap, " %s%s%s+%#lx(%#llx)", tag, sep, img, (unsigned long)(a - (uint64_t)di->dli_fbase), (unsigned long long)a);
+    }
+    return snprintf(buf, cap, " %s%s%#llx", tag, sep, (unsigned long long)a);
+}
 void crash_off(const char *tag, uint64_t a) {   // Also used by diag.c
 #define off crash_off
-
     module_t *m = module_of((void *)a);
     Dl_info di;
-    if (m) fprintf(stderr, " %s%s%s+%#llx", tag, *tag ? "=" : "", m->name, a - (uint64_t)m->base);
-    else if (dladdr((void *)a, &di) && di.dli_sname) fprintf(stderr, " %s%s%s+%#lx", tag, *tag ? "=" : "", di.dli_sname, (unsigned long)(a - (uint64_t)di.dli_saddr));
-    // A library with no symbol there (a stripped vendor GPU driver, also one a custom-driver loader opened in a linker namespace of its own): a crash inside a driver says which library
-    else if (dladdr((void *)a, &di) && di.dli_fname && di.dli_fbase) {   // a stripped library (the host builds hidden): its file and the offset in it, for a symbolizer on the unstripped build
-        const char *s = strrchr(di.dli_fname, '/');
-        fprintf(stderr, " %s%s%#llx (%s+%#lx)", tag, *tag ? "=" : "", a, s ? s + 1 : di.dli_fname, (unsigned long)(a - (uint64_t)di.dli_fbase));
-    }
-    else fprintf(stderr, " %s%s%#llx", tag, *tag ? "=" : "", a);
+    int have = !m && dladdr((void *)a, &di);
+    char b[256];
+    crash_fmt_addr(b, sizeof b, tag, a, m, have ? &di : NULL);
+    fputs(b, stderr);
 }
 // Frame pointer backtrace: x29 chain [fp]=previous frame's fp, [fp+8]=return address; only 8-byte aligned, monotonically increasing frames are walked.
 // Each frame is read with vm_read_overwrite, which fails instead of faulting: code built without frame pointers keeps data in x29 (STEINS;GATE RE:BOOT's main+0x38921c: x29 = 0x430),
@@ -89,8 +125,8 @@ void crash_off(const char *tag, uint64_t a) {   // Also used by diag.c
 void dm_backtrace(uint64_t fp) {
     fprintf(stderr, "[dm] bt:");
     for (int i = 0; i < 32 && fp && !(fp & 7); i++) {
-        uint64_t w[2];
-        if (plat_mem_read((uint64_t)fp, w, sizeof w)) break;
+        uint64_t w[2]; vm_size_t got = 0;
+        if (vm_read_overwrite(mach_task_self(), (vm_address_t)fp, sizeof w, (vm_address_t)w, &got) != KERN_SUCCESS || got != sizeof w) break;
         uint64_t nfp = w[0], ra = w[1];
         off("", ra);
         if (nfp <= fp) break;
@@ -105,10 +141,6 @@ void dm_backtrace(uint64_t fp) {
 static int (*g_fault_hook[MAX_FAULT_HOOK])(void *addr, int is_write, void *uc);
 static void (*g_write_prep[MAX_FAULT_HOOK])(void *addr, size_t len);
 static int g_nfault_hook, g_nwrite_prep;
-// What the owners of guest memory know about a fault address no hook claimed (the dirty tracker's ranges, the Vulkan replay's placed segments and swaps): printed in the crash report
-static void (*g_fault_explain[MAX_FAULT_HOOK])(void *addr);
-static int g_nfault_explain;
-void dm_fault_explain_register(void (*fn)(void *addr)) { if (g_nfault_explain < MAX_FAULT_HOOK) g_fault_explain[g_nfault_explain++] = fn; }
 void dm_fault_hook_register(int (*fn)(void *addr, int is_write, void *uc)) {
     if (g_nfault_hook >= MAX_FAULT_HOOK) die("too many page fault hooks");
     g_fault_hook[g_nfault_hook++] = fn;
@@ -139,107 +171,13 @@ static void crash_gate(int sig) {
     if (none == me) _exit(128 + sig);
     for (;;) pause();
 }
-#if PLAT_ANDROID
-static struct sigaction crash_prev[NSIG];   // the handlers before ours (crash_install), for the tombstone
-#endif
-// Whether this CPU has pointer authentication (FEAT_PAuth). The emulation below and loader.c's return rewrite are only for CPUs without it: where it exists,
-// PACIBSP really signs the return address, so a plain RET would jump to a signed address, and a SIGILL at RETAB is a real authentication failure (FPAC)
-#if PLAT_ANDROID
-#include <sys/auxv.h>
-int dm_host_has_pac(void) { static int v = -1; if (v < 0) v = (getauxval(AT_HWCAP) & (1ul << 30)) != 0; return v; }   // HWCAP_PACA
-#else
-int dm_host_has_pac(void) { return 1; }   // the Apple builds keep what they did before
-#endif
-
-// What the faulting address was, for SIGSEGV / SIGBUS: the kernel's code (unmapped or no permission), whether the access was a write, and the mappings of
-// /proc/self/maps around it. A write into a page that a fault hook should have released (the dirty tracker's write protection, a pool swap's read-only window) and
-// one into a range something unmapped look the same in pc and the registers; this tells them apart (a crash in Kirby's LZ4 decoder into a memory pool, 2026-11-13)
-static void crash_fault_where(int sig, const siginfo_t *si, int is_write) {
-    if (sig != SIGSEGV && sig != SIGBUS) return;
-    const char *code = "?";
-    if (sig == SIGSEGV) code = si->si_code == SEGV_MAPERR ? "SEGV_MAPERR: nothing mapped there" : si->si_code == SEGV_ACCERR ? "SEGV_ACCERR: mapped, no permission" : "other";
-    else code = si->si_code == BUS_ADRALN ? "BUS_ADRALN" : si->si_code == BUS_ADRERR ? "BUS_ADRERR" : si->si_code == BUS_OBJERR ? "BUS_OBJERR" : "other";
-    fprintf(stderr, "[dm] fault: code %d (%s), %s, %d fault hooks did not claim it\n", si->si_code, code, is_write ? "write" : "read", g_nfault_hook);
-#if defined(__linux__)
-    uint64_t a = (uint64_t)(uintptr_t)si->si_addr;
-    FILE *f = fopen("/proc/self/maps", "re"); if (!f) return;
-    char prev[384] = "", ln[384]; int after = -1;   // the line before the address, the one holding it (or the gap), the one after
-    while (fgets(ln, sizeof ln, f)) {
-        if (!strchr(ln, '\n')) { int c; while ((c = getc(f)) != EOF && c != '\n') {} }
-        else *strchr(ln, '\n') = 0;
-        unsigned long lo, hi; if (sscanf(ln, "%lx-%lx", &lo, &hi) != 2) continue;
-        if (after >= 0) { fprintf(stderr, "[dm] fault maps:   %s\n", ln); break; }
-        if (hi <= a) { snprintf(prev, sizeof prev, "%s", ln); continue; }
-        if (prev[0]) fprintf(stderr, "[dm] fault maps:   %s\n", prev);
-        if (lo > a) { fprintf(stderr, "[dm] fault maps: > %#llx is in no mapping\n[dm] fault maps:   %s\n", (unsigned long long)a, ln); break; }
-        fprintf(stderr, "[dm] fault maps: > %s\n", ln); after = 1;
-    }
-    fclose(f);
-#endif
-    for (int i = 0; i < g_nfault_explain; i++) g_fault_explain[i](si->si_addr);
-}
+__attribute__((weak)) void dm_gfx_addr_note(uint64_t a, char *note, size_t n) { (void)a; if (n) note[0] = 0; }   // nvn_mtl.m provides the strong definition
+__attribute__((weak)) void dm_vm_census(FILE *f) { (void)f; }   // memstat.m provides the strong definition (tests that link crash.c alone have none)
 static void on_crash(int sig, siginfo_t *si, void *uc_) {
     ucontext_t *uc = uc_;
     if (sig == SIGTRAP && g_trap_hook && g_trap_hook(uc)) return;
-    // Armv9 pointer authentication on a host that has none. Switch 2 modules
-    // ("Ounce") are built with the B key: PACIBSP in every prologue, RETAB in
-    // every epilogue (main: 117,937 PACIBSP / 92,182 RETAB). On a core without
-    // FEAT_PAuth (Armv8.2 — Cortex-A78/X1 and older, so Snapdragon 888) the
-    // HINT forms decode as NOP, so the return address is never signed; but
-    // RETAA/RETAB are not hints — they are UNDEFINED there and raise SIGILL —
-    // and the register D/I forms fault the same way. Emulate what a core
-    // without PAC does: a return branches to the (unsigned) x30, and a
-    // sign/strip is a NOP. Hosts that implement PAC never reach this.
-    if (sig == SIGILL && !dm_host_has_pac()) {
-        uint32_t insn = 0;
-        if (!plat_mem_read(PLAT_UC_PC(uc), &insn, sizeof insn)) {
-            if (insn == 0xD65F0FFFu || insn == 0xD65F0BFFu) {          // RETAB / RETAA (fallback: loader.c rewrites these to RET)
-                PLAT_UC_PC(uc) = PLAT_UC_LR(uc);
-                return;
-            }
-            if ((insn & 0xFFC0FC00u) == 0x9AC03000u) {                 // PACGA Xd, Xn, Xm
-                // Generic-key PAC. NintendoSDK hashes the register file with it
-                // (sdk: 58 sites; the digest is stored and later recomputed).
-                // The G key is random per boot and the guest never sees it, so no
-                // code can compare a result against a constant -- a deterministic
-                // stand-in keeps every in-run use identical. The real layout has
-                // the code in the upper 32 bits and zero below, which is what the
-                // callers' "lsr #32" expects.
-                const uint32_t rd = insn & 0x1Fu, rn = (insn >> 5) & 0x1Fu, rm = (insn >> 16) & 0x1Fu;
-                const uint64_t a = rn == 31 ? 0 : PLAT_UC_X(uc, rn);
-                const uint64_t b = rm == 31 ? 0 : PLAT_UC_X(uc, rm);
-                uint64_t h = a ^ (b * 0x9E3779B97F4A7C15ull);
-                h ^= h >> 33; h *= 0xC2B2AE3D27D4EB4Full; h ^= h >> 29;
-                if (rd != 31) PLAT_UC_X(uc, rd) = (h & 0xFFFFFFFFull) << 32;
-                PLAT_UC_PC(uc) += 4;
-                return;
-            }
-            switch (insn & 0xFFFFFC00u) {                              // PACIA/IB/DA/DB, AUTIA/IB/DA/DB
-            case 0xDAC10000u: case 0xDAC10400u: case 0xDAC10800u: case 0xDAC10C00u:
-            case 0xDAC11000u: case 0xDAC11400u: case 0xDAC11800u: case 0xDAC11C00u:
-                PLAT_UC_PC(uc) += 4;
-                return;
-            }
-        }
-    }
-    // An atomic read-modify-write at an address that is not a multiple of its size, on a core without FEAT_LSE2 (Armv8.2: Snapdragon 888): the game's code is built for a CPU that does it as
-    // one access (lse_unaligned.h; issue #343). Done again here, atomically, and the game goes on after it
-    if (sig == SIGBUS && si->si_code == BUS_ADRALN) {
-        uint32_t insn = 0;
-        if (!plat_mem_read(PLAT_UC_PC(uc), &insn, sizeof insn)) {
-            lse_regs r; for (int i = 0; i < 31; i++) r.x[i] = PLAT_UC_X(uc, i);
-            r.x[31] = 0; r.sp = PLAT_UC_SP(uc);
-            if (lse_emulate(insn, &r, (uint64_t)(uintptr_t)si->si_addr)) {
-                for (int i = 0; i < 31; i++) PLAT_UC_X(uc, i) = r.x[i];
-                PLAT_UC_PC(uc) += 4;
-                static _Atomic unsigned n_lse; unsigned n = atomic_fetch_add(&n_lse, 1);
-                if (n == 0 || n == 999 || n == 99999) fprintf(stderr, "[dm] unaligned atomic %#x at %#llx (pc %#llx) done in software: this CPU has no FEAT_LSE2; %u so far\n", insn, (unsigned long long)(uintptr_t)si->si_addr, (unsigned long long)PLAT_UC_PC(uc) - 4, n + 1);
-                return;
-            }
-        }
-    }
     if (sig == SIGSEGV || sig == SIGBUS) {
-        int is_write = (int)((PLAT_UC_ESR(uc) >> 6) & 1);   // The WnR bit of ESR
+        int is_write = (int)((uc->uc_mcontext->__es.__esr >> 6) & 1);   // The WnR bit of ESR
         for (int i = 0; i < g_nfault_hook; i++) if (g_fault_hook[i](si->si_addr, is_write, uc)) return;
     }
     crash_gate(sig);
@@ -248,7 +186,7 @@ static void on_crash(int sig, siginfo_t *si, void *uc_) {
     for (int i = 0; ftrylockfile(stderr); i++) {
         if (i < 100) { usleep(10000); continue; }
         char b[256]; int n = snprintf(b, sizeof b, "[dm] CRASH sig=%d (stderr held for 1 s, no dump)", sig);
-        uint64_t at[2] = {PLAT_UC_PC(uc), PLAT_UC_LR(uc)};
+        uint64_t at[2] = {uc->uc_mcontext->__ss.__pc, uc->uc_mcontext->__ss.__lr};
         for (int k = 0; k < 2; k++) { module_t *m = module_of((void *)at[k]);
             n += m ? snprintf(b + n, sizeof b - n, " %s=%s+%#llx", k ? "lr" : "pc", m->name, at[k] - (uint64_t)m->base) : snprintf(b + n, sizeof b - n, " %s=%#llx", k ? "lr" : "pc", at[k]); }
         n += snprintf(b + n, sizeof b - n, "\n");
@@ -257,26 +195,52 @@ static void on_crash(int sig, siginfo_t *si, void *uc_) {
     }
     funlockfile(stderr);
     fprintf(stderr, "[dm] CRASH sig=%d", sig);
-    off("addr", (uint64_t)si->si_addr); off("pc", PLAT_UC_PC(uc)); off("lr", PLAT_UC_LR(uc));
-    fprintf(stderr, " sp=%#llx\n", (unsigned long long)PLAT_UC_SP(uc));
-    for (int i = 0; i < 29; i++) fprintf(stderr, "x%d=%#llx%s", i, (unsigned long long)PLAT_UC_X(uc, i), i % 6 == 5 ? "\n" : " ");
+    off("addr", (uint64_t)si->si_addr); off("pc", uc->uc_mcontext->__ss.__pc); off("lr", uc->uc_mcontext->__ss.__lr);
+    fprintf(stderr, " sp=%#llx\n", uc->uc_mcontext->__ss.__sp);
+    for (int i = 0; i < 29; i++) fprintf(stderr, "x%d=%#llx%s", i, uc->uc_mcontext->__ss.__x[i], i % 6 == 5 ? "\n" : " ");
     fprintf(stderr, "\n");
-    crash_fault_where(sig, si, (sig == SIGSEGV || sig == SIGBUS) ? (int)((PLAT_UC_ESR(uc) >> 6) & 1) : 0);
     // What the registers point at: the first six words of each readable target (read with vm_read_overwrite, which fails instead of faulting); a word inside a module prints as a module offset, so an object's vtable names its class
     for (int i = 0; i < 29; i++) {
-        uint64_t a = PLAT_UC_X(uc, i), w[6];
-        if (a < 0x100000000ull || (a & 7) || plat_mem_read(a, w, sizeof w)) continue;
+        uint64_t a = uc->uc_mcontext->__ss.__x[i], w[6]; vm_size_t got = 0;
+        if (a < 0x100000000ull || (a & 7) || vm_read_overwrite(mach_task_self(), (vm_address_t)a, sizeof w, (vm_address_t)w, &got) != KERN_SUCCESS || got != sizeof w) continue;
         fprintf(stderr, "[dm] *x%d:", i);
         for (int k = 0; k < 6; k++) off("", w[k]);
         fputc('\n', stderr);
     }
-    dm_backtrace(PLAT_UC_FP(uc));
+    // What the graphics layer knows of the addresses in the registers (dm_gfx_addr_note: the memory pool, a texture's storage, a GPU write the host recorded on the page). A game's own
+    // data overwritten with float words (PRAGMATA's render command lists) asks whether the GPU or a host copy wrote there
+    for (int i = 0; i < 29; i++) {
+        uint64_t a = uc->uc_mcontext->__ss.__x[i]; char note[512]; note[0] = 0;
+        if (a < 0x100000000ull) continue;
+        dm_gfx_addr_note(a, note, sizeof note);
+        if (note[0]) fprintf(stderr, "[dm] x%d %#llx:%s\n", i, (unsigned long long)a, note);
+    }
+    // DM_CRASH_PEEK="sp+0x248*,x22-0x20": 0x100 bytes at each address, given as sp or a register plus or minus an offset, a trailing * reading the pointer stored there first
+    // (PRAGMATA's render function keeps its current draw item at sp + 0x248: the item and what it points at tell where a bad pointer came from); with what the graphics layer knows of it
+    if (getenv("DM_CRASH_PEEK")) {
+        char spec[512]; snprintf(spec, sizeof spec, "%s", getenv("DM_CRASH_PEEK"));
+        for (char *tok = strtok(spec, ","); tok; tok = strtok(NULL, ",")) {
+            uint64_t a = 0; char *p = tok;
+            if (!strncmp(p, "sp", 2)) { a = uc->uc_mcontext->__ss.__sp; p += 2; }
+            else if (*p == 'x') { long r = strtol(p + 1, &p, 10); if (r < 0 || r > 28) continue; a = uc->uc_mcontext->__ss.__x[r]; }
+            else continue;
+            if (*p == '+' || *p == '-') { long long d = strtoll(p, &p, 0); a += (uint64_t)d; }
+            if (*p == '*') { uint64_t v = 0; vm_size_t got = 0; if (vm_read_overwrite(mach_task_self(), (vm_address_t)a, 8, (vm_address_t)&v, &got) != KERN_SUCCESS || got != 8) { fprintf(stderr, "[dm] peek %s: %#llx unreadable\n", tok, (unsigned long long)a); continue; } a = v; }
+            uint64_t w[32]; vm_size_t got = 0; char note[512]; note[0] = 0;
+            if (vm_read_overwrite(mach_task_self(), (vm_address_t)a, sizeof w, (vm_address_t)w, &got) != KERN_SUCCESS || got != sizeof w) { fprintf(stderr, "[dm] peek %s: %#llx unreadable\n", tok, (unsigned long long)a); continue; }
+            dm_gfx_addr_note(a, note, sizeof note);
+            fprintf(stderr, "[dm] peek %s = %#llx:%s", tok, (unsigned long long)a, note);
+            for (int k = 0; k < 32; k++) { if (!(k % 4)) fprintf(stderr, "\n[dm]   +%#04x", k * 8); off("", w[k]); }
+            fputc('\n', stderr);
+        }
+    }
+    dm_backtrace(uc->uc_mcontext->__ss.__fp);
     // Stack scan: when the frame chain is broken (a return address was overwritten, pc = lr lands on garbage) the backtrace prints nothing; scan 512 words up from sp and list everything that resolves to a module / host symbol (nearest callers first)
-    {   uint64_t sp = PLAT_UC_SP(uc);   // The frame just popped (when a return address was overwritten, the bad value and the leftovers of whatever overwrote it sit below sp)
-        fprintf(stderr, "[dm] fp=%#llx  0x100 bytes below sp:", (unsigned long long)PLAT_UC_FP(uc));
+    {   uint64_t sp = uc->uc_mcontext->__ss.__sp;   // The frame just popped (when a return address was overwritten, the bad value and the leftovers of whatever overwrote it sit below sp)
+        fprintf(stderr, "[dm] fp=%#llx  0x100 bytes below sp:", (unsigned long long)uc->uc_mcontext->__ss.__fp);
         for (int i = -32; i < 0 && sp && !(sp & 7); i++) fprintf(stderr, "%s%llx", (i + 32) % 4 ? " " : "\n[dm]   ", (unsigned long long)((uint64_t *)sp)[i]);
         fputc('\n', stderr); }
-    {   uint64_t sp = PLAT_UC_SP(uc); int n = 0;
+    {   uint64_t sp = uc->uc_mcontext->__ss.__sp; int n = 0;
         fprintf(stderr, "[dm] stack scan sp=%#llx:", (unsigned long long)sp);
         for (int i = -32; i < 512 && n < 24 && sp && !(sp & 7); i++) {
             uint64_t v = ((uint64_t *)sp)[i]; Dl_info di;
@@ -286,17 +250,9 @@ static void on_crash(int sig, siginfo_t *si, void *uc_) {
             else if (dladdr((void *)v, &di) && di.dli_sname && di.dli_fname && strstr(di.dli_fname, "dmhost")) { fprintf(stderr, " [%+d]%s+%#llx", i * 8, di.dli_sname, (unsigned long long)(v - (uint64_t)di.dli_saddr)); n++; }
         }
         fputc('\n', stderr); }
+    // How full the address space is: an allocation that found no room (a thread's stack, a realloc, a Metal heap) aborts with the footprint far below the memory limit (issue #2444)
+    dm_vm_census(stderr);
     if (g_dump_hook) g_dump_hook();
-#if PLAT_ANDROID
-    // Hand the signal on to the handler that was there before ours (debuggerd's, behind ART's libsigchain), so the phone also writes a tombstone and logs a native backtrace with
-    // libnxhost's symbols. A fault returns and runs the instruction again into that handler; abort and the others are raised again. SIGALRM (the watchdogs) ends here
-    if (sig != SIGALRM && crash_prev[sig].sa_handler != SIG_IGN) {
-        fflush(stderr); sigaction(sig, &crash_prev[sig], 0);
-        if (sig == SIGSEGV || sig == SIGBUS || sig == SIGILL || sig == SIGTRAP) return;
-        sigset_t un; sigemptyset(&un); sigaddset(&un, sig); pthread_sigmask(SIG_UNBLOCK, &un, 0);   // the handler runs with sig blocked
-        raise(sig);
-    }
-#endif
     _exit(128 + sig);
 }
 // The signal alternate stack is per thread: every guest thread must call this when it starts running (only then can the crash state be printed on the alternate stack on a stack overflow)
@@ -325,16 +281,8 @@ void crash_install(void) {
         pthread_t th; if (pthread_create(&th, NULL, watchdog_main, NULL)) die("watchdog thread");
         pthread_detach(th);
     }
-#if PLAT_ANDROID
-    // In an app these calls reach ART's libsigchain, which keeps its own handler in front: a SIGSEGV or SIGBUS goes to ART's fault manager first (implicit null checks, stack
-    // overflow and the userfaultfd GC, all for ART's own threads and code) and comes here when ART declines it, with SA_ONSTACK kept. Guest threads are plain pthreads that ART
-    // never attaches, so it declines every guest fault. What was installed before (debuggerd's handler) is kept for on_crash to hand on to
-    sigaction(SIGSEGV, &sa, &crash_prev[SIGSEGV]); sigaction(SIGBUS, &sa, &crash_prev[SIGBUS]); sigaction(SIGILL, &sa, &crash_prev[SIGILL]); sigaction(SIGTRAP, &sa, &crash_prev[SIGTRAP]);
-    sigaction(SIGABRT, &sa, &crash_prev[SIGABRT]);
-#else
     sigaction(SIGSEGV, &sa, 0); sigaction(SIGBUS, &sa, 0); sigaction(SIGILL, &sa, 0); sigaction(SIGTRAP, &sa, 0);
     // abort() too (an assertion or an uncaught exception in the host or a framework): Big Brain Academy: Brain vs. Brain died once with SIGABRT 11 minutes into a run with nothing
     // in the log and no crash report, so where it came from was lost
     sigaction(SIGABRT, &sa, 0);
-#endif
 }

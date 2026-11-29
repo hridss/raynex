@@ -2,12 +2,17 @@
 """Ampere ALU instructions through the offline translator (dmsh_xlate, arch sm86), on registers the translator cannot fold, their result stored to shared memory so
 that it is kept: BREV, and HADD2 / HMUL2 with an immediate (test_dmsh_ampere_mem.py's Pokopia class has those two on constants, a negative immediate's sign, F2FP.MERGE_C,
 F2I from a half, UP2UR, MEMBAR and ERRBAR). Needs DMSH_TEST_XLATE (the translator) like the other translator tests."""
-import sys, unittest
+import re, shutil, sys, unittest
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_dmsh_ampere_mem import EXIT, Translated, inst
 
 STORE = (0x000fe8000000c800, 0x0000080609008388)   # STS.U32 [R9 * 16 + 8], R6 (Mario Kart World f94552a2a2bff505): the sink, R9 the thread index
+
+
+# The 64-bit address of storage buffer 0 in R8:R9, as agl's analysis shaders and Bananza's muck normal pass take theirs
+ULDC_SB0 = (0x000fe20000000a00, 0x0000040000047ab9)   # ULDC.64 UR4, c[0][0x10]: storage entry 0 of an NVN2 compute c0 with one storage slot
+MOV_R8_UR4, MOV_R9_UR5 = (0x000fe20008000000, 0x0000000400087c02), (0x000fe20008000000, 0x0000000500097c02)
 
 
 def waiting(i): return (i[0] | 0x3f << 52, i[1])   # the instruction waits on every scoreboard (control bits 116..121): it reads what an S2R before it wrote
@@ -22,11 +27,140 @@ class Alu(Translated):
         return self.translate(pre + body + inst(*waiting(STORE)) + inst(*EXIT), shared=0x1000)
 
 
+class FloatRed(Translated):
+    """RED.F32.FTZ.RN (0x98e, type 3 at bits 73..76, add): agl's scene analysis sums luminance with it (Ocarina of Time's probe_analyze 6e28359aa3558f61). Dropped with a log line, the exposure the CPU
+    reads back from those buffers was several times too bright. A compare-and-swap loop on the word. On a storage buffer, dmsh_rewrite.float_add_msl makes the loop one native
+    atomic add: test_storage_add_is_one_native_add fails when the translator or spirv-cross changes the loop's shape so that the rewrite no longer finds it (PR #1930)"""
+    RED = (0x000fe20000000000 | 3 << 9, 0x0000000608ff098e)   # RED.F32.FTZ.RN [R8], R6: (control and type, opcode and registers)
+    RED_E = (RED[0] | 1 << 8, RED[1])   # RED.E.F32.FTZ.RN [R8.64], R6: the 64-bit address of that storage buffer, as agl's analysis shaders add into theirs
+
+    def test_adds_in_a_loop(self):
+        msl = self.translate(b''.join(inst(*waiting(i)) for i in (s2r_tid(6), s2r_tid(8), s2r_tid(9), self.RED)) + inst(*EXIT))
+        self.assertIn('atomic_compare_exchange_weak_explicit', msl)
+        self.assertNotIn('atomic_fetch_add', msl)
+
+    def test_storage_add_is_one_native_add(self):
+        import dmsh_rewrite
+        def red_e(off): return (self.RED_E[0], (self.RED_E[1] & ~(0xffffff << 40)) | ((off & 0xffffff) << 40))
+        code = (b''.join(inst(*i) for i in (ULDC_SB0, MOV_R8_UR4, MOV_R9_UR5))
+                + b''.join(inst(*waiting(i)) for i in (s2r_tid(6), red_e(0), red_e(4), red_e(8)))
+                + inst(*EXIT))
+        for reduced in (True, False):   # dmsh_build's default (an add) and XLATE_REDUCED=0 (spvFAdd)
+            with self.subTest(reduced=reduced):
+                msl = self.translate(code, nvn2_cs=[0, 1, 0, 0x20, 0], reduced=reduced)
+                self.assertIn('cp_s0', msl)   # traced to the storage buffer, not the memory pool table
+                self.assertRegex(msl, r'\(\*spvDescriptorSet0\.cp_s0\)\._m0\[int\(_\d+\)\]')
+                out = dmsh_rewrite.float_add_msl(dmsh_rewrite.select_guards(msl))
+                self.assertIn('static __attribute__((noinline)) void dm_atomic_add_f32', out)
+                for w in (0, 1, 2):
+                    self.assertRegex(out, rf'dm_atomic_add_f32\(\(device atomic_float\*\)&\(\*spvDescriptorSet0\.cp_s0\)\._m0\[{w}\], _\d+\);')
+                self.assertNotIn('atomic_compare_exchange_weak_explicit', out)
+
+
+class HalfRed(Translated):
+    """RED.E.ADD.F16x2.FTZ.RN (0x98e, type 4 at bits 73..75): Donkey Kong Bananza's muck normal pass (be71d8f78b52e62f, e5f7ed151822e560) adds each face normal into its vertices'
+    half4 normal, two halves per word. Dropped with a log line, the normals stayed the zeros the mesh pass writes, and normalizing them made NaN: black blots in the scene"""
+    RED = (FloatRed.RED[0] & ~(7 << 9) | 4 << 9, FloatRed.RED[1])   # RED.F16x2.FTZ.RN [R8], R6
+
+    RED_E_PT = (RED[0] | 1 << 8, RED[1] | 7 << 12)   # RED.E.F16x2.FTZ.RN [R8.64], R6, unpredicated (PT)
+
+    def test_adds_in_a_loop(self):
+        msl = self.translate(b''.join(inst(*waiting(i)) for i in (s2r_tid(6), s2r_tid(8), s2r_tid(9), self.RED)) + inst(*EXIT))
+        self.assertNotIn('Invalid reduction type', ' '.join(self.res.get('notes', [])))
+        self.assertIn('atomic_compare_exchange_weak_explicit', msl)
+
+    LDG_R6 = (0x000fe2200c1e1900, 0x0000043f08067981)   # LDG.E R6, [R8.64 + 4]: the value from the word after the sum, so the GPU unpacks it (an immediate would be folded)
+
+    def on_gpu(self, value, word, threads):
+        """The translator's own kernel on this Mac's GPU: threads each add the half pair value (read from storage word 1) into storage word 0, which starts at word; word 0 after"""
+        import metal_kernel
+        code = b''.join(inst(*i) for i in (ULDC_SB0, MOV_R8_UR4, MOV_R9_UR5, self.LDG_R6)) + inst(*waiting(self.RED_E_PT)) + inst(*EXIT)
+        msl = self.translate(code, nvn2_cs=[0, 1, 0, 0x20, 0])
+        self.assertNotIn('if (false)', msl)
+        return metal_kernel.run(msl, 'main0', [word, value], threads, argument_buffer=True)[0]
+
+    @unittest.skipUnless(sys.platform == 'darwin' and shutil.which('xcrun'), 'needs Metal')
+    def test_sums_on_gpu(self):   # 1,024 threads each add (1.0, 0.5): exactly (1024.0, 512.0)
+        self.assertEqual(self.on_gpu(0x38003c00, 0, 1024), 0x60006400)
+
+    @unittest.skipUnless(sys.platform == 'darwin' and shutil.which('xcrun'), 'needs Metal')
+    def test_rounds_to_nearest_even_on_gpu(self):
+        # (2048.0, 2048.0) + (3.0, 1.5): 2051 is a tie between 2050 and 2052, the even one is 2052 (0x6802); 2049.5 rounds to 2050 (0x6801). Toward zero would give 2050 and 2048
+        self.assertEqual(self.on_gpu(0x3e004200, 0x68006800, 1), 0x68016802)
+
+
+class DeadChannel(Translated):
+    """An image read whose .x is dead and whose .y is used: the optimizer's RemoveNode followed the read as if it were removed, so the chain computing its coordinate lost its last use and went, and the
+    shader read an uninitialized variable (Ocarina of Time's wind solver 04942f42cae10d0f, the encodings below are from it: its velocity field oscillated and the grass flickered at 10 Hz)"""
+    Y_MINUS_1 = (0x000fe40007ffe0ff, 0xffffffff01077810)   # IADD R7, R1, -1
+    SULD = (0x000f6200001e0300, 0x6000080006047b97)        # SULD.XY R4, [R6, R7]: R5 is .y
+    STORE_Y = (STORE[0], 0x0000080509008388)               # STS.U32 [R9 * 16 + 8], R5
+
+    def test_coordinate_survives(self):
+        msl = self.translate(b''.join(inst(*waiting(i)) for i in (s2r_tid(1), s2r_tid(6), s2r_tid(9), self.Y_MINUS_1, self.SULD, self.STORE_Y)) + inst(*EXIT), shared=0x1000)
+        self.assertRegex(msl, r'\+ \(-1\)|- 1\b')
+        self.assertNotRegex(msl, r'(?m)^\s+int (_\d+);\n\s+int _\d+ = \1;')
+
+
 class Brev(Alu):
     BREV = (0x001e240000000000, 0x0000001300067301)   # BREV R6, R19 (Pokémon Pokopia 6e8db04c25a53d8c, whose destination is R3)
 
     def test_reverses_the_bits(self):
         self.assertIn('reverse_bits', self.kept(self.BREV, srcs=(19,)))
+
+
+class F2ip(Alu):
+    """F2IP.U8 (0x243): Ocarina of Time's FoliageShader 83df46a0b1b379b4 packs colour with it, its foliage mesh shaders one byte at a time"""
+    PAIR = (0x000fc400000004ff, 0x000000152c067243)   # F2IP.U8 R6, R44, R21
+    ONE = (0x000fe4000000c4ff, 0x00000009ff067243)    # F2IP.U8.TRUNC R6, RZ, R9
+
+    def test_packs_two_bytes(self):
+        msl = self.kept(self.PAIR, srcs=(44, 21))
+        self.assertIn('rint(', msl)
+        self.assertIn('255.0', msl)
+
+    def test_truncates(self):
+        self.assertIn('trunc(', self.kept(self.ONE, srcs=(9,)))
+
+
+class CarriesAndModifiers(Alu):
+    """Constant inputs the translator folds, the result stored: IADD3's two carry predicates (sum >= 2^32 and sum >= 2 * 2^32, Mesa NAK's OpIAdd3 fold, checked on
+    hardware), PLOP3's second table on the sources as they were, POPC / FLO with an immediate whose top bit (63) is no bitwise not, LEA.HI.SX32's sign-extended high
+    word and LEA's negated B (~B + 1 with its carry; with .X the bitwise not). Encodings built for the test, each checked with nvdisasm 13.5 (sm_86)"""
+    SEL_P0 = (0x000fc200040000ff, 0x00000001ff067807)   # SEL R6, RZ, 0x1, !P0: R6 = P0 ? 1 : 0
+
+    def stored(self, *code):
+        m = re.findall(r'\] = (\w+);', self.kept(*code))
+        return m[-1] if m else None
+
+    def test_popc_immediate_top_bit_is_no_not(self):
+        self.assertEqual(self.stored((0x000fc20000000000, 0x800000ffff067909)), '9u')    # POPC R6, 0x800000ff
+
+    def test_flo_immediate_top_bit_is_no_not(self):
+        msl = self.kept((0x000fc200000e0000, 0x800400ffff067900))                         # FLO.U32 R6, 0x800400ff
+        self.assertIn('spvFindUMSB(2147746047u)', msl)                                    # 0x800400ff itself, not its bitwise not
+
+    def test_iadd3_carry_of_two_sets_both_predicates(self):
+        iadd3 = (0x000fc2000791e9ff, 0xffffffffff077810)                                  # IADD3 R7, P0, P1, -RZ, -0x1, -RZ: 2^32 + 0xffffffff + 2^32
+        self.assertEqual(self.stored(iadd3, self.SEL_P0), '1u')
+
+    def test_plop3_second_table_reads_the_old_source(self):
+        isetp = (0x000fc20003f42070, 0x000000ffff00720c)                                  # ISETP.EQ.U32.AND P2, PT, RZ, RZ, PT: P2 = true
+        plop3 = (0x000fc2000104e070, 0x0000000000f0781c)                                  # PLOP3.LUT P2, P0, P2, PT, PT, 0x0, 0xf0: P2 = false, P0 = the old P2
+        self.assertEqual(self.stored(isetp, plop3, self.SEL_P0), '1u')
+
+    def test_lea_hi_sx32_sign_extends(self):
+        mov = (0x000fc20000000fff, 0x80000000ff057802)                                    # MOV R5, 0x80000000
+        lea = (0x000fc200078f0aff, 0x000000ff05067211)                                    # LEA.HI.SX32 R6, R5, RZ, 0x1: (0xffffffff:R5) >> 31
+        self.assertEqual(self.stored(mov, lea), '4294967295u')
+
+    def test_lea_negated_zero_b_carries(self):
+        lea = (0x000fc200078000ff, 0x800000ffff067211)                                    # LEA R6, P0, RZ, -RZ, 0x0: ~0 + 1 carries out
+        self.assertEqual(self.stored(lea, self.SEL_P0), '1u')
+
+    def test_lea_x_not_b(self):
+        lea = (0x000fc200038e04ff, 0x800000ffff067211)                                    # LEA.X R6, RZ, ~RZ, 0x0, PT: 0 + 0xffffffff + 1
+        self.assertEqual(self.stored(lea), '0u')
 
 
 class HalfImmediate(Alu):
@@ -46,13 +180,245 @@ class HalfImmediate(Alu):
         self.assertRegex(msl, r'\b2\.0\b')
 
 
+class HalfFmaAlias(Alu):
+    """HFMA2.MMA shares decoding and result modifiers with ordinary HFMA2.
+    These are synthetic translation checks, including forms absent from the Orin recording."""
+    R2UR = (0x000fe200000e0000, 0x00000000130473c2)   # R2UR UR4, R19
+
+    def test_all_operand_forms_and_result_modifiers(self):
+        for form in range(1, 8):
+            slot32 = (21 << 32 if form == 1 else 0x3c003c00 << 32 if form in (2, 4) else
+                      (3 << 54 | 0x10 << 38) if form in (3, 5) else 4 << 32)
+            lo = 0x031 | form << 9 | 7 << 12 | 6 << 16 | 19 << 24 | slot32
+            for modifier in (0, 1 << (77 - 64), 1 << (78 - 64), 1 << (79 - 64), 1 << (80 - 64)):
+                with self.subTest(form=form, modifier=modifier):
+                    hi = 0x000fe20000000014 | modifier   # the register in the 64-bit slot is R20
+                    normal = self.kept(self.R2UR, (hi, lo), srcs=(19, 20, 21))
+                    if modifier == 1 << (78 - 64):
+                        self.assertNotIn('fma(half(', normal)
+                    else:
+                        self.assertIn('fma(half(', normal)
+                    normal_info = self.res
+                    mma = self.kept(self.R2UR, (hi, lo | 4), srcs=(19, 20, 21))
+                    self.assertEqual(mma, normal)
+                    self.assertEqual(self.res, normal_info)
+
+    def test_f32_source_in_each_slot_uses_float_fma(self):
+        lo = 0x0000001513067231
+        hi = 0x000fe20000000014
+        for source, words in (('A', (hi | 1 << (74 - 64), lo)),
+                              ('B', (hi, lo | 1 << 60)),
+                              ('C', (hi | 1 << (81 - 64), lo))):
+            with self.subTest(source=source):
+                msl = self.kept(words, srcs=(19, 20, 21))
+                self.assertIn('fma(', msl)
+                self.assertNotIn('fma(half(', msl)
+
+
+class GlobalMemory(Alu):
+    """Global memory. desc[URb][Ra.64] (bit 76 of LDG / STG, bit 71 of ATOMG / RED; nvdisasm): URb is a memory descriptor, not part of the address, which is Ra.64 (plus the offset)
+    alone; [Ra.64+URb] adds it. The descriptor's value was added to the address. ATOMG.CAS (0x3a9) was refused; ATOMG / RED INC and DEC had no case in EmitAtomicOp (the operation
+    vanished). A GPU cross-check of 300 LDG / STG / ATOMG / RED through the host's gmem_map (one-thread compute shaders, production options): 135 identical to 300. Encodings
+    built from the sm_86 oracle corpus and checked with nvdisasm"""
+    R2UR = (0x000fe200000e0000, 0x00000000130473c2)       # R2UR UR4, R19
+    LDG_DESC = (0x000fe2200c1e1900, 0x0000000414067981)   # LDG.E R6, desc[UR4][R20.64]
+    LDG_URZ = (0x000fe2200c1e1900, 0x0000003f14067981)    # LDG.E R6, desc[URZ][R20.64]
+    CAS = (0x000fe200001ee116, 0x00000013140673a9)        # ATOMG.E.CAS.STRONG.GPU PT, R6, [R20], R19, R22
+    INC = (0x000fe200019ee100, 0x00000013140673a8)        # ATOMG.E.INC.STRONG.GPU PT, R6, [R20], R19
+
+    def test_a_descriptor_is_not_an_offset(self):   # the same code whatever the descriptor register holds
+        self.assertEqual(self.kept(self.R2UR, self.LDG_DESC, srcs=(19, 20, 21)), self.kept(self.R2UR, self.LDG_URZ, srcs=(19, 20, 21)))
+
+    def test_atomg_cas_is_translated(self):
+        self.assertIn('atomic_compare_exchange', self.kept(self.CAS, srcs=(19, 20, 21, 22)))
+
+    def test_atomg_inc_is_a_compare_and_swap_loop(self):
+        self.assertIn('atomic_compare_exchange', self.kept(self.INC, srcs=(19, 20, 21)))
+
+
+
+class SharedAtomics(Alu):
+    """ATOMS.INC / ATOMS.DEC (operations 3 and 4) had no case in EmitAtomicOp: the result was the constant 0 and shared memory was not touched. They are a compare-and-swap loop.
+    ATOMS.CAS with bit 87 clear is CUDA's atomicCAS: Rd is the old value; CAST (87) and CAST.SPIN (87, 88) keep Rd = 1 when the swap happened. A GPU cross-check of 400 shared
+    accesses against a reference (one thread, production options): INC / DEC / CAS 84 mismatches, none with the fix. Encodings built from the sm_86 oracle corpus, checked with nvdisasm"""
+    INC = (0x000fe20001800000, 0x000000141306738c)    # ATOMS.INC R6, [R19], R20
+    DEC = (0x000fe20002000000, 0x000000141306738c)    # ATOMS.DEC R6, [R19], R20
+    CAS = (0x000fe20000000015, 0x000000141306738d)    # ATOMS.CAS R6, [R19], R20, R21
+    SPIN = (0x000fe20001800015, 0x000000141306738d)   # ATOMS.CAST.SPIN R6, [R19], R20, R21
+
+    def test_inc_is_a_compare_and_swap_loop(self):
+        self.assertIn('atomic_compare_exchange', self.kept(self.INC, srcs=(19, 20)))
+
+    def test_dec_is_a_compare_and_swap_loop(self):
+        self.assertIn('atomic_compare_exchange', self.kept(self.DEC, srcs=(19, 20)))
+
+    def test_cas_gives_the_old_value(self):   # the success test of CAST.SPIN is not there
+        cas, spin = self.kept(self.CAS, srcs=(19, 20, 21)), self.kept(self.SPIN, srcs=(19, 20, 21))
+        self.assertIn('atomic_compare_exchange', cas)
+        success = r'bool _\d+ = int\(_\d+\) =='   # the old value compared with the expected one (not the swap loop's own test)
+        self.assertRegex(spin, success)
+        self.assertNotRegex(cas, success)
+
+
+class HalfSwizzle(Alu):
+    """A half-pair operand's swizzle (A 74..75, the 32 slot 60..61, the 64 slot 81..82: 0 as is, 1 .F32, 2 .H0_H0, 3 .H1_H1) applies to a constant too: nvdisasm prints
+    HMUL2 R37, R37.H0_H0, c[0x0] [0x168].H0_H0 (bits 60..61 = 2), a half scaled by one half of a uniform. Read as is, the high lane took the constant's other half.
+    Value 1 is .F32, the 32-bit float itself in both lanes (nvdisasm: R20.F32), not .H1_H1. Encodings from the sm_86 oracle corpus, registers renamed"""
+    C_H0 = (0x000fe20000000800, 0x20005a0013067a32)    # HMUL2 R6, R19.H0_H0, c[0x0] [0x168].H0_H0
+    C_H1 = (0x000fe20000000c00, 0x30005a0013067a32)    # HMUL2 R6, R19.H1_H1, c[0x0] [0x168].H1_H1
+    F32 = (0x000fe20000000800, 0x1000001413067232)     # HMUL2 R6, R19.H0_H0, R20.F32
+    LANE = re.compile(r'float2\(as_type<half2>\([^;]*?\)\)\.([xy])')
+
+    def lanes(self, *code, srcs=(19,)):
+        msl = self.kept(*code, srcs=srcs)
+        return msl, set(self.LANE.findall(msl))
+
+    def test_constant_low_half_in_both_lanes(self):
+        msl, read = self.lanes(self.C_H0)
+        self.assertEqual(read, {'x'}, msl)   # A and the constant: their low halves only
+
+    def test_constant_high_half_in_both_lanes(self):
+        msl, read = self.lanes(self.C_H1)
+        self.assertEqual(read, {'y'}, msl)
+
+    def test_f32_operand_is_the_float(self):
+        msl, read = self.lanes(self.F32, srcs=(19, 20))
+        self.assertEqual(msl.count('as_type<half2>'), 1, msl)   # A's unpack alone: R20 is used as a float, not split into halves
+        self.assertEqual(read, {'x'}, msl)
+
+
+class HalfCompareFtz(Alu):
+    """HSETP2 / HSET2 .FTZ (bit 80): a subnormal half compares as zero, as FSETP.FTZ's float does (CompareFtz). The lanes are unpacked to 32-bit floats, where a half's
+    subnormals are normal, so the half's own bound (2^-14) flushes them. Encodings built from the sm_86 oracle corpus and checked with nvdisasm"""
+    HSETP2 = (0x000fca0003f14000, 0x0000001413007234)      # HSETP2.GT.FTZ.AND P0, PT, R19, R20, PT
+    HSETP2_NO = (0x000fca0003f04000, 0x0000001413007234)   # HSETP2.GT.AND P0, PT, R19, R20, PT
+    HSET2 = (0x000fe20003814080, 0x0000001413067233)       # HSET2.BF.GT.FTZ.AND R6, R19, R20, PT
+    BOUND = re.compile(r'6\.10351\d*e-05')
+
+    def test_hsetp2_flushes_both_operands(self):   # only P0 (the low lanes) is read: the high lanes' comparison goes to PT and is dropped with its flushes
+        msl = self.kept(self.HSETP2, (0x000fe40000000000, 0x0000001413067208), srcs=(19, 20))
+        self.assertEqual(len(self.BOUND.findall(msl)), 2, msl)
+
+    def test_hset2_flushes_both_lanes_of_both_operands(self):
+        msl = self.kept(self.HSET2, srcs=(19, 20))
+        self.assertEqual(len(self.BOUND.findall(msl)), 4, msl)
+
+    def test_without_ftz_compares_as_is(self):
+        self.assertFalse(self.BOUND.search(self.kept(self.HSETP2_NO, (0x000fe40000000000, 0x0000001413067208), srcs=(19, 20))))
+
+
+class DirectedRounding(Alu):
+    """I2F (32-bit source, 32-bit float) and F2F.F16.F32 with .RM / .RP / .RZ (78..79): the result rounded to nearest is compared with the exact value and stepped to
+    its neighbour. The compiler's 32-bit division starts with I2F.U32.RP; rounded to nearest, a value above 2^24 came out one ulp off in about half the cases (a GPU
+    cross-check against an exact reference: 45 mismatches in 300 I2F, none with the fix). Encodings built from the sm_86 oracle corpus and checked with nvdisasm"""
+    I2F_RP = (0x000fe20000209000, 0x0000001300067306)     # I2F.U32.RP R6, R19
+    I2F_RN = (0x000fe20000201000, 0x0000001300067306)     # I2F.U32 R6, R19
+    F2F_RP = (0x000fe20000208800, 0x0000001300067304)     # F2F.F16.F32.RP R6, R19
+    F2F_RN = (0x000fe20000200800, 0x0000001300067304)     # F2F.F16.F32 R6, R19
+
+    def test_i2f_rp_checks_against_the_integer(self):
+        msl = self.kept(self.I2F_RP, srcs=(19,))
+        self.assertIn('4294967296', msl)                     # the bound above which the rounded float is above every u32
+        self.assertRegex(msl, r'as_type<int>\(_\d+\) \+ 1\b')   # the float's bits stepped up
+
+    def test_i2f_to_nearest_is_plain(self):
+        self.assertNotIn('4294967296', self.kept(self.I2F_RN, srcs=(19,)))
+
+    def test_f2f_rp_reads_the_half_back(self):   # through a mask: an unpack of the pack would be folded into the float itself (PropagatePack)
+        self.assertIn('& 65535', self.kept(self.F2F_RP, srcs=(19,)))
+
+    def test_f2f_to_nearest_is_plain(self):
+        self.assertNotIn('& 65535', self.kept(self.F2F_RN, srcs=(19,)))
+
+
+class Frnd(Alu):
+    """FRND rounds a float to an integer value; FRND.F16 does so on a half (PRAGMATA: 65 shaders did not translate). The half is rounded in 32 bits and packed, which is
+    exact. PRAGMATA's encodings (000ff000001008000000000400057307 and, with .FLOOR, 000e2600001048000000000c00257307) with the registers of this file"""
+    F16 = (0x000fe20000100800, 0x0000001300067307)        # FRND.F16 R6, R19
+    F16_FLOOR = (0x000fe20000104800, 0x0000001300067307)  # FRND.F16.FLOOR R6, R19
+    F32 = (0x000fe20000201000, 0x0000001300067307)        # FRND R6, R19
+
+    def test_a_half_is_unpacked_rounded_and_packed(self):
+        msl = self.kept(self.F16, srcs=(19,))
+        self.assertRegex(msl, r'float2\(as_type<half2>\(as_type<uint>\(_\d+\)\)\)\.x')
+        self.assertRegex(msl, r'half2\(float2\(_\d+, 0\.0\)\)')
+        self.assertIn('rint(', msl)
+
+    def test_a_half_floor(self):
+        self.assertIn('floor(', self.kept(self.F16_FLOOR, srcs=(19,)))
+
+    def test_a_float_stays_a_float(self):
+        msl = self.kept(self.F32, srcs=(19,))
+        self.assertIn('rint(', msl); self.assertNotIn('half2', msl)
+
+
+class I2fImmediate(Alu):
+    """I2F of an immediate (form 4): bits 32..63 are the value, so 60..62 select no byte. PRAGMATA's I2F.F16.S32 of -2 (000e620000200c00fffffffe000f7906, 3 compute
+    shaders) was refused as a byte select of a 32-bit source"""
+    I2F_F16_M2 = (0x000fe20000200c00, 0xfffffffe00067906)   # I2F.F16.S32 R6, -2
+
+    def test_translates(self):
+        self.kept(self.I2F_F16_M2)
+
+
+class CompareFtz(Alu):
+    """FSETP / FSET .FTZ (bit 80): a denormal operand compares as zero, as on NVIDIA; Apple's GPUs keep denormals. Mario Kart World's deferred lighting 635061c90d75a8d1
+    normalises its four depth-weighted samples by 1 / sum only where FSETP.NEU.FTZ says sum != 0: a denormal sum passed, its reciprocal overflowed, and the NaN came out
+    of a min(x, 1.0) as a fully lit dot. test_dmsh_maxwell_ftz.py has Maxwell's"""
+    FSETP = (0x000fca0003f1d000, 0x800000141300720b)   # FSETP.NEU.FTZ.AND P0, PT, R19, -R20, PT (the game's guard, there on R35 and -R10)
+    FSET = (0x000fe2000381d000, 0x800000141306720a)    # FSET.NEU.FTZ.AND R6, R19, -R20, PT
+    FSEL = (0x000fe40000000000, 0x0000001413067208)    # FSEL R6, R19, R20, P0: keeps the predicate
+    FLUSH = '1.1754943508222875'                       # FLT_MIN, the bound under which an operand is flushed
+
+    def test_fsetp_flushes_both_operands(self):
+        self.assertEqual(self.kept(self.FSETP, self.FSEL, srcs=(19, 20)).count(self.FLUSH), 2)
+
+    def test_fset_flushes_both_operands(self):
+        self.assertEqual(self.kept(self.FSET, srcs=(19, 20)).count(self.FLUSH), 2)
+
+    def test_without_ftz_compares_as_is(self):
+        self.assertNotIn(self.FLUSH, self.kept((self.FSETP[0] & ~(1 << 16), self.FSETP[1]), self.FSEL, srcs=(19, 20)))
+
+    def test_against_zero_flushes_one(self):
+        self.assertEqual(self.kept((self.FSETP[0], 0x000000ff1300720b), self.FSEL, srcs=(19, 20)).count(self.FLUSH), 1)
+
+    def test_against_normal_nonzero_const_skips_ftz(self):
+        # FSETP.NEU.FTZ.AND P0, PT, R19, 1.0f, PT (form 4 imm32 = 0x3f800000): every denormal compares identically to 0.0 against 1.0
+        msl = self.kept((self.FSETP[0], 0x3f8000001300780b), self.FSEL, srcs=(19, 20))
+        self.assertNotIn(self.FLUSH, msl)
+        self.assertNotIn('isnan(', msl)
+
+    def test_unordered_compare_avoids_isnan(self):
+        # FSETP.NEU / FSETP.LTU lower to negated ordered comparisons instead of cmp || isnan(a) || isnan(b)
+        self.assertNotIn('isnan(', self.kept(self.FSETP, self.FSEL, srcs=(19, 20)))
+        ltu = ((self.FSETP[0] & ~(0xf << 12)) | (0x9 << 12), self.FSETP[1])
+        self.assertNotIn('isnan(', self.kept(ltu, self.FSEL, srcs=(19, 20)))
+
+
+class FmnmxConstZero(Alu):
+    """FMNMX signed-zero tie-break (<< 1 == 0) is omitted when either operand is a non-zero constant, and kept when both can be zero."""
+    FMNMX_IMM1 = (0x000fe20003800000, 0x3f80000013067809)   # FMNMX R6, R19, 1.0f, PT
+    FMNMX_RZ = (0x000fe20003800000, 0x000000ff13067209)     # FMNMX R6, R19, RZ, PT
+
+    def test_nonzero_const_skips_signed_zero_check(self):
+        msl = self.kept(self.FMNMX_IMM1, srcs=(19,))
+        self.assertIn('min(', msl)
+        self.assertNotIn('<< 1', msl)
+        self.assertNotIn('max(', msl)
+
+    def test_zero_operand_keeps_signed_zero_check(self):
+        msl = self.kept(self.FMNMX_RZ, srcs=(19,))
+        self.assertIn('<< 1', msl)
+        self.assertNotIn('max(', msl)
+
+
 class Vote(Alu):
     """VOTEU (0x886) writes the uniform predicate UPd and leaves the lane predicate of that number alone; VOTE (0x806) writes the lane predicate. nvdisasm reads 0x886 as
     VOTEU.ANY UP0, P0 (CuAssembler's sm_86 records) and NAK encodes it with a uniform destination at 81..84. Yoshi and the Mysterious Book's cbd80cb96ad38a61 votes P0 into
     UP0, guards a handle's bounds mask on !UP0 and its TEX on !P0: written to P0, UP0 stayed undefined and every lane's guard became the subgroup's"""
     VOTEU = (0x000fe20000000100, 0x00000000003f7886)   # VOTEU.ANY UP0, P0 (the game's, destination register URZ)
     VOTE = (0x000fe20000000100, 0x0000000000ff7806)    # VOTE.ANY P0, P0 (destination register RZ)
-    FSETP = (0x000fca0003f1d000, 0x800000141300720b)   # FSETP.NEU.FTZ.AND P0, PT, R19, -R20, PT: P0 from R19 and R20, differs across a subgroup
+    FSETP = CompareFtz.FSETP                           # P0 from R19 and R20: differs across a subgroup
     MOV_P0 = (0x000fe20000000f00, 0x0000001300060202)  # @P0 MOV R6, R19: a lane guard
     UR4_0 = (0x000fe20000000000, 0x0000003f00047c82)   # UMOV UR4, URZ
     UR4_UP0 = (0x000fe20000000000, 0x0000123400040882)   # @UP0 UMOV UR4, 0x1234: a uniform guard
@@ -68,6 +434,65 @@ class Vote(Alu):
 
     def test_vote_writes_the_lane_predicate(self):
         self.assertIn('simd_any', self.kept(self.FSETP, self.VOTE, self.MOV_P0, srcs=(6, 19, 20)))
+
+
+class ImadWideCarry(Alu):
+    """The carry out of IMAD.WIDE's 64-bit addition (Pd at 81..84): UIMAD.WIDE (0x0a5) writes the uniform predicate UPd, as it reads its carry in from one, and leaves the lane
+    predicate of that number alone; IMAD.WIDE (0x025) writes the lane predicate. Like VOTEU (class Vote), the uniform form wrote the lane predicate: UPd stayed unwritten and
+    read false. No game met so far uses the uniform form's carry (Hyrule Warriors: Age of Imprisonment and Ocarina of Time have UIMAD.WIDE only with PT there), so the encodings
+    are built from the fields the translator decodes: form 1 (0x2a5 / 0x225), a 24, b 32, c 64 (the pair c, c + 1), carry in off (bit 74 clear, !PT at 87..90)"""
+    R2UR_4 = GlobalMemory.R2UR                           # R2UR UR4, R19: uniform sources the translator cannot fold
+    R2UR_5 = (0x000fe200000e0000, 0x00000000140573c2)    # R2UR UR5, R20
+    UIMAD = (0x000fe20007800004, 0x00000005040672a5)     # UIMAD.WIDE.U32 UR6, UP0, UR4, UR5, UR4 (c = UR5:UR4)
+    IMAD = (0x000fe20007800013, 0x00000014130a7225)      # IMAD.WIDE.U32 R10, P0, R19, R20, R19 (c = R20:R19)
+    FSETP = CompareFtz.FSETP                             # P0 from R19 and R20
+    MOV_P0 = Vote.MOV_P0                                 # @P0 MOV R6, R19: a lane guard
+    UR8_0 = (0x000fe20000000000, 0x0000003f00087c82)     # UMOV UR8, URZ
+    UR8_UP0 = (0x000fe20000000000, 0x0000123400080882)   # @UP0 UMOV UR8, 0x1234: a uniform guard
+    MOV_UR8 = (0x000fe20000000f00, 0x0000000800067c02)   # MOV R6, UR8
+    HIGH = 'mulhi('                                      # the high word of the multiply, which only the carry needs here
+
+    def test_uimad_wide_writes_the_uniform_predicate(self):
+        msl = self.kept(self.R2UR_4, self.R2UR_5, self.UIMAD, self.UR8_0, self.UR8_UP0, self.MOV_UR8, srcs=(19, 20))
+        self.assertIn(self.HIGH, msl)
+        self.assertNotIn('if (false)', msl)   # an unwritten predicate reads false, so the uniform guard never held
+
+    def test_uimad_wide_leaves_the_lane_predicate(self):   # nothing reads UP0: the guard reads the comparison, and the multiply is dead
+        self.assertNotIn(self.HIGH, self.kept(self.FSETP, self.R2UR_4, self.R2UR_5, self.UIMAD, self.MOV_P0, srcs=(6, 19, 20)))
+
+    def test_imad_wide_writes_the_lane_predicate(self):
+        self.assertIn(self.HIGH, self.kept(self.FSETP, self.IMAD, self.MOV_P0, srcs=(6, 19, 20)))
+
+
+class SingleInstructionSemantics(Alu):
+    """Constant inputs the translator folds, the result stored (R6). From uncraftablexd's offline per-instruction tester (PR #1800: single instructions with nvdisasm-checked
+    encodings run on the GPU against an interpreter on Mesa NAK's folds).
+    - SETP's two results: Pd1 reads the accumulator P as it was, also when Pd0 is P (Pd1 was computed after Pd0 had been written).
+    - IMAD has no negation of B: bit 63 (B a register, constant or uniform register) and bit 75 (B the 64-slot register of forms 2, 3, 7) are not printed
+      by nvdisasm and are not modifiers; B was negated."""
+    SEL_P0 = (0x000fc200040000ff, 0x00000001ff067807)   # SEL R6, RZ, 0x1, !P0: R6 = P0 ? 1 : 0
+    P2_TRUE = (0x000fc20003f42070, 0x000000ffff00720c)  # ISETP.EQ.U32.AND P2, PT, RZ, RZ, PT: P2 = true
+    MOV_R5_3 = (0x000fc20000000fff, 0x00000003ff057802)  # MOV R5, 0x3
+
+    def stored(self, *code):
+        m = re.findall(r'\] = (\w+);', self.kept(*code))
+        return m[-1] if m else None
+
+    def test_isetp_second_result_reads_the_old_accumulator(self):
+        isetp = (0x000fc2000104507f, 0x000000ffffff720c)   # ISETP.NE.U32.AND P2, P0, RZ, RZ, P2: P2 = false AND P2, P0 = true AND the old P2 (true)
+        self.assertEqual(self.stored(self.P2_TRUE, isetp, self.SEL_P0), '1u')
+
+    def test_fsetp_second_result_reads_the_old_accumulator(self):
+        fsetp = (0x000fc200010450ff, 0x000000ffffff720b)   # FSETP.NE.AND P2, P0, RZ, RZ, P2
+        self.assertEqual(self.stored(self.P2_TRUE, fsetp, self.SEL_P0), '1u')
+
+    def test_imad_bit_63_is_no_negation(self):
+        imad = (0x000fc200078e02ff, 0x8000000505067224)    # IMAD R6, R5, R5, RZ with bit 63 set: 9, not -9
+        self.assertEqual(self.stored(self.MOV_R5_3, imad), '9u')
+
+    def test_imad_bit_75_of_the_c_slot_forms_is_no_negation(self):
+        imad = (0x000fc200078e0a05, 0x0000000105067424)    # IMAD R6, R5, R5, 0x1 (form 2) with bit 75 set: 10, not -8
+        self.assertEqual(self.stored(self.MOV_R5_3, imad), '10u')
 
 
 if __name__ == '__main__':
