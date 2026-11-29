@@ -258,6 +258,7 @@ static void unref_locked(vka_img *im) {
     atomic_fetch_add_explicit(&g_tgen, 1, memory_order_release);
     if (--im->refs) return;
     if (g_lrz_prev == im) g_lrz_prev = NULL;   // (vka_lrz_touch)
+    vka_seq('V', im->serial, 3, 0);   // (DM_VK_SEQLOG: its last reference let go, the image destroyed and its serial re-made on the next use)
     map_del_im(im);
     if (im->par) {   // a level child: destroyed after its last use, then its reference on the parent let go (the parent's image outlives the child's views' use)
         vka_img *p = im->par; uint64_t f = im->last_fence ? im->last_fence : (vka_fence_last() + 1);
@@ -1017,7 +1018,11 @@ static int img_edges_clean(vka_img *im) {
                                   (unsigned long long)im->serial, im->w, im->h, im->d.format, (unsigned long long)g_edge_skips);
     return 1;
 }
+static _Atomic int g_dbg_upl;   // DM_VK_UPLOG: uploads recorded since the last present
+int vka_dbg_upload_take(void) { return atomic_exchange(&g_dbg_upl, 0); }
 static void upload_tracked(vka_img *im, const tex_t *t, VkCommandBuffer cb) {   // stamp, protect, then read (nvn_mtl.m pkg_upload): a write during the copy is seen at the next check
+    atomic_fetch_add(&g_dbg_upl, 1);
+    vka_seq('u', im->serial, 0, 0);   // (DM_VK_SEQLOG: the image's content replaced from its storage, this frame)
     im->stamp = nvn_dirty_now(); nvn_dirty_protect(t->mem, t->L.size);
     img_edges_take(im);
     if (vka_nan_on()) im->hash = mem_hash(t->mem, t->L.size);
@@ -1658,6 +1663,7 @@ static void img_first_use(vka_img *im, const tex_t *t, VkCommandBuffer cb, int m
 
 static void img_evict_locked(vka_img *im) {
     if (!im) return;
+    vka_seq('V', im->serial, 2, 0);   // (DM_VK_SEQLOG: the cache evicted it)
     redirty_ids(im);
     map_del_im(im);
     im->refs = 1;
@@ -1966,6 +1972,10 @@ vka_img *vka_tex_get(const tex_t *t, VkCommandBuffer cb) {
         // before; docs/reference/nvn-objects.md "An image of a finalized pool taken over with its old content")
         int lk; for (vka_img *o = t->mem ? live_first(t->mem, &lk) : NULL; o && !im; o = live_next(o, t->mem, &lk)) if (same_shape(o, t, &f, 1) && !(o->base && sparse_gpu(t, &f)) && (!img_pool_dead(o) || o->gpu_owned)) {
             im = o; im->refs++;
+            { static int sl = -1; if (sl < 0) sl = getenv("DM_VK_SHARELOG") ? 1 : 0;   // diagnostic: which texture serials share one image
+              if (sl) VLOG("sharelog serial %llu takes image of serial %llu mem %p %ux%u fmt %d", (unsigned long long)t->serial, (unsigned long long)o->serial,
+                           t->mem, o->w, o->h, o->f.vk); }
+            if (t->serial != o->serial) vka_seq('M', t->serial, o->serial, 0);   // (DM_VK_SEQLOG: this serial's content is another serial's image)
             int revived = im->pdead;
             if (revived) {
                 im->pdead = 0; im->track = (im->mode == ST_TRACK);
@@ -1973,6 +1983,7 @@ vka_img *vka_tex_get(const tex_t *t, VkCommandBuffer cb) {
             }
             if (t->pool && (im->pool != t->pool || revived)) { uint64_t fin = nvn_pool_fin(), g = nvn_pool_live(t->pool, NULL, NULL); if (g) { im->pool = t->pool; im->pfin = fin; im->pgen = g; } } }
         if (!im) im = level_child(t, &f);   // (a texture over mip levels of a live image: that image)
+        if (im && im->serial != t->serial) vka_seq('M', t->serial, im->serial, 0);   // (DM_VK_SEQLOG: a level child's image, another serial's)
         if (im && !im->par) big_share(im, t);   // (another texture object of the same storage and shape: DM_VK_BIGIMG_MB diagnostic)
         uint32_t vmin = 0, base = sparse_sampled(t, &f) ? sparse_base(t->pool, t->mem, &t->d, &t->L, &vmin) : 0;
         int mode = 0;
@@ -1999,8 +2010,11 @@ vka_img *vka_tex_get(const tex_t *t, VkCommandBuffer cb) {
             throttle = ucb != VK_NULL_HANDLE;
         }
         if (t_new) { atomic_fetch_add_explicit(&g_new_ns, now_ns() - t_new, memory_order_relaxed); atomic_fetch_add_explicit(&g_new_n, 1, memory_order_relaxed); }
+        if (t_new && im) vka_seq('m', t->serial, 0, 0);   // (DM_VK_SEQLOG: an image made for this serial)
     }
     if (im) { im->last_frame = vka_frame(); im->last_fence = vka_fence_last(); }
+    { static int il = -1; if (il < 0) il = getenv("DM_VK_IMGLOG") ? 1 : 0;   // diagnostic: which serials share one VkImage
+      if (il && im) VLOG("imglog serial %llu image %p mem %p fmt %d %ux%u", (unsigned long long)t->serial, (void *)im->img, im->mem, im->f.vk, im->w, im->h); }
     map_put(t->serial, im);
     pthread_mutex_unlock(&g_tmu);
     if (throttle) vka_up_throttle();
@@ -2034,6 +2048,7 @@ void vka_tex_drop_pool(const void *pool) {
         if (im->pool == pool) {
             bytes_dropped += im->m.size;
             ndrop++;
+            vka_seq('V', im->serial, 4, 0);   // (DM_VK_SEQLOG: its pool was finalized)
             map_del_im(im);
             im->refs = 1;
             unref_locked(im);
@@ -2229,15 +2244,26 @@ static int tex_obj_holds(uintptr_t obj, uint64_t serial) {   // read through the
     tex_t seen; dm_guest_read_mapped(&seen, obj, sizeof seen);
     return seen.magic == MAGIC('T', 'E', 'X', 0) && seen.serial == serial;
 }
-void mtl_tex_init(const tex_t *t) { if (!t || !t->serial) return; pthread_mutex_lock(&g_tmu); vto_own(&g_tex_own, t->serial, t); pthread_mutex_unlock(&g_tmu); }
+void mtl_tex_init(const tex_t *t) {
+    if (!t || !t->serial) return;
+    pthread_mutex_lock(&g_tmu);
+    vto_own(&g_tex_own, t->serial, t);
+    vka_seq('I', t->serial, 0, (uint64_t)(uintptr_t)t);   // (DM_VK_SEQLOG: nvnTextureInitialize on an object for this serial)
+    pthread_mutex_unlock(&g_tmu);
+}
 void mtl_tex_release(tex_t *t) {
     pthread_mutex_lock(&g_tmu);
+    // DM_VK_SEQLOG: why the Finalize ends the texture (5 no Initialize was recorded for the serial, 6 the object it was recorded for is this one,
+    // 8 a copy, but the recorded owner's bytes no longer hold the serial; a copy whose owner still holds it keeps its image and logs nothing)
+    const void *own = g_tex_own.klen ? nvn_hm_get(&g_tex_own, &t->serial) : NULL;
+    int why = !own ? 5 : own == (const void *)t ? 6 : 8;
     if (!vto_release(&g_tex_own, t->serial, t, tex_obj_holds)) {
         static _Atomic uint64_t n; uint64_t k = atomic_fetch_add(&n, 1) + 1;
         if (k <= 4 || !(k & (k - 1))) VLOG("texture serial %llu: Finalize of a copy of its texture object, the original still holds it: its image stays (%llu so far)", (unsigned long long)t->serial, (unsigned long long)k);
         pthread_mutex_unlock(&g_tmu); return;
     }
     smap_ent *e = map_get(t->serial); vka_img *im = e ? e->im : NULL;
+    if (e) vka_seq('V', t->serial, why, (uint64_t)(uintptr_t)t);   // (DM_VK_SEQLOG: the game finalized the texture object)
     if (e) map_del(t->serial);
     cpuw_take(t->serial, 0);
     if (im) unref_locked(im);
@@ -2610,6 +2636,7 @@ static void treg(int id, const tex_t *t, const view_t *v, int img) {
     if (g_tisbuf) atomic_store_explicit(&g_tisbuf[id], (v && v->set_target ? v->target : t->d.target) == NVN_TEXTURE_TARGET_BUFFER, memory_order_release);
     pthread_mutex_unlock(&g_tmu);
 }
+uint64_t vka_tex_id_serial(int id) { return id > 0 && id < g_ntreg ? g_treg[id].t.serial : 0; }   // DM_VK_ORDLOG: the serial a bound texture ID names
 int vka_tex_id_is_buffer(int id) {   // (no lock: the draw path asks it for every texture binding)
     return id > 0 && id < (1 << 20) && g_tisbuf && atomic_load_explicit(&g_tisbuf[id], memory_order_acquire);
 }
@@ -2744,6 +2771,7 @@ static int img_storage_upgrade(vka_img *im, VkCommandBuffer cb, VkFormat need) {
     VkImage oi = im->img; vka_imem od = im->m; void *ov = im->views; uint64_t ob = im->bytes;
     im->img = n->img; im->m = n->m; im->views = NULL; im->usage = n->usage; im->cflags = n->cflags; im->nvf = n->nvf; memcpy(im->vf, n->vf, sizeof im->vf); im->bytes = n->bytes; im->fl = n->fl;   // (the new image's list whole: its learned formats too, need among them)
     n->img = oi; n->m = od; n->views = ov; n->bytes = ob; g_img_bytes -= ob;
+    vka_seq('R', im->serial, 0, 0);   // (DM_VK_SEQLOG: the image remade with storage use, its content copied in place)
     if (im->holds) { n->zold = im->zold; im->zold = n; }
     else vka_after(vka_fence_last() + 1, img_destroy, n);
     // Views made of the old image are gone with it: the recording memo (g_tgen) and the registered pool slots that name the image are made again
@@ -3041,6 +3069,15 @@ static VkImageView id_view(int id, VkCommandBuffer cb, uint8_t dim, int storage,
         vk.vkUpdateDescriptorSets(V.dev, 1, &wr, 0, NULL);
     }
     return vw;
+}
+// DM_VK_SEQLOG: the texture serial of a registered ID (0 = none)
+int vka_tex_id_ser(int id, uint64_t *ser) {
+    if (id <= 0 || id >= g_ntreg) return 0;
+    pthread_mutex_lock(&g_tmu);
+    int ok = g_treg[id].t.serial != 0;
+    if (ok) *ser = g_treg[id].t.serial;
+    pthread_mutex_unlock(&g_tmu);
+    return ok;
 }
 vka_img *vka_tex_id_img(int id, VkCommandBuffer cb) {   // the image of texture ID id (DM_VK_NANSCAN), NULL = none
     pthread_mutex_lock(&g_tmu);

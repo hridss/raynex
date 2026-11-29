@@ -43,6 +43,8 @@ static int g_vattr_clear = 1;   // DM_VK_VATTR_CLEAR: a BindVertexAttribState re
                                 // 0 = the old merge, where the attributes past its count keep the earlier binds' formats and offsets
 uint64_t vka_n_rp;   // render passes the draws opened (vka_exec.c replay statistics)
 static uint64_t g_draws, g_skipped, g_dispatches;
+void vka_dbg_draw_take(uint64_t *d, uint64_t *s) { *d = g_draws; *s = g_skipped; }   // DM_VK_DRAWLOG: cumulative counts, the caller takes deltas
+
 static uint64_t g_skip_dev[VKS_N];   // the skips the warning counts by cause (vka_skipwarn.h: the device's, shaders missing from the pack), also counted in g_skipped; read by vka_draw_skips
 // The cause of a draw or dispatch skipped for its shaders (resolve's bad): a shader the pack's library does not have (VKA_BAD_MISSING) is the pack's, not the driver's
 // What a skipped draw counts for the skipped-work notice (vka_skipwarn.h): a refused shader is the driver's; a shader the pack's library lacks is counted as missing only
@@ -449,6 +451,186 @@ static int rtl_size(uint32_t w, uint32_t h) {
 }
 static int rtl_room(void) { int lim = VKA_ENV("DM_VK_RT_LOG_LINES", 400), n = atomic_load(&g_rtl_lines); while (n < lim) if (atomic_compare_exchange_weak(&g_rtl_lines, &n, n + 1)) return 1; return 0; }
 static uint64_t key_of(const prog_t *p, int st) { vka_progsh ps; return p && vka_prog_shaders(p, &ps) && ps.sh[st] ? ps.sh[st]->key : 0; }   // DM_VK_RT_LOG
+
+// Diagnostic (DM_VK_ORDLOG=<serial>): the order of clears (1), draws (2), samples (3) and attachments (4) that touch that texture in a frame; a
+// frame where the texture is sampled after its clear and before anything writes it again is logged (the layer that goes missing).
+#define ORD_MAX 4096
+static struct { int kind; uint64_t serial, key; } g_ord[ORD_MAX]; static int g_ord_n; static uint64_t g_ord_frame = ~0ull; static int g_ord_t = -2; static int g_ord_lines;
+static void ord_analyze(uint64_t f) {
+    if (g_ord_t < 0) return;
+    int c = -1, w = -1, s = -1;
+    for (int i = 0; i < g_ord_n; i++) {
+        const int k = g_ord[i].kind;
+        if (g_ord[i].serial != (uint64_t)g_ord_t) continue;
+        if (k == 1) { c = i; w = -1; s = -1; continue; }
+        if (c < 0) continue;
+        if ((k == 2 || k == 4) && w < 0) w = i;
+        if (k == 3 && s < 0) s = i;
+    }
+    if (c >= 0 && s > c && (w < 0 || s < w) && g_ord_lines < 300) {
+        g_ord_lines++;
+        VLOG("ordlog frame %llu serial %d: cleared, sampled at event %d before any write%s", (unsigned long long)f, g_ord_t, s, w < 0 ? " (none after the clear)" : "");
+    }
+}
+void vka_dbg_event(int kind, uint64_t serial, uint64_t key) {
+    if (g_ord_t == -2) { const char *e = getenv("DM_VK_ORDLOG"); g_ord_t = e && *e ? atoi(e) : -1; }
+    if (g_ord_t < 0) return;
+    uint64_t vka_frame(void);
+    uint64_t f = vka_frame();
+    if (f != g_ord_frame) { if (g_ord_frame != ~0ull) ord_analyze(g_ord_frame); g_ord_frame = f; g_ord_n = 0; }
+    if (g_ord_n < ORD_MAX) g_ord[g_ord_n++] = (typeof(g_ord[0])){kind, serial, key};
+}
+
+// Diagnostic (DM_VK_FRAMELOG=<from>-<to>): for those frames, one line with every (target texture, fragment shader key) drawn and its count, so two
+// consecutive frames can be compared draw for draw (a layer one of them lacks).
+static void framelog(const vka_dstate *d, const p_set_rt *rt, int has_rt) {
+    static int on = -1; static uint64_t f0, f1;
+    static uint64_t fcur = ~0ull, id[512]; static unsigned cnt[512], n;
+    if (on < 0) { on = 0; const char *e = getenv("DM_VK_FRAMELOG"); if (e && sscanf(e, "%llu-%llu", (unsigned long long *)&f0, (unsigned long long *)&f1) == 2) on = 1; }
+    if (!on) return;
+    uint64_t vka_frame(void);
+    uint64_t f = vka_frame();
+    if (f != fcur) {
+        if (fcur != ~0ull && fcur >= f0 && fcur <= f1) {
+            char b[6000]; size_t o = 0; unsigned tot = 0;
+            for (unsigned i = 0; i < n; i++) {
+                tot += cnt[i];
+                int w = snprintf(b + o, sizeof b - o, "%s%llu/%016llx=%u", i ? " " : "", (unsigned long long)(id[i] >> 32), (unsigned long long)(id[i] & 0xffffffffu), cnt[i]);
+                if (w < 0 || (size_t)w >= sizeof b - o) break; o += (size_t)w;
+            }
+            VLOG("framelog %llu draws %u: %s", (unsigned long long)fcur, tot, b);
+        }
+        fcur = f; n = 0;
+    }
+    uint64_t s = has_rt && rt && rt->n > 0 && rt->color[0] ? rt->color[0]->serial : 0;
+    uint64_t k = key_of(d->bst[NVN_SHADER_STAGE_FRAGMENT], NVN_SHADER_STAGE_FRAGMENT);
+    uint64_t key = (s & 0xffffffffull) << 32 | (k & 0xffffffffull);
+    unsigned i = 0; while (i < n && id[i] != key) i++;
+    if (i == n && n < 512) { id[n] = key; cnt[n] = 0; n++; }
+    if (i < n) cnt[i]++;
+}
+
+// Diagnostic (DM_VK_KEYFRAME=<target serial>): one line per frame with the fragment shader keys drawn into that target texture and their counts,
+// so which layers a frame draws can be compared frame to frame without one log line per draw.
+static void keyframe(const vka_dstate *d, const p_set_rt *rt, int has_rt) {
+    static int on = -1; static uint64_t tgt;
+    static uint64_t fcur = ~0ull, keys[64]; static unsigned cnt[64], n;
+    if (on < 0) { on = 0; const char *e = getenv("DM_VK_KEYFRAME"); if (e && *e) { tgt = strtoull(e, NULL, 10); on = 1; } }
+    if (!on) return;
+    uint64_t s = has_rt && rt && rt->n > 0 && rt->color[0] ? rt->color[0]->serial : 0;
+    if (s != tgt) return;
+    uint64_t vka_frame(void);
+    uint64_t f = vka_frame();
+    if (f != fcur) {
+        if (fcur != ~0ull) {
+            char b[900]; size_t o = 0; unsigned tot = 0;
+            for (unsigned i = 0; i < n; i++) {
+                tot += cnt[i];
+                int w = snprintf(b + o, sizeof b - o, "%s%016llx=%u", i ? " " : "", (unsigned long long)keys[i], cnt[i]);
+                if (w < 0 || (size_t)w >= sizeof b - o) break; o += (size_t)w;
+            }
+            VLOG("keyframe %llu target %llu draws %u: %s", (unsigned long long)fcur, (unsigned long long)tgt, tot, b);
+        }
+        fcur = f; n = 0;
+    }
+    uint64_t k = key_of(d->bst[NVN_SHADER_STAGE_FRAGMENT], NVN_SHADER_STAGE_FRAGMENT);
+    unsigned i = 0; while (i < n && keys[i] != k) i++;
+    if (i == n && n < 64) { keys[n] = k; cnt[n] = 0; n++; }
+    if (i < n) cnt[i]++;
+}
+
+// Diagnostic (DM_VK_WINLOG=<serial>[,<serial>...]): one line per draw into one of those target textures (the window textures this game presents),
+// with the fragment shader's key: which layers a frame draws into the image it presents, in order.
+static void winlog(const vka_dstate *d, const p_set_rt *rt, int has_rt) {
+    static int on = -1; static uint64_t serials[8]; static int n;
+    if (on < 0) {
+        on = 0; const char *e = getenv("DM_VK_WINLOG");
+        if (e) { const char *q = e; while (*q && n < 8) { serials[n++] = strtoull(q, (char **)&q, 10); if (*q == ',') q++; else break; } on = n > 0; }
+    }
+    if (!on) return;
+    uint64_t s = has_rt && rt && rt->n > 0 && rt->color[0] ? rt->color[0]->serial : 0;
+    int hit = 0; for (int i = 0; i < n; i++) if (serials[i] == s) hit = 1;
+    if (!hit) return;
+    uint64_t vka_frame(void);
+    VLOG("winlog frame %llu target %llu fragment %016llx", (unsigned long long)vka_frame(), (unsigned long long)s,
+         (unsigned long long)key_of(d->bst[NVN_SHADER_STAGE_FRAGMENT], NVN_SHADER_STAGE_FRAGMENT));
+}
+
+// Diagnostic (DM_VK_KEYLOG=<fragment key>): one line per draw whose fragment shader has that key, with the frame it was recorded in, so a draw
+// present on some frames and not others (a layer that flickers) can be told from one recorded every frame whose output is lost later.
+static void keylog(const vka_dstate *d, const p_set_rt *rt, int has_rt) {
+    static int on = -1; static uint64_t want;
+    if (on < 0) { const char *e = getenv("DM_VK_KEYLOG"); on = e ? 1 : 0; if (e) want = strtoull(e, NULL, 16); }
+    if (!on) return;
+    uint64_t vka_frame(void);
+    uint64_t k = key_of(d->bst[NVN_SHADER_STAGE_FRAGMENT], NVN_SHADER_STAGE_FRAGMENT);
+    if (k == want) VLOG("keylog frame %llu draw target %llu", (unsigned long long)vka_frame(), (unsigned long long)(has_rt && rt && rt->n > 0 && rt->color[0] ? rt->color[0]->serial : 0));
+}
+// ---------- The events that touch one texture serial, in the order they are recorded (DM_VK_SEQLOG) ----------
+// One line per frame and tracked serial: "<since the last line><kind>" with the draw's fragment shader key (/<16 hex>) and, where it applies, the draw's target or
+// the ticket (@<serial>). Kinds: see vka.h. A frame's line is written when the next frame's first event arrives, so a frame with no event for the serial has no line.
+// The two orders that a flicker of GPU-written content shows up as are marked on the token: '!' a sample after the frame's clear and before its first draw into the
+// serial, '?' a draw into it recorded after the frame already sampled it (the composite read content this frame then overwrote, or a fill that came too late).
+enum { SEQ_MAX = 8 };
+static int g_seq = -1; static uint64_t g_seq_ser[SEQ_MAX]; static int g_seq_n;
+static uint64_t g_seq_f = ~0ull; static unsigned g_seq_tick;
+static struct { uint64_t frame; char b[8192]; size_t o; int cleared, sampled, filled; } g_sqe[SEQ_MAX];
+static pthread_mutex_t g_seq_mu = PTHREAD_MUTEX_INITIALIZER;   // (the recorder and the present thread both report)
+static int seq_on(void) {
+    if (g_seq >= 0) return g_seq > 0;
+    pthread_mutex_lock(&g_seq_mu);   // (the recorder and the present thread may both be first)
+    if (g_seq < 0) {
+        g_seq = 0; const char *e = getenv("DM_VK_SEQLOG");
+        if (e && *e) {
+            const char *q = e;
+            while (*q && g_seq_n < SEQ_MAX) { g_seq_ser[g_seq_n++] = strtoull(q, (char **)&q, 10); if (*q == ',') q++; else break; }
+            g_seq = g_seq_n > 0;
+            if (g_seq) VLOG("seq: texture serial %s: one line per frame, what touches it in the order the replay records it", e);
+        }
+    }
+    pthread_mutex_unlock(&g_seq_mu);
+    return g_seq > 0;
+}
+static void seq_add(int i, const char *tok) {
+    typeof(g_sqe[0]) *s = &g_sqe[i];
+    size_t n = strlen(tok);
+    if (s->o + n + 5 >= sizeof s->b) { if (s->o + 4 < sizeof s->b) { memcpy(s->b + s->o, " ...", 4); s->o += 4; s->b[s->o] = 0; } return; }
+    memcpy(s->b + s->o, tok, n); s->o += n; s->b[s->o] = 0;
+}
+static void seq_emit(int i) {
+    if (!g_sqe[i].o) return;
+    VLOG("seq frame %llu serial %llu: %s", (unsigned long long)g_sqe[i].frame, (unsigned long long)g_seq_ser[i], g_sqe[i].b);
+    g_sqe[i].o = 0; g_sqe[i].b[0] = 0; g_sqe[i].cleared = g_sqe[i].sampled = g_sqe[i].filled = 0;
+}
+void vka_seq(char kind, uint64_t serial, uint64_t a, uint64_t b) {
+    if (!seq_on()) return;
+    uint64_t vka_frame(void);
+    uint64_t f = vka_frame();
+    int all = kind == 'b' || kind == 'Q' || kind == 'p';   // (a part, a commit, a present: in every tracked serial's line)
+    pthread_mutex_lock(&g_seq_mu);
+    if (f != g_seq_f) { for (int i = 0; i < g_seq_n; i++) seq_emit(i); g_seq_f = f; g_seq_tick = 0; }
+    unsigned tick = ++g_seq_tick;   // (one number for the event, the same in every line it lands in)
+    for (int i = 0; i < g_seq_n; i++) {
+        if (!all && g_seq_ser[i] != serial) continue;
+        typeof(g_sqe[0]) *s = &g_sqe[i];
+        if (s->frame != f) { seq_emit(i); s->frame = f; }
+        char tok[160]; size_t o = 0; const char *mark = "";
+        if (kind == 'c' || kind == 'C') s->cleared = 1, s->filled = 0;
+        else if (kind == 'd' || kind == 'G') { mark = s->sampled ? "?" : ""; s->filled = 1; s->sampled = 0; }
+        else if (kind == 's' || kind == 'v' || kind == 'e' || kind == 'g') { s->sampled = 1; if (s->cleared && !s->filled) mark = "!"; }
+        o = (size_t)snprintf(tok, sizeof tok, "%s%u%c%s", s->o ? " " : "", tick, kind, mark);
+        if (kind == 'd' || kind == 's' || kind == 'v' || kind == 'e' || kind == 'g' || kind == 'G') o += (size_t)snprintf(tok + o, sizeof tok - o, "/%016llx", (unsigned long long)a);
+        if ((kind == 's' || kind == 'v' || kind == 'e' || kind == 'g' || kind == 'G') && b) snprintf(tok + o, sizeof tok - o, "@%llu", (unsigned long long)b);
+        else if (kind == 'C' && a && a != serial) snprintf(tok + o, sizeof tok - o, "/im%llu", (unsigned long long)a);   // (the image's serial, when it is not the texture's)
+        else if (kind == 'x' && a) snprintf(tok + o, sizeof tok - o, "/%llu", (unsigned long long)a);                    // (the other side of the copy)
+        else if (kind == 'M' && a) snprintf(tok + o, sizeof tok - o, "/%llu", (unsigned long long)a);                    // (the serial whose image it took over)
+        else if (kind == 'V' || kind == 'I') snprintf(tok + o, sizeof tok - o, b ? (kind == 'V' ? "/r%llu@%llx" : "@%llx") : "/r%llu", (unsigned long long)a, (unsigned long long)b);   // (V: why its image went, vka_tex.c's reasons; both: the object)
+        else if (kind == 'p') snprintf(tok + o, sizeof tok - o, "@%llu#%llu", (unsigned long long)a, (unsigned long long)serial);   // (ticket, texture)
+        else if (kind == 'Q') snprintf(tok + o, sizeof tok - o, "@%llu", (unsigned long long)a);                         // (fence)
+        seq_add(i, tok);
+    }
+    pthread_mutex_unlock(&g_seq_mu);
+}
 // A draw the replay does not record into a DM_VK_RT_LOG pass: why, with the bound programs' keys (vka_exec.c for render conditions)
 void vka_rtlog_skip(const p_set_rt *rt, int has_rt, const vka_dstate *d, const char *why) {
     if (!has_rt || !rt) return;
@@ -590,6 +772,7 @@ static int rp_begin(const p_set_rt *rt, int has_rt, const p_scissor *sc, int has
         ca[i] = (VkRenderingAttachmentInfo){VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO, .imageLayout = VK_IMAGE_LAYOUT_GENERAL, .loadOp = VK_ATTACHMENT_LOAD_OP_LOAD, .storeOp = VK_ATTACHMENT_STORE_OP_STORE};
         R.cf[i] = VK_FORMAT_UNDEFINED;
         const tex_t *t = rt->color[i]; if (!t) continue;
+        vka_dbg_event(4, t->serial, 0);
         vka_img *im = vka_tex_get(t, g_cb); vka_fmt f;
         if (!im || !vka_fmt_of(rt->has_cview[i] && rt->cview[i].set_format ? rt->cview[i].format : t->d.format, &f)) continue;
         if (!(im->usage & VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT) || f.kind >= 3) {
@@ -670,6 +853,7 @@ static int rp_begin(const p_set_rt *rt, int has_rt, const p_scissor *sc, int has
             if (ci >= 0) { ca[ci].loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR; ca[ci].clearValue = c->in; }
             else { if (c->asp & VK_IMAGE_ASPECT_DEPTH_BIT) { da.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR; da.clearValue.depthStencil.depth = c->in.depthStencil.depth; }
                    if (c->asp & VK_IMAGE_ASPECT_STENCIL_BIT) { sa.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR; sa.clearValue.depthStencil.stencil = c->in.depthStencil.stencil; } }
+            vka_seq('C', c->tser ? c->tser : c->im ? c->im->serial : 0, c->im ? c->im->serial : 0, 0);   // (DM_VK_SEQLOG: a pending clear, now the pass begin's loadOp)
         } else if (inarea) late[nlate++] = c;
         else vka_clear_outside(c);
     }
@@ -741,7 +925,8 @@ static int rp_begin(const p_set_rt *rt, int has_rt, const p_scissor *sc, int has
       g_zlog_pass = zl && dp && w >= (uint32_t)zmin && h >= (uint32_t)zmin;
       if (g_zlog_pass && zlog_room()) VLOG("zlog pass %llu begin %ux%ux%u depth serial %llu VkFormat %d %s, %d late clears, %d colour targets, stencil %d, %s", (unsigned long long)vka_n_rp, w, h, layers,
                                            (unsigned long long)rt->depth->serial, R.df, dp->loadOp == VK_ATTACHMENT_LOAD_OP_CLEAR ? "CLEAR" : "LOAD", nlate, n, sp != NULL, R.classic ? "render pass" : "dynamic rendering"); }
-    for (int k = 0; k < nlate; k++) { VkClearAttachment c = {late[k]->asp, late[k]->ci >= 0 ? (uint32_t)late[k]->ci : 0, late[k]->in}; VkClearRect cr = {late[k]->rc, 0, layers}; vk.vkCmdClearAttachments(g_cb, 1, &c, 1, &cr); }
+    for (int k = 0; k < nlate; k++) { VkClearAttachment c = {late[k]->asp, late[k]->ci >= 0 ? (uint32_t)late[k]->ci : 0, late[k]->in}; VkClearRect cr = {late[k]->rc, 0, layers}; vk.vkCmdClearAttachments(g_cb, 1, &c, 1, &cr);
+                                      vka_seq('C', late[k]->tser ? late[k]->tser : late[k]->im ? late[k]->im->serial : 0, late[k]->im ? late[k]->im->serial : 0, 0); }   // (DM_VK_SEQLOG: a pending clear, in the pass)
     PC.n = 0;
     return 1;
 }
@@ -802,6 +987,7 @@ int vka_rp_clear(const p_set_rt *rt, int has_rt, const vka_dstate *d, const vka_
     VkClearAttachment ca = {c->asp, ci >= 0 ? (uint32_t)ci : 0, c->in}; VkClearRect cr = {rc, 0, nl};
     vka_oq_pass_end();   // a clear adds no samples on NVN: outside any occlusion query (the next draw begins another)
     vk.vkCmdClearAttachments(g_cb, 1, &ca, 1, &cr);
+    vka_seq('C', c->tser ? c->tser : c->im ? c->im->serial : 0, c->im ? c->im->serial : 0, 0);   // (DM_VK_SEQLOG: the clear in the open pass)
     if (c->asp & VK_IMAGE_ASPECT_DEPTH_BIT) { g_zs.ncl++; if (g_zlog_pass && zlog_room()) VLOG("zlog depth clear inside pass %llu: %.6f at %d,%d %ux%u", (unsigned long long)vka_n_rp, c->in.depthStencil.depth, rc.offset.x, rc.offset.y, rc.extent.width, rc.extent.height); }
     return 1;
 }
@@ -1452,6 +1638,7 @@ static int stage_writes(const vka_dstate *d, int st, const vka_shader *sh, const
                     if (!v && !V.null_desc) { VRED_ONCE("an unbound image of shape %#x and no null descriptors: the draw is skipped", r[i].dim); g_skip_dev[VKS_FEATURE]++; return 0; }
                     tid = 0;
                 } else if (tid) v = vka_tex_id_view_rec(tid, g_cb, r[i].dim, wbf_view_of_binding(storage, r[i].flags, DMSH_VK_BF_RW), &lay);   // (a shader image only read: not a GPU write)
+                if (tid && !storage) vka_dbg_event(3, vka_tex_id_serial(tid), 0);
                 if (tid && v) class_note(sh, st, &r[i], tid, storage);
                 if (tid) tex_peek(sh->key, st, &r[i], v, storage);
                 // A 2D texture in a 3D or cube slot: what the game leaves bound where a shader's branch does not sample (DKB's materials keep a 1x1 2D texture in their volume slot 12).
@@ -1486,6 +1673,28 @@ static int stage_writes(const vka_dstate *d, int st, const vka_shader *sh, const
 }
 // Each stage's bindings, walked once a draw or dispatch (walk_all): the images first used are made from them (make_images), then set 0 is written from them (bind_sets)
 static struct { int n[VKA_NSTAGE], pool[VKA_NSTAGE]; char why[VKA_NSTAGE][200]; vka_res r[VKA_NSTAGE][512]; } g_wk;
+// A draw about to be recorded (draw_body, after its pass opened and any clear of it landed): the targets it writes and the textures it reads, for DM_VK_SEQLOG
+static void seq_draw(const p_set_rt *rt, int has_rt, vka_shader *const sh[VKA_NSTAGE]) {
+    if (!seq_on()) return;
+    uint64_t fk = sh[1] ? sh[1]->key : 0, tgt = has_rt && rt->n > 0 && rt->color[0] ? rt->color[0]->serial : 0;
+    if (has_rt) {
+        for (int i = 0; i < rt->n && i < 8; i++) if (rt->color[i]) vka_seq('d', rt->color[i]->serial, fk, 0);
+        if (rt->depth) vka_seq('d', rt->depth->serial, fk, 0);
+    }
+    int seen[64], ns = 0;
+    for (int st = 0; st < VKA_NSTAGE; st++) {
+        if (!sh[st] || g_wk.n[st] <= 0) continue;
+        const vka_res *r = g_wk.r[st];
+        for (int i = 0; i < g_wk.n[st]; i++) {
+            if ((r[i].what != VKA_R_TEX && r[i].what != VKA_R_IMG) || !r[i].tid || ns == 64) continue;
+            uint64_t ser = 0; if (!vka_tex_id_ser(r[i].tid, &ser) || !ser) continue;
+            int dup = 0; for (int k = 0; k < ns; k++) dup |= seen[k] == r[i].tid; if (dup) continue;
+            seen[ns++] = r[i].tid;
+            char kind = r[i].what == VKA_R_IMG ? ((r[i].flags & DMSH_VK_BF_RW) ? 'G' : 'g') : st == 1 ? 's' : st == 0 ? 'v' : 'e';
+            vka_seq(kind, ser, sh[st]->key, tgt);
+        }
+    }
+}
 static void walk_all(const vka_dstate *d, vka_shader *const sh[VKA_NSTAGE]) {
     uint64_t t0_ = g_prof ? cntvct() : 0;
     vka_texu_elem = VKA_ENV("DM_VK_TEXU_ELEM", 1);   // see vka_bind.h (live, A/B)
@@ -2198,6 +2407,11 @@ static int ind_peek(vka_shader *const *sh, uint64_t ind, uint64_t mdi, uint32_t 
     return big && mode == 2;
 }
 void vka_draw(vka_dstate *d, const p_set_rt *rt, int has_rt, const p_scissor *sc, int has_sc, const p_draw *dw, const p_draw_idx *di) {
+    keylog(d, rt, has_rt);
+    { uint64_t s_ = has_rt && rt && rt->n > 0 && rt->color[0] ? rt->color[0]->serial : 0; vka_dbg_event(2, s_, key_of(d->bst[NVN_SHADER_STAGE_FRAGMENT], NVN_SHADER_STAGE_FRAGMENT)); }
+    winlog(d, rt, has_rt);
+    keyframe(d, rt, has_rt);
+    framelog(d, rt, has_rt);
     static int tick;
     if (!g_prof_all && (g_prof_every <= 0 || ++tick < g_prof_every)) { draw_body(d, rt, has_rt, sc, has_sc, dw, di); return; }
     tick = 0; g_prof = 1; g_pt_ph = -1;
@@ -2583,6 +2797,7 @@ static void draw_body(vka_dstate *d, const p_set_rt *rt, int has_rt, const p_sci
         vka_nan_inputs(g_cb, ims, bs, ts, m, tstats);
     }
     if (!rp_begin(rt, has_rt, sc, has_sc, d)) { g_skipped++; return; }
+    seq_draw(rt, has_rt, sh);   // (DM_VK_SEQLOG: after the pass's clears, before the draw's own records)
     if ((R.df || R.sf) && !R.dread && depth_sampled(sh, d)) R.dread = 1;
     if (!R.swrite && draw_writes(sh, d)) R.swrite = 1;   // (a game barrier in this pass from now on ends it: vka_rp_game_barrier)
     d->b.samples = R.samples;
@@ -3315,6 +3530,7 @@ void vka_dispatch(vka_dstate *d, const p_dispatch *dp) {
     }
     c0_at c0 = {0};
     walk_all(d, sh);
+    seq_draw(NULL, 0, sh);   // (DM_VK_SEQLOG: what the dispatch reads and writes: its shader images are its writes)
     VkPipeline p = cs_pipe(sh[5], &lay);   // (from the walk: the retyped pipeline or the base one, only the one dispatched)
     if (!p) { g_skipped++; if (vks_pipeline_counts(vka_pso_wait)) g_skip_dev[VKS_PIPELINE]++; return; }
     if (g_do_nk || g_do_all) dobj_note(sh[5]->key, g_wk.r[5], g_wk.n[5]);   // DM_VK_DISP_OBJ (g_do_nk -1: not read yet)

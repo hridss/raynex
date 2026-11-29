@@ -350,6 +350,9 @@ typedef struct vka_img {
 static inline int vka_img_lv(const vka_img *im, uint32_t *lv) { if (!vksoft_lv(im->base, im->levels - im->lvk, lv)) return 0; *lv += im->lvk; return 1; }   // (a level child's: + lvk)
 // The layers a render target view of level lv can name: a 3D texture's slices at that level (drawn into through 2D / 2D-array views, VK_IMAGE_CREATE_2D_ARRAY_COMPATIBLE_BIT), else the array layers
 static inline uint32_t vka_img_slices(const vka_img *im, uint32_t lv) { return im->d.target == NVN_TEXTURE_TARGET_3D ? (im->depth >> lv ? im->depth >> lv : 1) : im->layers; }
+int vka_dbg_upload_take(void);   // DM_VK_UPLOG: uploads since the last call
+void vka_dbg_event(int kind, uint64_t serial, uint64_t key);   // DM_VK_ORDLOG: per-frame event order (1 clear, 2 draw, 3 sample, 4 attach)
+uint64_t vka_tex_id_serial(int id);   // DM_VK_ORDLOG: the texture serial a registered ID names (0 = none)
 vka_img *vka_tex_get(const tex_t *t, VkCommandBuffer cb);   // the texture's image, made (and filled from guest memory, or cleared) on first use in cb; NULL = no image
 uint64_t vka_tex_mem(int *n, uint64_t *gpu_written);   // bytes of image memory now: n images, of which gpu_written bytes the GPU wrote (the rest copies pool storage)
 void vka_tex_alias_stats(char *b, size_t n);        // image bytes by content (cleared, filled once, tracked) and how many of them could live on their pool storage
@@ -592,11 +595,23 @@ int vka_rp_game_barrier(uint32_t bits);                // a game barrier (OP_BAR
 void vka_rp_bar_stats(char *b, size_t n, double frames);
 void vka_rp_prep_clear(const p_set_rt *rt, int has_rt); // before a clear of these targets: a pass or pending clears of other targets end
 // A clear of a bound target: everything the clear outside a pass needs (vka_clear_outside, vka_exec.c), and the value for the attachment inside one
-typedef struct { int ci; vka_img *im; VkFormat fmt; VkImageAspectFlags asp; uint32_t lv, l0, nl; VkRect2D rc; int whole; VkClearValue out, in; } vka_pclear;
+typedef struct { int ci; vka_img *im; VkFormat fmt; VkImageAspectFlags asp; uint32_t lv, l0, nl; VkRect2D rc; int whole; VkClearValue out, in;
+                 uint64_t tser; } vka_pclear;   // tser: the cleared texture's serial (DM_VK_SEQLOG: its events are keyed on the texture, not the image)
 void vka_clear_outside(const vka_pclear *c);         // the clear on the image, outside any pass, then a barrier
 // A clear of bound target c->ci (< 0: depth / stencil) into the render pass over those targets: an open one takes it as vkCmdClearAttachments; with none open it waits for
 // the next draw's pass (loadOp CLEAR), or is done outside when anything else comes first (vka_rp_end). 0 = not taken: the caller ends the pass and clears outside
 int vka_rp_clear(const p_set_rt *rt, int has_rt, const vka_dstate *d, const vka_pclear *c);
+// Diagnostic (DM_VK_SEQLOG=<serial>[,<serial>...]): one line per frame and tracked texture serial with the events that touch it, in the order the replay records them
+// (vka_draw.c, vka_seq: the kinds): 'c' a clear recorded, 'C' a clear put into the command stream (outside the pass, in it, or a pass begin's loadOp), 'd' a draw
+// into it, 's' a fragment stage sampling it ('v' / 'e': the vertex / another stage), 'G' a shader image its draw writes ('g': reads), 'x' a copy, 'u' an upload,
+// 'm' its image made, 'M' its image taken over from another serial's, 'R' its image remade with storage use, 'I' the game's nvnTextureInitialize for it (@<object>),
+// 'V' its image destroyed (the reason: 2 the cache's eviction,
+// 3 its last reference let go, 4 its pool finalized, 5 / 6 / 8 the game's Finalize, of an object no Initialize was recorded for / the object it was recorded for /
+// a copy whose recorded owner's bytes no longer hold the serial), and in every line 'b' a new part (command buffer), 'Q'
+// the submission's commit and 'p' a present. A token marked '!' is a sample recorded after the frame's clear and before its first draw into the serial, '?' a draw
+// into it recorded after the frame sampled it: the two orders a flicker of GPU-written content shows up as
+void vka_seq(char kind, uint64_t serial, uint64_t a, uint64_t b);
+int vka_tex_id_ser(int id, uint64_t *ser);   // DM_VK_SEQLOG: the texture serial of a registered ID (0 = none: unregistered or no ID)
 void vka_draw(vka_dstate *d, const p_set_rt *rt, int has_rt, const p_scissor *sc, int has_sc, const p_draw *dw, const p_draw_idx *di);
 void vka_dispatch(vka_dstate *d, const p_dispatch *dp);
 // Whether the game is a Switch 2 one (NVN2: its compute reads the group counts at c0 + DMSH_C0_DISPATCH_NVN2): dm_sdk_ounce() unless set (the replayer sets it from the capture)

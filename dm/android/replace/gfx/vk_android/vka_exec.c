@@ -79,6 +79,20 @@ static int rc_sub_done(uint64_t s) {   // submission s has completed (its report
     if (g_rc_subf[k].sub == s) return g_rc_subf[k].fence <= vka_done();
     return 1;   // 64 or more submissions old: done (mtl_sub_begin waits for a slot's fence before reusing it, and there are NSLOT)
 }
+// Diagnostic (DM_VK_WINLOG=<serial>[,<serial>...]): copies and clears that touch one of those textures (the window textures this game presents),
+// with the frame, so the path that puts a frame's content into the presented image is visible even when no draw targets it.
+static void winop(const char *what, uint64_t a, uint64_t b) {
+    static int on = -1; static uint64_t ser[8]; static int n;
+    if (on < 0) {
+        on = 0; const char *e = getenv("DM_VK_WINLOG");
+        if (e) { const char *q = e; while (*q && n < 8) { ser[n++] = strtoull(q, (char **)&q, 10); if (*q == ',') q++; else break; } on = n > 0; }
+    }
+    if (!on) return;
+    int hit = 0; for (int i = 0; i < n; i++) if (ser[i] == a || ser[i] == b) hit = 1;
+    if (!hit) return;
+    uint64_t vka_frame(void);
+    VLOG("winop frame %llu %s %llu %llu", (unsigned long long)vka_frame(), what, (unsigned long long)a, (unsigned long long)b);
+}
 static int g_rcl = -1; static _Atomic uint64_t g_rc_done;   // DM_VK_RC_LOG lines left (rcl_op); the latest submission whose reports post_run has written
 
 int vka_origin_ll(void) { return __atomic_load_n(&g_origin_ll, __ATOMIC_RELAXED); }
@@ -796,6 +810,7 @@ static void chunk(void) {
     unsigned k = (g_slot_i - 1) % NSLOT;
     parts_peek(k);
     if (g_nx >= NCHUNK) return;
+    vka_seq('b', 0, g_nx, 0);   // (DM_VK_SEQLOG: the part recorded so far ends here and goes to the queue)
     if (!g_slot[k].x[g_nx]) {
         vka_enc_sync();   // the pool: not while the encoder thread records into one of its command buffers
         VkCommandBufferAllocateInfo ai = {VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO, .commandPool = g_pool, .level = VK_COMMAND_BUFFER_LEVEL_PRIMARY, .commandBufferCount = 1};
@@ -879,6 +894,7 @@ uint64_t vka_rp_sub_commit(uint64_t reserved) { uint64_t t0 = now_ns(), f = sub_
 uint64_t vka_rp_sub_commit_sig(uint64_t reserved, uint64_t signal) { uint64_t t0 = now_ns(), f = sub_commit(reserved, 1, signal); g_t_commit += now_ns() - t0; return f; }
 static uint64_t sub_commit(uint64_t reserved, int has_sig, uint64_t signal) {
     uint64_t fence = reserved ? reserved : vka_fence_next(); g_cur_fence = 0; g_crumb_fence = fence;
+    vka_seq('Q', 0, fence, 0);   // (DM_VK_SEQLOG: the submission ends here, its commands after everything recorded before it)
     {   // (diagnostic) g_post and g_carry have no lock: one thread commits
         static _Atomic(void *) tp; void *me = __builtin_thread_pointer(), *was = NULL;
         if (!atomic_compare_exchange_strong(&tp, &was, me) && was != me) { static _Atomic int k; if (atomic_fetch_add(&k, 1) < 4) VRED("submission commit on another thread than the first (fence %llu, signal %llu)", (unsigned long long)fence, (unsigned long long)signal); atomic_store(&tp, me); }
@@ -1058,6 +1074,7 @@ static int clear_in_pass(const vka_pclear *c) {
 }
 void vka_clear_outside(const vka_pclear *c) {
     vka_img *im = c->im; VkClearValue val = c->out;
+    vka_seq('C', c->tser ? c->tser : im->serial, im->serial, 0);   // (DM_VK_SEQLOG: the clear in the command stream, outside a pass)
     if (c->ci >= 0) {
         int is3d = im->d.target == NVN_TEXTURE_TARGET_3D, some = is3d && (c->l0 || c->nl < vka_img_slices(im, c->lv));   // some of a 3D texture's slices: through a 2D-array view of them
         if (c->whole && c->fmt == im->f.vk && !some) {
@@ -1087,6 +1104,7 @@ static void clear_color(const p_clear_color *c) {
     if (!rc.extent.width) return;
     vka_fmt fl = f; fl.srgb = 0;   // in a pass the attachment is the sRGB view: the clear colour stays linear there
     vka_pclear pc = {c->index, im, f.vk, VK_IMAGE_ASPECT_COLOR_BIT, lv, l0, nl, rc, !part, {.color = color_value(&f, c->rgba)}, {.color = color_value(&fl, c->rgba)}};
+    pc.tser = t->serial;
     vka_img_written(im); g_stat_ops++;
     int inpass = clear_in_pass(&pc); if (!inpass) vka_clear_outside(&pc);
     if (g_rcl > 0 && im->d.target == NVN_TEXTURE_TARGET_3D) { g_rcl--; VLOG("rc 3d clear: frame %llu serial %llu %ux%ux%u fmt %#x level %u slices %u+%u of %u, %s, %s, rgba %g %g %g %g", (unsigned long long)g_frame, (unsigned long long)im->serial,
@@ -1164,6 +1182,7 @@ static void clear_ds(const p_clear_ds *c) {
     if (!rc.extent.width) return;
     VkClearValue val = {.depthStencil = {c->depth, (uint32_t)c->stencil & 0xff}};
     vka_pclear pc = {-1, im, im->f.vk, asp, lv, l0, nl, rc, !part, val, val};
+    pc.tser = S.rt.depth->serial;
     if (!masked && asp && clear_in_pass(&pc)) { vka_img_written(im); g_stat_ops++; return; }
     vka_rp_end();
     if (masked) { stencil_masked(im, lv, l0, nl, rc, sm, (uint32_t)c->stencil & 0xff); vka_img_written(im); g_stat_ops++; vka_barrier(g_cb); if (!asp) return; }
@@ -1898,12 +1917,21 @@ static int exec(const uint8_t *p, int depth) {   // 1: parked at a wait (g_pk ho
         case OP_SET_RT: S.rt = *(const p_set_rt *)a; S.has_rt = 1; break;
         case OP_SCISSOR: S.sc = *(const p_scissor *)a; S.has_sc = 1; break;
         case OP_COPY_STRIDE: { const p_copy_stride *cs = a; if (cs->image) S.copy_img_stride = cs->stride; else S.copy_stride = cs->stride; break; }
-        case OP_CLEAR_COLOR: if (!S.rc_skip && g_cb) clear_color(a); break;
-        case OP_CLEAR_DS: if (!S.rc_skip && g_cb) clear_ds(a); break;
-        case OP_CLEAR_TEX: if (!S.rc_skip && g_cb) clear_tex(a); break;
-        case OP_COPY_B2T: if (g_cb) copy_bt(a, 1); break;
-        case OP_COPY_T2B: mdx_write(); qdx_write(); if (g_cb) { vka_rw_pre(g_cb); copy_bt(a, 0); vka_rw_point(g_cb, 't', 0, 0, 0); } break;
-        case OP_COPY_T2T: if (g_cb) copy_t2t(a); break;
+        case OP_CLEAR_COLOR: { const p_clear_color *c_ = a; if (S.has_rt) for (int i_ = 0; i_ < S.rt.n && i_ < 8; i_++) if (S.rt.color[i_]) { winop("clear_color", S.rt.color[i_]->serial, 0); vka_dbg_event(1, S.rt.color[i_]->serial, 0); }
+                               if (!S.rc_skip && g_cb && c_->index >= 0 && c_->index < S.rt.n && c_->index < 8 && S.rt.color[c_->index]) vka_seq('c', S.rt.color[c_->index]->serial, 0, 0);   // (DM_VK_SEQLOG)
+                               if (!S.rc_skip && g_cb) clear_color(a); } break;
+        case OP_CLEAR_DS: if (S.has_rt) { if (S.rt.depth) winop("clear_ds", S.rt.depth->serial, 0); } if (!S.rc_skip && g_cb && S.has_rt && S.rt.depth) vka_seq('c', S.rt.depth->serial, 0, 0);
+                          if (!S.rc_skip && g_cb) clear_ds(a); break;
+        case OP_CLEAR_TEX: { const p_clear_tex *c_ = a; if (c_->tex) { winop("clear_tex", c_->tex->serial, 0); vka_dbg_event(1, c_->tex->serial, 0); if (!S.rc_skip && g_cb) vka_seq('c', c_->tex->serial, 0, 0); }
+                            if (!S.rc_skip && g_cb) clear_tex(a); } break;
+        case OP_COPY_B2T: { const p_copy_b2t *c_ = a; if (c_->tex) { winop("b2t", c_->tex->serial, 0); if (g_cb) vka_seq('x', c_->tex->serial, 0, 0); }
+                            if (g_cb) copy_bt(a, 1); } break;
+        case OP_COPY_T2B: mdx_write(); qdx_write(); if (g_cb) { const p_copy_b2t *c_ = a; if (c_->tex) vka_seq('x', c_->tex->serial, 0, 0);
+                            vka_rw_pre(g_cb); copy_bt(a, 0); vka_rw_point(g_cb, 't', 0, 0, 0); } break;
+        case OP_COPY_T2T: { const p_copy_t2t *c_ = a;
+                            if (c_->src) winop("t2t_src", c_->src->serial, c_->dst ? c_->dst->serial : 0); if (c_->dst) winop("t2t_dst", c_->dst->serial, c_->src ? c_->src->serial : 0);
+                            if (g_cb && c_->src) vka_seq('x', c_->src->serial, c_->dst ? c_->dst->serial : 0, 0); if (g_cb && c_->dst) vka_seq('x', c_->dst->serial, c_->src ? c_->src->serial : 0, 0);
+                            if (g_cb) copy_t2t(a); } break;
         case OP_DLSS: if (!S.rc_skip && g_cb) dlss_eval(a); break;
         case OP_BARRIER: if (g_cb && !bar_kept) { int32_t bits; memcpy(&bits, a, 4); if (!vka_gbar_game(g_cb, (uint32_t)bits)) vka_barrier(g_cb); } break;   // (vka_gbar.c: between dispatches, a compute-to-compute barrier at the next one)
         case OP_DRAW: if (S.rc_skip) vka_rtlog_skip(&S.rt, S.has_rt, &S.d, "skipped by a render condition");

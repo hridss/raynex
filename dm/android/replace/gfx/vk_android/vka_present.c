@@ -1079,7 +1079,17 @@ void vka_present_fill(uint64_t tk, const tex_t *t, double period_s, const int cr
     pthread_mutex_lock(&g_pmu);
     if (!g_thread_up || tk <= g_pq_fill) { pthread_mutex_unlock(&g_pmu); return; }
     pq_item *it = &g_pq[(tk - 1) % PQ];
+    vka_seq('p', t->serial, tk, 0);   // (DM_VK_SEQLOG: what the frame presents)
+    { static int dl = -1; static uint64_t pd, ps;   // diagnostic: draws recorded and draws skipped per present
+      if (dl < 0) dl = getenv("DM_VK_DRAWLOG") ? 1 : 0;
+      if (dl) { uint64_t d0, s0; void vka_dbg_draw_take(uint64_t *, uint64_t *); vka_dbg_draw_take(&d0, &s0); uint64_t vka_frame(void);
+                VLOG("drawlog frame %llu ticket %llu draws %llu skipped %llu", (unsigned long long)vka_frame(), (unsigned long long)tk, (unsigned long long)(d0 - pd), (unsigned long long)(s0 - ps)); pd = d0; ps = s0; } }
+    { static int ul = -1; if (ul < 0) ul = getenv("DM_VK_UPLOG") ? 1 : 0;   // diagnostic: textures uploaded since the last present
+      if (ul) VLOG("uplog ticket %llu uploads %d", (unsigned long long)tk, vka_dbg_upload_take()); }
     it->t = *t; it->period = period_s; it->has_crop = crop != NULL; if (crop) memcpy(it->crop, crop, sizeof it->crop);
+    { static int pl = -1; if (pl < 0) pl = getenv("DM_VK_PRESENT_LOG") ? 1 : 0;   // diagnostic: which window texture each present shows
+      if (pl) VLOG("presentlog ticket %llu tex serial %llu %ux%u crop %s", (unsigned long long)tk, (unsigned long long)t->serial, t->d.width, t->d.height,
+                   crop ? "yes" : "no"); }
     // The last submission handed to the queue, not the last fence reserved: a submission another thread is still recording (its fence taken at the top of mtl_sub_commit) would
     // be queued after this copy, which then waits for it forever (a wait-before-signal on one queue). On the Adreno 840 phone that froze the queue while the first level loaded
     // (fence N+2 never reached at N, android-perf c1ff15fa, three runs), and the compositor waiting on the frame restarted the system server
