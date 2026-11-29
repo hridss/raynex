@@ -26,3 +26,9 @@ STUTTER-TEST*.md
 linux/build/
 linux/sysroot/
 dm/gfx/tools/dmsh_xlate_bin/dmsh_xlate-linux
+
+# dotnet build output of the in-repo test tools
+dm/tools/nx_extract/obj/
+dm/gfx/tests/rt_control_flow/obj/
+# a copy of the shader tools inside the Android graphics snapshot (upstream dm/gfx/tools is the one built)
+dm/android/replace/gfx/tools/
