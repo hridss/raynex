@@ -5,8 +5,8 @@
 > [!NOTE]
 > RayNex is a renamed derivative of [Banana Native](https://github.com/moceure/BananaNative), moceure's Android
 > compatibility layer for Switch 2 titles, itself built on [nxnative](https://github.com/seedds/nxnative). The
-> code, its history and its documentation are theirs; the release links below still point to Banana Native until
-> RayNex has releases of its own.
+> code, its history and its documentation are theirs. This repository is RayNex's; no RayNex release has been
+> published yet, so its Releases page is empty for now.
 
 RayNex runs Switch 2 games from your own dumps on Android phones. Like Wine, it emulates no hardware: the
 game's own ARM64 code runs on the phone's CPU, RayNex supplies the system services it calls and translates its
@@ -53,7 +53,7 @@ phone (Polish and Thai too, where the game has them) or can be set per game. [Ex
 Each game is prepared once into a **pack** (its code rewritten for Android, its shaders translated for Vulkan). A
 computer does this much faster than the phone.
 
-First install the APK from [Releases](https://github.com/moceure/BananaNative/releases) (or the mirror on [git.eden-emu.dev](https://git.eden-emu.dev/moceure/BananaNative/releases)) and allow **All files access**.
+First install the APK from [Releases](https://github.com/hridss/raynex/releases) and allow **All files access**. Until RayNex publishes a release, the last upstream [Banana Native release](https://github.com/moceure/BananaNative/releases) installs as a different app (its own package, its own saves).
 
 **PC (Windows) or Mac** ([guide](docs/guides/pc-mac-packing.md)). Mac: tested. Windows: new and not yet tested on a
 real PC — please report how it goes.
@@ -74,13 +74,11 @@ only rewrite code when its key changes (a few minutes). A computer is recommende
 
 - Settings › **Readiness check** says what your phone is missing and fixes most items.
 - A game's ⋯ button › **Share log** shares its log.
-- Open an [issue](https://github.com/moceure/BananaNative/issues/new/choose) with the form; questions go to
-  [Discussions](https://github.com/moceure/BananaNative/discussions). More: [Troubleshooting](docs/guides/troubleshooting.md).
+- Open an [issue](https://github.com/hridss/raynex/issues/new/choose) with the form; questions are welcome there too. More: [Troubleshooting](docs/guides/troubleshooting.md).
 
 > [!IMPORTANT]
-> The official places for Banana Native are this GitHub repository and its mirror on
-> [git.eden-emu.dev](https://git.eden-emu.dev/moceure/BananaNative): download the APK only from their releases. Nobody
-> from the project will ask you for money, keys or game files.
+> The official place for RayNex is [github.com/hridss/raynex](https://github.com/hridss/raynex): download the APK
+> only from its releases. Nobody from the project will ask you for money, keys or game files.
 
 ## Guides
 
@@ -107,7 +105,7 @@ only rewrite code when its key changes (a few minutes). A computer is recommende
 Each game's note says what is known and what is open ([games table](dm/games/README.md#games)); working on the code:
 [docs/agents](docs/agents/README.md), [android/README.md](android/README.md). The experimental games need the
 most help: see the issues marked
-[help wanted](https://github.com/moceure/BananaNative/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22).
+[help wanted](https://github.com/hridss/raynex/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22).
 
 ## Contributors
 
