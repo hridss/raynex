@@ -71,6 +71,11 @@ namespace Ryujinx.Graphics.Shader.StructuredIr
             _boundedConstantBuffers[binding] = sizeIndex;
         }
 
+        // A traversal descriptor, distinct from guest constant/storage buffers.
+        // Only continuation kernels opt in; ordinary shaders keep their ABI.
+        public SetBindingPair? RayQueryBinding { get; set; }
+
+        public Dictionary<SetBindingPair, int> BufferRowWidths { get; } = new();
         public ShaderProperties()
         {
             _constantBuffers = new Dictionary<int, BufferDefinition>();
