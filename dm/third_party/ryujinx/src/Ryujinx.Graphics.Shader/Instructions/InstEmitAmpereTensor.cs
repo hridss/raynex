@@ -360,7 +360,7 @@ namespace Ryujinx.Graphics.Shader.Instructions
 
         // .FTZ (80) of HSETP2 / HSET2: a subnormal half compares as zero, as FSETP.FTZ's float does (AFtz). The lanes are unpacked to 32 bits, where a half's subnormals
         // are normal floats, so FlushDenormal's bound would never flush them: the half's own bound is 2^-14
-        private static (Operand[] A, Operand[] B) AHalfFtz(EmitterContext context, AmpereOp x, (Operand[] A, Operand[] B) src)
+        private static (Operand[] A, Operand[] B) AHalfCompareFtz(EmitterContext context, AmpereOp x, (Operand[] A, Operand[] B) src)
         {
             if (!x.Bit(80))
             {
@@ -377,7 +377,7 @@ namespace Ryujinx.Graphics.Shader.Instructions
         public static void AHsetp2(EmitterContext context)
         {
             AmpereOp x = new(context.CurrOp);
-            (Operand[] a, Operand[] b) = AHalfFtz(context, x, AHalfSecond(context, x));
+            (Operand[] a, Operand[] b) = AHalfCompareFtz(context, x, AHalfSecond(context, x));
 
             Operand lo = GetFPComparison(context, (FComp)x.Bits(76, 80), a[0], b[0]);
             Operand hi = GetFPComparison(context, (FComp)x.Bits(76, 80), a[1], b[1]);
@@ -399,7 +399,7 @@ namespace Ryujinx.Graphics.Shader.Instructions
         public static void AHset2(EmitterContext context)
         {
             AmpereOp x = new(context.CurrOp);
-            (Operand[] a, Operand[] b) = AHalfFtz(context, x, AHalfSecond(context, x));
+            (Operand[] a, Operand[] b) = AHalfCompareFtz(context, x, AHalfSecond(context, x));
             Operand p = APred(context, x, 87, 90);
             BoolOp bop = (BoolOp)x.Bits(69, 71);
             Operand res = Const(0);
@@ -424,7 +424,7 @@ namespace Ryujinx.Graphics.Shader.Instructions
                 throw AFail(context, "HMNMX2 .F32 / .NAN / .XORSIGN / .BF16");
             }
 
-            (Operand[] a, Operand[] b) = AHalfSecond(context, x);
+            (Operand[] a, Operand[] b) = AHalfCompareFtz(context, x, AHalfSecond(context, x));
             Operand p = APred(context, x, 87, 90);
             Operand[] r = new Operand[2];
 
