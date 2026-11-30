@@ -162,6 +162,10 @@
 // (Ryujinx GlobalToStorage.GmemLogCbOffset): a bitmap of the entries of the table bound beside it, bit i in 32-bit word i / 32. The host learns the pools from it
 #define DMSH_KIND_GMEM_LOG "gmem_log"    // that write log: the host gives each draw or dispatch its own, cleared (nvn_mtl.m gml_take)
 #define DMSH_GMEM_LOG_CB_OFFSET 1
+// Android Vulkan only: a compute program's shared memory past the device's limit (job shared_max), reserved under the same slot at offset 2 (Ryujinx GlobalToStorage.SharedSpillCbOffset,
+// StructuredIr/SharedSpillInfo.cs): one slice per workgroup (dmsh_abi_vk.h DMSH_VK_KIND_SHARED_SPILL). The Apple build never sets shared_max (dmsh_build.py shared_spill instead)
+#define DMSH_KIND_SHARED_SPILL "shared_spill"
+#define DMSH_SHARED_SPILL_CB_OFFSET 2
 // Reflection-only raw pointer sources: [NVN storage slot, byte offset] on gmem_map's "pointers". Before each binding the host reads these words and admits their actual pools
 // to the existing table (nvn_mtl.m gmem_discover). No extra GPU binding or lookup path; unsupported sources keep relying on the table's addressed ranges.
 #define DMSH_GPTR_MAX 64
