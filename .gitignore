@@ -34,3 +34,6 @@ dm/gfx/tests/*/obj/
 dm/android/tools/dm/gfx/tools/dmsh_xlate/obj/
 # a copy of the shader tools inside the Android graphics snapshot (upstream dm/gfx/tools is the one built)
 dm/android/replace/gfx/tools/
+
+# temporary serial lock for scripts/agent_pm.py dispatch
+/.agent-dispatch.lock
