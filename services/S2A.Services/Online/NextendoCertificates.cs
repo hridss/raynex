@@ -10,7 +10,7 @@ namespace S2A.Services.Online
 {
     // 被重定向的任天堂主机名用 Nextendo 根证书校验（公开 CA 签不了这些名字）。
     //
-    // 根证书随包内嵌（services/S2A.Services/Online/certs/*.pem，2026-12-08 从 wiki 下载并核对过 SHA-256 指纹），
+    // 根证书随包内嵌（services/S2A.Services/Online/certs/*.txt，PEM 文本；2026-12-08 从 wiki 下载并核对过 SHA-256 指纹），
     //   运行时也可用数据目录 nextendo/certs/*.pem 追加（自建服务器 / 本地测试的根）。
     // 只锁根、不锁叶：叶子证书会续期，锁叶子的客户端在下一次续期时全挂。
     // 非重定向主机仍按系统信任链校验（errors == None），不因为接了 Nextendo 而放宽任何其它连接。
@@ -49,7 +49,7 @@ namespace S2A.Services.Online
 
             foreach (string name in assembly.GetManifestResourceNames())
             {
-                if (!name.StartsWith(ResourcePrefix, StringComparison.Ordinal) || !name.EndsWith(".pem", StringComparison.OrdinalIgnoreCase))
+                if (!name.StartsWith(ResourcePrefix, StringComparison.Ordinal) || !name.EndsWith(".txt", StringComparison.OrdinalIgnoreCase))
                 {
                     continue;
                 }

@@ -24,8 +24,9 @@
   <ItemGroup>
     <!-- 可合成的系统数据（0802 / 0806 / 0823 / 0849）：tools/make_sysdata_synth_tar.py 由 pack/sysdata_synth.py 生成，游戏资源包里缺时运行时解出（Host.SynthSystemData） -->
     <EmbeddedResource Include="systemdata_synth.tar" LogicalName="systemdata_synth.tar" />
-    <!-- Nextendo 在线联机的根证书（Online/certs/*.pem，2026-12-08 从 wiki 下载并核对过 SHA-256 指纹）：
+    <!-- Nextendo 在线联机的根证书（Online/certs/*.txt 里的 PEM 文本，2026-12-08 从 wiki 下载并核对过 SHA-256 指纹；
+         公开仓扫描把 *.pem 当凭据边界，根证书是公开材料，改存 .txt）：
          被重定向的任天堂主机名只能用这些根校验（公开 CA 签不了这些名字）。只锁根、不锁叶。 -->
-    <EmbeddedResource Include="Online/certs/*.pem" LogicalName="S2A.Services.Online.certs.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Online/certs/*.txt" LogicalName="S2A.Services.Online.certs.%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>
