@@ -44,7 +44,8 @@ namespace S2A.Services.Online
             ("ap.ultimatechickenhorseserver.com", false),
         };
 
-        public static bool IsEnabled => NextendoStore.Current.Enabled;
+        // 登录了才重定向：只勾「启用」没登录时，游戏仍走上游的离线 DNS（否则会被指到 Nextendo 却没有 id_token，在线登录必失败）。
+        public static bool IsEnabled => NextendoStore.Current.Enabled && NextendoSession.IsLinked;
 
         // 主机名是否被内置规则重定向（TLS 校验按它决定用 Nextendo 根证书还是系统根）。
         public static bool IsRedirected(string host)

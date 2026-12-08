@@ -76,7 +76,7 @@ namespace S2A.Services.Tests
         [SvcCase]
         private static void NextendoDnsRedirectRules()
         {
-            WriteNextendoConfig("{\"enabled\":true}");
+            WriteNextendoConfig("{\"enabled\":true,\"pid\":42,\"nexToken\":\"nx2.test\"}");
 
             WithNextendoEnvironment(() =>
             {
@@ -87,6 +87,11 @@ namespace S2A.Services.Tests
                 Check("在线联机 DNS：第三方主机名（Ubisoft）", "10.1.2.3", NextendoDns.TryResolve("public-ubiservices.ubi.com", 0, out _)?.ToString());
                 Check("在线联机 DNS：不认识的域名不重定向", "null", NextendoDns.TryResolve("example.com", 0, out _)?.ToString());
                 Check("在线联机 DNS：重定向判定（TLS 用）", "True / False", $"{NextendoDns.IsRedirected("a.nintendo.net")} / {NextendoDns.IsRedirected("example.com")}");
+                File.WriteAllText(_nextendoConfigPath, "{\"enabled\":true}");
+                NextendoStore.Reload();
+                Check("在线联机 DNS：只勾启用没登录不重定向（离线行为不变）", "False", NextendoDns.IsRedirected("a.nintendo.net").ToString());
+                File.WriteAllText(_nextendoConfigPath, "{\"enabled\":true,\"pid\":42,\"nexToken\":\"nx2.test\"}");
+                NextendoStore.Reload();
             },
             ("NEXTENDO_ENABLED", "1"),
             ("NEXTENDO_SERVER_IP", "10.1.2.3"),
@@ -169,7 +174,7 @@ namespace S2A.Services.Tests
 
             File.WriteAllText(rootPath, root.ExportCertificatePem());
 
-            WriteNextendoConfig("{\"enabled\":true}");
+            WriteNextendoConfig("{\"enabled\":true,\"pid\":42,\"nexToken\":\"nx2.test\"}");
 
             try
             {
