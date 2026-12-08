@@ -15,6 +15,7 @@ using Ryujinx.HLE.HOS.Services.Hid;
 using Ryujinx.HLE.HOS.SystemState;
 using Ryujinx.HLE.UI;
 using Ryujinx.HLE.HOS.Services.Am.AppletOE.ApplicationProxyService.ApplicationProxy.Types;
+using S2A.Services.Online;
 using System;
 using System.IO;
 
@@ -805,6 +806,9 @@ namespace S2A.Services
 
             Directory.CreateDirectory(baseDir);
             AppDataManager.Initialize(baseDir);
+
+            // 在线联机（Nextendo）：配置启用时接上 DNS / TLS / id_token 钩子；未启用时 HLE 保持上游行为（离线机不碰网络）。
+            NextendoHooks.Install();
 
             VirtualFileSystem vfs = VirtualFileSystem.CreateInstance();
             LibHacHorizonManager libHac = new();

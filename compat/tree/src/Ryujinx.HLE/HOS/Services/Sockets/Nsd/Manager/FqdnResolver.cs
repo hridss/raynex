@@ -16,7 +16,8 @@ namespace Ryujinx.HLE.HOS.Services.Sockets.Nsd.Manager
             }
             else
             {
-                identifier = IManager.NsdSettings.Environment;
+                // 接 Nextendo 时环境标识是 lp1（wiki integration#ig-network）；离线机保持系统设置里的值。
+                identifier = S2AHooks.NextendoLinked ? S2AHooks.NextendoEnvironmentIdentifier : IManager.NsdSettings.Environment;
             }
 
             return ResultCode.Success;
@@ -34,7 +35,7 @@ namespace Ryujinx.HLE.HOS.Services.Sockets.Nsd.Manager
             else
             {
                 // TODO: Load Environment from the savedata.
-                address = address.Replace("%", IManager.NsdSettings.Environment);
+                address = address.Replace("%", S2AHooks.NextendoLinked ? S2AHooks.NextendoEnvironmentIdentifier : IManager.NsdSettings.Environment);
 
                 resolvedAddress = string.Empty;
 

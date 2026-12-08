@@ -2,8 +2,10 @@
 using Ryujinx.HLE.HOS.Services.Sockets.Bsd;
 using Ryujinx.HLE.HOS.Services.Sockets.Bsd.Impl;
 using Ryujinx.HLE.HOS.Services.Sockets.Bsd.Proxy;
+using Ryujinx.HLE.HOS.Services.Sockets.Sfdnsres.Proxy;
 using Ryujinx.HLE.HOS.Services.Ssl.Types;
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Net;
 using System.Net.Security;
@@ -105,6 +107,22 @@ namespace Ryujinx.HLE.HOS.Services.Ssl.SslService
                 return hostName;
             }
 
+            // [Nextendo] 游戏按 IP 开 TLS（没设主机名）时，把重定向到该 IP 的原始主机名补成 SNI：
+            //   服务器按 SNI 分流，少了它连接会被丢（wiki integration#ig-network）。
+            try
+            {
+                if (Socket.RemoteEndPoint is IPEndPoint endpoint &&
+                    DnsMitmResolver.LastHostForIp.TryGetValue(endpoint.Address.ToString(), out string original) &&
+                    !string.IsNullOrEmpty(original))
+                {
+                    return original;
+                }
+            }
+            catch (Exception)
+            {
+                // 取不到远端地址就退回反向 DNS。
+            }
+
             try
             {
                 return Dns.GetHostEntry(Socket.RemoteEndPoint.Address).HostName;
@@ -115,14 +133,88 @@ namespace Ryujinx.HLE.HOS.Services.Ssl.SslService
             }
         }
 
-        public ResultCode Handshake(string hostName)
+        // 解析游戏传下来的 ALPN 线格式（[len][name]…，即 SetNextAlpnProto 的格式）；只认 NPLN / NEX 会要的两种。
+        private static List<SslApplicationProtocol> ParseAlpnWire(byte[] wire)
+        {
+            List<SslApplicationProtocol> list = new();
+
+            if (wire == null)
+            {
+                return list;
+            }
+
+            int i = 0;
+
+            while (i < wire.Length)
+            {
+                int length = wire[i++];
+
+                if (length <= 0 || i + length > wire.Length)
+                {
+                    break;
+                }
+
+                string name = System.Text.Encoding.ASCII.GetString(wire, i, length);
+                i += length;
+
+                if (name == "h2")
+                {
+                    list.Add(SslApplicationProtocol.Http2);
+                }
+                else if (name == "http/1.1")
+                {
+                    list.Add(SslApplicationProtocol.Http11);
+                }
+            }
+
+            return list;
+        }
+
+        public ResultCode Handshake(string hostName, byte[] alpnWire = null)
         {
             StartSslOperation();
             try
             {
-                _stream = new SslStream(new NetworkStream(((DefaultSocket)((ManagedSocket)Socket).Socket).BaseSocket, false), false, null, null);
-                hostName = RetrieveHostName(hostName);
-                _stream.AuthenticateAsClient(hostName, null, TranslateSslVersion(_sslVersion), false);
+                string sniHost = RetrieveHostName(hostName);
+
+                // [Nextendo] 证书校验：重定向的任天堂主机名只信 Nextendo 根（S2A.Services.Online.NextendoCertificates）；
+                //   其它主机保持平台默认（系统信任链）。未接 Nextendo 时回调为 null。
+                RemoteCertificateValidationCallback validation = null;
+
+                if (S2AHooks.NextendoValidateCertificate != null)
+                {
+                    validation = (_, certificate, chain, errors) => S2AHooks.NextendoValidateCertificate(sniHost, certificate, chain, errors);
+                }
+
+                _stream = new SslStream(new NetworkStream(((DefaultSocket)((ManagedSocket)Socket).Socket).BaseSocket, false), false, validation, null);
+
+                // [Nextendo] ALPN：NEX（马 8 / 斯普拉遁 2 的 PRUDP over WebSocket）必须 http/1.1；
+                //   NPLN（斯普拉遁 3 等 gRPC）必须 h2，按游戏自己请求的列表来。会话地址 SNI 是 gs.nintendo.net，也要算 NPLN。
+                List<SslApplicationProtocol> protocols = new() { SslApplicationProtocol.Http11 };
+                bool nplnHost = sniHost != null &&
+                    (sniHost.Contains("npln", StringComparison.OrdinalIgnoreCase) ||
+                     sniHost.Contains("gs.nintendo.net", StringComparison.OrdinalIgnoreCase));
+
+                if (nplnHost)
+                {
+                    List<SslApplicationProtocol> requested = ParseAlpnWire(alpnWire);
+
+                    if (requested.Count > 0)
+                    {
+                        protocols = requested;
+                    }
+                }
+
+                SslClientAuthenticationOptions options = new()
+                {
+                    TargetHost = sniHost,
+                    EnabledSslProtocols = TranslateSslVersion(_sslVersion),
+                    CertificateRevocationCheckMode = System.Security.Cryptography.X509Certificates.X509RevocationMode.NoCheck,
+                    RemoteCertificateValidationCallback = validation,
+                    ApplicationProtocols = protocols,
+                };
+
+                _stream.AuthenticateAsClient(options);
 
                 return ResultCode.Success;
             }

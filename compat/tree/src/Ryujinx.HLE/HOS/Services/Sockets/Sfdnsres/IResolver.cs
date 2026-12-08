@@ -477,7 +477,7 @@ namespace Ryujinx.HLE.HOS.Services.Sockets.Sfdnsres
                         // S2Arm: offline, names that need no DNS server are answered here, not by the host's resolver (OfflineHostEntry)
                         hostEntry = offline
                             ? OfflineHostEntry(targetHost) ?? throw new SocketException((int)SocketError.HostNotFound)
-                            : DnsMitmResolver.Instance.ResolveAddress(targetHost);
+                            : DnsMitmResolver.Instance.ResolveAddress(targetHost, context.Device.Processes.ActiveApplication?.ProgramId ?? 0);
                     }
                     catch (SocketException exception)
                     {
@@ -709,7 +709,7 @@ namespace Ryujinx.HLE.HOS.Services.Sockets.Sfdnsres
                         // S2Arm: offline, names that need no DNS server are answered here, not by the host's resolver (OfflineHostEntry)
                         hostEntry = offline
                             ? offlineEntry ?? throw new SocketException((int)SocketError.HostNotFound)
-                            : DnsMitmResolver.Instance.ResolveAddress(targetHost);
+                            : DnsMitmResolver.Instance.ResolveAddress(targetHost, context.Device.Processes.ActiveApplication?.ProgramId ?? 0);
                     }
                     catch (SocketException exception)
                     {

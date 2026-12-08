@@ -1,0 +1,543 @@
+diff --git a/src/Ryujinx.HLE/HOS/Services/Account/Acc/AccountService/ManagerServer.cs b/src/Ryujinx.HLE/HOS/Services/Account/Acc/AccountService/ManagerServer.cs
+index 482ca3684ba1d4e4492c9f9cb80c18872cc3696e..7c0f14c577cbfb23b287eb3ed193366e30b61dae 100644
+--- a/src/Ryujinx.HLE/HOS/Services/Account/Acc/AccountService/ManagerServer.cs
++++ b/src/Ryujinx.HLE/HOS/Services/Account/Acc/AccountService/ManagerServer.cs
+@@ -1,6 +1,8 @@
+ using Ryujinx.Common.Logging;
+ using Ryujinx.HLE.HOS.Kernel.Threading;
+ using Ryujinx.HLE.HOS.Services.Account.Acc.AsyncContext;
++using Ryujinx.HLE.HOS.Services.Account.Acc.Types;
++using System;
+ using System.Threading;
+ using System.Threading.Tasks;
+ 
+@@ -17,14 +19,28 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc.AccountService
+             _userId = userId;
+         }
+ 
++        // 接了 Nextendo 账号（S2AHooks.NextendoLinked）时按在线语义回答；没接时保持上游的离线语义（没有绑定网络账号）。
+         public ResultCode CheckAvailability(ServiceCtx context)
+         {
++            if (S2AHooks.NextendoLinked)
++            {
++                return ResultCode.Success;
++            }
++
+             // 真机码未查到，按离线语义假设：没有绑定网络账号。
+             return ResultCode.NetworkServiceAccountRegistrationRequired;
+         }
+ 
+         public ResultCode GetAccountId(ServiceCtx context)
+         {
++            if (S2AHooks.NextendoLinked)
++            {
++                // 游戏的 NEX LoginEx 用户名就是这个 id：Nextendo 的账号 PID，跨启动 / 跨设备一致（好友关系跟着账号走）。
++                context.ResponseData.Write((long)S2AHooks.NextendoPid);
++
++                return ResultCode.Success;
++            }
++
+             // 真机码未查到，按离线语义假设：没有绑定网络账号，不写虚构账号 ID。
+             return ResultCode.NetworkServiceAccountRegistrationRequired;
+         }
+@@ -32,8 +48,12 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc.AccountService
+         public ResultCode EnsureIdTokenCacheAsync(ServiceCtx context, out IAsyncContext asyncContext)
+         {
+             KEvent asyncEvent = new(context.Device.System.KernelContext);
+-            // 真机码未查到，按离线语义假设：同步返回对象，异步 GetResult 回错。
+-            AsyncExecution asyncExecution = new(asyncEvent, ResultCode.NetworkServiceAccountRegistrationRequired);
++
++            // 在线：令牌缓存由 Nextendo 会话提供（LoadIdTokenCache 现签现取），这里同步成功即可；
++            //   离线：保持上游「同步返回对象、异步 GetResult 回错」。
++            AsyncExecution asyncExecution = S2AHooks.NextendoLinked
++                ? new AsyncExecution(asyncEvent)
++                : new AsyncExecution(asyncEvent, ResultCode.NetworkServiceAccountRegistrationRequired);
+ 
+             asyncExecution.Initialize(1000, EnsureIdTokenCacheAsyncImpl);
+ 
+@@ -46,27 +66,66 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc.AccountService
+ 
+         private async Task EnsureIdTokenCacheAsyncImpl(CancellationToken token)
+         {
+-            // NOTE: This open the file at "su/baas/USERID_IN_UUID_STRING.dat" (where USERID_IN_UUID_STRING is formatted as "%08x-%04x-%04x-%02x%02x-%08x%04x")
+-            //       in the "account:/" savedata.
+-            //       Then its read data, use dauth API with this data to get the Token Id and probably store the dauth response
+-            //       in "su/cache/USERID_IN_UUID_STRING.dat" (where USERID_IN_UUID_STRING is formatted as "%08x-%04x-%04x-%02x%02x-%08x%04x") in the "account:/" savedata.
+-            //       The offline result is carried by AsyncExecution.
+-
++            // 真机的 BAAS 缓存落在 account:/ savedata；模拟器不落盘：令牌由 Nextendo 会话按进程号 / 版本现签（见 NextendoIdToken）。
+             Logger.Stub?.PrintStub(LogClass.ServiceAcc);
+ 
+-            // TODO: Use a real function instead, with the CancellationToken.
+             await Task.CompletedTask;
+         }
+ 
+         public ResultCode LoadIdTokenCache(ServiceCtx context)
+         {
+-            // 真机码未查到，按离线语义假设：命令 3 / 4 均不签发伪造的令牌。
+-            return ResultCode.NetworkServiceAccountRegistrationRequired;
++            byte[] tokenData;
++
++            try
++            {
++                tokenData = S2AHooks.NextendoIdToken?.Invoke(
++                    context.Device.Processes.ActiveApplication?.ProgramId ?? 0,
++                    context.Device.Processes.ActiveApplication?.DisplayVersion);
++            }
++            catch (Exception)
++            {
++                // 签令牌失败（坏钥匙 / 配置损坏）不能把异常带进游戏线程：按「没有令牌」回真机错误，游戏走离线路径。
++                return ResultCode.NetworkServiceAccountRegistrationRequired;
++            }
++
++            if (tokenData == null)
++            {
++                // 没接 Nextendo：不签发伪造的令牌。
++                return ResultCode.NetworkServiceAccountRegistrationRequired;
++            }
++
++            if (context.Request.ReceiveBuff.Count == 0 ||
++                context.Request.ReceiveBuff[0].Position == 0 ||
++                context.Request.ReceiveBuff[0].Size < (ulong)tokenData.Length)
++            {
++                return ResultCode.InvalidIdTokenCacheBufferSize;
++            }
++
++            ulong bufferPosition = context.Request.ReceiveBuff[0].Position;
++            ulong bufferSize = context.Request.ReceiveBuff[0].Size;
++
++            if ((ulong)tokenData.Length > bufferSize)
++            {
++                return ResultCode.InvalidIdTokenCacheBufferSize;
++            }
++
++            context.Memory.Write(bufferPosition, tokenData);
++
++            // 游戏把令牌当 C 字符串读：后面的字节清零，不留旧数据。
++            if (bufferSize > (ulong)tokenData.Length)
++            {
++                context.Memory.Fill(bufferPosition + (ulong)tokenData.Length, bufferSize - (ulong)tokenData.Length, 0);
++            }
++
++            context.ResponseData.Write(tokenData.Length);
++
++            return ResultCode.Success;
+         }
+ 
+         public ResultCode GetNintendoAccountUserResourceCacheForApplication(ServiceCtx context)
+         {
+             // 真机码未查到，按离线语义假设：不返回虚构账号与空资料。
++            // TODO: Nextendo 在线模式下按 0x68 字节的 CachedNintendoAccountInfo 回（生日 / 国家），需要时再接。
+             return ResultCode.NetworkServiceAccountRegistrationRequired;
+         }
+ 
+@@ -80,15 +139,18 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc.AccountService
+         public ResultCode LoadNetworkServiceLicenseKindAsync(ServiceCtx context, out IAsyncNetworkServiceLicenseKindContext asyncContext)
+         {
+             KEvent asyncEvent = new(context.Device.System.KernelContext);
+-            // 真机码未查到，按离线语义假设：同步返回对象，异步 GetResult 回错。
+-            AsyncExecution asyncExecution = new(asyncEvent, ResultCode.NetworkServiceAccountRegistrationRequired);
+ 
+             Logger.Stub?.PrintStub(LogClass.ServiceAcc);
+ 
++            // 在线：Nextendo 账号视为已订阅 NSO（斯普拉遁 2 等读它判断在线会员）；离线保持上游的「未注册」。
++            AsyncExecution asyncExecution = S2AHooks.NextendoLinked
++                ? new AsyncExecution(asyncEvent)
++                : new AsyncExecution(asyncEvent, ResultCode.NetworkServiceAccountRegistrationRequired);
++
+             // NOTE: This is an extension of the data retrieved from the id token cache.
+             asyncExecution.Initialize(1000, EnsureIdTokenCacheAsyncImpl);
+ 
+-            asyncContext = new IAsyncNetworkServiceLicenseKindContext(asyncExecution, null);
++            asyncContext = new IAsyncNetworkServiceLicenseKindContext(asyncExecution, S2AHooks.NextendoLinked ? NetworkServiceLicenseKind.Subscribed : null);
+ 
+             // return ResultCode.NullObject if the IAsyncNetworkServiceLicenseKindContext pointer is null. Doesn't occur in our case.
+ 
+diff --git a/src/Ryujinx.HLE/HOS/Services/Sockets/Nsd/Manager/FqdnResolver.cs b/src/Ryujinx.HLE/HOS/Services/Sockets/Nsd/Manager/FqdnResolver.cs
+index 2666bfa6d2547935fd64f156b48b6aa1b37352be..34953772fb55d6f9dd2f12feafa419ca49e7cf98 100644
+--- a/src/Ryujinx.HLE/HOS/Services/Sockets/Nsd/Manager/FqdnResolver.cs
++++ b/src/Ryujinx.HLE/HOS/Services/Sockets/Nsd/Manager/FqdnResolver.cs
+@@ -16,7 +16,8 @@ namespace Ryujinx.HLE.HOS.Services.Sockets.Nsd.Manager
+             }
+             else
+             {
+-                identifier = IManager.NsdSettings.Environment;
++                // 接 Nextendo 时环境标识是 lp1（wiki integration#ig-network）；离线机保持系统设置里的值。
++                identifier = S2AHooks.NextendoLinked ? S2AHooks.NextendoEnvironmentIdentifier : IManager.NsdSettings.Environment;
+             }
+ 
+             return ResultCode.Success;
+@@ -34,7 +35,7 @@ namespace Ryujinx.HLE.HOS.Services.Sockets.Nsd.Manager
+             else
+             {
+                 // TODO: Load Environment from the savedata.
+-                address = address.Replace("%", IManager.NsdSettings.Environment);
++                address = address.Replace("%", S2AHooks.NextendoLinked ? S2AHooks.NextendoEnvironmentIdentifier : IManager.NsdSettings.Environment);
+ 
+                 resolvedAddress = string.Empty;
+ 
+diff --git a/src/Ryujinx.HLE/HOS/Services/Sockets/Sfdnsres/IResolver.cs b/src/Ryujinx.HLE/HOS/Services/Sockets/Sfdnsres/IResolver.cs
+index 55c579c3a202a94a5b7146d0e431c8c50c291252..c220633a0aed3c2a285f5c59dc53db69202a1ac8 100644
+--- a/src/Ryujinx.HLE/HOS/Services/Sockets/Sfdnsres/IResolver.cs
++++ b/src/Ryujinx.HLE/HOS/Services/Sockets/Sfdnsres/IResolver.cs
+@@ -477,7 +477,7 @@ namespace Ryujinx.HLE.HOS.Services.Sockets.Sfdnsres
+                         // S2Arm: offline, names that need no DNS server are answered here, not by the host's resolver (OfflineHostEntry)
+                         hostEntry = offline
+                             ? OfflineHostEntry(targetHost) ?? throw new SocketException((int)SocketError.HostNotFound)
+-                            : DnsMitmResolver.Instance.ResolveAddress(targetHost);
++                            : DnsMitmResolver.Instance.ResolveAddress(targetHost, context.Device.Processes.ActiveApplication?.ProgramId ?? 0);
+                     }
+                     catch (SocketException exception)
+                     {
+@@ -709,7 +709,7 @@ namespace Ryujinx.HLE.HOS.Services.Sockets.Sfdnsres
+                         // S2Arm: offline, names that need no DNS server are answered here, not by the host's resolver (OfflineHostEntry)
+                         hostEntry = offline
+                             ? offlineEntry ?? throw new SocketException((int)SocketError.HostNotFound)
+-                            : DnsMitmResolver.Instance.ResolveAddress(targetHost);
++                            : DnsMitmResolver.Instance.ResolveAddress(targetHost, context.Device.Processes.ActiveApplication?.ProgramId ?? 0);
+                     }
+                     catch (SocketException exception)
+                     {
+diff --git a/src/Ryujinx.HLE/HOS/Services/Sockets/Sfdnsres/Proxy/DnsMitmResolver.cs b/src/Ryujinx.HLE/HOS/Services/Sockets/Sfdnsres/Proxy/DnsMitmResolver.cs
+index 820a4ab48150c7b2b03e72f068aafa809013fd69..1f7a2a4aaf7bd3f36344f4c7fa07e75476f61996 100644
+--- a/src/Ryujinx.HLE/HOS/Services/Sockets/Sfdnsres/Proxy/DnsMitmResolver.cs
++++ b/src/Ryujinx.HLE/HOS/Services/Sockets/Sfdnsres/Proxy/DnsMitmResolver.cs
+@@ -1,6 +1,7 @@
+ using Ryujinx.Common.Logging;
+ using Ryujinx.HLE.HOS.Services.Sockets.Nsd;
+ using System;
++using System.Collections.Concurrent;
+ using System.Collections.Generic;
+ using System.IO;
+ using System.IO.Enumeration;
+@@ -15,7 +16,11 @@ namespace Ryujinx.HLE.HOS.Services.Sockets.Sfdnsres.Proxy
+         private static DnsMitmResolver _instance;
+         public static DnsMitmResolver Instance => _instance ??= new DnsMitmResolver();
+ 
+-        private readonly Dictionary<string, IPAddress> _mitmHostEntries = new();
++        // [Nextendo] 反向表：IP -> 最近一次重定向到它的主机名。游戏按 IP 开 TLS（没有设主机名）时，用它把原始主机名补成 SNI，
++        //   SNI 路由器才能把连接分到正确的后端（wiki integration#ig-network）。
++        public static readonly ConcurrentDictionary<string, string> LastHostForIp = new();
++
++        private readonly Dictionary<string, IPAddress> _mitmHostEntries = new(StringComparer.OrdinalIgnoreCase);
+ 
+         public void ReloadEntries(ServiceCtx context)
+         {
+@@ -65,10 +70,10 @@ namespace Ryujinx.HLE.HOS.Services.Sockets.Sfdnsres.Proxy
+                         continue;
+                     }
+ 
+-                    // 2. Check for AMS hosts file extension: "%"
++                    // 2. Check for AMS hosts file extension: "%"（Nextendo 下环境标识是 lp1）
+                     for (int i = 1; i < entry.Length; i++)
+                     {
+-                        entry[i] = entry[i].Replace("%", IManager.NsdSettings.Environment);
++                        entry[i] = entry[i].Replace("%", S2AHooks.NextendoLinked ? S2AHooks.NextendoEnvironmentIdentifier : IManager.NsdSettings.Environment);
+                     }
+ 
+                     // 3. Add hostname to entry dictionary (updating duplicate entries)
+@@ -80,27 +85,104 @@ namespace Ryujinx.HLE.HOS.Services.Sockets.Sfdnsres.Proxy
+             }
+         }
+ 
+-        public IPHostEntry ResolveAddress(string host)
++        // 解析顺序（Nextendo 官方模拟器同一套）：字面 IP → hosts 精确项 → 内置规则 → hosts 通配项（最具体优先）→ 真实 DNS。
++        public IPHostEntry ResolveAddress(string host, ulong programId = 0)
+         {
+-            foreach (KeyValuePair<string, IPAddress> hostEntry in _mitmHostEntries)
++            // 字面 IP 原样返回，且不写反向表（IP 不带来任何主机名）。
++            if (IPAddress.TryParse(host, out IPAddress literal))
+             {
+-                // Check for AMS hosts file extension: "*"
+-                // NOTE: MatchesSimpleExpression also allows "?" as a wildcard
+-                if (FileSystemName.MatchesSimpleExpression(hostEntry.Key, host))
++                return new IPHostEntry
+                 {
+-                    Logger.Info?.PrintMsg(LogClass.ServiceBsd, $"Redirecting '{host}' to: {hostEntry.Value}");
++                    AddressList = [literal],
++                    HostName = host,
++                    Aliases = [],
++                };
++            }
+ 
+-                    return new IPHostEntry
++            // hosts 精确项优先于内置规则：私有测试服务器加一行就能改道，不用动内置规则。
++            if (_mitmHostEntries.TryGetValue(host, out IPAddress exactAddress))
++            {
++                LastHostForIp[exactAddress.ToString()] = host;
++
++                return Redirected(host, exactAddress, "hosts 精确项");
++            }
++
++            // Nextendo 内置规则（未接 Nextendo 时钩子为空，保持上游行为）。
++            IPAddress builtinAddress = S2AHooks.NextendoResolve?.Invoke(host, programId);
++
++            if (builtinAddress != null)
++            {
++                LastHostForIp[builtinAddress.ToString()] = host;
++
++                return Redirected(host, builtinAddress, "内置规则");
++            }
++
++            // hosts 通配项：取最具体的匹配，而不是字典枚举到的第一个（枚举顺序不保证）。
++            string bestPattern = null;
++            IPAddress bestAddress = null;
++
++            foreach (KeyValuePair<string, IPAddress> hostEntry in _mitmHostEntries)
++            {
++                // Atmosphère hosts 扩展：* 与 ?（MatchesSimpleExpression）
++                if (FileSystemName.MatchesSimpleExpression(hostEntry.Key.ToLowerInvariant(), host.ToLowerInvariant()))
++                {
++                    if (bestPattern == null || IsMoreSpecific(hostEntry.Key, bestPattern))
+                     {
+-                        AddressList = [hostEntry.Value],
+-                        HostName = hostEntry.Key,
+-                        Aliases = [],
+-                    };
++                        bestPattern = hostEntry.Key;
++                        bestAddress = hostEntry.Value;
++                    }
+                 }
+             }
+ 
++            if (bestPattern != null)
++            {
++                LastHostForIp[bestAddress.ToString()] = host;
++
++                return Redirected(host, bestAddress, $"hosts 通配项 {bestPattern}");
++            }
++
+             // No match has been found, resolve the host using regular dns
+             return Dns.GetHostEntry(host);
+         }
++
++        private static IPHostEntry Redirected(string host, IPAddress address, string how)
++        {
++            Logger.Info?.PrintMsg(LogClass.ServiceBsd, $"Redirecting '{host}' to: {address} ({how})");
++
++            return new IPHostEntry
++            {
++                AddressList = [address],
++                HostName = host,
++                Aliases = [],
++            };
++        }
++
++        private static int CountWildcards(string pattern)
++        {
++            int count = 0;
++
++            foreach (char c in pattern)
++            {
++                if (c == '*' || c == '?')
++                {
++                    count++;
++                }
++            }
++
++            return count;
++        }
++
++        private static bool IsMoreSpecific(string candidate, string current)
++        {
++            int candidateWildcards = CountWildcards(candidate);
++            int currentWildcards = CountWildcards(current);
++
++            if (candidateWildcards != currentWildcards)
++            {
++                return candidateWildcards < currentWildcards;
++            }
++
++            return candidate.Length > current.Length;
++        }
+     }
+ }
+diff --git a/src/Ryujinx.HLE/HOS/Services/Ssl/SslService/ISslConnection.cs b/src/Ryujinx.HLE/HOS/Services/Ssl/SslService/ISslConnection.cs
+index 623990a58cea0cd60d8e9905b068b1f1ecefa184..d8fb77f85d38328dc4fe73d691d4db01d922d59e 100644
+--- a/src/Ryujinx.HLE/HOS/Services/Ssl/SslService/ISslConnection.cs
++++ b/src/Ryujinx.HLE/HOS/Services/Ssl/SslService/ISslConnection.cs
+@@ -188,7 +188,7 @@ namespace Ryujinx.HLE.HOS.Services.Ssl.SslService
+                 return ResultCode.NoSocket;
+             }
+ 
+-            return _connection.Handshake(_hostName);
++            return _connection.Handshake(_hostName, _nextAplnProto);
+         }
+ 
+         [CommandCmif(9)]
+@@ -200,7 +200,7 @@ namespace Ryujinx.HLE.HOS.Services.Ssl.SslService
+                 return ResultCode.NoSocket;
+             }
+ 
+-            ResultCode result = _connection.Handshake(_hostName);
++            ResultCode result = _connection.Handshake(_hostName, _nextAplnProto);
+ 
+             if (result == ResultCode.Success)
+             {
+diff --git a/src/Ryujinx.HLE/HOS/Services/Ssl/SslService/ISslConnectionBase.cs b/src/Ryujinx.HLE/HOS/Services/Ssl/SslService/ISslConnectionBase.cs
+index 93d85a262d1cc89d3c370e4450eb578213dc646e..09a9e9903d54b65789b77b9f9639fbadf06b0989 100644
+--- a/src/Ryujinx.HLE/HOS/Services/Ssl/SslService/ISslConnectionBase.cs
++++ b/src/Ryujinx.HLE/HOS/Services/Ssl/SslService/ISslConnectionBase.cs
+@@ -9,7 +9,7 @@ namespace Ryujinx.HLE.HOS.Services.Ssl.SslService
+ 
+         ISocket Socket { get; }
+ 
+-        ResultCode Handshake(string hostName);
++        ResultCode Handshake(string hostName, byte[] alpnWire = null);
+ 
+         ResultCode GetServerCertificate(string hostname, Span<byte> certificates, out uint storageSize, out uint certificateCount);
+ 
+diff --git a/src/Ryujinx.HLE/HOS/Services/Ssl/SslService/SslManagedSocketConnection.cs b/src/Ryujinx.HLE/HOS/Services/Ssl/SslService/SslManagedSocketConnection.cs
+index 4f1e9f0020e496929d7452cfd27f17563102283d..1050fd00a415ec225636bd3ee3a901a4120303d9 100644
+--- a/src/Ryujinx.HLE/HOS/Services/Ssl/SslService/SslManagedSocketConnection.cs
++++ b/src/Ryujinx.HLE/HOS/Services/Ssl/SslService/SslManagedSocketConnection.cs
+@@ -2,8 +2,10 @@
+ using Ryujinx.HLE.HOS.Services.Sockets.Bsd;
+ using Ryujinx.HLE.HOS.Services.Sockets.Bsd.Impl;
+ using Ryujinx.HLE.HOS.Services.Sockets.Bsd.Proxy;
++using Ryujinx.HLE.HOS.Services.Sockets.Sfdnsres.Proxy;
+ using Ryujinx.HLE.HOS.Services.Ssl.Types;
+ using System;
++using System.Collections.Generic;
+ using System.IO;
+ using System.Net;
+ using System.Net.Security;
+@@ -105,6 +107,22 @@ namespace Ryujinx.HLE.HOS.Services.Ssl.SslService
+                 return hostName;
+             }
+ 
++            // [Nextendo] 游戏按 IP 开 TLS（没设主机名）时，把重定向到该 IP 的原始主机名补成 SNI：
++            //   服务器按 SNI 分流，少了它连接会被丢（wiki integration#ig-network）。
++            try
++            {
++                if (Socket.RemoteEndPoint is IPEndPoint endpoint &&
++                    DnsMitmResolver.LastHostForIp.TryGetValue(endpoint.Address.ToString(), out string original) &&
++                    !string.IsNullOrEmpty(original))
++                {
++                    return original;
++                }
++            }
++            catch (Exception)
++            {
++                // 取不到远端地址就退回反向 DNS。
++            }
++
+             try
+             {
+                 return Dns.GetHostEntry(Socket.RemoteEndPoint.Address).HostName;
+@@ -115,14 +133,88 @@ namespace Ryujinx.HLE.HOS.Services.Ssl.SslService
+             }
+         }
+ 
+-        public ResultCode Handshake(string hostName)
++        // 解析游戏传下来的 ALPN 线格式（[len][name]…，即 SetNextAlpnProto 的格式）；只认 NPLN / NEX 会要的两种。
++        private static List<SslApplicationProtocol> ParseAlpnWire(byte[] wire)
++        {
++            List<SslApplicationProtocol> list = new();
++
++            if (wire == null)
++            {
++                return list;
++            }
++
++            int i = 0;
++
++            while (i < wire.Length)
++            {
++                int length = wire[i++];
++
++                if (length <= 0 || i + length > wire.Length)
++                {
++                    break;
++                }
++
++                string name = System.Text.Encoding.ASCII.GetString(wire, i, length);
++                i += length;
++
++                if (name == "h2")
++                {
++                    list.Add(SslApplicationProtocol.Http2);
++                }
++                else if (name == "http/1.1")
++                {
++                    list.Add(SslApplicationProtocol.Http11);
++                }
++            }
++
++            return list;
++        }
++
++        public ResultCode Handshake(string hostName, byte[] alpnWire = null)
+         {
+             StartSslOperation();
+             try
+             {
+-                _stream = new SslStream(new NetworkStream(((DefaultSocket)((ManagedSocket)Socket).Socket).BaseSocket, false), false, null, null);
+-                hostName = RetrieveHostName(hostName);
+-                _stream.AuthenticateAsClient(hostName, null, TranslateSslVersion(_sslVersion), false);
++                string sniHost = RetrieveHostName(hostName);
++
++                // [Nextendo] 证书校验：重定向的任天堂主机名只信 Nextendo 根（S2A.Services.Online.NextendoCertificates）；
++                //   其它主机保持平台默认（系统信任链）。未接 Nextendo 时回调为 null。
++                RemoteCertificateValidationCallback validation = null;
++
++                if (S2AHooks.NextendoValidateCertificate != null)
++                {
++                    validation = (_, certificate, chain, errors) => S2AHooks.NextendoValidateCertificate(sniHost, certificate, chain, errors);
++                }
++
++                _stream = new SslStream(new NetworkStream(((DefaultSocket)((ManagedSocket)Socket).Socket).BaseSocket, false), false, validation, null);
++
++                // [Nextendo] ALPN：NEX（马 8 / 斯普拉遁 2 的 PRUDP over WebSocket）必须 http/1.1；
++                //   NPLN（斯普拉遁 3 等 gRPC）必须 h2，按游戏自己请求的列表来。会话地址 SNI 是 gs.nintendo.net，也要算 NPLN。
++                List<SslApplicationProtocol> protocols = new() { SslApplicationProtocol.Http11 };
++                bool nplnHost = sniHost != null &&
++                    (sniHost.Contains("npln", StringComparison.OrdinalIgnoreCase) ||
++                     sniHost.Contains("gs.nintendo.net", StringComparison.OrdinalIgnoreCase));
++
++                if (nplnHost)
++                {
++                    List<SslApplicationProtocol> requested = ParseAlpnWire(alpnWire);
++
++                    if (requested.Count > 0)
++                    {
++                        protocols = requested;
++                    }
++                }
++
++                SslClientAuthenticationOptions options = new()
++                {
++                    TargetHost = sniHost,
++                    EnabledSslProtocols = TranslateSslVersion(_sslVersion),
++                    CertificateRevocationCheckMode = System.Security.Cryptography.X509Certificates.X509RevocationMode.NoCheck,
++                    RemoteCertificateValidationCallback = validation,
++                    ApplicationProtocols = protocols,
++                };
++
++                _stream.AuthenticateAsClient(options);
+ 
+                 return ResultCode.Success;
+             }
+diff --git a/src/Ryujinx.HLE/S2AHooks.cs b/src/Ryujinx.HLE/S2AHooks.cs
+index 3f9137e607804231e61c35ee80dfd0e632c853da..b6cacb19e296a7bec94d2d0c1b65df9d36786ab4 100644
+--- a/src/Ryujinx.HLE/S2AHooks.cs
++++ b/src/Ryujinx.HLE/S2AHooks.cs
+@@ -184,5 +184,18 @@ namespace Ryujinx.HLE
+ 
+             return SystemDataFallback?.Invoke(id);
+         }
++
++        // 在线联机（Nextendo）：S2A.Services 在 nextendo.json 启用时登记；未登记时 DNS / TLS / acc 保持上游行为（离线机不碰网络）。
++        //   主机名重定向：为 null = 不重定向；返回地址 = 被模拟系统里的这个主机名解析到 Nextendo 服务器（SNI 仍是原主机名）。
++        public static System.Func<string, ulong, System.Net.IPAddress> NextendoResolve;
++        // 游戏侧 TLS 证书校验：主机名、服务器证书、平台已建的链、平台校验结果 → 是否接受。null = 平台默认（系统信任链）。
++        public static System.Func<string, System.Security.Cryptography.X509Certificates.X509Certificate, System.Security.Cryptography.X509Certificates.X509Chain, System.Net.Security.SslPolicyErrors, bool> NextendoValidateCertificate;
++        // acc 服务的 BAAS id_token（RS256 JWT 的 ASCII 字节）：程序号 + 已安装显示版本 → 令牌；null = 没登录（返回真机的“未注册网络账号”错误）。
++        public static System.Func<ulong, string, byte[]> NextendoIdToken;
++        // 已登录 Nextendo：nsd 环境标识给 lp1、acc 的可用性检查回成功。
++        public static bool NextendoLinked;
++        // 账号 PID：acc GetAccountId 回给游戏，作为 NEX LoginEx 用户名。
++        public static ulong NextendoPid;
++        public static string NextendoEnvironmentIdentifier = "lp1";
+     }
+ }

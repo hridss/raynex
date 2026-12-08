@@ -184,5 +184,18 @@ namespace Ryujinx.HLE
 
             return SystemDataFallback?.Invoke(id);
         }
+
+        // 在线联机（Nextendo）：S2A.Services 在 nextendo.json 启用时登记；未登记时 DNS / TLS / acc 保持上游行为（离线机不碰网络）。
+        //   主机名重定向：为 null = 不重定向；返回地址 = 被模拟系统里的这个主机名解析到 Nextendo 服务器（SNI 仍是原主机名）。
+        public static System.Func<string, ulong, System.Net.IPAddress> NextendoResolve;
+        // 游戏侧 TLS 证书校验：主机名、服务器证书、平台已建的链、平台校验结果 → 是否接受。null = 平台默认（系统信任链）。
+        public static System.Func<string, System.Security.Cryptography.X509Certificates.X509Certificate, System.Security.Cryptography.X509Certificates.X509Chain, System.Net.Security.SslPolicyErrors, bool> NextendoValidateCertificate;
+        // acc 服务的 BAAS id_token（RS256 JWT 的 ASCII 字节）：程序号 + 已安装显示版本 → 令牌；null = 没登录（返回真机的“未注册网络账号”错误）。
+        public static System.Func<ulong, string, byte[]> NextendoIdToken;
+        // 已登录 Nextendo：nsd 环境标识给 lp1、acc 的可用性检查回成功。
+        public static bool NextendoLinked;
+        // 账号 PID：acc GetAccountId 回给游戏，作为 NEX LoginEx 用户名。
+        public static ulong NextendoPid;
+        public static string NextendoEnvironmentIdentifier = "lp1";
     }
 }
