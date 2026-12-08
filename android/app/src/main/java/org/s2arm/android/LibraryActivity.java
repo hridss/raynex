@@ -204,6 +204,10 @@ public final class LibraryActivity extends Activity {
         Button ldnButton = new Button(this); ldnButton.setText(R.string.ldn_settings);
         ldnButton.setOnClickListener(v -> AndroidLdnSettings.show(this));
         appSection.addView(ldnButton);
+        // 在线联机（Nextendo）：登录 / 退出 / 账号展示；配置落应用私有目录，:game 进程起宿主前经 NEXTENDO_CONFIG 读到
+        Button nextendoButton = new Button(this); nextendoButton.setText(R.string.nextendo_settings);
+        nextendoButton.setOnClickListener(v -> AndroidNextendoSettings.show(this));
+        appSection.addView(nextendoButton);
         // #528 item 15: works without any game; the bundle goes to whatever app the player picks.
         // 故障报修（同 iOS 设置里唯一的诊断入口）：上传换短码；导出 / 保存到文件放在报修页底部当退路
         //   （有的分享面板，比如小米的，没有「存成文件」，系统文件选择器总有），两条都用这颗钮显示忙碌状态。

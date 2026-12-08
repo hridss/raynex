@@ -80,6 +80,16 @@
     <string name="ldn_test_failed">Could not connect to %1$s:30456 within 3 seconds, or the connection was refused. Start the relay game, keep it in the foreground, and check the VPN/network and firewall. You can still save and try later.</string>
     <string name="ldn_saved">Saved. Fully exit the app and reopen to apply.</string>
     <string name="ldn_help">All players must use the same relay. Keep the relay app in the foreground. Use a reachable public, LAN or externally configured VPN IPv4; no VPN is included. Fixed TCP port 30456 must be reachable. Hosting listens on all network interfaces and opens port 30456 to reachable peers; use trusted networks only. Manual mode does not discover or elect a relay. Fully exit the app and reopen after changes; returning to a running game keeps its previous settings.</string>
+    <string name="nextendo_settings">Online play (Nextendo)…</string>
+    <string name="nextendo_enable">Enable online play</string>
+    <string name="nextendo_sign_in">Sign in</string>
+    <string name="nextendo_sign_out">Sign out</string>
+    <string name="nextendo_status_signed_out">Not signed in</string>
+    <string name="nextendo_status_signed_in">Signed in as %1$s (%2$s)</string>
+    <string name="nextendo_waiting">Complete sign-in in the browser, then return here.</string>
+    <string name="nextendo_signed_out">Signed out. Fully exit the app and reopen to apply.</string>
+    <string name="nextendo_error">Sign-in failed: %1$s</string>
+    <string name="nextendo_help">Sign in with a Nextendo account to play online. All players must use a game version that Nextendo supports. Tokens stay in this app&#8217;s private storage; the game refreshes them when it starts. Fully exit and reopen the app after changes.</string>
     <string name="fps_overlay_show">Show FPS and memory (FPS = successful frame submissions)</string>
     <string name="quality_high">High quality</string>
     <string name="quality_saver">Battery saver</string>

@@ -148,6 +148,7 @@ if [ -z "${S2A_TEST_NO_NATIVE:-}" ]; then
 fi
 s2a_gate_step "$PY" "$android_dir/tests/ldn_settings_test.py"
 s2a_gate_step "$PY" "$android_dir/tests/ldn_dialog_test.py"
+s2a_gate_step "$PY" "$android_dir/tests/nextendo_settings_test.py"
 # 游戏库「社区补丁…」安卓这一层（#528 第 13 项）：起局快照、:game 进程设 S2A_CPATCH_ON（只设一次、没选过不动）、开关写回、读表路径、接线；负对照 5 处
 s2a_gate_step "$PY" "$android_dir/tests/community_patch_settings_test.py"
 s2a_gate_step "$PY" "$android_dir/tests/debug_environment_test.py"

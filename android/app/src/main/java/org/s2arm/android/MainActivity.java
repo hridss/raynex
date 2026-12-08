@@ -459,6 +459,8 @@ public class MainActivity extends Activity
                 if (error != 0) throw new IllegalStateException("Debug environment configuration failed: " + error);
             }
             AndroidLdnSettings.apply(this, getIntent());
+            // 在线联机（Nextendo）：把 :game 进程指到启动器写好的 nextendo.json（应用私有目录，两进程同 uid）
+            AndroidNextendoSettings.apply(this);
             host = gameMode ? NativeBridge.createGame()
                 : NativeBridge.create(new java.io.File(getFilesDir(), "selftest").getAbsolutePath());
             if (host == 0) throw new IllegalStateException("native host allocation failed");

@@ -141,7 +141,7 @@ namespace S2A.Services.Online
 
             RSA rsa = RSA.Create(2048);
             string pem = Environment.GetEnvironmentVariable("NEXTENDO_BAAS_SIGNING_KEY");
-            string path = Path.Combine(AppDataManager.BaseDirPath, "nextendo_baas.pem");
+            string path = Path.Combine(NextendoStore.ConfigDirectory, "nextendo_baas.pem");
 
             if (string.IsNullOrWhiteSpace(pem))
             {
@@ -176,7 +176,7 @@ namespace S2A.Services.Online
             // 本机生成的一次性钥匙：NEX 登录可用；斯普拉遁 2 的在线会员校验需要官方下发的 BAAS 钥匙。
             try
             {
-                Directory.CreateDirectory(AppDataManager.BaseDirPath);
+                Directory.CreateDirectory(NextendoStore.ConfigDirectory);
                 File.WriteAllText(path, rsa.ExportPkcs8PrivateKeyPem());
 
                 if (!OperatingSystem.IsWindows())
