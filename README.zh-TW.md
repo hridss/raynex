@@ -1,6 +1,9 @@
-<p align="center"><a href="https://s2arm.com"><img src="docs/images/s2arm-wordmark.png" width="420" alt="S2Arm"></a><br><a href="https://s2arm.com">s2arm.com</a></p>
+<p align="center"><a href="https://s2arm.com"><img src="docs/images/raynex-wordmark.png" width="420" alt="Raynex"></a><br><a href="https://s2arm.com">s2arm.com</a></p>
 
 <p align="center"><a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.md">English</a> · <a href="README.ja.md">日本語</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · <a href="README.tr.md">Türkçe</a></p>
+
+> [!NOTE]
+> **Raynex 是本分支對外發佈所用的名字。** 上游專案 S2Arm 位於 jhaizhou-ops/S2Arm，本倉庫跟隨上游並在其上疊加自己的改動。下文中的 S2Arm 指上游產品名，App、套件名與發佈檔名均沿用該名，不做改動。
 
 > [!NOTE]
 > **[s2arm.com](https://s2arm.com) 是 S2Arm 的官方網站。** S2Arm 免費開源，從不接受任何捐贈；請只從 [s2arm.com](https://s2arm.com) 或本 GitHub 儲存庫取得 S2Arm。

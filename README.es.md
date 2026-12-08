@@ -1,6 +1,9 @@
-<p align="center"><a href="https://s2arm.com"><img src="docs/images/s2arm-wordmark.png" width="420" alt="S2Arm"></a><br><a href="https://s2arm.com">s2arm.com</a></p>
+<p align="center"><a href="https://s2arm.com"><img src="docs/images/raynex-wordmark.png" width="420" alt="Raynex"></a><br><a href="https://s2arm.com">s2arm.com</a></p>
 
 <p align="center"><a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.md">English</a> · <a href="README.ja.md">日本語</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · <a href="README.tr.md">Türkçe</a></p>
+
+> [!NOTE]
+> **Raynex es el nombre bajo el que este fork se publica.** El proyecto original S2Arm está en jhaizhou-ops/S2Arm; este repositorio lo sigue y añade sus propios cambios. Abajo, S2Arm es el nombre del producto original: el nombre de la app, los paquetes y los archivos de publicación no cambian.
 
 > [!NOTE]
 > **[s2arm.com](https://s2arm.com) es la web oficial de S2Arm.** S2Arm es gratuito y de código abierto, y nunca acepta donaciones; consigue S2Arm solo en [s2arm.com](https://s2arm.com) o en este repositorio de GitHub.

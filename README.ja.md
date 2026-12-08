@@ -1,6 +1,9 @@
-<p align="center"><a href="https://s2arm.com"><img src="docs/images/s2arm-wordmark.png" width="420" alt="S2Arm"></a><br><a href="https://s2arm.com">s2arm.com</a></p>
+<p align="center"><a href="https://s2arm.com"><img src="docs/images/raynex-wordmark.png" width="420" alt="Raynex"></a><br><a href="https://s2arm.com">s2arm.com</a></p>
 
 <p align="center"><a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.md">English</a> · <a href="README.ja.md">日本語</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · <a href="README.tr.md">Türkçe</a></p>
+
+> [!NOTE]
+> **Raynex は、このフォークが公開するときの名前です。** 上流プロジェクト S2Arm は jhaizhou-ops/S2Arm にあり、このリポジトリは上流に追随しつつ独自の変更を重ねます。以下の S2Arm は上流の製品名で、アプリ名・パッケージ名・配布ファイル名はそのまま変更しません。
 
 > [!NOTE]
 > **[s2arm.com](https://s2arm.com) は S2Arm の公式サイトです。** S2Arm は無料のオープンソースで、寄付は一切受け付けていません。S2Arm は [s2arm.com](https://s2arm.com) またはこの GitHub リポジトリからのみ入手してください。

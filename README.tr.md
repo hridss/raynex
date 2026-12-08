@@ -1,6 +1,9 @@
-<p align="center"><a href="https://s2arm.com"><img src="docs/images/s2arm-wordmark.png" width="420" alt="S2Arm"></a><br><a href="https://s2arm.com">s2arm.com</a></p>
+<p align="center"><a href="https://s2arm.com"><img src="docs/images/raynex-wordmark.png" width="420" alt="Raynex"></a><br><a href="https://s2arm.com">s2arm.com</a></p>
 
 <p align="center"><a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.md">English</a> · <a href="README.ja.md">日本語</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · <a href="README.tr.md">Türkçe</a></p>
+
+> [!NOTE]
+> **Raynex, bu çatalın yayımlandığı addır.** Üst proje S2Arm, jhaizhou-ops/S2Arm adresindedir; bu depo onu takip eder ve kendi değişikliklerini ekler. Aşağıda S2Arm, üst projenin ürün adıdır: uygulamanın adı, paket adları ve yayım dosyaları değişmez.
 
 > [!IMPORTANT]
 > **Community translation (Topluluk çevirisi).** This page is maintained by the community and may lag behind the English [README.md](README.md), which is authoritative. Translated from `README.md` at commit `ec26a3bc6`; compare with `git log ec26a3bc6..HEAD -- README.md` to see what has changed since.
