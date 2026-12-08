@@ -39,7 +39,8 @@ namespace S2A.Services
     //   服务端语义按 Switch 本地通信写——建房的是接入点（节点 0），扫描按 ScanFilter 过滤，进房分节点号与虚拟 IP，房内状态变化向全员同步，
     //   游戏 socket 的数据（ProxyConnect / ProxyData / ProxyDisconnect）按虚拟 IP 在同一房间内转发，房间之间互不可见。
     // 一个中继服务所有连上来的游戏：Mac 多开时第一个起来的进程托管（回环口），之后手机局域网 / 中继服务器用同一份代码。
-    sealed class LdnRelay : TcpServer
+    // public：独立中继宿主（services/S2A.LdnRelayHost）托管公网中继时直接复用，不再复制一份协议
+    public sealed class LdnRelay : TcpServer
     {
         // 虚拟网 10.114.0.0/16（与 Ryujinx 客户端建房前先发的占位节点 10.114.0.1 同网段）；IP 全局不重复，路由只在房间内
         private const uint VirtualNet = 0x0A720000;
@@ -58,6 +59,7 @@ namespace S2A.Services
         }
 
         // 能托管就托管（起服务返回 true）；端口已被占（别的进程已托管）返回 false
+        //   占用在 Windows 上表现为 WSAEACCES（10013，SO_EXCLUSIVEADDRUSE 拒共享），Unix 上是 EADDRINUSE；两者都是「有人先占了」
         public static LdnRelay TryHost(IPAddress address, int port)
         {
             LdnRelay relay = new(address, port);
@@ -69,7 +71,7 @@ namespace S2A.Services
                     return relay;
                 }
             }
-            catch (SocketException e) when (e.SocketErrorCode == SocketError.AddressAlreadyInUse)
+            catch (SocketException e) when (e.SocketErrorCode is SocketError.AddressAlreadyInUse or SocketError.AccessDenied)
             {
             }
 

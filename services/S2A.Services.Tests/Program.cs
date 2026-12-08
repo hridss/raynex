@@ -297,6 +297,7 @@ namespace S2A.Services.Tests
                     LdnRoomCountOrder();
                     LdnIpWrap();
                     LdnRelayRoundTrip();   // 客户端会登记全进程 LDN 代理（用例结束注销）
+                    LdnRelayHostArgs();
                     TestDiscovery.RunCases();   // 标了 [SvcCase] 的用例（各自文件里，按方法名排序）
                 }
                 // NativeAOT 发布版跳过这条用例：它用 DispatchProxy.Create 造渲染器代理，要在运行时生成 IL，

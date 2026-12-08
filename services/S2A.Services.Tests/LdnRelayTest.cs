@@ -485,6 +485,51 @@ namespace S2A.Services.Tests
             relay.Dispose();
         }
 
+        // 公网中继宿主（services/S2A.LdnRelayHost）只托管、不当客户端：输入地址 / 端口不合法时起不来，且退出码可区分（2 = 参数、
+        //   1 = 端口已被别的进程托管），部署脚本与 systemd 据此判失败，不把「没起来」当成功。
+        //   期望按宿主 Program.cs 的用法说明手写；宿主由调用方先 dotnet build services/S2A.LdnRelayHost（Win 上 Release 跑测试时用 Debug 产物，同一份源码）
+        private static void LdnRelayHostArgs()
+        {
+            string host = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../services/S2A.LdnRelayHost/bin/Debug/net10.0/S2A.LdnRelayHost.dll"));
+            if (!File.Exists(host))
+            {
+                Check("公网中继宿主：产物存在", "先 dotnet build services/S2A.LdnRelayHost", "缺产物（跳过宿主用例）");
+                return;
+            }
+
+            static (int Code, string Out) Run(string host, params string[] args)
+            {
+                System.Diagnostics.ProcessStartInfo psi = new("dotnet") { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
+                psi.ArgumentList.Add(host);
+                foreach (string a in args) psi.ArgumentList.Add(a);
+                using System.Diagnostics.Process p = System.Diagnostics.Process.Start(psi);
+                string err = p.StandardError.ReadToEnd();
+                p.StandardOutput.ReadToEnd();
+                if (!p.WaitForExit(30000)) { p.Kill(true); return (-1, "30 秒没退出"); }
+                return (p.ExitCode, err);
+            }
+
+            (int Code, string Out) badPort = Run(host, "--port", "70000");
+            Check("公网中继宿主：端口越界", "退出码 2", $"退出码 {badPort.Code}");
+
+            (int Code, string Out) badArg = Run(host, "--nope");
+            Check("公网中继宿主：不认识的参数", "退出码 2", $"退出码 {badArg.Code}");
+
+            int port = FreeTcpPort(IPAddress.Any);
+            // 裸 TcpListener 占不住这个端口（.NET 在 Unix 上必开 SO_REUSEPORT、Windows 上 SO_EXCLUSIVEADDRUSE 不进共享模式），
+            //   用同款中继实例占，与真机上「另一个进程已托管」等价
+            LdnRelay taken = LdnRelay.TryHost(IPAddress.Any, port);
+            try
+            {
+                (int Code, string Out) busy = Run(host, "--listen", "127.0.0.1", "--port", port.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                Check("公网中继宿主：端口已被占", "退出码 1、说明端口占用", busy.Code == 1 && busy.Out.Contains("端口已被别的进程占用") ? "退出码 1、说明端口占用" : $"退出码 {busy.Code}、{busy.Out.Trim()}");
+            }
+            finally
+            {
+                taken?.Dispose();
+            }
+        }
+
         private static void LdnRelayRoundTrip()
         {
             int port = FreeTcpPort(IPAddress.Loopback);

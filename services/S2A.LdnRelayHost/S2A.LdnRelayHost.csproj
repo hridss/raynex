@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- 独立中继宿主：公网 / VPS 上跑的 RyuLDN 中继（复用 services/S2A.Services/LdnRelay.cs，不建模拟器、不读游戏）。
+       每种客户端包里都带一份同款中继（iOS 发现选举 / 安卓手动托管），这里另给一台无界面的服务端，让跨网络玩家接同一个中继。
+       出包：dotnet publish services/S2A.LdnRelayHost -c Release -r linux-x64，自包含单文件，目标机不需要 .NET 运行时。
+       宿主把"能不能公网托管"交给 LdnRelay：端口被占即退出码 1，不假装托管成功。 -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <AssemblyName>S2A.LdnRelayHost</AssemblyName>
+    <RootNamespace>S2A.LdnRelayHost</RootNamespace>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../S2A.Services/S2A.Services.csproj" />
+  </ItemGroup>
+</Project>
