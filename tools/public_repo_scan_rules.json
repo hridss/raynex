@@ -561,6 +561,12 @@
         "pack/oneclick/titles.tsv"
       ],
       "reason": "规则表自身须写出被拦的游戏名才能匹配；display_names.tsv 第一列与 oneclick/titles.tsv 是对上的内部键（显示名映射源），12-07 游戏名规则扩到 paths 以外的新增行后这三处改动照常放行"
+    },
+    {
+      "id": "own_brand_wordmark_raynex",
+      "categories": ["game_screenshot"],
+      "paths": ["docs/images/raynex-wordmark.png", "docs/images/raynex-wordmark-transparent.png"],
+      "reason": "对外品牌字标（Raynex）：HTML/CSS 渲染的字标导出图，不含游戏画面、封面、密钥或存档。"
     }
   ],
   "boundaries": {
