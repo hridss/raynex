@@ -165,6 +165,18 @@ creation, without `DebugEnvironment` or debug build flags. A nonempty existing
 `S2A_LDN_SERVER` preserves all externally supplied LDN environment settings as a
 unit. Direct cold starts without a snapshot read persisted settings.
 
+## Online play (Nextendo)
+
+The game library settings panel includes **Online play (Nextendo)**. It implements OAuth 2.0 PKCE
+for the public application `nxc_j007IruuShJL` (the same client ID built into the service layer) and
+writes `nextendo.json` into the app's private files directory. `MainActivity` (and `GameActivity`,
+which extends it in the `:game` process) exports `NEXTENDO_CONFIG` before `NativeBridge.createGame()`,
+so the service layer reads the same snapshot. Sign-in opens the system browser; the callback is
+`http://127.0.0.1:<free port>/callback` (the portal accepts any loopback port). Tokens never leave
+the app's private storage. A running game keeps its session; fully exit and reopen after changing
+the account. Sign out revokes the refresh token when the network allows it and clears the local copy.
+The service layer refreshes access / nx2 tokens and posts the online heartbeat while the game runs.
+
 Once-per-process application matches the supported game lifecycle:
 `MainActivity.stopGame` admits native stop, `bridge.cpp` transfers to shared
 `s2a_host_shutdown`, and `runtime/src/lifecycle.c` terminates with `_exit` (the

@@ -40,11 +40,12 @@
 | 平台 | 方式 |
 |---|---|
 | Mac / Windows / Linux 启动器 | `S2A_NextendoSignInStart()`：后台打开系统浏览器 + `127.0.0.1` 回环等回调；界面轮询 `S2A_NextendoStatus()` / `S2A_NextendoLastError()` |
-| 安卓 / iOS / 鸿蒙 | `S2A_NextendoSignInStartHeadless()` 起监听，`S2A_NextendoSignInUrl()` 取授权地址，用系统浏览器控件（Custom Tab / ASWebAuthenticationSession）打开 |
+| 安卓 | 游戏库「在线联机（Nextendo）…」页：`AndroidNextendoSettings` 在应用进程里做 PKCE + 回环回调 + 换 nx2，写 `nextendo.json`；`:game` 进程起宿主前设 `NEXTENDO_CONFIG` 指向同一份文件。令牌留在应用私有目录 |
+| iOS / 鸿蒙 | `S2A_NextendoSignInStartHeadless()` 起监听，`S2A_NextendoSignInUrl()` 取授权地址，用系统浏览器控件（ASWebAuthenticationSession / 鸿蒙浏览器）打开（未接） |
 
 账号信息：`S2A_NextendoAccountJson()`（`pid` / `username` / `friendCode` / `onlineBlocked`）；退出：`S2A_NextendoSignOut()`。
 
-> 启动器 UI 还没接（在线联机页、登录按钮、账号展示）：本 PR 只提供 C 接口与核心，UI 是下一步。
+> 启动器 UI：安卓已有「在线联机（Nextendo）…」页（登录 / 退出 / 账号展示）；Mac / iOS / 鸿蒙待接。
 
 ## 已经实现的行为（对着 wiki 手写）
 

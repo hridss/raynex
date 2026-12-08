@@ -1,6 +1,6 @@
 # 方案：在线联机（Nextendo）
 
-> 状态：已实现（PR 1：核心 + HLE 接线），待评审。分支 `feat/nextendo-online`。
+> 状态：PR 1（核心 + HLE 接线）待评审；PR 2（安卓启动器 UI）已实现，基于 PR 1 的分支。
 > 集成依据：Nextendo 开发者文档 `https://wiki.nextendo.network/developers` 与 `/integration`。
 > 许可证边界：只按公开文档实现，不复制 Nextendo 源码（PolyForm Shield 1.0.0，见 `compat/nextendo/README.md`）。
 
@@ -68,7 +68,7 @@ Nextendo Developers 上注册**公开应用**（Public，无 secret）：
 | # | 内容 | 验收 |
 |---|---|---|
 | 1 | 核心 + HLE 接线：配置 + OAuth PKCE + nx2 + id_token + DNS 重定向 + TLS 根证书 + `compat` 补丁 + 单测 + 文档 | 5 组单测全绿；`compat/verify.sh` 绿；真实登录与 nx2 通过；未启用时 HLE 行为不变 |
-| 2 | 启动器 UI（先 Mac，再安卓 / iOS / 鸿蒙） | 登录 / 退出 / 账号展示；真机联机 |
+| 2 | 启动器 UI：先安卓（已实现：设置页 + PKCE + 回环回调 + `NEXTENDO_CONFIG`），再 Mac / iOS / 鸿蒙 | 登录 / 退出 / 账号展示；真机联机 |
 | 3 | 账号资料缓存 / NPLN 补丁 / BCAT（后续线） | 逐款验收 |
 
 说明：核心与 HLE 接线有编译依赖（`S2AHooks` 字段、DNS/TLS 调用点），硬拆会互相等，合并为一个 PR；启动器 UI 单独一个 PR。

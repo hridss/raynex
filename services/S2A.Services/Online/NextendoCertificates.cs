@@ -63,7 +63,7 @@ namespace S2A.Services.Online
             // 数据目录里玩家自备的根（自建服务器）。
             try
             {
-                string dir = Path.Combine(AppDataManager.BaseDirPath, "nextendo", "certs");
+                string dir = Path.Combine(NextendoStore.ConfigDirectory, "nextendo", "certs");
 
                 if (Directory.Exists(dir))
                 {
