@@ -46,7 +46,25 @@ namespace S2A.Services.Online
         private static readonly object _lock = new();
         private static NextendoConfig _config;
 
-        public static string FilePath => Path.Combine(AppDataManager.BaseDirPath, "nextendo.json");
+        // 配置路径：NEXTENDO_CONFIG 优先（安卓把启动器的登录快照放在应用私有目录，:game 进程按它读）；
+        //   否则放数据目录（Host.Boot 的 StateDirectory）。令牌就在这份文件里，0600。
+        public static string FilePath
+        {
+            get
+            {
+                string path = Environment.GetEnvironmentVariable("NEXTENDO_CONFIG");
+                return string.IsNullOrEmpty(path) ? Path.Combine(AppDataManager.BaseDirPath, "nextendo.json") : path;
+            }
+        }
+
+        public static string ConfigDirectory
+        {
+            get
+            {
+                string dir = Path.GetDirectoryName(FilePath);
+                return string.IsNullOrEmpty(dir) ? AppDataManager.BaseDirPath : dir;
+            }
+        }
 
         public static NextendoConfig Current
         {
@@ -218,7 +236,7 @@ namespace S2A.Services.Online
         {
             try
             {
-                Directory.CreateDirectory(AppDataManager.BaseDirPath);
+                System.IO.Directory.CreateDirectory(ConfigDirectory);
 
                 using MemoryStream stream = new();
 
