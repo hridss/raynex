@@ -50,7 +50,7 @@
 ## 已经实现的行为（对着 wiki 手写）
 
 - **解析顺序**：字面 IP → hosts 精确项 → 内置规则 → hosts 通配项（最具体优先）→ 真实 DNS。
-- **内置规则**：`nncs2-*`、马 8 的 NEX、斯普拉遁 2 的 Pia 会合点走 NAT 地址；`*.nintendo.net|com|nintendowifi.net|nintendo.co.jp` 与支持的第三方（Demonware / EA / Ubisoft / brainCloud / UCH）走服务器地址。`accounts.nintendo.com` 仍先被 nsd 改写成 BAAS 主机。
+- **内置规则**：`nncs2-*`、0100152000022000 的 NEX、01003BC0000A0000 的 Pia 会合点走 NAT 地址；`*.nintendo.net|com|nintendowifi.net|nintendo.co.jp` 与支持的第三方（Demonware / EA / Ubisoft / brainCloud / UCH）走服务器地址。`accounts.nintendo.com` 仍先被 nsd 改写成 BAAS 主机。
 - **SNI**：游戏按 IP 开 TLS 且没设主机名时，用最近一次重定向到该 IP 的主机名补 SNI。
 - **ALPN**：NEX 主机默认 `http/1.1`（PRUDP over WebSocket 要 HTTP/1.1 Upgrade）；`npln` / `gs.nintendo.net` 用游戏自己请求的 `h2`。
 - **TLS**：重定向主机只信 Nextendo 根（内嵌 5 张，2026-12-08 从 wiki 下载并核对过 SHA-256 指纹）；非重定向主机保持系统信任链。只锁根、不锁叶。
@@ -61,9 +61,9 @@
 ## 限制 / 未做
 
 - **启动器 UI**：还没有「在线联机」设置页与登录按钮（接口已就绪）。
-- **BAAS 签名钥匙**：斯普拉遁 2 本地会拉 `jku` 的 JWKS 验签，需要 Nextendo 下发的 BAAS 私钥（`NEXTENDO_BAAS_SIGNING_KEY` 或数据目录 `nextendo_baas.pem`）。没有时退到本机生成的一次性钥匙：NEX 登录可用，斯普拉遁 2 的在线会员判定不过。
-- **`GetNintendoAccountUserResourceCacheForApplication`**（0x68 字节的账号资料缓存，生日 / 国家）：还没实现；需要它的游戏（如马 8 的国旗）下一步补。
-- **NPLN 补丁 / BCAT**：斯普拉遁 3、宝可梦等需要的签名 NPLN 补丁与 BCAT 数据还没接。
+- **BAAS 签名钥匙**：01003BC0000A0000 本地会拉 `jku` 的 JWKS 验签，需要 Nextendo 下发的 BAAS 私钥（`NEXTENDO_BAAS_SIGNING_KEY` 或数据目录 `nextendo_baas.pem`）。没有时退到本机生成的一次性钥匙：NEX 登录可用，01003BC0000A0000 的在线会员判定不过。
+- **`GetNintendoAccountUserResourceCacheForApplication`**（0x68 字节的账号资料缓存，生日 / 国家）：还没实现；需要它的游戏（如0100152000022000 的国旗）下一步补。
+- **NPLN 补丁 / BCAT**：0100C2500FC20000、0100A3D008C5C000等需要的签名 NPLN 补丁与 BCAT 数据还没接。
 - **版本**：在线联机要求游戏是 Nextendo 支持的**精确版本**（服务端查 `tv` 声明）；不同版本会被拒。
 - **自建服务器**：可用 `NEXTENDO_SERVER_IP` / `NEXTENDO_NAT_IP` 指到自己的服务器；自签证书会按 Nextendo 根校验失败，调试时可显式 `NEXTENDO_INSECURE_TLS=1`（**仅本地调试**，不要分发给玩家）。
 - 没在两台真机跨网络跑过在线对局（缺 Nextendo 应用 ID 与真机验证）。
@@ -74,7 +74,7 @@
 
 | 项 | 期望 → 实测 |
 |---|---|
-| DNS：马 8 / nncs2 走 NAT，nncs1 / 任天堂命名空间 / 第三方走服务器，未知域名不重定向 | 10.4.5.6 → 10.4.5.6；10.1.2.3 → 10.1.2.3；null → null |
+| DNS：0100152000022000 / nncs2 走 NAT，nncs1 / 任天堂命名空间 / 第三方走服务器，未知域名不重定向 | 10.4.5.6 → 10.4.5.6；10.1.2.3 → 10.1.2.3；null → null |
 | id_token：三段 JWT、RS256 公钥验签、头与声明、app_id、3 小时 | 全部相符 |
 | TLS：自签根 + 通配符只覆盖一个标签、非重定向主机保持系统校验 | True / False 相符 |
 | 配置：环境变量优先于文件、自建服务器名 | 相符 |
