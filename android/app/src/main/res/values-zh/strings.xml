@@ -37,6 +37,7 @@
     <string name="library_image_missing_text">%1$s 的游戏数据（.img）不见了，可能被移走或删掉了。把电脑上出的 %1$s.s2arm 和 %1$s.img 一起放回「%2$s」文件夹，回到这里会重新导入。</string>
     <string name="library_unusable_title">这款游戏起不来</string>
     <string name="library_unusable_app_text">%1$s 是给别的 App 版本出的包，和当前 App 不配，起不来。在电脑上用新版启动器重新出包，再推到手机上一次。</string>
+    <string name="library_stale_text">%1$s 的着色器库是旧版本出的，新场景首次会卡；在电脑上或本机重新导出这款即可。</string>
     <string name="library_unusable_broken_text">%1$s 的包读不了，可能没传完或已损坏。在电脑上重新推到手机上一次。</string>
     <string name="import_how_title">导入游戏</string>
     <string name="import_how_text">每款游戏有两个文件：名字.s2arm 和 名字.img。把两个都放进手机上的这个文件夹：\n%1$s\n回到 S2Arm 就会自动导入，导入完文件夹会清空。\n\n• 数据线连电脑：手机上选「传输文件」，在电脑上打开这个文件夹，把两个文件拖进去。\n• 手机上的文件管理器：把下载好的两个文件移动到这个文件夹。\n• 电脑上的 S2Arm：手机用数据线连着电脑时，S2Arm 出完包可以把两个文件直接推进这个文件夹。\n• 在聊天、下载等 App 里点 .s2arm，选「用 S2Arm 打开」也行；.img 还是要放进这个文件夹。</string>

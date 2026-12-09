@@ -127,8 +127,8 @@ typedef struct { uint64_t at; nvn_hmap *tab, *use, *gone; uint32_t slot; } pb_ca
 static int pb_cand_cmp(const void *a, const void *b) { uint64_t x = ((const pb_cand *)a)->at, y = ((const pb_cand *)b)->at; return x < y ? -1 : x > y; }
 static void pb_collect(nvn_hmap *tab, nvn_hmap *use, nvn_hmap *gone, uint64_t now, pb_cand **v, size_t *n, size_t *cap) {
     for (uint32_t i = 0; i < tab->cap; i++) {
-        if (!tab->vals[i] || tab->vals[i] == (__bridge void *)NSNull.null || tab->vals[i] == (__bridge void *)g_pso_mtk_building) continue;   // NSNull：失败记录；网格表的在建占位：都不是管线
-        const void *k = tab->keys + (size_t)i * tab->klen; uintptr_t u = (uintptr_t)nvn_hm_get(use, k); uint64_t at = u ? u - 1 : 0;
+        if (!nvn_hm_val_at(tab, i) || nvn_hm_val_at(tab, i) == (__bridge void *)NSNull.null || nvn_hm_val_at(tab, i) == (__bridge void *)g_pso_mtk_building) continue;   // NSNull：失败记录；网格表的在建占位：都不是管线
+        const void *k = nvn_hm_key_at(tab, i); uintptr_t u = (uintptr_t)nvn_hm_get(use, k); uint64_t at = u ? u - 1 : 0;
         if (at + PB_KEEP_FRAMES > now) continue;
         if (*n == *cap) { *cap = *cap ? *cap * 2 : 1024; *v = realloc(*v, *cap * sizeof **v); }
         (*v)[(*n)++] = (pb_cand){at, tab, use, gone, i};
@@ -154,7 +154,7 @@ static void pb_tick(void) {
     qsort(v, n, sizeof *v, pb_cand_cmp);
     // 先拷键再删：删除会挪动表里后面的条目（开放寻址），槽号只在删之前有效
     size_t take = n < drop ? n : drop; uint8_t *keys = take ? malloc(take * PB_KMAX) : NULL;
-    for (size_t i = 0; i < take; i++) memcpy(keys + i * PB_KMAX, v[i].tab->keys + (size_t)v[i].slot * v[i].tab->klen, v[i].tab->klen);
+    for (size_t i = 0; i < take; i++) memcpy(keys + i * PB_KMAX, nvn_hm_key_at_c(v[i].tab, v[i].slot), v[i].tab->klen);
     for (size_t i = 0; i < take; i++) {
         const void *k = keys + i * PB_KMAX;
         void *obj = nvn_hm_del(v[i].tab, k); nvn_hm_del(v[i].use, k);

@@ -28,6 +28,7 @@ class PackagedNoSdk(unittest.TestCase):
         (res / "Shell/root").mkdir(parents=True); (res / "Shell/manifest.json").write_text("{}")
         self.c.r.update(resources=str(res), gameId="0100000000000000", engineBundle=str(ROOT))
         um.patch.object(tg, "connected", return_value=[]).start(); self.addCleanup(um.patch.stopall)
+        um.patch.object(ipa, "LINUX", False).start()   # 本文件核 Mac 发版应用 / 源码树：跑在 Linux 开发机上也按 Mac 核（Linux 一律随包、不查 SDK）
         return res
 
     def run_build(self, sdk=AssertionError("发版应用不许查外部 SDK")):

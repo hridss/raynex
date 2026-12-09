@@ -14,6 +14,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+#endif
 #ifdef _WIN32
 #include <direct.h>
 #define MKDIR(p) _mkdir(p)
@@ -23,8 +26,32 @@
 #define TLS _Thread_local
 #endif
 #define NOP 0xd503201fu
-typedef unsigned __int128 Mask;
-#define BIT(n) ((Mask)1 << (n))
+#define BIT(n) (UINT64_C(1) << (n))
+typedef struct {
+  uint64_t word[2];
+} Mask;
+static inline void mask_set(Mask* m, unsigned n) {
+  if (n < 128) m->word[n / 64] |= BIT(n % 64);
+}
+static inline Mask mask_bit(unsigned n) {
+  Mask m = {0};
+  mask_set(&m, n);
+  return m;
+}
+static inline int mask_has(Mask m, unsigned n) {
+  return n < 128 && (m.word[n / 64] & BIT(n % 64));
+}
+static inline int mask_any(Mask m) { return (m.word[0] | m.word[1]) != 0; }
+static inline Mask mask_or(Mask a, Mask b) {
+  return (Mask){{a.word[0] | b.word[0], a.word[1] | b.word[1]}};
+}
+static inline Mask mask_and(Mask a, Mask b) {
+  return (Mask){{a.word[0] & b.word[0], a.word[1] & b.word[1]}};
+}
+static inline Mask mask_without(Mask a, Mask b) {
+  return (Mask){{a.word[0] & ~b.word[0], a.word[1] & ~b.word[1]}};
+}
+static inline int mask_equal(Mask a, Mask b) { return a.word[0] == b.word[0] && a.word[1] == b.word[1]; }
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 #define VEC(T)     \
@@ -37,6 +64,7 @@ typedef struct {
   A a, b;
 } Pair;
 typedef VEC(A) AV;
+typedef VEC(uint32_t) Words;
 typedef struct {
   A at;
   uint32_t w;
@@ -108,12 +136,20 @@ typedef struct {
   AV backs;
 } SpinSite;
 /* Allocation headers make growth O(1), and guarantee cleanup after a gap or
- * malformed input. max_align_t keeps all vectors and 128-bit register masks aligned. */
+ * malformed input. Keep payloads aligned like malloc. */
 typedef union Alloc {
   struct {
     union Alloc *prev, *next;
   } links;
+#if defined(_MSC_VER) && !defined(__clang__)
+#ifdef _WIN64
+  __declspec(align(16)) char alignment;
+#else
+  __declspec(align(8)) char alignment;
+#endif
+#else
   max_align_t alignment;
+#endif
 } Alloc;
 typedef struct {
   cs_arm64 d;
@@ -143,7 +179,7 @@ typedef struct {
   size_t len, text, ro, data, filelen, imagesize, front, bias;   // bias：装载偏置 LOAD_BIAS（见 patch_nso.py）
   A po, key, ehs;
   char id[33];
-  VEC(uint32_t) patch, patch2;
+  Words patch, patch2;
   A po2, split;   // 双岛：另一个岛的偏移；split = 后岛偏移 / 2，低于它的单元先试前岛
   VEC(Trap) traps;
   VEC(Far) fars;
@@ -189,7 +225,7 @@ typedef struct {
   struct LvI* lv_tab;
   size_t lv_cap, lv_n;
   A* lv_sa;
-  unsigned __int128* lv_sm;
+  Mask* lv_sm;
   uint32_t* lv_sg;
   uint32_t lv_gen;
   A* spd_key;
@@ -432,7 +468,7 @@ static uint32_t branch(A pc, A to) {
 }
 /* 切岛：当前岛与另一个岛整体交换，here() / emit() / 回填（g->po + 4 * 下标）随之换岛 */
 static void swap_island(void) {
-  __typeof__(g->patch) t = g->patch;
+  Words t = g->patch;
   g->patch = g->patch2;
   g->patch2 = t;
   A o = g->po;
@@ -581,14 +617,14 @@ static int decode(uint32_t w, A at, Ins* out) {
   for (int i = 0; i < nr; i++) {
     int k = regbit(rd[i]);
     if (k >= 0)
-      out->rd |= BIT(k);
+      mask_set(&out->rd, k);
   }
   for (int i = 0; i < nw; i++) {
     int k = regbit(wr[i]);
     if (k >= 0)
-      out->wr |= BIT(k);
+      mask_set(&out->wr, k);
   }
-  out->regs = (out->rd | out->wr) & 0x7fffffff;
+  out->regs = (out->rd.word[0] | out->wr.word[0]) & 0x7fffffff;
   for (const char* s = x->op_str; *s; s++)
     if (*s == 'x' || *s == 'w') {
       size_t n = 1 + strspn(s + 1, "0123456789");
@@ -828,10 +864,10 @@ static int has18(const Ins* x) {
   return x->r18;
 }
 static int writes(const Ins* x, int n) {
-  return !!(x->wr & BIT(n));
+  return mask_has(x->wr, n);
 }
 static int reads(const Ins* x, int n) {
-  return !!(x->rd & BIT(n));
+  return mask_has(x->rd, n);
 }
 static int isbr(const Ins* x) {
   return in(x->m, "b|bl|br|blr|ret|cbz|cbnz|tbz|tbnz") || pre(x->m, "b.");
@@ -906,31 +942,31 @@ static const LvI* lv_get(A a) {
   /* 读写集按操作数自己判，不信 capstone 的写集：它对别名把源当写（cmp x15, #2 报「写 x15」，11-11 实测）。
    *   读 = capstone 报的读 ∪ 所有出现的寄存器（含访存基址 / 索引）；纯写 = 下面认得出的目的操作数，且不在读里。 */
   const cs_arm64* d = detail(&x);
-  Mask all = 0, dst = 0;
+  Mask all = {0}, dst = {0};
   for (int i = 0; i < d->op_count; i++) {
     const cs_arm64_op* o = &d->operands[i];
     int k = -1;
     if (o->type == ARM64_OP_REG) k = regbit(o->reg);
     else if (o->type == ARM64_OP_MEM) {
       int b = o->mem.base ? regbit(o->mem.base) : -1, n = o->mem.index ? regbit(o->mem.index) : -1;
-      if (b >= 0) all |= BIT(b);
-      if (n >= 0) all |= BIT(n);
+      if (b >= 0) mask_set(&all, b);
+      if (n >= 0) mask_set(&all, n);
       continue;
     }
     if (k < 0) continue;
-    all |= BIT(k);
+    mask_set(&all, k);
     int pair = in(x.m, "ldp|ldnp|ldpsw|ldxp|ldaxp|ldiapp") ;
-    if (i == 0 || (i == 1 && pair)) dst |= BIT(k);
+    if (i == 0 || (i == 1 && pair)) mask_set(&dst, k);
   }
   int src_only = in(x.m, "cmp|cmn|tst|ccmp|ccmn|fcmp|fcmpe|fccmp|fccmpe|cbz|cbnz|tbz|tbnz|br|blr|ret|prfm|prfum|msr|sys|dc|ic|at|tlbi|hint|stp|stnp|stgp|st1|st2|st3|st4") ||
                  (pre(x.m, "st") && !pre(x.m, "stx") && !pre(x.m, "stlx")) || pre(x.m, "cas") || pre(x.m, "swp") || pre(x.m, "ldadd") || pre(x.m, "ldclr") ||
                  pre(x.m, "ldeor") || pre(x.m, "ldset") || pre(x.m, "ldsmax") || pre(x.m, "ldsmin") || pre(x.m, "ldumax") || pre(x.m, "ldumin");
-  if (src_only) dst = 0;
-  if (pre(x.m, "movk") || pre(x.m, "bf")) dst = 0;   /* movk / bfi / bfxil / bfm / bfc：保留其余位 = 读 */
-  Mask vec = ~(((Mask)1 << 33) - 1);
-  if ((dst & vec) && lv_simd_partial(&x)) dst &= ~vec;
-  e->rd = x.rd | (all & ~dst);
-  e->wr = dst & ~e->rd;
+  if (src_only) dst = (Mask){0};
+  if (pre(x.m, "movk") || pre(x.m, "bf")) dst = (Mask){0};   /* movk / bfi / bfxil / bfm / bfc：保留其余位 = 读 */
+  const Mask scalar = {{BIT(33) - 1, 0}};
+  if (mask_any(mask_without(dst, scalar)) && lv_simd_partial(&x)) dst = mask_and(dst, scalar);
+  e->rd = mask_or(x.rd, mask_without(all, dst));
+  e->wr = mask_without(dst, e->rd);
   e->k = LV_SEQ;
   if ((w & 0xfc000000u) == 0x94000000u || (w & 0xfffffc1fu) == 0xd63f0000u || pre(x.m, "blra")) e->k = LV_CALL;
   else if ((w & 0xfffffc1fu) == 0xd65f0000u || pre(x.m, "reta")) e->k = LV_RET;
@@ -939,42 +975,48 @@ static const LvI* lv_get(A a) {
   return e;
 }
 /* 调用 / 返回处视为被改写（调用方保存）的寄存器：调用 x9–x17、v16–v31；返回 x2–x17、v4–v7、v16–v31（返回值只在 x0 / x1、v0–v3） */
-#define VB(n) BIT(33 + (n))
-static Mask lv_range(int lo, int hi, int off) { Mask m = 0; for (int r = lo; r <= hi; r++) m |= BIT(off + r); return m; }
+static Mask lv_range(int lo, int hi, int off) {
+  Mask m = {0};
+  for (int r = lo; r <= hi; r++) mask_set(&m, off + r);
+  return m;
+}
 /* 在 start 之后仍可能被读的 cand 子集（cand 以外不判）。一遍深度优先同时判全部候选；走满预算 / br / svc / 解不出，未判定的一律当活 */
 static Mask lv_live(A start, Mask cand, int budget0) {
   static TLS Mask callk, retk;
-  if (!callk) { callk = lv_range(9, 17, 0) | BIT(30) | lv_range(16, 31, 33); retk = lv_range(2, 17, 0) | lv_range(4, 7, 33) | lv_range(16, 31, 33); }
+  if (!mask_any(callk)) {
+    callk = mask_or(mask_or(lv_range(9, 17, 0), mask_bit(30)), lv_range(16, 31, 33));
+    retk = mask_or(mask_or(lv_range(2, 17, 0), lv_range(4, 7, 33)), lv_range(16, 31, 33));
+  }
   enum { SEEN = 1 << 17, ST = 1024 };
   if (!g->lv_sa) g->lv_sa = zalloc(SEEN * sizeof(A)), g->lv_sm = zalloc(SEEN * sizeof(Mask)), g->lv_sg = zalloc(SEEN * sizeof(uint32_t));
   A* sa = g->lv_sa; Mask* sm = g->lv_sm; uint32_t* sg = g->lv_sg;
   uint32_t gen = ++g->lv_gen;
   struct { A a; Mask u; } st[ST];
   int nst = 0, budget = budget0;
-  Mask live = 0;
+  Mask live = {0};
   st[nst].a = start, st[nst].u = cand, nst++;
   while (nst) {
     nst--;
     A a = st[nst].a; Mask u = st[nst].u;
-    while (u) {
-      if (--budget < 0) return live | cand;
+    while (mask_any(u)) {
+      if (--budget < 0) return mask_or(live, cand);
       size_t h = ((uint64_t)a * 0x9E3779B97F4A7C15ull) >> 47;   /* 17 位 */
       for (int p = 0;; p++) {
-        if (p == 64) return live | cand;
+        if (p == 64) return mask_or(live, cand);
         size_t i = (h + p) & (SEEN - 1);
         if (sg[i] != gen) { sg[i] = gen, sa[i] = a, sm[i] = u; break; }
-        if (sa[i] == a) { u &= ~sm[i]; sm[i] |= u; break; }   /* 这些候选在此点已探过 */
+        if (sa[i] == a) { u = mask_without(u, sm[i]); sm[i] = mask_or(sm[i], u); break; }   /* 这些候选在此点已探过 */
       }
-      if (!u) break;
+      if (!mask_any(u)) break;
       const LvI* e = lv_get(a);
-      if (e->k == LV_STOP) return live | cand;
-      live |= e->rd & u;
-      u &= ~(e->rd | e->wr);
-      if (e->k == LV_CALL) { live |= u & ~callk; break; }
-      if (e->k == LV_RET) { live |= u & ~retk; break; }
+      if (e->k == LV_STOP) return mask_or(live, cand);
+      live = mask_or(live, mask_and(e->rd, u));
+      u = mask_without(u, mask_or(e->rd, e->wr));
+      if (e->k == LV_CALL) { live = mask_or(live, mask_without(u, callk)); break; }
+      if (e->k == LV_RET) { live = mask_or(live, mask_without(u, retk)); break; }
       if (e->k == LV_B) { a = e->t; continue; }
       if (e->k == LV_COND) {
-        if (nst == ST) return live | cand;
+        if (nst == ST) return mask_or(live, cand);
         st[nst].a = e->t, st[nst].u = u, nst++;
       }
       a += 4;
@@ -1078,29 +1120,30 @@ static int sp_danger(A at) {
  *   挑的先后：x9–x17、x2–x8（与旧版同序，旧版挑得出的点产物不变），再 x0–x1、x19–x28、x30 */
 static const int GP_ORDER[] = {9, 10, 11, 12, 13, 14, 15, 16, 17, 2, 3, 4, 5, 6, 7, 8, 0, 1, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 30};
 static Mask gp_cand(const Ins* x) {
-  Mask used = x->rd | x->wr;
-  for (int r = 0; r < 31; r++) if (x->regs & BIT(r)) used |= BIT(r);
-  return (lv_range(0, 17, 0) | lv_range(19, 28, 0) | BIT(30) | lv_range(0, 31, 33)) & ~used;
+  Mask used = mask_or(x->rd, x->wr);
+  used.word[0] |= x->regs;
+  Mask gp = mask_or(mask_or(lv_range(0, 17, 0), lv_range(19, 28, 0)), mask_bit(30));
+  return mask_without(mask_or(gp, lv_range(0, 31, 33)), used);
 }
 static void gp_two(Mask dead, int* s, int* t) {
   *s = *t = -1;
   for (size_t i = 0; i < sizeof GP_ORDER / sizeof *GP_ORDER && *t < 0; i++)
-    if (dead & BIT(GP_ORDER[i])) { if (*s < 0) *s = GP_ORDER[i]; else *t = GP_ORDER[i]; }
+    if (mask_has(dead, GP_ORDER[i])) { if (*s < 0) *s = GP_ORDER[i]; else *t = GP_ORDER[i]; }
 }
 static int vec_one(Mask dead) {
-  for (int n = 31; n >= 0; n--) if (dead & VB(n)) return n;
+  for (int n = 31; n >= 0; n--) if (mask_has(dead, 33 + n)) return n;
   return -1;
 }
 /* cand 里在 a1（与 a2，若 ≥ 0）之后都已死的：条件跳转两个去向都要死 */
 static Mask dead_after(A a1, A a2, Mask cand, int budget) {
   Mask live = lv_live(a1, cand, budget);
-  if (a2 >= 0) live |= lv_live(a2, cand & ~live, budget);
-  return cand & ~live;
+  if (a2 >= 0) live = mask_or(live, lv_live(a2, mask_without(cand, live), budget));
+  return mask_without(cand, live);
 }
 /* 两个在 a1（与 a2）之后都已死的通用寄存器 → 1；否则一个都已死的向量寄存器（暂存两个通用临时）→ 2，*v 给出；都没有 → 0。
  *   先按旧候选（x2–x17、v16–v31）挑：旧版挑得出的点结果不变（候选多了活跃分析走得更久，可能撞预算反而挑不出）；挑不出再放宽 */
 static int pick_dead_gp2(const Ins* x, A a1, A a2, int budget, int* s, int* t, int* v) {
-  Mask all = gp_cand(x), old = all & (lv_range(2, 17, 0) | lv_range(16, 31, 33));
+  Mask all = gp_cand(x), old = mask_and(all, mask_or(lv_range(2, 17, 0), lv_range(16, 31, 33)));
   for (int pass = 0; pass < 2; pass++) {
     Mask dead = dead_after(a1, a2, pass ? all : old, budget);
     gp_two(dead, s, t);
@@ -1131,7 +1174,9 @@ static uint32_t subst(const Ins* x, int s) {
   /* itertools.combinations orders by positions, largest cardinality first. */
   for (int k = n; k > 0; k--)
     for (int mask = 1; mask < (1 << n); mask++) {
-      if (__builtin_popcount((unsigned)mask) != k)
+      int count = 0;
+      for (unsigned m = mask; m; m &= m - 1) count++;
+      if (count != k)
         continue;
       uint32_t w = x->w;
       for (int i = 0; i < n; i++)
@@ -2419,6 +2464,22 @@ static AV targets(const IV* l) {
   sort(&a);
   return a;
 }
+static inline unsigned low_bit_index(uint64_t m) {
+#if defined(_MSC_VER) && !defined(__clang__)
+  unsigned long index;
+#ifdef _WIN64
+  _BitScanForward64(&index, m);
+#else
+  if (!_BitScanForward(&index, (uint32_t)m)) {
+    _BitScanForward(&index, (uint32_t)(m >> 32));
+    index += 32;
+  }
+#endif
+  return (unsigned)index;
+#else
+  return (unsigned)__builtin_ctzll(m);
+#endif
+}
 /* 当前函数的一次性索引（analyze 设 ftg 后调）：每个直接跳转目标的来源下标、每个寄存器被写的条数。
  * general / joinbound 原先每张跳转表都整函数扫一遍，一个函数里上万张表时是平方（#251） */
 static void fn_index(const IV* l) {
@@ -2429,8 +2490,8 @@ static void fn_index(const IV* l) {
   for (size_t q = 0; q < l->n; q++) {
     const Ins* x = l->v + q;
     for (int h = 0; h < 2; h++)
-      for (uint64_t m = (uint64_t)(x->wr >> (64 * h)); m; m &= m - 1)
-        g->fwrites[64 * h + __builtin_ctzll(m)]++;
+      for (uint64_t m = x->wr.word[h]; m; m &= m - 1)
+        g->fwrites[64 * h + low_bit_index(m)]++;
     if (direct(x)) {
       size_t i = upper(&g->ftg, target(x));
       REQUIRE(i && g->ftg.v[i - 1] == target(x));
@@ -3094,7 +3155,7 @@ static AV reachdefs(const IV* l, int k, int r) {
 }
 /* One shared visited set and value union computes copy propagation through
  * cycles. A revisited definition contributes no new value; unknowns still fail. */
-static int reg_vals(const IV* l, int k, int r, int depth, Mask* seen, AV* vals, char** why) {
+static int reg_vals(const IV* l, int k, int r, int depth, uint64_t* seen, AV* vals, char** why) {
   AV rd = reachdefs(l, k, r);
   sort(&rd);
   if (rd.n == 1 && rd.v[0] == -1) {
@@ -3158,7 +3219,7 @@ static int reg_vals(const IV* l, int k, int r, int depth, Mask* seen, AV* vals, 
 }
 static int reg_const(const IV* l, int k, int r, A* tbl, char** why) {
   AV vals = {0};
-  Mask* seen = zalloc(l->n * sizeof(*seen));
+  uint64_t* seen = zalloc(l->n * sizeof(*seen));
   if (!reg_vals(l, k, r, 16, seen, &vals, why)) {
     release(seen);
     release(vals.v);
@@ -4838,38 +4899,38 @@ static int spin_kind(const Ins* x) {
   return mem ? 0 : 1;
 }
 static void spin_rw(const Ins* x, Mask* r, Mask* w) {
-  Mask ops = 0, first = 0, rest = 0;
+  Mask ops = {0}, first = {0}, rest = {0};
   int nr = 0;
   for (int i = 0; i < detail(x)->op_count; i++)
     if (detail(x)->operands[i].type == ARM64_OP_REG) {
       int b = regbit(detail(x)->operands[i].reg);
-      Mask bit = b < 0 ? 0 : BIT(b);
-      ops |= bit;
+      Mask bit = mask_bit(b);
+      ops = mask_or(ops, bit);
       if (!nr++)
         first = bit;
       else
-        rest |= bit;
+        rest = mask_or(rest, bit);
     }
   if (in(x->m, "cbz|cbnz|tbz|tbnz")) {
     *r = ops;
-    *w = 0;
+    *w = (Mask){0};
   } else if (pre(x->m, "b.")) {
-    *r = BIT(32);
-    *w = 0;
+    *r = mask_bit(32);
+    *w = (Mask){0};
   } else if (eq(x->m, "b")) {
-    *r = *w = 0;
+    *r = *w = (Mask){0};
   } else if (in(x->m, "cmp|cmn|tst|fcmp|fcmpe")) {
     *r = ops;
-    *w = BIT(32);
+    *w = mask_bit(32);
   } else if (in(x->m, "ccmp|ccmn|fccmp|fccmpe")) {
-    *r = ops | BIT(32);
-    *w = BIT(32);
+    *r = mask_or(ops, mask_bit(32));
+    *w = mask_bit(32);
   } else if (pre(x->m, "ld") || pre(x->m, "prfm") || pre(x->m, "prfum")) {
     *r = x->rd;
-    *w = x->wr | ops;
+    *w = mask_or(x->wr, ops);
   } else {
-    *r = x->rd | rest;
-    *w = x->wr | first;
+    *r = mask_or(x->rd, rest);
+    *w = mask_or(x->wr, first);
   }
 }
 static int rmw(A a, Node* n) {
@@ -4893,12 +4954,12 @@ static int rmw(A a, Node* n) {
   if (n->base < 0 || n->base >= 32)
     return 0;
   n->k = detail(&l[1])->operands[2].imm * (eq(l[1].m, "add") ? 1 : -1);
-  n->uses = BIT(n->base);
-  n->defs = 0;
+  n->uses = mask_bit(n->base);
+  n->defs = (Mask){0};
   for (int i = 0; i < 3; i++) {
     int b = regbit(detail(&l[i])->operands[0].reg);
     if (b >= 0)
-      n->defs |= BIT(b);
+      mask_set(&n->defs, b);
   }
   n->n = 4;
   n->kind = 4;
@@ -4926,14 +4987,14 @@ static int spin_store(const Ins* x, Mask* uses) {
       (!pre(cs_reg_name(g->cs, v->reg), "w") && v->reg != ARM64_REG_XZR)) return 0;
   int base = regbit(p->mem.base), value = regbit(v->reg);
   if (base < 0 || base >= 32) return 0;
-  *uses = BIT(base) | (value < 0 ? 0 : BIT(value));
+  *uses = mask_or(mask_bit(base), mask_bit(value));
   return 1;
 }
 static int spin_lock(const Ins* first, Node* n) {
   A a = first->at;
   Ins l[SPIN_NODE_WORDS] = {*first}, p = {0};
   int kind = 0, len = 0, prelude = 0;
-  Mask uses = 0, defs = 0;
+  Mask uses = {0}, defs = {0};
   if (eq(l[0].m, "clrex")) {
     Ins after = {0};
     if (a + 8 > (A)g->text || !decode(u32(g->orig + a + 4), a + 4, &after) ||
@@ -4959,7 +5020,7 @@ static int spin_lock(const Ins* first, Node* n) {
         !spin_zero(spin_reg(l + 2, 1)) && !spin_zero(spin_reg(l + 2, 0)) && eq(l[3].m, "cbnz") &&
         spin_reg(l + 3, 0) == spin_reg(l + 2, 0) && target(l + 3) == a) {
       kind = 5; len = 4;
-      uses |= BIT(regbit(spin_reg(l + 2, 1))); defs |= BIT(regbit(spin_reg(l + 2, 0)));
+      mask_set(&uses, regbit(spin_reg(l + 2, 1))); mask_set(&defs, regbit(spin_reg(l + 2, 0)));
     } else if (eq(l[1].m, "cbz") && spin_reg(l + 1, 0) == val && target(l + 1) == a + 16 &&
                eq(l[2].m, "clrex") && eq(l[3].m, "b") && target(l + 3) == a &&
                in(l[4].m, "stxr|stlxr") && spin_plain(l + 4, 2) && detail(l + 4)->operands[2].mem.base == base &&
@@ -4967,7 +5028,7 @@ static int spin_lock(const Ins* first, Node* n) {
                !spin_zero(spin_reg(l + 4, 1)) && !spin_zero(spin_reg(l + 4, 0)) && eq(l[5].m, "cbnz") &&
                spin_reg(l + 5, 0) == spin_reg(l + 4, 0) && target(l + 5) == a) {
       kind = 5; len = 6;
-      uses |= BIT(regbit(spin_reg(l + 4, 1))); defs |= BIT(regbit(spin_reg(l + 4, 0)));
+      mask_set(&uses, regbit(spin_reg(l + 4, 1))); mask_set(&defs, regbit(spin_reg(l + 4, 0)));
     } else if (eq(l[1].m, "cmp") && detail(l + 1)->op_count == 2 && spin_reg(l + 1, 0) == val &&
                detail(l + 1)->operands[1].type == ARM64_OP_IMM && eq(l[2].m, "b.ne") &&
                in(l[3].m, "stxr|stlxr") && spin_plain(l + 3, 2) && detail(l + 3)->operands[2].mem.base == base &&
@@ -4977,9 +5038,10 @@ static int spin_lock(const Ins* first, Node* n) {
       else if (a >= 4 && target(l + 2) == a - 4 && decode(u32(g->orig + a - 4), a - 4, &p) && eq(p.m, "clrex")) {
         kind = 6; len = 6; prelude = 1;
       }
-      defs |= BIT(regbit(spin_reg(l + 3, 0))) | BIT(32);
+      mask_set(&defs, regbit(spin_reg(l + 3, 0)));
+      mask_set(&defs, 32);
     }
-    defs |= BIT(regbit(val));
+    mask_set(&defs, regbit(val));
   } else if (in(l[0].m, "ldr|ldrb|ldrh") && detail(l)->op_count == 2 &&
              detail(l)->operands[1].type == ARM64_OP_MEM && !detail(l)->operands[1].mem.index &&
              !detail(l)->writeback && !spin_zero(spin_reg(l, 0)) && pre(cs_reg_name(g->cs, spin_reg(l, 0)), "w")) {
@@ -4988,12 +5050,12 @@ static int spin_lock(const Ins* first, Node* n) {
     if (eq(l[1].m, "cmp") && detail(l + 1)->op_count == 2 && spin_reg(l + 1, 0) == spin_reg(l, 0) &&
         detail(l + 1)->operands[1].type == ARM64_OP_IMM && in(l[2].m, "b.eq|b.ne") && target(l + 2) == a) {
       kind = 7; len = 3; n->base = regbit(detail(l)->operands[1].mem.base);
-      defs = BIT(regbit(spin_reg(l, 0))) | BIT(32);
+      defs = mask_or(mask_bit(regbit(spin_reg(l, 0))), mask_bit(32));
     }
   }
   if (!kind || n->base < 0 || n->base >= 32) return 0;
   n->kind = kind; n->n = len; n->pre = prelude;
-  n->uses = uses | BIT(n->base); n->defs = defs;
+  n->uses = mask_or(uses, mask_bit(n->base)); n->defs = defs;
   n->k = kind == 5 ? 1 : kind == 6 ? -1 : 0;
   n->ns = 1; n->succ[0] = a + 4 * (len - prelude);
   if (prelude) n->ins[0] = p;
@@ -5046,7 +5108,7 @@ static int spin_walk(Node* n, int count, A T, int idx, uint8_t* on, int* ver, De
     if (lock && (dd[k].delta < 0 || dd[k].delta > 1)) return 0;
   }
   for (int r = 0; r < 33; r++)
-    if (x->defs & BIT(r))
+    if (mask_has(x->defs, r))
       v[r]++;
   on[idx] = 1;
   for (int z = 0; z < x->ns; z++) {
@@ -5227,26 +5289,26 @@ static int spin_region_try(A T, A hi, SpinRegion* out, int group_head, uint8_t* 
     more = 0;
     for (int i = count - 1; i >= 0; i--)
       if (n[i].keep) {
-        Mask outmask = 0;
+        Mask outmask = {0};
         for (int z = 0; z < n[i].ns; z++) {
           A sx = n[i].succ[z];
           if (sx == T) {
             if (n[i].valid)
-              outmask |= n[0].live;
+              outmask = mask_or(outmask, n[0].live);
           } else if (sx > T && sx < T + 4LL * count && n[(sx - T) / 4].keep)
-            outmask |= n[(sx - T) / 4].live;
+            outmask = mask_or(outmask, n[(sx - T) / 4].live);
         }
-        Mask mask = n[i].uses | (outmask & ~n[i].defs);
-        if (mask != n[i].live) {
+        Mask mask = mask_or(n[i].uses, mask_without(outmask, n[i].defs));
+        if (!mask_equal(mask, n[i].live)) {
           n[i].live = mask;
           more = 1;
         }
       }
   }
-  Mask all = 0;
+  Mask all = {0};
   for (int i = 0; i < count; i++)
     if (n[i].keep)
-      all |= n[i].defs;
+      all = mask_or(all, n[i].defs);
   /* Fixed stores can change only a finite set of words to fixed values. The
    * spin gate polls for 2 ms before sleeping, so a self-ending pass stays fast.
    * Reject changing values/addresses, more than four stores, or no memory poll. */
@@ -5254,7 +5316,7 @@ static int spin_region_try(A T, A hi, SpinRegion* out, int group_head, uint8_t* 
   for (int i = 0; i < count; i++) if (n[i].keep) {
     if (n[i].kind == 8) {
       nstore++;
-      if (n[i].uses & all) { ban[i] = 1; vary = 1; }
+      if (mask_any(mask_and(n[i].uses, all))) { ban[i] = 1; vary = 1; }
     } else if (n[i].kind >= 4 || pre(n[i].ins[0].m, "ld")) poll = 1;
   }
   /* A cursor-update path may loop too, but is not part of the wait: prune it
@@ -5262,7 +5324,7 @@ static int spin_region_try(A T, A hi, SpinRegion* out, int group_head, uint8_t* 
   if (vary) { release(n); release(todo.v); return -1; }
   if (nstore > 4 || (nstore && !poll))
     { release(n); release(todo.v); return 0; }
-  if (n[0].live & all)
+  if (mask_any(mask_and(n[0].live, all)))
     { release(n); release(todo.v); return 0; }
   *out = (SpinRegion){T, spin_pack(n, count), count};   /* 只留紧凑节点；识别失败的各条出口也都放掉（原先候选区的节点数组一律不放） */
   release(n);

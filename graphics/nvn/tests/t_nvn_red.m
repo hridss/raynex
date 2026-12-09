@@ -165,7 +165,7 @@ static void fs_draw(prog_t *fprog, tex_t *rt, int c) {
     uint64_t ff = nvn_be_sub_commit(); REQUIRE(nvn_be_wait(ff, 10000000000ull)); REQUIRE(!mtl_last_commit_error());
 }
 static unsigned pso_fc_set(void) {   // 已建渲染管线的模拟位集合（位 fc）
-    unsigned got = 0; for (uint32_t i = 0; i < g_pso.cap; i++) if (g_pso.vals[i]) got |= 1u << ((const pso_key *)(g_pso.keys + (size_t)i * g_pso.klen))->fc; return got;
+    unsigned got = 0; for (uint32_t i = 0; i < g_pso.cap; i++) if (nvn_hm_val_at(&g_pso, i)) got |= 1u << ((const pso_key *)(nvn_hm_key_at_c(&g_pso, i)))->fc; return got;
 }
 static void reg_case(int c) {   // 配置 c 的采样器注册为 1 + c
     int red, minf, magf, wrap; float bias; case_of(c, &red, &minf, &magf, &wrap, &bias); const float white[4] = {1, 1, 1, 1};
@@ -253,7 +253,7 @@ static int child(const char *msl, int m3, int emu, const char *dump, const char 
     //   期望手写，不跑被测实现；反证那一项的输出另由主进程跨路对拍原生读回（dump 含第 NCASE 项）
     // 守卫：计算管线的模拟位集合 = 各配置期望手写的模拟位集合（去 0）；main0 那条在（反证一项 / 原生路径都走它）。本机两项都原生时变体管线 0 条、变体库没载过
     { unsigned want = 0, got = 0; for (int c = 0; c < NRUN; c++) { int f = want_fc(c, g_red_emu, g_lb_emu); if (f) want |= 1u << f; }
-      for (uint32_t i = 0; i < g_cps_se.cap; i++) if (g_cps_se.vals[i]) { const cps_se_key *k = (const cps_se_key *)(g_cps_se.keys + (size_t)i * g_cps_se.klen); got |= k->cs == (__bridge const void *)sh ? 1u << k->fc : 1u << 8; }
+      for (uint32_t i = 0; i < g_cps_se.cap; i++) if (nvn_hm_val_at(&g_cps_se, i)) { const cps_se_key *k = (const cps_se_key *)(nvn_hm_key_at_c(&g_cps_se, i)); got |= k->cs == (__bridge const void *)sh ? 1u << k->fc : 1u << 8; }
       const void *k0 = (__bridge const void *)sh; int nm = hm_get_id(&g_cps, &k0) != nil;
       int loaded = se_fn(sh, SE_RD) != nil, ok = nm && got == want && loaded == (want != 0);
       failures += !ok; printf("%s Metal %d 计算模拟位：变体管线位集合 %#x（期望 %#x：按配置要的归约 / 边界色 2）、main0 管线 %d、变体库%s载入\n", ok ? "PASS" : "FAIL", m3 ? 3 : 4, got, want,

@@ -4,6 +4,7 @@
 #   ① 菜单按 A 变页  ② 没变化的键进 tried 并传给驾驶员  ③ 可玩但读数没到不打 MARK  ④ 双证打 MARK（字面、ap_mark.png、小结字段）
 #   ⑤ 低帧（一帧 100 ms）放行仍对  ⑥ 步数上限 → 导航卡住 + ap_stuck.png  ⑦ 学路线第二局回放导航不问模型、到学过的进局页只问一次确认可操控  ⑧ 回放对不上交回 AI
 set -u; H=$(cd "$(dirname "$0")" && pwd); T=$(mktemp -d); trap 'rm -rf "$T"' EXIT; bad=0
+[ "$(uname -s)" = Darwin ] && command -v xcrun > /dev/null || { echo "autoplay：假宿主要 CoreGraphics / ImageIO 框架 + iOS SDK 语法编译，要 macOS + Xcode，本机 $(uname -s) 没跑（环境未就绪）"; exit 75; }
 ck() { if eval "$2"; then echo "通 $1"; else echo "不通 $1"; bad=1; fi; }
 read -r -a WEAK <<< "$(python3 "$H/../tools/weak_link_decl.py" flags autoplay)"   # 放行参数按 autoplay.c 的「弱链接[autoplay]」登记生成
 clang -O1 -Wall -Werror -o $T/t_autoplay $H/autoplay/autoplay.c $H/autoplay/t_autoplay.c -framework CoreGraphics -framework ImageIO -framework CoreFoundation \

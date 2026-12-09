@@ -7,11 +7,39 @@
 #   ④ unity_pass_index：m_ParsedForm 的 SubShader / Pass / 阶段 / 档位按条目号登记
 #   ⑤ var_pairs：同条目 vs + ps 照旧成对，并入 UNITY_PAIRS 后清空（下一个文件不带上一个文件的对）
 #   反证：去掉 unity_shaders 里 UNITY_PAIRS.update 那行 → Ori 2 抽取配对表回到 34 对（11-19 实测：改后 26418 对、序章 51/51、众包种子 2155 对里覆盖 2152，改前 0）
-import os, sys, tempfile, unittest
+import collections, os, random, sys, tempfile, unittest
 from pathlib import Path
 TOOLS = Path(__file__).resolve().parents[4] / 'translator'
 SS = None
 A, B, C = 'A', 'B', 'C'
+
+def _ref_unity_kw_pairs(progs):
+    """规格参考实现（按组 O(V*P) 扫描），用于随机等价回归核对。"""
+    by = collections.defaultdict(lambda: ([], []))
+    for g, st, kw, key in progs:
+        by[g][0 if st == 'vs' else 1].append((kw, key))
+    pairs = set()
+    for vss, pss in by.values():
+        if not pss:
+            continue
+        for kw, vk in vss:
+            same = [pk for pkw, pk in pss if pkw == kw]
+            if not same:
+                d = min(len(kw ^ pkw) for pkw, _ in pss)
+                same = [pk for pkw, pk in pss if len(kw ^ pkw) == d]
+            pairs.update((vk, pk) for pk in same)
+    return pairs
+
+class _CountingKw(frozenset):
+    eq_calls = 0
+    xor_calls = 0
+    __hash__ = frozenset.__hash__
+    def __eq__(self, other):
+        _CountingKw.eq_calls += 1
+        return frozenset.__eq__(self, other)
+    def __xor__(self, other):
+        _CountingKw.xor_calls += 1
+        return frozenset.__xor__(self, other)
 
 class UnityKwPairs(unittest.TestCase):
     def test_equal(self):
@@ -40,6 +68,60 @@ class UnityKwPairs(unittest.TestCase):
         got = SS.var_pairs(found)
         self.assertEqual(got, {(SS.skey(c1, b'd1'), SS.skey(c2, b'd2')), ('uv', 'up')})
         self.assertEqual(SS.var_pairs([]), set())   # 用完清空
+    def test_parity_randomized(self):
+        rng = random.Random(20261208)
+        kw_pool = [f'K{i}' for i in range(8)]
+        self.assertEqual(SS.unity_kw_pairs([]), set())
+        for case in range(48):
+            ng = rng.randint(1, 4)
+            groups = [('19', rng.randint(0, 1), rng.randint(0, 2), rng.randint(0, 1)) for _ in range(ng)]
+            progs = []
+            for g in groups:
+                mode = rng.choice(('normal', 'normal', 'normal', 'vs_only', 'ps_only'))
+                n_vs = 0 if mode == 'ps_only' else rng.randint(0, 12)
+                n_ps = 0 if mode == 'vs_only' else rng.randint(0, 12)
+                distinct_kws = [frozenset(rng.sample(kw_pool, rng.randint(0, 4))) for _ in range(rng.randint(1, 6))]
+                vs_keys = [f'v{case}_{i}' for i in range(rng.randint(1, max(1, n_vs)))]
+                ps_keys = [f'p{case}_{i}' for i in range(rng.randint(1, max(1, n_ps)))]
+                for _ in range(n_vs):
+                    progs.append((g, 'vs', rng.choice(distinct_kws), rng.choice(vs_keys)))
+                for _ in range(n_ps):
+                    progs.append((g, 'ps', rng.choice(distinct_kws), rng.choice(ps_keys)))
+            rng.shuffle(progs)
+            self.assertEqual(SS.unity_kw_pairs(progs), _ref_unity_kw_pairs(progs), f'case {case}')
+    def test_indexed_exact_match_scaling(self):
+        g = ('19', 0, 0, 0)
+        n = 512
+        progs_exact = []
+        expected_exact = set()
+        for i in range(n):
+            raw = (f'K{i}', f'G{i & 15}')
+            progs_exact.append((g, 'vs', _CountingKw(raw), f'v{i}'))
+            progs_exact.append((g, 'ps', _CountingKw(raw), f'p{i}'))
+            expected_exact.add((f'v{i}', f'p{i}'))
+        _CountingKw.eq_calls = _CountingKw.xor_calls = 0
+        got_exact = SS.unity_kw_pairs(progs_exact)
+        self.assertEqual(got_exact, expected_exact)
+        self.assertLessEqual(_CountingKw.eq_calls, 4 * n, f'exact match scanned quadratically: eq_calls={_CountingKw.eq_calls}')
+        self.assertEqual(_CountingKw.xor_calls, 0)
+    def test_deduped_nearest_fallback(self):
+        # 未命中最近邻去重：4 种片元关键字集合 × 50 重复，4 种未命中顶点关键字集合 × 50 重复
+        g = ('19', 0, 0, 0)
+        ps_specs = [('P0',), ('P1',), ('P0', 'P2'), ('P1', 'P2')]
+        vs_specs = [('P0', 'X'), ('P1', 'X'), ('P2',), ('Z',)]
+        progs_miss = []
+        for idx, spec in enumerate(ps_specs):
+            for r in range(50):
+                progs_miss.append((g, 'ps', _CountingKw(spec), f'p{idx}_{r}'))
+        for idx, spec in enumerate(vs_specs):
+            for r in range(50):
+                progs_miss.append((g, 'vs', _CountingKw(spec), f'v{idx}_{r}'))
+        expected_miss = _ref_unity_kw_pairs([(grp, st, frozenset(kw), key) for grp, st, kw, key in progs_miss])
+        _CountingKw.eq_calls = _CountingKw.xor_calls = 0
+        got_miss = SS.unity_kw_pairs(progs_miss)
+        self.assertEqual(got_miss, expected_miss)
+        self.assertLessEqual(_CountingKw.eq_calls, 4 * len(progs_miss), f'miss lookup scanned quadratically: eq_calls={_CountingKw.eq_calls}')
+        self.assertLessEqual(_CountingKw.xor_calls, len(vs_specs) * len(ps_specs), f'nearest-neighbor fallback not deduplicated: xor_calls={_CountingKw.xor_calls}')
 
 def main():
     global SS

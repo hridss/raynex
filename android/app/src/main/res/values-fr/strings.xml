@@ -353,6 +353,7 @@
     <string name="library_image_missing_text">Les données de %1$s (son .img) ont disparu : elles ont peut-être été déplacées ou supprimées. Remettez %1$s.s2arm et %1$s.img depuis votre ordinateur dans le dossier \"%2$s\" ; l\'importation recommencera à votre retour ici.</string>
     <string name="library_unusable_title">Impossible de lancer ce jeu</string>
     <string name="library_unusable_app_text">%1$s a été exporté pour une autre version de cette app, il ne peut donc pas démarrer. Sur votre ordinateur, exportez-le à nouveau avec le dernier lanceur et renvoyez-le sur le téléphone.</string>
+    <string name="library_stale_text">%1$s : la bibliothèque de shaders vient d\'une ancienne version, les nouvelles scènes saccadent la première fois. Exportez de nouveau ce jeu (sur l\'ordinateur ou ce téléphone) pour corriger.</string>
     <string name="library_unusable_broken_text">Impossible de lire %1$s : la copie n\'est peut-être pas terminée, ou le fichier est endommagé. Renvoyez-le sur le téléphone depuis votre ordinateur.</string>
     <string name="ingame_settings">Réglages</string>
     <!-- 首次进入游戏库的引导（FirstRunGuide，同 iOS S2ArmGuideView 三页） -->

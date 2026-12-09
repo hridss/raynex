@@ -645,6 +645,31 @@ class LaunchArgsTests(unittest.TestCase):
         self.assertTrue(all(a.startswith("-") for a in args[3:]))
         self.assertEqual(ctl.launch_args("/A/S2Arm.app", root="/d", custom=False), ["open", "-g", "/A/S2Arm.app", "--args", "--control"])
 
+    # 12-08 Linux 端到端：Linux 发版目录带 s2armctl，拉起同目录的 AppRun（不用 macOS 的 open），数据目录整体传
+    def test_linux_launches_apprun_with_one_token_root(self):
+        with mock.patch.object(ctl, "WINDOWS", False), mock.patch.object(ctl, "LINUX", True):
+            self.assertEqual(ctl.launch_args("/opt/S2Arm/AppRun", root="/d/数据 目录", custom=True), ["/opt/S2Arm/AppRun", "--control", "--data-root=/d/数据 目录"])
+            self.assertEqual(ctl.launch_args("/opt/S2Arm/AppRun", root="/d", custom=False), ["/opt/S2Arm/AppRun", "--control"])
+
+    # --data-root 两种写法等价（同三个前端）；开关后面没目录就报红退出，不悄悄落回缺省目录
+    def test_data_root_both_forms_and_missing_value(self):
+        for argv in (["s2armctl", "--data-root", "/d/x", "state"], ["s2armctl", "--data-root=/d/x", "state"]):
+            with self.subTest(argv=argv):
+                rest = list(argv)
+                self.assertEqual(ctl.root(rest), ("/d/x", True))
+                self.assertEqual(rest, ["s2armctl", "state"])
+        for argv in (["s2armctl", "state", "--data-root"], ["s2armctl", "--data-root", "--json"], ["s2armctl", "--data-root=", "state"]):
+            with self.subTest(argv=argv), contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as caught:
+                ctl.root(list(argv))
+            self.assertIn("--data-root", str(caught.exception.code))
+
+    def test_linux_standard_root_follows_xdg(self):
+        with mock.patch.object(ctl, "WINDOWS", False), mock.patch.object(ctl, "LINUX", True):
+            with mock.patch.dict(os.environ, {"XDG_DATA_HOME": "/x/data"}):
+                self.assertEqual(ctl.standard_root(), "/x/data/S2Arm")
+            with mock.patch.dict(os.environ, {"XDG_DATA_HOME": ""}):
+                self.assertEqual(ctl.standard_root(), os.path.expanduser("~/.local/share/S2Arm"))
+
     def test_uninstall_posts_to_uninstall_endpoint(self):
         """uninstall <游戏号> 走 POST /uninstall {gameId}（与 install 对称）"""
         posted = {}

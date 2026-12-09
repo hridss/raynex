@@ -5700,6 +5700,10 @@
   "en": "Install"
  },
  {
+  "source": "即将上线，敬请期待",
+  "en": "Coming soon"
+ },
+ {
   "source": "iPhone / iPad",
   "en": "iPhone / iPad"
  },
@@ -7586,6 +7590,10 @@
  {
   "source": "Impactor（签名装机）",
   "en": "Impactor (signing and install)"
+ },
+ {
+  "source": "官方Windows Metal编译器",
+  "en": "Official Windows Metal compiler"
  },
  {
   "source": "Apple移动设备支持",
@@ -10780,22 +10788,6 @@
   "en": "Direct library · padded vertex variants {0}"
  },
  {
-  "source": "直连库·采样模拟变体改写 {0}",
-  "en": "Direct library · rewriting sampler emulation variants {0}"
- },
- {
-  "source": "直连库·顶点补齐变体改写 {0}",
-  "en": "Direct library · rewriting padded vertex variants {0}"
- },
- {
-  "source": "直连库·编批库准备·摘要 {0}",
-  "en": "Direct library · preparing batch libraries · digests {0}"
- },
- {
-  "source": "直连库·编批库准备·查缓存 {0}",
-  "en": "Direct library · preparing batch libraries · checking cache {0}"
- },
- {
   "source": "直连库·计算管线 {0}",
   "en": "Direct library · compute pipelines {0}"
  },
@@ -10878,14 +10870,6 @@
  {
   "source": "你的描述文件是显式 App ID，只有一个包名：每款独立 App 和通用 S2Arm 都只能装成它，装一个会顶掉另一个（存档跟着那个 App 走）。想同时装多款，请让证书发放人给通配（*）的描述文件。",
   "en": "Your profile uses an explicit App ID with only one bundle ID: every Standalone App and the universal S2Arm can only install as it, and installing one replaces the other (saves stay with that app). To install several games side by side, ask whoever issued the certificate for a wildcard (*) profile."
- },
- {
-  "source": "iPhone 的系统安装服务拒绝了「{0}」，校验项：{1}。你的描述文件是显式 App ID，一次出多款时启动器给每款保留了原包名（{2}）好让它们同时装，签名里的 App ID 因此和描述文件写的对不上，这台设备按规则验签、不认这种签法。",
-  "en": "The iPhone's install service rejected “{0}”. Check that failed: {1}. Your profile uses an explicit App ID; when several games are pushed together, S2Arm keeps each app's own bundle ID ({2}) so they can be installed side by side. The App ID in the signature then differs from the one in the profile, and this device enforces that check, so it won't accept this kind of signing."
- },
- {
-  "source": "请让证书发放人给通配（*）的描述文件（App ID 形如「团队号.*」），在出包页重新导入后再推：每款独立 App 各起包名，可以同时装。也可以一次只推一款：只用描述文件那一个包名，装一个会顶掉另一个。",
-  "en": "Ask whoever issued the certificate for a wildcard (*) profile (an App ID like “TEAMID.*”), import it again on the export page, then push: every Standalone App gets its own bundle ID and they can be installed side by side. Or push one game at a time: it uses the profile's single bundle ID, and installing one replaces the other."
  },
  {
   "source": "免费 Apple ID 有苹果的限制：同时最多装 3 个自己签的 App（AltStore / SideStore 也算），每 7 天最多注册 10 个 App ID；独立 App 每款占一个。装满了就在 iPhone 上删掉不玩的那个再装。",
@@ -11308,28 +11292,168 @@
   "en": "This game's shader library couldn't be rebuilt this time: the game files needed to rebuild it are no longer in the library. The original is still there: click \"Rebuild\" to rebuild the whole package from it (takes a while)."
  },
  {
-  "source": "这款的着色器库这次没能重编：游戏库里重编要用的游戏文件不在了。原件还在，到游戏页点「更新这款」，按那里的提示从原件重新出整个包（时间较长）。",
-  "en": "This game's shader library couldn't be rebuilt this time: the game files needed to rebuild it are no longer in the library. The original is still there: go to this game's page in the library, click \"Update this game\", and follow the prompt there to rebuild the whole package from it (takes a while)."
- },
- {
   "source": "这款的着色器库这次没能重编：游戏库里重编要用的游戏文件和这款的原件都不在了。点「重新添加原件…」选这款的原件，找回后再点「重新出包」从原件重新出整个包。",
   "en": "This game's shader library couldn't be rebuilt this time: neither the game files needed to rebuild it nor this game's original file are available. Click \"Re-add original…\" to pick this game's original; once it's found, click \"Rebuild\" to rebuild the whole package from it."
- },
- {
-  "source": "这款的着色器库这次没能重编：游戏库里重编要用的游戏文件和这款的原件都不在了。到游戏页点「更新这款」，按那里的提示先找回这款的原件，再从原件重新出整个包。",
-  "en": "This game's shader library couldn't be rebuilt this time: neither the game files needed to rebuild it nor this game's original file are available. Go to this game's page in the library, click \"Update this game\", and follow the prompt there to find this game's original first, then rebuild the whole package from it."
  },
  {
   "source": "这款要整款重新出包才能更新完（运行环境的约定变了，只换着色器库不够）：原件还在，点「重新出包」可以从原件重新出整个包（时间较长）。",
   "en": "This game needs a full rebuild to finish updating (the runtime contract changed; replacing the shader library is not enough): the original is still there; click \"Rebuild\" to rebuild the whole package from it (takes a while)."
  },
  {
-  "source": "这款要整款重新出包才能更新完（运行环境的约定变了，只换着色器库不够）：原件还在，到游戏页点「更新这款」，按那里的提示从原件重新出整个包（时间较长）。",
-  "en": "This game needs a full rebuild to finish updating (the runtime contract changed; replacing the shader library is not enough): the original is still there; go to this game's page in the library, click \"Update this game\", and follow the prompt there to rebuild the whole package from it (takes a while)."
- },
- {
   "source": "这款要整款重新出包才能更新完（运行环境的约定变了，只换着色器库不够），但这款的原件不在了。点「重新添加原件…」选这款的原件，找回后再点「重新出包」从原件重新出整个包。",
   "en": "This game needs a full rebuild to finish updating (the runtime contract changed; replacing the shader library is not enough), but its original file is no longer available. Click \"Re-add original…\" to pick this game's original; once it's found, click \"Rebuild\" to rebuild the whole package from it."
+ },
+ {
+  "source": "连不上本机苹果设备服务（{0}）：{0}。",
+  "en": "Can't reach the local Apple device service ({0}): {0}."
+ },
+ {
+  "source": "随包 usbmuxd 没起来：重启 S2Arm 再试；仍不行把日志 logs/usbmuxd.log 发给我们",
+  "en": "The bundled usbmuxd didn't start: restart S2Arm and try again; if it still fails, send us logs/usbmuxd.log."
+ },
+ {
+  "source": "从 Microsoft Store 装「Apple 设备」后重试",
+  "en": "Install \"Apple Devices\" from the Microsoft Store and try again."
+ },
+ {
+  "source": "签名工具已就绪（随 S2Arm 附带的命令行签名器）",
+  "en": "Signing tool ready (the command-line signer bundled with S2Arm)."
+ },
+ {
+  "source": "已登录 Apple ID（只需一次）",
+  "en": "Signed in with Apple ID (only once)."
+ },
+ {
+  "source": "签名工具已就绪（随 S2Arm 附带）",
+  "en": "Signing tool ready (bundled with S2Arm)."
+ },
+ {
+  "source": "存档里有几个 Apple ID 但没选中要用的那个：点「登录 Apple ID」重新登一次，登的就是这次要用的。",
+  "en": "Several Apple IDs are stored but none is selected: click \"Sign in with Apple ID\" and sign in again; the account you use will be selected for this install."
+ },
+ {
+  "source": "点「登录 Apple ID」，在 S2Arm 里输入你的 Apple ID、密码和手机上的验证码（免费的就行），回来这里自动打勾。",
+  "en": "Click \"Sign in with Apple ID\" and enter your Apple ID, password, and the code shown on your phone (a free account works); come back here and this is checked automatically."
+ },
+ {
+  "source": "手机插着但当前用户没有 USB 权限：装一次 usbmuxd 的 udev 规则后重试。",
+  "en": "The phone is connected but the current user lacks USB permission: install the usbmuxd udev rule once and try again."
+ },
+ {
+  "source": "\n在终端里运行：{0}",
+  "en": "\nRun this in a terminal: {0}"
+ },
+ {
+  "source": "\n装发行版的 usbmuxd 包也会带上这条规则。",
+  "en": "\nInstalling your distribution's usbmuxd package also brings this rule."
+ },
+ {
+  "source": "Linux 64 位宿主",
+  "en": "Linux 64-bit host"
+ },
+ {
+  "source": "{0} / {0}（离线着色器只支持 x86_64 Linux）",
+  "en": "{0} / {0} (offline shaders support x86_64 Linux only)"
+ },
+ {
+  "source": "{0}（要 ≥ 3.12）",
+  "en": "{0} (requires 3.12 or later)"
+ },
+ {
+  "source": "Darling（运行 Apple Metal 工具）",
+  "en": "Darling (runs Apple Metal tools)"
+ },
+ {
+  "source": "Apple Metal 工具链",
+  "en": "Apple Metal toolchain"
+ },
+ {
+  "source": "预编 iOS 壳",
+  "en": "Prebuilt iOS shell"
+ },
+ {
+  "source": "{0} 份 .bfttf（要 7 份）",
+  "en": "{0} .bfttf files (7 required)"
+ },
+ {
+  "source": "zstd 命令行",
+  "en": "zstd command-line tool"
+ },
+ {
+  "source": "没找到 darling-run（bin/darling-run + libexec/darling）；离线着色器需要 Darling standalone",
+  "en": "darling-run not found (bin/darling-run + libexec/darling); offline shaders need Darling standalone."
+ },
+ {
+  "source": "{0} 里没有 metal / air-lld；需要下载 Apple Metal Toolchain",
+  "en": "No metal / air-lld in {0}; download the Apple Metal Toolchain."
+ },
+ {
+  "source": "没有 manifest.json / root/；需要随应用带的 Shell/",
+  "en": "manifest.json / root/ missing; the Shell/ bundled with the app is required."
+ },
+ {
+  "source": "PATH 上没有 zstd",
+  "en": "zstd is not on PATH"
+ },
+ {
+  "source": "磁盘空间",
+  "en": "Disk space"
+ },
+ {
+  "source": "安装 Linux 版的 Darling standalone（AppImage 自带）",
+  "en": "Install Darling standalone for Linux (included in the AppImage)"
+ },
+ {
+  "source": "在设置里点“下载并安装离线着色器”，自动下载",
+  "en": "In Settings, click \"Download and install offline shaders\"; it downloads automatically."
+ },
+ {
+  "source": "可用 {0} 字节",
+  "en": "{0} bytes available"
+ },
+ {
+  "source": "，需要 {0} 字节",
+  "en": ", {0} bytes required"
+ },
+ {
+  "source": "这个 S2Arm 安装包里缺读取工具 nx_unpack：重新下载并完整解压 S2Arm 后再试。",
+  "en": "This S2Arm package is missing the reader nx_unpack: download and fully extract S2Arm again, then retry."
+ },
+ {
+  "source": "直连库·采样模拟变体改写 {0}",
+  "en": "Direct library · rewriting sampler emulation variants {0}"
+ },
+ {
+  "source": "直连库·顶点补齐变体改写 {0}",
+  "en": "Direct library · rewriting padded vertex variants {0}"
+ },
+ {
+  "source": "直连库·编批库准备·摘要 {0}",
+  "en": "Direct library · preparing batch libraries · digests {0}"
+ },
+ {
+  "source": "直连库·编批库准备·查缓存 {0}",
+  "en": "Direct library · preparing batch libraries · checking cache {0}"
+ },
+ {
+  "source": "iPhone 的系统安装服务拒绝了「{0}」，校验项：{1}。你的描述文件是显式 App ID，一次出多款时启动器给每款保留了原包名（{2}）好让它们同时装，签名里的 App ID 因此和描述文件写的对不上，这台设备按规则验签、不认这种签法。",
+  "en": "The iPhone's install service rejected “{0}”. Check that failed: {1}. Your profile uses an explicit App ID; when several games are pushed together, S2Arm keeps each app's own bundle ID ({2}) so they can be installed side by side. The App ID in the signature then differs from the one in the profile, and this device enforces that check, so it won't accept this kind of signing."
+ },
+ {
+  "source": "请让证书发放人给通配（*）的描述文件（App ID 形如「团队号.*」），在出包页重新导入后再推：每款独立 App 各起包名，可以同时装。也可以一次只推一款：只用描述文件那一个包名，装一个会顶掉另一个。",
+  "en": "Ask whoever issued the certificate for a wildcard (*) profile (an App ID like “TEAMID.*”), import it again on the export page, then push: every Standalone App gets its own bundle ID and they can be installed side by side. Or push one game at a time: it uses the profile's single bundle ID, and installing one replaces the other."
+ },
+ {
+  "source": "这款的着色器库这次没能重编：游戏库里重编要用的游戏文件不在了。原件还在，到游戏页点「更新这款」，按那里的提示从原件重新出整个包（时间较长）。",
+  "en": "This game's shader library couldn't be rebuilt this time: the game files needed to rebuild it are no longer in the library. The original is still there: go to this game's page in the library, click \"Update this game\", and follow the prompt there to rebuild the whole package from it (takes a while)."
+ },
+ {
+  "source": "这款的着色器库这次没能重编：游戏库里重编要用的游戏文件和这款的原件都不在了。到游戏页点「更新这款」，按那里的提示先找回这款的原件，再从原件重新出整个包。",
+  "en": "This game's shader library couldn't be rebuilt this time: neither the game files needed to rebuild it nor this game's original file are available. Go to this game's page in the library, click \"Update this game\", and follow the prompt there to find this game's original first, then rebuild the whole package from it."
+ },
+ {
+  "source": "这款要整款重新出包才能更新完（运行环境的约定变了，只换着色器库不够）：原件还在，到游戏页点「更新这款」，按那里的提示从原件重新出整个包（时间较长）。",
+  "en": "This game needs a full rebuild to finish updating (the runtime contract changed; replacing the shader library is not enough): the original is still there; go to this game's page in the library, click \"Update this game\", and follow the prompt there to rebuild the whole package from it (takes a while)."
  },
  {
   "source": "这款要整款重新出包才能更新完（运行环境的约定变了，只换着色器库不够），但这款的原件不在了。到游戏页点「更新这款」，按那里的提示先找回这款的原件，再从原件重新出整个包。",
@@ -11388,39 +11512,7 @@
   "en": "Moving this game’s program backup to {0} failed the check ({0}), so it wasn’t moved (the copy in the original location is still there)."
  },
  {
-  "source": "Linux 64 位宿主",
-  "en": "64-bit Linux host"
- },
- {
   "source": "{0} / {1}（随包预编的工具只有 x86_64 Linux 版）",
   "en": "{0} / {1} (the bundled prebuilt tools are x86_64 Linux only)"
- },
- {
-  "source": "{0}（要 ≥ 3.12）",
-  "en": "{0} (3.12 or later required)"
- },
- {
-  "source": "{0} 份 .bfttf（要 7 份）",
-  "en": "{0} .bfttf files (7 required)"
- },
- {
-  "source": "zstd 命令行",
-  "en": "zstd command-line tool"
- },
- {
-  "source": "PATH 上没有 zstd",
-  "en": "zstd is not on PATH"
- },
- {
-  "source": "磁盘空间",
-  "en": "Disk space"
- },
- {
-  "source": "可用 {0} 字节",
-  "en": "{0} bytes free"
- },
- {
-  "source": "，需要 {0} 字节",
-  "en": ", {0} bytes needed"
  }
 ]

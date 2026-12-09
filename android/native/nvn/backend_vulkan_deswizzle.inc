@@ -99,11 +99,19 @@ nvn_gpu_rc nvn_gpu_tex_upload_blocklinear(nvn_gpu_cmd ch, nvn_gpu_tex th, uint32
     if (why) return deswizzle_fallback(c, t, level, layer, src, row, rows, slices, fallback, why);
     uint32_t align = (uint32_t)g.dev->properties.limits.minStorageBufferOffsetAlignment; if (align < 4) align = 4;
     if (bpb > align && !(bpb & (bpb - 1))) align = bpb;
-    nvn_gpu_slice input, output; nvn_gpu_err e = {0};
-    if (!rc_is(nvn_gpu_arena_alloc(c, src_padded, align, &input, &e), NVN_GPU_OK) ||
-        !rc_is(nvn_gpu_arena_alloc(c, padded, align, &output, &e), NVN_GPU_OK)) {
+    nvn_gpu_slice input;
+    nvn_gpu_err e = {0};
+    if (!rc_is(nvn_gpu_arena_alloc(c, src_padded, align, &input, &e), NVN_GPU_OK))
         return dwz_fail(e.rc.code, e.why);
+    const int reuse = c->deswizzle_scratch_bytes >= padded && !(c->deswizzle_scratch.off & (align - 1u));
+    if (!reuse) {
+        nvn_gpu_slice scratch;
+        if (!rc_is(nvn_gpu_arena_alloc(c, padded, align, &scratch, &e), NVN_GPU_OK))
+            return dwz_fail(e.rc.code, e.why);
+        c->deswizzle_scratch = scratch;
+        c->deswizzle_scratch_bytes = padded;
     }
+    const nvn_gpu_slice output = c->deswizzle_scratch;
     memcpy(input.cpu, (const uint8_t *)src + base, (size_t)raw);
     if (src_padded > raw) memset(input.cpu + raw, 0, (size_t)(src_padded - raw));
     VkDescriptorSet set;
@@ -118,6 +126,17 @@ nvn_gpu_rc nvn_gpu_tex_upload_blocklinear(nvn_gpu_cmd ch, nvn_gpu_tex th, uint32
         .dstAccessMask = VK_ACCESS_SHADER_READ_BIT, .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED, .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
         .buffer = input.buf->buffer, .offset = input.off, .size = src_padded };
     vkCmdPipelineBarrier(c->cb, VK_PIPELINE_STAGE_HOST_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, 0, 0, NULL, 1, &barrier, 0, NULL);
+    if (reuse) {
+        // 上一笔在本段内先解排再拷到图像。重用同一段缓冲前，等待两处都结束。
+        VkBufferMemoryBarrier reuse_barrier = barrier;
+        reuse_barrier.srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT | VK_ACCESS_TRANSFER_READ_BIT;
+        reuse_barrier.dstAccessMask = VK_ACCESS_SHADER_WRITE_BIT;
+        reuse_barrier.buffer = output.buf->buffer;
+        reuse_barrier.offset = output.off;
+        reuse_barrier.size = padded;
+        vkCmdPipelineBarrier(c->cb, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_TRANSFER_BIT,
+                             VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, 0, 0, NULL, 1, &reuse_barrier, 0, NULL);
+    }
     uint32_t params[8] = { row, rows, slices, h, d, gobs, (uint32_t)nvn_gob_switch2, (uint32_t)linear };
     vkCmdBindPipeline(c->cb, VK_PIPELINE_BIND_POINT_COMPUTE, g_deswizzle.pipe);
     vkCmdBindDescriptorSets(c->cb, VK_PIPELINE_BIND_POINT_COMPUTE, g_deswizzle.layout, 0, 1, &set, 0, NULL);
@@ -128,7 +147,7 @@ nvn_gpu_rc nvn_gpu_tex_upload_blocklinear(nvn_gpu_cmd ch, nvn_gpu_tex th, uint32
     vkCmdPipelineBarrier(c->cb, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, NULL, 1, &barrier, 0, NULL);
     es_reset(c); c->desc_layout = VK_NULL_HANDLE; c->desc_dirty = 0xfu;
     NVNcopyRegion region = {0, 0, 0, (int)(t->w >> level ? t->w >> level : 1), (int)(t->h >> level ? t->h >> level : 1), (int)slices};
-    copy_buf_tex_impl(c, output.buf, output.off, row, linear, t, level, layer, &region, COPY_FACE_DEFAULT, 1);
+    copy_buf_tex_impl(c, output.buf, output.off, row, linear, t, level, layer, &region, COPY_FACE_DEFAULT, COPY_SRC_DESWIZZLE);
     if (rc_is(c->sticky, NVN_GPU_OK)) { __atomic_add_fetch(&g_deswizzle_count, 1, __ATOMIC_RELAXED); __atomic_add_fetch(&g_deswizzle_bytes, raw, __ATOMIC_RELAXED); }
     return c->sticky;
 }

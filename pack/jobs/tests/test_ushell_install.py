@@ -388,7 +388,8 @@ class PushSignChoice(JobCase):
         self.c.r = dict(self.c.r, **({"sign": sign} if sign else {}))
         with mock.patch.object(devcert, "active", lambda c: active), mock.patch.object(devcert, "distribution", lambda c: False), \
                 mock.patch.object(devcert, "team", lambda c: dict(id="CERTTEAM")), mock.patch.object(devcert, "state", lambda c: dict(bundleId="cert.bid")), \
-                mock.patch.object(program_pack, "devcert_signer", lambda c: "cert-signer"), mock.patch.object(install.os, "name", "posix"):
+                mock.patch.object(program_pack, "devcert_signer", lambda c: "cert-signer"), mock.patch.object(install.os, "name", "posix"), \
+                mock.patch.object(install, "host_platform", lambda: "mac"):
             try:
                 return install.phone_signing(self.c, object())
             except AssertionError:

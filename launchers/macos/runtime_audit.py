@@ -30,11 +30,16 @@ def check_load_paths(path,dependencies,commands):
 
 def minimum_macos(build_info):
     """vtool -show-build 的输出 → 所有 macOS 分片的最低系统（iOS 分片不算）。"""
-    found=[];platform=None
+    found=[];platform=None;command=None
     for line in build_info.splitlines():
         words=line.split()
-        if len(words)>=2 and words[0]=='platform': platform=words[1]
-        elif len(words)>=2 and words[0]=='minos' and platform=='MACOS': found.append(words[1])
+        if len(words)<2:
+            continue
+        field,value=words[:2]
+        if field=='cmd': command=value;platform=None
+        elif field=='platform': platform=value
+        elif field=='minos' and platform=='MACOS': found.append(value)
+        elif field=='version' and command=='LC_VERSION_MIN_MACOSX': found.append(value)
     return found
 
 

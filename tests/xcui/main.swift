@@ -16,6 +16,8 @@ ck(p(#"{"bundle":"x","steps":[{"wait":1},{"swipe":[1,2]}]}"#) == nil, "认不出
 ck(p(#"{"bundle":"x","steps":[{"swipe":"mods.item.A","timeout":4}]}"#)?.steps == [.swipeLeft(id: "mods.item.A", timeout: 4)], "swipe：按标识左滑（表格行左滑出删除）")
 ck(p(#"{"bundle":"x","steps":[{"orient":"landscape"},{"orient":"portrait"}]}"#)?.steps == [.orient(landscape: true), .orient(landscape: false)], "orient：转横屏 / 竖屏（横屏游戏库验收）")
 ck(p(#"{"bundle":"x","steps":[{"orient":"upside"}]}"#) == nil, "orient 只认 landscape / portrait")
+ck(p(#"{"bundle":"x","steps":[{"button":"lock"},{"button":"home"}]}"#)?.steps == [.button(lock: true), .button(lock: false)], "button：lock 锁屏 / home 回主屏亮屏")
+ck(p(#"{"bundle":"x","steps":[{"button":"volumeUp"}]}"#) == nil, "button 只认 home / lock")
 ck(p(#"{"bundle":"x","steps":[{"tapxy":[1]}]}"#) == nil, "坐标不是两个数拒收")
 ck(p(#"{"bundle":"x","steps":[{"press":[1,2,0]}]}"#) == nil, "按住 0 秒拒收")
 ck(p(#"{"bundle":"b","steps":[{"type":"s2a.textinput.field","text":"李雷ab"},{"type":"f","text":"x","timeout":3}]}"#) == XCUIPlan(bundle: "b", steps: [.typeText(id: "s2a.textinput.field", text: "李雷ab", timeout: 10), .typeText(id: "f", text: "x", timeout: 3)]),

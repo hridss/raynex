@@ -78,7 +78,13 @@ static int g_ulist_flag = -1, g_fbdrop_flag = -1;   // C201：nvk_ulist：-1 = �
 static int g_dsetrec_flag = -1;   // C204：nvk_dset_rec：-1 = 整套用例的默认（环境变量 S2A_TEST_DSET_REC=0 / 1 指定；没设就读生产缺省），-2 = 生产缺省，>= 0 = 读成这个值（后端在开会话时读一次）
 static int g_pool_rec_flag = -1;    // 整池组回收 nvk_pool_rec：-1 = 后端缺省（开），>= 0 = 读成这个值（t_pool_table.c 的回收用例用；改完调 nvn_gpu_vk_test_pool_memo_refresh）
 static int g_pool_memo_flag = -1;   // 整池数组组备忘 nvk_pool_memo：-1 = 后端缺省（开），>= 0 = 读成这个值（t_pool_table.c 的备忘用例用；后端每 256 次绑定重读，改完调 nvn_gpu_vk_test_pool_memo_refresh 立即作废缓存）
+#ifdef S2A_RP_DEP_MODE_TEST
+static int rp_dep_requested = -1;
+#endif
 int nvn_plat_flag(const char *name, int dflt) {
+#ifdef S2A_RP_DEP_MODE_TEST
+    if (!strcmp(name, "nvk_rp_dep_narrow") && rp_dep_requested >= 0) return rp_dep_requested;
+#endif
     if (!strcmp(name, "nvk_land_readback") && g_land_test_on >= 0) return g_land_test_on;
     if (!strcmp(name, "nvk_pool_memo") && g_pool_memo_flag >= 0) return g_pool_memo_flag;
     if (!strcmp(name, "nvk_pool_rec") && g_pool_rec_flag >= 0) return g_pool_rec_flag;
@@ -7142,6 +7148,78 @@ static void c208_dyn_ubo(const char *dir) {
     printf("C208 动态 UBO 偏移（备忘%s）：四个臂（全静态 / 全动态 / 一动一静 / 上限 8）与拆分点 20 位的高位偏移已核对\n", g_memo_on ? "开" : "关，一律静态");
 }
 
+#ifdef S2A_RP_DEP_MODE_TEST
+static int record_rp_dep;
+static unsigned rp_dep_modes[2];
+
+VKAPI_ATTR VkResult VKAPI_CALL __real_vkCreateRenderPass(VkDevice, const VkRenderPassCreateInfo *, const VkAllocationCallbacks *, VkRenderPass *);
+VKAPI_ATTR VkResult VKAPI_CALL __wrap_vkCreateRenderPass(VkDevice device, const VkRenderPassCreateInfo *info,
+                                                        const VkAllocationCallbacks *alloc, VkRenderPass *out) {
+    if (record_rp_dep && info->dependencyCount == 2 && info->pDependencies[0].srcSubpass == VK_SUBPASS_EXTERNAL)
+        rp_dep_modes[info->pDependencies[0].srcStageMask != VK_PIPELINE_STAGE_ALL_COMMANDS_BIT]++;
+    return __real_vkCreateRenderPass(device, info, alloc, out);
+}
+
+static void rp_dep_mode_arm(const char *dir, int narrow) {
+    rp_dep_requested = narrow;
+    if (!open_backend()) { CHECK(0, "rp dep 开会话"); return; }
+    nvn_gpu_shader vs = NULL, fs = NULL;
+    void *vs_blob = NULL, *fs_blob = NULL;
+    struct c208_env env = {0};
+    nvn_gpu_err error = {0};
+    record_rp_dep = 1;
+    memset(rp_dep_modes, 0, sizeof rp_dep_modes);
+    if (!load_shader_pair(dir, "tri3.vert", "solid_green.frag", NULL, NULL, &vs, &fs, &vs_blob, &fs_blob)) {
+        CHECK(0, "rp dep 加载着色器");
+        goto close;
+    }
+    nvn_gpu_pipe_desc pipe_desc;
+    fill_gpipe_desc(&pipe_desc, vs, fs, 0);
+    nvn_gpu_pipe pipe = NULL;
+    CHECK(OK(nvn_gpu_pipe_get(&pipe_desc, NVN_GPU_PIPE_SYNC, &pipe, &error)), "rp dep 建管线：%s", error.why);
+    if (!pipe) goto close;
+
+    rp_dep_requested = !narrow;
+    env.out = make_tex(10, 1, NVN_FORMAT_RGBA8, NVN_GPU_TEX_RENDER);
+    env.ov = make_view(env.out);
+    env.vb = full_vb();
+    env.rb = make_buf(64, NVN_GPU_MEM_SHARED, NULL);
+    nvn_gpu_cmd cmd;
+    c208_begin(&cmd, &env, pipe);
+    nvn_gpu_pass_desc pass = {.ncolor = 1, .w = 10, .h = 1, .layers = 1};
+    pass.color[0] = (nvn_gpu_att){.view = env.ov, .load = NVN_GPU_LOAD_CLEAR, .store = NVN_GPU_STORE_STORE};
+    // 跨过旧实现的 128 次刷新点，继续用切换前编出的同一条 PSO 画。
+    for (unsigned i = 0; i < 130; i++) {
+        if (i) nvn_gpu_pass_begin(cmd, &pass);
+        nvn_gpu_set_pipe(cmd, pipe);
+        c208_pixel_draw(cmd, 0);
+        c208_draw(cmd);
+        if (i + 1 < 130) nvn_gpu_pass_end(cmd);
+    }
+    const uint8_t pixels[][4] = {{0, 255, 0, 255}};
+    c208_finish(cmd, &env, 1, 1, pixels, "rp-dep-mode");
+    printf("rp dep initial=%d actual wide=%u narrow=%u\n", narrow, rp_dep_modes[0], rp_dep_modes[1]);
+    CHECK(rp_dep_modes[narrow] >= 2 && rp_dep_modes[!narrow] == 0,
+          "rp dep 模板和实际通道在同会话应保持初始模式 %d", narrow);
+close:
+    record_rp_dep = 0;
+    if (env.rb) nvn_gpu_buf_release(env.rb, NULL, NULL);
+    if (env.vb) nvn_gpu_buf_release(env.vb, NULL, NULL);
+    if (env.ov) nvn_gpu_view_release(env.ov);
+    if (env.out) nvn_gpu_tex_release(env.out);
+    if (vs) nvn_gpu_shader_release(vs);
+    if (fs) nvn_gpu_shader_release(fs);
+    free(vs_blob);
+    free(fs_blob);
+    CHECK(OK(nvn_gpu_close(5000000000ull, &error)), "rp dep 关闭会话：%s", error.why);
+}
+static void rp_dep_mode_test(const char *dir) {
+    rp_dep_mode_arm(dir, 1);
+    rp_dep_mode_arm(dir, 0);
+    rp_dep_requested = -1;
+}
+#endif
+
 // C67：origin_ll=1（NVN 窗口原点在左下）时后端不翻视口：这种约定下图是自下而上存的，行号 0 就是「下」，
 // 视口 {0,0,64,32} 落在行 0–31；呈现时由 present_desc.flip_y 整张翻过来。原点在左上的翻转见 C73。
 static void c67_viewport_yflip(const char *dir) {
@@ -11508,6 +11586,67 @@ static void gpu_deswizzle_compute_state(const char *dir) {
 }
 // Raw guest bytes are independent input; the CPU reference computes linear bytes
 // for each mip/layer, while the actual Vulkan image is copied back after dispatch.
+// 每层的 CPU 输入独立，GPU 输出在复制到贴图之后可在本段复用。
+static void gpu_deswizzle_staging_reuse(void) {
+    enum { WIDTH = 256, HEIGHT = 128, LAYERS = 24, BYTES = WIDTH * HEIGHT * 4 };
+    nvn_gpu_tex_desc desc = {0};
+    desc.d.target = NVN_TEXTURE_TARGET_2D_ARRAY;
+    desc.d.format = NVN_FORMAT_RGBA8;
+    desc.d.width = WIDTH;
+    desc.d.height = HEIGHT;
+    desc.d.depth = LAYERS;
+    desc.d.levels = 1;
+    desc.usage = NVN_GPU_TEX_SAMPLED;
+    nvn_texlayout layout;
+    nvn_tex_layout(&desc.d, &layout);
+    CHECK(layout.layers == LAYERS && layout.layer_size == BYTES, "deswizzle test layout");
+    uint8_t *source = malloc((size_t)layout.size);
+    CHECK(source != NULL, "deswizzle test source");
+    if (!source) return;
+    for (unsigned layer = 0; layer < LAYERS; layer++)
+        memset(source + layer * layout.layer_size, layer + 1, layout.layer_size);
+
+    nvn_gpu_tex tex = NULL;
+    nvn_gpu_err err = {0};
+    nvn_gpu_rc result = nvn_gpu_tex_create(&desc, &tex, &err);
+    CHECK(OK(result) && tex, "deswizzle test image: %s", err.why);
+    if (!tex) { free(source); return; }
+    nvn_gpu_buf readback = make_buf(LAYERS * BYTES, NVN_GPU_MEM_SHARED, NULL);
+    nvn_gpu_cmd cmd = begin_cmd();
+    const uint64_t before = stg_wr_read().nbytes;
+    for (unsigned layer = 0; layer < LAYERS; layer++) {
+        result = nvn_gpu_tex_upload_blocklinear(cmd, tex, 0, layer, &layout, source, layout.size);
+        CHECK(OK(result), "deswizzle upload layer %u: %d", layer, result.code);
+    }
+    const uint64_t staged = stg_wr_read().nbytes - before;
+    // 两个 128 KiB 输入装进一个 256 KiB 块；所有层共享一份同样大的输出。
+    const uint64_t budget = (LAYERS / 2 + 1u) * 256u * 1024u;
+    CHECK(staged <= budget, "GPU deswizzle burst staging: %llu bytes > %llu budget",
+          (unsigned long long)staged, (unsigned long long)budget);
+    for (unsigned layer = 0; layer < LAYERS; layer++)
+        nvn_gpu_copy_tex_buf(cmd, tex, 0, layer, NULL, readback, layer * BYTES, WIDTH * 4, BYTES);
+
+    result = nvn_gpu_cmd_commit(cmd, 12000, on_done, NULL, &err);
+    CHECK(OK(result), "deswizzle burst commit: %s", err.why);
+    if (OK(result)) {
+        result = nvn_gpu_fence_wait(12000, S2A_TEST_FENCE_NS, &err);
+        CHECK(OK(result), "deswizzle burst fence: %s", err.why);
+        if (OK(result)) {
+            const uint8_t *bytes = buf_cpu(readback);
+            for (unsigned layer = 0; layer < LAYERS; layer++) {
+                size_t i = 0;
+                while (i < BYTES && bytes[layer * BYTES + i] == layer + 1) i++;
+                CHECK(i == BYTES, "GPU deswizzle burst layer %u byte mismatch at %zu", layer, i);
+            }
+        }
+    }
+    printf("GPU_DESWIZZLE burst layers=%u staging-bytes=%llu budget=%llu\n",
+           LAYERS, (unsigned long long)staged, (unsigned long long)budget);
+    nvn_gpu_buf_release(readback, NULL, NULL);
+    nvn_gpu_tex_release(tex);
+    free(source);
+}
+
 static void gpu_deswizzle_matrix(void) {
     const struct { int format, target; unsigned w, h, depth, levels; int packaged; } cases[] = {
         {NVN_FORMAT_R8, NVN_TEXTURE_TARGET_2D, 13, 11, 1, 3, 0},
@@ -11831,6 +11970,16 @@ int main(int argc, char **argv) {
         return g_fail ? 1 : 0;
     }
 #endif
+#ifdef S2A_RP_DEP_MODE_TEST
+    if (argc > 2 && !strcmp(argv[2], "--rp-dep-mode")) {
+        g_desc.host_device = &g_dev;
+        g_desc.app_label = "rp-dep-mode-test";
+        rp_dep_mode_test(argv[1]);
+        s2a_vk_device_destroy(&g_dev, 1);
+        printf("rp dep mode failures=%d\n", g_fail);
+        return g_fail ? 1 : 0;
+    }
+#endif
     if (argc > 2 && !strcmp(argv[2], "--index-only")) {
         g_desc.host_device = &g_dev;
         g_desc.app_label = "index-test";
@@ -11917,6 +12066,7 @@ int main(int argc, char **argv) {
             gpu_deswizzle_depth_fallback();
             gpu_deswizzle_matrix();
             gpu_deswizzle_compute_state(argv[1]);
+            gpu_deswizzle_staging_reuse();
 #endif
         }
         { extern uint64_t nvn_vk_dbg_dq_recs(void); uint64_t n = nvn_vk_dbg_dq_recs();
@@ -12453,6 +12603,9 @@ int main(int argc, char **argv) {
     c61s_storage_srgb_alias(argv[1]);
     CHECK(OK(nvn_gpu_close(5000000000ull, &e18)), "C61s close：%d %s", e18.rc.code, e18.why);
     c204_dset_recycle(argv[1]);   // 描述符组按布局回收（#1096）：每个臂自己开 / 关会话
+#ifdef S2A_RP_DEP_MODE_TEST
+    rp_dep_mode_test(argv[1]);
+#endif
     c208_dyn_ubo(argv[1]);   // 动态 UBO 偏移（#1233）：关 / 开两个臂各开一次会话
     if (!open_backend()) return 1;   // C201 同样自己一个会话
     c201_view_list();

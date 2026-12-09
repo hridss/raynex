@@ -64,6 +64,10 @@ final class NativeBridge {
      */
     static native int configureGpuDriver(String filesDir, String externalFilesDir);
     static native int configureFrameLogDir(String dir);
+    /** 这款资源根（&lt;revision&gt;）下的出包预编库和本版合不合（同引擎开库一处判据）：
+     *  {@link #LIBRARY_STALE} = 只有旧链号的库（App 更新换了链号，包要重新出，照样能玩）；其余见 libpack_vk.h S2A_LIBPACK_ROOT_*。 */
+    static native int libraryState(String revisionRoot);
+    static final int LIBRARY_STALE = 2;
     static native int configureLanDiscovery(Object provider);
     static native void lanSnapshot(long generation, String ownName, String[] names, String[] addresses, int[] ports);
     static native void lanUnavailable(long generation);

@@ -116,13 +116,13 @@ class PhoneOverview(unittest.TestCase):
                    dev("WATCHSIM", "watchOS", "simulated", "Apple Watch Series 12 (46mm)"), dev("PHONESIM", "iOS", "simulated", "iPhone 17"),
                    dev("TVSIM", "tvOS", "simulated", "Apple TV"), dev("MAC", "macOS", name="Mac"), dev("WATCH", "watchOS", name="手表")]
         names = {}
-        with patch.object(host_update.os, "name", "posix"), \
+        with patch.object(host_update.os, "name", "posix"), patch("sys.platform", "darwin"), \
                 patch("diag.devicectl", lambda c, *a, **k: (0, {"result": {"devices": devices}}, "")):
             got = host_update._online(self.c, names)
         self.assertEqual(got, {"PHONE": "usb", "PAD": "network"})
         self.assertEqual(names, {"PHONE": "我的 iPhone", "PAD": "iPad"})
         kinds = {}
-        with patch.object(host_update.os, "name", "posix"), \
+        with patch.object(host_update.os, "name", "posix"), patch("sys.platform", "darwin"), \
                 patch("diag.devicectl", lambda c, *a, **k: (0, {"result": {"devices": devices}}, "")):
             host_update._online(self.c, {}, kinds)
         self.assertEqual(kinds, {"PHONE": "iPhone", "PAD": "iPad"}, "11-21 导出确认页照实写类型：iPadOS 平台的是 iPad")

@@ -9,13 +9,16 @@
 #import "app_settings.h"
 #include "s2a_pad.h"
 #include "keyboard.h"
+#import "controller.h"
 
 #if !TARGET_OS_TV
 #error "ios/tv_host.m 只给 Apple TV 编（runtime/build.mk 按 S2A_APPLE_OS 选源）"
 #endif
 
-// 触屏虚拟手柄（vpad.m）：电视没有触屏，只用扩展手柄
-void s2a_vpad_attach(UIView *root) { (void)root; }
+// 触屏虚拟手柄（vpad.m）：电视没有触屏，只用扩展手柄。游戏内手柄控制器（controller.m）在 iPhone 上由 vpad.m 的 s2a_vpad_attach 建，
+//   电视不编 vpad.m，这里也得建：原先是空函数，电视上进游戏后手柄 / 遥控一个键都送不进游戏（#2381 / #1758：D-GYFY、D-YWAN 各局没有「系统手柄：启动时枚举」那一行）。
+//   没有虚拟按键可开关，触屏回调给空块（controller.m 每次换手柄都会调它）
+void s2a_vpad_attach(UIView *root) { s2a_controller_attach(root, ^(BOOL enabled) { (void)enabled; }); }
 int s2a_vpad_touch_only(void) { return -1; }   // 没挂虚拟手柄（controller.m 外接键盘接管判碰屏幕时用）
 void s2a_vpad_pointer_touch(UITouch *touch, int phase) { (void)touch; (void)phase; }   // 触控板左键当触屏点（controller.m）：电视没有
 

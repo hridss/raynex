@@ -571,8 +571,8 @@ static uint64_t g_pfail_win;   // 上次汇总后有没有新的失败 / 挡下�
 static nvn_hmap g_pipe_bad = {.klen = sizeof(rp_pfail_k)};     // 进了失败表的：值 = 类号 + 1
 static nvn_hmap g_pipe_retry = {.klen = sizeof(rp_pfail_k)};   // 暂时性失败等重试的：值 = pso_retry_pack(重试帧, 连续失败次数)
 static void rp_pfail_reset(void) {
-    free(g_pipe_bad.keys); free(g_pipe_bad.vals); nvn_hm_init(&g_pipe_bad, sizeof(rp_pfail_k));
-    free(g_pipe_retry.keys); free(g_pipe_retry.vals); nvn_hm_init(&g_pipe_retry, sizeof(rp_pfail_k));
+    free(g_pipe_bad.slots); nvn_hm_init(&g_pipe_bad, sizeof(rp_pfail_k));
+    free(g_pipe_retry.slots); nvn_hm_init(&g_pipe_retry, sizeof(rp_pfail_k));
     memset(g_pfail_cls, 0, sizeof g_pfail_cls); g_pfail_ncls = 0; g_pfail_win = 0;
 }
 // 查表：1 = 这条管线在失败表里或还在退避期，本笔跳过不交后端
@@ -4502,5 +4502,5 @@ void rp_draw_reset(void) { struct rp_rec *const R = rp_rec_cur; c1_slab_reset();
     rp_tm_reset();   // 分时抽样的开关也重新读（#1103）
     memset(g_ind_drv_ok, 0, sizeof g_ind_drv_ok); memset(g_ind_drv, 0, sizeof g_ind_drv); memset(g_lb, 0, sizeof g_lb);   // #941
     memset(g_hzt, 0, sizeof g_hzt); g_hzi = 0; g_hz_mask = 0; g_hz_on = hz_mode(nvn_plat_flag("nvk_binst_hoist", 2));   // 批量拷开关会话打开时读定
-    free(g_cpipes.keys); free(g_cpipes.vals); nvn_hm_init(&g_cpipes, 8); free(g_cpipe_bad.keys); free(g_cpipe_bad.vals); nvn_hm_init(&g_cpipe_bad, 16); rp_pfail_reset(); g_prog = NULL; g_pipe = NULL; g_pipe_cmd = NULL; g_pipe_seg = 0; g_draws = g_skips = 0; g_prim = ~0u; g_quads = -1; g_raster = -1; g_ms_off = 0; };
+    free(g_cpipes.slots); nvn_hm_init(&g_cpipes, 8); free(g_cpipe_bad.slots); nvn_hm_init(&g_cpipe_bad, 16); rp_pfail_reset(); g_prog = NULL; g_pipe = NULL; g_pipe_cmd = NULL; g_pipe_seg = 0; g_draws = g_skips = 0; g_prim = ~0u; g_quads = -1; g_raster = -1; g_ms_off = 0; };
 #include "rp_peek.inc"   // 首遇推演：用上面的配方推导（prim_shape / replay_pipe_desc …），所以收在末尾

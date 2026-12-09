@@ -1094,6 +1094,15 @@ def _cheat_mirror(entries, text_end, ro, ln, key, why):
 CHEAT_SHIP = 'cheat-src.'   # 随包金手指原文在产物根 / App 里的文件名前缀（runtime/src/cpatch.c 同名常量）
 
 
+def _cheat_blocks(m, gap=0x100):
+    """一段主代码的写入按块聚（相邻写入间隔 ≤ gap 并成一块）→ [(起, 止)]：钩子与代码洞常隔几十 MB，取首尾会把中间不相干的条目都算成依赖"""
+    out = []
+    for o in sorted(m):
+        if out and o - out[-1][1] <= gap: out[-1][1] = o + 1
+        else: out.append([o, o + 1])
+    return [tuple(x) for x in out]
+
+
 def scan_cheats(dirs, exefs, log, ship=None):
     """金手指目录里要改代码的条目 → 与 scan() 同形的单元（只认主程序）。只写可写内存（data / bss）的条目、条目里写可写内存的行
     不进包，照旧由运行时 Tamper 每帧执行（services/S2A.Services/Cheats.cs；Atmosphere 语义就是每帧写）；只有写代码区（代码段 + 末页尾巴）的部分
@@ -1121,6 +1130,30 @@ def scan_cheats(dirs, exefs, log, ship=None):
                 if e['writes'] is None: continue   # 有别的类型（按键 / 条件 / 堆）：整条交运行时
                 m = {o + k: v for o, b in e['writes'] for k, v in enumerate(b) if o + k < ro}
                 if m: picked.append((i, e, m))
+            # #2601：一份文件里几段主代码（{…}）共用一个单元 cheat:<sha>:m。原先各段的写入首尾相接，plan 按字节合并时又跳过「等于原值」的字节
+            #   （代码洞原值全 0）→ 几段写同一处、值不同时，拼出一条哪段都没写过的指令。玩家合并库：5 段空桩写 0x5E6B890 = 52800020，
+            #   1 段真主代码写 F9403000，拼成 52803020（mov w0,#0x181），进游戏 SIGSEGV。
+            #   并法：内容相同的重复段只算一次；几段写同一处、值不同时按内容选，不按文件先后（12-08 玩家复核：下载站合并后空桩可能排在真主代码前面，
+            #   先到先收留下的是空桩，真主代码连同它的钩子被拒）——写的字节多的先收（空桩只有一两条返回指令，真主代码还要装钩子、写代码洞），
+            #   一样多才按文件先后；冲突段整段不收、日志写原因。普通条目写进被拒段的写入块（相邻写入间隔 ≤ 0x100 聚成块，即那段主代码的代码洞 / 开关字）跟着不收、日志写明
+            masters, seen_m = [], []
+            for i, e, m in picked:
+                if e['master'] and m not in seen_m: seen_m.append(m); masters.append((i, e, m))
+            mm, lost = {}, []
+            for i, e, m in sorted(masters, key=lambda x: (-len(x[2]), x[0])):
+                clash = sorted(o for o, v in m.items() if mm.get(o, v) != v)
+                if clash:
+                    log.append(f'不收\tcheat:{sha}:m\tmain\t{f[:40]}\t主代码「{e["name"][:40]}」与另一段主代码在 {clash[0]:#x} 等 {len(clash)} 字节写的值不同：'
+                               '几段主代码改同一处只收写得多的一段（一样多收排前的）'); lost.append((e, _cheat_blocks(m))); continue
+                mm.update(m)
+            kept = [(i, e, mm) for i, e, m in masters[:1]] if mm else []
+            for i, e, m in picked:
+                if e['master']: continue
+                dep = next((le for le, lb in lost if any(a <= o < b for a, b in lb for o in m) and not set(m) <= set(mm)), None)
+                if dep is not None:
+                    log.append(f'不收\tcheat:{sha}:{i}\tmain\t{f[:40]}\t条目「{e["name"][:40]}」写在落选主代码「{dep["name"][:40]}」的写入范围里（依赖它）：跟着不收'); continue
+                kept.append((i, e, m))
+            picked = kept
             why = []
             mir = _cheat_mirror([m for _, _, m in picked], text_end, ro, ln, key, why)
             log.append(f'金手指\tcheat:{sha}\tmain\t{f[:40]}\t' + (f'空洞开关表 {mir[0]:#x}–{mir[1]:#x} 搬到 {mir[2]:#x}（可写，逐条即时开关）' if mir else '开关表不搬：' + ('；'.join(why) or '没有空洞开关表')))

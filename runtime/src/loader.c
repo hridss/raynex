@@ -62,6 +62,12 @@ static int boot_map_slot(module_t *m) {
 static void boot_map_record(int slot, uint64_t at, uint64_t length) {
     if (slot >= 0) { g_boot_maps[slot].at = at; g_boot_maps[slot].length = length; }
 }
+#elif !defined(__ANDROID__) && !defined(__OHOS__)
+// 非苹果没有失败装载持有（s2a_loader_begin_boot 只在苹果宿主上调）：同苹果上「没进持有」那条路，不占槽、不记账。
+//   桌面映射分支（下面 FAR 那段的 #else）在 Linux 上也编（Linux 门禁的 loader 单测），缺这两个就是隐式声明；
+//   安卓 / 鸿蒙走自己的映射分支、用不到，不给（-Werror 下未用函数会红）
+static inline int boot_map_slot(module_t *m) { (void)m; return -1; }
+static inline void boot_map_record(int slot, uint64_t at, uint64_t length) { (void)slot; (void)at; (void)length; }
 #endif
 void s2a_loader_abort_boot_inputs(void) {
     FILE *file = g_boot_file; g_boot_file = NULL;

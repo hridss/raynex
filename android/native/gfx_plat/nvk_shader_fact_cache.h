@@ -172,9 +172,9 @@ static void fact_cache_keep_mask(const struct s2a_input_identity *id, const uint
 
 static void fact_cache_reset(void) {
     for (uint32_t i = 0; i < g_fact_variants.cap; i++) {
-        struct fact_variant *v = g_fact_variants.vals[i];
+        struct fact_variant *v = nvn_hm_val_at(&g_fact_variants, i);
         while (v) { struct fact_variant *next = v->next; free(v); v = next; }
     }
-    free(g_fact_variants.keys); free(g_fact_variants.vals); nvn_hm_init(&g_fact_variants, 32);
-    free(g_fact_aliases.keys); free(g_fact_aliases.vals); nvn_hm_init(&g_fact_aliases, 32);
+    free(g_fact_variants.slots); nvn_hm_init(&g_fact_variants, 32);
+    free(g_fact_aliases.slots); nvn_hm_init(&g_fact_aliases, 32);
 }

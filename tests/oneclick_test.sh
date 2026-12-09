@@ -2,7 +2,7 @@
 # 一键出包单测（pack/oneclick/oneclick.sh 认游戏一步 + pack/oneclick/adhoc_sign.sh，约 5 秒，不碰游戏 / 密钥 / 真机）：bash tests/oneclick_test.sh
 # 假 nx_unpack（S2A_NX_UNPACK）按文件名吐 --inspect 清单、解包一律失败——脚本走完认游戏就停在解包。期望按规则手写：
 #   ① 一个本体 + 更新 + DLC + 别的游戏的 DLC → 认出本体程序号、显示版本取最高更新、只取本游戏的 4 个包、点名不取的别家程序号；titles.tsv 里的款用已知款名
-#   ② 两个本体 → 红「本体应恰好 1 款，实际 2 款」；③ 32 位程序 → 红「只跑 AArch64」；④ 没有本体 → 红「实际 0 款」；⑤ 新款没在表里 → 款名 t<程序号小写>
+#   ② 两个本体 → 红「本体应恰好 1 款，实际 2 款」；③ 32 位程序 → 红「只跑 AArch64」；④ 没有本体 → 红「实际 0 款」；④b 内容清单读不出 → 黄字带 nx_unpack 的 stderr 末几行；⑤ 新款没在表里 → 款名 t<程序号小写>
 #   ⑭ 原件挪走、原位置留软链（10-26 维护者把 Downloads 原件挪外置盘）：本体是指向别处文件的软链、两份更新在软链目录里 → 认出结果同 ①（3 个包）；
 #      pack/srcs.sh 的 src_ids 也列出这 3 个，大小取目标的（2048 字节），不是软链本身
 #   ⑥ 自签：现编的小 App + 内嵌库 → 签名里的权限恰好只有提高内存上限、内嵌库也签上、codesign 严格校验过；⑥c 孤儿 ._ 附属文件签名前删掉
@@ -29,6 +29,7 @@ case $(basename "$3") in
   big.nsp) echo '{"schema":1,"packages":[{"titleId":"01006F8002326000","baseId":"01006F8002326000","version":0,"type":"base","name":"Island","display":"1.0","builds":{},"guestIsa":"aarch64","icon":"","contentBytes":8000000000}]}';;
   tool.nsp) echo '{"schema":1,"packages":[{"titleId":"0100F9C00EB8C000","baseId":"0100F9C00EB8C000","version":0,"type":"base","name":"Island Transfer Tool","display":"1.0","builds":{},"guestIsa":"aarch64","icon":"","contentBytes":2000000}]}';;
   new.nsp) echo '{"schema":1,"packages":[{"titleId":"0100ABCDEF012000","baseId":"0100ABCDEF012000","version":0,"type":"base","name":"New One","display":"2.0","builds":{},"guestIsa":"aarch64","icon":""}]}';;
+  badkey.nsp) echo "进度：读包头" >&2; echo "缺密钥 key_area_key_application_15（原件要求系统 22.5.0）" >&2; exit 1;;
   *) exit 3;;
 esac
 X
@@ -52,6 +53,9 @@ mk g3 g3/a32.nsp; o=$(OC "$T/g3"); ck "③ 32 位程序 → 红" 'grep -q "只�
 mk g3u g3u/a32.nsp g3u/a32upd.nsp; o=$(OC "$T/g3u"); ck "③b 本体 32 位 + 更新 64 位 → 不拒（实得：$(grep -E '①|🔴' <<< "$o" | cut -c1-120 | tr '\n' ' ')）" '! grep -q "只跑 AArch64" <<< "$o" && grep -q "认出：Old" <<< "$o"'
 mk g3k g3k/a32.nsp g3k/a32unk.nsp; o=$(OC "$T/g3k"); ck "③c 本体 32 位 + 更新指令集不明 → 按本体拒" 'grep -q "只跑 AArch64" <<< "$o"'
 mk g4 g4/upd1.nsp g4/dlc.nsp; o=$(OC "$T/g4"); ck "④ 没有本体 → 红 0 款" 'grep -q "实际 0 款" <<< "$o"'
+# ④b 内容清单读不出（#2790）：黄字带上 nx_unpack 的 stderr 末几行（期望手写：假工具吐的两行原样出现在同一行黄字里）
+mk g4b g4b/badkey.nsp; o=$(OC "$T/g4b"); ck "④b 读不出内容清单 → 黄字带 nx_unpack 原因（实得：$(grep "读不出内容清单" <<< "$o" | cut -c1-200)）" \
+  'grep "读不出内容清单，跳过" <<< "$o" | grep -q "缺密钥 key_area_key_application_15（原件要求系统 22.5.0）"'
 mk g5 g5/new.nsp; o=$(OC "$T/g5"); ck "⑤ 表外新款 → 款名 t0100abcdef012000" 'grep -q "款 t0100abcdef012000" <<< "$o"'
 # 直连缺省（维护者 10-24 / 10-25 零配置）：有没有直连配置档（graphics/nvn/games/<程序号>/game.tsv，动森有、八方 2 / 表外新款没有）都出直连包；11-07 兼容模式 S2A_DUAL=0 已删
 ck "⑤b 没有手写配置档（八方 2 / 表外新款）→ 照样直连（10-25 直连优先、零配置）" 'grep -q "① 画面：直连" <<< "$(OC "$T/g1")" && grep -q "① 画面：直连" <<< "$o"'

@@ -353,6 +353,7 @@
     <string name="library_image_missing_text">%1$s 的遊戲資料（.img）不見了，可能被移走或刪掉了。把電腦上匯出的 %1$s.s2arm 和 %1$s.img 一起放回「%2$s」資料夾，回到這裡會重新匯入。</string>
     <string name="library_unusable_title">這款遊戲無法啟動</string>
     <string name="library_unusable_app_text">%1$s 是給別的 App 版本匯出的包，和目前的 App 不相符，無法啟動。請在電腦上用新版啟動器重新匯出，再傳到手機上一次。</string>
+    <string name="library_stale_text">%1$s 的著色器庫是舊版本產生的，新場景首次會卡；在電腦上或本機重新匯出這款即可。</string>
     <string name="library_unusable_broken_text">%1$s 的包讀不了，可能沒傳完或已損壞。請在電腦上重新傳到手機上一次。</string>
     <string name="ingame_settings">設定</string>
     <!-- 首次进入游戏库的引导（FirstRunGuide，同 iOS S2ArmGuideView 三页） -->

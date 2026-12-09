@@ -4,7 +4,7 @@
 ③ RomFS 只有镜像（不落散文件，#1560 大乱斗特别版 16 GB 单文件在 15 GB 机器上卡死）：map_big 映射镜像里那一段、不拷贝——拷贝那条路调 romfs_list.open_file，
    这里计数必须为 0；起点对齐（映射粒度）给 Mapped、不对齐给 MappedSpan，两种的内容、多字节 in、逐字节遍历、切片、find 都同 bytes
    （假镜像：romfs_list._in_image 指到一个普通文件里的一段，期望手写）"""
-import mmap, os, shutil, struct, sys, tempfile
+import mmap, os, shutil, struct, sys, tempfile, zlib
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "translator"))
@@ -62,4 +62,59 @@ with tempfile.TemporaryDirectory(prefix="s2a-ssmm-") as d:
             mm.close()
         finally:
             romfs_list._in_image, romfs_list.open_file = real_in, real_open
+
+    class TrackedBytes(bytes):
+        slices = []
+        def __getitem__(self, key):
+            part = super().__getitem__(key)
+            if isinstance(key, slice): self.slices.append(len(part))
+            return part
+
+    payload = b"DATA" + bytes((1 << 20) - 4)
+    tracked = TrackedBytes(b"prefix" + payload + b"suffix")
+    ck("④ KPKA 非 SDF 魔数", b"DATA", ss.kpka_data(tracked, (1, 6, len(payload), len(payload), 0x10), 4))
+    ck("④ KPKA 未压缩探测只切 4 字节", [4], tracked.slices)
+
+    data = b"prefixDATAtrail"
+    for label, off, size, want in (
+        ("正常", 6, 4, b"DATA"),
+        ("短条目", 6, 2, b"DA"),
+        ("空条目", len(data), 0, b""),
+        ("负偏移", -5, 4, b"trai"),
+        ("负长度", 6, -9, b"DATAtr"),
+        ("跨文件末尾", 6, 99, b"DATAtrail"),
+        ("在文件末尾之后", 99, 4, b""),
+    ):
+        entry = (1, off, size, len(want), 0)
+        for head in (None, 0, -1, 4):
+            ck(f"④ KPKA {label} head={head}", want[:head] if head else want, ss.kpka_data(data, entry, head))
+
+    code = b"\x01\x02\x03\x04"
+    ctl = bytearray(0x760)
+    ctl[:4] = bytes.fromhex("34127698")
+    struct.pack_into("<I", ctl, 0x20, len(ctl))
+    struct.pack_into("<I", ctl, 0x704, len(code))
+    stage_off = 0x10 + 0x108
+    sdf = bytearray(stage_off)
+    struct.pack_into("<4sHH", sdf, 0, b"SDF\0", 1, 1)
+    struct.pack_into("<Q", sdf, 0x20 + 5 * 8, stage_off)
+    sdf += struct.pack("<II", len(ctl), len(code)) + ctl + code
+    stored = (2, len(payload), len(sdf), len(sdf), 0)
+    archive = payload + sdf
+    ck("④ KPKA SDF 全读逐字节相同", bytes(sdf), ss.kpka_data(archive, stored))
+    pak = Path(d) / "synth.pak"; pak.write_bytes(archive)
+    found = []
+    ss.kpka_shaders(str(pak), pak.name, [(1, 0, len(payload), len(payload), 0), stored], found)
+    ck("④ KPKA 只提取 SDF 的控制段和代码", True, found == [("/synth.pak#0000000000000002#SDF#var0", "cs", bytes(ctl), code)])
+
+    decoded = b"SDF\0parity payload"
+    compressor = zlib.compressobj(wbits=-15)
+    for attr, encoded in (
+        (1, compressor.compress(decoded) + compressor.flush()),
+        (2, bytes.fromhex("28b52ffd201291000053444600706172697479207061796c6f6164")),
+    ):
+        entry = (1, 6, len(encoded), len(decoded), attr)
+        for head in (None, 0, 4):
+            ck(f"④ KPKA 压缩方式 {attr} head={head}", decoded[:head] if head else decoded,
+               ss.kpka_data(b"prefix" + encoded + b"suffix", entry, head))
 print(f"shader_split_mmap：{'全过' if not bad else f'{bad} 红'}"); sys.exit(1 if bad else 0)

@@ -422,6 +422,8 @@ s2a_gate_step "$PY" "$repo_dir/graphics/nvn/tests/present_cpatch_mutation_test.p
 s2a_gate_step "$PY" "$repo_dir/graphics/nvn/tests/gs_replay_mutation_test.py"
 # 变异测试共用的进程内目标文件复用（tools/cc_cache.py）：命中 / 只改头文件必须重编 / 改源文件 / 关缓存 / 编译错误照报
 s2a_gate_step "$PY" "$repo_dir/graphics/nvn/tests/cc_cache_test.py"
+# nvn_hmap 槽位 AoS（key 与 value 同一 stride）：值读在键上 / 8 字节快路不比键 / 扩容丢值 / 通用路径不比键 / 删除不清旧槽 / 槽位访问器读错位置，6 处撤改各必红（纯宿主 C）
+s2a_gate_step "$PY" "$repo_dir/graphics/nvn/tests/hmap_aos_mutation_test.py"
 # 写跟踪取范围（find_span）的有序索引（#1133）与池查找的线程内备忘（#974）：索引的排序 / 子树最大值 / 复查代际 / 写者纪律 / 上限与停用 / 备忘的键各处的撤改必红（纯宿主 C 编译）。
 s2a_gate_step "$PY" "$repo_dir/graphics/nvn/tests/dirty_span_memo_mutation_test.py"
 # 存储缓冲槽长度语义：地址有效、长度 0 按硬件语义绑真实内存（池剩余长度，回写按它登记），没有可绑内存才绑空缓冲照画；5 个点变异各撤一处必红（纯宿主 C）

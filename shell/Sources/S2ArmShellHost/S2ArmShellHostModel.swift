@@ -26,6 +26,8 @@ public final class S2ArmShellHostModel {
     @ObservationIgnored private let installState: (String) -> Int32
     /// 这款程序按别的宿主约定号出、要在电脑上按新版更新（s2a_shell_game_needs_host_update：宿主每款读一次清单后缓存，点开被拒的也记上）
     @ObservationIgnored private let needsHostUpdate: (String) -> Bool
+    /// 这款的直连着色器库只有别的翻译链版本（s2a_shell_game_direct_stale）：照样可玩，库里和空库说同一句
+    @ObservationIgnored private let directStale: (String) -> Bool
     /// 这款的签名状态（s2a_shell_game_sign_state，0.6.0：签名证书是游戏状态的一部分）：0 可玩 / 1–4 要导签名证书（各有原因）/ 5 只能电脑上重装
     @ObservationIgnored private let signState: (String) -> Int32
     /// 这款完整快照的目录（宿主 s2a_shell_snapshot_dir；开关关着 / 没有快照为 nil）。单测换成临时目录
@@ -101,7 +103,7 @@ public final class S2ArmShellHostModel {
                 installPhase: ((String) -> (Int, Double?)?)? = nil, installFailure: ((String) -> String?)? = nil, installWait: (() -> Int32)? = nil,
                 now: @escaping () -> Date = Date.init, pickGameData: ((String) -> Void)? = nil, identityStore: GameIdentityStore = .live,
                 gamesRoot: URL = S2ArmContainer.gamesRoot(), packGamesRoot: URL? = nil,
-                imlNotice: (() -> String?)? = nil, needsHostUpdate: ((String) -> Bool)? = nil, signState: ((String) -> Int32)? = nil,
+                imlNotice: (() -> String?)? = nil, needsHostUpdate: ((String) -> Bool)? = nil, directStale: ((String) -> Bool)? = nil, signState: ((String) -> Int32)? = nil,
                 reloadCatalogue: (() -> Catalogue)? = nil, snapshotDir: ((String) -> URL?)? = nil, deleteSnapshot: ((String) -> Bool)? = nil, featureDir: URL? = nil) {
         self.reloadCatalogue = reloadCatalogue
         featureIntro = Self.loadFeatureIntro(featureDir ?? Bundle.main.bundleURL.appendingPathComponent("Feature"))
@@ -122,6 +124,7 @@ public final class S2ArmShellHostModel {
         self.play = play ?? { id in _ = id.withCString { s2a_shell_play($0) } }
         self.installState = installState ?? { id in id.withCString { s2a_shell_game_install_state($0) } }
         self.needsHostUpdate = needsHostUpdate ?? { id in id.withCString { s2a_shell_game_needs_host_update($0) } != 0 }
+        self.directStale = directStale ?? { id in id.withCString { s2a_shell_game_direct_stale($0) } != 0 }
         self.signState = signState ?? { id in id.withCString { s2a_shell_game_sign_state($0) } }
         self.snapshotDir = snapshotDir ?? { id in
             var buf = [CChar](repeating: 0, count: 2048)
@@ -271,7 +274,8 @@ public final class S2ArmShellHostModel {
             //   空库两种来历：旧版启动器抽不出（本版能抽，电脑端 host_update 记 shaderGap、亮「更新这款」），或本版重抽仍 0 支（电脑端按设计不再提示）。
             //   手机分不出是哪种，所以只说「电脑上出现『更新这款』时再更新、导出」，不叫玩家无条件回电脑（#2152：照做后电脑说不用更新）
             //   （电脑上「更新这款」只重做电脑上那份，要到手机还得「导出…」勾上这台：启动器 update.hint.sendAgain 同一流程）
-            let notice = want == .playable && Self.emptyDirectLibrary(packDir(id))
+            //   直连库只有别的翻译链版本（旧版出的包，宿主读不了、照样退回现编）同一个事实、同一句（12-08：不并进「需要在电脑上更新」，那个状态打不开）
+            let notice = want == .playable && (Self.emptyDirectLibrary(packDir(id)) || directStale(id))
                 ? shellText("No prebuilt shaders—new scenes stutter the first time. If your computer offers “Update this game”, update, then “Export…” here.") : nil
             if allGames[i].game.libraryNotice != notice { allGames[i].game.libraryNotice = notice }
             if allGames[i].game.state != want {

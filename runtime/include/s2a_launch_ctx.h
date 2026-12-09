@@ -23,6 +23,11 @@
 #ifndef S2A_LAUNCH_CTX_H
 #define S2A_LAUNCH_CTX_H
 #include <stddef.h>
+#include <dirent.h>
+#include <stdio.h>
+#include <string.h>
+#include <sys/stat.h>
+#include "../../graphics/nvn/gfx/nvn/dmsh_chain.h"   // DMSH_CHAIN：本宿主认的直连着色器库翻译链版本（s2a_direct_chain_stale）
 
 enum { S2A_LCTX_COMPAT = 0, S2A_LCTX_FILE = 1, S2A_LCTX_CONTAINER = 2 };
 #define S2A_LCTX_PATH 1024
@@ -85,9 +90,27 @@ int s2a_program_games_root(char *out, size_t n, const char *home);
 int s2a_program_gc(const char *home, time_t now);
 // 程序包款随行目录快照（选中游戏时调）：克隆到 <HOME>/tmp/s2a-mod-<号>-<pid>，成功写 out（S2A_LCTX_PATH 字节）回 0
 int s2a_program_snapshot(const char *home, const char *gid, const char *module_dir, char *out);
-// 游戏库画卡片时预判（主线程，多款容器）：本进程 App 包里这款的程序约定号对不上本宿主 → 1（卡片标「需要在电脑上更新」）；对得上 / 不是容器 /
+// 游戏库画卡片时预判（主线程，多款容器）：本进程 App 包里这款的程序约定号对不上本宿主，或资源包里的直连着色器库只有别的翻译链版本
+//   （s2a_direct_chain_stale）→ 1（卡片标「需要在电脑上更新」；链号不符不阻断，进局首遇现编）；对得上 / 不是容器 /
 //   核不了（路径太长、清单读不了：交给点开时 s2a_launch_ctx_select 的完整校验报）→ 0。只读文件，不冻结、不改任何状态
 int s2a_launch_ctx_game_needs_update(const char *gid);
+int s2a_launch_ctx_game_direct_stale(const char *gid);   // 直连库只有别链版本 → 1（可玩，库里说一句）
+// 资源包根 game_data 下的直连着色器库只有别的翻译链版本：shaders/direct/ 里有 b-<别的链>/、没有 b-<DMSH_CHAIN>/ → 1，别的链号写进 other；
+//   有本链的库、没有 NVN 库（Vulkan vk/ / OpenGL gl/ 款或没带库）、目录读不了 → 0。宿主读不了别链的库（gfxmode.c），游戏库据此标要更新。
+//   写成头文件内联：gfxmode.c 也在 Linux 出包宿主（android/builder/prebuilt_host.sh）里编，那里不链 launchctx.c（Darwin 专用头）
+static inline int s2a_direct_chain_stale(const char *game_data, char *other, size_t n) {
+    if (other && n) other[0] = 0;
+    if (!game_data || !*game_data) return 0;
+    char p[S2A_LCTX_PATH + 64]; struct stat st;
+    snprintf(p, sizeof p, "%s/shaders/direct/b-%s", game_data, DMSH_CHAIN);
+    if (!stat(p, &st) && S_ISDIR(st.st_mode)) return 0;
+    snprintf(p, sizeof p, "%s/shaders/direct", game_data);
+    DIR *d = opendir(p); if (!d) return 0;
+    int stale = 0; struct dirent *e;
+    while ((e = readdir(d))) if (!strncmp(e->d_name, "b-", 2) && strcmp(e->d_name + 2, DMSH_CHAIN)) { stale = 1; if (other && n) snprintf(other, n, "%s", e->d_name + 2); break; }
+    closedir(d);
+    return stale;
+}
 // 进程内冻结一次（线程安全）：可执行文件目录取 _NSGetExecutablePath，home 取 $HOME（没有 = "."），文件取 S2A_LAUNCH_CTX。
 //   文件来源时把四个根写进进程环境。失败回 NULL，原因见 s2a_launch_ctx_error()（宿主 main 开头据此停）。
 //   多款容器模式：s2a_launch_ctx_select 成功之前一律回 NULL（error =「还没选游戏」），之后回本款

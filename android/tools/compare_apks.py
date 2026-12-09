@@ -7,7 +7,7 @@
 .comment / .note.gnu.build-id / .note.android.ident）后逐字节比对，
 相同判绿（原始大小差只作备注），仍不同判红并用 llvm-readelf -S
 逐段列出差异帮助定位。objcopy 不可用或处理失败时无法证明加载态
-一致，.so 大小差维持判红，不悄悄放行。
+一致，无论 .so 大小是否相同都判红。
 
 动态符号另比 `llvm-nm -D` 输出：去掉符号地址列后按「类型符 + 名字」
 保留原行、排序、逐行比对——保留未定义符号的 U 与重复条目（同一
@@ -82,11 +82,15 @@ def loadable_image(objcopy, so_path, out_path):
     """去掉不进内存的段后的字节；objcopy 缺或处理失败返回 None（无法证明）。"""
     if not objcopy:
         return None
-    r = subprocess.run([objcopy, *_STRIP_ARGS, str(so_path), str(out_path)],
-                       capture_output=True, text=True)
-    if r.returncode != 0 or not out_path.is_file():
+    try:
+        out_path.unlink(missing_ok=True)
+        r = subprocess.run([objcopy, *_STRIP_ARGS, str(so_path), str(out_path)],
+                           capture_output=True, text=True)
+        if r.returncode != 0 or not out_path.is_file():
+            return None
+        return out_path.read_bytes() or None
+    except OSError:
         return None
-    return out_path.read_bytes()
 
 
 def section_diff(readelf, lso, rso):
@@ -172,6 +176,8 @@ def main():
                         ls_, rs_ = so_size_diffs[name]
                         diffs.append(f'.so 体积差 {name}: left={ls_} right={rs_}'
                                      f'（Δ{rs_ - ls_:+d}；无法证明加载态一致，判红）')
+                    else:
+                        diffs.append(f'无法证明加载态一致 {name}: llvm-objcopy 不可用或处理失败')
                 elif limg != rimg:
                     ls_, rs_ = so_size_diffs.get(name, (left[name], right[name]))
                     diffs.append(f'.so 加载态内容不符 {name}: left={ls_} right={rs_}'

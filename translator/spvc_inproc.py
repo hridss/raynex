@@ -5,17 +5,19 @@
 # 库按「源码 + 胶水 + 编译参数 + 编译器版本」的摘要编到 <仓库>/build/spvc_cli/<摘要>/，首次约 10 秒（文件锁，多进程只编一次）；Spare-host 同样从仓库源码编，不依赖 Homebrew。
 # run(args) → subprocess.CompletedProcess(args, 返回码, stdout, stderr)：args 不含程序名；没给 --output 时补一个临时文件、读回作 stdout（同命令行打印到 stdout）
 import ctypes, hashlib, os, shutil, subprocess, sys, tempfile, threading
-WIN = sys.platform == 'win32'   # Windows 出包机（#1100 W6）：LLVM clang++ 编 libspvc_cli.dll，胶水换 spvc_cli/win/shim.cpp（没有 fmemopen / open_memstream），输出身份不变
+WIN = sys.platform == 'win32'
+LINUX = sys.platform.startswith('linux')   # Linux 出包机：用宿主 clang++ 编 .so
+# Windows 出包机（#1100 W6）：LLVM clang++ 编 libspvc_cli.dll，胶水换 spvc_cli/win/shim.cpp（没有 fmemopen / open_memstream），输出身份不变
 import xlock   # 同目录：跨平台文件锁
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.join(HERE, '..'))
 SRC = os.path.join(ROOT, 'graphics', 'third_party', 'spirv_cross'); SHIM = os.path.join(HERE, 'spvc_cli')
 UNITS = ['spirv_cross', 'spirv_cfg', 'spirv_parser', 'spirv_cross_parsed_ir', 'spirv_glsl', 'spirv_msl', 'spirv_hlsl', 'spirv_cpp', 'spirv_reflect', 'spirv_cross_util']
 FLAGS = ['-O2', '-std=c++14', '-fPIC']   # 进输出身份；Windows 编时去掉 -fPIC（该目标不认），见 _cxx
-LIB = 'libspvc_cli.dll' if WIN else 'libspvc_cli.dylib'
+LIB = 'libspvc_cli.dll' if WIN else ('libspvc_cli.so' if LINUX else 'libspvc_cli.dylib')
 
 
 def _cxx():   # 编译器命令前缀：Mac 走 xcrun；Windows 走 PATH 上的 clang++（或 S2A_CXX）
-    return [os.environ.get('S2A_CXX') or 'clang++'] if WIN else ['xcrun', 'clang++']
+    return [os.environ.get('S2A_CXX') or 'clang++'] if (WIN or LINUX) else ['xcrun', 'clang++']
 _lib, _id, _lk = None, None, threading.Lock()
 
 
@@ -51,7 +53,7 @@ def _build(out):
     tmp = tempfile.mkdtemp(prefix='spvc_', dir=os.path.dirname(out))
     try:
         # Windows 另带 -fmacro-prefix-map：MSVC 运行库的 assert 把 __FILE__ 编进库，检出路径不同字节就不同（见下 /Brepro 注）；不进 FLAGS（FLAGS 进输出身份，Mac 键不动）
-        cc = [*_cxx(), *[f for f in FLAGS if not (WIN and f == '-fPIC')], *(['-fmacro-prefix-map=' + ROOT + '=.'] if WIN else []), '-I' + SRC]
+        cc = [*_cxx(), *[f for f in FLAGS if not (WIN and f == '-fPIC')], *(['-fmacro-prefix-map=' + ROOT + '=.'] if WIN else []), *(['-DSPVC_LINUX=1'] if LINUX else []), '-I' + SRC]
         procs = [subprocess.Popen([*cc, '-c', os.path.join(SRC, u + '.cpp'), '-o', os.path.join(tmp, u + '.o')]) for u in UNITS]
         procs.append(subprocess.Popen([*cc, '-I' + SHIM, '-include', os.path.join(SHIM, 'shim.h'), '-c', os.path.join(SRC, 'main.cpp'), '-o', os.path.join(tmp, 'main.o')]))
         procs.append(subprocess.Popen([*cc, '-c', os.path.join(SHIM, 'win' if WIN else '', 'shim.cpp'), '-o', os.path.join(tmp, 'shim.o')]))
@@ -61,7 +63,7 @@ def _build(out):
         #   Windows 出包机每份新检出全部着色器翻译缓存作废；/Brepro 时间戳取内容哈希。Mac 照旧（ToolLib.Fp 按 Mach-O 节内容算，不看文件头）
         # 只链接上面自己编出的目标文件。原先按「目录里所有 .o」收：引擎在 exFAT 盘上时 macOS 给每个 .o 另写一个 AppleDouble「._<名>.o」，
         #   一并交给 ld 报 unknown file type，直连库每次都出不来（#1529）。仍按目录列出的顺序链接：APFS 上这个顺序固定，库各节内容与原先相同
-        subprocess.run([*_cxx(), *(['-shared', '-Wl,/Brepro'] if WIN else ['-dynamiclib']), '-o', lib, *_own_objects(tmp, [*UNITS, 'main', 'shim'])], check=True)
+        subprocess.run([*_cxx(), *(['-shared', '-Wl,/Brepro'] if WIN else (['-shared'] if LINUX else ['-dynamiclib'])), '-o', lib, *_own_objects(tmp, [*UNITS, 'main', 'shim'])], check=True)
         os.replace(lib, out)
     finally: shutil.rmtree(tmp, ignore_errors=True)
 

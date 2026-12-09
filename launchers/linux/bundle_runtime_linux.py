@@ -5,7 +5,8 @@
 → <目标>/Runtime/（不许已存在：不混旧件）：
   python/        给的 Python ≥ 3.12 安装根整份拷入（要可搬：bin/python3 + 对应版本的标准库同根、libpython 静态链接或随根，
                  如 python.org 源码 ./configure --prefix=<根> 编的那种）；钉版 capstone / lz4 / numpy / Pillow / zstandard
-                 （launchers/macos/requirements-runtime.txt）要已装进它的 site-packages，这里只核、不联网装
+                 （launchers/macos/requirements-runtime.txt）要已装进它的 site-packages，这里只核、不联网装；
+                 根里的软链：指向根内的保留（绝对链改相对），指向根外（出包机路径）的换成目标内容
   zstd/          钉版 zstd 命令行（pack/orch/stages.py LAYOUT_ZSTD；缺省取 PATH 上的 zstd）+ LICENSE（同目录或 programs/ 的源码根）
   s2arm_env.sh   出包作业的环境（launchers/linux/s2arm_env.sh）：启动器起作业前 source 它
   licenses/      Python / zstd / 改写器固定依赖的许可原文
@@ -39,6 +40,7 @@ def python(rt, root, versions):
     if not (root / "bin/python3").is_file():
         raise SystemExit(f"【红】{root} 里没有 bin/python3")
     shutil.copytree(root, rt / "python", symlinks=True)
+    portable_links(root, rt / "python")
     py = rt / "python/bin/python3"
     # 拷过去的那份自己起得来、prefix 认的是新位置（不可搬的安装会指回原根），钉版包版本逐个对得上
     probe = ("import sys, importlib.metadata as m; want = sys.argv[2:]; "
@@ -59,8 +61,30 @@ def python(rt, root, versions):
     versions["python"] = out["ver"]; versions["python_packages"] = pins()
 
 
+def portable_links(src, dst):
+    """copytree(symlinks=True) 原样拷来的软链逐个过：整份搬到别的目录 / 机器后，绝对链和指到根外的链都会断"""
+    for base, dirs, files in os.walk(src):
+        for name in dirs + files:
+            link = Path(base) / name
+            if not link.is_symlink():
+                continue
+            target, out = link.resolve(), dst / link.relative_to(src)
+            if target.is_relative_to(src):
+                if os.path.isabs(os.readlink(link)):
+                    out.unlink()
+                    out.symlink_to(os.path.relpath(target, link.parent))
+                continue
+            if not target.exists():
+                raise SystemExit(f"【红】{link} 指向根外且目标不存在：{os.readlink(link)}")
+            out.unlink()
+            if target.is_dir():
+                shutil.copytree(target, out)
+            else:
+                shutil.copy2(target, out)
+
+
 def zstd(rt, given, versions):
-    exe = Path(given) if given else (Path(shutil.which("zstd")) if shutil.which("zstd") else None)
+    exe = Path(given).absolute() if given else (Path(shutil.which("zstd")) if shutil.which("zstd") else None)
     if exe is None or not exe.is_file():
         raise SystemExit(f"【红】没有 zstd 命令行（--zstd 指定，或放进 PATH）：布局阶段要 {LAYOUT_ZSTD}")
     version = subprocess.run([str(exe), "--version"], capture_output=True, text=True).stdout.strip()

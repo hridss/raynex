@@ -137,7 +137,7 @@ static int nvn_be_shutdown_session_body(void) {
     free(g_gone); g_gone = NULL; g_gone_n = g_gone_cap = 0;
     if (g_alias_set) CFSetRemoveAllValues(g_alias_set);
     for (uint32_t i = 0; i < g_tbuf_views.cap; i++) {
-        tbuf_view_free_entry(g_tbuf_views.vals[i], 0);
+        tbuf_view_free_entry(nvn_hm_val_at(&g_tbuf_views, i), 0);
     }
     nvn_hm_clear(&g_tbuf_views, NULL);
     nvn_hm_clear(&g_tbuf_view_by_ptr, NULL);

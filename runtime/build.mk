@@ -118,6 +118,10 @@ IOS_BUNDLE ?= local.s2arm.app
 IOS_SDK     = $(shell DEVELOPER_DIR=$(DEVELOPER_DIR) xcrun --sdk $(APPLE_SDK) --show-sdk-path)
 IOS_CC      = DEVELOPER_DIR=$(DEVELOPER_DIR) xcrun --sdk $(APPLE_SDK) clang -target $(APPLE_TRIPLE) -isysroot $(IOS_SDK)
 IOS_APP     = $(BUILD)/ios/S2Arm.app
+# Xcode 构建会写进 Info.plist 的平台键（#2838）：这里手工拼 plist，原先没有 DT*。第三方侧载工具（PlumeImpactor / AltStore 等）按 DTPlatformName 申请
+#   哪个平台的描述文件，缺了一律当 iOS 包，Apple TV 装时验签报 0xe8008015。值取本次编译用的 SDK（iphoneos / appletvos 与其版本、构建号）
+APPLE_SDK_VER   = $(shell DEVELOPER_DIR=$(DEVELOPER_DIR) xcrun --sdk $(APPLE_SDK) --show-sdk-version)
+APPLE_SDK_BUILD = $(shell DEVELOPER_DIR=$(DEVELOPER_DIR) xcrun --sdk $(APPLE_SDK) --show-sdk-build-version)
 NS2_CODECS := $(sort $(wildcard runtime/ns2pro/*.c))
 NS2_SRCS := $(NS2_CODECS) $(sort $(wildcard runtime/ns2pro/*.m))
 NS2_FRAMEWORK := $(BUILD)/ios/NS2Pro.framework
@@ -230,6 +234,8 @@ ios: ios-ns2pro
 	  /usr/bin/plutil -insert S2ACommit -string "$(or $(S2A_COMMIT),$$(git rev-parse HEAD 2> /dev/null || echo unknown))" $(IOS_APP)/Info.plist; \
 	  /usr/bin/plutil -insert CFBundleSupportedPlatforms -xml '<array><string>$(APPLE_PLATFORM)</string></array>' $(IOS_APP)/Info.plist; \
 	  /usr/bin/plutil -insert UIDeviceFamily -xml '$(APPLE_DEVICE_FAMILY)' $(IOS_APP)/Info.plist; \
+	  v='$(APPLE_SDK_VER)'; b='$(APPLE_SDK_BUILD)'; [ -n "$$v" ] && [ -n "$$b" ] || { echo "🔴 读不出 $(APPLE_SDK) SDK 版本 / 构建号，Info.plist 写不了 DTPlatformName 等平台键（#2838）"; exit 1; }; \
+	  for kv in DTPlatformName=$(APPLE_SDK) DTSDKName=$(APPLE_SDK)$$v DTPlatformVersion=$$v DTSDKBuild=$$b; do /usr/bin/plutil -insert $${kv%%=*} -string "$${kv#*=}" $(IOS_APP)/Info.plist; done; \
 	  if [ $(S2A_APPLE_OS) = ios ]; then \
 	  /usr/bin/plutil -insert UIFileSharingEnabled -bool YES $(IOS_APP)/Info.plist; \
 	  /usr/bin/plutil -insert LSSupportsOpeningDocumentsInPlace -bool YES $(IOS_APP)/Info.plist; \

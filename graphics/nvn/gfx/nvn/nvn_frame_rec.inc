@@ -307,7 +307,7 @@ static int fr_dump_gpu(const char *path, uint64_t *bytes, int *skipped) {
     uint32_t mg = FR_GPU_MAGIC; if (!fr_w(f, &mg, 4)) { fclose(f); return -1; }
     NSMutableArray *objs = [NSMutableArray array]; NSMutableArray<NSNumber *> *sers = [NSMutableArray array];
     pthread_mutex_lock(&g_smu);
-    for (uint32_t i = 0; i < g_by_serial.cap; i++) if (g_by_serial.vals[i]) { uint64_t s; memcpy(&s, g_by_serial.keys + (size_t)i * 8, 8); [sers addObject:@(s)]; [objs addObject:(__bridge id)g_by_serial.vals[i]]; }
+    for (uint32_t i = 0; i < g_by_serial.cap; i++) if (nvn_hm_val_at(&g_by_serial, i)) { uint64_t s; memcpy(&s, nvn_hm_key_at_c(&g_by_serial, i), 8); [sers addObject:@(s)]; [objs addObject:(__bridge id)nvn_hm_val_at(&g_by_serial, i)]; }
     pthread_mutex_unlock(&g_smu);
     size_t n = objs.count;
     int saved = 0; *bytes = 0; *skipped = 0;
@@ -359,13 +359,13 @@ static int fr_dump_state(const char *path) {
     pthread_mutex_unlock(&g_mu);
     pthread_mutex_lock(&g_smu);
     live = malloc((g_tex_live.n + 1) * 8);
-    for (uint32_t i = 0; live && i < g_tex_live.cap; i++) if (g_tex_live.vals[i]) memcpy(&live[hd.nlive++], g_tex_live.keys + (size_t)i * 8, 8);
+    for (uint32_t i = 0; live && i < g_tex_live.cap; i++) if (nvn_hm_val_at(&g_tex_live, i)) memcpy(&live[hd.nlive++], nvn_hm_key_at_c(&g_tex_live, i), 8);
     // CPU 写过（按随包贴图上传）的：显式标过的 + 已经解析成随包（NvPkg）的。回放里它们要从游戏内存上传，不然按 GPU 贴图建、内容是 0
     cpu = malloc((g_by_serial.n + 1) * 8);
-    for (uint32_t i = 0; cpu && i < g_by_serial.cap; i++) if (g_by_serial.vals[i] && [(__bridge id)g_by_serial.vals[i] isKindOfClass:[NvPkg class]]) memcpy(&cpu[hd.ncpu++], g_by_serial.keys + (size_t)i * 8, 8);
+    for (uint32_t i = 0; cpu && i < g_by_serial.cap; i++) if (nvn_hm_val_at(&g_by_serial, i) && [(__bridge id)nvn_hm_val_at(&g_by_serial, i) isKindOfClass:[NvPkg class]]) memcpy(&cpu[hd.ncpu++], nvn_hm_key_at_c(&g_by_serial, i), 8);
     pthread_mutex_unlock(&g_smu);
     pthread_mutex_lock(&g_cpu_tex_mu);
-    if (g_cpu_tex.n) { uint64_t *c2 = realloc(cpu, (hd.ncpu + g_cpu_tex.n + 1) * 8); if (c2) { cpu = c2; for (uint32_t i = 0; i < g_cpu_tex.cap; i++) if (g_cpu_tex.vals[i]) memcpy(&cpu[hd.ncpu++], g_cpu_tex.keys + (size_t)i * 8, 8); } }
+    if (g_cpu_tex.n) { uint64_t *c2 = realloc(cpu, (hd.ncpu + g_cpu_tex.n + 1) * 8); if (c2) { cpu = c2; for (uint32_t i = 0; i < g_cpu_tex.cap; i++) if (nvn_hm_val_at(&g_cpu_tex, i)) memcpy(&cpu[hd.ncpu++], nvn_hm_key_at_c(&g_cpu_tex, i), 8); } }
     pthread_mutex_unlock(&g_cpu_tex_mu);
     rmu_lock();
     tr = malloc((size_t)(g_ntreg + 1) * sizeof *tr);

@@ -754,7 +754,7 @@ def install_ios_win(c, game, scheme):
     finally:
         shutil.rmtree(stage, ignore_errors=True)
     c.begin("把游戏资源推进 iPhone（只推变了的文件；第一次要几分钟）", 4, 4)
-    devpush = c.engine / "Binaries/Prepare/devpush/s2a-devpush.exe"
+    devpush = c.engine / "Binaries/Prepare/devpush" / ("s2a-devpush.exe" if os.name == "nt" else "s2a-devpush")
     try:   # 单款 App：文档根 Documents、不起 App 解包（同 Mac install_ios 的 push_pack 口径）
         files, size = W.push_pack(udid, bid, rec["pack"], str(devpush) if devpush.is_file() else None, accept_low_space=c.r.get("acceptLowSpace") is True,
                                   say=lambda m: c.emit("message", m), progress=lambda d, tot, k, n: inst.push_progress(c, d, tot, k, n),

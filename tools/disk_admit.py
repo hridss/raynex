@@ -97,6 +97,14 @@ def on_work(path):   # 写入目标是否落在本机工作盘上（11-06 列车
 
 
 def lstart(pid):
+    # Linux：取 /proc/<pid>/stat 第 22 列（开机后第几个时钟滴答起的，进程一生不变）。ps 的 lstart 在 Linux 是「现在 − 开机时长 + 滴答」现算的，
+    #   墙钟一校正就跳（12-08 WSL 实测：同一进程 40 秒内读出两个值、差 2 秒），活着的预留 / 排队号被当死单删掉，排队顺序丢（单测 ⑮ ⑰ 时红时绿）
+    try:
+        with open(f'/proc/{pid}/stat') as f: st = f.read()
+        return 'proc ' + st[st.rfind(')') + 2:].split()[19]
+    except FileNotFoundError:
+        if os.path.isdir('/proc/self'): return ''   # 有 /proc 而进程没了
+    except OSError: return ''
     # 固定 C 区域（11-06：中文区域调用方读到「五 11月/ 6 04:41:03」，与英文区域写的记录对不上，把活着的金刚 c3 / 手测外壳预留当死单删了）
     r = subprocess.run(['ps', '-o', 'lstart=', '-p', str(pid)], capture_output=True, text=True, env=dict(os.environ, LC_ALL='C'))
     return ' '.join(r.stdout.split())

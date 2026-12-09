@@ -193,7 +193,8 @@ static void unbound_buffer(int sign) {
 
 // 过期字节只按真写记（审计 #743 P1-1 ②，nvn_mtl.m gpw_mark）：CPU_NO_ACCESS 池存储整块填 0x11223344，输入是 IMAGE 旗标的 4×4×4 R32UI。
 // 只跑 observer（输入 readonly，反射 rw = 0）：之后同一存储另建 RGBA8 3D 贴图（新 Metal 贴图、取初始内容）读回 64 个字全是图案；
-// 跑 uint3d（输入 coherent，有 imageStore 与原子写）：同样另建，64 个字全是 0（被 GPU 写过的字节不当初始内容）。期望按图案手写
+// 跑 uint3d（输入 coherent，有 imageStore 与原子写）：同样另建，64 个字 = 输入贴图被 GPU 写完后的内容（#2227：上传前落回也做 CPU_NO_ACCESS 池，
+//   GPU 写过的字节先落回游戏内存、不再过期，新贴图拿到的是 GPU 真写的内容，不是 0；期望按 Metal 独立读回的输入贴图逐字比，不经被测的取初始内容）。只读那路期望按图案手写
 static void stale_case(void) {
     NvShader *w=shader(@"uint3d"),*o=shader(@"uint-observe"); prog_t p,q; program(&p,w); program(&q,o);
     uint8_t *memory=NULL; REQUIRE(!posix_memalign((void **)&memory,65536,1<<20));
@@ -208,11 +209,12 @@ static void stale_case(void) {
         nvn_be_reg_tex(1,&input,NULL); nvn_be_reg_tex(2,&output,NULL); S.img[5][0]=1; S.img[5][1]=2; args_dirty_all();
         p_dispatch dp={.x=1,.y=1,.z=1}; S.cprog=writer?&p:&q; dispatch(&dp);
         uint64_t fence=nvn_be_sub_commit(); REQUIRE(nvn_be_wait(fence,10000000000ull)); REQUIRE(!mtl_last_commit_error());
+        uint32_t want[64]; read_image(tex_mtl(&input),want);
         nvn_be_sub_begin(); make_texture(&probe,pool,in_off,0,0,0,2);
         fence=nvn_be_sub_commit(); REQUIRE(nvn_be_wait(fence,10000000000ull)); REQUIRE(!mtl_last_commit_error());
-        uint32_t got[64]; read_image(tex_mtl(&probe),got); unsigned zero=0,pattern=0;
-        for(unsigned i=0;i<64;i++) { zero+=got[i]==0; pattern+=got[i]==0x11223344u; }
-        if(writer) CHECK(zero==64,"stale: image-stored input's bytes not taken as a new texture's initial content: zero words %u of 64 (pattern %u)",zero,pattern);
+        uint32_t got[64]; read_image(tex_mtl(&probe),got); unsigned zero=0,pattern=0,same=0,written=0;
+        for(unsigned i=0;i<64;i++) { zero+=got[i]==0; pattern+=got[i]==0x11223344u; same+=got[i]==want[i]; written+=want[i]!=0x11223344u; }
+        if(writer) CHECK(same==64 && written>0,"stale: image-stored input's GPU content landed and taken as a new texture's initial content: words equal to the writer's GPU content %u of 64 (GPU-written words %u, zero %u, pattern %u)",same,written,zero,pattern);
         else CHECK(pattern==64,"stale: input only read by a readonly image is not marked: pattern words %u of 64 (zero %u)",pattern,zero);
     }
 }

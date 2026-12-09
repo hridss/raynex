@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "contract": "s2a.experience.v1",
-  "revision": 105,
+  "revision": 106,
   "languages": ["zh-Hans", "en"],
   "source_language": "zh-Hans",
   "note": "四端（Mac / iOS / Android / 鸿蒙）启动器的「一套体验」规格。状态、文案、错误码、任务事件到界面的映射只在这里定义一次；各端只负责画，不另写一套措辞。错误码的「下一步」不在本文件里写第二份：一律指向 pack/jobs/errors.py 的 RECOVERY（口径见 README.md）。口径号 revision 改动规则见 README.md。",
@@ -892,14 +892,16 @@
   },
 
   "install_landing": {
-    "note": "装机前清单按钮落点的唯一来源（11-19 落点契约；Mac 与 Windows、作业层、候选验收 landing_check 都读这一处）。actions：动作名 → 按钮文案键（launcher.items 的 id；null = 那一端自画）。items：每端「清单项 id → 没好时该带的 action」；null = 只能人做、不该有按钮（插线 / 解锁）；\"@url\" = 带官方网页（url 字段）。新加清单项要先在这里登记，pack/jobs/tests/test_landing_contract.py 用后端真实产生的清单核",
+    "note": "装机前清单按钮落点的唯一来源（11-19 落点契约；Mac / Windows / Linux、作业层、候选验收 landing_check 都读这一处）。actions：动作名 → 按钮文案键（launcher.items 的 id；null = 那一端自画）。items：每端「清单项 id → 没好时该带的 action」；null = 只能人做、不该有按钮（插线 / 解锁）；\"@url\" = 带官方网页（url 字段）。新加清单项要先在这里登记，pack/jobs/tests/test_landing_contract.py 用后端真实产生的清单核",
     "actions": {"openExport": "nav.build", "openImpactor": "action.open_impactor", "devCertSettings": "install.mode.go_settings",
                 "appleLogin": null, "pickDevice": null, "trustHelp": null, "developerModeHelp": null},
     "items": {
       "mac": {"package": "openExport", "appleId": "appleLogin", "connected": "pickDevice", "trusted": "trustHelp", "developerMode": "developerModeHelp",
               "deviceReady": null, "devcert": "devCertSettings", "devcertDevice": "@url"},
       "windows": {"package": "openExport", "impactor": "openImpactor|@url", "impactor_login": "openImpactor", "connected": null,
-                  "devcert": "devCertSettings", "devcertDevice": "@url"}
+                  "devcert": "devCertSettings", "devcertDevice": "@url"},
+      "linux": {"package": "openExport", "impactor": null, "appleId": "appleLogin", "connected": null,
+                "devcert": "devCertSettings", "devcertDevice": "@url"}
     }
   },
   "update_reasons": {
@@ -1804,8 +1806,8 @@
       {"id": "export.boost.fps", "zh-Hans": "帧率补丁 {0} 份", "en": "Frame-rate patches: {0}"},
       {"id": "export.boost.widescreen", "zh-Hans": "满屏补丁 {0} 份", "en": "Full screen patches: {0}"},
       {"id": "export.boost.gfx", "zh-Hans": "画面补丁 {0} 份", "en": "Graphics patches: {0}"},
-      {"id": "export.boost.hint", "zh-Hans": "满屏、帧率补丁已默认打开；金手指默认关，想用哪条再打开——Mac 在「启动设置」，iPhone 在游戏里的「设置 › 金手指」。安卓在游戏里四指长按菜单 › 金手指；满屏、帧率补丁暂不带进安卓包。", "en": "Full screen and frame-rate patches are on by default. Cheats are off; turn on the ones you want — on Mac in Launch Settings, on iPhone in the game's Settings › Cheats. On Android, long-press with four fingers in the game › Cheats; full-screen and frame-rate patches aren't in Android builds yet."},
-      {"id": "export.boost.hint.win", "zh-Hans": "满屏、帧率补丁已默认打开；金手指默认关，想用哪条再打开——Windows 在游戏库里这款游戏的菜单「金手指…」，iPhone 在游戏里的「设置 › 金手指」。安卓在游戏里四指长按菜单 › 金手指；满屏、帧率补丁暂不带进安卓包。", "en": "Full screen and frame-rate patches are on by default. Cheats are off; turn on the ones you want — on Windows from this game's menu in your library (Cheats…), on iPhone in the game's Settings › Cheats. On Android, long-press with four fingers in the game › Cheats; full-screen and frame-rate patches aren't in Android builds yet."},
+      {"id": "export.boost.hint", "zh-Hans": "满屏、帧率补丁已默认打开；金手指默认关，想用哪条再打开——Mac 在「启动设置」，iPhone 在游戏里的「设置 › 金手指」。安卓在游戏里四指长按菜单 › 金手指；安卓包同样打入满屏、帧率补丁并默认开启，可在游戏库这款游戏的「社区补丁…」里逐条开关。", "en": "Full screen and frame-rate patches are on by default. Cheats are off; turn on the ones you want — on Mac in Launch Settings, on iPhone in the game's Settings › Cheats. On Android, long-press with four fingers in the game › Cheats; Android builds get the full-screen and frame-rate patches too, on by default — switch them one by one from this game's Community patches… in the library."},
+      {"id": "export.boost.hint.win", "zh-Hans": "满屏、帧率补丁已默认打开；金手指默认关，想用哪条再打开——Windows 在游戏库里这款游戏的菜单「金手指…」，iPhone 在游戏里的「设置 › 金手指」。安卓在游戏里四指长按菜单 › 金手指；安卓包同样打入满屏、帧率补丁并默认开启，可在游戏库这款游戏的「社区补丁…」里逐条开关。", "en": "Full screen and frame-rate patches are on by default. Cheats are off; turn on the ones you want — on Windows from this game's menu in your library (Cheats…), on iPhone in the game's Settings › Cheats. On Android, long-press with four fingers in the game › Cheats; Android builds get the full-screen and frame-rate patches too, on by default — switch them one by one from this game's Community patches… in the library."},
       {"id": "export.done.macSize", "zh-Hans": "运行版本", "en": "Game files"},
       {"id": "export.done.installNote", "zh-Hans": "连上数据线就行，用你在 Xcode 登录的 Apple ID 签名", "en": "Connect your iPhone to sign with the Apple ID used in Xcode"},
       {"id": "export.done.export", "zh-Hans": "导出 .s2arm 文件", "en": "Export .s2arm file"},
@@ -2339,7 +2341,7 @@
       {"id": "sgrade.cpatch.detail", "zh-Hans": "社区补丁明细", "en": "Community patch details"},
       {"id": "sgrade.notice.fullscreen_off", "zh-Hans": "S2Arm 通用满屏这局没成功，已自动关掉，游戏照常玩。想再试可以在齿轮菜单里重新打开。", "en": "S2Arm full screen didn't work this time, so it was turned off and the game runs as usual. You can turn it back on from the gear menu to try again."},
       {"id": "sgrade.win.patch", "zh-Hans": "社区补丁，出包时打入并默认开启", "en": "Community patch, added when building and on by default"},
-      {"id": "sgrade.win.fs.own", "zh-Hans": "这款没有社区补丁：可用 S2Arm 通用满屏，默认关，进游戏后在齿轮菜单打开", "en": "No community patch for this game: S2Arm full screen is available, off by default; turn it on from the gear menu in game"},
+      {"id": "sgrade.win.fs.own", "zh-Hans": "这款没有社区补丁：可用 S2Arm 通用满屏，默认关，进游戏后在齿轮菜单打开（安卓：已验证的款自动满屏，没有开关）", "en": "No community patch for this game: S2Arm full screen is available, off by default; turn it on from the gear menu in game (on Android, verified games go full screen automatically, with no switch)"},
       {"id": "sgrade.win.fps.fi", "zh-Hans": "这款没有社区补丁：iPhone 上用补帧（30 帧补到 60 帧）", "en": "No community patch for this game: iPhone uses frame generation (30 to 60 fps)"},
       {"id": "sgrade.upgrade.no.none", "zh-Hans": "补丁库里没有", "en": "No patches in the library"},
       {"id": "sgrade.upgrade.no.version", "zh-Hans": "补丁是别的版本的", "en": "Patches are for another version"},
@@ -2348,7 +2350,7 @@
       {"id": "export.sgrade.others", "zh-Hans": "补丁库里有补丁的其他版本（帧率、画面、金手指要版本一致，和你这份不同的不会打入）：", "en": "Other versions with patches (frame-rate, graphics and cheats need the same version, so these won't be added): "},
       {"id": "export.sgrade.listed", "zh-Hans": "补丁库里有补丁的版本：", "en": "Versions with patches: "},
       {"id": "export.sgrade.port", "zh-Hans": "满屏：补丁库里是 {0} 版的，出包时尝试移植到你这份游戏，移植成功就打入并默认开启", "en": "Full screen: the patch is for version {0}; it will be adapted to your game when you build and turned on if that works"},
-      {"id": "export.sgrade.ownWiden", "zh-Hans": "满屏：这款没有社区满屏补丁，可用 S2Arm 通用满屏（默认关，进游戏后可在齿轮菜单 / 启动设置打开）", "en": "Full screen: no community full screen patch for this game; S2Arm full screen is available (off by default, turn it on from the gear menu or launch settings)"},
+      {"id": "export.sgrade.ownWiden", "zh-Hans": "满屏：这款没有社区满屏补丁，可用 S2Arm 通用满屏（默认关，进游戏后可在齿轮菜单 / 启动设置打开；安卓：已验证的款自动满屏，没有开关）", "en": "Full screen: no community full screen patch for this game; S2Arm full screen is available (off by default, turn it on from the gear menu or launch settings; on Android, verified games go full screen automatically, with no switch)"},
       {"id": "export.sgrade.details.show", "zh-Hans": "说明", "en": "Details"},
       {"id": "export.sgrade.details.hide", "zh-Hans": "收起说明", "en": "Hide details"},
       {"id": "export.sgrade.status.on", "zh-Hans": "默认开启", "en": "On by default"},

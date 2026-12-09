@@ -4,6 +4,7 @@
 # 期望值由用例构造决定，不跑被测实现推：① 只读映射并读满 300 MB 文件的进程：常驻页集 ≥ 250 MB、足迹 < 100 MB；② 写满 300 MB 匿名内存的进程：足迹 ≥ 250 MB；
 #   ③ 真 run_mac.sh（依赖打桩、上限 150 MB）：①那种假宿主不被杀、正常收局；②那种被杀，红字同时有「物理足迹」与「常驻页集」两个读数
 set -u; H=$(cd "$(dirname "$0")/.." && pwd); T=$(mktemp -d); trap 'kill $A $B 2>/dev/null; rm -rf "$T"' EXIT; bad=0; A=; B=
+[ "$(uname -s)" = Darwin ] || { echo "phys_footprint：物理足迹取 macOS proc_pid_rusage ri_phys_footprint，本机 $(uname -s) 没跑（环境未就绪）"; exit 75; }
 ck() { if eval "$2"; then echo "通 $1"; else echo "不通 $1"; bad=1; fi; }
 PY=${S2A_PY:-python3}
 dd if=/dev/urandom of="$T/big.bin" bs=1m count=300 2>/dev/null

@@ -22,7 +22,7 @@ EXEMPT = 'tools/layer_exempt.tsv'
 SRC_EXT = ('.c', '.h', '.m', '.mm', '.inc', '.cpp', '.cc', '.hpp')
 INC = re.compile(r'^\s*#\s*(?:include|import)\s*([<"])([^>"]+)[>"]')
 COMPILE = re.compile(r'<Compile\s+Include="([^"]+)"')
-PUBLIC_GFX = {'nvn_backend.h', 's2a_track.h', 'gal_abi.h', 's2a_widen.h', 's2a_warm.h'}   # 方案 4.3.2 公开图形接口初始范围；s2a_warm.h：宿主读的预热进度（#502）
+PUBLIC_GFX = {'nvn_backend.h', 's2a_track.h', 'gal_abi.h', 's2a_widen.h', 's2a_warm.h', 's2a_libpack_state.h'}   # 方案 4.3.2 公开图形接口初始范围；s2a_warm.h：宿主读的预热进度（#502）；s2a_libpack_state.h：App 扫库读的预编库状态
 APPLE_SYS = ('UIKit/', 'AppKit/', 'Foundation/', 'CoreFoundation/', 'Metal/', 'MetalKit/', 'MetalFX/', 'QuartzCore/', 'CoreGraphics/',
              'CoreVideo/', 'VideoToolbox/', 'AVFoundation/', 'AudioToolbox/', 'GameController/', 'IOSurface/', 'IOKit/', 'mach/', 'mach-o/', 'os/', 'libkern/')
 CONTRACT_MODULES = {'契约', '体验规格', '构建'}   # 平台接口层里属于契约 / 共享规格 / 构建的行，不算「平台实现」

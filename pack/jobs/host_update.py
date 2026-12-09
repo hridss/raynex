@@ -242,9 +242,11 @@ def _online(c, names=None, kinds=None):
     kinds（dict）顺带填 {UDID: 'iPhone' | 'iPad'}（11-21 导出确认页设备行照实写类型：Mac 按 devicectl 的机型 / 平台；Windows 只有插线的认得出 USB 产品号，Wi-Fi 上的不填）"""
     out = {}
     try:
-        if os.name == "nt":
+        if os.name == "nt" or sys.platform.startswith("linux"):
             import install
+            import usbmuxd
             mod = install.win_install_mod(c)
+            usbmuxd.ensure(c)   # 系统没有 /var/run/usbmuxd 时起随包那份（Linux；Windows 是空操作）
             for u, kind, _ in mod.mux_devices():
                 if u:
                     out[u] = "network" if str(kind).lower().startswith("net") else "usb"

@@ -1172,11 +1172,11 @@ void rp_buf_reset(void) {
     // 收尾也不能释放正在被锁外拷贝引用的镜像；等待期间表可能变化，醒来重新扫描。
     for (;;) {
         int landing = 0;
-        for (uint32_t i = 0; i < g_shadow.cap; i++) { struct shadow *s = g_shadow.vals[i]; if (s && s->landing) { landing = 1; break; } }
+        for (uint32_t i = 0; i < g_shadow.cap; i++) { struct shadow *s = nvn_hm_val_at(&g_shadow, i); if (s && s->landing) { landing = 1; break; } }
         if (!landing) break;
         pthread_cond_wait(&g_land_cv, &g_bmu);
     }
-    for (uint32_t i = 0; i < g_shadow.cap; i++) { struct shadow *s = g_shadow.vals[i]; if (s) shadow_free(s, 0); }
+    for (uint32_t i = 0; i < g_shadow.cap; i++) { struct shadow *s = nvn_hm_val_at(&g_shadow, i); if (s) shadow_free(s, 0); }
     limbo_drain(g_limbo); g_limbo = NULL; g_hold = 0; g_exact_on = 0;   // 收尾：没配上 end 的窗口里延后的缓冲也放掉
     if (g_null_storage) nvn_gpu_buf_release(g_null_storage, NULL, NULL);
     g_null_storage = NULL;
@@ -1184,7 +1184,7 @@ void rp_buf_reset(void) {
     alias_pub_reset();
     free(g_act); g_act = NULL; g_nact = g_cact = g_act_all = 0;
     actr_pub();
-    free(g_shadow.keys); free(g_shadow.vals); nvn_hm_init(&g_shadow, 8); g_mirror_cur = 0;
+    free(g_shadow.slots); nvn_hm_init(&g_shadow, 8); g_mirror_cur = 0;
     g_land_noresync = -1;
     pthread_mutex_unlock(&g_bmu);
 }

@@ -167,25 +167,6 @@ final class OnDevicePack {
     }
 
     /**
-     * 游戏名：control.nacp 的 ApplicationTitle，取法同电脑端游戏库（pack/jobs/library.py：语言 0 美式英语 → 14 简中 → 13 繁中，
-     * pack/ns2_dump.py nacp_title：每项 0x300 字节、名字是前 0x200 字节 UTF-8 到第一个 0）。读不到用 fallback。
-     */
-    static String gameName(File nacp, String fallback) {
-        try {
-            byte[] n = Files.readAllBytes(nacp.toPath());
-            if (n.length != 0x4000) return fallback;
-            for (int lang : new int[] {0, 14, 13}) {
-                int off = lang * 0x300, end = off;
-                while (end < off + 0x200 && n[end] != 0) end++;
-                if (end > off) return new String(n, off, end - off, StandardCharsets.UTF_8);
-            }
-        } catch (IOException | RuntimeException unreadable) {
-            return fallback;
-        }
-        return fallback;
-    }
-
-    /**
      * 两件套从暂存目录（「放这里导入」里的 .packing-&lt;时刻&gt;/，同一块盘）改名进「放这里导入」：.img 先、.s2arm 后，原子改名、不拷字节。
      * 已有同名的照常覆盖（同一款重出）。→ 落下的 {.s2arm, .img}
      */
@@ -334,7 +315,10 @@ final class OnDevicePack {
         if (result == null || !Boolean.TRUE.equals(result.get("ok")))
             throw new Failure("出包没有报告交付物" + (result != null && result.get("msg") != null ? "：" + result.get("msg") : ""));
         String program = String.valueOf(result.get("program")), packDir = String.valueOf(result.get("pack")), gameImg = String.valueOf(result.get("img"));
-        String name = gameName(new File(out, "oneclick/extract/ctl/control.nacp"), "");
+        // 游戏名用一键出包认游戏时读出的那个（pack/display_name 解标题表，新旧两种格式都认），App 侧不再另解 control.nacp：
+        //   原先这里自己按旧格式切 0x300，固件 19 起的压缩标题表会读成乱码当文件名（#2837 出包报 File name too long）。没有就空，two_piece 退回程序号
+        Object gameName = result.get("name");
+        String name = gameName instanceof String ? (String) gameName : "";
         listener.step(Step.ASSEMBLE, -1);
         Tail tail2 = new Tail(listener, 40);
         Run assemble = guest.run(p.python().getPath(), twoPieceArgs(p, program, packDir, gameImg, staging, name), tail2);

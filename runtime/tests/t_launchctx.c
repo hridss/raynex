@@ -58,6 +58,20 @@ static int child_container(const char *home) {
     CK(s2a_launch_ctx_game_needs_update("0100000000000005") == 1 && s2a_launch_ctx_game_needs_update("0100000000000001") == 0
        && s2a_launch_ctx_game_needs_update("0100000000000BAD") == 0, "库界面预判：约定号对不上的那款 → 1；对得上 / 不在清单 → 0（不在清单交给点开时报）");
     CK(!s2a_launch_ctx_get(), "预判不冻结");
+    {   // 直连库链号不符（12-08 真机：并进「要更新」库里就打不开，改为单独预判、照样可玩）：0001 的资源包里只有别链的 NVN 直连库 b-000000000000/ →
+        //   direct_stale 1、needs_update 仍 0；再放进本链 b-<DMSH_CHAIN>/ → 0；撤掉本链、留着别链往下走：下面「合规的那款 → 选中」即照样能进。期望手写：别链号 ≠ DMSH_CHAIN
+        char dg[1200], gd[1300], sh[1600];
+        snprintf(dg, sizeof dg, "%s/Documents/games/0100000000000001", home); s2a_pack_root(gd, sizeof gd, dg);
+        snprintf(sh, sizeof sh, "mkdir -p '%s/shaders/direct/b-000000000000' '%s/shaders/direct/vk'", gd, gd);
+        CK(!system(sh) && s2a_launch_ctx_game_direct_stale("0100000000000001") == 1, "库界面预判：资源包里只有别链的直连着色器库 → direct_stale 1");
+        CK(s2a_launch_ctx_game_needs_update("0100000000000001") == 0, "别链库不并进 needs_update（那个状态库里打不开）");
+        char other[64] = "x"; CK(s2a_direct_chain_stale(gd, other, sizeof other) == 1 && !strcmp(other, "000000000000"), "别链判定写出别链号 000000000000");
+        snprintf(sh, sizeof sh, "mkdir -p '%s/shaders/direct/b-%s'", gd, DMSH_CHAIN);
+        CK(!system(sh) && s2a_launch_ctx_game_direct_stale("0100000000000001") == 0, "别链旁边有本链的库 → 0");
+        snprintf(sh, sizeof sh, "rmdir '%s/shaders/direct/b-%s'", gd, DMSH_CHAIN);
+        CK(!system(sh) && s2a_launch_ctx_game_direct_stale("0100000000000001") == 1, "撤掉本链库 → 回到 1，带着别链库往下选游戏");
+        CK(s2a_launch_ctx_game_direct_stale("0100000000000BAD") == 0, "不在清单 → 0");
+    }
     // 0005（约定号对不上）/ 0007（程序包校验值对不上）：11-17 起不再拒、黄字照常继续，选中后本进程就不能再选别款 → 各在自己的副本进程里测（child_waive）
     r = s2a_launch_ctx_select("0100000000000001");
     CK(!r, "合规的那款 → 选中");

@@ -301,6 +301,29 @@ int main(void) {
         VERIFY(cols == 0 && g_mtk_skip == s0 + 2 && g_mtk_n == n0 && red_lines(o, @"no object / mesh pipelines") == 1,
                "⑩ GPU 无网格管线：两笔都跳过（+%llu）、报红 1 行、不画（列掩码 %#x；stderr：%s）", (unsigned long long)(g_mtk_skip - s0), cols, o.UTF8String);
 
+        // ⑳ #351（D-R65A 四局闪退）：网格管线描述符的片元函数为 nil，Metal 在 newRenderPipelineStateWithMeshDescriptor 的校验里直接 abort（不开校验层也一样，信号 6）。
+        //   期望（按 Metal 规则与 NVN 语义手写，不由实现推出）：
+        //   ⑳a 程序只有网格、没有片元着色器（只写深度的一遍）：不崩、照画（画出 +1），不写颜色 → 先清黑的目标一列不白（0x00），0 行红；
+        //   ⑳b 程序有片元着色器但它没有函数（翻译 / 特化没出来）：不崩、不画（画出 +0）、报红 1 行点名该片元键，同一对再画不再报
+        //   负对照：改前 ⑳a 进程 abort（rc 134，「fragmentFunction must not be nil」），本项与其后各项都跑不到
+        { NvProg *nof = [NvProg new]; nof->sh[4] = md;
+          NvShader *fsn = [NvShader new]; fsn->stage = 1; strlcpy(fsn->key, "dddddddddddddddd_b", sizeof fsn->key); fsn->ventry = @"main0";   // fn 留 nil
+          NvProg *nfn = [NvProg new]; nfn->sh[1] = fsn; nfn->sh[4] = md;
+          static prog_t g20[2]; NvProg *p20[2] = {nof, nfn};
+          for (int i = 0; i < 2; i++) { memset(&g20[i], 0, sizeof g20[i]); g20[i].magic = MAGIC('P', 'R', 'O', 'G'); g20[i].serial = nvn_new_serial(); serial_put(g20[i].serial, p20[i]); }
+          frame_begin(); S.prog = &g20[0]; n0 = g_mtk_n;
+          p_draw d20 = {.prim = DM_PRIM_MESH_TASKS, .first = 2, .count = 3, .instances = 1};
+          o = capture(^{ int w; mesh_draw(&d20, &w); });
+          cols = frame_columns();
+          VERIFY(cols == 0 && g_mtk_n == n0 + 1 && red_lines(o, nil) == 0, "⑳a 网格程序没有片元着色器：不崩、照画（画出 +%llu，期望 +1）、不写颜色（列掩码 %#x，期望 0）、0 行红（stderr：%s）",
+                 (unsigned long long)(g_mtk_n - n0), cols, o.UTF8String);
+          frame_begin(); S.prog = &g20[1]; n0 = g_mtk_n;
+          o = capture(^{ int w; mesh_draw(&d20, &w); draw(&d20, NULL); });
+          cols = frame_columns();
+          VERIFY(cols == 0 && g_mtk_n == n0 && red_lines(o, @"dddddddddddddddd_b") == 1 && red_lines(o, nil) == 1,
+                 "⑳b 片元着色器没有函数：不崩、不画（画出 +%llu，期望 +0；列掩码 %#x）、报红 1 行点名 dddd…（点名 %d 行、共 %d 行红；stderr：%s）",
+                 (unsigned long long)(g_mtk_n - n0), cols, red_lines(o, @"dddddddddddddddd_b"), red_lines(o, nil), o.UTF8String); }
+
         // ⑫ #1208 GPU 挂死隔离收网格管线：一条网格管线（网格 3333… + 新片元 cccc…）第一次画出 → 进本提交的嫌疑（quar_take 里有「3333333333333333\tcccccccccccccccc」，
         //   格式同普通管线的 quar_name：两键各前 16 字）；这批嫌疑报错隔离后，同一对的网格绘制跳过、不画、报红 1 行点名隔离，并写进隔离表（以后的局也跳过）。
         //   反证：改前 mtk_pso 不调 quar_built / quar_has —— 嫌疑里没有它（GPU 在这次提交挂死时什么都不隔离，下一局挂在同一处），隔离后照画列 0..3

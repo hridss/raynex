@@ -41,7 +41,8 @@ class SdkChoicesTests(JobCase):
 
     def test_worker_callers_preserve_sdk_failure(self):
         self.c.r.update(developerDir="/synthetic/Xcode", quick=True, target=dict(model="fixture", gpuArch="applegpu_g18p", os=27))
-        with patch.object(target, "models", return_value=[]), patch.object(target.subprocess, "run", return_value=subprocess.CompletedProcess(CMD, 9, "", "sdk rejected")):
+        with patch.object(target, "models", return_value=[]), patch.object(target.subprocess, "run", return_value=subprocess.CompletedProcess(CMD, 9, "", "sdk rejected")), \
+                patch("sys.platform", "darwin"):   # 设备 / 机型探测读 SDK 是 Mac 那条：跑在 Linux 开发机上也按 Mac 核
             with self.assertRaises(Failure) as raised:   # 设备 / 机型探测（界面列表）照实报
                 target.probe(self.c)
             self.assertEqual(raised.exception.code, "xcode_unavailable")

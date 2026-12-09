@@ -1157,15 +1157,27 @@ static id<MTLRenderPipelineState> mtk_build_with_opt(MTLMeshRenderPipelineDescri
     return p;
 }
 
+// 网格管线没有片元着色器时挂的空片元（#351）：普通管线可以不设片元函数（只写深度），Metal 的网格管线不行——描述符校验在 newRenderPipelineStateWithMeshDescriptor 里直接 abort
+//   （「fragmentFunction must not be nil」，D-R65A 四局闪退都是这一句）。空片元不写任何颜色，颜色附件的写掩码同时清零（不写的附件 Metal 内容未定义），效果与普通管线不设片元一致
+static id<MTLFunction> mtk_nofrag_fn(void) {
+    static id<MTLFunction> fn; static dispatch_once_t once;
+    dispatch_once(&once, ^{ NSError *e = nil; id<MTLLibrary> l = [g_dev newLibraryWithSource:@"#include <metal_stdlib>\nfragment void s2a_mesh_nofrag() {}\n" options:nil error:&e];
+        fn = [l newFunctionWithName:@"s2a_mesh_nofrag"]; if (!fn) MLOG("【红】 task / mesh: the empty fragment function failed to build: %s", e.localizedDescription.UTF8String); });
+    return fn;
+}
 // The pipeline descriptor of a task / mesh draw: the fragment function variant and the attachments as a vertex draw's (pso_desc, no vertex stage); pf: the padded mesh variant (#674) or nil.
-//   Shared by the draw (mtk_pso) and the prewarm (mtk_warm), so a pipeline the prewarm built is the one the draw would build
+//   Shared by the draw (mtk_pso) and the prewarm (mtk_warm), so a pipeline the prewarm built is the one the draw would build.
+//   nil: the program has a fragment shader but no function came out of it (as gal_state.m's pso_desc3, the pipeline is not built and the draw is skipped; the caller reports it)
 static MTLMeshRenderPipelineDescriptor *mtk_desc(pso_key *k, NvShader *ts, NvShader *ms, NvShader *fs, id<MTLFunction> pf, int merged, id<MTLFunction> fsfn) {
     MTLRenderPipelineDescriptor *d = pso_desc(k, nil, fs, fsfn, merged);
+    id<MTLFunction> ff = d.fragmentFunction; int nofrag = !ff;
+    if (nofrag && (fs || fsfn)) return nil;
+    if (nofrag && !(ff = mtk_nofrag_fn())) return nil;
     MTLMeshRenderPipelineDescriptor *m = [MTLMeshRenderPipelineDescriptor new];
-    m.meshFunction = pf ?: ms->fn; m.fragmentFunction = d.fragmentFunction; m.maxTotalThreadsPerMeshThreadgroup = ms->mesh_threads;
+    m.meshFunction = pf ?: ms->fn; m.fragmentFunction = ff; m.maxTotalThreadsPerMeshThreadgroup = ms->mesh_threads;
     if (ts) { m.objectFunction = ts->fn; m.payloadMemoryLength = ts->mesh_relay ? 16 : ((NSUInteger)ts->mesh_payload + 15) & ~(NSUInteger)15; m.maxTotalThreadsPerObjectThreadgroup = ts->mesh_threads; }   // relayed: object_data carries the task workgroup alone
-    m.rasterSampleCount = d.rasterSampleCount; m.alphaToCoverageEnabled = d.alphaToCoverageEnabled;
-    for (int i = 0; i < 8; i++) m.colorAttachments[i] = d.colorAttachments[i];
+    m.rasterSampleCount = d.rasterSampleCount; m.alphaToCoverageEnabled = nofrag ? NO : d.alphaToCoverageEnabled;
+    for (int i = 0; i < 8; i++) { m.colorAttachments[i] = d.colorAttachments[i]; if (nofrag) { m.colorAttachments[i].writeMask = MTLColorWriteMaskNone; m.colorAttachments[i].blendingEnabled = NO; } }
     m.depthAttachmentPixelFormat = d.depthAttachmentPixelFormat; m.stencilAttachmentPixelFormat = d.stencilAttachmentPixelFormat;
     return m;
 }
@@ -1191,6 +1203,7 @@ static id mtk_warm(const pso_skey *sk, NSString *mkey, NSString *fkey, NSString 
     mtk_key mk; mtk_warm_key(sk, ts, ms, fs, pad, &mk);
     if (mk.k.fc && fs && !se_warm(fs, mk.k.fc)) return nil;   // a sampler-emulation variant this device has not made yet (as R rows)
     MTLMeshRenderPipelineDescriptor *m = mtk_desc(&mk.k, ts, ms, fs, pf, 0, nil);
+    if (!m) return nil;   // a fragment shader without a function: the draw reports it (mtk_pso)
     NSError *e = nil; uint64_t t0 = bp_now();
     id<MTLRenderPipelineState> p = mtk_build_with_opt(m, &mk.k, ts, ms, fs, pad, 0, NO, 0, NULL, &e);
     if (!p) { MLOG("【红】 prewarm: task / mesh pipeline refused (task %s mesh %s fragment %s): %s", ts ? ts->key : "-", ms->key, fs ? fs->key : "-", e.localizedDescription.UTF8String); return nil; }
@@ -1350,7 +1363,10 @@ static id<MTLRenderPipelineState> mtk_pso(NvProg *raster) {
     if (!ps) {
         id m;
         if (mk.emu) { MTLRenderPipelineDescriptor *d = pso_desc(k, nil, fs, g_pso_fsfn, merged); d.vertexFunction = g_mtk.emu_fn; d.inputPrimitiveTopology = MTLPrimitiveTopologyClassTriangle; m = d; }
-        else m = mtk_desc(k, ts, ms, fs, pf, merged, g_pso_fsfn);
+        else if (!(m = mtk_desc(k, ts, ms, fs, pf, merged, g_pso_fsfn))) {   // #351: never hand Metal a mesh descriptor without a fragment function (it aborts the process)
+            os_unfair_lock_lock(&g_pso_mtk_lock); mtk_put_locked(&mk, NSNull.null); os_unfair_lock_unlock(&g_pso_mtk_lock);
+            MLOG("【红】 task / mesh pipeline (task %s mesh %s fragment %s): the fragment shader has no function, not built; its draws are skipped", ts ? ts->key : "-", ms->key, fs ? fs->key : "-");
+            return nil; }
         NSString *names = [NSString stringWithFormat:@"task %s mesh %s%s fragment %s", ts ? ts->key : "-", ms->key, mk.emu ? " (host stages)" : pf ? " (padded)" : "", fs ? fs->key : "-"];
         mtk_kick(m, k, ts, ms, fs, merged, g_pso_fsfn != nil, names, &mk, why != NULL);
         if (!mk.emu) mtk_record(&mk, ts, ms, fs, merged);   // 请求编译时就记：只在一小段画面里用到、又编得慢的管线（0400486024DEC000 一段事件里那条 2 秒的），等它编好那笔已不再画，「第一次画出」时记就永远进不了种子

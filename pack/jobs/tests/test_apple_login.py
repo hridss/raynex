@@ -75,7 +75,7 @@ FAKE = textwrap.dedent('''\
 ''')
 
 
-@unittest.skipIf(os.name == "nt", "Mac 通用壳专用")
+@unittest.skipIf(os.name == "nt" or sys.platform.startswith("linux"), "Mac 通用壳专用：Linux 用 XDG 全局账号存档，行为另有覆盖")
 class AppleLogin(unittest.TestCase):
     def setUp(self):
         self.t = Path(tempfile.mkdtemp(prefix="s2arm-login ")); self.addCleanup(__import__("shutil").rmtree, self.t, True)

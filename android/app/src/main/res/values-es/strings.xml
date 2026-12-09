@@ -353,6 +353,7 @@
     <string name="library_image_missing_text">Los datos de %1$s (su .img) ya no están: puede que se hayan movido o borrado. Vuelve a poner %1$s.s2arm y %1$s.img de tu ordenador en la carpeta \"%2$s\"; se importarán de nuevo cuando vuelvas aquí.</string>
     <string name="library_unusable_title">No se puede iniciar este juego</string>
     <string name="library_unusable_app_text">%1$s se exportó para otra versión de esta app, así que no puede iniciarse. En tu ordenador, vuelve a exportarlo con el lanzador más reciente y envíalo de nuevo al teléfono.</string>
+    <string name="library_stale_text">%1$s: la biblioteca de shaders se creó con una versión anterior, así que las escenas nuevas se trabarán la primera vez. Vuelve a exportar este juego (en el ordenador o en este teléfono) para solucionarlo.</string>
     <string name="library_unusable_broken_text">No se puede leer %1$s: puede que no se terminara de copiar o que esté dañado. Vuelve a enviarlo al teléfono desde tu ordenador.</string>
     <string name="ingame_settings">Ajustes</string>
     <!-- 首次进入游戏库的引导（FirstRunGuide，同 iOS S2ArmGuideView 三页） -->

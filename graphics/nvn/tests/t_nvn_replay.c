@@ -2153,6 +2153,43 @@ static void t_linear_cpu_no_access_upload(void) {
     nvn_be_sub_commit(); fake_complete(NVN_GPU_DONE_OK);
     nvn_be_tex_release(&a); nvn_be_tex_release(&v); nvn_be_tex_release(&b); res_fresh();
 }
+
+// 01004B10157F2000（一款大型 RPG）过场：NVDEC 的 NV12 输出面只有 LINEAR_RENDER_TARGET，在 CPU 不可访问池里
+//   （1920×1080 R8 亮度面 + 960×540 RG8 色度面，紧排单级；真机 size 2,073,600 / 1,036,800，内容全非零）。
+//   解码器由宿主写这段存储，内容一直在游戏内存；原先在池检查处按「内容归 GPU」拒收（linear_pool_not_cpu_accessible），
+//   显卡采到全零，YUV 全零即整屏绿。期望：按线性族整张上传，上传字节就是游戏内存里的字节（同 t_linear_cpu_no_access_upload）。
+static void t_linear_rt_video_pool_upload(void) {
+    res_fresh(); nvn_unimpl_reset();
+    g_tp.flags |= NVN_MEMORY_POOL_FLAGS_CPU_NO_ACCESS;
+    tex_t y = mk_tex(9351, 0x4000, NVN_FORMAT_R8, 8, 4, 1, NVN_TEXTURE_FLAGS_LINEAR_RENDER_TARGET);
+    y.d.stride = 8; nvn_tex_layout(&y.d, &y.L); y.mem = g_tmem + y.off;
+    for (int i = 0; i < 32; i++) y.mem[i] = (uint8_t)(0x20 + i);
+    nvn_be_sub_begin();
+    const int n0 = g_nup;
+    CHECK(rp_tex_resolve(&y, &g_fake_cmd) != NULL && g_nup == n0 + 1 && nvn_unimpl_kinds() == 0);
+    { int same = g_nup == n0 + 1 && g_up[n0].pitch == 8 && g_up[n0].img == 32;
+      for (int i = 0; i < 32 && same; i++) same &= g_up[n0].first[i] == (uint8_t)(0x20 + i);
+      CHECK(same); }
+    tex_t uv = mk_tex(9352, 0x8000, NVN_FORMAT_RG8, 4, 2, 1, NVN_TEXTURE_FLAGS_LINEAR_RENDER_TARGET);
+    uv.d.stride = 8; nvn_tex_layout(&uv.d, &uv.L); uv.mem = g_tmem + uv.off;
+    for (int i = 0; i < 16; i++) uv.mem[i] = (uint8_t)(0x40 + i);
+    const int n1 = g_nup;
+    CHECK(rp_tex_resolve(&uv, &g_fake_cmd) != NULL && g_nup == n1 + 1 && g_up[n1].pitch == 8 && g_up[n1].img == 16);
+    { int same = 1; for (int i = 0; i < 16 && same; i++) same &= g_up[n1].first[i] == (uint8_t)(0x40 + i); CHECK(same); }
+    // 负对照：放行只认 R8 / RG8 视频面。同池 RGBA8 的「只有 LINEAR_RENDER_TARGET」贴图照旧拒收、填零（内容非零也不读）
+    tex_t c = mk_tex(9353, 0xC000, NVN_FORMAT_RGBA8, 4, 2, 1, NVN_TEXTURE_FLAGS_LINEAR_RENDER_TARGET);
+    c.d.stride = 16; nvn_tex_layout(&c.d, &c.L); c.mem = g_tmem + c.off;
+    memset(c.mem, 0x66, (size_t)c.L.size);
+    { const int nc = g_nup; CHECK(rp_tex_resolve(&c, &g_fake_cmd) != NULL && (g_nup == nc || g_up[nc].first[0] == 0)); }
+    // 负对照：虚拟池（宿主读不到）里的 R8 视频面照旧拒收、填零
+    g_tp.flags |= NVN_MEMORY_POOL_FLAGS_VIRTUAL;
+    tex_t vy = mk_tex(9354, 0x10000, NVN_FORMAT_R8, 8, 4, 1, NVN_TEXTURE_FLAGS_LINEAR_RENDER_TARGET);
+    vy.d.stride = 8; nvn_tex_layout(&vy.d, &vy.L); vy.mem = g_tmem + vy.off;
+    memset(vy.mem, 0x5A, (size_t)vy.L.size);
+    { const int nv = g_nup; CHECK(rp_tex_resolve(&vy, &g_fake_cmd) != NULL && (g_nup == nv || g_up[nv].first[0] == 0)); }
+    nvn_be_sub_commit(); fake_complete(NVN_GPU_DONE_OK);
+    nvn_be_tex_release(&y); nvn_be_tex_release(&uv); nvn_be_tex_release(&c); nvn_be_tex_release(&vy); res_fresh();
+}
 // 主动落回（nvk_gland_eager）：GPU 写过、没人读的项提交末尾主动暂存，完成回调里当场落回游戏内存（游戏 CPU 直接读就能读到 GPU 内容）；
 //   每项最多每 30 帧主动一次；开关关掉时照旧不动游戏内存。期望值同 t_tex_gpu_land：gpu_byte 线性内容经 nvn_swizzle 排进空白存储，不经被测实现
 uint64_t rp_tex_gland_eager(void); void nvn_be_set_frame(uint64_t f);
@@ -12230,7 +12267,7 @@ int main(int argc, char **argv) {
     t_gpu_tex_reregister();
     t_tex_gpu_land();
     t_tex_gpu_land_eager();
-    t_linear_wb_land(); t_linear_wb_retry(); t_linear_rt_upload(); t_linear_cpu_no_access_upload();
+    t_linear_wb_land(); t_linear_wb_retry(); t_linear_rt_upload(); t_linear_cpu_no_access_upload(); t_linear_rt_video_pool_upload();
     t_tex_gpu_land_pool_wake();
     t_tex_gpu_land_sync();
     t_treg_changed_during_resolve();

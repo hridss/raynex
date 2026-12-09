@@ -19,6 +19,7 @@ from pathlib import Path
 R = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(R))
 from pack.orch import oneclick_win as ow   # noqa: E402
+ow.LINUX = False   # 这些单测按 Windows / Mac 的编排写：Linux 开发机上钉回非 Linux，免得走进 Darling 分支
 
 bad = 0
 def chk(name, want, got):

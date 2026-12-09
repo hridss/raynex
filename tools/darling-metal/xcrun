@@ -1,0 +1,200 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+"""Linux `xcrun` shim for the Darling Metal backend.
+
+The S2Arm direct-shader pipeline asks for `xcrun -sdk ... metal/metallib`.
+On Linux there is no Xcode.  This shim answers the small part of `xcrun`
+that the pipeline uses, and runs Apple's Mach-O Metal tools through
+`darlingserver --standalone`.
+
+It is deliberately a separate executable: Mac and Windows builds keep
+using Xcode / the Windows Metal Developer Tools, and no shared C# code has
+to branch on the host.
+
+Environment:
+  S2A_METAL_TOOLCHAIN  directory containing bin/metal and bin/metallib
+                       (also accepts a Metal.xctoolchain directory)
+  S2A_DARLING_INSTALL  Darling install prefix (bin/darling-run, bin/darlingserver,
+                       libexec/darling); default: /usr or ~/.local/share/S2Arm/darling
+  S2A_DARLING_ROOT     Darling root to vchroot into
+                       (default: <S2A_DARLING_INSTALL>/libexec/darling)
+  S2A_DARLING_GUEST    fixed path the prefix is bound to under proot
+                       (default: /opt/s2arm-darling)
+  S2A_DARLING_PROOT    optional proot executable
+  S2A_DARLING_BIND     host:guest bind for proot (default:
+                       <S2A_DARLING_INSTALL>:<S2A_DARLING_GUEST>)
+  S2A_DARLING_HOME     writable host directory for the guest's HOME/TMPDIR
+                       (default: ${XDG_CACHE_HOME:-~/.cache}/S2Arm/darling-home)
+  S2A_METAL_SDK_VERSION    reported by --show-sdk-version (default 18.0)
+  S2A_METAL_SDK_BUILD      reported by --show-sdk-build-version (default 18A000)
+"""
+from __future__ import annotations
+
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+
+# Darling mounts the host root inside the guest at this fixed path (not a user directory).
+SYSTEM_ROOT = os.path.join("/Volumes", "SystemRoot")
+
+
+def _toolchain() -> Path:
+    value = os.environ.get("S2A_METAL_TOOLCHAIN", "")
+    if not value:
+        value = str(Path.home() / ".local/share/S2Arm/metal/toolchain")
+    return Path(value)
+
+
+def _tool_path(tool: str) -> Path:
+    root = _toolchain()
+    candidates = [root / "bin" / tool, root / "usr/bin" / tool]
+    if tool == "metallib":
+        candidates += [root / "bin" / "air-lld", root / "usr/bin" / "air-lld"]
+    for path in candidates:
+        if path.is_file():
+            return path
+    raise SystemExit(f"xcrun(darling): {tool} not found under {root}")
+
+
+def _darling_launcher() -> list[str]:
+    install = Path(os.environ.get("S2A_DARLING_INSTALL") or
+                   Path.home() / ".local/share/S2Arm/darling")
+    root = os.environ.get("S2A_DARLING_ROOT") or str(install / "libexec/darling")
+    guest = os.environ.get("S2A_DARLING_GUEST", "/opt/s2arm-darling")
+    proot = os.environ.get("S2A_DARLING_PROOT")
+    if proot:
+        # The install prefix is compiled into darling-run/darlingserver; a stable guest path
+        # keeps them working no matter where the AppImage is mounted.
+        bind = os.environ.get("S2A_DARLING_BIND") or f"{install}:{guest}"
+        return [proot, "-b", bind,
+                f"{guest}/bin/darling-run", "--root", f"{guest}/libexec/darling"]
+    launcher = install / "bin/darling-run"
+    if not launcher.is_file():
+        found = shutil.which("darling-run")
+        if not found:
+            raise SystemExit(f"xcrun(darling): darling-run not found under {install}")
+        launcher = Path(found)
+    return [str(launcher), "--root", root]
+
+
+def _darling_env() -> dict[str, str]:
+    """Environment for the guest tool.
+
+    Apple's `metal` writes ~/.cache/clang/ModuleCache.  In an AppImage the Darling root is
+    read-only, so point HOME/TMPDIR at a writable host directory through SYSTEM_ROOT.
+    """
+    env = dict(os.environ)
+    home = os.environ.get("S2A_DARLING_HOME")
+    if not home:
+        home = str(Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "S2Arm" / "darling-home")
+    if home.startswith(SYSTEM_ROOT):
+        guest_home = home
+    else:
+        Path(home).mkdir(parents=True, exist_ok=True)
+        (Path(home) / "tmp").mkdir(exist_ok=True)
+        guest_home = SYSTEM_ROOT + home
+    env["HOME"] = guest_home
+    env["TMPDIR"] = guest_home + "/tmp"
+    return env
+
+
+def _darling_command(tool: str, args: list[str]) -> list[str]:
+    return [*_darling_launcher(), str(_tool_path(tool)), *args]
+
+
+def _map_path(value: str) -> str:
+    if not value.startswith("/") or value.startswith(SYSTEM_ROOT):
+        return value
+    return SYSTEM_ROOT + value
+
+
+def _map_arg(arg: str, next_arg: bool = False) -> str:
+    if next_arg:
+        return _map_path(arg)
+    if arg.startswith("/"):
+        return _map_path(arg)
+    for flag in ("-I", "-F", "-L", "-isystem", "-iquote", "-idirafter"):
+        if arg.startswith(flag) and len(arg) > len(flag):
+            return flag + _map_path(arg[len(flag):])
+    for flag in ("-fmodules-cache-path=", "-fmodule-map-file=", "-fprebuilt-module-path=", "-resource-dir="):
+        if arg.startswith(flag):
+            return flag + _map_path(arg[len(flag):])
+    return arg
+
+
+_NEXT_PATH_FLAGS = {"-o", "-MF", "-MJ", "-include", "-include-pch", "-isysroot", "-resource-dir", "-I", "-F", "-L"}
+
+
+def _map_args(args: list[str]) -> list[str]:
+    out: list[str] = []
+    want_path = False
+    for arg in args:
+        if want_path:
+            out.append(_map_arg(arg, next_arg=True))
+            want_path = False
+            continue
+        out.append(_map_arg(arg))
+        want_path = arg in _NEXT_PATH_FLAGS
+    return out
+
+
+def _run_tool(tool: str, args: list[str]) -> int:
+    if tool in ("clang", "clang++"):
+        # The Linux port compiles its own host library with the host compiler.
+        exe = shutil.which(tool, path=os.environ.get("PATH", ""))
+        if not exe:
+            raise SystemExit(f"xcrun(darling): host {tool} not found")
+        return subprocess.run([exe, *args]).returncode
+    mapped = _map_args(args)
+    # Darling forwards guest signals to its process group.  A compiler crash (SIGFPE on a bad
+    # shader) must not take down the Python parents (dsh_batch / direct_lib): give the guest its
+    # own session; the shim survives and reports the failing shader as a normal nonzero exit.
+    return subprocess.run(_darling_command(tool, mapped), env=_darling_env(), start_new_session=True).returncode
+
+
+def main(argv: list[str]) -> int:
+    args = list(argv)
+    sdk = ""
+    tool = ""
+    while args:
+        arg = args[0]
+        if arg in ("-sdk", "--sdk"):
+            if len(args) < 2:
+                raise SystemExit("xcrun(darling): -sdk needs a value")
+            sdk = args[1]
+            args = args[2:]
+            continue
+        if arg in ("--show-sdk-version", "--show-sdk-platform-version"):
+            print(os.environ.get("S2A_METAL_SDK_VERSION", "18.0"))
+            return 0
+        if arg == "--show-sdk-build-version":
+            print(os.environ.get("S2A_METAL_SDK_BUILD", "18A000"))
+            return 0
+        if arg == "--show-sdk-path":
+            print(_toolchain())
+            return 0
+        if arg in ("--find", "-f"):
+            if len(args) < 2:
+                raise SystemExit("xcrun(darling): --find needs a tool")
+            tool = args[1]
+            print(_tool_path(tool) if tool not in ("clang", "clang++") else (shutil.which(tool) or tool))
+            return 0
+        if arg == "--version":
+            print("xcrun(darling) 1")
+            return 0
+        if arg.startswith("-"):
+            # Options such as --toolchain / --run are not used by the pipeline.
+            args = args[1:]
+            continue
+        tool = arg
+        args = args[1:]
+        break
+    if not tool:
+        raise SystemExit("usage: xcrun [-sdk SDK] <tool> [args...]")
+    return _run_tool(tool, args)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))

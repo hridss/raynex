@@ -20,6 +20,7 @@
 #include "wsi_qa.h"
 #include "redlog.h"
 #include "direct/diag.h"
+#include "direct/s2a_libpack_state.h"   // s2a_libpack_root_state：游戏页扫库与引擎开库同一判据（公开图形接口）
 #include "dguard_android.h"
 #include "s2a_direct_prompt.h"
 static s2a::DebugEnvironment g_debug_environment;
@@ -947,6 +948,14 @@ Java_org_s2arm_android_NativeBridge_configureDiagDir(JNIEnv *env, jclass, jstrin
     if (!s2a_debug_entries_open()) return EPERM;   // 外部可拉目录是调试入口（debug_gate.h）；玩家包诊断留会话内部目录
     std::string value = jstring_or(env, dir, "");
     return s2a_direct_diag_set_dir(value.c_str());
+}
+
+// 游戏页扫库：这款资源根（<revision>）下的出包预编库和本版合不合，同引擎开库一处判据（libpack_vk.h s2a_libpack_open_root）。
+//   返回 S2A_LIBPACK_ROOT_*：1 本版 / 0 没有 / 2 只有旧链号的库（标「需更新」）/ -1 本版容器坏。只判不留句柄（s2a_libpack_state.h）。
+extern "C" JNIEXPORT jint JNICALL
+Java_org_s2arm_android_NativeBridge_libraryState(JNIEnv *env, jclass, jstring revisionRoot) {
+    std::string root = jstring_or(env, revisionRoot, "");
+    return s2a_libpack_root_state(root.c_str());
 }
 
 // frame-log 仅使用 Context 派生的内部私有目录；采集本身仍受双调试门控制。

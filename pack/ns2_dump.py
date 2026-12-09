@@ -395,9 +395,22 @@ def find_control(dirs):
     return None
 
 
-def nacp_title(n, lang):   # ApplicationTitle[lang] 的名字（0x200 字节 UTF-8），空返回 None；语言序号同 nx_unpack（0 美式英语，13 繁中，14 简中）
-    t = n[lang * 0x300:lang * 0x300 + 0x200].split(b'\0')[0].decode('utf-8', 'replace')
-    return t or None
+def _display_name():   # 同目录 display_name.py（标题表新旧两种格式的唯一解法）按文件路径装进来：本文件被按路径载入，不靠 sys.path
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('s2a_display_name', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'display_name.py'))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def nacp_title(n, lang):   # ApplicationTitle[lang] 的名字，空 / 坏项返回 None；语言序号同 nx_unpack（0 美式英语，13 繁中，14 简中）
+    # 标题表交 display_name.titles 解：固件 19 起的新格式头 2 字节是长度、其后 raw DEFLATE 压缩的 32 项，按旧格式直接切会把压缩字节
+    #   当名字（#2837：某款游戏 1.2.1 更新的游戏名读成 200 多字符乱码，出包文件名超长）；不合法 UTF-8 / 含控制字符的项不收，调用方退回别的名字
+    try:
+        got, _ = _display_name().titles(n)
+    except Exception:   # display_name.NoTitle 等：装不下标题表
+        return None
+    return got.get(lang)
 
 
 def src_key(dump, base=None):

@@ -24,6 +24,18 @@ public static class ControlPortCases
         var parsed = ControlRequest.Parse("POST /games?x=1 HTTP/1.1\r\nContent-Length: 15\r\n\r\n{\"paths\":[\"p\"]}"u8);
         check(parsed is { Method: "POST", Path: "/games" } && parsed.Strings("paths")?.Single() == "p", "control: path without query, body strings");
 
+        // --data-root 两种写法等价，开关落单报错：12-08 Linux 端到端按空格写法起，启动器只认等号写法，静默落到标准目录
+        var dataRoot = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "s2a 数据"));
+        check(LibraryPaths.PrivateRootFromArgs(["S2Arm", "--control", "--data-root=" + dataRoot]) == dataRoot, "data-root: one-token form");
+        check(LibraryPaths.PrivateRootFromArgs(["S2Arm", "--data-root", dataRoot, "--control"]) == dataRoot, "data-root: two-token form");
+        check(LibraryPaths.PrivateRootFromArgs(["S2Arm", "--control"]) is null, "data-root: absent means the standard root");
+        foreach (string[] bad in new[] { new[] { "S2Arm", "--data-root" }, new[] { "S2Arm", "--data-root", "--control" }, new[] { "S2Arm", "--data-root=" } })
+        {
+            bool threw = false;
+            try { LibraryPaths.PrivateRootFromArgs(bad); } catch (ArgumentException) { threw = true; }
+            check(threw, "data-root: flag without a directory fails loudly (" + string.Join(" ", bad[1..]) + ")");
+        }
+
         var root = Path.Combine(Path.GetTempPath(), "s2a-control-" + Guid.NewGuid().ToString("N"));
         var handled = 0;
         PrivateJobRequest.EnsurePrivateRoot(root);

@@ -2,6 +2,7 @@
 # 门禁覆盖：tools/sysdialog.sh tools/screen_text.swift
 # 测试设备系统弹框分类单测（tools/sysdialog.sh）：注入假认字（S2A_OCR），期望类别与该点的按钮按规则手写；另编一次 screen_text.swift（真认字工具能编过）
 set -u; H=$(cd "$(dirname "$0")/.." && pwd); T=$(mktemp -d); trap 'rm -rf "$T"' EXIT; bad=0
+[ "$(uname -s)" = Darwin ] && command -v swiftc > /dev/null || { echo "sysdialog：测试设备弹框分类连同 screen_text.swift（Vision 认字）只在 Mac 上用，本机 $(uname -s) 没跑（环境未就绪）"; exit 75; }
 ck() { if eval "$2"; then echo "通 $1"; else echo "不通 $1（实得：${R}）"; bad=$((bad + 1)); fi; }
 printf 'png' > $T/s.png
 cls() { printf '#!/bin/sh\nprintf "%%s\\n" %s\n' "$1" > $T/ocr.sh; chmod +x $T/ocr.sh; R=$(S2A_OCR=$T/ocr.sh bash "$H/tools/sysdialog.sh" "${2:-$T/s.png}"); }

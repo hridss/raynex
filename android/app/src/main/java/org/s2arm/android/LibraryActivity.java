@@ -52,6 +52,7 @@ public final class LibraryActivity extends Activity {
     private final Set<String> listed = new HashSet<>();
     private final Set<String> imageMissing = new HashSet<>();   // 装过、但 game.img 不见了的款：照常列着，点开说怎么放回
     private final java.util.Map<String, Integer> unusable = new java.util.HashMap<>();   // 装着、但包起不来的款 → 原因那句（R.string）：照常列着，点开说原因和办法
+    private final Set<String> libraryStale = new HashSet<>();   // 能玩、但出包预编库是给别的 App 版本出的款：状态点黄，开始时提示一句（不拦）
     private final java.util.Map<String, String> names = new java.util.HashMap<>();
     private final android.os.Handler ui = new android.os.Handler(android.os.Looper.getMainLooper());
     private static final int SAVE_DIAGNOSTICS = 4,
@@ -319,6 +320,7 @@ public final class LibraryActivity extends Activity {
                 if (isDestroyed()) return;
                 if (imageMissing.remove(titleId)) { shelf.addGame(titleId, name, art); shelf.setReady(titleId, true); }   // 放回 / 重导以后恢复成能玩
                 if (unusable.remove(titleId) != null) { names.put(titleId, name); shelf.addGame(titleId, name, art); shelf.setReady(titleId, true); }   // 重新出包推过来以后恢复成能玩
+                if (libraryStale.remove(titleId)) shelf.setReady(titleId, true);   // 重新出包以后库对上了：恢复绿点（还旧会紧跟着再报 onGameLibraryStale）
                 if (!listed.add(titleId)) return;
                 names.put(titleId, name);
                 shelf.addGame(titleId, name, art);
@@ -339,6 +341,11 @@ public final class LibraryActivity extends Activity {
                 unusable.put(titleId, reasonRes);
                 imageMissing.remove(titleId);
                 shelf.setReady(titleId, false);
+            }); }
+            @Override public void onGameLibraryStale(String titleId) { runOnUiThread(() -> {
+                if (isDestroyed() || imageMissing.contains(titleId) || unusable.containsKey(titleId)) return;
+                libraryStale.add(titleId);
+                shelf.setReady(titleId, false);   // 照常能玩，只是状态点变黄：开始时提示一句、不拦
             }); }
             @Override public void onImportStart(String s2armName, String imgName, long bytes) { runOnUiThread(() -> {
                 if (isDestroyed()) return;   // 真开始解开这一对时才说「正在导入 X」；结论到了（importResult）就收掉
@@ -783,7 +790,7 @@ public final class LibraryActivity extends Activity {
         library.uninstall(titleId, (bytes, error) -> runOnUiThread(() -> {
             if (isDestroyed()) return;
             if (error == null) {
-                listed.remove(titleId); names.remove(titleId); imageMissing.remove(titleId); unusable.remove(titleId);
+                listed.remove(titleId); names.remove(titleId); imageMissing.remove(titleId); unusable.remove(titleId); libraryStale.remove(titleId);
                 shelf.removeGame(titleId);
                 show(getString(R.string.library_deleted, name, GameMods.size(bytes)));
             } else if (error instanceof GameStorage.Busy busy) {
@@ -819,6 +826,8 @@ public final class LibraryActivity extends Activity {
                 .show();
             return;
         }
+        if (libraryStale.contains(titleId) && GameActivity.runningPid(this) == 0)   // 预编库是旧版的：只说事实，不拦（12-08 拍板：退回现编照样能玩，只是新场景首次会卡）
+            android.widget.Toast.makeText(this, getString(R.string.library_stale_text, names.getOrDefault(titleId, titleId)), android.widget.Toast.LENGTH_LONG).show();
         Intent options = new Intent(getIntent());
         options.removeExtra(GameResume.EXTRA);
         options.removeExtra(GameActivity.SWITCH_EXTRA);

@@ -1,5 +1,8 @@
 // 公开 NVN bootstrap → CPU_NO_ACCESS 池的初始内容：GPU 写过的页不当新贴图的初始内容（8496774df），没写过的照从存储填；存储里有 Inf / NaN 的浮点贴图也不当（10-28 喷3）。
 // 存储整块填 0x11223344；A 在偏移 0 当渲染目标清红并 Finalize，B 同偏移同尺寸另一格式（避开同描述共用表）不写直接读回，C 在 1 MB 处不写读回。
+// 12-08 #2227 起（上传前落回也做 CPU_NO_ACCESS 池）：GPU 写过、写入者贴图还在的字节，新贴图读到写入者的原始字节（Switch 上 GPU 写就在这段内存里）：
+//   B 读到 A 的红、D3 读到 D2 的蓝、F2 那一页 1024 个 texel 是 F1 的绿、J2 剩下 4 KB 是 J1 的红；写入者连池一起销毁的（K / L）无从落回，仍是 0。
+//   改前这四组是全 0（10-28 光照体积那条只防 Inf / NaN，E 组照旧）
 // 读回一律在提交内 CopyTextureToBuffer（Metal 贴图在提交线程上首次建，才会走初始内容填充）。DM_NVN_STALE_FILL=1 时 B 期望回到图案（旧行为，反证）。
 // D 组（共享贴图上的附件）：D1 在 3 MB 处先只读（Metal 贴图由它建、不记页），D2 同偏移同描述（共用 D1 的 Metal 贴图）只当一次渲染目标清蓝就 Finalize，
 // D3 同偏移另一格式不写读回：D2 的写落在这些页上，期望全 0；DM_NVN_STALE_FILL=1 时期望回到图案（反证）。
@@ -129,9 +132,9 @@ int main(int argc, char **argv) { @autoreleasepool {
     expect_all(red); API(nvnTextureFinalize)(&a); done();
     phase="C：偏移 1 MB RGBA8 从没被 GPU 写过，初始内容照旧从存储填"; make_tex(&c,NVN_FORMAT_RGBA8,C_OFFSET);
     begin(); record_read(&c); submit(); expect_all(pattern); API(nvnTextureFinalize)(&c); done();
-    phase=old?"B（DM_NVN_STALE_FILL=1 反证）：同偏移 RGBA8UI 拿到存储里的过期图案":"B：同偏移 RGBA8UI 不写，GPU 写过的页不当初始内容，读回全 0";
+    phase=old?"B（DM_NVN_STALE_FILL=1 反证）：同偏移 RGBA8UI 拿到存储里的过期图案":"B：同偏移 RGBA8UI 不写，读到 A 落回的红（不是存储里的过期图案）";
     make_tex(&b,NVN_FORMAT_RGBA8UI,0);
-    begin(); record_read(&b); submit(); expect_all(old?pattern:zero); API(nvnTextureFinalize)(&b); done();
+    begin(); record_read(&b); submit(); expect_all(old?pattern:red); API(nvnTextureFinalize)(&b); done();
     int unshared=old;
     NVNtexture d1,d2,d3; const float bluef[4]={0,0,1,1}; static const uint8_t blue[4]={0,0,0xff,0xff};
     phase="D1：偏移 3 MB RGBA8 先只读，Metal 贴图由它建，初始内容照旧从存储填"; make_tex(&d1,NVN_FORMAT_RGBA8,D_OFFSET);
@@ -142,9 +145,9 @@ int main(int argc, char **argv) { @autoreleasepool {
     API(nvnCommandBufferSetViewport)(&commands,0,0,N,N); API(nvnCommandBufferClearColor)(&commands,0,bluef,15);
     API(nvnCommandBufferSetRenderTargets)(&commands,0,NULL,NULL,NULL,NULL); record_read(&d2); submit();
     expect_all(blue); API(nvnTextureFinalize)(&d2); done();
-    phase=unshared?"D3（反证）：同偏移 RGBA8UI 拿到存储里的过期图案":"D3：同偏移 RGBA8UI 不写，D2 写过的页不当初始内容，读回全 0";
+    phase=unshared?"D3（反证）：同偏移 RGBA8UI 拿到存储里的过期图案":"D3：同偏移 RGBA8UI 不写，读到 D2 落回的蓝";
     make_tex(&d3,NVN_FORMAT_RGBA8UI,D_OFFSET);
-    begin(); record_read(&d3); submit(); expect_all(unshared?pattern:zero); API(nvnTextureFinalize)(&d3); API(nvnTextureFinalize)(&d1); done();
+    begin(); record_read(&d3); submit(); expect_all(unshared?pattern:blue); API(nvnTextureFinalize)(&d3); API(nvnTextureFinalize)(&d1); done();
     const char *nf=getenv("DM_NVN_NONFINITE_FILL"); int keep_nan=nf && !strcmp(nf,"1");
     static const uint8_t pattern8[8]={0x44,0x33,0x22,0x11,0x44,0x33,0x22,0x11}, nan8[8]={0,0x7e,0,0x7e,0,0x7e,0,0x7e}, zero8[8]={0}, red8[8]={0,0x3c,0,0,0,0,0,0x3c};   // red8：RGBA16F (1, 0, 0, 1) 的原始字节
     NVNtexture e1,e2;
@@ -159,12 +162,12 @@ int main(int argc, char **argv) { @autoreleasepool {
     begin(); API(nvnCommandBufferSetRenderTargets)(&commands,1,rt3,NULL,NULL,NULL); API(nvnCommandBufferSetScissor)(&commands,0,0,N/2,N/2);
     API(nvnCommandBufferSetViewport)(&commands,0,0,N/2,N/2); API(nvnCommandBufferClearColor)(&commands,0,greenf,15);
     API(nvnCommandBufferSetRenderTargets)(&commands,0,NULL,NULL,NULL,NULL); submit(); API(nvnTextureFinalize)(&f1); (void)green; done();
-    phase=old?"F2（DM_NVN_STALE_FILL=1 反证）：同偏移 64×64 RGBA8UI 全是存储图案":"F2：同偏移 64×64 RGBA8UI（4 页、只有第一页被 GPU 写过）不写读回：只有那页的 texel 是 0，其余照从存储填";
+    phase=old?"F2（DM_NVN_STALE_FILL=1 反证）：同偏移 64×64 RGBA8UI 全是存储图案":"F2：同偏移 64×64 RGBA8UI（4 页、只有第一页被 GPU 写过）不写读回：那页的 1024 个 texel 是 F1 落回的绿，其余照从存储填";
     REQUIRE(make_tex_n(&f2,NVN_FORMAT_RGBA8UI,F_OFFSET,N,N)==4*4096);
     begin(); record_read(&f2); submit();
     { const uint8_t *got=(const uint8_t *)cmd_storage+READ_OFFSET; unsigned nz=0, np=0, other=0;
-      for (int i=0; i<N*N; i++, texels++) { if (!memcmp(got+i*4,zero,4)) nz++; else if (!memcmp(got+i*4,pattern,4)) np++; else other++; }
-      if (nz!=(old?0u:1024u) || np!=(old?4096u:3072u) || other) { fprintf(stderr,"FAIL [%s] 全 0 texel %u、图案 texel %u、其他 %u（期望 %u / %u / 0）\n",phase,nz,np,other,old?0u:1024u,old?4096u:3072u); exit(1); } }
+      for (int i=0; i<N*N; i++, texels++) { if (!memcmp(got+i*4,green,4)) nz++; else if (!memcmp(got+i*4,pattern,4)) np++; else other++; }
+      if (nz!=(old?0u:1024u) || np!=(old?4096u:3072u) || other) { fprintf(stderr,"FAIL [%s] 绿 texel %u、图案 texel %u、其他 %u（期望 %u / %u / 0）\n",phase,nz,np,other,old?0u:1024u,old?4096u:3072u); exit(1); } }
     API(nvnTextureFinalize)(&f2); done();
     const float redf2[4]={1,0,0,1};
     NVNtexture g1,g2;
@@ -191,9 +194,12 @@ int main(int argc, char **argv) { @autoreleasepool {
     { NVNbufferAddress tb=API(nvnMemoryPoolGetBufferAddress)(&tex_pool)+J_OFFSET;
       begin(); API(nvnCommandBufferCopyBufferToBuffer)(&commands,API(nvnMemoryPoolGetBufferAddress)(&cmd_pool)+SRC_OFFSET,tb,8192,0); API(nvnCommandBufferClearBuffer)(&commands,tb+8192,4096,PATTERN); submit(); }
     done();
-    phase=old?"J2（DM_NVN_STALE_FILL=1 反证）：同偏移 RGBA8UI 全是图案":"J2：同偏移 RGBA8UI 读回：拷缓冲 / ClearBuffer 写过的 12 KB 是图案，剩下 4 KB 是 0";
+    phase=old?"J2（DM_NVN_STALE_FILL=1 反证）：同偏移 RGBA8UI 全是图案":"J2：同偏移 RGBA8UI 读回：拷缓冲 / ClearBuffer 写过的 12 KB 是图案，剩下 4 KB 是 J1 落回的红";
     make_tex(&j2,NVN_FORMAT_RGBA8UI,J_OFFSET);
-    begin(); record_read(&j2); submit(); if (old) expect_counts(0,4096,0); else expect_counts(1024,3072,0); API(nvnTextureFinalize)(&j2); done();
+    begin(); record_read(&j2); submit(); if (old) expect_counts(0,4096,0);
+    else { const uint8_t *got=(const uint8_t *)cmd_storage+READ_OFFSET; unsigned nr=0, np=0, other=0;
+        for (int i=0; i<N*N; i++, texels++) { if (!memcmp(got+i*4,red,4)) nr++; else if (!memcmp(got+i*4,pattern,4)) np++; else other++; }
+        if (nr!=1024 || np!=3072 || other) { fprintf(stderr,"FAIL [%s] 红 texel %u、图案 %u、其他 %u（期望 1024 / 3072 / 0）\n",phase,nr,np,other); count_fails++; } } API(nvnTextureFinalize)(&j2); done();
     void *ks=side_storage(); NVNmemoryPool kp; NVNtexture k1,k2;
     phase="K1：另一块存储的 CPU 可写池 RGBA8 清红，CPU 再把前 8 KB 写成另一图案，贴图与池销毁";
     make_pool(&kp,ks,SIDE_SIZE,NVN_MEMORY_POOL_FLAGS_CPU_UNCACHED|NVN_MEMORY_POOL_FLAGS_GPU_CACHED); REQUIRE(make_tex_p(&k1,&kp,SIDE_SIZE,NVN_FORMAT_RGBA8,0,N,N,0)==4*4096);

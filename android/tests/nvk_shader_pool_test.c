@@ -121,12 +121,13 @@ int nvn_plat_flag(const char *name, int dflt) {
     return dflt;
 }
 static int link_map_lines; static char last_link_map[700];   // 配对接口表诊断行（nvk_link_map_diag）
-static int lp_missing_lines, lp_open_lines, lp_unref_lines;   // 出包预编库「不在」（黄）/「已打开」/计算对齐闸拒查 三种行各打了几次
+static int lp_missing_lines, lp_open_lines, lp_unref_lines, lp_stale_lines;   // 出包预编库「不在」（黄）/「已打开」/计算对齐闸拒查 /「旧版」（黄）四种行各打了几次
 static char last_unref[256], last_unref_sum[256]; static int lp_unref_sums;   // 计算对齐闸拒查的「累计」汇总行（每 64 次一行）
 void nvn_plat_log(int level, const char *cls, const char *text) {
     if (level == NVN_PLAT_LOG_INFO && !strcmp(cls, "shader") && strstr(text, "配对接口表 ")) { link_map_lines++; snprintf(last_link_map, sizeof last_link_map, "%s", text); }
     if (!strcmp(cls, "shader") && strstr(text, "出包预编库不在：")) lp_missing_lines += level == NVN_PLAT_LOG_WARN ? 1 : 1000;   // 不是黄就记成大数（必红）
     if (level == NVN_PLAT_LOG_INFO && !strcmp(cls, "shader") && strstr(text, "出包预编库已打开：")) lp_open_lines++;
+    if (!strcmp(cls, "shader") && strstr(text, "出包预编库是旧版：包里是 b-000000000000-vk")) lp_stale_lines += level == NVN_PLAT_LOG_WARN ? 1 : 1000;
     if (!strcmp(cls, "shader") && strstr(text, "libpack_cs_unaligned_refused")) { lp_unref_lines += level == NVN_PLAT_LOG_INFO ? 1 : 1000; snprintf(last_unref, sizeof last_unref, "%s", text); }
     if (!strcmp(cls, "shader") && strstr(text, "libpack_cs_unaligned_refused 累计")) { lp_unref_sums++; snprintf(last_unref_sum, sizeof last_unref_sum, "%s", text); }
     if (level == NVN_PLAT_LOG_RED && !strcmp(cls, "shader")) snprintf(last_red, sizeof last_red, "%s", text);
@@ -2606,6 +2607,21 @@ static int gs_libpack_test(int diagnose_refusals, int numeric) {
         { struct rp_shader_req q = {0}; q.prim = 4; const struct rp_prog *p = NULL; rp_shader_resolve(&q, &p); }
         nvk_shader_test_tally_line(tl, sizeof tl);
         CHECK(strstr(tl, "出包预编（库坏）") != NULL && lp_missing_lines == 0, "broken container: tally says bad, no missing line (%d): %s", lp_missing_lines, tl);
+        unlink(f2); rmdir(d2); snprintf(d2, sizeof d2, "%s/shaders/direct", root2); rmdir(d2); snprintf(d2, sizeof d2, "%s/shaders", root2); rmdir(d2); rmdir(root2);
+        // 又一个资源根里只有旧链号的库（App 更新换了链号）：照常现编，库状态 = 旧版，打一行「旧版」黄（同一根只一次）、不打「不在」、不报红
+        snprintf(root2, sizeof root2, "%s-stale", root); mkdir(root2, 0700);
+        snprintf(d2, sizeof d2, "%s/shaders", root2); mkdir(d2, 0700); snprintf(d2, sizeof d2, "%s/shaders/direct", root2); mkdir(d2, 0700);
+        snprintf(d2, sizeof d2, "%s/shaders/direct/b-000000000000-vk", root2); mkdir(d2, 0700);
+        snprintf(f2, sizeof f2, "%s/lib.idx", d2); { FILE *g = fopen(f2, "wb"); if (g) { fputs("old chain", g); fclose(g); } }
+        setenv("S2A_SHADER_REVISION_ROOT", root2, 1); lp_missing_lines = lp_stale_lines = 0; last_red[0] = 0;
+        for (int i = 0; i < 2; i++) {
+            rp_shader_reset(); compiler_calls = 0;
+            struct rp_shader_req q = {0}; q.prim = 4; const struct rp_prog *p = NULL;
+            CHECK(rp_shader_resolve(&q, &p) == 0 && p && compiler_calls == 1, "stale libpack (%d): live compile resolves (calls=%d)", i, compiler_calls);
+        }
+        nvk_shader_test_tally_line(tl, sizeof tl);
+        CHECK(strstr(tl, "出包预编（库旧版）") != NULL && lp_stale_lines == 1 && lp_missing_lines == 0 && !last_red[0],
+              "stale libpack: tally says old, one yellow stale line naming b-000000000000-vk (%d stale, %d missing, red '%s'): %s", lp_stale_lines, lp_missing_lines, last_red, tl);
         unlink(f2); rmdir(d2); snprintf(d2, sizeof d2, "%s/shaders/direct", root2); rmdir(d2); snprintf(d2, sizeof d2, "%s/shaders", root2); rmdir(d2); rmdir(root2);
     }
 cleanup_gs:

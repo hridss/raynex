@@ -538,8 +538,8 @@ static void test_eager_land(void) {
         nvn_be_set_frame(2001 + 10 * (uint64_t)pass); begin_cmd(); submit_cmd();   // 主动落回：读回排进 GPU，写回卡在挂起的队列上
         usleep(300000);   // 读回的命令缓冲做完、回调把写回排进（挂起的）队列
         if (pass == 1) { pthread_mutex_lock(&g_smu);   // 改这张（这块池偏移上）的最后写围栏：又被 GPU 写过
-            for (uint32_t i = 0; i < g_alias_wrote.cap; i++) { if (!g_alias_wrote.vals[i]) continue; const alias_key *k = (const alias_key *)(g_alias_wrote.keys + (size_t)i * g_alias_wrote.klen);
-                if (k->off == (int64_t)off) g_alias_wrote.vals[i] = (void *)(uintptr_t)((uint64_t)(uintptr_t)g_alias_wrote.vals[i] + 1000); }
+            for (uint32_t i = 0; i < g_alias_wrote.cap; i++) { if (!nvn_hm_val_at(&g_alias_wrote, i)) continue; const alias_key *k = (const alias_key *)(nvn_hm_key_at_c(&g_alias_wrote, i));
+                if (k->off == (int64_t)off) nvn_hm_val_set(&g_alias_wrote, i, (void *)(uintptr_t)((uint64_t)(uintptr_t)nvn_hm_val_at(&g_alias_wrote, i) + 1000)); }
             pthread_mutex_unlock(&g_smu); }
         dispatch_resume(land_queue()); nvn_be_land_drain();
         size_t n5a = 0; for (size_t i = 0; i < 16384; i++) n5a += memory[off + i] == 0x5A;

@@ -113,18 +113,6 @@ public final class OnDevicePackTest {
         Map<String, Object> rb = null;
         try { rb = OnDevicePack.result(events); } catch (IOException e) { eq(e.toString(), "不抛", "坏 UTF-8 不得抛异常"); }
         eq(rb == null ? null : rb.get("program"), "/p2", "事件流含坏 UTF-8 → 仍取到最后一条 result");
-        byte[] nacp = new byte[0x4000];
-        byte[] zh = "简中名".getBytes(StandardCharsets.UTF_8);
-        System.arraycopy(zh, 0, nacp, 14 * 0x300, zh.length);
-        File nf = new File(root, "control.nacp");
-        Files.write(nf.toPath(), nacp);
-        eq(OnDevicePack.gameName(nf, "回退"), "简中名", "语言 0 空 → 取 14 简中");
-        byte[] en = "English".getBytes(StandardCharsets.UTF_8);
-        System.arraycopy(en, 0, nacp, 0, en.length);
-        Files.write(nf.toPath(), nacp);
-        eq(OnDevicePack.gameName(nf, "回退"), "English", "语言 0 有 → 取它");
-        Files.write(nf.toPath(), new byte[100]);
-        eq(OnDevicePack.gameName(nf, "回退"), "回退", "大小不对 → 回退名");
 
         // ⑤ 整条流程（桩 guest：oneclick 写事件流和交付目录，two_piece 写两件套并打 result 行）
         byte[] packBytes = "S2ARM-PACK".getBytes(StandardCharsets.UTF_8), imgBytes = "S2AIMG01-IMAGE".getBytes(StandardCharsets.UTF_8);
@@ -237,14 +225,9 @@ public final class OnDevicePackTest {
                 Files.write(gameImg.toPath(), imgBytes);
                 File prog = new File(out, "android-delivery/program"), pk = new File(out, "android-delivery/pack");
                 prog.mkdirs(); pk.mkdirs();
-                byte[] nacp = new byte[0x4000];
-                byte[] name = "游戏".getBytes(StandardCharsets.UTF_8);
-                System.arraycopy(name, 0, nacp, 0, name.length);
-                new File(out, "extract/ctl").mkdirs();
-                Files.write(new File(out, "extract/ctl/control.nacp").toPath(), nacp);
                 lines.line("[12:00:00] ▶ 解包开始");
                 if (rc != 0) lines.line("[12:00:01] 🔴 解包失败：钥匙不对");
-                Files.write(ev.toPath(), ("{\"ev\":\"result\",\"t\":1,\"ok\":" + ok + ",\"program\":\"" + prog + "\",\"pack\":\"" + pk + "\",\"img\":\"" + gameImg + "\"}\n")
+                Files.write(ev.toPath(), ("{\"ev\":\"result\",\"t\":1,\"ok\":" + ok + ",\"program\":\"" + prog + "\",\"pack\":\"" + pk + "\",\"img\":\"" + gameImg + "\",\"name\":\"游戏\"}\n")
                     .getBytes(StandardCharsets.UTF_8));
                 return new OnDevicePack.Run(rc, failure, failure != null);
             }

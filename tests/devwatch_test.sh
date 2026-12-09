@@ -4,6 +4,7 @@
 # 期望（手算）：上限 1 秒 + 宽限 2 秒 → 约 3 秒内主进程与攥管道的进程都没了、run.log 与标准输出各一行强杀结论；
 #   别的局（输出不是本局管道）的进程不碰；调用方在同一命令替换里的子 shell（主进程祖先）不碰；主进程正常处理 TERM 时不强杀。反证：只发 TERM 的旧看门狗卡满子进程的 30 秒（这里 12 秒判超）
 set -u; H=$(cd "$(dirname "$0")/.." && pwd); T=$(mktemp -d); bad=0
+[ "$(uname -s)" = Darwin ] || { echo "devwatch：真机执行器看门狗只在接测试设备的 Mac 上用（tools/dev_run.sh），按 macOS bash / lsof 现场写的用例，本机 $(uname -s) 没跑（环境未就绪）"; exit 75; }
 ck() { if eval "$2"; then echo "通 $1"; else echo "不通 $1"; bad=1; fi; }
 # $1 场景 direct|orphan|clean，$2 看门狗脚本；主进程把自己 pid 写 $T/<场景>.pid，攥管道的进程写 $T/<场景>.hold
 mk() { cat > "$T/main_$1.sh" <<EOF

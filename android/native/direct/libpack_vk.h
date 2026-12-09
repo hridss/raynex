@@ -47,6 +47,22 @@ struct s2a_libpack;   // 不透明句柄（lp_pack 本体在 .c 里，句柄由 
 int s2a_libpack_open(struct s2a_libpack **out, const char *dir);
 void s2a_libpack_close(struct s2a_libpack *lp);
 
+// 资源根（<revision>）下的出包预编库和本版合不合：引擎开库（nvk_shader.c libpack_for_locked）与 App 扫库
+//   （NativeBridge.libraryState → GameLibrary 标「需更新」）共用这一处判据，不各写一份。
+//   起因（12-08）：库目录名带链号 b-<DMSH_CHAIN>-vk，App 更新换了链号后按新名找不到旧库，整库静默现编，游戏页也不提示。
+//   库件里不存 profileHash / translatorClosure（合成时取本局现值，见 s2a_libpack_program_v1），所以链号是唯一会随 App 变的闸。
+// dir 回填本版要的目录；STALE 时 stale 回填找到的那个旧库目录名（如 b-0123456789ab-vk）。
+// out 非空且返回 OPEN 时交出打开的句柄（调用方 close）；out 为空只判不留。
+#include "s2a_libpack_state.h"   // S2A_LIBPACK_ROOT_*（公开给平台壳的那一半）
+int s2a_libpack_open_root(struct s2a_libpack **out, const char *root, char *dir, size_t dir_size,
+                          char *stale, size_t stale_size);
+
+// 这把键的库件 _b.json 里「句柄在游戏用户常量缓冲」的贴图坐标（tex_ubo / tbuf_ubo：reg = cbuf − 3、off = 字节偏移），
+//   换成编译器 MISSING_FACT 的同一坐标口径（cbufSlot = reg + 3、handle = off / 4），去重后写进 cbuf[] / word[]，最多 cap 个。
+//   出包时翻译器已解出这些坐标；宿主现编前照它补事实，就不用每份着色器先失败一次再学（12-08 安卓实机：一局 39 个坐标被报缺 733 次）。
+//   返回坐标个数；-1 = 库里没有这把键（或参数错）。句柄数组（msl_type array<…>）不种，照旧按编译器报缺学。
+int s2a_libpack_ubo_texture_coords(const struct s2a_libpack *lp, const uint8_t key[8], uint8_t *cbuf, uint16_t *word, int cap);
+
 // Proof that a binding is a scalar combined image sampler in the reflected module.
 int s2a_libpack_single_combined(const uint8_t *spv, size_t n, uint32_t set, uint32_t binding);
 

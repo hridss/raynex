@@ -13,6 +13,7 @@
 #include "native.h"
 #include "s2a_gfx_mode.h"
 #include "s2a_docs.h"   // 文档根唯一取法
+#include "s2a_launch_ctx.h"   // s2a_direct_chain_stale：别链直连库的判定（游戏库「要更新」同一处）
 #include <pthread.h>
 #include <stdatomic.h>
 #include <sys/stat.h>
@@ -65,13 +66,10 @@ static const char * _Atomic g_lib = "";   // s2a_direct_packaged 认出的直连
 // 包里只有别的翻译链版本的 NVN 直连库（b-<别的链>/）：宿主读不了。10-26 链版本换过后旧包就是这样，原先一行不报、默默退成通用（同「直连库 0 个照交局」）：
 //   报【红】写明两边版本，返回 1 = 有这种库
 static int chain_mismatch(const char *gd) {
-    char p[1200]; snprintf(p, sizeof p, "%s/shaders/direct", gd);
-    DIR *d = opendir(p); if (!d) return 0;
-    char other[64] = ""; struct dirent *e;
-    while ((e = readdir(d))) if (!strncmp(e->d_name, "b-", 2) && strcmp(e->d_name + 2, DMSH_CHAIN)) { snprintf(other, sizeof other, "%s", e->d_name + 2); break; }
-    closedir(d);
-    if (other[0]) LOG("【红】图形模式：包里的 NVN 直连库是翻译链 %s，本宿主要 %s：读不了，不算带直连库（请按当前 main 重出包）", other, DMSH_CHAIN);
-    return other[0] != 0;
+    char other[64];
+    if (!s2a_direct_chain_stale(gd, other, sizeof other)) return 0;   // 与游戏库「要更新」同一判定（launchctx.c）
+    LOG("【红】图形模式：包里的 NVN 直连库是翻译链 %s，本宿主要 %s：读不了，不算带直连库（游戏库标了「要更新」，更新这款即可）", other, DMSH_CHAIN);
+    return 1;
 }
 int s2a_direct_packaged(void) {
     if (!s2a_nvn_bootstrap_entry || !s2a_direct_device_ok || !s2a_direct_device_ok()) return 0;   // 设备跑不了直连（不按系统版本整体拦，按图形能力：10-25 维护者 定下限 iOS 17 / macOS 14）

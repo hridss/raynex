@@ -799,6 +799,31 @@ class LightTest(unittest.TestCase):
         self.assertFalse((output / 'exefs').exists())
 
 
+    def test_aoc_unreadable_manifest_names_the_tool_reason(self):
+        """#2790：内容清单读不出的那份，缺件说明带 nx_unpack 输出末几行（期望手写：假工具写的两行按「 / 」接在说明里）"""
+        pid, container, tool = self._container_fixture()
+        unknown = self.sources / 'unknown.nsp'
+        unknown.write_bytes(b'original unknown fixture')
+        current = refresh.seed(self.store, '原创', self.source)
+        rows = [[str(p), str(p.stat().st_size), '1', identity] for p, identity in ((container, pid), (unknown, '-'))]
+        output = self.home / 'aoc-output'
+        output.mkdir()
+        actual = stages.run
+        def core(args, **kwargs):
+            if Path(args[0]) != tool:
+                return actual(args, **kwargs)
+            if '--inspect' in args:
+                Path(kwargs['log']).write_bytes('读包头\n缺密钥 key_area_key_application_15\n'.encode())
+                return '', 1
+            Path(kwargs['log']).write_bytes(b'whole aoc failed\n')
+            return '', 3
+        class Records:
+            env = dict(os.environ)
+        with patch.object(stages, 'run', core):
+            missing, _ = stages.Stages(self.store)._aoc_extract(tool, current, rows, output, Records())
+        self.assertIn(('unknown.nsp', '读不出内容清单（nx_unpack --inspect：读包头 / 缺密钥 key_area_key_application_15）'), missing)
+        self.assertFalse((output / 'inspect.log').exists())
+
 class WindowsBashTest(unittest.TestCase):
     """#26：PATH 第一个 bash 是 WSL 存根。手算期望：存根不选；存根的 UTF-16 输出（非 0 退出 / 带 \\x00）不能进配置值"""
 

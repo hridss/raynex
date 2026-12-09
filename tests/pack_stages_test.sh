@@ -61,7 +61,7 @@ printf 'placeholder\n' > $R/compat/tree/Directory.Packages.props
 cat > $R/fake/nx_unpack <<'EOF'
 #!/bin/bash
 # --inspect（追加内容逐份兜底按内容分包）：文件名 dlc* = 纯 DLC 包、upd* = 更新包、其余 = 本体
-if [ "${2:-}" = --inspect ]; then case $(basename "$3") in dlc*) t=dlc;; upd*) t=update;; *) t=base;; esac; printf '{"packages":[{"type":"%s"}]}\n' "$t"; exit 0; fi
+if [ "${2:-}" = --inspect ]; then case $(basename "$3") in nokey*) echo "读包头" >&2; echo "缺密钥 key_area_key_application_15" >&2; exit 1;; dlc*) t=dlc;; upd*) t=update;; *) t=base;; esac; printf '{"packages":[{"type":"%s"}]}\n' "$t"; exit 0; fi
 KEYS=$1; OUT=$2; shift 2; NACP=0; AOC=0; TID=; SRC=()
 for a in "$@"; do case $a in
   --nacp-only) NACP=1;; --aoc-only) AOC=1;; --aoc-index) ;;
@@ -431,6 +431,12 @@ sec_aocmiss() {
   c2=$(cur m2)
   ck "追加内容缺② 三份都坏：rc=${r2}（不拦本体）、没有 aoc/ 与清单、不记键、aoc.log 三行缺" \
      '[ $r2 = 0 ] && [ ! -e "$c2/aoc" ] && [ ! -e "$c2/aoc.tsv" ] && [ ! -e "$c2/.stage_aoc" ] && [ "$(grep -ac "^追加内容缺	dlc[123].nsp	" "$c2/aoc.log")" = 3 ]'
+  # ③ #2790：内容清单读不出的那份（假工具 --inspect 对 nokey* 吐两行 stderr 退 1），缺件说明带上这两行（期望手写）
+  local r3 o3 c3; mksys m3; mkdir -p $T/gk; for f in base dlc1 nokey1; do printf '%s' "$f" > $T/gk/$f.nsp; done; touch -t 202601010101 $T/gk/*.nsp
+  o3=$(FAKE_AOC_BAD=nokey1.nsp S2A_AOC_CACHE=$T/aock S2A_KEYS=$T/keys S2A_NX_UNPACK=$R/fake/nx_unpack S2A_GAME_SRC=$T/gk S2A_SRC_IDS=$T/idm3.tsv bash $R/pack/stages/aoc.sh m3 2>&1); r3=$?
+  c3=$(cur m3)
+  ck "追加内容缺③ 内容清单读不出：缺件说明带 nx_unpack 原因（实得：$(grep -a "^追加内容缺	nokey1" "$c3/aoc.log" 2> /dev/null)）" \
+     '[ $r3 = 0 ] && [ "$(grep -a "^追加内容缺	nokey1.nsp	" "$c3/aoc.log")" = "追加内容缺	nokey1.nsp	读不出内容清单（nx_unpack --inspect：读包头 / 缺密钥 key_area_key_application_15）" ]'
 }
 
 # 各组并行：每组把自己的输出与「断言数 / 是否红」写到 $T/log/<组>，最后按固定顺序汇总打印（子 shell 里的计数要带出来）。

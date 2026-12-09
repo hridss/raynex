@@ -371,9 +371,11 @@ def probe(c):
     """前端「目标设备」：已连设备 + 可选机型 + 可选系统大版本。
     请求带 quick：只给可选机型与系统（静态数据：Xcode 设备特征库 + SDK 版本），不读连着的设备（devicectl 要 1 秒以上）——
     启动器先发 quick 让出包页立刻能选机型，再在后台发完整探测、探到设备再标出来（10-26 维护者：等机型表 61 秒）"""
-    if os.name == "nt":   # Windows 只出直连包（一包通用，不选机型 / 系统）：只报设备服务里连着的手机（UDID、连接方式）
+    if os.name == "nt" or sys.platform.startswith("linux"):   # Windows / Linux 只出直连包（一包通用，不选机型 / 系统）：只报设备服务里连着的手机（UDID、连接方式）
         from install import win_install_mod
+        import usbmuxd
         W = win_install_mod(c)
+        usbmuxd.ensure(c)   # 系统没有 /var/run/usbmuxd 时起随包那份（Linux；Windows 是空操作）
         try:
             devs = [] if c.r.get("quick") else W.mux_devices()
         except OSError:

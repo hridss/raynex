@@ -157,6 +157,19 @@
       "reason": "上游 Ryujinx（MIT）原样 SVG 里 Inkscape 记下的原作者导出路径；compat/tree 须与上游逐字节一致（verify.sh 核对），不改。"
     },
     {
+      "id": "darling_system_root_volume",
+      "categories": [
+        "home_path"
+      ],
+      "paths": [
+        "pack/metal/tests/test_xcrun.py",
+        "tools/darling-metal/xcrun"
+      ],
+      "regex": "SystemRoot\\.?",
+      "line_regex": "/Volumes[/]SystemRoot",
+      "reason": "Darling guest 的根是 SystemRoot 卷挂载点（guest 里 metal 看到的路径），不是维护者的 home 目录；测试与 xcrun 包装都按这个挂载点写。"
+    },
+    {
       "id": "upstream_ryujinx_images",
       "categories": [
         "game_screenshot"
@@ -610,6 +623,8 @@
       "android/tests/fixtures/input-identity-v1/*.bin",
       "compat/tree/src/Ryujinx.Graphics.Vulkan/Effects/Textures/*.bin",
       "launchers/windows/launcher/App/Assets/Fonts/*.ttf",
+      "launchers/linux/launcher/App/Assets/Fonts/*.ttf",
+      "launchers/linux/launcher/App/Assets/S2Arm.ico",
       "shell/Sources/ShellUI/Resources/*.ttf",
       "runtime/tests/cpatch_loader/module.nso",
       "tests/fixtures/shader_split_reuse/fixture.nso",
@@ -652,6 +667,8 @@
       "ohos/app/entry/src/main/resources/base/media/*.svg",
       "ohos/app/entry/src/main/resources/base/profile/*.json",
       "launchers/windows/launcher/App/Assets/Fonts/*.txt",
+      "launchers/linux/launcher/App/Assets/Fonts/*.txt",
+      "launchers/linux/third_party/usbmuxd/*.rules",
       "launchers/windows/launcher/Protocol.Tests/Fixtures/*.ndjson",
       "shell/Sources/ShellUI/Resources/*.txt",
       "shell/Sources/ShellUI/Resources/*.xcstrings",

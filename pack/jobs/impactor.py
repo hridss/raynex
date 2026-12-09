@@ -4,6 +4,8 @@
 11-18 起随包的是自编版：上游 v2.7.3 源码 + launchers/windows/third_party/impactor/patches/（tools/plumesign_build.py 编），
 只改 anisette 服务器的选择（默认服务器被 Apple 以 -23782 拒绝的账号才换备用服务器，见 patches/README.md）。
 这一层：找到 / 核对 Impactor、出包后在资源管理器里选中 ipa、分步引导、把 Impactor 报错翻成共用错误码。
+Linux 不打开 Impactor 的窗口：Apple ID 登录、签名、装机全走随包 plumesign 的命令行（apple_login.py 的 appleLogin 作业 +
+  install_win.install_app），启动器只留自己那一个窗口。随包因此只要 plumesign（BUNDLED_LINUX），AppImage 可带可不带。
 
   python -m pack.jobs.impactor status [--online]   装没装、版本对不对（--online 再问 GitHub 最新版）；一行 JSON
   python -m pack.jobs.impactor download             用缺省浏览器打开实测版本的官方发布页
@@ -31,6 +33,12 @@ IMPACTOR_EXE = 'Impactor-windows-x86_64-portable.exe'
 PLUMESIGN_EXE = 'plumesign-windows-x86_64.exe'
 BUNDLED = {IMPACTOR_EXE: '68a38f0f313bf51835cd685369f1285b86d744ddc4c9d237317385565ebbd2c4',   # 自编 v2.7.3-s2a8（Windows 实机，rustc 1.99.1；补丁 0001～0007；s2a8：0007 多个团队时不弹选单，D-QH77）
            PLUMESIGN_EXE: '1e10acc7bd78473bf9db62488b9c96a9c49c0d426c495c4a0cd4cde58e950c8b'}   # s2a8 重编（0007 挑团队 + sign --team + 版本标记 +s2a-team）
+# Linux 启动器不打开 Impactor 的窗口：Apple ID 登录、签名、装机全走 plumesign 命令行（apple_login.py 的 appleLogin 作业 +
+#   install_win.install_app），窗口只留启动器自己那一个。随包因此只要 plumesign；Impactor 的 AppImage 可带可不带（带 = 诊断页的兜底出口）。
+#   自带产物同一套自编 v2.7.3-s2a8 的 Linux 目标（tools/plumesign_build.py），哈希随发版钉在这里，打了不一样的内核就拒打（同 Windows）
+IMPACTOR_LINUX = 'Impactor-linux-x86_64.AppImage'
+PLUMESIGN_LINUX = 'plumesign-linux-x86_64'
+BUNDLED_LINUX = {PLUMESIGN_LINUX: '38e06bed3a4522d598dc5a7b6913bc9e45ca866b64e7c2597ac59f9d7b0e3b0b'}   # s2a8 通用壳（补丁 0001～0008；0008 让 --udid 查设备也认 USBMUXD_SOCKET_ADDRESS），Linux x86_64
 # Mac 启动器随包同版 plumesign（0.6.0 通用壳：Mac 的 Apple ID 改用它登录、签名，自管私钥，免费团队也能签程序库）。
 #   自编 v2.7.3-s2a8 通用版（补丁 0001～0007；0006 按公钥复用证书，导入的 SideStore 证书也认，#2015；0007 多个团队时不弹选单）（Mac 实机，rustc 1.94.0，固定目标目录）；Mac 发版要公证，随包时由 sign_release.sh 用我们的开发者身份重签外层签名，内容不改
 PLUMESIGN_MAC = 'plumesign-macos-universal'
@@ -85,11 +93,16 @@ def own_artifact(name, want, cache, fetch=None):
 
 
 def bundled(resources):
-    """启动器随包的 Impactor / plumesign → {'impactor': 路径, 'plumesign': 路径}；没给启动器目录（源码树开发、命令行）→ None；给了但缺件 → {}（安装包不完整）"""
+    """启动器随包的 Impactor / plumesign → {'impactor': 路径, 'plumesign': 路径}；没给启动器目录（源码树开发、命令行）→ None；给了但缺件 → {}（安装包不完整）。
+    按目录里实际有哪一套认（Windows 两份 / Linux 只有 plumesign，Impactor 的 AppImage 可带可不带 / Mac 只有 plumesign）：
+    同一目录不会有两套，不按运行平台分——单测在 Linux 上模拟 Windows 的包也能认。"""
     if not resources: return None
     d = os.path.join(resources, *BUNDLE_DIR.split('/'))
-    got = {k: os.path.join(d, n) for k, n in (('impactor', IMPACTOR_EXE), ('plumesign', PLUMESIGN_EXE))}
-    if all(os.path.isfile(v) for v in got.values()): return got
+    win = {k: os.path.join(d, n) for k, n in (('impactor', IMPACTOR_EXE), ('plumesign', PLUMESIGN_EXE))}
+    if all(os.path.isfile(v) for v in win.values()): return win
+    lin = {k: os.path.join(d, n) for k, n in (('impactor', IMPACTOR_LINUX), ('plumesign', PLUMESIGN_LINUX))}
+    lin = {k: v for k, v in lin.items() if os.path.isfile(v)}
+    if lin.get('plumesign'): return lin   # Linux：窗口不打开，只要有 plumesign 就算齐
     mac = os.path.join(d, PLUMESIGN_MAC)   # Mac 启动器只带 plumesign（0.6.0 通用壳）
     return {'plumesign': mac} if os.path.isfile(mac) else {}
 
@@ -288,7 +301,8 @@ def status(online=False, resources=None):
     没给（源码树 / 命令行）：照旧找玩家自己放的 Impactor"""
     b = bundled(resources)
     if b:   # 随包那份不在就接着找玩家自己装的，都认
-        return {'tested': TESTED, 'download': None, 'path': b['impactor'], 'version': TESTED, 'bundled': True, 'verdict': 'ok', 'code': None}
+        # Linux 只带 plumesign（不打开 Impactor 窗口）：那一端的「签名工具」就是它，path 报它
+        return {'tested': TESTED, 'download': None, 'path': b.get('impactor') or b.get('plumesign'), 'version': TESTED, 'bundled': True, 'verdict': 'ok', 'code': None}
     found = None
     for c in candidates():
         name, ver = exe_version(c)

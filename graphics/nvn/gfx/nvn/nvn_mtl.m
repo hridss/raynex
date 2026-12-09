@@ -3742,7 +3742,7 @@ static void pu_wake_locked(nvn_hmap *m, const void *k) {   // caller owns g_smu�
 }
 static void pu_index_clear_locked(void) {   // caller owns g_smu
     for (int t = 0; t < 2; t++) { nvn_hmap *m = t ? &g_pu_by_ak : &g_pu_by_ser;
-        for (uint32_t i = 0; i < m->cap; i++) if (m->vals[i]) { pu_ids *l = m->vals[i]; free(l->id); free(l); }
+        for (uint32_t i = 0; i < m->cap; i++) if (nvn_hm_val_at(m, i)) { pu_ids *l = nvn_hm_val_at(m, i); free(l->id); free(l); }
         nvn_hm_clear(m, NULL); }
     atomic_store_explicit(&g_pu_nwoken, 0, memory_order_relaxed);
 }
@@ -3774,8 +3774,8 @@ static void alias_usage_drop_pool_locked(const void *pool) {
     if (!g_alias_usage.n || !pool) return;
     alias_key *dk = NULL; uint32_t dn = 0, dc = 0; uint64_t pk = (uint64_t)(uintptr_t)pool;
     for (uint32_t i = 0; i < g_alias_usage.cap; i++) {
-        if (!g_alias_usage.vals[i]) continue;
-        const alias_key *k = (const alias_key *)(g_alias_usage.keys + (size_t)i * g_alias_usage.klen);
+        if (!nvn_hm_val_at(&g_alias_usage, i)) continue;
+        const alias_key *k = (const alias_key *)(nvn_hm_key_at_c(&g_alias_usage, i));
         if (k->pool != pk) continue;
         if (dn == dc) { uint32_t nc = dc ? 2 * dc : 16; alias_key *q = realloc(dk, nc * sizeof *q); if (!q) break; dk = q; dc = nc; }
         dk[dn++] = *k;
@@ -4100,8 +4100,8 @@ static uint64_t res_bytes(id o);
 static int gpw_stale(const uint8_t *mem, uint64_t size, uint64_t **runs, uint64_t *bytes);
 static const s2a_lowva_api *g_orph_lv; static int g_orph_lv_me; static int64_t g_orph_noted;   // the low-region ledger (NULL: unit tests / replay), our user number, the bytes noted to it
 static int alias_orph_cand(uint32_t i, CFSetRef held, alias_key *k) {   // caller holds g_smu: entry i is unreferenced, idle, not display / video
-    if (!g_alias.vals[i] || CFSetContainsValue(held, g_alias.vals[i])) return 0;
-    memcpy(k, g_alias.keys + (size_t)i * g_alias.klen, sizeof *k);
+    if (!nvn_hm_val_at(&g_alias, i) || CFSetContainsValue(held, nvn_hm_val_at(&g_alias, i))) return 0;
+    memcpy(k, nvn_hm_key_at_c(&g_alias, i), sizeof *k);
     uint64_t seen = (uint64_t)(uintptr_t)nvn_hm_get(&g_alias_seen, k);
     return !(seen && g_fence + 1 - seen < ALIAS_IDLE) && !(k->d.flags & (NVN_TEXTURE_FLAGS_DISPLAY | NVN_TEXTURE_FLAGS_VIDEO_DECODE));
 }
@@ -4110,9 +4110,9 @@ static void treg_add_held(CFMutableSetRef held);   // caller holds g_rmu and g_s
 static CFMutableSetRef alias_held(void) {   // caller holds g_rmu and g_smu: what live objects, finalized serials, and active texture IDs still resolve to
     CFMutableSetRef held = CFSetCreateMutable(NULL, 0, NULL);
     nvn_hmap *hm[] = {&g_by_serial, &g_ghost, &g_ghost_active};
-    for (int t = 0; t < 3; t++) for (uint32_t i = 0; i < hm[t]->cap; i++) if (hm[t]->vals[i]) {
-        CFSetAddValue(held, hm[t]->vals[i]);
-        id pt = pkg_tex_of((__bridge id)hm[t]->vals[i]); if (pt) CFSetAddValue(held, (__bridge const void *)pt);
+    for (int t = 0; t < 3; t++) for (uint32_t i = 0; i < hm[t]->cap; i++) if (nvn_hm_val_at(hm[t], i)) {
+        CFSetAddValue(held, nvn_hm_val_at(hm[t], i));
+        id pt = pkg_tex_of((__bridge id)nvn_hm_val_at(hm[t], i)); if (pt) CFSetAddValue(held, (__bridge const void *)pt);
     }
     treg_add_held(held);
     return held;
@@ -4295,7 +4295,7 @@ static void tbuf_drop_range(uintptr_t lo, uintptr_t hi) {
     if (hi <= lo) return;
     pthread_mutex_lock(&g_smu);
     for (uint32_t i = 0; i < g_tbuf_views.cap;) {
-        tbuf_view_e *e = g_tbuf_views.vals[i];
+        tbuf_view_e *e = nvn_hm_val_at(&g_tbuf_views, i);
         if (!e) { i++; continue; }
         if (e->k.mem >= (uint64_t)lo && e->k.mem < (uint64_t)hi) {
             nvn_hm_del(&g_tbuf_views, &e->k);
@@ -4311,7 +4311,7 @@ static void tbuf_orphan_pass(void) {
     CFMutableSetRef held = alias_held();
     rmu_unlock();
     for (uint32_t i = 0; i < g_tbuf_views.cap;) {
-        tbuf_view_e *e = g_tbuf_views.vals[i];
+        tbuf_view_e *e = nvn_hm_val_at(&g_tbuf_views, i);
         if (!e) { i++; continue; }
         id<MTLTexture> cur = e->strong ?: e->weak;
         if (!cur) { nvn_hm_del(&g_tbuf_views, &e->k); tbuf_view_free_entry(e, 1); continue; }
@@ -4342,7 +4342,7 @@ static void alias_orphan_pass(void) {
         if (!alias_orph_cand(i, held, &k)) continue;
         if (!nvn_hm_get(&g_alias_wrote, &k)) { cache[nc++] = k; continue; }
         const pool_t *p = (const pool_t *)(uintptr_t)k.pool; nvn_texlayout L; nvn_tex_layout(&k.d, &L);
-        wbytes += (int64_t)res_bytes((__bridge id)g_alias.vals[i]);
+        wbytes += (int64_t)res_bytes((__bridge id)nvn_hm_val_at(&g_alias, i));
         if (p && p->mem && L.size) wr[nw++] = (cand_t){k, p->mem + k.off, L.size};
     }
     CFRelease(held);
@@ -4445,8 +4445,8 @@ static void ghost_finish_submission(void) {
     pthread_mutex_lock(&g_smu);
     int dropped = 0;
     for (uint32_t i = 0; i < g_ghost_active.cap && g_ghost_active.n; i++) {
-        void *v = g_ghost_active.vals[i]; if (!v) continue;
-        if (nvn_hm_get(&g_ghost, g_ghost_active.keys + (size_t)i * g_ghost_active.klen) != v) { obj_drop((__bridge id)v); dropped++; }
+        void *v = nvn_hm_val_at(&g_ghost_active, i); if (!v) continue;
+        if (nvn_hm_get(&g_ghost, nvn_hm_key_at_c(&g_ghost_active, i)) != v) { obj_drop((__bridge id)v); dropped++; }
     }
     if (g_ghost_active.n) { nvn_hm_clear(&g_ghost_active, hm_rel); rev_clear_locked(SR_ACTIVE); }
     if (dropped) { g_ser_gen++; g_ghost_kept += (uint64_t)dropped; }
@@ -4589,8 +4589,8 @@ static int tex_swap_locked(id<MTLTexture> base, id<MTLTexture> w, int do_pkg, ui
         if (kind != kbuf) free(kind);
     }
     for (uint32_t i = 0; i < g_alias.cap; i++) {
-        if (g_alias.vals[i] != bp) continue;
-        void *old = g_alias.vals[i]; g_alias.vals[i] = (void *)CFBridgingRetain(w); CFRelease(old); n++;
+        if (nvn_hm_val_at(&g_alias, i) != bp) continue;
+        void *old = nvn_hm_val_at(&g_alias, i); nvn_hm_val_set(&g_alias, i, (void *)CFBridgingRetain(w)); CFRelease(old); n++;
     }
     if (g_alias_set && CFSetContainsValue(g_alias_set, bp)) { CFSetRemoveValue(g_alias_set, bp); CFSetAddValue(g_alias_set, wp); }
     return n;
@@ -5416,7 +5416,7 @@ static void tp_save(void) {   // g_tp_lk held: this run's kept frames + the last
         if (c) { nvn_hm_put(&seen, &e->k, (void *)(c - 1)); if (c == 1) nvn_hm_del(&seen, &e->k); continue; }
         if (e->age + 1 >= 3) continue; kept++;
         o += snprintf(buf + o, cap - o, "%x %u %u %u %u %u %x %llu %016llx %d\n", e->k.fmt, e->k.w, e->k.h, e->k.dep, e->k.lv, e->k.tgt, e->k.fl, (unsigned long long)e->k.bytes, (unsigned long long)e->k.fp, e->age + 1); }
-    nvn_hm_clear(&seen, NULL); free(seen.keys); free(seen.vals);
+    nvn_hm_clear(&seen, NULL); free(seen.slots);
     NSData *d = [NSData dataWithBytesNoCopy:buf length:o freeWhenDone:YES]; uint32_t nrun = g_tp_nrun;
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{ NSString *tmp = [p stringByAppendingString:@".tmp"];
         if ([d writeToFile:tmp atomically:NO] && !rename(tmp.fileSystemRepresentation, p.fileSystemRepresentation)) MLOG("[texpre] first-use list written: %u from this run, %u kept from earlier runs", nrun, kept); });
@@ -6241,10 +6241,10 @@ static int bcal_has(const tex_t *t) {
 }
 static void bcal_drop_pool(const void *pool) {   // 内存池 Finalize：这段存储上的记账作废（记账进空闲表复用，不释放：无锁读者手里的指针按 key 核对）
     pthread_mutex_lock(&g_bcal_mu);
-    for (uint32_t i = 0; i < g_bcal.cap;) { bcal_e *e = g_bcal.vals[i]; uint64_t k; memcpy(&k, g_bcal.keys + (size_t)i * 8, 8);
+    for (uint32_t i = 0; i < g_bcal.cap;) { bcal_e *e = nvn_hm_val_at(&g_bcal, i); uint64_t k; memcpy(&k, nvn_hm_key_at_c(&g_bcal, i), 8);
         if (e && (const void *)e->wpool == pool) { nvn_hm_del(&g_bcal, &k); if (e->wtex) { CFRelease(e->wtex); e->wtex = NULL; } e->key = 0; e->next_free = g_bcal_free; g_bcal_free = e; atomic_fetch_sub(&g_bcal_n, 1); } else i++; }
-    for (uint32_t i = 0; i < g_bcal_seen.cap;) { uint64_t k; memcpy(&k, g_bcal_seen.keys + (size_t)i * 8, 8);
-        if (g_bcal_seen.vals[i] == pool) nvn_hm_del(&g_bcal_seen, &k); else i++; }
+    for (uint32_t i = 0; i < g_bcal_seen.cap;) { uint64_t k; memcpy(&k, nvn_hm_key_at_c(&g_bcal_seen, i), 8);
+        if (nvn_hm_val_at(&g_bcal_seen, i) == pool) nvn_hm_del(&g_bcal_seen, &k); else i++; }
     for (unsigned h = 0; h < BCAL_C; h++) { atomic_store(&g_bcal_wc[h], NULL); atomic_store(&g_bcal_neg[h], 0); atomic_store(&g_bcal_seen_c[h], 0); }
     atomic_fetch_add(&g_bcal_cgen, 1);
     pthread_mutex_unlock(&g_bcal_mu);
@@ -6257,7 +6257,7 @@ static void bcal_sweep_overwritten(void) {
     if (!atomic_load_explicit(&g_bcal_n, memory_order_relaxed) || (g_fence & 15)) return;
     void **drop = NULL; uint8_t *live = NULL; uint32_t nd = 0, cap = 0;
     pthread_mutex_lock(&g_bcal_mu); pthread_mutex_lock(&g_smu);
-    for (uint32_t i = 0; i < g_bcal.cap; i++) { bcal_e *e = g_bcal.vals[i]; if (!e || !e->wtex) continue;
+    for (uint32_t i = 0; i < g_bcal.cap; i++) { bcal_e *e = nvn_hm_val_at(&g_bcal, i); if (!e || !e->wtex) continue;
         alias_key k; alias_key_of(&k, &e->w); nvn_texlayout L; nvn_tex_layout(&e->w.d, &L);
         if (!L.size || !alias_overwritten(&k, k.off, k.off + (int64_t)L.size, atomic_load_explicit(&e->wfence, memory_order_relaxed))) continue;
         if (nd == cap) { uint32_t c = cap ? 2 * cap : 64; void **q = realloc(drop, c * sizeof *q); if (!q) break; drop = q; uint8_t *lq = realloc(live, c); if (!lq) break; live = lq; cap = c; }
@@ -6629,9 +6629,13 @@ static void land_finish(land_job *j, int ok) {
 static void gpu_land_x(const tex_t *t, int async) {
     if (g_land_off < 0) { const char *e = getenv("DM_NVN_GPU_LAND"); g_land_off = e && atoi(e) == 0; }
     int off = g_land_off;
-    // CPU-accessible pools only (the shared criterion): in a CPU_NO_ACCESS pool a render target's bytes on the Switch may be a compressed layout, not plain texels, and
-    //   the game never reads them as data (Splatoon 3, 10-28: a lighting volume over such storage is zeroed instead, tex_init_fill); those stale runs stay zero as before
-    if (off || !t->mem || !t->pool || !t->L.size || (t->pool->flags & (NVN_MEMORY_POOL_FLAGS_VIRTUAL | NVN_MEMORY_POOL_FLAGS_CPU_NO_ACCESS)) || nvn_sparse_pool(t->pool)) return;
+    // A CPU_NO_ACCESS pool too, but only before an upload (async = 0): the CPU cannot read such a pool, so the eager landing (async, for CPU reads) leaves it alone; a texture
+    //   uploading its initial content from it reads it on the Switch just like a CPU-accessible one. #2227 (D-YJH9, 0.7.3, two cricket games on iPad): the players' skin /
+    //   kit textures (256x256 0x2f, 512x512 0x25) are first used over storage the GPU had rendered into through another description (near-miss: other format / size);
+    //   the writer's texels stayed in its Metal texture, the guest bytes were stale, and 15–44 textures a run were built all zero → black players. A compressed layout
+    //   stays out on both sides (a COMPRESSIBLE writer: alias_wb_eligible; a COMPRESSIBLE reader: tex_init_fill), and Inf / NaN landed into such a pool is still
+    //   refused as initial content (fill_nonfinite, the 10-28 lighting volume case)
+    if (off || !t->mem || !t->pool || !t->L.size || (t->pool->flags & NVN_MEMORY_POOL_FLAGS_VIRTUAL) || (async && (t->pool->flags & NVN_MEMORY_POOL_FLAGS_CPU_NO_ACCESS)) || nvn_sparse_pool(t->pool)) return;
     if (!atomic_load(&g_sub_thread_set) || !on_sub_thread()) return;
     { uint64_t *r0 = NULL, b0 = 0; int n0 = gpw_stale(t->mem, t->L.size, &r0, &b0); free(r0); if (!n0) return; }
     uint64_t t0 = clock_gettime_nsec_np(CLOCK_UPTIME_RAW);
@@ -6735,9 +6739,9 @@ static void gpu_land_eager(void) {
     alias_key *ks = NULL; uint32_t n = 0, cap = 0;
     pthread_mutex_lock(&g_smu);
     for (uint32_t i = 0; i < g_alias_wrote.cap; i++) {
-        void *v = g_alias_wrote.vals[i]; uint64_t wf = (uint64_t)(uintptr_t)v;
+        void *v = nvn_hm_val_at(&g_alias_wrote, i); uint64_t wf = (uint64_t)(uintptr_t)v;
         if (!wf || wf > done) continue;   // never written / last write not completed yet
-        const alias_key *k = (const alias_key *)(g_alias_wrote.keys + (size_t)i * g_alias_wrote.klen);
+        const alias_key *k = (const alias_key *)(nvn_hm_key_at_c(&g_alias_wrote, i));
         uint64_t lwf = (uint64_t)(uintptr_t)nvn_hm_get(&g_eager_wf, k);
         if (lwf >= wf) continue;   // no new completed GPU write since last eager land: do not re-check or burn cooldown
         uint64_t at = (uint64_t)(uintptr_t)nvn_hm_get(&g_eager_at, k);
@@ -6747,7 +6751,7 @@ static void gpu_land_eager(void) {
     }
     if (!(g_eager_frames % EAGER_PRUNE)) {   // keys whose texture is gone (no longer in g_alias_wrote)
         alias_key *dk = NULL; uint32_t dn = 0, dc = 0;
-        for (uint32_t i = 0; i < g_eager_at.cap; i++) { if (!g_eager_at.vals[i]) continue; const alias_key *k = (const alias_key *)(g_eager_at.keys + (size_t)i * g_eager_at.klen);
+        for (uint32_t i = 0; i < g_eager_at.cap; i++) { if (!nvn_hm_val_at(&g_eager_at, i)) continue; const alias_key *k = (const alias_key *)(nvn_hm_key_at_c(&g_eager_at, i));
             if (nvn_hm_get(&g_alias_wrote, k)) continue;
             if (dn == dc) { uint32_t nc = dc ? 2 * dc : 64; alias_key *q = realloc(dk, nc * sizeof *q); if (!q) break; dk = q; dc = nc; }
             dk[dn++] = *k; }
@@ -7068,10 +7072,10 @@ static void pool_gpuw_drop(const void *pool) {   // the pool is finalized (nvn_b
     uint64_t k = (uint64_t)(uintptr_t)pool;
     pthread_mutex_lock(&g_pool_gpuw_mu); if (nvn_hm_del(&g_pool_gpuw, &k)) atomic_fetch_add(&g_pool_gpuw_gen, 1); pthread_mutex_unlock(&g_pool_gpuw_mu);
     pthread_mutex_lock(&g_cpu_tex_mu);
-    for (uint32_t i = 0; i < g_cpu_unc.cap;) if (g_cpu_unc.vals[i] == pool) { uint64_t ser; memcpy(&ser, g_cpu_unc.keys + (size_t)i * 8, 8); nvn_hm_del(&g_cpu_unc, &ser); } else i++;
+    for (uint32_t i = 0; i < g_cpu_unc.cap;) if (nvn_hm_val_at(&g_cpu_unc, i) == pool) { uint64_t ser; memcpy(&ser, nvn_hm_key_at_c(&g_cpu_unc, i), 8); nvn_hm_del(&g_cpu_unc, &ser); } else i++;
     for (uint32_t i = 0; i < g_cpu_key.cap;) {
-        alias_key ck; memcpy(&ck, g_cpu_key.keys + (size_t)i * g_cpu_key.klen, sizeof ck);
-        if (g_cpu_key.vals[i] && ck.pool == k) { free(nvn_hm_del(&g_cpu_key, &ck)); atomic_fetch_sub(&g_cpu_key_n, 1); } else i++;
+        alias_key ck; memcpy(&ck, nvn_hm_key_at_c(&g_cpu_key, i), sizeof ck);
+        if (nvn_hm_val_at(&g_cpu_key, i) && ck.pool == k) { free(nvn_hm_del(&g_cpu_key, &ck)); atomic_fetch_sub(&g_cpu_key_n, 1); } else i++;
     }
     pthread_mutex_unlock(&g_cpu_tex_mu);
 }
@@ -7114,10 +7118,10 @@ static void cpu_unc_drop(void) {
     uint64_t *ser = NULL; uint32_t n = 0, cap = 0;
     pthread_mutex_lock(&g_cpu_tex_mu);
     for (uint32_t i = 0; i < g_cpu_unc.cap;) {
-        const void *p = g_cpu_unc.vals[i];
+        const void *p = nvn_hm_val_at(&g_cpu_unc, i);
         if (!p || !pool_gpu_written(p)) { i++; continue; }
         if (n == cap) { uint64_t *grown = realloc(ser, (cap = cap ? cap * 2 : 64) * sizeof *ser); if (!grown) MDIE("cpu_unc_drop: out of memory"); ser = grown; }
-        uint64_t s; memcpy(&s, g_cpu_unc.keys + (size_t)i * 8, 8);
+        uint64_t s; memcpy(&s, nvn_hm_key_at_c(&g_cpu_unc, i), 8);
         ser[n++] = s; nvn_hm_del(&g_cpu_unc, &s); if (g_cpu_tex.klen) nvn_hm_del(&g_cpu_tex, &s);
     }
     pthread_mutex_unlock(&g_cpu_tex_mu);
@@ -7403,13 +7407,13 @@ static void vpsh_sweep(void) {
     uint32_t n = 0; vpsh_rec *rs = malloc((size_t)g_vpsh.n * sizeof *rs); uint64_t *ks = malloc((size_t)g_vpsh.n * sizeof *ks);
     if (!rs || !ks) MDIE("vpsh_sweep: out of memory");
     for (uint32_t i = 0; i < g_vpsh.cap; i++) {
-        vpsh_rec *r = g_vpsh.vals[i]; if (!r) continue;
-        uint64_t k; memcpy(&k, g_vpsh.keys + (size_t)i * 8, 8);
+        vpsh_rec *r = nvn_hm_val_at(&g_vpsh, i); if (!r) continue;
+        uint64_t k; memcpy(&k, nvn_hm_key_at_c(&g_vpsh, i), 8);
         if ((__bridge const void *)hm_get_id(&g_by_serial, &k) != r->o) continue;   // resolved otherwise since: dropped below
         ks[n] = k; rs[n++] = *r;
     }
     for (uint32_t i = 0; i < g_vpsh.cap;) {   // entries whose serial no longer resolves to the shared texture
-        vpsh_rec *r = g_vpsh.vals[i]; uint64_t k; if (!r) { i++; continue; } memcpy(&k, g_vpsh.keys + (size_t)i * 8, 8);
+        vpsh_rec *r = nvn_hm_val_at(&g_vpsh, i); uint64_t k; if (!r) { i++; continue; } memcpy(&k, nvn_hm_key_at_c(&g_vpsh, i), 8);
         if ((__bridge const void *)hm_get_id(&g_by_serial, &k) != r->o) { free(nvn_hm_del(&g_vpsh, &k)); atomic_fetch_sub(&g_vpsh_n, 1); } else i++;
     }
     pthread_mutex_unlock(&g_smu);
@@ -7822,7 +7826,7 @@ void nvn_be_background_purge(int bg) {
             pthread_mutex_lock(&g_smu);
             nvn_hmap *tabs[] = {&g_by_serial, &g_ghost, &g_ghost_active};
             for (int ti = 0; ti < 3; ti++) for (uint32_t i = 0; i < tabs[ti]->cap; i++) {
-                id o = (__bridge id)tabs[ti]->vals[i]; if (!o || ![o isKindOfClass:[NvPkg class]]) continue;
+                id o = (__bridge id)nvn_hm_val_at(tabs[ti], i); if (!o || ![o isKindOfClass:[NvPkg class]]) continue;
                 NvPkg *pk = o; if (pk->pgpu || pk->sparse || pk->stex) continue;
                 if (pk->tex) [rebuildable addObject:pk->tex];
                 if (pk->spare) [rebuildable addObject:pk->spare]; }
@@ -7936,11 +7940,11 @@ void nvn_be_mem_stat(unsigned long long frame, unsigned long long rss_mb) {
     // #357: their Metal allocation sizes too (iPad 7.5 GB: the low address region Metal allocates in ran out with 339 of 399 shared textures unreferenced, sizes unknown)
     uint64_t ser_b = 0, ash_b = 0, aorph_b = 0, aorph_w = 0, aorph_recent = 0, aorph_dv = 0;   // 留着的原因（#1634：一局 2270 MB 无引用，判不了是缓存还是每帧在用）：最近 ALIAS_IDLE 次提交里查到过 / 显示或视频解码
     { CFMutableSetRef held = CFSetCreateMutable(NULL, 0, NULL);
-      for (uint32_t i = 0; i < g_by_serial.cap; i++) if (g_by_serial.vals[i] && !CFSetContainsValue(held, g_by_serial.vals[i])) { CFSetAddValue(held, g_by_serial.vals[i]); ser_b += res_bytes((__bridge id)g_by_serial.vals[i]); }
-      for (uint32_t i = 0; i < g_ghost.cap; i++) if (g_ghost.vals[i]) CFSetAddValue(held, g_ghost.vals[i]);
-      for (uint32_t i = 0; i < g_alias.cap; i++) if (g_alias.vals[i]) { uint64_t b = res_bytes((__bridge id)g_alias.vals[i]); ash_b += b;
-          if (!CFSetContainsValue(held, g_alias.vals[i])) { aorph++; aorph_b += b; if (nvn_hm_get(&g_alias_wrote, g_alias.keys + (size_t)i * g_alias.klen)) aorph_w += b;   // GPU-written: holds content the pool memory lacks
-              alias_key ak; memcpy(&ak, g_alias.keys + (size_t)i * g_alias.klen, sizeof ak); uint64_t seen = (uint64_t)(uintptr_t)nvn_hm_get(&g_alias_seen, &ak);
+      for (uint32_t i = 0; i < g_by_serial.cap; i++) if (nvn_hm_val_at(&g_by_serial, i) && !CFSetContainsValue(held, nvn_hm_val_at(&g_by_serial, i))) { CFSetAddValue(held, nvn_hm_val_at(&g_by_serial, i)); ser_b += res_bytes((__bridge id)nvn_hm_val_at(&g_by_serial, i)); }
+      for (uint32_t i = 0; i < g_ghost.cap; i++) if (nvn_hm_val_at(&g_ghost, i)) CFSetAddValue(held, nvn_hm_val_at(&g_ghost, i));
+      for (uint32_t i = 0; i < g_alias.cap; i++) if (nvn_hm_val_at(&g_alias, i)) { uint64_t b = res_bytes((__bridge id)nvn_hm_val_at(&g_alias, i)); ash_b += b;
+          if (!CFSetContainsValue(held, nvn_hm_val_at(&g_alias, i))) { aorph++; aorph_b += b; if (nvn_hm_get(&g_alias_wrote, nvn_hm_key_at_c(&g_alias, i))) aorph_w += b;   // GPU-written: holds content the pool memory lacks
+              alias_key ak; memcpy(&ak, nvn_hm_key_at_c(&g_alias, i), sizeof ak); uint64_t seen = (uint64_t)(uintptr_t)nvn_hm_get(&g_alias_seen, &ak);
               if (seen && g_fence + 1 - seen < ALIAS_IDLE) aorph_recent += b; if (ak.d.flags & (NVN_TEXTURE_FLAGS_DISPLAY | NVN_TEXTURE_FLAGS_VIDEO_DECODE)) aorph_dv += b; } }
       CFRelease(held); }
     pthread_mutex_unlock(&g_smu);
@@ -7983,7 +7987,7 @@ void nvn_be_mem_stat(unsigned long long frame, unsigned long long rss_mb) {
         os_unfair_lock_lock(&g_evict_lk); NSArray *ev = g_evict_w ? g_evict_w.allObjects : @[]; uint64_t evn = g_evict_n; os_unfair_lock_unlock(&g_evict_lk);
         uint64_t evb = 0, inb = 0, inn = 0, wn = 0, wb = 0; CFMutableSetRef ws = CFSetCreateMutable(NULL, 0, NULL);
         pthread_mutex_lock(&g_bcal_mu); uint64_t bn = atomic_load(&g_bcal_n);
-        for (uint32_t i = 0; i < g_bcal.cap; i++) { bcal_e *e = g_bcal.vals[i]; if (e && e->wtex) { wn++; wb += ((__bridge id<MTLTexture>)e->wtex).allocatedSize; CFSetAddValue(ws, e->wtex); } }
+        for (uint32_t i = 0; i < g_bcal.cap; i++) { bcal_e *e = nvn_hm_val_at(&g_bcal, i); if (e && e->wtex) { wn++; wb += ((__bridge id<MTLTexture>)e->wtex).allocatedSize; CFSetAddValue(ws, e->wtex); } }
         pthread_mutex_unlock(&g_bcal_mu);
         for (id<MTLTexture> m in ev) { evb += m.allocatedSize; if (CFSetContainsValue(ws, (__bridge const void *)m)) { inn++; inb += m.allocatedSize; } }
         CFRelease(ws);
@@ -8850,9 +8854,9 @@ static uint32_t rt_history_frame(void) {
         nvn_hm_clear(&g_rt_seen, NULL); nvn_hm_clear(&g_rt_seen_mem, NULL);   // reset / 32-bit tag wrap: rebuild the previous-frame evidence
     } else for (int t = 0; t < 2; t++) { nvn_hmap *h = t ? &g_rt_seen_mem : &g_rt_seen;
         for (uint32_t i = 0; i < h->cap;) {
-            uint64_t v = (uint64_t)(uintptr_t)h->vals[i], last = v >> 32;
+            uint64_t v = (uint64_t)(uintptr_t)nvn_hm_val_at(h, i), last = v >> 32;
             if (v && (uint64_t)f - last > 2) {
-                nvn_hm_del(h, h->keys + (size_t)i * h->klen);
+                nvn_hm_del(h, nvn_hm_key_at(h, i));
                 // Backward-shift deletion can move an unvisited key into this slot.
             } else i++;
         } }
@@ -10651,8 +10655,8 @@ static void treg_add_held(CFMutableSetRef held) {   // caller holds g_rmu and g_
 void mtl_vc_stats(unsigned *n, uint64_t *hit, uint64_t *made) { rmu_lock(); *n = g_vc.n; *hit = g_vc_hit; *made = g_vc_new; rmu_unlock(); }
 static void vc_drop_pool(const void *pool) {   // caller holds g_rmu
     for (uint32_t i = 0; i < g_vc.cap;) {   // a deletion shifts later entries back into slot i: look at it again
-        vc_set *s = g_vc.vals[i];
-        if (s && s->pool == pool) { uint64_t ser; memcpy(&ser, g_vc.keys + (size_t)i * 8, 8); nvn_hm_del(&g_vc, &ser); vc_set_free(s); }
+        vc_set *s = nvn_hm_val_at(&g_vc, i);
+        if (s && s->pool == pool) { uint64_t ser; memcpy(&ser, nvn_hm_key_at_c(&g_vc, i), 8); nvn_hm_del(&g_vc, &ser); vc_set_free(s); }
         else i++;
     }
 }
@@ -10877,9 +10881,9 @@ static void tex_idle_reclaim(void) {
     uint32_t n = 0, cap = 0; cand_t *c = NULL;
     rmu_lock(); pthread_mutex_lock(&g_smu);
     for (uint32_t i = 0; i < g_by_serial.cap; i++) {
-        void *v = g_by_serial.vals[i]; if (!v) continue;
+        void *v = nvn_hm_val_at(&g_by_serial, i); if (!v) continue;
         __unsafe_unretained id o = (__bridge id)v; id<MTLTexture> tx = [o isKindOfClass:[NvPkg class]] ? ((NvPkg *)o)->tex : [o conformsToProtocol:@protocol(MTLTexture)] ? (id<MTLTexture>)o : nil;
-        uint64_t ser; memcpy(&ser, g_by_serial.keys + (size_t)i * g_by_serial.klen, sizeof ser);
+        uint64_t ser; memcpy(&ser, nvn_hm_key_at_c(&g_by_serial, i), sizeof ser);
         // a pool table names it (pinned): the GPU may read it any frame. Unless only the pool holds it (finalized, g_pool_held): then it goes as the others do and its
         //   table entries become the dummy (alias_dead_views, pool_evict_id), a shader's next read making it again — the footprint stays under this policy (#2269)
         if (!tx || tx.buffer || (tex_pinned((__bridge void *)tx) && !nvn_hm_get(&g_pool_held, &ser))) continue;
@@ -14773,7 +14777,7 @@ static void ph_save_maybe(int sync_write, int force) {
                       ent->k.fmt, ent->k.w, ent->k.h, ent->k.dep, ent->k.lv, ent->k.tgt, ent->k.fl,
                       (unsigned long long)ent->k.bytes, (unsigned long long)ent->k.fp, ent->age + 1);
     }
-    nvn_hm_clear(&seen, NULL); free(seen.keys); free(seen.vals);
+    nvn_hm_clear(&seen, NULL); free(seen.slots);
     uint32_t nrun = g_ph_nrun;
     os_unfair_lock_unlock(&g_ph_lk);
     NSData *d = [NSData dataWithBytesNoCopy:buf length:o freeWhenDone:YES];
@@ -14896,7 +14900,7 @@ static uint64_t pin_done(void) { return __atomic_load_n(&g_done, __ATOMIC_ACQUIR
 static void unpin_prune(void) {   // g_pin_mu held
     uint64_t done = pin_done();
     for (uint32_t i = 0; i < g_unpin.cap;) {
-        if (g_unpin.vals[i] && (uint64_t)(uintptr_t)g_unpin.vals[i] <= done) { void *k; memcpy(&k, g_unpin.keys + (size_t)i * 8, 8); nvn_hm_del(&g_unpin, &k); continue; }   // the backward shift may bring another entry to i
+        if (nvn_hm_val_at(&g_unpin, i) && (uint64_t)(uintptr_t)nvn_hm_val_at(&g_unpin, i) <= done) { void *k; memcpy(&k, nvn_hm_key_at_c(&g_unpin, i), 8); nvn_hm_del(&g_unpin, &k); continue; }   // the backward shift may bring another entry to i
         i++;
     }
     g_unpin_next = g_unpin.n * 2 + 1024;
@@ -15597,7 +15601,7 @@ static uint64_t pool_gpu(int samp, int dtt, int dpf, int rw, int base, __unsafe_
         typedef struct { uintptr_t p; uint64_t b; } held_tex;
         pthread_mutex_lock(&g_smu);
         held_tex *ht = g_pool_held.n ? malloc(g_pool_held.n * sizeof *ht) : NULL; uint32_t nht = 0;
-        for (uint32_t i = 0; i < g_pool_held.cap; i++) { if (!g_pool_held.vals[i]) continue; hn_++; uint64_t k; memcpy(&k, g_pool_held.keys + (size_t)i * 8, 8);
+        for (uint32_t i = 0; i < g_pool_held.cap; i++) { if (!nvn_hm_val_at(&g_pool_held, i)) continue; hn_++; uint64_t k; memcpy(&k, nvn_hm_key_at_c(&g_pool_held, i), 8);
             __unsafe_unretained id o = hm_get_id(&g_by_serial, &k); id<MTLTexture> x = [o isKindOfClass:[NvPkg class]] ? ((NvPkg *)o)->tex : [o conformsToProtocol:@protocol(MTLTexture)] ? (id<MTLTexture>)o : nil;
             // own storage only, once per texture: one over a (zero-copy) buffer or a view reports the whole of what it sits on, and serials sharing a texture (the sharing table)
             //   name the same one — summed per serial it read 14 GB against 6 GB allocated on the whole device
@@ -15636,7 +15640,7 @@ static void pool_session_reset(void) {
         free(t->obj); res_remove(t->buf); *t = (pool_tab){0}; }
     g_ptab_max = 0;
     pthread_mutex_lock(&g_pin_mu);
-    for (uint32_t i = 0; i < g_pin.cap; i++) if (g_pin.vals[i]) free(g_pin.vals[i]);
+    for (uint32_t i = 0; i < g_pin.cap; i++) if (nvn_hm_val_at(&g_pin, i)) free(nvn_hm_val_at(&g_pin, i));
     nvn_hm_clear(&g_pin, NULL); nvn_hm_clear(&g_pin_ret, NULL); nvn_hm_clear(&g_unpin, NULL); g_pin_nnew = 0; atomic_store_explicit(&g_pin_has_new, 0, memory_order_relaxed);
     pthread_mutex_unlock(&g_pin_mu);
     atomic_store(&g_ptab_any, 0); g_pool_last_ntreg = g_pool_last_nsreg = 0;
@@ -23086,7 +23090,7 @@ static void nvn_mem_detail(unsigned long long frame) {
         NSHashTable *owners[3]; for (int m = 0; m < 3; m++) owners[m] = nvn_mem_account_snapshot();
         pthread_mutex_lock(&g_smu);
         nvn_hmap *maps[] = {&g_by_serial, &g_ghost, &g_alias};
-        for (int m = 0; m < 3; m++) for (uint32_t i = 0; i < maps[m]->cap; i++) if (maps[m]->vals[i]) [owners[m] addObject:(__bridge id)maps[m]->vals[i]];
+        for (int m = 0; m < 3; m++) for (uint32_t i = 0; i < maps[m]->cap; i++) if (nvn_hm_val_at(maps[m], i)) [owners[m] addObject:(__bridge id)nvn_hm_val_at(maps[m], i)];
         pthread_mutex_unlock(&g_smu);
         for (int m = 0; m < 3; m++) for (id o in owners[m]) {
             if ([o isKindOfClass:NvPkg.class]) { NvPkg *p = o; if (p->tex) [snap[m] addObject:p->tex]; if (p->spare) [snap[m] addObject:p->spare]; if (p->view) [snap[m] addObject:p->view]; }
@@ -23103,7 +23107,7 @@ static void nvn_mem_detail(unsigned long long frame) {
         for (id b in g_dead_pools) if (b) [snap[MU_POOLS] addObject:b];
         pthread_mutex_unlock(&g_mu);
         rmu_lock();
-        for (uint32_t i = 0; i < g_vc.cap; i++) { vc_set *s = g_vc.vals[i]; if (!s) continue;
+        for (uint32_t i = 0; i < g_vc.cap; i++) { vc_set *s = nvn_hm_val_at(&g_vc, i); if (!s) continue;
             for (int w = 0; w < VC_WAYS; w++) if (s->view[w]) [snap[MU_VIEWS] addObject:(__bridge id)s->view[w]];
             if (s->rows) [snap[MU_VIEWS] addObject:(__bridge id)s->rows];
         }

@@ -28,7 +28,7 @@ from pathlib import Path
 import sys
 
 import batch as plans
-from core import Cancelled, Paused, atomic, journal, make_dirs
+from core import Cancelled, Paused, atomic, carry_darling, journal, make_dirs
 from errors import Failure, library_lock_failure
 import filelock
 
@@ -193,7 +193,7 @@ def _run_step(c, child, gid, platform, plan, location, followUp):
             seen["last"] = event
         if event.get("type") != "heartbeat":
             c.emit("child", "", transient=True, step=dict(gameId=gid, platform=platform, task=child), event=event)
-    env = dict(c.env(), **{k: os.environ[k] for k in CHILD_SWITCHES if k in os.environ})
+    env = carry_darling(dict(c.env(), **{k: os.environ[k] for k in CHILD_SWITCHES if k in os.environ}))
     c.run(child_command(path), log=c.logs / (child + ".export.log"), env=env, on_line=relay, timeout=0, ok_codes=(0, 1, 2, 130))
     return _outcome(c, child, seen.get("last"))
 

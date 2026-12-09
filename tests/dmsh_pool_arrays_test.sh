@@ -19,6 +19,7 @@
 #   ⑪ 可写缓冲图像池（翻译器 20261118 起图像 / 贴图缓冲也出整池数组）：array<texture_buffer<float, access::write>, 2^20> 改成池指针、.write 前的下标也置位，
 #      着色器自己写图像（.write）→ 不加早测；反射 kind tex_pool、elem 带 access::write（宿主据此建可写图像表）；改写后 Metal 编过
 # 旧代码反证：PoolArrays 不存在（dsh_cmp --fn 报未知函数），① ~ ⑨ 全不通；负对照（把改写里的 dm_pool_mark 去掉）→ ③ 不通。
+[ "$(uname -s)" = Darwin ] && command -v xcrun > /dev/null || { echo "dmsh_pool_arrays：要 macOS + Xcode（xcrun / Mac 框架 / Metal），本机 $(uname -s) 没跑（环境未就绪）"; exit 75; }   # 12-08 Linux 影子：需 Mac 声明
 set -u; H=$(cd "$(dirname "$0")/.." && pwd); PY=${S2A_PY:-$HOME/.s2arm/venv/bin/python3}
 [ -x "$PY" ] || PY=$(command -v python3) || { echo "dmsh_pool_arrays_test：缺 Python 解释器，环境未就绪（退出 75）"; exit 75; }
 T=$(mktemp -d "${TMPDIR:-/tmp}/t_pool_arrays.XXXXXX"); trap 'rm -rf "$T"' EXIT

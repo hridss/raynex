@@ -15,5 +15,10 @@ extern "C" FILE *spvc_shim_err(void);
 //   · fopen → 本线程的内存（spvc_cli_run_mem）：路径 "mem:in" 读调用方给的 SPIR-V、"mem:out" 写进内存流；其余路径照常开文件（出包 C# 批量进程不落逐键临时文件）
 extern "C" FILE *spvc_shim_fopen(const char *path, const char *mode);
 #define fopen spvc_shim_fopen
+#ifdef SPVC_LINUX
+// libstdc++ 的 <cstdlib> 里有 `using std::exit;`：对象式宏会把声明也改写，函数式宏只改调用。
+#define exit(...) spvc_shim_exit(__VA_ARGS__)
+#else
 #define exit spvc_shim_exit
+#endif
 #define main spvc_cli_main

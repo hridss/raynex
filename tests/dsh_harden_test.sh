@@ -16,6 +16,7 @@
 #   期望（手算）：MSL 有成员 gal_ubo_len 且只读 [4u]（槽，不是绑定号 9）；有 spvBufferSizeConstants[P 的 id]；
 #     加固 o[0] = 0xC7000003（钳到第 4 个 vec4）、o[1] = 0xC1000006（c1 不钳）、o[2] = rt[2] = 0xBBBB0003；反证不加固 o[0] = 0xC7000006、o[2] = 0xBBBB0007
 #   宿主侧的文本约定（表长一致、反射认 ubolen / sbsize / tblead、encode_args 填表）在 tests/dsh_harden_contract_test.sh：只看源码、几秒跑完，本单测只依赖 libdsx 与翻译器
+[ "$(uname -s)" = Darwin ] && command -v xcrun > /dev/null || { echo "dsh_harden：要 macOS + Xcode（xcrun / Mac 框架 / Metal），本机 $(uname -s) 没跑（环境未就绪）"; exit 75; }   # 12-08 Linux 影子：需 Mac 声明
 set -u; H=$(cd "$(dirname "$0")/.." && pwd); T=$(mktemp -d "${TMPDIR:-/tmp}/dsh_harden.XXXXXX"); trap 'rm -rf "$T"' EXIT; bad=0
 command -v glslangValidator > /dev/null || { echo "✗ dsh_harden：没有 glslangValidator"; exit 2; }
 ck() { if [ "$2" = "$3" ]; then echo "✓ $1"; else echo "✗ $1：期望 $2，实际 $3"; bad=1; fi; }

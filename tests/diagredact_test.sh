@@ -1,6 +1,7 @@
 #!/bin/bash
 # 门禁覆盖：ios/diagredact.* ios/diag.m tools/redact.py tests/fixtures/redact_cases.tsv
 # 与生产同源：用 Foundation / clang 在 Mac 核三端共用 TSV（全部合成输入）。
+[ "$(uname -s)" = Darwin ] && command -v xcrun > /dev/null || { echo "diagredact：要 macOS + Xcode（xcrun / Mac 框架 / Metal），本机 $(uname -s) 没跑（环境未就绪）"; exit 75; }   # 12-08 Linux 影子：需 Mac 声明
 set -eu
 H=$(cd "$(dirname "$0")/.." && pwd)
 T=$(mktemp -d)

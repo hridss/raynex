@@ -27,6 +27,9 @@ SPVC_SRC := $(addprefix $(SPVC_DIR)/,spirv_cfg.cpp spirv_cross.cpp spirv_cross_c
 SPVC_DEF := -DSPIRV_CROSS_C_API_MSL=1 -DSPIRV_CROSS_C_API_GLSL=1
 # 本库 C 源的编译参数（不含路径：翻译键 graphics/tools/shbake/xc_key.sh 读它进键，SPIRV-Cross 头目录在编译行单加）
 DSX_CFLAGS := -std=gnu11 -O2 -g -Wall -Wextra -Wno-unused-parameter -Werror
+# Linux 的 glibc 2.34（RHEL 9 / Ubuntu 22.04 那条线）里 memmem 只在 _GNU_SOURCE 下声明；macOS / iOS 不受影响。
+#   单列一个变量、只加在 Linux 配方里：xc_key 会把 DSX_CFLAGS 算进翻译键，混进去会让 Mac 的缓存无谓失效。
+DSX_LINUX_CFLAGS := -D_GNU_SOURCE
 # SPIRV-Cross 目标文件单独成 Mac 静态库（graphics/metal 的单测 / vk_core / vk_xlate 等直接调 spvc_* 的也链它）
 SPVC_LIB := $(OUT)/mac/libspvc.a
 J     ?= 8
@@ -61,7 +64,7 @@ $(OUT)/linux/libdsx.so: $(addprefix $(SRCDIR)/,$(SRCS)) $(HDRS) $(SPVC_SRC) Make
 	@mkdir -p $(dir $@)
 	d=$$(mktemp -d $@.o.XXXXXX) && trap 'rm -rf "$$d" "$@.$$$$"' EXIT \
 	  && (cd "$$d" && for f in $(SPVC_SRC); do $(CXX) $(PFX) -std=c++17 -O2 -fPIC -fvisibility=hidden $(SPVC_DEF) -c $$f || exit 1; done \
-	      && for f in $(addprefix $(SRCDIR)/,$(SRCS)); do $(CC) $(PFX) $(DSX_CFLAGS) -fPIC -fvisibility=hidden -I$(SPVC_DIR) -c $$f || exit 1; done) \
+	      && for f in $(addprefix $(SRCDIR)/,$(SRCS)); do $(CC) $(PFX) $(DSX_CFLAGS) $(DSX_LINUX_CFLAGS) -fPIC -fvisibility=hidden -I$(SPVC_DIR) -c $$f || exit 1; done) \
 	  && $(CXX) -shared -o $@.$$$$ "$$d"/*.o && mv -f $@.$$$$ $@
 
 clean:

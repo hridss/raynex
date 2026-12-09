@@ -54,13 +54,7 @@ public sealed partial class EnvironmentWindow
         try { return ResolvePrivateRoot(); } catch (Exception) { return Path.Combine(Path.GetTempPath(), "S2Arm"); }
     }
 
-    private static string ResolvePrivateRoot()
-    {
-        const string prefix = "--data-root=";
-        return Environment.GetCommandLineArgs().FirstOrDefault(a => a.StartsWith(prefix, StringComparison.Ordinal)) is { } argument
-            ? Path.GetFullPath(argument[prefix.Length..])
-            : LibraryPaths.StandardPrivateRoot;
-    }
+    private static string ResolvePrivateRoot() => LibraryPaths.PrivateRootFromArgs(Environment.GetCommandLineArgs()) ?? LibraryPaths.StandardPrivateRoot;
 
     private void StartControl()
     {

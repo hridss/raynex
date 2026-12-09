@@ -50,6 +50,16 @@ class RuntimeEnv(unittest.TestCase):
                                    S2A_BASH="/bin/bash", PYTHONUTF8="1", LC_ALL="C.UTF-8",
                                    S2A_PREBUILT_TOOLS="/opt/S2Arm/Engine/Binaries/Prepare"))
 
+    def test_bundled_spirv_cross_first(self):
+        # 出 iPhone 包的引擎带预编 spirv-cross 命令行（launchers/linux/bundle_prepare_ios.py）：同 iOS 版 s2arm_env.sh，放 PATH 最前
+        with tempfile.TemporaryDirectory() as t:
+            eng = Path(t, "Engine"); (eng / "Binaries/Prepare/spvc/cli/bin").mkdir(parents=True)
+            env = core.linux_runtime_env(Path(t, "Runtime"), eng)
+            self.assertEqual(env["PATH"].split(os.pathsep)[:2], [str(eng / "Binaries/Prepare/spvc/cli/bin"), str(Path(t, "Runtime/python/bin"))])
+            negctl(self)
+            # 负对照：引擎没带（只出安卓包的引擎）→ PATH 照旧以随包 python 开头
+            self.assertEqual(core.linux_runtime_env(Path(t, "Runtime"), Path(t, "无"))["PATH"].split(os.pathsep)[0], str(Path(t, "Runtime/python/bin")))
+
     def test_same_path_as_env_script(self):
         # 作业环境（core.linux_runtime_env）与随包 s2arm_env.sh（启动器起作业先 source）同一份随包目录：两处各写一遍，这里核一致
         self.assertEqual(script_runtime_dirs(ENV_SCRIPT.read_text(encoding="utf-8")), ["python/bin", "zstd"])
@@ -161,6 +171,35 @@ class Reader(unittest.TestCase):
     def test_missing_falls_through_not_windows_failure(self):
         with patch.object(toolchain, "sys", SysView("linux")), patch("embedded.artifact", return_value=Path("/bundled/Reader")):
             self.assertEqual(toolchain.reader(self.c), Path("/bundled/Reader/nx_unpack"))
+
+
+class DarlingCarry(unittest.TestCase):
+    """core.carry_darling：Context.env() 清掉 S2A_* 后，导出编排起的子作业、iPhone 出包起的 oneclick_win 都要把随包 Darling 的整组配置带回（给 xcrun）。
+    期望按 tools/darling-metal/xcrun 与 oneclick_win._linux_metal_ready 读的变量手写，环境取自真跑一遍随包 s2arm_env.sh"""
+    NEED = ("S2A_DARLING_INSTALL", "S2A_DARLING_ROOT", "S2A_DARLING_PROOT", "S2A_DARLING_GUEST", "S2A_DARLING_BIND",
+            "S2A_METAL_TOOLCHAIN", "S2A_METAL_SHIM", "S2A_METAL_BACKEND")
+
+    def test_bundled_darling_env_carried(self):
+        with tempfile.TemporaryDirectory() as t:
+            r = Path(t)
+            (r / "Runtime").mkdir(); (r / "Engine").mkdir(); (r / "darling/bin").mkdir(parents=True)
+            for exe in ("darling/bin/darling-run", "darling/proot"):
+                (r / exe).write_text("#!/bin/sh\n"); (r / exe).chmod(0o755)
+            script = ROOT / "launchers/linux/launcher/Runtime/s2arm_env.sh"
+            clean = {"PATH": "/usr/bin:/bin", "HOME": t, "S2A_UI_RUNTIME": str(r / "Runtime"), "S2A_UI_ENGINE": str(r / "Engine")}
+            out = subprocess.run(["/bin/sh", "-c", f'. "{script}" && env -0'], env=clean, capture_output=True, check=True).stdout
+            job = dict(kv.split("=", 1) for kv in out.decode().split("\0") if "=" in kv)
+            env = core.carry_darling({"PATH": "/x"}, job)
+            self.assertEqual(env["S2A_DARLING_INSTALL"], str(r / "darling"))
+            self.assertEqual(env["S2A_DARLING_GUEST"], "/opt/s2arm-darling")
+            self.assertEqual([k for k in self.NEED if k not in env], [])
+            self.assertEqual(env["PATH"], "/x")
+            self.assertFalse([k for k in env if k.startswith("S2A_") and not k.startswith(("S2A_DARLING_", "S2A_METAL_"))])
+            negctl(self)
+            # 负对照：改前的名单带不回安装前缀与挂载点，_linux_metal_ready 落到 ~/.local/share/S2Arm/darling、判没装
+            old = ("S2A_METAL_BACKEND", "S2A_METAL_TOOLCHAIN", "S2A_METAL_SHIM",
+                   "S2A_DARLING_SERVER", "S2A_DARLING_ROOT", "S2A_DARLING_PROOT", "S2A_DARLING_BIND")
+            self.assertEqual([k for k in self.NEED if k not in old], ["S2A_DARLING_INSTALL", "S2A_DARLING_GUEST"])
 
 
 if __name__ == "__main__":

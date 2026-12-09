@@ -1309,6 +1309,8 @@ int s2a_shell_game_needs_host_update(const char *gid) {
     if (!v) { v = @(s2a_launch_ctx_game_needs_update(gid)); g_host_update[k] = v; if (v.intValue) LOG("游戏库：%s 的程序约定号对不上本宿主，卡片标「需要在电脑上更新」", gid); }
     return v.intValue;
 }
+// 直连着色器库只有别的翻译链版本（runtime s2a_launch_ctx_game_direct_stale）：库里照样可玩、卡片说一句（s2a_shell.h）。只读一个目录、不缓存：电脑上更新这款后下一秒就消失
+int s2a_shell_game_direct_stale(const char *gid) { return gid && *gid ? s2a_launch_ctx_game_direct_stale(gid) : 0; }
 // 库里后台解开传完的那款（装机阶段 2，s2a_shell.h）：同一条 s2a_pack_apply（解包日志、.applied、清旧文件都同起局闸门），同时只解一款；
 //   解的时候关自动锁屏（锁屏 = 挂起 = 解包停住），进度经 s2a_pack_apply_progress 记下给库画蒙版，解完回主线程让库重判
 unsigned s2a_pack_repair_tree(const char *dir); int s2a_pack_apply(const char *docs); extern void (*s2a_pack_apply_progress)(int done, int total); const char *s2a_pack_apply_failure(void); const char *s2a_pack_apply_code(void);   // pack_apply.c

@@ -59,6 +59,12 @@ final class RunnerTests: XCTestCase {
                 e.tap(); e.typeText(text); print("[xcui] \(i + 1) 在 \(id) 打字 \(text.count) 个")
             case .orient(let landscape):
                 XCUIDevice.shared.orientation = landscape ? .landscapeLeft : .portrait; print("[xcui] \(i + 1) 转成\(landscape ? "横屏" : "竖屏")")
+            case .button(let lock):
+                if lock {
+                    let sel = NSSelectorFromString("pressLockButton")   // 私有：公开接口没有电源键（自有设备可用）；没有这个方法就明确失败，不静默跳过
+                    XCTAssertTrue(XCUIDevice.shared.responds(to: sel), "第 \(i + 1) 步：本系统的 XCUIDevice 没有 pressLockButton")
+                    XCUIDevice.shared.perform(sel); print("[xcui] \(i + 1) 按电源键锁屏")
+                } else { XCUIDevice.shared.press(.home); print("[xcui] \(i + 1) 按 Home") }
             }
         }
         print("[xcui] 完")

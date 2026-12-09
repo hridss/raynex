@@ -27,6 +27,7 @@ from pack import rewriter   # noqa: E402
 import spvc_inproc, nxfmt, ui_lyt, dsh_batch, nxsh_extract   # noqa: E402
 
 EXE = '.exe' if os.name == 'nt' else ''
+DSX_NAMES = ('dsx/dsx.dll', 'dsx/libdsx.so', 'dsx/libdsx.dylib')
 
 
 def exe(p, body='#!/bin/sh\nexit 0\n'):
@@ -53,9 +54,10 @@ def make_pre(d, skip=()):
     put('nx_unpack/nx_unpack' + EXE, nx_unpack_ident())
     put('gamedec/gamedec' + EXE, oneclick_win.gamedec_id())
     put('romfs/romfs_index' + EXE)
+    for name in DSX_NAMES:
+        put(name)
     put('dsh_batch/dsh_batch' + EXE, dsh_batch.src_digest(os.path.join(dsh_batch.DSH, 'batch', 'dsh_batch.csproj')))
     if 'dsh_batch/.xfp' not in skip and 'dsh_batch/dsh_batch' + EXE not in skip: (d / 'dsh_batch/.xfp').write_text('0123456789abcdef\n')   # 形状对即可（值由发版脚本算）
-    put('dsx/dsx.dll')
     put('codecs/' + ui_lyt.yaz0enc_name())
     put('codecs/libyaz0dec_' + hashlib.sha256((R / 'graphics/tools/yaz0dec.c').read_bytes()).hexdigest()[:12] + ('.dll' if os.name == 'nt' else '.dylib' if sys.platform == 'darwin' else '.so'))
     put('codecs/libcrilayla_' + hashlib.sha256((R / 'graphics/tools/shbake/crilayla.c').read_bytes()).hexdigest()[:12] + '.dylib')
@@ -235,7 +237,7 @@ class Check(Base):   # ⑨
         self.assertNotIn('dotnet', got, '预编件是原生单文件：不再要求 .NET 运行时（系统没有也不该红）')
 
     def test_missing_piece_red(self):
-        got = self.check(make_pre(self.t / 'pre', skip=('dsx/dsx.dll',)))
+        got = self.check(make_pre(self.t / 'pre', skip=DSX_NAMES))
         self.assertEqual(got['clang'], '❌', '系统有 clang 也不算：要预编 dsx.dll')
         cri = 'codecs/libcrilayla_' + hashlib.sha256((R / 'graphics/tools/shbake/crilayla.c').read_bytes()).hexdigest()[:12] + '.dylib'
         self.assertEqual(self.check(make_pre(self.t / 'pre4', skip=(cri,)))['clang'], '❌', '玩家机没有 clang：缺预编 CRI 库起单前就要红（#95）')

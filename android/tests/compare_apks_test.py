@@ -2,7 +2,7 @@
 # #1131：等价核对脚本——两路（docker / host）同提交产物的条目名集合、非 .so
 # 条目大小、.so 动态符号「名字+类型」集合一致；.so 另按加载态字节比
 # （#1207 复审三轮：去 .comment/.note.*/符号表后相同判绿，不同判红并列段级差异，
-# objcopy 不可用无法证明时大小差维持判红）。
+# objcopy 不可用时判红）。
 import io
 import os
 import stat
@@ -39,10 +39,11 @@ def fake_nm(directory, mapping):
 
 
 class CompareApksTest(unittest.TestCase):
-    def run_tool(self, left, right, nm):
+    def run_tool(self, left, right, nm, objcopy=None):
+        objcopy_args = ['--objcopy', str(objcopy)] if objcopy else []
         return subprocess.run(
             [sys.executable, str(TOOL), '--left', str(left), '--right', str(right),
-             '--nm', str(nm)],
+             '--nm', str(nm), *objcopy_args],
             capture_output=True, text=True)
 
     def test_identical_passes(self):
@@ -54,7 +55,10 @@ class CompareApksTest(unittest.TestCase):
             # 工具把同名 .so 解出为 l.so / r.so，fixture 按解出后的名字给输出
             nm = fake_nm(td, {'l.so': '  U foo\n0001 T bar\n',
                               'r.so': '  U foo\n0001 T bar\n'})
-            r = self.run_tool(td / 'a.apk', td / 'b.apk', nm)
+            objcopy = td / 'objcopy'
+            objcopy.write_text('#!/bin/sh\ncp "$5" "$6"\n')
+            objcopy.chmod(0o755)
+            r = self.run_tool(td / 'a.apk', td / 'b.apk', nm, objcopy)
             self.assertEqual(r.returncode, 0, r.stderr + r.stdout)
 
     def test_symbol_diff_fails_and_lists(self):

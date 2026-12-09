@@ -180,7 +180,8 @@ if [ -z "$FX" ]; then
 find -L "$SRC" -maxdepth 4 \( -iname '*.nsp' -o -iname '*.xci' -o -iname '*.nsz' -o -iname '*.xcz' \) -type f -print 2> /dev/null | LC_ALL=C sort > "$TMP/files"   # -L：原件挪走、原位置留软链的也认（10-26），-type f 按目标判
 [ -s "$TMP/files" ] || die "$SRC 下没有 .nsp / .xci / .nsz / .xcz"
 i=0; while IFS= read -r f; do i=$((i + 1))
-  "$SRC_N" "$KEYS" --inspect "$f" > "$TMP/i$i.json" 2> /dev/null || { t "🟡 读不出内容清单，跳过：${f#$SRC/}"; rm -f "$TMP/i$i.json"; }
+  # 读不出时把 nx_unpack 的 stderr 末几行带进这条黄字（缺密钥 / 密钥代数不够 / 文件损坏，#2790 原先一字不留）
+  "$SRC_N" "$KEYS" --inspect "$f" > "$TMP/i$i.json" 2> "$TMP/e$i" || { t "🟡 读不出内容清单，跳过：${f#$SRC/}（nx_unpack：$(awk 'NF' "$TMP/e$i" | tail -3 | awk '{printf "%s%s", (NR > 1 ? " / " : ""), $0}' | cut -c1-300)）"; rm -f "$TMP/i$i.json"; }
   printf '%s\t%s\n' "$i" "$f" >> "$TMP/idx"
 done < "$TMP/files"
 S2A_WANT_TID=$WANT_TID python3 "$P/source_pick.py" "$TMP" > "$TMP/pick" || exit 1
@@ -344,7 +345,7 @@ if [ "$TGT" = android ]; then
   IMG=$("$PY" -c 'import json,sys; print(json.load(sys.stdin)["img"])' <<< "$delivery") || die "Android 出包没有 game.img 路径"
   [ -f "$PROG/main.patched.bin" ] && [ -f "$IMG" ] && [ -f "$RES/manifest.json" ] || die "Android 交付不完整"
   lap; t "🟢 完成：程序 ${PROG} + 资源包 ${RES}（game.img：${IMG}）$(root_aoc_note "$(root_cur "$G")")${AW:+；$AW}"
-  ev result ",\"ok\":true,\"program\":\"$(jesc "$PROG")\",\"pack\":\"$(jesc "$RES")\",\"img\":\"$(jesc "$IMG")\",$(aocj)${AW:+\"warnings\":[\"$(jesc "$AW")\"],}\"elapsed\":$((SECONDS - T0))"; EVDONE=1
+  ev result ",\"ok\":true,\"program\":\"$(jesc "$PROG")\",\"pack\":\"$(jesc "$RES")\",\"img\":\"$(jesc "$IMG")\",\"name\":\"$(jesc "$GNAME")\",$(aocj)${AW:+\"warnings\":[\"$(jesc "$AW")\"],}\"elapsed\":$((SECONDS - T0))"; EVDONE=1
   exit 0
 fi
 if [ "$MAC" = 1 ]; then   # --target mac：到此为止，不出 iOS 包 / 资源包

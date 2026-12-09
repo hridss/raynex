@@ -12,6 +12,7 @@
 #   ⑤ 零配置（10-25 直连优先）：跑配置推导与直连库，不看有没有手写配置档；环境里留着旧的 S2A_DUAL=0 / S2A_PACK_LITE=1 也照样只出直连（11-07 两个开关已删）
 #   ⑥ 零配置推导不支持本款（direct_profile 退 3）→ 报红「直连单轨停在 直连配置推导」、退出 1、不跑直连库；推导出错（退 1）→ 报红、退出 1
 #   ⑩ 开工判一次盘：可用 10 G < 要的 40 G → 退出 1、红行写清要多少 / 剩多少、一个阶段都不跑；可用 50 G ≥ 40 G → 照常刷
+[ "$(uname -s)" = Darwin ] && command -v xcrun > /dev/null || { echo "refresh：要 macOS + Xcode（xcrun / Mac 框架 / Metal），本机 $(uname -s) 没跑（环境未就绪）"; exit 75; }   # 12-08 Linux 影子：需 Mac 声明
 set -u; H=$(cd "$(dirname "$0")/.." && pwd); T=$(mktemp -d); bad=0; trap 'rm -rf "$T"' EXIT
 # 夹具不继承宿主的 Xcode 选择（12-04：门禁机环境导出 DEVELOPER_DIR，⑪b「没有 Xcode 也出安卓、阶段看不到 DEVELOPER_DIR」
 #   在那里连红、本机不红）：要 Xcode 的情形（⑦）自己传 S2A_DEVELOPER_DIR，其余一律当没选过

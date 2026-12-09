@@ -18,9 +18,9 @@ import sys
 import tempfile
 import zipfile
 from pathlib import Path
-from core import Failure, atomic, contained, display_version, read, release_version, resolve_path, make_dirs
+from core import Failure, atomic, carry_darling, contained, display_version, read, release_version, resolve_path, make_dirs
 import layout
-
+LINUX = sys.platform.startswith('linux')
 
 
 _SDK_PROBE_TIMEOUT = 3
@@ -220,20 +220,20 @@ def _build(c):
         compiler_policy["min_free_bytes"] = max(compiler_policy["min_free_bytes"], space["compilerMinFreeBytes"])
     # 先认目标设备、再查 SDK（单测不依赖本机装没装 .NET SDK；PR #63 作者发现）
     #   一包通用（10-30 维护者）：直连包与机型无关，目标设备可有可无（有就只用来提示地址窗口）
-    tgt = None if os.name == "nt" else resolve_target(c)
+    tgt = None if (os.name == "nt" or LINUX) else resolve_target(c)
     # E：出包第一步读设备窗口，提示窗口大小与需求（只提示，不中止）
     if tgt: _iml_device_hint(c, tgt, gid)
     pso_tgts, pso_unknown, pso_src = pso_targets(c, tgt)   # 随包管线出给哪几台（没有就整段不出，收尾 base_pipelines_note 明说）
     # 发版应用（请求带 engineBundle）与 Windows：C# 件随发版预编（Binaries/Prepare，Mac 全为 NativeAOT 单文件）、iOS 壳随包（Resources/Shell，内含 NativeAOT C# 库），
     #   运行不要任何 .NET（Windows 侧仍带随包 .NET 运行时，另案）；只有源码树开发构建才现出壳、要外部 SDK
-    packaged = os.name == "nt" or bool(c.r.get("engineBundle"))
+    packaged = os.name == "nt" or LINUX or bool(c.r.get("engineBundle"))
     home, exe = (None, None) if packaged else dotnet_sdk()
     if not exe and not packaged:
         raise Failure("打 iPhone 包需要 .NET SDK：到「设置」的环境检查里点「一键安装」，装好后再点「打 iPhone 包」。", code="dotnet_sdk_missing")
     fonts = c.fonts_dir()
     if fonts is None:
         raise Failure("应用自带的共享字体缺失，请重新安装完整应用。")
-    oneclick = c.engine / ("pack/orch/oneclick_win.py" if os.name == "nt" else "pack/oneclick/oneclick.sh")
+    oneclick = c.engine / ("pack/orch/oneclick_win.py" if (os.name == "nt" or LINUX) else "pack/oneclick/oneclick.sh")
     if not oneclick.is_file():
         raise Failure("应用内置引擎太旧，没有打 iPhone 包的工具，请安装最新版 S2Arm。")
     drop_half_consumed(c, gid)   # 上次写 IMG 边写边删到一半被打断：产物根 RomFS 残缺，先清掉整个出包工作目录再出
@@ -248,6 +248,8 @@ def _build(c):
     ipa_log = c.logs / (c.task + "-ipa.log")   # 失败报告认这份（早装线程也调 Context.run，会改 c.last_log）
     try:
         env = c.env()
+        if LINUX:
+            carry_darling(env)
         # 各平台共用解包（11-02 维护者：多平台导出平台无关阶段只做一次）：与 Mac 打包同一个 游戏库/cache/<程序号>/extract，校验快照对得上就复用，一键出包从这里往下（--from-extract）、不再自己解一遍；
         #   iPhone 还没有现行根、Mac 已有 → 克隆 Mac 的现行根起步（build.seed_from_sibling），平台无关阶段按键跳过、只出 iOS 相关的
         from build import ensure_extract, seed_from_sibling, oneclick_kuan
@@ -263,7 +265,7 @@ def _build(c):
         except OSError as e:
             c.emit("message", f"【黄】原始程序没存下（以后升级要回原件）：{e}")
         kuan = oneclick_kuan(c, gid)
-        if os.name != "nt" and layout.current_root(c, out / "roots" / (kuan + layout.CURRENT)) is None:   # Windows 机上没有 Mac 包可克隆
+        if not (os.name == "nt" or LINUX) and layout.current_root(c, out / "roots" / (kuan + layout.CURRENT)) is None:   # Windows/Linux 机上没有 Mac 包可克隆
             seed_from_sibling(c, game, out / "roots", kuan)
         # 出 iPhone 包：平台换成 iOS；.NET 只在源码树现编 C#（壳 / iOS 库）时用已确认的外部 SDK（发版应用全用随包预编，运行不要 .NET）
         for name in tuple(env):
@@ -282,10 +284,12 @@ def _build(c):
         identity_file.write_text(json.dumps(save_identity(game), ensure_ascii=False), encoding="utf-8")
         env["S2A_SAVE_IDENTITY"] = str(identity_file)
         # Mac 发版应用：随包壳（pack/ipa.sh 见 S2A_SHELL 就不现出壳）+ 应用自带读取器（同 build.py：NativeAOT 单文件，直接可执行）
-        if packaged and os.name != "nt":
-            from toolchain import reader
-
-            env.update(S2A_SHELL=str(bundled_shell(c)), S2A_NX_UNPACK=str(reader(c)))
+        if packaged and (os.name != "nt" or LINUX):
+            if LINUX:
+                env["S2A_SHELL"] = str(bundled_shell(c))
+            else:
+                from toolchain import reader
+                env.update(S2A_SHELL=str(bundled_shell(c)), S2A_NX_UNPACK=str(reader(c)))
         if exe:
             env.update(
                 DOTNET=str(exe),
@@ -297,7 +301,7 @@ def _build(c):
         # 出包与装机重叠（installAfter，pack/jobs/early.py）：开工前认账号与设备，旁路完成且手机上已是本版通用壳就先推大头资源，与直连库编译并行
         # Windows：出完再推，不做出包期间早推；Mac Apple ID（plumesign，install.mac_plume）目前同样出完再推（早推只在证书用户上真机验过）
         import install as _inst
-        if c.r.get("installAfter") and os.name != "nt" and not _inst.mac_plume(c):
+        if c.r.get("installAfter") and os.name != "nt" and not LINUX and not _inst.mac_plume(c):
             from early import EarlyInstall
             early = EarlyInstall(c, gid, env, out).start()
         # 交付物 / 包号 / 画面模式从一键出包的事件流取（--events，最后一条 result；10-26 照上游 --progress json），不按人读完成行的字面抠
@@ -307,7 +311,7 @@ def _build(c):
         refresh_log = out / "logs/refresh.log"
         refresh_before = _log_identity(refresh_log)
         try:
-            if os.name == "nt":
+            if os.name == "nt" or LINUX:
                 from library import source_path
                 win_oneclick(c, oneclick, extraction, fonts, out, events, ipa_log, env, lines,
                              sources=list(dict.fromkeys(source_path(c, p) for p in selected_packages(game))), gid=gid)
@@ -698,7 +702,7 @@ def built_shell(c):
 
 def container_shell(c, sid):
     """容器用的预编壳：发版（Windows / Mac 发版应用）= 应用自带 Shell/；开发树 = 本树壳编号的本机缓存 <S2A_RUN_ROOT>/s2arm/cache/shell/<壳编号>（打 iPhone 包时 pack/ipa.sh 出 / 取的同一份）"""
-    if os.name == "nt" or c.r.get("engineBundle") or c.r.get("shellDir"):
+    if os.name == "nt" or LINUX or c.r.get("engineBundle") or c.r.get("shellDir"):
         return bundled_shell(c)
     d = Path(c.env().get("S2A_RUN_ROOT") or Path.home() / ".s2arm/run") / "s2arm/cache/shell" / sid
     if not (d / "manifest.json").is_file():
@@ -710,7 +714,7 @@ def product_root(c, gid):
     """这款的现行产物根（打包流程的工作目录）；不存在 → None"""
     from build import oneclick_kuan
     out = layout.ios_work(c, gid, create=False)
-    r = out / "work/pkg/product" if os.name == "nt" else layout.current_root(c, out / "roots" / (oneclick_kuan(c, gid) + layout.CURRENT))   # Windows：win_oneclick 的工作根（现行各项联接 + 直连库，oneclick_win.product）
+    r = out / "work/pkg/product" if (os.name == "nt" or LINUX) else layout.current_root(c, out / "roots" / (oneclick_kuan(c, gid) + layout.CURRENT))   # Windows/Linux：Python 一键出包的工作根（现行各项联接 + 直连库，oneclick_win.product）
     return resolve_path(r) if r is not None and (r / "main.npdm").is_file() else None
 
 
@@ -904,7 +908,7 @@ def ipa_games(ipa):
 
 
 def sign_container(c, app, log):
-    if os.name != "nt":
+    if sys.platform == "darwin":
         c.run([os.sys.executable, "-X", "utf8", "-B", c.engine / "pack/ship_ext.py", "sign", "--app", app, "--sign", "adhoc", "--bundle-id", CONTAINER_BUNDLE], log, c.env())
 
 
@@ -912,7 +916,7 @@ def drop_from_ipa(c, ipa, gid):
     """从装机产物里摘掉一款（其余各款逐字节不变、不换壳：升级后还没重出的款也能删）→ (临时 ipa, 剩下的款, 壳号)"""
     tmp = Path(tempfile.mkdtemp(prefix=".container-", dir=c.library))
     log = c.logs / (c.task + "-container.log")
-    r = subprocess.run(["/usr/bin/ditto", "-x", "-k", str(ipa), str(tmp / "x")] if os.name != "nt" else
+    r = subprocess.run(["/usr/bin/ditto", "-x", "-k", str(ipa), str(tmp / "x")] if sys.platform == "darwin" else
                        [os.sys.executable, "-c", "import sys,zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])", str(ipa), str(tmp / "x")], capture_output=True, text=True)
     base = next((p for p in (tmp / "x" / "Payload").glob("*.app") if p.is_dir()), None)
     if r.returncode or base is None:
@@ -977,7 +981,7 @@ def pso_targets(c, tgt):
     if tgt and tgt.get("gpuArch"):
         return [tgt], 0, "selected"
     devs = []
-    if os.name != "nt":
+    if not (os.name == "nt" or LINUX):
         import target as tg
         try:
             devs = tg.connected(c)

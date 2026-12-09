@@ -8,6 +8,7 @@
 #   ③ Mac / Windows：真跑「上传给开发者」作业（pack/jobs/diag_upload.py → library.diagnostics，本机回环假上传服务收包），夹具每一类都放，逐个成员过契约
 #   ④ 安卓：DiagnosticBundlePolicy.java 的允许名单（安卓还没有上传端，不打包）逐个过契约
 #   期望（每端应出现的成员清单）按各端收集规则手写；收下的成员一律还要过契约，清单外多出来的也照判
+[ "$(uname -s)" = Darwin ] && command -v xcrun > /dev/null || { echo "diag_contract：要 macOS + Xcode（xcrun / Mac 框架 / Metal），本机 $(uname -s) 没跑（环境未就绪）"; exit 75; }   # 12-08 Linux 影子：需 Mac 声明
 set -u
 H=$(cd "$(dirname "$0")/.." && pwd); T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 cat > "$T/main.m" <<'M'

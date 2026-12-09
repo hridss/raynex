@@ -48,11 +48,11 @@ static int snap_dump_pkg(const char *path, uint64_t *bytes) {
     NSMutableArray *objs = [NSMutableArray array]; NSMutableArray<NSNumber *> *sers = [NSMutableArray array];
     pthread_mutex_lock(&g_smu);
     { uint64_t c[3] = {0}, b[3] = {0};   // 统计：预排布贴图 全部 / 稀疏池 / GPU 写过（张数、显存字节）
-      for (uint32_t i = 0; i < g_by_serial.cap; i++) if (g_by_serial.vals[i]) { id o = (__bridge id)g_by_serial.vals[i]; if (![o isKindOfClass:[NvPkg class]] || !((NvPkg *)o)->tex) continue;
+      for (uint32_t i = 0; i < g_by_serial.cap; i++) if (nvn_hm_val_at(&g_by_serial, i)) { id o = (__bridge id)nvn_hm_val_at(&g_by_serial, i); if (![o isKindOfClass:[NvPkg class]] || !((NvPkg *)o)->tex) continue;
           NvPkg *pk = o; uint64_t sz = pk->tex.allocatedSize; c[0]++; b[0] += sz; if (pk->sparse) { c[1]++; b[1] += sz; } if (pk->pgpu) { c[2]++; b[2] += sz; } }
       MLOG("即时存档统计：预排布贴图 %llu 张 %.0f MB；其中稀疏池 %llu 张 %.0f MB、GPU 写过 %llu 张 %.0f MB", (unsigned long long)c[0], b[0] / 1048576.0, (unsigned long long)c[1], b[1] / 1048576.0, (unsigned long long)c[2], b[2] / 1048576.0); }
-    for (uint32_t i = 0; i < g_by_serial.cap; i++) if (g_by_serial.vals[i]) { id o = (__bridge id)g_by_serial.vals[i];
-        if ([o isKindOfClass:[NvPkg class]] && 1 && ((NvPkg *)o)->tex) { uint64_t sr; memcpy(&sr, g_by_serial.keys + (size_t)i * 8, 8); [sers addObject:@(sr)]; [objs addObject:o]; } }
+    for (uint32_t i = 0; i < g_by_serial.cap; i++) if (nvn_hm_val_at(&g_by_serial, i)) { id o = (__bridge id)nvn_hm_val_at(&g_by_serial, i);
+        if ([o isKindOfClass:[NvPkg class]] && 1 && ((NvPkg *)o)->tex) { uint64_t sr; memcpy(&sr, nvn_hm_key_at_c(&g_by_serial, i), 8); [sers addObject:@(sr)]; [objs addObject:o]; } }
     pthread_mutex_unlock(&g_smu);
     for (NSUInteger k = 0; k < objs.count; k++) {
         id<MTLTexture> t = ((NvPkg *)objs[k])->tex; int pin, r = 0;
@@ -68,10 +68,10 @@ static int snap_dump_plain(const char *path, uint64_t *bytes, int *skipped) {
     FILE *f = fopen(path, "wb"); if (!f) return -1; int n = 0; *bytes = 0; *skipped = 0;
     NSMutableArray *objs = [NSMutableArray array]; NSMutableArray<NSNumber *> *sers = [NSMutableArray array];
     pthread_mutex_lock(&g_smu);
-    for (uint32_t i = 0; i < g_by_serial.cap; i++) if (g_by_serial.vals[i]) { id o = (__bridge id)g_by_serial.vals[i];
+    for (uint32_t i = 0; i < g_by_serial.cap; i++) if (nvn_hm_val_at(&g_by_serial, i)) { id o = (__bridge id)nvn_hm_val_at(&g_by_serial, i);
         if (![o conformsToProtocol:@protocol(MTLTexture)]) continue; id<MTLTexture> t = o;
         if ((t.usage & (MTLTextureUsageRenderTarget | MTLTextureUsageShaderWrite)) || t.buffer || t.parentTexture || t.storageMode != MTLStorageModePrivate) continue;
-        uint64_t sr; memcpy(&sr, g_by_serial.keys + (size_t)i * 8, 8); [sers addObject:@(sr)]; [objs addObject:o]; }
+        uint64_t sr; memcpy(&sr, nvn_hm_key_at_c(&g_by_serial, i), 8); [sers addObject:@(sr)]; [objs addObject:o]; }
     pthread_mutex_unlock(&g_smu);
     for (NSUInteger k = 0; k < objs.count; k++) { int r = snap_dump_tex(f, sers[k].unsignedLongLongValue, objs[k], bytes); if (r < 0) { fclose(f); return -1; } if (r) n++; else (*skipped)++; }
     return fclose(f) == 0 ? n : -1;
@@ -177,15 +177,15 @@ static int snap_mtl_save(FILE *f) {
     if (g_nvs) MLOG("【黄】 即时存档：遮挡计数还有 %d 格没折进累计（提交没完成）", g_nvs);
     pthread_mutex_lock(&g_gpw_mu);
     uint32_t n = g_gpw.n; ok &= ms_w(f, &g_gpw_gen, 8) && ms_w(f, &n, 4);
-    for (uint32_t i = 0; i < g_gpw.cap; i++) if (g_gpw.vals[i]) ok &= ms_w(f, g_gpw.keys + (size_t)i * 8, 8) && ms_w(f, g_gpw.vals[i], sizeof(gpw_blk));
+    for (uint32_t i = 0; i < g_gpw.cap; i++) if (nvn_hm_val_at(&g_gpw, i)) ok &= ms_w(f, nvn_hm_key_at_c(&g_gpw, i), 8) && ms_w(f, nvn_hm_val_at(&g_gpw, i), sizeof(gpw_blk));
     n = g_gpw_ser.n; ok &= ms_w(f, &n, 4);
-    for (uint32_t i = 0; i < g_gpw_ser.cap; i++) if (g_gpw_ser.vals[i]) { const gpw_dd *d = g_gpw_ser.vals[i];
-        ok &= ms_w(f, g_gpw_ser.keys + (size_t)i * 8, 8) && ms_w(f, &d->gen, 8) && ms_w(f, &d->n, 4) && ms_w(f, d->bits, ((size_t)d->n + 63) / 64 * 8); }
+    for (uint32_t i = 0; i < g_gpw_ser.cap; i++) if (nvn_hm_val_at(&g_gpw_ser, i)) { const gpw_dd *d = nvn_hm_val_at(&g_gpw_ser, i);
+        ok &= ms_w(f, nvn_hm_key_at_c(&g_gpw_ser, i), 8) && ms_w(f, &d->gen, 8) && ms_w(f, &d->n, 4) && ms_w(f, d->bits, ((size_t)d->n + 63) / 64 * 8); }
     n = g_gpw_own.n; ok &= ms_w(f, &n, 4);
-    for (uint32_t i = 0; i < g_gpw_own.cap; i++) if (g_gpw_own.vals[i]) ok &= ms_w(f, g_gpw_own.keys + (size_t)i * 8, 8) && ms_w(f, g_gpw_own.vals[i], sizeof(gpw_own));
+    for (uint32_t i = 0; i < g_gpw_own.cap; i++) if (nvn_hm_val_at(&g_gpw_own, i)) ok &= ms_w(f, nvn_hm_key_at_c(&g_gpw_own, i), 8) && ms_w(f, nvn_hm_val_at(&g_gpw_own, i), sizeof(gpw_own));
     pthread_mutex_unlock(&g_gpw_mu);
     pthread_mutex_lock(&g_pool_gpuw_mu); n = g_pool_gpuw.n; ok &= ms_w(f, &n, 4);
-    for (uint32_t i = 0; i < g_pool_gpuw.cap; i++) if (g_pool_gpuw.vals[i]) ok &= ms_w(f, g_pool_gpuw.keys + (size_t)i * 8, 8);
+    for (uint32_t i = 0; i < g_pool_gpuw.cap; i++) if (nvn_hm_val_at(&g_pool_gpuw, i)) ok &= ms_w(f, nvn_hm_key_at_c(&g_pool_gpuw, i), 8);
     pthread_mutex_unlock(&g_pool_gpuw_mu);
     rmu_lock(); ok &= ms_w(f, g_seen_done, sizeof g_seen_done); rmu_unlock();
     pthread_mutex_lock(&g_mu); n = 0; for (int i = 0; i < g_npool; i++) n += g_pools[i].reg != 0; ok &= ms_w(f, &n, 4);
@@ -318,7 +318,7 @@ static int snap_alias_save(const char *path) {
     FILE *f = fopen(path, "wb"); if (!f) return -1;
     NSMutableArray *objs = [NSMutableArray array]; NSMutableData *keys = [NSMutableData data]; NSMutableArray *gobj = [NSMutableArray array]; NSMutableData *gser = [NSMutableData data];
     pthread_mutex_lock(&g_smu);
-    for (uint32_t i = 0; i < g_alias.cap; i++) if (g_alias.vals[i]) { [keys appendBytes:g_alias.keys + (size_t)i * sizeof(alias_key) length:sizeof(alias_key)]; [objs addObject:(__bridge id)g_alias.vals[i]]; }
+    for (uint32_t i = 0; i < g_alias.cap; i++) if (nvn_hm_val_at(&g_alias, i)) { [keys appendBytes:nvn_hm_key_at_c(&g_alias, i) length:sizeof(alias_key)]; [objs addObject:(__bridge id)nvn_hm_val_at(&g_alias, i)]; }
     for (unsigned r = 0; r < NGHOST; r++) { uint64_t k = g_ghost_ring[(g_ghost_next + r) % NGHOST]; id o = k ? hm_get_id(&g_ghost, &k) : nil; if (o) { [gser appendBytes:&k length:8]; [gobj addObject:o]; } }   // 由旧到新
     pthread_mutex_unlock(&g_smu);
     uint32_t n = (uint32_t)objs.count, sv = 0, sk = 0; uint64_t bytes = 0; int ok = fr_w(f, &n, 4);
@@ -459,7 +459,7 @@ static int nvn_snap_save_body(const char *dir) {
     { snprintf(p, sizeof p, "%s/gfx_texaddr.bin", dir); FILE *f = fopen(p, "wb"); uint32_t n = 0, nfree = 0, nstale = 0, tot = 0; ok &= f != NULL;
       pthread_mutex_lock(&g_smu);
       uint64_t (*ta)[2] = g_snap_texaddr.n ? malloc((size_t)g_snap_texaddr.n * sizeof *ta) : NULL;
-      for (uint32_t i = 0; ta && i < g_snap_texaddr.cap; i++) if (g_snap_texaddr.vals[i]) { memcpy(&ta[tot][0], g_snap_texaddr.keys + (size_t)i * 8, 8); ta[tot][1] = (uint64_t)(uintptr_t)g_snap_texaddr.vals[i]; tot++; }
+      for (uint32_t i = 0; ta && i < g_snap_texaddr.cap; i++) if (nvn_hm_val_at(&g_snap_texaddr, i)) { memcpy(&ta[tot][0], nvn_hm_key_at_c(&g_snap_texaddr, i), 8); ta[tot][1] = (uint64_t)(uintptr_t)nvn_hm_val_at(&g_snap_texaddr, i); tot++; }
       pthread_mutex_unlock(&g_smu);
       ok &= !g_snap_texaddr.n || ta != NULL;
       uint32_t ndead = 0;
@@ -613,7 +613,7 @@ int nvn_snap_redump(const char *dir) {   // 诊断：游戏跑着时重存预排
     MLOG("即时存档诊断：恢复后重存 预排布 %d 张、GPU 贴图 %d 张", n1, n2);
     // 往返自检：每张预排布贴图 读出 → 写进同描述新贴图 → 再读出，两次字节比对（判写回函数是否与导出互逆）
     NSMutableArray *objs = [NSMutableArray array];
-    pthread_mutex_lock(&g_smu); for (uint32_t i = 0; i < g_by_serial.cap; i++) if (g_by_serial.vals[i]) { id o = (__bridge id)g_by_serial.vals[i]; if ([o isKindOfClass:[NvPkg class]] && ((NvPkg *)o)->tex) [objs addObject:((NvPkg *)o)->tex]; } pthread_mutex_unlock(&g_smu);
+    pthread_mutex_lock(&g_smu); for (uint32_t i = 0; i < g_by_serial.cap; i++) if (nvn_hm_val_at(&g_by_serial, i)) { id o = (__bridge id)nvn_hm_val_at(&g_by_serial, i); if ([o isKindOfClass:[NvPkg class]] && ((NvPkg *)o)->tex) [objs addObject:((NvPkg *)o)->tex]; } pthread_mutex_unlock(&g_smu);
     int same = 0, diff = 0, skip = 0;
     for (id<MTLTexture> t in objs) {
         fr_tex_hd hd = {0, (uint32_t)t.textureType, (uint32_t)t.pixelFormat, (uint32_t)t.width, (uint32_t)t.height, (uint32_t)t.depth, (uint32_t)fr_slices(t), (uint32_t)t.mipmapLevelCount, FR_TK_PLAIN, 1};

@@ -1445,13 +1445,16 @@ class Stages:
             for row in rows:
                 if row[3] != '-':
                     context.append(row[0]); continue
-                inspected, code = run([tool, keys, '--inspect', row[0]], env=env, allowed=(0, 1, 3))
+                inspect_log = output / 'inspect.log'   # 读不出时把 nx_unpack 的输出末几行带进缺件说明（缺密钥 / 密钥代数不够 / 文件损坏，#2790 原先一字不留）
+                inspected, code = run([tool, keys, '--inspect', row[0]], env=env, log=inspect_log, allowed=(0, 1, 3))
                 try:
                     kinds = {p['type'] for p in json.loads(inspected)['packages']} if code == 0 else None
                 except (ValueError, KeyError, TypeError):
                     kinds = None
+                why = [ln.strip() for ln in (inspect_log.read_bytes() if inspect_log.is_file() else b'').decode('utf-8', errors='replace').splitlines() if ln.strip()][-3:]   # 不按 UTF-8 严格读：Windows 工具输出可能是 GBK
+                inspect_log.unlink(missing_ok=True)
                 if kinds is None:
-                    missing.append((Path(row[0]).name, '读不出内容清单（nx_unpack --inspect）'))
+                    missing.append((Path(row[0]).name, '读不出内容清单（nx_unpack --inspect' + ('：' + ' / '.join(why)[-300:] if why else '') + '）'))
                 elif kinds == {'dlc'}:
                     dlc.append(row[0])
                 else:

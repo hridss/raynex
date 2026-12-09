@@ -467,6 +467,82 @@ int main(void) {
     struct s2a_libpack *lp = NULL;
     CHECK(s2a_libpack_open(&lp, g_dir) == 1 && lp, "open fixture pack → 1");
 
+    // ---- s2a_libpack_open_root：引擎开库与 App 扫库共用的判据（资源根 → 本版 / 旧版 / 没有 / 坏）----
+    {
+        char root[600], d[700], src[700], dst[760], dir[800], stale[256];
+        struct s2a_libpack *rl = (void *)1;
+        snprintf(root, sizeof root, "%s/root", tmpl); mkdir(root, 0700);
+        CHECK(s2a_libpack_open_root(&rl, root, dir, sizeof dir, stale, sizeof stale) == S2A_LIBPACK_ROOT_NONE && !rl && !stale[0],
+              "root without shaders/direct → NONE");
+        snprintf(d, sizeof d, "%s/shaders", root); mkdir(d, 0700);
+        snprintf(d, sizeof d, "%s/shaders/direct", root); mkdir(d, 0700);
+        snprintf(d, sizeof d, "%s/shaders/direct/b-%s-x", root, CHAIN); mkdir(d, 0700);   // 不是 -vk 结尾：不算库
+        snprintf(d, sizeof d, "%s/shaders/direct/b-000000000000-vk", root); mkdir(d, 0700);
+        CHECK(s2a_libpack_open_root(NULL, root, dir, sizeof dir, stale, sizeof stale) == S2A_LIBPACK_ROOT_NONE,
+              "old-chain dir without lib.idx → NONE (an empty directory is not a library)");
+        for (int i = 0; i < 2; i++) {   // 旧链号目录里放进真容器
+            snprintf(src, sizeof src, "%s/%s", tmpl, i ? "lib.000.pak" : "lib.idx");
+            snprintf(dst, sizeof dst, "%s/%s", d, i ? "lib.000.pak" : "lib.idx");
+            CHECK(link(src, dst) == 0, "link fixture into old-chain dir");
+        }
+        rl = (void *)1;
+        CHECK(s2a_libpack_open_root(&rl, root, dir, sizeof dir, stale, sizeof stale) == S2A_LIBPACK_ROOT_STALE && !rl &&
+              !strcmp(stale, "b-000000000000-vk") && strstr(dir, "/shaders/direct/b-" CHAIN "-vk"),
+              "only an old-chain library → STALE naming it, dir is this build's");
+        snprintf(d, sizeof d, "%s/shaders/direct/b-%s-vk", root, CHAIN); mkdir(d, 0700);
+        for (int i = 0; i < 2; i++) {
+            snprintf(src, sizeof src, "%s/%s", tmpl, i ? "lib.000.pak" : "lib.idx");
+            snprintf(dst, sizeof dst, "%s/%s", d, i ? "lib.000.pak" : "lib.idx");
+            CHECK(link(src, dst) == 0, "link fixture into this build's dir");
+        }
+        CHECK(s2a_libpack_open_root(&rl, root, dir, sizeof dir, stale, sizeof stale) == S2A_LIBPACK_ROOT_OPEN && rl && !stale[0],
+              "this build's library present (old one too) → OPEN with a handle");
+        s2a_libpack_close(rl);
+        CHECK(s2a_libpack_open_root(NULL, root, dir, sizeof dir, NULL, 0) == S2A_LIBPACK_ROOT_OPEN, "probe without a handle → OPEN");
+        snprintf(dst, sizeof dst, "%s/lib.idx", d); unlink(dst);
+        { FILE *f = fopen(dst, "wb"); fwrite("NOTALIB!", 1, 8, f); fclose(f); }
+        CHECK(s2a_libpack_open_root(NULL, root, dir, sizeof dir, stale, sizeof stale) == S2A_LIBPACK_ROOT_BAD,
+              "this build's container broken → BAD (not hidden behind the old one)");
+        CHECK(s2a_libpack_open_root(NULL, "", dir, sizeof dir, stale, sizeof stale) == S2A_LIBPACK_ROOT_BAD, "empty root → BAD");
+        char tiny[8];
+        CHECK(s2a_libpack_open_root(NULL, root, tiny, sizeof tiny, stale, sizeof stale) == S2A_LIBPACK_ROOT_BAD, "dir buffer too small → BAD");
+        const char *rm[] = { "b-" CHAIN "-vk/lib.idx", "b-" CHAIN "-vk/lib.000.pak", "b-000000000000-vk/lib.idx", "b-000000000000-vk/lib.000.pak" };
+        for (int i = 0; i < 4; i++) { snprintf(dst, sizeof dst, "%s/shaders/direct/%s", root, rm[i]); unlink(dst); }
+        const char *rd[] = { "shaders/direct/b-" CHAIN "-vk", "shaders/direct/b-000000000000-vk", "shaders/direct/b-" CHAIN "-x", "shaders/direct", "shaders", "" };
+        for (int i = 0; i < 6; i++) { snprintf(dst, sizeof dst, "%s/%s", root, rd[i]); rmdir(dst); }
+    }
+
+    // ---- s2a_libpack_ubo_texture_coords：库件 _b.json 里句柄在用户常量缓冲的贴图坐标（宿主现编前照它补事实）----
+    {
+        const char *CJ =
+            "{\"key\":\"5555555555555555_b\",\"stage\":\"ps\",\"dm_ctl\":\"5555555555555555\",\"bindings\":["
+            "{\"msl_name\":\"fp_t2d_cb8_146\",\"msl_type\":\"texture2d<float>\",\"kind\":\"tex_ubo\",\"reg\":5,\"off\":1304,\"arg_id\":0},"
+            "{\"msl_name\":\"fp_t2d_cb8_146Smplr\",\"msl_type\":\"sampler\",\"kind\":\"samp_ubo\",\"reg\":5,\"off\":1304,\"arg_id\":1},"
+            "{\"msl_name\":\"fp_tb_cb9_70\",\"msl_type\":\"texture_buffer<float>\",\"kind\":\"tbuf_ubo\",\"reg\":6,\"off\":448,\"arg_id\":2},"
+            "{\"msl_name\":\"fp_t2d_cb8_146b\",\"msl_type\":\"texture2d<float>\",\"kind\":\"tex_ubo\",\"reg\":5,\"off\":1304,\"arg_id\":3},"
+            "{\"msl_name\":\"fp_ta_cb9_10\",\"msl_type\":\"array<texture2d<float>, 4>\",\"kind\":\"tex_ubo\",\"reg\":6,\"off\":64,\"arg_id\":4},"
+            "{\"msl_name\":\"fp_t2d_0\",\"msl_type\":\"texture2d<float>\",\"kind\":\"tex\",\"reg\":8,\"arg_id\":5},"
+            "{\"msl_name\":\"fp_c3\",\"msl_type\":\"constant void*\",\"kind\":\"cbuf\",\"reg\":0,\"arg_id\":6}]}";
+        struct trec cr[1] = {{ .key = 0x5555555555555555, .kind = 1, .len = (uint32_t)strlen(CJ) }};
+        const uint8_t *cp[1] = { (const uint8_t *)CJ }; size_t cn[1] = { strlen(CJ) };
+        snprintf(g_dir, sizeof g_dir, "%s/coords", tmpl); mkdir(g_dir, 0700);
+        CHECK(mk_pack(cr, 1, cp, cn, 1) == 0, "coords fixture pack written");
+        struct s2a_libpack *cl = NULL;
+        CHECK(s2a_libpack_open(&cl, g_dir) == 1 && cl, "open coords fixture");
+        static const uint8_t ck[8] = {0x55,0x55,0x55,0x55,0x55,0x55,0x55,0x55}, absent_key[8] = {1,2,3,4,5,6,7,8};
+        uint8_t cb[8]; uint16_t wd[8];
+        int n = s2a_libpack_ubo_texture_coords(cl, ck, cb, wd, 8);
+        CHECK(n == 2 && cb[0] == 8 && wd[0] == 326 && cb[1] == 9 && wd[1] == 112,
+              "tex_ubo c8 word 326 + tbuf_ubo c9 word 112; duplicate, array, samp_ubo, slot tex and cbuf not seeded");
+        CHECK(s2a_libpack_ubo_texture_coords(cl, ck, cb, wd, 1) == 1 && cb[0] == 8 && wd[0] == 326, "cap bounds the coordinates written");
+        CHECK(s2a_libpack_ubo_texture_coords(cl, absent_key, cb, wd, 8) == -1, "key not in the library → -1");
+        CHECK(s2a_libpack_ubo_texture_coords(NULL, ck, cb, wd, 8) == -1, "no library → -1");
+        s2a_libpack_close(cl);
+        char pth[400];
+        snprintf(pth, sizeof pth, "%s/lib.idx", g_dir); unlink(pth); snprintf(pth, sizeof pth, "%s/lib.000.pak", g_dir); unlink(pth); rmdir(g_dir);
+        snprintf(g_dir, sizeof g_dir, "%s", tmpl);
+    }
+
     // ---- s2a_libpack_get：命中 / 缺席 ----
     {
         uint8_t *b = NULL; size_t n = 0; char w[192] = "";

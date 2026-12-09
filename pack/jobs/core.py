@@ -1332,6 +1332,13 @@ class Context:
                 env["DM_GLSLC_HOST"] = str(bundled_host / "Contents/MacOS/s2arm-host")
                 env["DM_OODLE_HOST"] = str(bundled_host / "Contents/MacOS/s2arm-host")  # LZ5 / OodleLZ 解码器（uepak.oodle_host_find，缺省回退 build/s2arm-host 在发版包里不存在）
         else:
+            # 源码树 / 没有 versions.json 的运行环境：只有 Linux 发版走这条且引擎里随包了 Prepare。
+            #   上面统一摘掉了所有 S2A_ 前缀的变量，不补回来的话子进程（改写器 / 解包工具）会把随包件当缺件、改去现场编
+            #   —— 12-07 01008F6008C5E000：light 阶段 rc=75「自动源码改写器固定依赖/CMake 未就绪」。
+            #   Mac / Windows 源码树保持不设（它们没有 Binaries/Prepare，照旧现编；给了变量却缺件会被判成「App 装坏了」）
+            prebuilt_tools = self.engine / "Binaries/Prepare"
+            if sys.platform.startswith("linux") and prebuilt_tools.is_dir():
+                env["S2A_PREBUILT_TOOLS"] = str(prebuilt_tools)
             paths = [str(Path(os.sys.executable).parent), str(runtime / "bin"), "/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin", "/usr/sbin", "/sbin", env.get("PATH", "")]
         env["PATH"] = os.pathsep.join(dict.fromkeys(paths))
         return env
@@ -1675,6 +1682,11 @@ LINUX_RUNTIME_PATH = ["python/bin", "zstd"]   # 同随包 launchers/linux/s2arm_
 def linux_runtime_env(runtime, engine):
     """Linux 出包作业的环境（同随包 s2arm_env.sh）：随包 Python / zstd + 系统目录（bash 用系统 /bin/bash；不带 .NET：C# 件是 NativeAOT 单文件），预编件在引擎 Binaries/Prepare"""
     paths = [str(Path(runtime) / d) for d in LINUX_RUNTIME_PATH] + ["/usr/bin", "/bin", "/usr/sbin", "/sbin"]
+    # 出 iPhone 包的随包 spirv-cross 命令行（同 launchers/linux/launcher/Runtime/s2arm_env.sh：预编件里有就放 PATH 最前）：
+    #   translator/dmsh_chain.py 按 PATH 上的 spirv-cross 核链号，这里重建 PATH 时漏了它，Linux 编着色器库报「spirv-cross: actual missing」
+    spvc = Path(engine) / "Binaries/Prepare/spvc/cli/bin"
+    if spvc.is_dir():
+        paths.insert(0, str(spvc))
     return dict(PATH=os.pathsep.join(paths), S2A_BASH="/bin/bash", PYTHONUTF8="1", LC_ALL="C.UTF-8",
                 S2A_PREBUILT_TOOLS=str(Path(engine) / "Binaries/Prepare"))
 
@@ -1882,6 +1894,16 @@ def status(private):
     return result
 
 
+def carry_darling(env, source=None):
+    """Context.env() 会清掉所有 S2A_*：Linux 离线着色器的 Darling / Metal 工具链配置（s2arm_env.sh 设的 S2A_DARLING_* / S2A_METAL_*）
+    从作业进程环境整组带回来——导出编排起子作业（export_plan）、iPhone 出包起 oneclick_win（ipa）两处都要。按前缀带、不列名单：
+    原先只在 ipa 按名单带，漏了 S2A_DARLING_INSTALL / S2A_DARLING_GUEST，编排起的子作业更是一项都没带，随包 Darling 判成没装、
+    Linux 出的 iPhone 包一份着色器库都不带"""
+    source = os.environ if source is None else source
+    env.update({k: v for k, v in source.items() if k.startswith(("S2A_DARLING_", "S2A_METAL_"))})
+    return env
+
+
 def reap_session(sid, grace=2.0):
     """收掉会话 sid（本任务工具的会话：run() 用 start_new_session 起，会话号 = 工具 pid）里还活着的进程，返回收掉的进程名。
     工具退出后组长已不在，孙进程照跑：10-26 斯普拉遁3 Spare-host 出包，dl_gen 超时只杀了 metal-tt，air-tt / applegpu-nt 过继给 launchd 占 2 核 16 分钟，
@@ -1890,20 +1912,33 @@ def reap_session(sid, grace=2.0):
         return winproc.reap_session(sid)
     # 列进程走 libproc（proc_listallpids / proc_name，在 libSystem 里），不起 /bin/ps：ps 是 setuid root 程序，
     #   D-SZH8 玩家机（macOS 27.2.1）上执行它每次 EPERM，残留进程一次也收不掉，那行黄字还把 npdm 位数判定顶成了「不是 AArch64」
-    import ctypes
-    proc = ctypes.CDLL("/usr/lib/libSystem.B.dylib", use_errno=True)
-    def members():
-        n = proc.proc_listallpids(None, 0)
-        buf = (ctypes.c_int * (max(n, 0) + 256))()   # 两次调用之间新起的进程留余量
-        got = proc.proc_listallpids(buf, ctypes.sizeof(buf))
+    if sys.platform.startswith("linux"):   # Linux 没有 libSystem：列 /proc，进程名读 /proc/<pid>/comm
+        def pids():
+            return [int(d) for d in os.listdir("/proc") if d.isdigit()]
+        def pname(pid):
+            try:
+                return Path(f"/proc/{pid}/comm").read_text(errors="replace").strip() or str(pid)
+            except OSError:
+                return str(pid)
+    else:
+        import ctypes
+        proc = ctypes.CDLL("/usr/lib/libSystem.B.dylib", use_errno=True)
         name = ctypes.create_string_buffer(256)
+        def pids():
+            n = proc.proc_listallpids(None, 0)
+            buf = (ctypes.c_int * (max(n, 0) + 256))()   # 两次调用之间新起的进程留余量
+            got = proc.proc_listallpids(buf, ctypes.sizeof(buf))
+            return buf[:max(got, 0)]
+        def pname(pid):
+            return name.value.decode(errors="replace") if proc.proc_name(pid, name, ctypes.sizeof(name)) > 0 else str(pid)
+    def members():
         found = []
-        for pid in buf[:max(got, 0)]:
+        for pid in pids():
             if pid <= 0 or pid == os.getpid():
                 continue
             try:
                 if os.getsid(pid) == sid:
-                    found.append((pid, name.value.decode(errors="replace") if proc.proc_name(pid, name, ctypes.sizeof(name)) > 0 else str(pid)))
+                    found.append((pid, pname(pid)))
             except OSError:
                 pass
         return found

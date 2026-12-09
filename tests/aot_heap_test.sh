@@ -4,6 +4,7 @@
 #   verify.py 把证据写在 build/aot-heap-test-*；通过后删本次那份，红了留着当现场。
 # 门禁覆盖：tests/aot_heap/* tools/aot_heap.py tools/aot_heap_summary.py
 set -u; H=$(cd "$(dirname "$0")/.." && pwd)
+[ "$(uname -s)-$(uname -m)" = Darwin-arm64 ] || { echo "aot_heap：NativeAOT 发布 + LLDB 取快照只在 macOS arm64 上测，本机 $(uname -s)-$(uname -m) 没跑（环境未就绪）"; exit 75; }
 DN=${DOTNET:-$HOME/.dotnet/dotnet}; [ -x "$DN" ] || DN=$(command -v dotnet)
 o=$(python3 "$H/tests/aot_heap/verify.py" --dotnet "$DN" --nuget-packages "${NUGET_PACKAGES:-$HOME/.nuget/packages}" 2>&1); r=$?
 echo "$o" | tail -5

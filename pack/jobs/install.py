@@ -26,6 +26,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import unicodedata
 from pathlib import Path
 
 from core import Failure, atomic, contained, read, make_dirs, replace_retrying
@@ -33,6 +34,13 @@ from errors import device_of, on_device, recovery
 import devcert
 import layout
 
+
+def host_platform():
+    """这台电脑是哪一端：windows / linux / mac。Linux 没有 devicectl，签名装机、推包全走 Windows 那条（plumesign + s2a-devpush）。
+    单测在 Linux 上模拟另外两端时钉这一处，不在各处散写 os.name / sys.platform。"""
+    if os.name == "nt":
+        return "windows"
+    return "linux" if sys.platform.startswith("linux") else "mac"
 
 def profile_teams(env=None):
     """从未过期开发描述文件及可用私钥身份发现团队；最终账号权限仍由 Xcode 签名验证。"""
@@ -1389,6 +1397,20 @@ def layout_set(c):
 # 0.5.x「导出，自己签名安装」留在游戏库根的旧文件夹名（0.6.0 起不再产生）：只用于空间页把老玩家盘上还在的旧导出算进公共件（sizes）
 EXPORT_DIRS = {"zh": "S2Arm 自签导出", "en": "S2Arm Self-Sign Export"}  # 非玩家句
 _BAD_NAME = re.compile(r'[\\/:*?"<>|\x00-\x1f]')
+NAME_MAX_BYTES = 120   # 游戏名做文件名的上限（UTF-8 字节）：系统单个文件名 255 字节，还要留给「 [号尾]」「.s2arm」和临时名「.<名>.<进程号>.partial」
+
+
+def file_stem(name, gid):
+    """游戏名 → 能做文件名的主干（.s2arm / .img 同一口径）。名字里有不可打印字符（控制符、替换符 U+FFFD、未分配码位等）
+    说明它不是读对的游戏名（#2837：压缩标题表被当名字读成乱码），整个不用、退回游戏号；正常名字去掉文件名不许的字符、按字节截到上限"""
+    name = name or ""
+    if any(c == "\ufffd" or unicodedata.category(c)[0] == "C" for c in name):
+        return gid
+    base = " ".join(_BAD_NAME.sub(" ", name).split()).strip(".")
+    raw = base.encode("utf-8")
+    if len(raw) > NAME_MAX_BYTES:
+        base = raw[:NAME_MAX_BYTES].decode("utf-8", "ignore").rstrip(" .")
+    return base or gid
 
 
 def ui_lang(c):
@@ -1447,8 +1469,8 @@ def s2arm_name(c, gid):
     """<游戏名>.s2arm（同 _img_name 的取名）；游戏库里有别款同名时带上 [游戏号尾 4 位]，免得两款互相覆盖"""
     games = c.catalog()["games"]
     name = next((g.get("name") for g in games if g["id"].upper() == gid.upper()), "") or ""
-    base = _BAD_NAME.sub(" ", name).strip().strip(".") or gid
-    clash = sum(1 for g in games if (_BAD_NAME.sub(" ", g.get("name") or "").strip().strip(".") or g["id"]).lower() == base.lower()) > 1
+    base = file_stem(name, gid)
+    clash = sum(1 for g in games if file_stem(g.get("name"), g["id"]).lower() == base.lower()) > 1
     return (f"{base} [{gid[-4:]}]" if clash else base) + S2ARM_SUFFIX
 
 
@@ -1596,7 +1618,7 @@ def export_s2arm(c, gid, *, folder=None, sign=True, step=0, total=3):
 def _img_name(name, gid, used):
     """game.img 在导出文件夹里的名字：<游戏名>.img（玩家在「文件」App 里认得出）；名字不能做文件名 / 重名时带上游戏号。
     手机上按文件头认游戏（pack_apply.c s2a_img_scan 认 S2AIMG01 魔数与头里的游戏号），文件叫什么都行"""
-    base = _BAD_NAME.sub(" ", name or "").strip().strip(".") or gid
+    base = file_stem(name, gid)
     out = base + ".img"
     if out.lower() in used:
         out = f"{base} {gid}.img"
@@ -1685,8 +1707,11 @@ def readiness(c):
     文案都是定句（启动器按原句查英文），账号名、设备名另放 account / device。
     设备一项一项判（连上 → 信任 → 开发者模式），前一项没好，后面的标 waiting、不给误导的「没打开」"""
     gid = c.r.get("gameId") or ""
-    if os.name == "nt":
+    platform = host_platform()
+    if platform == "windows":
         return readiness_windows(c, gid)
+    if platform == "linux":
+        return readiness_linux(c, gid)
     items = []
     ipa_path = ""
     def item(key, ok, title, detail, who="human", waiting=False, note="", action=None, url=None):
@@ -2040,7 +2065,9 @@ def win_udid(c, W):
         try:
             links = W.mux_devices()
         except OSError as e:
-            raise Failure(f"连不上本机苹果设备服务（{e}）：从 Microsoft Store 装「Apple Devices」后重试。", code="device_pairing_required") from e
+            hint = ("随包 usbmuxd 没起来：重启 S2Arm 再试；仍不行把日志 logs/usbmuxd.log 发给我们"
+                    if sys.platform.startswith("linux") else "从 Microsoft Store 装「Apple 设备」后重试")
+            raise Failure(f"连不上本机苹果设备服务（{e}）：{hint}。", code="device_pairing_required") from e
         udids = list(dict.fromkeys(u for u, _, _ in links if u))
         if (want and match(udids)) or (not want and udids):
             break
@@ -2057,9 +2084,18 @@ def win_udid(c, W):
                   code="device_required" if not want else "device_not_connected")
 
 
-def readiness_windows(c, gid):
-    """装机前清单的 Windows 版：做好 iPhone 版 → Impactor（实测版本 + plumesign）→ 手机连着（设备服务里有且只有一台）；同 Mac 版的项格式"""
+def readiness_linux(c, gid):
+    """Linux 的装机前清单（隔离在 Windows 版之外）：不打开 Impactor 的窗口，Apple ID 在启动器自己的登录面板登（appleLogin 作业）；
+    设备（usbmuxd）与证书项与 Windows 同一套，只在传入 cli_linux=True 时换文案与登录项名。"""
+    return readiness_windows(c, gid, cli_linux=True)
+
+
+def readiness_windows(c, gid, cli_linux=False):
+    """装机前清单的 Windows / Linux 版：做好 iPhone 版 → 签名工具（实测版本 + plumesign）→ 手机连着（设备服务里有且只有一台）；同 Mac 版的项格式。
+    Linux（cli_linux=True）：不打开 Impactor 的窗口，Apple ID 在启动器自己的登录面板里登（appleLogin 作业），所以登录项与 Mac 同名 appleId。"""
     W = win_install_mod(c)
+    if cli_linux and not devcert.active(c):
+        mac_plume(c)   # Linux 用 XDG 默认的 plumesign 账号存档（~/.config/PlumeImpactor，与命令行共用）：下面 logged_in、plumesign_path 读它（同装机那条路）
     items = []
     ipa_path = ""
     def item(key, ok, title, detail, who="human", waiting=False, url=None, action=None):
@@ -2080,20 +2116,44 @@ def readiness_windows(c, gid):
     if use_cert:
         pass   # 证书模式不用 Impactor 账号（plumesign 只装不签，随包就有）；证书两项排在设备之后（要设备 UDID）
     elif st.get("bundled"):   # 发版启动器随包（11-07）：零跳转；第一次要在 Impactor 里登录 Apple ID（密码只在 Impactor 里输、只发给 Apple，我们不代输）
-        item("impactor", st["verdict"] == "ok", "签名工具 Impactor 已就绪（随 S2Arm 附带的第三方开源工具）",
+        item("impactor", st["verdict"] == "ok",
+             "签名工具已就绪（随 S2Arm 附带的命令行签名器）" if cli_linux else "签名工具 Impactor 已就绪（随 S2Arm 附带的第三方开源工具）",
              recovery("impactor_missing", packaged=True))
         many = len(W.impactor.unselected_accounts()) > 1   # 存了多个 Apple ID 却没选中（D-ZM37）；只存一个的装机时替玩家选上，照常打勾
-        item("impactor_login", st["verdict"] != "ok" or (W.impactor.logged_in() and not many), "已在 Impactor 里登录 Apple ID（只需一次）",
-             "Impactor 里存着几个 Apple ID，但没有选中要用的那个：点「打开 Impactor」，在「设置」里选中它点「移除账号」，再「添加账号」重新登录（添加的就是选中的），回来这里自动打勾。"
-             if many else "点「打开 Impactor」，在「设置 → 添加账号」登录你的 Apple ID（免费的就行），登录好回来这里自动打勾。",
-             action="openImpactor")
+        if cli_linux:   # 登录面板在启动器里（AppleLoginDialog）：与 Mac 同一个清单项名、同一个落点
+            item("appleId", st["verdict"] != "ok" or (W.impactor.logged_in() and not many),
+                 "已登录 Apple ID（只需一次）",
+                 "存档里有几个 Apple ID 但没选中要用的那个：点「登录 Apple ID」重新登一次，登的就是这次要用的。"
+                 if many else "点「登录 Apple ID」，在 S2Arm 里输入你的 Apple ID、密码和手机上的验证码（免费的就行），回来这里自动打勾。",
+                 action="appleLogin")
+        else:
+            item("impactor_login", st["verdict"] != "ok" or (W.impactor.logged_in() and not many), "已在 Impactor 里登录 Apple ID（只需一次）",
+                 "Impactor 里存着几个 Apple ID，但没有选中要用的那个：点「打开 Impactor」，在「设置」里选中它点「移除账号」，再「添加账号」重新登录（添加的就是选中的），回来这里自动打勾。"
+                 if many else "点「打开 Impactor」，在「设置 → 添加账号」登录你的 Apple ID（免费的就行），登录好回来这里自动打勾。",
+                 action="openImpactor")
     else:
-        item("impactor", st["verdict"] == "ok" and bool(W.plumesign_path()), "Impactor 已装好并登录过 Apple ID",
-             recovery(st["code"] or "impactor_missing", packaged=False), url=st["download"])
+        if cli_linux:   # Linux 的签名器随包带，缺 = 安装包不完整（不指向 Impactor 的下载页）
+            item("impactor", bool(W.plumesign_path()), "签名工具已就绪（随 S2Arm 附带）", recovery("impactor_missing", packaged=True))
+        else:
+            item("impactor", st["verdict"] == "ok" and bool(W.plumesign_path()), "Impactor 已装好并登录过 Apple ID",
+                 recovery(st["code"] or "impactor_missing", packaged=False), url=st["download"])
     # 清单只看要装的那台、每次现查：请求带了 device（续签 = 当初那台）就只认它（USB 或同网都算）；没带就是唯一连着的那台（前端拿它的号去装）
     want = (c.r.get("device") or "").strip()
+    import usbmuxd
+    socket_path = usbmuxd.ensure(c, resources)   # 系统没有 /var/run/usbmuxd 时用随包那份（Linux）
     try:
         links = W.mux_devices()
+        if not links and socket_path and usbmuxd.apple_usb_unreadable():
+            # 手机插着、但 udev 还没把 USB 节点给登录用户 → 装一次 uaccess 规则，重启守护重新扫。
+            # 没插手机时不问管理员密码；弹不出 pkexec 就给出可复制的命令，不挡别的事（玩家操作原则）。
+            if usbmuxd.rule_install(c, resources):
+                usbmuxd.ensure(c, resources, restart=True)
+                links = W.mux_devices()
+            else:
+                hint = usbmuxd.manual_command(c, resources)
+                c.diagnostic("手机插着但当前用户没有 USB 权限：装一次 usbmuxd 的 udev 规则后重试。"
+                             + (f"\n在终端里运行：{hint}" if hint else "\n装发行版的 usbmuxd 包也会带上这条规则。"),
+                             code="device_pairing_required", severity="warning")
         udids = ([want] if want in {u for u, _, _ in links if u} else []) if want else win_udids(W)
     except OSError:
         links, udids = [], []
@@ -2339,12 +2399,14 @@ class WinPhone:
 
     def __init__(self, c):
         self.c, self.W = c, win_install_mod(c)
+        import usbmuxd
+        usbmuxd.ensure(c)   # 系统没有 /var/run/usbmuxd 时起随包那份（Linux；Windows 是空操作）
         self.udid = win_udid(c, self.W)
         self.key = self.udid
         devcert.bind(c, self.udid)   # 几张证书时按这台挑（#487）
         keep_installed_team(c, self.W, self.key)
         self.bid = devcert.state(c)["bundleId"] if devcert.active(c) else layout.load_device(c, self.key).get("bundleId") or None
-        self.devpush = c.engine / "Binaries/Prepare/devpush/s2a-devpush.exe"
+        self.devpush = c.engine / "Binaries/Prepare/devpush" / ("s2a-devpush.exe" if os.name == "nt" else "s2a-devpush")
         # Windows 设备服务给不出设备名，类型按 USB 产品号认（同装机前清单 deviceKind）；认不出写空，前端写「iPhone / iPad」
         kind = ""
         if hasattr(self.W, "device_kind"):
@@ -2560,17 +2622,23 @@ def sign_mode(c):
 
 
 def mac_plume(c):
-    """0.6.0 通用壳 Mac 的 Apple ID（11-17 方案 A）：改用随包 plumesign 登录、签名、自管私钥——系统 codesign 不给程序库 dylib 带权限，
+    """0.6.0 通用壳 Mac / Linux 的 Apple ID（11-17 方案 A）：改用随包 plumesign 登录、签名、自管私钥——系统 codesign 不给程序库 dylib 带权限，
     免费团队签的程序库手机不认；plumesign 的私钥在自己手里，程序库就能用 s2a-selfsign 按免费团队认的签法签，私钥也能交给手机自签。
-    Mac、没在用自己的开发者证书 → True，并把 plumesign 数据目录（账号存档 + keys/<团队>/key.pem）定在私有目录 plumesign/"""
-    if os.name == "nt" or devcert.active(c):
+    Mac / Linux、没在用自己的开发者证书 → True。Mac 把 plumesign 数据目录（账号存档 + keys/<团队>/key.pem）定在私有目录 plumesign/；
+    Linux 用 XDG 默认（~/.config/PlumeImpactor）：与命令行 plumesign、玩家以前登录过的账号共用一份，装完启动器不用重登。"""
+    if host_platform() == "windows" or devcert.active(c):
         return False
-    plume_home(c)
+    if host_platform() != "linux":
+        plume_home(c)
     return True
 
 
 def plume_home(c):
-    """Mac 的 plumesign 数据目录（账号存档 + keys/<团队>/key.pem）定在私有目录 plumesign/：作业进程内有效（impactor.data_base / plume_env 都认它）"""
+    """Mac 的 plumesign 数据目录（账号存档 + keys/<团队>/key.pem）定在私有目录 plumesign/：作业进程内有效（impactor.data_base / plume_env 都认它）。
+    Linux 不走这里：与命令行 plumesign 共用 XDG 默认 ~/.config/PlumeImpactor，登录一次后启动器 / 出包 / 装机读同一份账号；
+    Windows 用 Impactor 自己的 %APPDATA%\\PlumeImpactor。"""
+    if host_platform() != "mac":
+        return
     home = Path(c.private) / "plumesign"
     make_dirs(home, mode=0o700)
     os.environ[win_install_mod(c).impactor.PLUME_HOME_ENV] = str(home)
@@ -2659,14 +2727,15 @@ def mac_phone(c, team=None, dev=None, udid=None):
 
 
 def phone_for(c):
-    return WinPhone(c) if os.name == "nt" else mac_phone(c)
+    # Linux 没有 devicectl：签名装机、推包、备份全走 Windows 那条（plumesign + s2a-devpush），usbmuxd 走 /var/run/usbmuxd
+    return WinPhone(c) if host_platform() != "mac" else mac_phone(c)
 
 
 def push_phone(c):
     """推游戏（推到 iPhone / 更新这款 / 更新所选）用的手机对象（11-19 走查结构 4）：手机上装的是别的工具的 S2Arm（external_s2arm）→ 推进那个包名
     （Mac：ExternalPhone，不要 Apple ID；Windows：WinPhone 换成那个包名），程序包不签、由手机用导入的证书签，不进签名 / 新建证书那条路（phone_signing）；
     否则同 phone_for。不读电脑的签名方式（sign_mode）：电脑选什么，手机上照样可能是 AltStore 装的"""
-    if os.name == "nt":
+    if host_platform() != "mac":
         ph = WinPhone(c)
         who, bid = owner_for_push(c, ph.udid, ph.key)
         if who == "external":
@@ -3124,7 +3193,7 @@ def phone_signing(c, ph):
         if devcert.distribution(c):   # 玩家选了通用壳、证书却是分发的：照推，照实说起局会被系统拒（image_exec_cert）、换独立 App 就能玩
             c.diagnostic(SHELL_DISTRIBUTION, code="image_exec_cert", severity="warning")
         return devcert.team(c)["id"], devcert.state(c)["bundleId"], program_pack.devcert_signer(c)
-    if os.name == "nt" or isinstance(ph, PlumeMacPhone):   # Mac 通用壳 Apple ID 同 Windows：plumesign 的账号与私钥（mac_plume）
+    if host_platform() != "mac" or isinstance(ph, PlumeMacPhone):   # Windows / Linux 与 Mac 通用壳 Apple ID：plumesign 的账号与私钥（mac_plume）
         team = ph.W.impactor.selected_team() if hasattr(ph.W.impactor, "selected_team") else None
         if not team:
             if os.name != "nt":
@@ -4589,8 +4658,16 @@ def _kept_pull_on(c, ph):
 
 
 def online_devices(c):
-    """现在连着的设备号（Windows 设备服务里 USB 或同网的都算；Mac 是 devicectl 里有线或隧道通的）；读不到 → 空集（调用方当「不知道」，照旧全列）"""
-    if os.name != "nt":
+    """现在连着的设备号（Windows 设备服务里 USB 或同网的都算；Linux 走随包 usbmuxd；Mac 是 devicectl 里有线或隧道通的）；读不到 → 空集（调用方当「不知道」，照旧全列）"""
+    platform = host_platform()
+    if platform == "linux":
+        import usbmuxd
+        usbmuxd.ensure(c)
+        try:
+            return {u for u, _, _ in win_install_mod(c).mux_devices() if u}
+        except OSError:
+            return set()
+    if platform == "mac":
         import target
         try:
             return {d["udid"] for d in target.devices(timeout=10) if d.get("udid") and (d.get("wired") or d.get("tunnel"))}

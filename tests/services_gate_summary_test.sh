@@ -4,6 +4,7 @@
 #   ① 专项 2 个全过、主测试共 660 项 → 「主测试 共 660 项，不符 0 项；专项 2 个全部通过」，退出 0
 #   ② 专项 3 个、--b 失败（退出 7）→ 主测试没跑：「主测试 没跑（专项先失败）；专项 3 个，失败 1 个：--b」，退出 7
 #   ③ 编译就失败（什么汇总都没有，退出 1）→ 两段都写「没有汇总行（编译或运行失败）」，退出 1
+#   ④ 专项 --ro 失败（退出 139，带崩溃栈）、后面还有 25 个通过行 → 日志里有 --ro 的失败行、末行、崩溃栈原文，退出 139
 set -u
 ROOT=$(cd "$(dirname "$0")/.." && pwd); T=$(mktemp -d "${TMPDIR:-/tmp}/svc_gate_sum.XXXXXX"); trap 'rm -rf "$T"' EXIT
 mkdir -p "$T/services"; cp "$ROOT/services/gate.sh" "$T/services/gate.sh"
@@ -20,4 +21,11 @@ case_run "② 专项有失败、主测试没跑" "服务专项 --a：通过${NL}
   "服务层单测：期望 全部符合 → 真结果 主测试 没跑（专项先失败）；专项 3 个，失败 1 个：--b" 7
 case_run "③ 编译失败没有任何汇总" "error CS1002: ; expected${NL}" 1 \
   "服务层单测：期望 全部符合 → 真结果 主测试 没有汇总行（编译或运行失败）；专项 没有汇总行（编译或运行失败）" 1
-[ $fails = 0 ] && echo "✓ services_gate_summary：3 例全过" || { echo "✗ services_gate_summary：$fails 例不符"; exit 1; }
+# ④ 失败专项的整段（失败行 + 末尾输出 + 崩溃栈）要进门禁日志，哪怕后面还有 25 个专项的「通过」行（12-08：rc=139 那次只剩通过行）
+passes=$(for i in $(seq 1 25); do printf '服务专项 --p%s：通过\n' "$i"; done)
+printf '#!/bin/bash\nprintf %%s %q\nexit 139\n' "服务专项 --a：通过${NL}服务专项 --ro：失败（退出 139）${NL}ro 末行${NL}    崩溃线程 0x1（栈 2 帧，前 2 帧）：${NL}      #0 libfoo.dylib!bar${NL}${passes}${NL}服务专项汇总：27 个，失败 1 个：--ro${NL}" > "$T/services/test.sh"
+got=$(bash "$T/services/gate.sh" 2>&1); rc=$?
+want="  | 服务专项 --ro：失败（退出 139）${NL}  | ro 末行${NL}  |     崩溃线程 0x1（栈 2 帧，前 2 帧）：${NL}  |       #0 libfoo.dylib!bar"
+if [ "${got#*"$want"}" != "$got" ] && [ "$rc" = 139 ]; then echo "✓ ④ 失败专项整段（含崩溃栈）进日志"
+else echo "✗ ④ 失败专项整段：期望含「${want}」、退出 139 → 真结果 退出 ${rc}：${got}"; fails=$((fails + 1)); fi
+[ $fails = 0 ] && echo "✓ services_gate_summary：4 例全过" || { echo "✗ services_gate_summary：$fails 例不符"; exit 1; }

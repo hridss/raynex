@@ -60,7 +60,12 @@ printf '#!/bin/bash\nset -u\nDEV=2\necho "装测试设备%sDEV）"\n' '$' > $T/l
 #   负对照认「unbound variable」）。11-16：一台系统语言为中文的门禁主机上，这里两半都按机器语言走、合入后一直红；与「区域不外泄」的被测行为无关
 o9=$(env -u LANG -u LC_ALL -u LC_CTYPE LC_MESSAGES=C S2A_DISK_FREE_GB=100 python3 $H/tools/disk_admit.py run --cat c --name loc --gb 1 -- /bin/bash -c 'echo "ct=${LC_CTYPE:-无}"; /bin/bash '$T'/loc.sh' 2>&1 | LC_ALL=C tr '\n' ' ')
 o9n=$(env -u LANG -u LC_ALL LC_MESSAGES=C LC_CTYPE=C.UTF-8 /bin/bash $T/loc.sh 2>&1 | LC_ALL=C tr '\n' ' ')   # tr / grep 按字节：输出里有被切坏的半个字（DEV\357），外层是 UTF-8 区域时 tr 遇非法序列会截断
-ck "⑨ 调用方没设区域 → 子进程也没有 LC_CTYPE、全角字紧跟变量照常（${o9}）；负对照带 C.UTF-8 报错（${o9n:0:60}）" '[ "$o9" = "ct=无 装测试设备2） " ] && LC_ALL=C grep -q "unbound variable" <<< "$o9n"'
+#   负对照只在 /bin/bash 3.x（macOS 系统 bash）上成立：bash ≥ 4（Linux）在 UTF-8 区域下按字符切分、不会把全角字的首字节吞进变量名，那里不比负对照，只比正向
+if [ "$(/bin/bash -c 'echo ${BASH_VERSINFO[0]}')" -le 3 ]; then
+  ck "⑨ 调用方没设区域 → 子进程也没有 LC_CTYPE、全角字紧跟变量照常（${o9}）；负对照带 C.UTF-8 报错（${o9n:0:60}）" '[ "$o9" = "ct=无 装测试设备2） " ] && LC_ALL=C grep -q "unbound variable" <<< "$o9n"'
+else
+  ck "⑨ 调用方没设区域 → 子进程也没有 LC_CTYPE、全角字紧跟变量照常（${o9}）；/bin/bash ≥ 4 不切坏全角字，负对照不适用" '[ "$o9" = "ct=无 装测试设备2） " ]'
+fi
 # ⑩ 嵌套（11-06 金刚 c3：外层 run 记 40G、里面Windows 出包机道 hold 同一单再排 40G，剩 159 − 98 − 40 < 50 自己挡自己）：剩 100、外层 40 排到后里面再套 run 40 →
 #   期望（按规则手写）：里层不排队直接跑、退出码透传、跑时账上只 1 单（外层那笔）；负对照：同样的里层不在外层里（另起、不带 S2A_DISK_HELD）且外层占着 → 等满退 75
 o10=$($DA run --cat c --name outer --gb 40 -- bash -c "$DA run --cat c --name inner --gb 40 --max-wait 2 --poll 1 -- bash -c 'ls $T/acct | grep -c ^use\\.; exit 4' 2> $T/e10; echo rc=\$?" 2> /dev/null | tr '\n' ' ')
@@ -70,7 +75,7 @@ env -u S2A_DISK_HELD $DA run --cat c --name inner2 --gb 40 --max-wait 2 --poll 1
 pkill -P $HP2 2> /dev/null; kill $HP2 2> /dev/null; wait $HP2 2> /dev/null
 ck "⑩ 嵌套：里层不排队直接跑、账上 1 单、退出码透传（${o10}）；负对照不在外层里 → 退 ${r10n}、没跑" '[ "$o10" = "1 rc=4 " ] && ! grep -q "排队\|排不上" $T/e10 && grep -q "外层已预留" $T/e10 && [ $r10n = 75 ] && [ ! -f $T/ran10 ]'
 # ⑪ 账内只算还没写的（11-06 准入卡单：已写字节剩余里扣过一次、预留再扣一次）：剩 50.03、持有者预留 0.02 且实测目录已写 25 MB → 另一单 0.02 放行（50.03 − 0 − 0.02 ≥ 50）；负对照目录空 → 50.03 − 0.02 − 0.02 < 50 排不上
-mkdir -p $T/w11 $T/w11n; dd if=/dev/zero of=$T/w11/f bs=1m count=25 2> /dev/null
+mkdir -p $T/w11 $T/w11n; dd if=/dev/zero of=$T/w11/f bs=1048576 count=25 2> /dev/null   # 块大小写字节数：BSD dd 认 1m、GNU dd 只认 1M
 for d in w11 w11n; do
   S2A_DISK_FREE_GB=50.03 $DA run --cat c --name h$d --gb 0.02 --measure $T/$d -- bash -c "env -u S2A_DISK_HELD -u S2A_DISK_HOLD S2A_DISK_FREE_GB=50.03 $DA run --cat c --name n$d --gb 0.02 --max-wait 1 --poll 1 -- true" 2> /dev/null; eval r_$d=\$?
 done

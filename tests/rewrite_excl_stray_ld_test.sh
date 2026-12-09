@@ -6,6 +6,7 @@
 #   改前：窗口从 0x12c 一直扫到 0x158 的 stlxr，跨过 b、吞下 0x13c / 0x14c 两处跳转目标 → 窗口里有 b 断言失败 + 3 处「branch into window」
 # 判据：苹果 / 安卓退出码 0、0 缺口；苹果产物 0x14c 改成跳补丁岛、岛里有 ldaxr + stlxr 且不再碰 x18；0x12c 原样还是 ldaxr；0x148 改成跳补丁岛（x18 在窗口外的读写照旧走单条改写）
 # 指令用 clang 汇编（与被测改写器无关），地址手算
+[ "$(uname -s)" = Darwin ] && command -v xcrun > /dev/null || { echo "rewrite_excl_stray_ld：要 macOS + Xcode（xcrun / Mac 框架 / Metal），本机 $(uname -s) 没跑（环境未就绪）"; exit 75; }   # 12-08 Linux 影子：需 Mac 声明
 set -u; H=$(cd "$(dirname "$0")/.." && pwd); T=$(mktemp -d); trap 'rm -rf "$T"' EXIT; bad=0
 ck() { if eval "$2"; then echo "通 $1"; else echo "不通 $1"; bad=1; fi; }
 PY=${PY:-${S2A_PY:-$HOME/.s2arm/venv/bin/python3}}

@@ -407,6 +407,9 @@ class Devicectl:
             dev = "Apple TV" if tv(self.env) else "iPhone"
             raise DeveloperModeOff(f"{dev} 没开开发者模式，资源包推不进去：在 {dev} 上打开「设置 → 隐私与安全性 → 开发者模式」，按提示重启，解锁后再点一次")
         if rc:
+            # devicectl 的原话只写进工作目录的 cp.log，诊断包不带它：玩家报「devicectl 退出码 1」时查不到真原因（D-CB3B：Apple TV 三款都推不进）。末几行打进作业日志
+            said = [l.strip() for l in (out or "").splitlines() if l.strip()][-3:]
+            if said: print(f"devicectl 原话（推 {rel}，退出码 {rc}）：" + " | ".join(said)[-600:], flush=True)
             if tv(self.env):   # Apple TV（#1696）：没有数据线，同网经 devicectl 推
                 raise Fail("资源包写进 Apple TV 时中断（" + ("Apple TV 空间不够" if self.nospc() else f"devicectl 退出码 {rc}") + "）：确认 Apple TV 开着、没有休眠、和这台电脑在同一个网络、空间够后再点一次")
             raise Fail("资源包写进 iPhone 时中断（" + ("iPhone 空间不够" if self.nospc() else f"devicectl 退出码 {rc}") + "）：确认手机解锁、数据线插稳、空间够后再点一次")   # 哪个文件写进 cp.log

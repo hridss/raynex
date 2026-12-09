@@ -565,6 +565,20 @@ class NoDevpush(unittest.TestCase):
             self.assertEqual(calls, [1, 1])   # 假 devicectl（脚本 / 临时目录里同名文件）：不现编
 
 
+class DevicectlSaid(unittest.TestCase):
+    """devicectl 推失败：它的原话进作业日志（原先只写工作目录的 cp.log，诊断包不带，玩家那里只剩「退出码 1」）。期望手写"""
+    def test_failure_text_reaches_job_log(self):
+        import contextlib, io
+        with tempfile.TemporaryDirectory() as t:
+            fake = Path(t) / "devicectl"; fake.write_text("#!/bin/sh\necho 'Copying...'\necho 'ERROR: Lost connection (com.apple.dt.CoreDeviceError error 4)' >&2\nexit 1\n"); fake.chmod(0o755)
+            src = Path(t) / "a.tar"; src.write_bytes(b"x")
+            d = push.Devicectl("DEV", "io.s2arm.tv.t", t, env=dict(os.environ, S2A_DEVICECTL=str(fake)))
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out), self.assertRaises(push.Fail):
+                d.put(src, "Documents/inbox/a.tar")
+            self.assertIn("devicectl 原话（推 Documents/inbox/a.tar，退出码 1）：Copying... | ERROR: Lost connection (com.apple.dt.CoreDeviceError error 4)", out.getvalue())
+
+
 class NoSpace(unittest.TestCase):
     """手机写满了：同一族报错各种说法都认，按写满报，不报成连接中断（11-17 Duo 实测：AFC「No space left」被说成「devicectl 退出码 1，确认数据线插稳」）。
     原文取自真机日志与工具输出，期望手写"""

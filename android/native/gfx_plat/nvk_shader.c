@@ -688,6 +688,7 @@ struct ubo_need { uint8_t key[8], st, used, n; struct { uint16_t word; uint8_t c
 static struct ubo_need g_ubo_need[UBO_NEED_SLOTS];
 static unsigned g_ubo_need_n;     // 有坐标的项数：0 时 input_sig / fill_facts 一步不多走（绝大多数游戏）
 static int g_ubo_learned;         // 本次现编学到了新坐标（resolve_slow 据此当场重编一次）
+static _Atomic uint64_t g_ubo_seeded, g_ubo_learnt;   // 程序累计行「句柄坐标 种 / 学」：种 = 照库补上的坐标数，学 = 编译器报缺后学到的
 static struct ubo_need *ubo_need_at(int st, const uint8_t key[8], int add) {
     uint64_t h = 1469598103934665603ull;
     for (int i = 0; i < 8; i++) { h ^= key[i]; h *= 1099511628211ull; }
@@ -727,7 +728,40 @@ static int ubo_need_learn(const char *summary, const uint8_t (*keys)[8], int nst
     for (unsigned i = 0; i < e->n; i++) if (e->c[i].word == word && e->c[i].cbuf == cbuf) return 0;
     if (e->n == UBO_NEED_COORDS) { red1("ubo_handle_need_coords_full", "一份着色器读的常量缓冲句柄超过 64 个"); return 0; }
     e->c[e->n].word = (uint16_t)word; e->c[e->n].cbuf = (uint8_t)cbuf; e->n++;
+    atomic_fetch_add_explicit(&g_ubo_learnt, 1, memory_order_relaxed);
     return 1;
+}
+// 现编前照出包预编库种坐标（libpack_vk.h s2a_libpack_ubo_texture_coords）：出包时翻译器已解出这份着色器读哪些常量缓冲句柄字
+//   （_b.json 的 tex_ubo / tbuf_ubo），照它补事实，第一次编就带齐。原先只靠编译器报缺再学，学到的又只记在本局、按着色器键记，
+//   同一个材质常量缓冲坐标被几十份着色器共用、每份每局都要先失败一次（12-08 安卓实机：一局 39 个坐标被报缺 733 次、失败 762）。
+//   每个 (阶段, 键) 只查一次库（g_ubo_seed_seen，含没坐标的）；库里没有这把键、或没有这类句柄的，照旧按编译器报缺学（ubo_need_learn）。
+static pthread_mutex_t g_lp_mu;   // 出包预编库句柄锁（定义在下面「出包预编库」一节）
+static struct s2a_libpack *libpack_for_locked(const char *root);
+enum { UBO_SEED_SEEN = 8192 };
+static uint64_t g_ubo_seed_seen[UBO_SEED_SEEN];   // (键 ^ 阶段) 的指纹，0 = 空格；表满就不记（只是多查几次库）
+static void ubo_need_seed(int st, const uint8_t key[8]) {
+    const char *root = getenv("S2A_SHADER_REVISION_ROOT");
+    if (!root || !*root || nvn_plat_flag("no_libpack", 0) || ubo_need_at(st, key, 0)) return;
+    uint64_t fp = 1469598103934665603ull;
+    for (int i = 0; i < 8; i++) { fp ^= key[i]; fp *= 1099511628211ull; }
+    fp ^= (uint64_t)st + 1; fp *= 1099511628211ull; if (!fp) fp = 1;
+    for (unsigned k = 0; k < 64; k++) {
+        uint64_t *slot = &g_ubo_seed_seen[(fp + k) & (UBO_SEED_SEEN - 1)];
+        if (*slot == fp) return;
+        if (!*slot) { *slot = fp; break; }
+    }
+    uint8_t cb[UBO_NEED_COORDS]; uint16_t wd[UBO_NEED_COORDS];
+    pthread_mutex_lock(&g_lp_mu);
+    struct s2a_libpack *lp = libpack_for_locked(root);
+    int n = lp ? s2a_libpack_ubo_texture_coords(lp, key, cb, wd, UBO_NEED_COORDS) : -1;
+    pthread_mutex_unlock(&g_lp_mu);
+    if (n <= 0) return;
+    struct ubo_need *e = ubo_need_at(st, key, 1);
+    if (!e) { red1("ubo_handle_need_table_full", "着色器的常量缓冲句柄坐标表满"); return; }
+    for (int i = 0; i < n && e->n < UBO_NEED_COORDS; i++) {
+        e->c[e->n].word = wd[i]; e->c[e->n].cbuf = cb[i]; e->n++;
+    }
+    atomic_fetch_add_explicit(&g_ubo_seeded, (uint64_t)n, memory_order_relaxed);
 }
 static const char *ubo_st_name(int st) { return st == 0 ? "vs" : st == 1 ? "fs" : st == 2 ? "gs" : st == 3 ? "tcs" : st == 4 ? "tes" : "cs"; }   // 用户常量缓冲句柄表里的阶段号（NVN 阶段）→ 编译器的阶段名
 // 常量缓冲 cbuf（c3 起 = 用户槽 cbuf − 3）字下标 word 处的句柄 → 贴图号。-1 = 槽没绑 / 越界 / 不在登记过的池里
@@ -799,6 +833,7 @@ static struct texture_snapshot lookup_texture_snapshot(struct texture_snapshots 
 // 把阶段 st 学到的每个坐标补成编译事实，接在 tex[n0..) 后面（tfmt / tsmp 是各项事实的字符串存放处），返回新的项数；最多填到 cap 项。
 // 图形（struct facts）和计算（resolve_compute_slow 的局部数组）共用这一份：口径只此一处，两边不会各自走样。
 static int ubo_facts_into(int st, struct s2a_compile_texture_src *tex, char (*tfmt)[S2A_TEX_FORMAT_MAX], char (*tsmp)[S2A_TEX_SAMPLER_MAX], int n0, int cap, struct texture_snapshots *cache) {
+    ubo_need_seed(st, stage_key((unsigned)st));   // 建请求（慢路）时先照库种坐标；快路 input_sig 不查库
     const struct ubo_need *e = ubo_need_find(st);
     int ntex = n0;
     for (unsigned i = 0; e && i < e->n && ntex < cap; i++) {
@@ -1631,27 +1666,33 @@ const char *nvk_shader_cs_lib_note(const uint8_t key[8]) {
 }
 // 库状态（「程序累计」行的「库」列）：没查过 / 已打开 / 不在 / 坏。目录不在原先静默返回，读数只剩「命中 0 / 没有 0」，
 // 分不出「资源包没带这一层」和「库里没有这个键」（offline-shader-miss 调查：测试包全是前者）。
-enum { LP_ST_UNSEEN, LP_ST_OPEN, LP_ST_MISSING, LP_ST_BAD };
+//   「旧版」：本版链号的库不在、包里是别的链号的库（App 更新换了链号，包要重新出；游戏页同一判据标「需更新」）。
+enum { LP_ST_UNSEEN, LP_ST_OPEN, LP_ST_MISSING, LP_ST_BAD, LP_ST_STALE };
 static _Atomic int g_lp_state;
-static const char *const k_lp_state[] = {"没查过", "已打开", "不在", "坏"};
+static const char *const k_lp_state[] = {"没查过", "已打开", "不在", "坏", "旧版"};
 static void lp_memo_clear_locked(void);
 static struct s2a_libpack *libpack_for_locked(const char *root) {
     static struct s2a_libpack *lp; static char lp_root[1024], said_root[1024]; static int lp_red;
     if (!lp || strcmp(lp_root, root)) {
-        char dir[1200]; snprintf(dir, sizeof dir, "%s/shaders/direct/b-%s-vk", root, DMSH_CHAIN);
+        char dir[1200], stale[256];
         // 新库句柄可复用旧库的堆地址。释放旧代之前，先让同阶段键的合成结果失效。
         if (lp) lp_memo_clear_locked();
         s2a_libpack_close(lp);
         lp = NULL;
-        int orc = s2a_libpack_open(&lp, dir);
-        if (orc == 1) { snprintf(lp_root, sizeof lp_root, "%s", root); atomic_store(&g_lp_state, LP_ST_OPEN);
+        int orc = s2a_libpack_open_root(&lp, root, dir, sizeof dir, stale, sizeof stale);   // 与 App 扫库同一判据（libpack_vk.h）
+        if (orc == S2A_LIBPACK_ROOT_OPEN) { snprintf(lp_root, sizeof lp_root, "%s", root); atomic_store(&g_lp_state, LP_ST_OPEN);
             char b[1300]; snprintf(b, sizeof b, "出包预编库已打开：%s", dir); nvn_plat_log(NVN_PLAT_LOG_INFO, "shader", b); }
         else {
-            lp_root[0] = 0; atomic_store(&g_lp_state, orc < 0 ? LP_ST_BAD : LP_ST_MISSING);
-            if (orc < 0) { if (!lp_red++) red1("libpack_container_rejected", dir); }
-            else if (strcmp(said_root, root)) {   // 不在：每个资源根只说一次（之后每次取程序都还会再试开，不重复打）
+            lp_root[0] = 0;
+            atomic_store(&g_lp_state, orc == S2A_LIBPACK_ROOT_BAD ? LP_ST_BAD : orc == S2A_LIBPACK_ROOT_STALE ? LP_ST_STALE : LP_ST_MISSING);
+            if (orc == S2A_LIBPACK_ROOT_BAD) { if (!lp_red++) red1("libpack_container_rejected", dir); }
+            else if (strcmp(said_root, root)) {   // 不在 / 旧版：每个资源根只说一次（之后每次取程序都还会再试开，不重复打）
                 snprintf(said_root, sizeof said_root, "%s", root);
-                char b[1400]; snprintf(b, sizeof b, "【黄】出包预编库不在：%s（资源包没带这一层：本局出包预编一份都取不到，首遇的程序只能靠跨局缓存或现场编）", dir);
+                char b[2048];   // 旧版那句要放下 stale（≤255）+ dir（≤1199）+ 说明
+                if (orc == S2A_LIBPACK_ROOT_STALE)
+                    snprintf(b, sizeof b, "【黄】出包预编库是旧版：包里是 %s，本版要 %s（App 更新换了着色器链号，这个包要重新出；本局首遇的程序只能靠跨局缓存或现场编）", stale, dir);
+                else
+                    snprintf(b, sizeof b, "【黄】出包预编库不在：%s（资源包没带这一层：本局出包预编一份都取不到，首遇的程序只能靠跨局缓存或现场编）", dir);
                 nvn_plat_log(NVN_PLAT_LOG_WARN, "shader", b);
             }
         }
@@ -1707,7 +1748,7 @@ static void lp_memo_clear_locked(void) {
 static void lp_prepared_reset(void) {
     pthread_mutex_lock(&g_lp_mu);
     for (uint32_t i = 0; i < g_lp_memo.cap; i++)
-        if (g_lp_memo.vals[i]) lp_memo_drop_prepared(g_lp_memo.vals[i]);
+        if (nvn_hm_val_at(&g_lp_memo, i)) lp_memo_drop_prepared(nvn_hm_val_at(&g_lp_memo, i));
     pthread_mutex_unlock(&g_lp_mu);
 }
 
@@ -2168,7 +2209,8 @@ static void prog_tally_text(char *b, size_t bn) {
             (unsigned long long)atomic_load(&g_n_alias_nores), (unsigned long long)atomic_load(&g_n_alias_nofile), (unsigned long long)atomic_load(&g_n_alias_badfile), (unsigned)resn);
     }
     const size_t used = strnlen(b, bn);   // 事实复用读数：命中的新身份数（不进「合计」节拍：命中不发布新程序）
-    if (used + 1 < bn) snprintf(b + used, bn - used, "、事实复用 命中 %llu", (unsigned long long)atomic_load(&g_n_fact));
+    if (used + 1 < bn) snprintf(b + used, bn - used, "、事实复用 命中 %llu、句柄坐标 照库种 %llu / 报缺学 %llu", (unsigned long long)atomic_load(&g_n_fact),
+                                (unsigned long long)atomic_load(&g_ubo_seeded), (unsigned long long)atomic_load(&g_ubo_learnt));
     {   // 库键去重读数（见 lp_note_keys）
         uint32_t nks = 0, nsk = 0;
         pthread_mutex_lock(&g_lp_mu); nks = g_lp_keysets.n; nsk = g_lp_stagekeys.n; pthread_mutex_unlock(&g_lp_mu);
@@ -3748,11 +3790,11 @@ void rp_shader_reset(void) {
     bs.unmatched = g_borrow_unmatched; bs.retained = g_retained_progs;
     g_progs_epoch++;   // 换代：之后任何在途构建都不得再发布（预热带会释放自己那份 entry）
     {   // 结果合并：同一个 entry 可能挂在多个身份键下（别名）。拥有者只留第一次见到的那一格，其余格置空——下面按格释放 / 计数时每个 entry 只算一次
-        for (uint32_t i = 0; i < g_progs.cap; i++) { struct entry *e = (struct entry *)g_progs.vals[i]; if (e) e->seen = 1; }
+        for (uint32_t i = 0; i < g_progs.cap; i++) { struct entry *e = (struct entry *)nvn_hm_val_at(&g_progs, i); if (e) e->seen = 1; }
         for (uint32_t i = 0; i < g_progs.cap; i++) {
-            struct entry *e = (struct entry *)g_progs.vals[i];
+            struct entry *e = (struct entry *)nvn_hm_val_at(&g_progs, i);
             if (!e) continue;
-            if (e->seen) e->seen = 0; else g_progs.vals[i] = NULL;
+            if (e->seen) e->seen = 0; else nvn_hm_val_set(&g_progs, i, NULL);
         }
     }
     if (bs.borrowed) {
@@ -3761,20 +3803,20 @@ void rp_shader_reset(void) {
         // 旧 entry 整份泄漏到进程结束（只有「借用超时未归」这条异常路径会泄漏，每次收尾至多一批）；
         // 宁可泄漏，也不 UAF——归还之后这里也不再回收，因为迟到归还与回收之间没有可证明的顺序。
         uint64_t held = 0;
-        for (uint32_t i = 0; i < g_progs.cap; i++) if (g_progs.vals[i]) held++;
+        for (uint32_t i = 0; i < g_progs.cap; i++) if (nvn_hm_val_at(&g_progs, i)) held++;
         g_retained_progs += held;
         bs.retained = g_retained_progs;
     } else {
-        for (uint32_t i = 0; i < g_progs.cap; i++) entry_free((struct entry *)g_progs.vals[i]);
+        for (uint32_t i = 0; i < g_progs.cap; i++) entry_free((struct entry *)nvn_hm_val_at(&g_progs, i));
         for (unsigned i = 0; i < g_n_orphan; i++) entry_free(g_orphan[i]);   // lib_bad 顶替下来的孤儿项：借用已归零，这里统一回收
         g_n_orphan = 0;
         g_borrow_peak = 0; g_borrow_rejected = 0; g_borrow_unmatched = 0;
         g_borrow_full_said = g_borrow_unmatched_said = 0;
     }
-    free(g_progs.keys); free(g_progs.vals); nvn_hm_init(&g_progs, 32);
-    for (uint32_t i = 0; i < g_warm_rep.cap; i++) free(g_warm_rep.vals[i]);
-    free(g_warm_rep.keys); free(g_warm_rep.vals); nvn_hm_init(&g_warm_rep, WARM_REP_KEY_BYTES);
-    free(g_res_tab.keys); free(g_res_tab.vals); nvn_hm_init(&g_res_tab, 32);   // 结果表只借用 entry，随上面的释放一起清
+    free(g_progs.slots); nvn_hm_init(&g_progs, 32);
+    for (uint32_t i = 0; i < g_warm_rep.cap; i++) free(nvn_hm_val_at(&g_warm_rep, i));
+    free(g_warm_rep.slots); nvn_hm_init(&g_warm_rep, WARM_REP_KEY_BYTES);
+    free(g_res_tab.slots); nvn_hm_init(&g_res_tab, 32);   // 结果表只借用 entry，随上面的释放一起清
     memset(g_inflight, 0, sizeof g_inflight);
     g_inflight_n = g_inflight_bg = 0;
     g_warm_quiesced = 0;   // 下一局重新允许（open 也会清）
@@ -3788,6 +3830,7 @@ void rp_shader_reset(void) {
     memset(g_high_sig, 0, sizeof g_high_sig);
     free(g_sbu); g_sbu = NULL; g_sbu_cap = g_sbu_n = 0; g_sbu_on = -1;   // 「阶段键 → 用到的存储缓冲槽」缓存：随库走，换局 / 换库根不留旧答案；开关下一局重读
     memset(g_ubo_need, 0, sizeof g_ubo_need); g_ubo_need_n = 0; g_ubo_learned = 0; atomic_store(&g_ubo_default_fact, 0);
+    memset(g_ubo_seed_seen, 0, sizeof g_ubo_seed_seen); atomic_store(&g_ubo_seeded, 0); atomic_store(&g_ubo_learnt, 0);   // 照库种坐标的「查过」表随坐标表一起清
     memset(g_idg, 0, sizeof g_idg); memset(g_idg_set, 0, sizeof g_idg_set);
     g_idg_groups = g_idg_idents = g_idg_resolves = g_idg_compiles = g_idg_loads = g_idg_multi = 0; g_idg_last_ns = 0;
     g_cs_hits = g_cs_misses = g_cs_hit_ns = g_cs_miss_ns = 0; g_mark_cs_hits = g_mark_cs_misses = g_mark_cs_hit_ns = g_mark_cs_miss_ns = 0;

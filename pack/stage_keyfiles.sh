@@ -27,6 +27,15 @@ romfs_writer_oids() {
 stage_files_key() {
   local st=${1:?阶段} r=${2:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)} t f out
   engine_snap "$r" "stageFilesKeys.$st" && return 0
+  local -a sha256
+  if command -v shasum > /dev/null 2>&1; then
+    sha256=(shasum -a 256)
+  elif command -v sha256sum > /dev/null 2>&1; then
+    sha256=(sha256sum)
+  else
+    echo "【红】算不出 $st 阶段键：缺少 SHA-256 工具（shasum 或 sha256sum）" >&2
+    return 1
+  fi
   t=$r/pack/stage_inputs/$st.tsv; [ -f "$t" ] || { echo "【红】没有输入声明表 $t" >&2; return 1; }
   f=$(LC_ALL=C awk -F'\t' '$1 == "入" { print $2 }' "$t") || return 1
   [ -n "$f" ] || { echo "【红】$t 里没有「入」的文件" >&2; return 1; }
@@ -37,13 +46,17 @@ stage_files_key() {
     || { echo "【红】$t 里有文件不在 HEAD：$(printf '%s\n' "$f" | while read -r p; do grep -qF "	$p" < <(printf '%s\n' "$out") || printf '%s ' "$p"; done)（改名 / 删除要同笔改本表）" >&2; return 1; }
   # 产物等价（pack/stage_inputs/equiv.tsv，11-11）：「入」文件当前内容登记过「≡ 旧版本」就按旧版本的对象号进键——只提速 / 重构、不改产物的改动不让老游戏重跑
   local eq=$r/pack/stage_inputs/equiv.tsv mode typ obj path h
-  printf '%s\n' "$out" | while IFS=$' \t' read -r mode typ obj path; do
-    if [ -f "$eq" ] && grep -q "^$path	" "$eq"; then
-      h=$(shasum -a 256 < "$r/$path" | cut -c1-16)
-      obj=$(LC_ALL=C awk -F'\t' -v p="$path" -v h="$h" -v o="$obj" '$1 == p && $2 == h { o = $3 } END { print o }' "$eq")
-    fi
-    printf '%s %s\n' "$obj" "$path"
-  done | shasum -a 256 | cut -c1-16
+  out=$(
+    set -o pipefail
+    printf '%s\n' "$out" | while IFS=$' \t' read -r mode typ obj path; do
+      if [ -f "$eq" ] && grep -q "^$path	" "$eq"; then
+        h=$("${sha256[@]}" < "$r/$path" | cut -c1-16) || exit 1
+        obj=$(LC_ALL=C awk -F'\t' -v p="$path" -v h="$h" -v o="$obj" '$1 == p && $2 == h { o = $3 } END { print o }' "$eq")
+      fi
+      printf '%s %s\n' "$obj" "$path"
+    done | "${sha256[@]}" | cut -c1-16
+  ) || { echo "【红】算不出 $st 阶段键（SHA-256）" >&2; return 1; }
+  printf '%s\n' "$out"
 }
 
 # 实际读入进判跳过（10-30 出包线根修，tools/stage_deps.py）：声明的输入算阶段键（各阶段原样，存进 .stage_<阶段>），实际读入另存清单 .stage_<阶段>.deps

@@ -1,6 +1,7 @@
 #!/bin/bash
 # 数据卷检查单测（tools/data_vol_check.sh，约 1 秒）：期望按规则手写——无标记放行；数据卷没挂载 → 125；登记目录被真目录替换 → 125；全是软链且挂载 → 0
 set -u; H=$(cd "$(dirname "$0")/.." && pwd); T=$(mktemp -d); bad=0
+[ "$(uname -s)" = Darwin ] || { echo "data_vol_check：被测脚本按 macOS /sbin/mount 输出判外置数据卷，本机 $(uname -s) 没跑（环境未就绪）"; exit 75; }
 ck() { if eval "$2"; then echo "通 $1"; else echo "不通 $1"; bad=1; fi; }
 export S2A_RUN_ROOT=$T/run S2A_DATA_VOL_DIRS="roots cache"; S=$T/run/s2arm; mkdir -p $S
 run() { bash "$H/tools/data_vol_check.sh" 2>&1; }

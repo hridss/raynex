@@ -48,17 +48,20 @@ with tempfile.TemporaryDirectory() as T:
 class P:
     def __init__(self, cmd, *a, **k): open(cmd[cmd.index('-o') + 1], 'wb').close(); log.append(list(cmd))
     def wait(self): return 0
-for win in (True, False):
+for win, linux in ((True, False), (False, False), (False, True)):   # Windows / Mac / Linux 三个分支；S.LINUX 也要换，否则在 Linux 台上跑「Mac 分支」实际走 Linux
     with tempfile.TemporaryDirectory() as T:
-        log = []; real_run, real_popen, real_win, real_cxx = subprocess.run, subprocess.Popen, S.WIN, S._cxx
-        subprocess.run, subprocess.Popen, S.WIN, S._cxx = fake_run(log), P, win, (lambda: ['clang++'])
+        log = []; real_run, real_popen, real_win, real_linux, real_cxx = subprocess.run, subprocess.Popen, S.WIN, S.LINUX, S._cxx
+        subprocess.run, subprocess.Popen, S.WIN, S.LINUX, S._cxx = fake_run(log), P, win, linux, (lambda: ['clang++'])
         try: S._build(os.path.join(T, S.LIB))
-        finally: subprocess.run, subprocess.Popen, S.WIN, S._cxx = real_run, real_popen, real_win, real_cxx
+        finally: subprocess.run, subprocess.Popen, S.WIN, S.LINUX, S._cxx = real_run, real_popen, real_win, real_linux, real_cxx
         comp = [c for c in log if '-c' in c]; link = [c for c in log if '-c' not in c]
         lk = link[0] if len(link) == 1 else []
         if win:
             chk('② Windows：编译都带 -fmacro-prefix-map=<仓库根>=.', comp and all(PMAP in c for c in comp), f'{sum(PMAP in c for c in comp)}/{len(comp)} 条')
             chk('② Windows：链接带 -shared -Wl,/Brepro', '-shared' in lk and '-Wl,/Brepro' in lk)
+        elif linux:
+            chk('② Linux：编译没有 -fmacro-prefix-map', comp and not any(PMAP in c for c in comp))
+            chk('② Linux：链接 -shared、没有 /Brepro、不是 -dynamiclib', '-shared' in lk and '-Wl,/Brepro' not in lk and '-dynamiclib' not in lk)
         else:
             chk('② Mac：编译没有 -fmacro-prefix-map', comp and not any(PMAP in c for c in comp))
             chk('② Mac：链接 -dynamiclib、没有 /Brepro', '-dynamiclib' in lk and '-Wl,/Brepro' not in lk)

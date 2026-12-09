@@ -49,6 +49,7 @@ class DirectTargetOptional(JobCase):
         """九成玩家包 0 份随包管线（12-02）：没选设备、配对过几台时原先整段跳过。改后：选了 / 恰好一台 → 那台；
         否则 = 这台电脑配对过的全部认得出 GPU 的设备（另报认不出的台数）；一台都没有 → 常见机型表。期望手写"""
         one = dict(gpuArch="applegpu_g18p", os=27)
+        p = patch.object(ipa, "LINUX", False); p.start(); self.addCleanup(p.stop)   # 读配对过的设备是 Mac 那条（devicectl）：跑在 Linux 开发机上也按 Mac 核
         with patch.object(target, "connected", side_effect=AssertionError("选了就不该再查")):
             self.assertEqual(ipa.pso_targets(self.c, one), ([one], 0, "selected"))
         devs = [dict(udid="A", gpuArch="applegpu_g19p", os=27), dict(udid="B", gpuArch="", os=27), dict(udid="C", gpuArch="applegpu_g16p", os=26)]

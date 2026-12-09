@@ -1,0 +1,36 @@
+--- a/src/main.c	2020-06-16 02:21:24.000000000 +0800
++++ b/src/main.c	2026-12-08 07:57:10.322372317 +0800
+@@ -52,6 +52,9 @@
+ 
+ static const char *socket_path = "/var/run/usbmuxd";
+ static const char *lockfile = "/var/run/usbmuxd.pid";
++/* S2Arm 补丁：允许用环境变量指定私有 socket（S2Arm Linux 启动器把随包 usbmuxd 起在 $XDG_RUNTIME_DIR，
++ * 不改系统 /var/run/usbmuxd；客户端由 s2a-devpush 的 USBMUXD_SOCKET_ADDRESS 指过来） */
++static char s2a_lockfile_buf[4096];
+ 
+ // Global state used in other files
+ int should_exit;
+@@ -507,6 +510,23 @@
+ 	struct flock lock;
+ 	char pids[10];
+ 
++	{
++		const char *sp = getenv("USBMUXD_SOCKET_PATH");
++		if (sp && *sp) {
++			struct stat st;
++			char dir[4096];
++			snprintf(dir, sizeof(dir), "%s", sp);
++			char *slash = strrchr(dir, '/');
++			if (!slash || (slash == dir ? (stat("/", &st) == -1) : (*slash = 0, stat(dir, &st) == -1))) {
++				usbmuxd_log(LL_FATAL, "USBMUXD_SOCKET_PATH=%s: directory missing", sp);
++				return 1;
++			}
++			socket_path = sp;
++			snprintf(s2a_lockfile_buf, sizeof(s2a_lockfile_buf), "%s.pid", sp);
++			lockfile = s2a_lockfile_buf;
++		}
++	}
++
+ 	parse_opts(argc, argv);
+ 
+ 	argc -= optind;

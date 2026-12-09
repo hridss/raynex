@@ -353,6 +353,7 @@
     <string name="library_image_missing_text">%1$s のゲームデータ（.img）が見つかりません。移動または削除された可能性があります。パソコンで書き出した %1$s.s2arm と %1$s.img を「%2$s」フォルダに戻すと、ここに戻ったときに再インポートされます。</string>
     <string name="library_unusable_title">このゲームを起動できません</string>
     <string name="library_unusable_app_text">%1$s は別のバージョンのアプリ向けに書き出されたため、起動できません。パソコンで最新のランチャーを使って書き出し直し、もう一度スマートフォンに送ってください。</string>
+    <string name="library_stale_text">%1$s のシェーダーライブラリは旧バージョンで作成されたため、新しい場面の初回はカクつきます。パソコンかこの端末でこのゲームを書き出し直せば解消します。</string>
     <string name="library_unusable_broken_text">%1$s を読み込めません。転送が終わっていないか、壊れている可能性があります。パソコンからもう一度スマートフォンに送ってください。</string>
     <string name="ingame_settings">設定</string>
     <!-- 首次进入游戏库的引导（FirstRunGuide，同 iOS S2ArmGuideView 三页） -->

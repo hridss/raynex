@@ -2,6 +2,7 @@
 # 诊断包 zip（ios/diagzip.m）单测：在 Mac 上编同一份源，打一个含中文名和子目录的目录，按 schema 1 核：
 #   条目在根上（manifest.json、logs/…，不套外层文件夹）、每个条目都带 UTF-8 标记（通用标志第 11 位）、中文名按 UTF-8 解出来不乱码、
 #   CRC 与内容逐字节一致、系统 unzip -t 也认。期望值直接写在下面，不跑被测实现推算。
+[ "$(uname -s)" = Darwin ] && command -v xcrun > /dev/null || { echo "diagzip：要 macOS + Xcode（xcrun / Mac 框架 / Metal），本机 $(uname -s) 没跑（环境未就绪）"; exit 75; }   # 12-08 Linux 影子：需 Mac 声明
 set -u
 H=$(cd "$(dirname "$0")/.." && pwd); T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 cat > "$T/main.m" <<'M'

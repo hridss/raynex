@@ -5,6 +5,7 @@
 #   另两项要宿主 C 接口测试程序 s2a-rewrite-api-test（出包不编它）：C 接口隔离与坏输入（rewrite_c_api_test.py）、SDK 代码形态契约（rewrite_sdk_c_test.py）。
 #   它们按同目录找测试程序，所以在 build/rewriter-api-test 开 S2A_REWRITER_API_TEST 同源同依赖另编一份命令行 + 测试程序（10-29 接线扫描查出门禁一直没跑）
 # 门禁覆盖：runtime/rewriter/* pack/rewriter.py tests/rewrite_golden.py tests/fixtures/rewrite_golden/*
+[ "$(uname -s)" = Darwin ] && command -v xcrun > /dev/null || { echo "rewrite_c_gate：要 macOS + Xcode（xcrun / Mac 框架 / Metal），本机 $(uname -s) 没跑（环境未就绪）"; exit 75; }   # 12-08 Linux 影子：需 Mac 声明
 set -u
 H=$(cd "$(dirname "$0")/.." && pwd)
 PY=${S2A_PY:-$HOME/.s2arm/venv/bin/python3}   # 钉版解释器（lz4：rewrite_c_test 造 lz4 压缩输入）

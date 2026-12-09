@@ -6,6 +6,7 @@
 # ① 苹果补丁区有 stp w0, w0, [sp, #0x44] 与 str w0, [sp, #0x78]，没有 +0x20 的版本
 # ② 安卓补丁区有 stp w0, w0, [sp, #0x64] 与 str w0, [sp, #0x98]，没有原偏移的版本
 # ③ 偏移为负的 sp 访存（stur w0,[sp,#-8]，会碰苹果块的 sp 下方暂存）不搬：br 报缺口
+[ "$(uname -s)" = Darwin ] && command -v xcrun > /dev/null || { echo "rewrite_jt_sp_mid：要 macOS + Xcode（xcrun / Mac 框架 / Metal），本机 $(uname -s) 没跑（环境未就绪）"; exit 75; }   # 12-08 Linux 影子：需 Mac 声明
 set -u; H=$(cd "$(dirname "$0")/.." && pwd); bad=0
 ck() { if eval "$2"; then echo "通 $1"; else echo "不通 $1"; bad=1; fi; }
 PY=${PY:-${S2A_PY:-$HOME/.s2arm/venv/bin/python3}}   # 改写器钉死的解释器（tools/rewriter-requirements.txt）

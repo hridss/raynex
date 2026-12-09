@@ -217,9 +217,11 @@ _ONLINE_DEVICES = install.online_devices   # AssembleTests 的夹具把它换成
 
 
 def _jobs_setup_no_phone_games(self):
-    """JobsTests 的夹具 + 手机上没有别的游戏（install.phone_games 替身：这些用例不测「读手机游戏清单」，那条另有用例）"""
+    """JobsTests 的夹具 + 手机上没有别的游戏（install.phone_games 替身：这些用例不测「读手机游戏清单」，那条另有用例）。
+    平台钉成 Mac：iPhone 那条路（devicectl + Xcode）的用例按 Mac 核，跑在 Linux 开发机上也不跟着变成 Linux 分支。"""
     tj.JobsTests.setUp(self)
     p = um.patch.object(install, "phone_games", lambda c, ph: set()); p.start(); self.addCleanup(p.stop)
+    p = um.patch.object(install, "host_platform", lambda: "mac"); p.start(); self.addCleanup(p.stop)
 
 
 class FlowTests(unittest.TestCase):
@@ -346,7 +348,7 @@ class FlowTests(unittest.TestCase):
 
     def test_assemble_shell_real(self):
         """ipa.assemble_shell 不换替身（#1758：tvOS 那份组壳函数在别处都被换成替身，调了已改名的函数没测出来）：只桩子进程，
-        期望（手写）：依次组壳（--shell-only）→ 签名（非 Windows）→ 写 ipa，返回 (dest/S2Arm.ipa, [], 壳号)，S2Arm.app 不留"""
+        期望（手写）：依次组壳（--shell-only）→ 签名（仅 Mac）→ 写 ipa，返回 (dest/S2Arm.ipa, [], 壳号)，S2Arm.app 不留"""
         import ipa as packer
         shell = self.c.private / "shell"; shell.mkdir(); (shell / "manifest.json").write_text("{}")
         runs = []
@@ -362,7 +364,7 @@ class FlowTests(unittest.TestCase):
              um.patch.object(self.c, "run", run):
             got = packer.assemble_shell(self.c, dest=dest)
         self.assertEqual(got, (dest / "S2Arm.ipa", [], "SID1"))
-        self.assertEqual(runs, ["container", "write_ipa"] if os.name == "nt" else ["container", "sign", "write_ipa"])
+        self.assertEqual(runs, ["container", "sign", "write_ipa"] if sys.platform == "darwin" else ["container", "write_ipa"])
         self.assertTrue((dest / "S2Arm.ipa").is_file()); self.assertFalse((dest / "S2Arm.app").exists())
 
     def test_container_assemble_uses_each_games_kit(self):
@@ -398,7 +400,7 @@ class FlowTests(unittest.TestCase):
             self.assertEqual((cmd[cmd.index("--sign") + 1], cmd[cmd.index("--shell") + 1]), ("none", str(shell)))
         signs = [i for i, a in enumerate(runs) if len(a) > 5 and a[5] == "sign"]
         conts = [i for i, a in enumerate(runs) if len(a) > 5 and a[5] == "container"]
-        self.assertEqual(len(signs), 2)   # 每次组装签一次，排在各自的 container 之后
+        self.assertEqual(len(signs), 2 if sys.platform == "darwin" else 0)   # Mac 每次组装签一次，排在各自的 container 之后；Windows / Linux 不签（ipa.sign_container 只在 Mac 上签）
         for ci, si in zip(conts, signs):
             self.assertLess(ci, si); self.assertEqual(runs[si][runs[si].index("--sign") + 1], "adhoc")
         self.assertEqual([c1[i + 1] for i, x in enumerate(c1) if x == "--game"], [str(kits[A].resolve())])
@@ -1679,10 +1681,10 @@ class AssembleTests(unittest.TestCase):
         import target
         rows = [dict(udid="U1", wired=True, tunnel=False), dict(udid="U1", wired=False, tunnel=False),
                 dict(udid="U2", wired=False, tunnel=True), dict(udid="U3", wired=False, tunnel=False)]
-        with um.patch.object(install.os, "name", "posix"), um.patch.object(target, "devices", return_value=rows) as dv:
+        with um.patch.object(install, "host_platform", return_value="mac"), um.patch.object(target, "devices", return_value=rows) as dv:
             self.assertEqual(_ONLINE_DEVICES(self.c), {"U1", "U2"})
             self.assertEqual(dv.call_args.kwargs.get("timeout"), 10, "游戏库每次都读：超时要短，不能卡 60 秒")
-        with um.patch.object(install.os, "name", "posix"), um.patch.object(target, "devices", side_effect=OSError("no xcode")):
+        with um.patch.object(install, "host_platform", return_value="mac"), um.patch.object(target, "devices", side_effect=OSError("no xcode")):
             self.assertEqual(_ONLINE_DEVICES(self.c), set())
 
     def test_phone_updates_lists_kept_modules_on_current_shell(self):
@@ -2361,3 +2363,61 @@ class NoDeviceSwap(unittest.TestCase):
                 install.win_udid(types.SimpleNamespace(r={"device": "AB-CD12EE"}), W)
             self.assertEqual(e.exception.code, "device_not_connected", "真是另一台：照旧报没连着")
 
+
+
+class GameFileNameTest(unittest.TestCase):
+    """#2837：游戏名做 .s2arm / .img 文件名。期望值手写：乱码名退回游戏号，长名按 UTF-8 字节截到 install.NAME_MAX_BYTES，正常名原样"""
+    GID = "0100000000ABCDEF"
+
+    def test_garbled_name_falls_back_to_game_id(self):
+        # 玩家报的乱码里有 DEL（\x7f）和替换符（U+FFFD）：说明名字是读错的字节，整个不用
+        for bad in ("'� �u�E�B��&", "abc\x7fdef", "abc​def"):
+            self.assertEqual(install.file_stem(bad, self.GID), self.GID, repr(bad))
+            self.assertEqual(install._img_name(bad, self.GID, set()), self.GID + ".img", repr(bad))
+
+    def test_long_name_cut_to_byte_cap(self):
+        name = "超" * 100   # 每字 3 字节，共 300 字节
+        stem = install.file_stem(name, self.GID)
+        self.assertEqual(stem, "超" * 40)   # 120 字节整除 3 = 40 字，不切半个字
+        self.assertLessEqual(len((stem + ".s2arm").encode()), 255)
+
+    def test_normal_name_kept(self):
+        self.assertEqual(install.file_stem("合成游戏 简中名", self.GID), "合成游戏 简中名")
+        self.assertEqual(install.file_stem('A: B/C?', self.GID), "A B C")
+        self.assertEqual(install.file_stem("", self.GID), self.GID)
+
+
+class NacpTitleCompressedTest(unittest.TestCase):
+    """#2837：固件 19 起的 control.nacp 标题表是「头 2 字节长度 + raw DEFLATE 压缩的 32 项 × 0x300」。
+    夹具是自造的（玩家诊断包里没有 control.nacp 原件，库里也没有这款 1.2.1 更新）：按固件 19 格式把标题写进未压缩的 32 项表、
+    zlib 原始 DEFLATE 压缩、头 2 字节写压缩长度；期望值就是写进去的名字。旧格式照常读"""
+
+    @staticmethod
+    def dump():
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("ns2_dump_t", Path(__file__).resolve().parents[2] / "ns2_dump.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod
+
+    def test_compressed_table(self):
+        import zlib
+        table = bytearray(0x6000)
+        zh, en = "合成游戏 简中名".encode(), b"Synthetic Game"
+        table[14 * 0x300:14 * 0x300 + len(zh)] = zh
+        table[0:len(en)] = en
+        co = zlib.compressobj(9, zlib.DEFLATED, -15)
+        z = co.compress(bytes(table)) + co.flush()
+        nacp = bytearray(0x4000)
+        nacp[0:2] = len(z).to_bytes(2, "little")
+        nacp[2:2 + len(z)] = z
+        d = self.dump()
+        self.assertEqual(d.nacp_title(bytes(nacp), 14), "合成游戏 简中名")
+        self.assertEqual(d.nacp_title(bytes(nacp), 0), "Synthetic Game")
+        self.assertIsNone(d.nacp_title(bytes(nacp), 13))
+
+    def test_old_table(self):
+        nacp = bytearray(0x4000)
+        nacp[0:7] = b"English"
+        self.assertEqual(self.dump().nacp_title(bytes(nacp), 0), "English")
+        self.assertIsNone(self.dump().nacp_title(bytes(nacp), 14))

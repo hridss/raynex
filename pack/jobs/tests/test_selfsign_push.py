@@ -92,7 +92,7 @@ class PushPhoneMac(unittest.TestCase):
         dev = dict(id="DEV1", name="备用手机", productType="iPhone17,1")
         def no_account(*a, **k):
             raise Failure(install.APPLE_SIGN_IN, code="apple_not_signed_in")
-        with patch.object(install.os, "name", "posix"), patch.object(install, "phone", lambda c: dev), \
+        with patch.object(install.os, "name", "posix"), patch.object(install, "host_platform", lambda: "mac"), patch.object(install, "phone", lambda c: dev), \
                 patch.object(install, "udid_of", lambda c, d: "UDID1"), patch.object(install.layout, "load_device", lambda c, k: {}), \
                 patch.object(install, "s2arm_owner", lambda c, u, r: who), patch.object(install, "mac_phone", no_account), \
                 patch.object(install, "s2arm_candidates", lambda c, u, r: []), patch.object(install.layout, "save_device", lambda c, k, r: None):
@@ -131,7 +131,7 @@ class PushChoice(unittest.TestCase):
                 patch.object(install.layout, "load_device", lambda c, k: dict(self.store.get(k, {}))), \
                 patch.object(install.layout, "save_device", lambda c, k, r: self.store.__setitem__(k, r)), \
                 patch.object(install, "phone_identity_meta", lambda c, u, b: dict(team="TEAMALT") if b == ALT else None), \
-                patch.object(install.os, "name", "posix"), patch.object(install, "phone", lambda c: dev), \
+                patch.object(install.os, "name", "posix"), patch.object(install, "host_platform", lambda: "mac"), patch.object(install, "phone", lambda c: dev), \
                 patch.object(install, "udid_of", lambda c, d: "UDID1"), patch.object(install, "mac_phone", lambda c, **k: "MAC_PHONE"):
             return fn(c)
 

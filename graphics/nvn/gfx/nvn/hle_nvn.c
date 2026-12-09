@@ -2175,8 +2175,8 @@ static void sh_shutdown(void) {   // session end: every recording and chunk goes
     for (srec *r = g_sh_qhead, *nx; r; r = nx) { nx = r->next; if (r->iv != r->ivs) free(r->iv); free(r); }
     for (int i = 0; i < g_sh_nchunk; i++) sh_chunk_unmap(g_sh_chunk[i].mem);
     free(g_sh_chunk); g_sh_chunk = NULL; g_sh_nchunk = g_sh_cchunk = 0;
-    free(g_shh.keys); free(g_shh.vals); nvn_hm_init(&g_shh, 8);
-    free(g_shd.keys); free(g_shd.vals); nvn_hm_init(&g_shd, 8); free(g_shl.keys); free(g_shl.vals); nvn_hm_init(&g_shl, 8);
+    free(g_shh.slots); nvn_hm_init(&g_shh, 8);
+    free(g_shd.slots); nvn_hm_init(&g_shd, 8); free(g_shl.slots); nvn_hm_init(&g_shl, 8);
     memset(g_sh_carving, 0, sizeof g_sh_carving); memset(g_sh_free, 0, sizeof g_sh_free); memset(g_sh_bkt, 0, sizeof g_sh_bkt);
     g_sh_all.next = g_sh_all.prev = &g_sh_all; g_sh_qhead = g_sh_qtail = NULL; g_sh_qbytes = g_sh_nlive = g_sh_live_bytes = g_sh_unanchored = 0; free(g_sh_it); g_sh_it = NULL; g_sh_itcap = g_sh_itn = 0; g_sh_shared_n = 0;
     pthread_mutex_unlock(&g_sh_mu);
@@ -6332,9 +6332,9 @@ void dm_nvn_begin_session(void) {
 static int hs_w(FILE *f, const void *p, size_t n) { return fwrite(p, 1, n, f) == n ? 0 : -1; }
 static int hs_r(FILE *f, void *p, size_t n) { return fread(p, 1, n, f) == n ? 0 : -1; }
 static int hs_hm_save(FILE *f, nvn_hmap *m) {
-    uint32_t n = 0; for (uint32_t i = 0; i < m->cap; i++) n += m->vals[i] != NULL;
+    uint32_t n = 0; for (uint32_t i = 0; i < m->cap; i++) n += nvn_hm_val_at(m, i) != NULL;
     int e = hs_w(f, &n, 4);
-    for (uint32_t i = 0; i < m->cap; i++) if (m->vals[i]) { uint64_t k, v = (uint64_t)(uintptr_t)m->vals[i]; memcpy(&k, m->keys + (size_t)i * 8, 8); e |= hs_w(f, &k, 8) | hs_w(f, &v, 8); }
+    for (uint32_t i = 0; i < m->cap; i++) if (nvn_hm_val_at(m, i)) { uint64_t k, v = (uint64_t)(uintptr_t)nvn_hm_val_at(m, i); memcpy(&k, nvn_hm_key_at_c(m, i), 8); e |= hs_w(f, &k, 8) | hs_w(f, &v, 8); }
     return e;
 }
 static int hs_hm_load(FILE *f, nvn_hmap *m) {

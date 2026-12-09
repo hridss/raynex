@@ -1,11 +1,14 @@
 """clone_tree 保留空目录（10-23 走查起因是快照 .git 的空 refs 目录；快照不再带 .git 后，RomFS 等目录里的空目录照样要原样拷）。"""
+import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
 import types
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from build import clone_tree  # noqa: E402
@@ -91,4 +94,71 @@ class RemovedPathsFromReleaseTags(unittest.TestCase):
         got = removed_paths(d, {"graphics\\a.cs": [1, "0"], "graphics\\dsh\\pull\\Pull.cs": [1, "0"]})
         self.assertEqual(got, {"graphics/dsh/Pull.cs": sorted([sha("o1"), sha("o2")])})
         self.assertEqual(removed_paths(d, {"graphics/a.cs": [1, "0"], "graphics/dsh/Pull.cs": [1, "0"]}), {})   # 本版还在发：不列
+
+
+class ReaderValuesPassesPython(unittest.TestCase):
+    """PATH 上没有 python3 且未设 S2A_PYTHON 时（Windows 常见），bundle_engine.reader_values / snapshot_fields
+    调 bash 读 engine.json 必须把当前 Python 解释器（sys.executable）透传为 S2A_PYTHON；已有显式 S2A_PYTHON 时保留原值。"""
+    ROOT = Path(__file__).resolve().parents[3]
+
+    def test_reads_engine_json_without_python3_on_path(self):
+        sys.path.insert(0, str(self.ROOT))
+        from launchers.macos import bundle_engine
+
+        commit = "0123456789abcdef0123456789abcdef01234567"
+        scan_tree = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        romfs_oids = ["1111111111111111111111111111111111111111"]
+        stage_keys = {st: f"key_{st}_0123456"[:16] for st in bundle_engine.SNAP_STAGES}
+
+        with tempfile.TemporaryDirectory() as td:
+            t = Path(td)
+            snap = t / "snap"
+            (snap / "pack/jobs").mkdir(parents=True)
+            (snap / "graphics/nvn/tools").mkdir(parents=True)
+            (snap / "tools").mkdir(parents=True)
+            shutil.copy2(self.ROOT / "pack/stage_keyfiles.sh", snap / "pack/stage_keyfiles.sh")
+            shutil.copy2(self.ROOT / "pack/roots.sh", snap / "pack/roots.sh")
+            shutil.copytree(self.ROOT / "pack/orch", snap / "pack/orch")
+            shutil.copy2(self.ROOT / "pack/jobs/filelock.py", snap / "pack/jobs/filelock.py")
+            shutil.copy2(self.ROOT / "graphics/nvn/tools/romfs_list.py", snap / "graphics/nvn/tools/romfs_list.py")
+            shutil.copy2(self.ROOT / "tools/stage_deps.py", snap / "tools/stage_deps.py")
+            shutil.copy2(self.ROOT / "tools/pool_workers.py", snap / "tools/pool_workers.py")
+            (snap / "engine.json").write_text(json.dumps({
+                "commit": commit,
+                "scanTree": scan_tree,
+                "romfsIndexOids": romfs_oids,
+                "stageFilesKeys": stage_keys,
+                "listed": ["engine.json", "pack/stage_keyfiles.sh"],
+            }), encoding="utf-8")
+
+            fake_bin = t / "bin"
+            fake_bin.mkdir()
+            for tool in ("bash", "git", "dirname", "awk", "grep", "cut", "shasum", "cat", "tr", "sed", "pwd"):
+                p = shutil.which(tool)
+                if p:
+                    (fake_bin / tool).symlink_to(p)
+
+            clean_env = {k: v for k, v in os.environ.items() if k not in ("S2A_PYTHON", "S2A_PY")}
+            clean_env["PATH"] = str(fake_bin)
+            with patch.dict(os.environ, clean_env, clear=True):
+                vals = bundle_engine.reader_values(snap)
+
+        self.assertEqual(vals["sh_commit9"], [0, commit[:9] + "\n"])
+        self.assertEqual(vals["sh_scan"], [0, scan_tree + "\n"])
+        self.assertEqual(vals["sh_romfs"], [0, "\n".join(romfs_oids) + "\n"])
+        self.assertEqual(vals["sh_root_src"], [0, commit + "\n"])
+        for st, key in stage_keys.items():
+            self.assertEqual(vals[f"sh_key_{st}"], [0, key + "\n"])
+
+    def test_preserves_explicit_s2a_python_and_fills_when_missing(self):
+        sys.path.insert(0, str(self.ROOT))
+        from launchers.macos import bundle_engine
+
+        with patch.dict(os.environ, {}, clear=True):
+            self.assertEqual(bundle_engine._bash_env()["S2A_PYTHON"], sys.executable)
+        with patch.dict(os.environ, {"S2A_PYTHON": ""}, clear=True):
+            self.assertEqual(bundle_engine._bash_env()["S2A_PYTHON"], sys.executable)
+        with patch.dict(os.environ, {"S2A_PYTHON": "/custom/python"}, clear=True):
+            self.assertEqual(bundle_engine._bash_env()["S2A_PYTHON"], "/custom/python")
+
 

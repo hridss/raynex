@@ -65,6 +65,7 @@ class PackageFailures(JobCase):
         self.c.engine = self.engine
         self.c.r.update(gameId="0100000000000000")
         self.extraction = self.root / "shared-extract"; self.extraction.mkdir()   # 共用解包目录（build.ensure_extract）桩成夹具，真解由 Mac 打包单测覆盖
+        p = patch.object(ipa, "LINUX", False); p.start(); self.addCleanup(p.stop)   # 本类核 Mac 的 oneclick.sh 那条：跑在 Linux 开发机上也按 Mac 核（Linux 走 oneclick_win.py）
 
     def script_result(self, phase, message="synthetic reason", ok=False, refresh_lines=None):
         self.assertIn(phase, REAL_ONECLICK_STAGES)
@@ -262,6 +263,7 @@ class PackageFailures(JobCase):
                          "ipa.dotnet_sdk = lambda: (Path(sys.prefix), Path(sys.executable))\n"
                          "ipa.resolve_target = lambda c, required=True: {'gpuArch': 'applegpu_g18p', 'os': 27}\n"
                          "ipa._iml_device_hint = lambda *a: None\n"
+                         "ipa.LINUX = False\n"   # 子进程里同样按 Mac 的 oneclick.sh 核（见 setUp）
                          "library.check_pack_space = lambda *a, **kw: None\n"
                          "import build\nbuild.ensure_extract = lambda *a, **k: Path(" + repr(str(self.extraction)) + ")\nbuild.seed_from_sibling = lambda *a: False\n"
                          "Context.fonts_dir = lambda c: Path(" + repr(str(self.fonts)) + ")\n"

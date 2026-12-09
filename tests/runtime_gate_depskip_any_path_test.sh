@@ -56,5 +56,47 @@ printf 'native-test-prereq:\n\t@mkdir -p build\n\tcc -c -o build/lib.o android/n
 git add -A && git -c user.email=t@t -c user.name=t commit -qm pre
 GATE_CHANGED=android/native/lib.c S2A_RUN_ROOT=$T/rr10 bash runtime/gate.sh > "$T/10.out" 2>&1
 ck "⑩ 完整门禁、只改共用前置的源：用前置的 a 照跑（真「$(built)」）" 'case " $(built) " in *" a "*) true;; *) false;; esac'
-[ $bad = 0 ] || { for i in 1 2 3 4 5 6 7 8 9 10; do echo "== $i"; tail -5 "$T/$i.out"; done; }
+h=android/native/inc/h.h; alias_h=android/native/inc/alias.h; lone=android/native/inc/lone.h
+mk "$T/11"; fullday "$T/rr11"
+printf '#pragma once\n#include "./h.h"\n' > "$alias_h"
+printf '#pragma once\n#define HV 3\n#include "./alias.h"\n' > "$h"
+printf '#include "../../android/native/inc/alias.h"\n' >> runtime/tests/t_a.c
+git add "$alias_h"
+roots=("$h" "./$alias_h" "$lone")
+expected=$(for root in "${roots[@]}"; do
+  printf '%s\n' "$root"; python3 -B tools/include_closure.py "$root"; echo .
+done)
+batch=$(python3 -B tools/include_closure.py --per-root "${roots[@]}")
+ck "⑪ 逐头批量闭包等于单头结果（循环、路径别名、空闭包）" \
+  '[ "$batch" = "$expected" ] && [ "$(python3 -B tools/include_closure.py "$alias_h")" = "$(printf "runtime/tests/t_a.c\nruntime/tests/t_h.c")" ]'
+
+real_python=$(command -v python3); mkdir "$T/bin"
+printf '%s\n' '#!/bin/sh' 'case "$*" in *tools/include_closure.py*) printf "\n" >> "$CLOSURE_CALLS";; esac' \
+  'exec "$REAL_PYTHON" "$@"' > "$T/bin/python3"
+chmod +x "$T/bin/python3"; : > "$T/calls"
+PATH="$T/bin:$PATH" REAL_PYTHON="$real_python" CLOSURE_CALLS="$T/calls" GATE_CHANGED="$h $alias_h" S2A_RUN_ROOT=$T/rr11 \
+  bash runtime/gate.sh > "$T/11.out" 2>&1
+calls=$(wc -l < "$T/calls" | tr -d ' ')
+ck "⑫ 完整门禁、两个有源依赖的头：只跑 a h（真 $(built)），闭包脚本只起一次（真 ${calls}）" \
+  '[ "$(built)" = "a h" ] && [ "$calls" = 1 ]'
+
+mk "$T/12"; fullday "$T/rr12"
+GATE_CHANGED="$h $lone" S2A_RUN_ROOT=$T/rr12 bash runtime/gate.sh > "$T/12.out" 2>&1
+ck "⑬ 完整门禁、两个头中有一个空闭包：三组全跑（真 $(built)）" '[ "$(built)" = "a b h" ]'
+
+mk "$T/13"; fullday "$T/rr13"
+printf 'print("%s\\nruntime/tests/t_h.c\\n.\\n%s\\nruntime/tests/t_a.c\\n.")\nraise SystemExit(3)\n' "$h" "$lone" > tools/include_closure.py
+GATE_CHANGED="$h $lone" S2A_RUN_ROOT=$T/rr13 bash runtime/gate.sh > "$T/13.out" 2>&1
+ck "⑭ 完整门禁、闭包脚本输出后退出失败：三组全跑（真 $(built)）" '[ "$(built)" = "a b h" ]'
+
+mk "$T/14"; fullday "$T/rr14"
+printf 'print("%s\\nruntime/tests/t_h.c\\n.\\n%s\\nruntime/tests/t_a.c")\n' "$h" "$lone" > tools/include_closure.py
+GATE_CHANGED="$h $lone" S2A_RUN_ROOT=$T/rr14 bash runtime/gate.sh > "$T/14.out" 2>&1
+ck "⑮ 完整门禁、闭包输出在第二个头截断：三组全跑（真 $(built)）" '[ "$(built)" = "a b h" ]'
+
+mk "$T/15"; fullday "$T/rr15"
+printf 'print("%s\\nruntime/tests/t_h.c\\n.\\n%s\\nnot-a-source\\n.")\n' "$h" "$lone" > tools/include_closure.py
+GATE_CHANGED="$h $lone" S2A_RUN_ROOT=$T/rr15 bash runtime/gate.sh > "$T/15.out" 2>&1
+ck "⑯ 完整门禁、闭包输出格式不对：三组全跑（真 $(built)）" '[ "$(built)" = "a b h" ]'
+[ $bad = 0 ] || { for i in {1..15}; do echo "== $i"; tail -5 "$T/$i.out"; done; }
 exit $bad

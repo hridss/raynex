@@ -500,6 +500,13 @@ def _bash():
     return exe
 
 
+def _bash_env():
+    env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
+    if not env.get("S2A_PYTHON"):
+        env["S2A_PYTHON"] = sys.executable
+    return env
+
+
 def _git_out(destination, *args):
     env = dict(os.environ, GIT_CEILING_DIRECTORIES=str(Path(destination).resolve().parent), GIT_OPTIONAL_LOCKS="0")
     env.pop("DEVELOPER_DIR", None)
@@ -509,10 +516,11 @@ def _git_out(destination, *args):
 def snapshot_fields(destination):
     """在带 .git 的快照上用 git 算出 engine.json 的快照字段（旧读法的原值）"""
     destination = Path(destination)
+    env = _bash_env()
     keys = {}
     for st in SNAP_STAGES:
         keys[st] = subprocess.run([_bash(), "-c", 'source "$1/pack/stage_keyfiles.sh" && stage_files_key "$2" "$1"', "_", str(destination), st],
-                                  check=True, capture_output=True, text=True).stdout.strip()
+                                  check=True, capture_output=True, text=True, env=env).stdout.strip()
     listed = _git_out(destination, "ls-files", "-co", "--exclude-standard", "-z").decode("utf-8", "surrogateescape").split("\0")
     return dict(commit=_git_out(destination, "rev-parse", "HEAD").decode().strip(),
                 stageFilesKeys=keys,
@@ -535,12 +543,13 @@ print(json.dumps(dict(py_head=roots.head(e), py_scan=stages.scan_tree(), py_romf
 def reader_values(destination):
     """出包各读方在这份快照上实际读到的值（bash 与 Python 两套读方各跑一遍）：带 .git、engine.json 没有快照字段时走 git，删 .git 后走 engine.json"""
     destination = str(Path(destination))
+    env = _bash_env()
     out = {}
     for name, call in (("sh_commit9", 'src_commit9 "$1"'), ("sh_scan", 'scan_tree "$1"'), ("sh_romfs", 'romfs_writer_oids "$1"'),
                        *((f"sh_key_{st}", f'stage_files_key {st} "$1"') for st in SNAP_STAGES),
                        ("sh_root_src", 'source "$1/pack/roots.sh" && _root_head')):
         p = subprocess.run([_bash(), "-c", 'source "$1/pack/stage_keyfiles.sh" && ' + call, "_", destination], capture_output=True, text=True,
-                           env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"))
+                           env=env)
         out[name] = [p.returncode, p.stdout]
     p = subprocess.run([sys.executable, "-B", "-I", "-c", PROBE_PY, destination], capture_output=True, text=True, check=True)
     out.update(json.loads(p.stdout))

@@ -1,0 +1,165 @@
+diff --git a/src/Ryujinx.Graphics.Shader/Instructions/InstEmit.cs b/src/Ryujinx.Graphics.Shader/Instructions/InstEmit.cs
+index d77621db6760b050c8572ec5c2d02746283ac81c..462c0ca822c28c7382c27afd3ce892a7df521516 100644
+--- a/src/Ryujinx.Graphics.Shader/Instructions/InstEmit.cs
++++ b/src/Ryujinx.Graphics.Shader/Instructions/InstEmit.cs
+@@ -215,34 +215,6 @@ namespace Ryujinx.Graphics.Shader.Instructions
+             context.TranslatorContext.GpuAccessor.Log("Shader instruction Pret is not implemented.");
+         }
+ 
+-        public static void PrmtR(EmitterContext context)
+-        {
+-            context.GetOp<InstPrmtR>();
+-
+-            context.TranslatorContext.GpuAccessor.Log("Shader instruction PrmtR is not implemented.");
+-        }
+-
+-        public static void PrmtI(EmitterContext context)
+-        {
+-            context.GetOp<InstPrmtI>();
+-
+-            context.TranslatorContext.GpuAccessor.Log("Shader instruction PrmtI is not implemented.");
+-        }
+-
+-        public static void PrmtC(EmitterContext context)
+-        {
+-            context.GetOp<InstPrmtC>();
+-
+-            context.TranslatorContext.GpuAccessor.Log("Shader instruction PrmtC is not implemented.");
+-        }
+-
+-        public static void PrmtRc(EmitterContext context)
+-        {
+-            context.GetOp<InstPrmtRc>();
+-
+-            context.TranslatorContext.GpuAccessor.Log("Shader instruction PrmtRc is not implemented.");
+-        }
+-
+         public static void R2b(EmitterContext context)
+         {
+             context.GetOp<InstR2b>();
+diff --git a/src/Ryujinx.Graphics.Shader/Instructions/InstEmitBitfield.cs b/src/Ryujinx.Graphics.Shader/Instructions/InstEmitBitfield.cs
+index 97b08aefdcbdca98eab20b7c3b2a933dd483e541..c2cc2a9f9b85ea7f24f28ad3e02f5997d36da778 100644
+--- a/src/Ryujinx.Graphics.Shader/Instructions/InstEmitBitfield.cs
++++ b/src/Ryujinx.Graphics.Shader/Instructions/InstEmitBitfield.cs
+@@ -125,6 +125,35 @@ namespace Ryujinx.Graphics.Shader.Instructions
+             EmitPopc(context, GetSrcCbuf(context, op.CbufSlot, op.CbufOffset), op.Dest, op.NegB);
+         }
+ 
++        public static void PrmtR(EmitterContext context)
++        {
++            InstPrmtR op = context.GetOp<InstPrmtR>();
++
++            EmitPrmt(context, GetSrcReg(context, op.SrcA), GetSrcReg(context, op.SrcB), GetSrcReg(context, op.SrcC), op.Dest, op.PMode);
++        }
++
++        public static void PrmtI(EmitterContext context)
++        {
++            InstPrmtI op = context.GetOp<InstPrmtI>();
++
++            EmitPrmt(context, GetSrcReg(context, op.SrcA), GetSrcImm(context, Imm20ToSInt(op.Imm20)), GetSrcReg(context, op.SrcC), op.Dest, op.PMode);
++        }
++
++        public static void PrmtC(EmitterContext context)
++        {
++            InstPrmtC op = context.GetOp<InstPrmtC>();
++
++            EmitPrmt(context, GetSrcReg(context, op.SrcA), GetSrcCbuf(context, op.CbufSlot, op.CbufOffset), GetSrcReg(context, op.SrcC), op.Dest, op.PMode);
++        }
++
++        public static void PrmtRc(EmitterContext context)
++        {
++            InstPrmtRc op = context.GetOp<InstPrmtRc>();
++
++            // RC form: the selector comes from register C, the high source word from the constant buffer.
++            EmitPrmt(context, GetSrcReg(context, op.SrcA), GetSrcReg(context, op.SrcC), GetSrcCbuf(context, op.CbufSlot, op.CbufOffset), op.Dest, op.PMode);
++        }
++
+         private static void EmitBfe(
+             EmitterContext context,
+             Operand srcA,
+@@ -182,6 +211,85 @@ namespace Ryujinx.Graphics.Shader.Instructions
+             context.Copy(GetDest(rd), res);
+         }
+ 
++        // Byte indices (nibble i = source byte for result byte i) of the fixed PRMT modes, indexed by selector bits 1:0
++        // (PTX ISA "prmt": f4e, b4e, rc8, ecl, ecr, rc16).
++        private static readonly int[][] _prmtModeTables =
++        {
++            null,
++            new[] { 0x3210, 0x4321, 0x5432, 0x6543 }, // F4e
++            new[] { 0x5670, 0x6701, 0x7012, 0x0123 }, // B4e
++            new[] { 0x0000, 0x1111, 0x2222, 0x3333 }, // Rc8
++            new[] { 0x3210, 0x3211, 0x3222, 0x3333 }, // Ecl
++            new[] { 0x0000, 0x1110, 0x2210, 0x3210 }, // Ecr
++            new[] { 0x1010, 0x3232, 0x1010, 0x3232 }, // Rc16
++        };
++
++        // PRMT Rd, a, sel, c: result byte i is byte s & 7 of the pair {c:a} (a = bytes 0-3, c = bytes 4-7).
++        // Default (index) mode: s = nibble i of sel, and s & 8 replicates the picked byte's sign bit instead.
++        // Fixed modes: the four byte indices come from the mode's table row picked by sel & 3, without sign replication.
++        private static void EmitPrmt(EmitterContext context, Operand srcA, Operand sel, Operand srcC, int rd, PMode mode)
++        {
++            bool index = mode == 0;
++
++            if (!index && ((int)mode >= _prmtModeTables.Length))
++            {
++                context.TranslatorContext.GpuAccessor.Log($"Invalid PRMT mode {(int)mode}.");
++                return;
++            }
++
++            if (!index)
++            {
++                int[] table = _prmtModeTables[(int)mode];
++
++                if (sel.Type == OperandType.Constant)
++                {
++                    sel = Const(table[sel.Value & 3]);
++                }
++                else
++                {
++                    Operand row = context.BitwiseAnd(sel, Const(3));
++                    sel = context.ConditionalSelect(context.ICompareEqual(row, Const(0)), Const(table[0]),
++                          context.ConditionalSelect(context.ICompareEqual(row, Const(1)), Const(table[1]),
++                          context.ConditionalSelect(context.ICompareEqual(row, Const(2)), Const(table[2]), Const(table[3]))));
++                }
++            }
++
++            Operand res = Const(0);
++
++            for (int i = 0; i < 4; i++)
++            {
++                Operand byteValue;
++
++                if (sel.Type == OperandType.Constant)
++                {
++                    int s = (sel.Value >> (i * 4)) & 0xf;
++                    Operand src = (s & 4) != 0 ? srcC : srcA;
++                    byteValue = context.BitfieldExtractU32(src, Const((s & 3) * 8), Const(8));
++
++                    if (index && (s & 8) != 0)
++                    {
++                        byteValue = context.ShiftRightS32(context.ShiftLeft(byteValue, Const(24)), Const(31));
++                    }
++                }
++                else
++                {
++                    Operand s = context.BitfieldExtractU32(sel, Const(i * 4), Const(4));
++                    Operand src = context.ConditionalSelect(context.ICompareNotEqual(context.BitwiseAnd(s, Const(4)), Const(0)), srcC, srcA);
++                    byteValue = context.BitfieldExtractU32(src, context.ShiftLeft(context.BitwiseAnd(s, Const(3)), Const(3)), Const(8));
++
++                    if (index)
++                    {
++                        Operand sign = context.ShiftRightS32(context.ShiftLeft(byteValue, Const(24)), Const(31));
++                        byteValue = context.ConditionalSelect(context.ICompareNotEqual(context.BitwiseAnd(s, Const(8)), Const(0)), sign, byteValue);
++                    }
++                }
++
++                res = context.BitwiseOr(res, context.ShiftLeft(context.BitwiseAnd(byteValue, Const(0xff)), Const(i * 8)));
++            }
++
++            context.Copy(GetDest(rd), res);
++        }
++
+         private static void EmitPopc(EmitterContext context, Operand src, int rd, bool invert)
+         {
+             Operand srcB = context.BitwiseNot(src, invert);
