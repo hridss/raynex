@@ -79,12 +79,30 @@
     <string name="nextendo_signed_out">サインアウトしました。変更を反映するにはアプリを完全に終了して再起動してください。</string>
     <string name="nextendo_error">サインインに失敗しました: %1$s</string>
     <string name="nextendo_help">Nextendo アカウントでサインインするとオンラインプレイができます。すべてのプレイヤーは Nextendo が対応するゲームバージョンを使う必要があります。トークンはこのアプリのプライベート領域に保存され、ゲーム起動時に更新されます。変更後はアプリを完全に終了して再起動してください。</string>
-    <string name="fps_overlay_show">FPS とメモリを表示（FPS はフレーム提出の成功回数）</string>
+    <string name="fps_overlay_show">FPS・メモリ・温度を表示（FPS はフレーム提出の成功回数）</string>
     <string name="quality_high">高画質</string>
     <string name="quality_saver">省電力</string>
     <string name="quality_note">高画質を選ぶと、エッジ適応型の空間アップスケーリングなどが有効になり、画面がより鮮明になります。</string>
-    <string name="fps_overlay_description">ゲームのフレーム提出に成功した回数（毎秒更新、画面のリフレッシュレートではありません）と、この App のメモリ使用量（5 秒ごとに更新）</string>
+    <string name="fps_overlay_description">ゲームのフレーム提出に成功した回数（毎秒更新、画面のリフレッシュレートではありません）、この App のメモリ使用量（5 秒ごとに更新）、バッテリー温度とシステムの発熱レベル（毎秒更新）</string>
     <string name="fps_overlay_brief">%1$s FPS · %2$s</string>
+    <string name="fps_overlay_thermal">バッテリー %1$s · 発熱 %2$s</string>
+    <string-array name="thermal_levels">
+        <item>正常</item>
+        <item>軽度</item>
+        <item>中程度</item>
+        <item>高</item>
+        <item>重大</item>
+        <item>緊急</item>
+        <item>シャットダウン</item>
+    </string-array>
+    <string name="fps_overlay_position">表示位置</string>
+    <string-array name="fps_overlay_positions">
+        <item>上中央</item>
+        <item>左上</item>
+        <item>右上</item>
+        <item>左下</item>
+        <item>右下</item>
+    </string-array>
     <string name="export_diagnostics">診断をエクスポート…</string>
     <string name="export_diagnostics_running">診断をエクスポート中…</string>
     <string name="export_diagnostics_done">診断の準備ができました：%1$s</string>

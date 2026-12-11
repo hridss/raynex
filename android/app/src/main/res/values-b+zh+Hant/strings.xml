@@ -79,12 +79,30 @@
     <string name="nextendo_signed_out">已登出。完全結束 App 再開啟以生效。</string>
     <string name="nextendo_error">登入失敗：%1$s</string>
     <string name="nextendo_help">用 Nextendo 帳號登入即可線上連線。所有玩家的遊戲版本必須與 Nextendo 支援的一致。權杖保存在本 App 的私有目錄，遊戲啟動時由服務層更新。修改後請完全結束 App 再開啟。</string>
-    <string name="fps_overlay_show">顯示 FPS 和記憶體（FPS 為成功提交速率）</string>
+    <string name="fps_overlay_show">顯示 FPS、記憶體和溫度（FPS 為成功提交速率）</string>
     <string name="quality_high">高畫質</string>
     <string name="quality_saver">更省電</string>
     <string name="quality_note">選擇高畫質模式會開啟邊緣自適應空間放大等功能，畫面更清晰</string>
-    <string name="fps_overlay_description">遊戲幀成功提交速率，每秒更新，不是螢幕更新率；以及本 App 記憶體佔用，每 5 秒更新</string>
+    <string name="fps_overlay_description">遊戲幀成功提交速率，每秒更新，不是螢幕更新率；本 App 記憶體佔用，每 5 秒更新；電池溫度與系統發熱檔，每秒更新</string>
     <string name="fps_overlay_brief">%1$s 幀 · %2$s</string>
+    <string name="fps_overlay_thermal">電池 %1$s · 發熱 %2$s</string>
+    <string-array name="thermal_levels">
+        <item>正常</item>
+        <item>輕微</item>
+        <item>中等</item>
+        <item>嚴重</item>
+        <item>危急</item>
+        <item>緊急</item>
+        <item>即將關機</item>
+    </string-array>
+    <string name="fps_overlay_position">浮層位置</string>
+    <string-array name="fps_overlay_positions">
+        <item>上方置中</item>
+        <item>左上</item>
+        <item>右上</item>
+        <item>左下</item>
+        <item>右下</item>
+    </string-array>
     <string name="export_diagnostics">匯出診斷包…</string>
     <string name="export_diagnostics_running">正在匯出診斷包…</string>
     <string name="export_diagnostics_done">診斷包已產生：%1$s</string>

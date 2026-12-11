@@ -56,6 +56,7 @@ public class MainActivity extends Activity
     private LegacyTextInput legacyTextInput;
     private DguardNotice dguardNotice;
     private FrameRateOverlay frameRate;
+    private FrameLayout.LayoutParams fpsLayout;   // 位置取偏好 display/fps_pos（#2993），边距随系统栏 / 刘海
     private TextView games;
     private boolean gameMode;
     // Accessed only on the Activity main thread. A recreated Activity shares the process observation.
@@ -272,7 +273,7 @@ public class MainActivity extends Activity
         if (!debugPanel) panel.setVisibility(android.view.View.GONE);
         // Views whose layout, touch or timer paths call native code (TouchPadView: onSizeChanged -> relayout ->
         // touchViewportRevoke; FrameRateOverlay: gamePresentCount) exist only when the library is loaded.
-        FrameLayout.LayoutParams fpsLayout = new FrameLayout.LayoutParams(
+        fpsLayout = new FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT,
             android.view.Gravity.TOP | android.view.Gravity.CENTER_HORIZONTAL);
         if (runtimeLoaded) {
@@ -335,8 +336,7 @@ public class MainActivity extends Activity
             panel.setPadding(pad + windowInsets[0], pad + windowInsets[1], pad + windowInsets[2], pad);
             if (touchPad != null) touchPad.setInsets(windowInsets[0], windowInsets[1], windowInsets[2], windowInsets[3]);
             if (ingameButtons != null) ingameButtons.setInsets(windowInsets[0], windowInsets[1]);
-            fpsLayout.topMargin = windowInsets[1];
-            if (frameRate != null) frameRate.setLayoutParams(fpsLayout);
+            placeFrameRate();
             publishSurface();   // insets are part of the window state the renderer sees
             return insets;
         });
@@ -1083,6 +1083,20 @@ public class MainActivity extends Activity
                 prefs.edit().putBoolean("fps", "on".equals(value)).apply();
         }
         frameRate.setEnabledForGame(gameMode && prefs.getBoolean("fps", false));
+        placeFrameRate();
+    }
+
+    // FPS 浮层停靠（#2993）：上中 / 四角，偏好 display/fps_pos；只让开系统栏 / 刘海所在那两边
+    private void placeFrameRate() {
+        if (fpsLayout == null) return;
+        int pos = PerfBrief.position(getSharedPreferences("display", MODE_PRIVATE).getInt("fps_pos", PerfBrief.POS_TOP));
+        fpsLayout.gravity = FrameRateOverlay.gravity(pos);
+        boolean bottom = PerfBrief.atBottom(pos);
+        fpsLayout.topMargin = bottom ? 0 : windowInsets[1];
+        fpsLayout.bottomMargin = bottom ? windowInsets[3] : 0;
+        fpsLayout.leftMargin = pos == PerfBrief.POS_TOP_START || pos == PerfBrief.POS_BOTTOM_START ? windowInsets[0] : 0;
+        fpsLayout.rightMargin = pos == PerfBrief.POS_TOP_END || pos == PerfBrief.POS_BOTTOM_END ? windowInsets[2] : 0;
+        if (frameRate != null) frameRate.setLayoutParams(fpsLayout);
     }
 
     /** 安卓只走直连（与 iOS 对齐）：不给、auto、direct 都按直连（2）起。

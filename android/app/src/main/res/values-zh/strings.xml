@@ -87,13 +87,31 @@
     <string name="nextendo_signed_out">已退出登录。完全退出 App 再打开生效。</string>
     <string name="nextendo_error">登录失败：%1$s</string>
     <string name="nextendo_help">用 Nextendo 账号登录后即可在线联机。所有玩家的游戏版本必须与 Nextendo 支持的一致。令牌保存在本应用的私有目录，游戏启动时由服务层刷新。改完请完全退出 App 再打开。</string>
-    <string name="fps_overlay_show">显示 FPS 和内存（FPS 为成功提交速率）</string>
+    <string name="fps_overlay_show">显示 FPS、内存和温度（FPS 为成功提交速率）</string>
     <string name="quality_high">高画质</string>
     <string name="quality_saver">更省电</string>
     <string name="quality_note">选择高画质模式会打开边缘自适应空间放大等功能，画面更清晰</string>
-    <string name="fps_overlay_description">游戏帧成功提交速率，每秒更新，不是屏幕刷新率；以及本 App 内存占用，每 5 秒更新</string>
+    <string name="fps_overlay_description">游戏帧成功提交速率，每秒更新，不是屏幕刷新率；本 App 内存占用，每 5 秒更新；电池温度与系统发热档，每秒更新</string>
     <!-- 局内浮层那一行：逐字同 s2a_ui_text.h 的 S2A_UI_HUD_BRIEF，%llu / %s 写成 %1$s / %2$s（#528 第 15 项） -->
     <string name="fps_overlay_brief">%1$s 帧 · %2$s</string>
+    <string name="fps_overlay_thermal">电池 %1$s · 发热 %2$s</string>
+    <string-array name="thermal_levels">
+        <item>正常</item>
+        <item>轻微</item>
+        <item>中等</item>
+        <item>严重</item>
+        <item>危急</item>
+        <item>紧急</item>
+        <item>即将关机</item>
+    </string-array>
+    <string name="fps_overlay_position">浮层位置</string>
+    <string-array name="fps_overlay_positions">
+        <item>上方居中</item>
+        <item>左上</item>
+        <item>右上</item>
+        <item>左下</item>
+        <item>右下</item>
+    </string-array>
 
     <!-- 触屏菜单（四指长按）与编辑条；术语对齐 iOS 的 zh-Hans 文案 -->
     <string name="touch_menu_title">触屏布局</string>

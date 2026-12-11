@@ -90,13 +90,31 @@
     <string name="nextendo_signed_out">Signed out. Fully exit the app and reopen to apply.</string>
     <string name="nextendo_error">Sign-in failed: %1$s</string>
     <string name="nextendo_help">Sign in with a Nextendo account to play online. All players must use a game version that Nextendo supports. Tokens stay in this app&#8217;s private storage; the game refreshes them when it starts. Fully exit and reopen the app after changes.</string>
-    <string name="fps_overlay_show">Show FPS and memory (FPS = successful frame submissions)</string>
+    <string name="fps_overlay_show">Show FPS, memory and temperature (FPS = successful frame submissions)</string>
     <string name="quality_high">High quality</string>
     <string name="quality_saver">Battery saver</string>
     <string name="quality_note">High quality turns on edge-adaptive spatial upscaling and similar features for a sharper picture.</string>
-    <string name="fps_overlay_description">Successful game frame submissions per second, not the screen refresh rate; and this app\'s memory, updated every 5 seconds</string>
+    <string name="fps_overlay_description">Successful game frame submissions per second, not the screen refresh rate; this app\'s memory, updated every 5 seconds; battery temperature and the system heat level, updated every second</string>
     <!-- In-game overlay line; verbatim S2A_UI_HUD_BRIEF_EN (runtime/include/s2a_ui_text.h) with %llu / %s as %1$s / %2$s (#528 item 15) -->
     <string name="fps_overlay_brief">%1$s FPS · %2$s</string>
+    <string name="fps_overlay_thermal">Battery %1$s · Heat %2$s</string>
+    <string-array name="thermal_levels">
+        <item>normal</item>
+        <item>light</item>
+        <item>moderate</item>
+        <item>severe</item>
+        <item>critical</item>
+        <item>emergency</item>
+        <item>shutdown</item>
+    </string-array>
+    <string name="fps_overlay_position">Overlay position</string>
+    <string-array name="fps_overlay_positions">
+        <item>Top center</item>
+        <item>Top left</item>
+        <item>Top right</item>
+        <item>Bottom left</item>
+        <item>Bottom right</item>
+    </string-array>
     <!-- #528 item 15: player diagnostic bundle (library screen) -->
     <string name="export_diagnostics">Export diagnostics…</string>
     <string name="export_diagnostics_running">Exporting diagnostics…</string>

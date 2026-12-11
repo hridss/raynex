@@ -79,12 +79,30 @@
     <string name="nextendo_signed_out">Déconnecté. Quittez complètement l’application et rouvrez-la pour appliquer.</string>
     <string name="nextendo_error">Échec de la connexion : %1$s</string>
     <string name="nextendo_help">Connectez-vous avec un compte Nextendo pour jouer en ligne. Tous les joueurs doivent utiliser une version du jeu prise en charge par Nextendo. Les jetons restent dans le stockage privé de cette application ; le jeu les actualise au démarrage. Quittez complètement et rouvrez l’application après modification.</string>
-    <string name="fps_overlay_show">Afficher les FPS et la mémoire (FPS = images soumises avec succès)</string>
+    <string name="fps_overlay_show">Afficher les FPS, la mémoire et la température (FPS = images soumises avec succès)</string>
     <string name="quality_high">Haute qualité</string>
     <string name="quality_saver">Économie de batterie</string>
     <string name="quality_note">Haute qualité active la mise à l\'échelle spatiale adaptative aux contours et des fonctions similaires pour une image plus nette.</string>
-    <string name="fps_overlay_description">Images du jeu soumises avec succès par seconde, pas la fréquence de rafraîchissement de l\'écran ; et la mémoire de cette app, mise à jour toutes les 5 secondes</string>
+    <string name="fps_overlay_description">Images du jeu soumises avec succès par seconde, pas la fréquence de rafraîchissement de l\'écran ; la mémoire de cette app, mise à jour toutes les 5 secondes ; la température de la batterie et le niveau de chauffe du système, mis à jour chaque seconde</string>
     <string name="fps_overlay_brief">%1$s FPS · %2$s</string>
+    <string name="fps_overlay_thermal">Batterie %1$s · Chauffe %2$s</string>
+    <string-array name="thermal_levels">
+        <item>normale</item>
+        <item>légère</item>
+        <item>modérée</item>
+        <item>forte</item>
+        <item>critique</item>
+        <item>urgence</item>
+        <item>arrêt</item>
+    </string-array>
+    <string name="fps_overlay_position">Position de l\'indicateur</string>
+    <string-array name="fps_overlay_positions">
+        <item>En haut au centre</item>
+        <item>En haut à gauche</item>
+        <item>En haut à droite</item>
+        <item>En bas à gauche</item>
+        <item>En bas à droite</item>
+    </string-array>
     <string name="export_diagnostics">Exporter le diagnostic…</string>
     <string name="export_diagnostics_running">Export du diagnostic…</string>
     <string name="export_diagnostics_done">Diagnostic prêt : %1$s</string>
