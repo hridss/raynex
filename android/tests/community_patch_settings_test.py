@@ -6,7 +6,9 @@
 - 起局快照：没选过不往 intent 里放；选过放这款的存值（别的款的不放）；
 - :game 进程设 S2A_CPATCH_ON：intent 带了才设、没带不动环境（交运行时按表缺省）、一个进程只设一次；
 - 补丁页：开关初始状态按存值（没选过 = 缺省），拨一个开关马上按页面顺序写回这款的存值（真表夹具 mk8d）；
+- 自适应满屏族（wsauto:）在页面上按族列一项；关掉写出的列表不带族编号（运行时会关，玩家选「原尺寸」靠这一项）；
 - 读表：APK 里的模块读 App 资源 <assetRoot>/<模块目录>/cpatch.tsv，否则读内容目录；包里没有 → null；程序号对不上报错；
+  版本目录里的表是相对符号链接进对象存储（objects/<aa>/<sha256>）→ 跟链接读（同 BootContract.under）；逃出根目录的链接报错；
 - 接线：MainActivity 在起宿主前、调试环境通道之前设；GameActivity.launch 带快照；库页面板打开时读表、按钮点开补丁页。
 没跑真机、没渲染布局、不证 libc 环境变量本身（Os.setenv 是替身）。
 """
@@ -51,7 +53,25 @@ STUBS = {
   java.io.File contentDir(java.io.File gameRoot){return inPlaceRoot!=null?new java.io.File(inPlaceRoot):new java.io.File(gameRoot,revisionDir);}
   boolean hasApkModules(){return apkModules;} }
  static Game next; static java.io.File opened;
- static Game open(java.io.File root) throws BadGame { opened=root; if(next==null) throw new BadGame("no game"); return next; } }''',
+ static Game open(java.io.File root) throws BadGame { opened=root; if(next==null) throw new BadGame("no game"); return next; }
+ // 生产 BootContract.under 的口径（同形）：根内 / 对象存储 objects/<2 hex>/<64 hex> 放，其余逃逸报错。
+ //   这里用 toRealPath 解析链接：Android 的 File.getCanonicalFile 会跟符号链接，Windows 的 JVM 不跟（宿主事实，
+ //   不是被测口径）；文件不存在时退回 canonical，交给调用方 isFile 判空。
+ static java.io.File under(java.io.File root, String relative, String what) throws BadGame, java.io.IOException {
+  if (relative.startsWith("/") || relative.contains("..")) throw new BadGame(what+" unsafe: "+relative);
+  java.io.File base=root.getCanonicalFile(), orig=new java.io.File(base, relative);
+  java.io.File f=orig.exists()?orig.toPath().toRealPath().toFile():orig.getCanonicalFile();
+  if (f.getPath().equals(base.getPath()) || f.getPath().startsWith(base.getPath()+java.io.File.separator)) return f;
+  java.io.File revs=base.getParentFile(); String obj=null;
+  if (revs!=null && "revisions".equals(revs.getName()) && revs.getParentFile()!=null) obj=new java.io.File(revs.getParentFile(),"objects").getCanonicalFile().getPath()+java.io.File.separator;
+  if (obj!=null && f.getPath().startsWith(obj)) {
+   String rel=f.getPath().substring(obj.length());
+   boolean ok=rel.length()==2+1+64 && rel.charAt(2)==java.io.File.separatorChar;
+   for (int k=0; ok && k<rel.length(); k++) if (k!=2) { char c=rel.charAt(k); ok=(c>='0'&&c<='9')||(c>='a'&&c<='f'); }
+   if (ok) return f;
+  }
+  throw new BadGame(what+" escapes "+base);
+ } }''',
 }
 
 PROBE = r'''package org.s2arm.android;
@@ -94,6 +114,19 @@ public class PatchProbe {
   ck(!sw.get(0).isChecked()&&sw.get(4).isChecked(),"saved list drives the initial states");
   sw.get(0).setChecked(true);
   ck("widescreen:e712a07043861394,widescreen:b26418e7dac5640e".equals(prefs.data.get(T)),"switch on adds to the saved list (not to the defaults): "+prefs.data.get(T));
+  // 自适应满屏族：按族列一项；关掉写 none（不带族编号），再开写回族编号
+  String wsTable="编号\t模块\t位\t类别\t段名\t许可\t来源\t数据写入\t缺省开\n"
+   +"wsauto:f1:w\tmain\t0\tultrawide\tAdaptive\t\tw.pchtxt\t\t1\n"
+   +"wsauto:f1:n\tmain\t1\tultrawide\tAdaptive\t\tn.pchtxt\t\t1\n";
+  prefs.data.remove(T); prefs.writes=0;
+  CommunityPatches.Table wst=CommunityPatches.parse(wsTable);
+  CommunityPatchSettings.show(act,T,wst); sw=switches();
+  ck(sw.size()==1,"adaptive family: one switch: "+sw.size());
+  ck(sw.get(0).isChecked(),"adaptive family: on by default");
+  sw.get(0).setChecked(false);
+  ck("none".equals(prefs.data.get(T))&&prefs.writes==1,"adaptive family off writes none (no family id): "+prefs.data.get(T));
+  sw.get(0).setChecked(true);
+  ck("wsauto:f1".equals(prefs.data.get(T)),"adaptive family on writes the family id: "+prefs.data.get(T));
   // 读表：APK 里的模块读 App 资源
   BootContract.next=new BootContract.Game(T,"exefs/main.patched.bin",new BootContract.Apk("game/modules"),true,null,"revisions/r1");
   act.assets.files.put("game/modules/exefs/cpatch.tsv",mk8d);
@@ -126,6 +159,18 @@ public class PatchProbe {
   BootContract.next=new BootContract.Game(T,"exefs/main.patched.bin",null,false,null,"revisions/r1");
   ck(CommunityPatchSettings.table(act,T)==null,"content dir without a table: null");
   Files.writeString(rev.resolve("cpatch.tsv"),mk8d); ck(mk8d.equals(CommunityPatchSettings.table(act,T)),"content dir: file read");
+  // 对象存储：版本目录里的表是相对符号链接（objects/<aa>/<sha256>）→ 跟链接读；逃出根目录的链接报错
+  String oh="ab"+"0".repeat(62);
+  Path obj=Files.createDirectories(tmp.resolve("games/"+T+"/objects/ab")); Files.writeString(obj.resolve(oh),mk8d);
+  Path mod2=Files.createDirectories(tmp.resolve("games/"+T+"/revisions/r2/modules"));
+  Files.createSymbolicLink(mod2.resolve("cpatch.tsv"), Path.of("../../../objects/ab/"+oh));
+  BootContract.next=new BootContract.Game(T,"modules/main.patched.bin",null,false,null,"revisions/r2");
+  ck(mk8d.equals(CommunityPatchSettings.table(act,T)),"object-store symlink: followed and read");
+  Path outside=Files.writeString(tmp.resolve("outside.tsv"),"x");
+  Path mod3=Files.createDirectories(tmp.resolve("games/"+T+"/revisions/r3/modules"));
+  Files.createSymbolicLink(mod3.resolve("cpatch.tsv"), outside);
+  BootContract.next=new BootContract.Game(T,"modules/main.patched.bin",null,false,null,"revisions/r3");
+  try{CommunityPatchSettings.table(act,T);ck(false,"escaping symlink must throw");}catch(BootContract.BadGame e){checks++;}
   Path inPlace=Files.createDirectories(tmp.resolve("shared/exefs")); Files.writeString(inPlace.resolve("cpatch.tsv"),"x");
   BootContract.next=new BootContract.Game(T,"exefs/main.patched.bin",null,false,tmp.resolve("shared").toString(),"revisions/r1");
   ck("x".equals(CommunityPatchSettings.table(act,T)),"in-place root: read there");
@@ -182,6 +227,8 @@ class CommunityPatchSettingsTest(unittest.TestCase):
             ('CommunityPatches.set(table, saved(activity, titleId), item.ident, checked)',
              'CommunityPatches.set(table, null, item.ident, checked)'),                                                         # 拨开关时不看已存的
             ('game.apk.assetRoot + "/" + dir + TABLE', 'dir + TABLE'),                                                          # 资源路径少了 assetRoot
+            ('File file = BootContract.under(game.contentDir(gameRoot), dir + TABLE, "community patch table");\n        if (!file.isFile()) return null;',
+             'File file = new File(game.contentDir(gameRoot), dir + TABLE);\n        if (!java.nio.file.Files.isRegularFile(file.toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS)) return null;'),  # 不跟对象存储的符号链接
         ]:
             with self.subTest(mutation=mutation[1]):
                 self.assertNotEqual(self.run_probe(mutation).returncode, 0, mutation)

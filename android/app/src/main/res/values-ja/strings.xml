@@ -298,6 +298,7 @@
     <string name="cpatch_title_fps_patch">フレームレート パッチ</string>
     <string name="cpatch_title_gfx_patch">グラフィック パッチ</string>
     <string name="cpatch_title_auto_ratio">全画面パッチ（画面比率に応じて自動選択）</string>
+    <string name="cpatch_title_adaptive">適応型全画面（任意のアスペクト比）</string>
     <string name="cpatch_open">コミュニティパッチ…</string>
     <string name="cpatch_load_failed">このゲームのコミュニティパッチを読み込めなかったため、一覧に表示されていません。パソコンの S2Arm からゲームをインストールし直して、もう一度お試しください。</string>
     <string name="game_language">ゲーム言語</string>

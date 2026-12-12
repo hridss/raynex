@@ -80,6 +80,12 @@
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Keep the active local game session running when switching apps until the game exits." />
         </service>
+        <!-- 在线联机登录：切到浏览器后启动器是后台进程，回环回调（127.0.0.1）要进程不被冻结/回收 -->
+        <service android:name=".NextendoSignInService" android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keep the launcher process alive while the player finishes Nextendo sign-in in the browser." />
+        </service>
         <activity android:name=".GameActivity" android:exported="false" android:process=":game"
             android:preferMinimalPostProcessing="true"
             android:launchMode="singleTask" android:taskAffinity="${applicationId}.game"

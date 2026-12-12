@@ -87,7 +87,10 @@
     <string name="nextendo_waiting">请在浏览器里完成登录，然后回到这里。</string>
     <string name="nextendo_signed_out">已退出登录。完全退出 App 再打开生效。</string>
     <string name="nextendo_error">登录失败：%1$s</string>
-    <string name="nextendo_help">用 Nextendo 账号登录后即可在线联机。所有玩家的游戏版本必须与 Nextendo 支持的一致。令牌保存在本应用的私有目录，游戏启动时由服务层刷新。改完请完全退出 App 再打开。</string>
+    <string name="nextendo_error_timeout">浏览器里没有完成授权。如果点「授权」没反应，请在浏览器打开 nextendo.network 重新登录后再试。</string>
+    <string name="nextendo_sign_in_channel">Nextendo 登录</string>
+    <string name="nextendo_sign_in_waiting">等待浏览器完成登录…</string>
+    <string name="nextendo_help">用 Nextendo 账号登录后即可在线联机。所有玩家的游戏版本必须与 Nextendo 支持的一致。令牌保存在本应用的私有目录，游戏启动时由服务层刷新。如果浏览器里点「授权」没反应，先在浏览器打开 nextendo.network 重新登录再试。改完请完全退出 App 再打开。</string>
     <string name="fps_overlay_show">显示 FPS、内存和温度（FPS 为成功提交速率）</string>
     <string name="quality_high">高画质</string>
     <string name="quality_saver">更省电</string>
@@ -332,6 +335,7 @@
     <string name="cpatch_title_fps_patch">帧率补丁</string>
     <string name="cpatch_title_gfx_patch">画面补丁</string>
     <string name="cpatch_title_auto_ratio">满屏补丁（按屏幕比例自动选）</string>
+    <string name="cpatch_title_adaptive">自适应满屏（任意屏幕比例）</string>
     <string name="cpatch_open">社区补丁…</string>
     <string name="cpatch_load_failed">读不到这款的社区补丁，所以没有列出来。请用电脑上的 S2Arm 重新安装这款，再试一次。</string>
     <!-- 游戏语言（按款选，GameLanguageSettings）：逐字同 iOS ios/l10n 的 settings.gameLanguage / .system / .restart / .fallback（%@ 写成 %1$s、%2$s）与 common.gotIt -->

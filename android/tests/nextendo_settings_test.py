@@ -35,11 +35,32 @@ class NextendoSettingsTest(unittest.TestCase):
         for lang in ('values', 'values-zh'):
             text = (RES / lang / 'strings.xml').read_text(encoding='utf-8')
             for key in ('nextendo_settings', 'nextendo_enable', 'nextendo_sign_in', 'nextendo_sign_out',
-                        'nextendo_status_signed_out', 'nextendo_status_signed_in', 'nextendo_help'):
+                        'nextendo_status_signed_out', 'nextendo_status_signed_in', 'nextendo_help',
+                        'nextendo_error_timeout', 'nextendo_sign_in_channel', 'nextendo_sign_in_waiting'):
                 self.assertIn(f'<string name="{key}">', text, f'{lang} missing {key}')
         status = (RES / 'values' / 'strings.xml').read_text(encoding='utf-8')
         self.assertIn('%1$s', status)
         self.assertIn('%2$s', status)
+
+    def test_sign_in_keeps_process_alive(self):
+        """回环回调只能由本进程的 ServerSocket 收到；切到浏览器后进程会被冻结/回收。
+
+        真机现象：授权后浏览器跳 http://127.0.0.1:<port>/callback 一直挂起。
+        登录期间必须由前台服务把进程固定在 foreground-service 优先级。
+        """
+        adapter = (JAVA / 'AndroidNextendoSettings.java').read_text(encoding='utf-8')
+        self.assertIn('NextendoSignInService.start(activity);', adapter)
+        self.assertIn('NextendoSignInService.stop(activity.getApplicationContext());', adapter)
+
+        service = JAVA / 'NextendoSignInService.java'
+        self.assertTrue(service.is_file(), 'foreground keepalive service missing')
+        text = service.read_text(encoding='utf-8')
+        self.assertIn('startForeground(', text)
+        self.assertIn('ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE', text)
+
+        manifest = (ANDROID / 'app/src/main/AndroidManifest.xml').read_text(encoding='utf-8')
+        self.assertIn('android:name=".NextendoSignInService"', manifest)
+        self.assertIn('android:foregroundServiceType="specialUse"', manifest)
 
     def run_policy(self, mutation=None):
         source = (JAVA / 'NextendoSettings.java').read_text(encoding='utf-8')

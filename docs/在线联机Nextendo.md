@@ -40,7 +40,7 @@
 | 平台 | 方式 |
 |---|---|
 | Mac / Windows / Linux 启动器 | `S2A_NextendoSignInStart()`：后台打开系统浏览器 + `127.0.0.1` 回环等回调；界面轮询 `S2A_NextendoStatus()` / `S2A_NextendoLastError()` |
-| 安卓 | 游戏库「在线联机（Nextendo）…」页：`AndroidNextendoSettings` 在应用进程里做 PKCE + 回环回调 + 换 nx2，写 `nextendo.json`；`:game` 进程起宿主前设 `NEXTENDO_CONFIG` 指向同一份文件。令牌留在应用私有目录 |
+| 安卓 | 游戏库「在线联机（Nextendo）…」页：`AndroidNextendoSettings` 在应用进程里做 PKCE + 回环回调 + 换 nx2，写 `nextendo.json`；登录期间由 `NextendoSignInService` 前台服务保活进程（切到浏览器后不会被缓存冻结器挂起），`:game` 进程起宿主前设 `NEXTENDO_CONFIG` 指向同一份文件。令牌留在应用私有目录 |
 | iOS / 鸿蒙 | `S2A_NextendoSignInStartHeadless()` 起监听，`S2A_NextendoSignInUrl()` 取授权地址，用系统浏览器控件（ASWebAuthenticationSession / 鸿蒙浏览器）打开（未接） |
 
 账号信息：`S2A_NextendoAccountJson()`（`pid` / `username` / `friendCode` / `onlineBlocked`）；退出：`S2A_NextendoSignOut()`。

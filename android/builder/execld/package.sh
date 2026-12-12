@@ -28,6 +28,8 @@ mkdir -p "$out/arm64-v8a"
 # 去掉 .comment：里面是编译器 / 链接器的构建串，macOS 版与 Linux 版 NDK 同一版本也不同（-bolt,-mlgo 对 +bolt,+mlgo、各自构建路径），
 #   整文件钉值会变成钉「用哪种宿主的 NDK」。非加载段，去掉后机器码与加载段不变，两种宿主产物逐字节相同。
 "$(dirname "$cc")/llvm-objcopy" --remove-section=.comment "$out/arm64-v8a/libs2a_gldboot.so"
-got=$( (sha256sum "$out/arm64-v8a/libs2a_gldboot.so" 2>/dev/null || shasum -a 256 "$out/arm64-v8a/libs2a_gldboot.so") | cut -d' ' -f1)
+got=$( (cd "$out/arm64-v8a" && (sha256sum libs2a_gldboot.so 2>/dev/null || shasum -a 256 libs2a_gldboot.so)) | cut -d' ' -f1)
+# 用相对文件名算，不把绝对路径交给 sha256sum：Windows 宿主的 $out 含反斜杠，GNU coreutils 会对
+# 这种文件名在输出行首加 "\" 并转义（实测 sha256sum 得到 "\83309a74…"，与钉值不等）。
 [ "$api" != 34 ] || [ "$got" = "$pin" ] || { echo "【红】gldboot package：libs2a_gldboot.so sha256 期望 ${pin} → 真结果 ${got}" >&2; exit 1; }
 echo "packaged $out/arm64-v8a/libs2a_gldboot.so"

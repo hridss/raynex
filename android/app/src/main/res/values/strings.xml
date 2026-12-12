@@ -90,7 +90,10 @@
     <string name="nextendo_waiting">Complete sign-in in the browser, then return here.</string>
     <string name="nextendo_signed_out">Signed out. Fully exit the app and reopen to apply.</string>
     <string name="nextendo_error">Sign-in failed: %1$s</string>
-    <string name="nextendo_help">Sign in with a Nextendo account to play online. All players must use a game version that Nextendo supports. Tokens stay in this app&#8217;s private storage; the game refreshes them when it starts. Fully exit and reopen the app after changes.</string>
+    <string name="nextendo_error_timeout">the browser did not complete sign-in. If Authorize does nothing, open nextendo.network in the browser, sign in there again, then retry.</string>
+    <string name="nextendo_sign_in_channel">Nextendo sign-in</string>
+    <string name="nextendo_sign_in_waiting">Waiting for the browser to finish sign-in…</string>
+    <string name="nextendo_help">Sign in with a Nextendo account to play online. All players must use a game version that Nextendo supports. Tokens stay in this app&#8217;s private storage; the game refreshes them when it starts. If Authorize does nothing in the browser, open nextendo.network there, sign in again, then retry. Fully exit and reopen the app after changes.</string>
     <string name="fps_overlay_show">Show FPS, memory and temperature (FPS = successful frame submissions)</string>
     <string name="quality_high">High quality</string>
     <string name="quality_saver">Battery saver</string>
@@ -335,6 +338,7 @@
     <string name="cpatch_title_fps_patch">Frame rate patch</string>
     <string name="cpatch_title_gfx_patch">Graphics patch</string>
     <string name="cpatch_title_auto_ratio">Full-screen patch (picked for your screen ratio)</string>
+    <string name="cpatch_title_adaptive">Adaptive full screen (any aspect ratio)</string>
     <string name="cpatch_open">Community patches…</string>
     <string name="cpatch_load_failed">Couldn\'t read this game\'s community patches, so they aren\'t listed. Install the game again from S2Arm on your computer, then try again.</string>
     <!-- 游戏语言（按款选，GameLanguageSettings）：逐字同 iOS ios/l10n 的 settings.gameLanguage / .system / .restart / .fallback（%@ 写成 %1$s、%2$s）与 common.gotIt -->
