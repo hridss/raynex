@@ -485,6 +485,132 @@ namespace S2A.Services.Tests
             relay.Dispose();
         }
 
+        // 事件驱动的条件等待：每次事件到达就唤醒判一次条件，成立立即返回。上限只防挂死，不当判据。
+        //   判的是「最新快照满足条件」，所以负载下事件晚到、或者别的迟到事件先到，都不会把等待提前叫醒。
+        //   事件处理器在同一个 gate 下写快照并 PulseAll，条件读到的一定是完整快照。
+        private static bool WaitUntil(object gate, Func<bool> condition, int timeoutMs)
+        {
+            long deadline = Environment.TickCount64 + timeoutMs;
+
+            lock (gate)
+            {
+                while (!condition())
+                {
+                    int left = (int)(deadline - Environment.TickCount64);
+
+                    if (left <= 0)
+                    {
+                        return false;
+                    }
+
+                    Monitor.Wait(gate, left);
+                }
+
+                return true;
+            }
+        }
+
+        // 负载模拟：给 B 的订阅者在真房间信息事件上压一段（毫秒），0 = 不压
+        private static int LdnEventDelayMs()
+        {
+            return int.TryParse(Environment.GetEnvironmentVariable("S2A_TEST_LDN_EVENT_DELAY_MS"), out int ms) && ms > 0 ? ms : 0;
+        }
+
+        // 定序用例（12-08 联机时序偶发红）：订阅者处理事件要 300 毫秒（负载下的量级），
+        //   Connect 返回时游戏就会立刻 GetNetworkInfo——最新快照必须已经是真房间信息，不是请求里扫到的旧房间信息。
+        //   期望值按 nn::ldn 语义手写：Connect 成功 = 进房成功且这颗节点已在房里，订阅方读完状态再做下一步。
+        [SvcCase]
+        private static void LdnConnectEventOrder()
+        {
+            int port = FreeTcpPort(IPAddress.Loopback);
+            LdnRelay relay = LdnRelay.TryHost(IPAddress.Loopback, port);
+
+            if (relay == null)
+            {
+                Check("联机定序：中继托管", "托管成功", "托管失败");
+                return;
+            }
+
+            LdnMasterProxyClient a = new("127.0.0.1", port, Host.Device.Configuration);
+            LdnMasterProxyClient b = new("127.0.0.1", port, Host.Device.Configuration);
+            object gate = new();
+            NetworkInfo aLast = default, bLast = default;
+            long snapshotAt = 0;
+            a.NetworkChange += (_, e) => { lock (gate) { aLast = e.Info; Monitor.PulseAll(gate); } };
+            b.NetworkChange += (_, e) =>
+            {
+                if (e.Connected && e.Info.Ldn.NodeCount == 2 && e.Info.Ldn.Nodes[1].IsConnected == 1)
+                {
+                    Thread.Sleep(300);   // 负载下订阅者处理慢
+                }
+
+                lock (gate) { bLast = e.Info; snapshotAt = Environment.TickCount64; Monitor.PulseAll(gate); }
+            };
+
+            try
+            {
+                const long lcid = 0x0100C2500FC20000;
+
+                CreateAccessPointRequest create = default;
+                create.SecurityConfig.SecurityMode = SecurityMode.Retail;
+                create.NetworkConfig.IntentId.LocalCommunicationId = lcid;
+                create.NetworkConfig.IntentId.SceneId = 7;
+                create.NetworkConfig.NodeCountMax = 8;
+                create.NetworkConfig.LocalCommunicationVersion = 3;
+                Encoding.UTF8.GetBytes("Host-A").CopyTo(create.UserConfig.UserName.AsSpan());
+
+                bool created = a.CreateNetwork(create, Encoding.ASCII.GetBytes("room-advert"));
+
+                ScanFilter filter = default;
+                filter.Flag = ScanFilterFlag.LocalCommunicationId;
+                filter.NetworkId.IntentId.LocalCommunicationId = lcid;
+                NetworkInfo[] found = b.Scan(0, filter);
+
+                if (!created || found.Length != 1)
+                {
+                    Check("联机定序：起局", "A 建房成功、B 扫到 1 个房间", $"{(created ? "建房成功" : "建房失败")}、{found.Length} 个房间");
+                    return;
+                }
+
+                ConnectRequest join = default;
+                join.SecurityConfig.SecurityMode = SecurityMode.Retail;
+                join.LocalCommunicationVersion = 3;
+                join.NetworkInfo = found[0];
+                Encoding.UTF8.GetBytes("Guest-B").CopyTo(join.UserConfig.UserName.AsSpan());
+
+                NetworkError err = b.Connect(join);
+                uint ipB = b.Config.ProxyIp;
+                long returnedAt = Environment.TickCount64;
+
+                bool gotNode;
+                int nodes, nodeIp;
+                long seenAt;
+
+                lock (gate)
+                {
+                    gotNode = bLast.Ldn.Nodes[1].IsConnected == 1 && bLast.Ldn.Nodes[1].Ipv4Address == ipB;
+                    nodes = bLast.Ldn.NodeCount;
+                    nodeIp = (int)bLast.Ldn.Nodes[1].Ipv4Address;
+                    seenAt = snapshotAt;
+                }
+
+                bool inTime = seenAt != 0 && seenAt <= returnedAt;
+
+                Check("联机定序：Connect 返回时订阅者已拿到真房间信息", "None、节点 1 已连接、IP = B 的虚拟 IP、人数 2、快照不晚于返回",
+                    $"{err}、{(gotNode ? "节点 1 已连接" : "没拿到节点 1")}、IP {(nodeIp == (int)ipB ? "= B 的虚拟 IP" : $"0x{nodeIp:X8}")}、人数 {nodes}、快照{(inTime ? "不晚于返回" : seenAt == 0 ? "没来过" : $"晚 {seenAt - returnedAt} 毫秒")}");
+
+                bool synced = WaitUntil(gate, () => aLast.Ldn.NodeCount == 2, 2000);
+                Check("联机定序：A 收到同步人数 2", "收到同步人数 2", synced ? $"收到同步人数 {aLast.Ldn.NodeCount}" : "2 秒内没收到同步");
+            }
+            finally
+            {
+                a.DisconnectAndStop();
+                b.DisconnectAndStop();
+                relay.Dispose();
+                SocketHelpers.UnregisterProxy();
+            }
+        }
+
         private static void LdnRelayRoundTrip()
         {
             int port = FreeTcpPort(IPAddress.Loopback);
@@ -504,9 +630,19 @@ namespace S2A.Services.Tests
             LdnMasterProxyClient b = new("127.0.0.1", port, Host.Device.Configuration);
             NetworkInfo aLast = default, bLast = default;
             bool bConnected = false;
-            AutoResetEvent aChanged = new(false), bChanged = new(false);
-            a.NetworkChange += (_, e) => { aLast = e.Info; aChanged.Set(); };
-            b.NetworkChange += (_, e) => { bLast = e.Info; bConnected = e.Connected; bChanged.Set(); };
+            object gate = new();
+            int eventDelayMs = LdnEventDelayMs();
+            a.NetworkChange += (_, e) => { lock (gate) { aLast = e.Info; Monitor.PulseAll(gate); } };
+            b.NetworkChange += (_, e) =>
+            {
+                // 负载下事件处理慢：S2A_TEST_LDN_EVENT_DELAY_MS 给 B 的订阅者在「人数 2、节点 1 已连接」的事件上压一段再写快照
+                if (eventDelayMs > 0 && e.Connected && e.Info.Ldn.NodeCount == 2 && e.Info.Ldn.Nodes[1].IsConnected == 1)
+                {
+                    Thread.Sleep(eventDelayMs);
+                }
+
+                lock (gate) { bLast = e.Info; bConnected = e.Connected; Monitor.PulseAll(gate); }
+            };
 
             try
             {
@@ -564,14 +700,13 @@ namespace S2A.Services.Tests
 
                 long redIdle = Red.Total;
                 // 房主改成拒绝一切加入（开局锁房）：别人扫不到；改回接受又扫得到
-                aChanged.Reset();
                 a.SetStationAcceptPolicy(AcceptPolicy.RejectAll);
-                aChanged.WaitOne(2000);
+                bool sawReject = WaitUntil(gate, () => aLast.Ldn.StationAcceptPolicy == AcceptPolicy.RejectAll, 2000);
                 int locked = b.Scan(0, filter).Length;
-                aChanged.Reset();
                 a.SetStationAcceptPolicy(AcceptPolicy.AcceptAll);
-                aChanged.WaitOne(2000);
-                Check("联机：房主锁房 / 解锁后扫描", "0 个 / 1 个", $"{locked} 个 / {b.Scan(0, filter).Length} 个");
+                bool sawAccept = WaitUntil(gate, () => aLast.Ldn.StationAcceptPolicy == AcceptPolicy.AcceptAll, 2000);
+                Check("联机：房主锁房 / 解锁后扫描", "0 个 / 1 个",
+                    $"{locked} 个 / {b.Scan(0, filter).Length} 个{(sawReject && sawAccept ? "" : "（锁房 / 解锁事件 2 秒内没收到）")}");
 
                 // 空闲超过客户端 6 秒不活动上限（LdnMasterProxyClient.InactiveTimeout，没进房间时到点主动断开）后再扫：要能重连、照样扫到
                 Thread.Sleep(7000);
@@ -587,16 +722,17 @@ namespace S2A.Services.Tests
                     join.LocalCommunicationVersion = 3;
                     join.NetworkInfo = found[0];
                     Encoding.UTF8.GetBytes("Guest-B").CopyTo(join.UserConfig.UserName.AsSpan());
-                    aChanged.Reset();
                     NetworkError err = b.Connect(join);
-                    bool synced = aChanged.WaitOne(2000);
+                    uint ipB = b.Config.ProxyIp;
+                    bool gotNode = WaitUntil(gate, () => bLast.Ldn.Nodes[1].IsConnected == 1 && bLast.Ldn.Nodes[1].Ipv4Address == ipB, 2000);
+                    bool synced = WaitUntil(gate, () => aLast.Ldn.NodeCount == 2, 2000);
+                    int nodesA; lock (gate) nodesA = aLast.Ldn.NodeCount;
                     Check("联机：B 进房", "None、B 拿到节点 1、A 收到同步人数 2",
-                        $"{err}、B {(bLast.Ldn.Nodes[1].IsConnected == 1 && bLast.Ldn.Nodes[1].Ipv4Address == b.Config.ProxyIp ? "拿到节点 1" : "没拿到节点 1")}、A {(synced ? $"收到同步人数 {aLast.Ldn.NodeCount}" : "2 秒内没收到同步")}");
+                        $"{err}、B {(gotNode ? "拿到节点 1" : "没拿到节点 1")}、A {(synced ? $"收到同步人数 {nodesA}" : "2 秒内没收到同步")}");
 
-                    bChanged.Reset();
                     a.DisconnectNetwork();
-                    bool dropped = bChanged.WaitOne(2000);
-                    Check("联机：A 关网", "B 被断开", dropped && !bConnected ? "B 被断开" : "B 没被断开");
+                    bool dropped = WaitUntil(gate, () => !bConnected, 2000);
+                    Check("联机：A 关网", "B 被断开", dropped ? "B 被断开" : "B 没被断开");
                 }
             }
             finally

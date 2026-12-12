@@ -93,6 +93,19 @@ ckhas "$out" '错误 CS0103' 'show：诊断转到输出'
 out=$(bash "$R/services/build_output.sh" 2>&1) && rc=0 || rc=$?
 ckeq "$rc" 2 "用法错误返回 2（实际 ${rc}）"
 
+# 输出路径形态：裸文件名在当前目录落盘、不建同名目录；带目录的路径照旧补建父目录
+mkdir -p "$T/cwd"
+out=$(cd "$T/cwd" && bash "$R/services/build_output.sh" run build.log "$T/bin/cc" en_ok 2>&1) && rc=0 || rc=$?
+ckeq "$rc" 0 "裸文件名 build.log：命令成功返回 0（实际 ${rc}）"
+if [ -f "$T/cwd/build.log" ] && [ ! -d "$T/cwd/build.log" ]; then r=0; else r=1; fi
+ck "$r" '裸文件名 build.log：落成普通文件，不建同名目录'
+ckhas "$(cat "$T/cwd/build.log" 2>/dev/null)" '0 Error(s)' '裸文件名 build.log：命令真的跑了，输出写进文件'
+out=$(cd "$T/cwd" && bash "$R/services/build_output.sh" run sub/dir/build.log "$T/bin/cc" zh_fail 2>&1) && rc=0 || rc=$?
+ckeq "$rc" 42 "嵌套路径 sub/dir/build.log：失败原码 42（实际 ${rc}）"
+if [ -f "$T/cwd/sub/dir/build.log" ]; then r=0; else r=1; fi
+ck "$r" '嵌套路径 sub/dir/build.log：补建父目录并落盘'
+ckhas "$out" '错误 CS0103' '嵌套路径 sub/dir/build.log：诊断照旧转到输出'
+
 # 接线：services/test.sh 的构建步骤走这份判定，且不再把构建直接接进筛选管道
 ckhas "$(cat "$R/services/test.sh")" 'build_output.sh" run' 'services/test.sh 构建步骤走 build_output.sh'
 if grep -q 'build -c Release -nologo -v q 2>&1 | grep' "$R/services/test.sh"; then r=1; else r=0; fi

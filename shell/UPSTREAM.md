@@ -43,6 +43,7 @@
    | `Sources/ShellUI/ShellArtwork.swift` | `Artwork` 加只读 `public var cgImage` | 宿主层把封面交给主屏小组件（`S2ArmShellHost/WidgetExport.swift`，11-16）；上游的 `image` 是模块内可见 | — |
    | `Sources/ShellUI/ShellSettingsView.swift`、`ShellInputs.swift`、`LibraryView.swift`、`Resources/Localizable.xcstrings` | 设置页加「签名证书」一组（状态行 +「从 SideStore 获取」「导入 .p12…」）；`ShellActions` 加 `signingCertStatus` / `onImportSigningCert` / `onSideStoreSigningCert`；文案 5 条（六种语言） | 0.6.0：买了证书的玩家、SideStore 装的玩家在手机上直接拿签名证书（宿主 `ios/cert_import.m`）；上游没有手机自签 | — |
    | `Sources/ShellUI/ShellInputs.swift`、`ShellStyle.swift`、`GameStateView.swift`、`LibraryView.swift`、`TVLibraryView.swift`、`Resources/Localizable.xcstrings` | `GameState` 加 `needsCertificate(CertificateNeed)`（没证书 / 别的 Apple ID / 证书已换 / 签名格式老）及各处 `switch`；`ShellActions` 加 `onGetSigningCert`（卡片主按钮）；文案 10 条（六种语言） | 0.6.0：签名证书是手机上游戏状态的一部分，库列出时就判，主按钮直接导证书，导好卡片自己恢复（宿主 `ios/sign_state.m`、`s2a_shell_game_sign_state`）；上游没有手机自签 | — |
+   | `Sources/ShellUI/CoverFlowView.swift` | 1–3 款牌组（`train` 与全区域拖动层）加 `DeckTrackpadScroll`：只收触控板连续滚动、不收触摸的 `UIPanGestureRecognizer`（iOS 18 `UIGestureRecognizerRepresentable`；非 UIKit 平台原样返回）；手指拖动的跟手与松手逻辑抽成 `deckDragMoved` / `deckDragEnded`，落点规则抽成 `DeckMath.landing`，两种来源共用 | iPad 妙控键盘触控板双指左右滑动：4 款起的 `ScrollView` 轮播本来就收，1–3 款的牌组只挂了 `DragGesture` 收不到滚动事件，滑了没反应（#2857） | — |
    门禁：`tests/shellui_ios_build_test.sh` 用门禁机上每个 Xcode 各编一遍 iOS Release（11-07 起）。
 
 ### 主页联机设置

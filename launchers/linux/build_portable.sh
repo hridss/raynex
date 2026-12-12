@@ -58,18 +58,10 @@ say "构建镜像 ${IMAGE}（glibc 2.34），版本 ${VER}+${SHA}，产物写 ${
 # 上一次容器以 root 写过 ${OUT}（Prepare、源码副本里的 build/ 目录）：先交还权限，否则宿主 rsync / cp 会被拒
 docker run --rm -v "$OUT:/out" alpine:3 sh -c "chown -R ${UID_}:${GID_} /out" >/dev/null 2>&1 || true
 
-# 源码快照（1.2 GB，只同步一次；改代码后删 <输出>/src 再跑）
-if [ ! -d "$OUT/src/pack" ]; then
-    say "同步源码 → $OUT/src"
-    rsync -a --delete --exclude build --exclude .git "$ROOT/" "$OUT/src/"
-fi
-# 改写器固定依赖（钉版 Capstone 5.0.7 / LZ4 4.4.5 源码）：容器里不会自己下载。本机 build/rewriter-deps 有就直接拷进
-#   源码副本（rsync 的 --exclude build 会保护它不被下次同步删掉）；没有就让容器里的 prepare_deps.py 去下（CI 走这条）
-if [ -d "$ROOT/build/rewriter-deps" ] && [ ! -d "$OUT/src/build/rewriter-deps" ]; then
-    say "拷改写器依赖 ← build/rewriter-deps"
-    mkdir -p "$OUT/src/build"
-    cp -a "$ROOT/build/rewriter-deps" "$OUT/src/build/rewriter-deps"
-fi
+# 源码快照：每次都同步（rsync 增量，只传改过的；--exclude build 保住容器里的编译缓存与改写器依赖）。
+#   12-08 原先「已有就不同步」：换源码重跑时容器里编的 Prepare 还是旧源码，改写器 .source 指纹对不上引擎，出包「准备资源」rc=75
+say "同步源码 → $OUT/src"
+rsync -a --delete --exclude build --exclude .git "$ROOT/" "$OUT/src/"
 
 say "备外部下载（缓存 ${CACHE}）"
 FONT_SRC=$(pin NotoSansSC-Regular.otf \
@@ -159,19 +151,21 @@ rustup default "$RUSTC_WANT" >/dev/null
 say "rustc $(rustc --version)"
 
 # 2) 预编工具（Prepare）：nx_unpack、gamedec、romfs_index、dsh_batch、dsx、spvc、rewriter、codecs、astc、devpush
-if [ ! -d "$OUT/src/build/rewriter-deps" ]; then
+# 改写器固定依赖：按 prepare_deps.py 的内容指纹判（钉版写在它的 SOURCES 里，它也算进改写器 .source 指纹）；
+#   指纹对上才沿用解好的目录，对不上（钉版换了、上次解到一半）就删了重解。源码包取自缓存（已按 sha256 校验）
+DEPS="$OUT/src/build/rewriter-deps"; DEPS_FP=$(sha256sum runtime/rewriter/prepare_deps.py | cut -d" " -f1)
+if [ "$(cat "$DEPS/.prepare_deps.sha256" 2>/dev/null)" != "$DEPS_FP" ]; then
     say "解改写器固定依赖（Capstone 5.0.7 / LZ4 4.4.5，源码包取自缓存）"
-    mkdir -p "$OUT/src/build/rewriter-deps"
-    install -m 644 "$CAPSTONE_SRC" "$LZ4_SRC" "$OUT/src/build/rewriter-deps/"
-    python3.12 runtime/rewriter/prepare_deps.py "$OUT/src/build/rewriter-deps"
+    rm -rf "$DEPS"; mkdir -p "$DEPS"
+    install -m 644 "$CAPSTONE_SRC" "$LZ4_SRC" "$DEPS/"
+    python3.12 runtime/rewriter/prepare_deps.py "$DEPS"
+    echo "$DEPS_FP" > "$DEPS/.prepare_deps.sha256"
 fi
-if [ ! -f "$OUT/Prepare/Binaries/Prepare/prepare.json" ]; then
-    say "编预编工具（Prepare）"
-    rm -rf "$OUT/Prepare"   # 上一次中途失败的半成品（bundle_prepare_ios.py 要求空目录）
-    python3.12 launchers/linux/bundle_prepare_ios.py "$OUT/Prepare"
-else
-    say "Prepare 已存在，跳过（要重编先删 $OUT/Prepare）"
-fi
+# 每次都重编：prepare.json 只记文件哈希、不记编它的源码，nx_unpack / gamedec / codecs 等也没有源码指纹，「已存在就跳过」判不出旧件。
+#   12-08 换源码重跑本脚本，沿用了旧源码编的改写器：出包时它的指纹对不上本引擎、退去现编，玩家机上没有 CMake，「准备资源」rc=75
+say "编预编工具（Prepare）"
+rm -rf "$OUT/Prepare"   # 上一次的产物或中途失败的半成品（bundle_prepare_ios.py 要求空目录）
+python3.12 launchers/linux/bundle_prepare_ios.py "$OUT/Prepare"
 
 # 3) 启动器（.NET NativeAOT，RID linux-x64）
 # 界面字体 Manrope 没有中文字形：随包 Noto Sans SC 作 Avalonia 的兜底字体（Program.cs 里 FontManagerOptions），

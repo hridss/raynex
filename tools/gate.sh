@@ -69,6 +69,10 @@ apple_step() {
 #   GATE_HOOK_ONLY 也原样转给钩子：认它的钩子（graphics/gate.sh 的子项键与它自己的 GATE_ONLY 本机键是两套）按它挑，其余钩子只看 GATE_ONLY；
 #   下文统一 unset GATE_ONLY / GATE_SKIP（远端计划用），这里先记下
 HONLY=${GATE_HOOK_ONLY:-}; HSKIP=${GATE_HOOK_SKIP:-}; unset GATE_HOOK_ONLY GATE_HOOK_SKIP
+# 调用方定派的钩子（12-10 列车：runtime 钩子派不派只看列车按组真实输入算出的「该跑组数 > 0」，路由表不再对这个钩子另判）：
+#   GATE_HOOK_FORCE=<钩子路径…> → 这几个钩子不论路由结果都排进清单（文件不在就不排）。路由表与组输入是两份真相，12-06 一笔改了某组自己的
+#   单测源文件，路由判「runtime 钩子不涉及」整步不跑算绿，合入后 main 连红 20 局；按 7 天回放两份对不上的占 41%
+HFORCE=${GATE_HOOK_FORCE:-}; unset GATE_HOOK_FORCE
 TIER=${GATE_TIER:-full}; PLANM=${GATE_PLAN:-}; RER=${GATE_RERUN:-}; NOLQ=${GATE_NO_LOADQ:-}   # 列车起的门禁（下文 unset 前先记下：本机预跑令牌豁免它）
 # 预跑必须按路由（11-11 维护者：各线预跑不给改动清单 → 表外代码路径按全跑算，整份 482 步、墙钟中位 1535 秒，挤占门禁机上列车的槽）：
 #   合入前层（GATE_LAYER=pre）、角色不是列车 / 热修、没给 GATE_CHANGED、不是远端那一份（GATE_PLAN，它随 --env 收本机算好的清单）、
@@ -201,6 +205,7 @@ fi
   # 钩子自报预算（10-21：宽屏门禁离线着色器库缓存键一变整份重建 912 秒，超固定的 600 秒）：钩子文件里有「# 门禁预算：--budget」这一行才问
   #   （不认 --budget 的钩子会把它当普通参数整份跑完），bash <钩子> --budget 打一个整数秒 → 本步墙钟上限；问不出来用缺省 GATE_HOOK_S
   # 吃显卡的钩子（渲染器单测 / 画幅回放对拍）经 Mac 局槽优先跑：各线 Mac 局让门禁（维护方工具 prio）
+  for hk in $HFORCE; do [ -f "$hk" ] || continue; case " $(tr '\n' ' ' <<< "$HOOKS") " in *" $hk "*) ;; *) HOOKS="${HOOKS:+$HOOKS }$hk";; esac; done
   for hk in $HOOKS; do bl=; inlayer "钩子 $hk" || { OTHER+=("钩子 $hk"); continue; }
     if { [ -z "$LINUX_LOCAL" ] || ! apple_step "钩子 $hk"; } && LC_ALL=C grep -q '^# 门禁预算：--budget' "$hk" 2> /dev/null; then bl=$(timeout 60 bash "$hk" --budget 2> /dev/null | tail -1); case $bl in ''|*[!0-9]*) bl=;; esac; fi
     [ -n "$bl" ] && [ "$bl" -gt "${BMAX:-0}" ] && BMAX=$bl
@@ -527,13 +532,18 @@ red_view() {   # red_view <日志>：红步摘要的取材（11-23 维护者：�
        /【负对照开始】/ { n = 1; next } /【负对照结束】/ { n = 0; next } !n { all = all $0 "\n" } END { printf "%s", got ? out : all }' "$1" 2> /dev/null
 }
 RED_CASE='^(不通|✗|FAIL[: ]|ERROR: )|AssertionError|: (RED|FAIL)$'
+RED_HEAD='^([[:space:]]|┊|│|‖|[|])*【红】'   # 行首【红】：允许前导空白与钩子证据段的装饰前缀
+RED_ECHO='echo +["'"'"']?【红】'                  # 配方 / 脚本回显里的 echo "【红】…"：是命令文本，不是结论
 red_pick() {   # red_pick <红取材>：红步一句话结论。判据行优先：用例级失败行 > 行首【红】（测试脚本自己的结论）> 夹在日志里的【红】
   #   （产品日志「[标签] 【红】…」多是告警。12-06 android_vk_test：「[gpu] 【红】GPU 解排不可用」排在最前，结论和明细前 5 条全是它，真红用例看不到）
+  #   行首允许钩子证据段的装饰前缀「┊ / │ / ‖ / |」（graphics/gate.sh 红项证据每行带「  ┊   」）；make 回显的配方里「echo "【红】…"」不是结论，不取
+  #   （12-08：present_residency 19 次红的结论行都截成了建库配方回显里的「【红】…libspvc.a：建出的库成员数少于目标文件数」，
+  #   真因「【红】链接清单…」「【红】_s2a_android_guest_host_wait_begin 链接后成了运行期查找」带「┊」前缀没被第二档认出，被误当库检查误判追了一轮）
   local re l
-  for re in "$RED_CASE" '^[[:space:]]*【红】' '【红】'; do
-    l=$(grep -a -m1 -E "$re" "$1" 2> /dev/null | cut -c1-200); [ -n "$l" ] && { printf '%s\n' "$l"; return 0; }; done; return 0; }
+  for re in "$RED_CASE" "$RED_HEAD" '【红】'; do
+    l=$(grep -a -E "$re" "$1" 2> /dev/null | grep -av -E "$RED_ECHO" | head -1 | cut -c1-200); [ -n "$l" ] && { printf '%s\n' "$l"; return 0; }; done; return 0; }
 red_lines() {   # red_lines <红取材>：明细里的判红行，判据行与行首【红】在前、日志里夹带的【红】在后，同一行只列一次
-  { grep -a -E "$RED_CASE"'|^  File "[^"]+", line [0-9]+|^[[:space:]]*【红】' "$1"; grep -a '【红】' "$1" | grep -av '^[[:space:]]*【红】'; } 2> /dev/null | awk '!s[$0]++'; }
+  { grep -a -E "$RED_CASE"'|^  File "[^"]+", line [0-9]+|'"$RED_HEAD" "$1"; grep -a '【红】' "$1" | grep -av -E "$RED_HEAD"; } 2> /dev/null | grep -av -E "$RED_ECHO" | awk '!s[$0]++'; }
 red_full() {   # red_full <步日志>：门禁守护（gate2）设 GATE_RED_FULL=1 → 红步整份日志原样跟在摘要后（每行「    ‖ 」开头），结果库整份留存，
   #   退回时从全文抽失败用例（12-06：原先只留摘要十几行，红在长输出中段就只能整套重跑定位）。人手跑不打。超 GATE_RED_FULL_MAX 字节只留开头、判红行上下文与末尾
   [ "${GATE_RED_FULL:-}" = 1 ] && [ -f "$1" ] || return 0

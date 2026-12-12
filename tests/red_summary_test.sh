@@ -9,7 +9,11 @@
 #      反证：全 ✓ 的日志不出「判红行」段
 #   ⑥ runtime/gate.sh 红组摘录：前面 80 行【红】环境噪声（> 4 KB）、后面一行「FAIL ⑦ …」→ 摘录里有这行 FAIL，且排第一（11-23 nvn_hybrid 三次红都被截掉）；
 #      反证：没有 FAIL 的输出摘录照旧有【红】行和末尾行
+#   ⑩ 红组输出里有截断的半个汉字（坏 UTF-8）、在 UTF-8 区域设置下摘录：后面的【红】缺件行和 FAIL 行照样进摘录（12-11 m5 macOS awk towc 中止、整段丢失）
 #   ⑦⑧ 见用例处注释（12-06 红在长输出中段、门禁守护整份留全文）
+#   ⑨ 金样（12-03 main 上 present_residency 那次红的步日志形状，路径换短）：graphics/gate.sh 红项证据每行带「  ┊   」前缀，
+#      先是 make 回显的建库配方（里面有 echo "【红】…libspvc.a：建出的库成员数少于目标文件数"），后面才是真因「【红】_s2a_…wait_begin 链接后成了运行期查找」
+#      → 结论行是 wait_begin 那条，判红行明细（red_lines）里没有「成员数少于」（原样证据段「┊」照留）；反证：行首就是【红】的结论照旧取（⑧ 的优先级不变）
 set -uo pipefail
 unset GATE_RED_FULL GATE_RED_FULL_MAX   # 门禁守护（gate2 step.sh）给每步设 GATE_RED_FULL=1：本测各用例自己点名设，不继承（12-06 main 红）
 H=$(cd "$(dirname "$0")/.." && pwd); T=$(mktemp -d "${TMPDIR:-/tmp}/t_red_sum.XXXXXX"); trap 'rm -rf "$T"' EXIT; bad=0
@@ -65,6 +69,10 @@ eval "$(sed -n '/^red_excerpt() {/,/^}/p' "$H/runtime/gate.sh")"
   echo "PASS ⑥ 随包有这一对"; echo "FAIL ⑦ 只有 .lzfse：第一次首遇就拿到拉取管线 0（期望 1）"; for i in $(seq 1 25); do echo "尾 $i"; done; } > "$T/rt.out"
 o=$(red_excerpt < "$T/rt.out")
 { [ "$(head -1 <<< "$o")" = "FAIL ⑦ 只有 .lzfse：第一次首遇就拿到拉取管线 0（期望 1）" ] && [ "$(wc -c <<< "$o")" -le 4100 ]; } && ok "⑥ 判据行排第一、摘录不超 4 KB" || no "⑥ 摘录首行：$(head -1 <<< "$o" | cut -c1-120)"
+# ⑩ 坏 UTF-8（截断的半个汉字）不让摘录中止
+{ echo "make: 开始"; printf '\xe5\x85\n'; echo "【红】native-test-x：本机没有 libavc 源码包 /a/b.tar.gz（先预置）"; echo "FAIL ③ 缺件"; } > "$T/bad.out"
+o=$(LC_ALL=en_US.UTF-8 red_excerpt < "$T/bad.out" 2>&1)
+{ grep -q "本机没有 libavc 源码包" <<< "$o" && grep -q "FAIL ③ 缺件" <<< "$o" && ! grep -q towc <<< "$o"; } && ok "⑩ 坏 UTF-8 行后面的缺件行、FAIL 行照样进摘录" || no "⑩ 摘录：$(tr '\n' '|' <<< "$o" | cut -c1-200)"
 { echo "[x] 【红】 环境"; for i in $(seq 1 25); do echo "尾 $i"; done; } > "$T/rt2.out"
 o=$(red_excerpt < "$T/rt2.out")
 { grep -q "【红】 环境" <<< "$o" && grep -q "尾 25" <<< "$o"; } && ok "⑥ 反证：没有判据行时照旧留【红】行与末尾" || no "⑥ 反证实得：$o"
@@ -88,4 +96,17 @@ o=$(GATE_RED_FULL=1 GATE_RED_FULL_MAX=1000 sum "$T/big.log" "1 651")
 # ⑧ 反证：用例级失败行仍排在行首【红】前面（判据行优先级不倒挂）
 printf '%s\n' '【红】整套有 1 项失败' 'FAIL: test_x (m.C.test_x)' > "$T/p.log"
 [[ "$(sum "$T/p.log" "1 1" | head -1)" == *"FAIL: test_x"* ]] && ok "⑧ FAIL 用例行排在行首【红】前" || no "⑧ 优先级倒挂"
+# ⑨ 金样：带「┊」前缀的真【红】胜过配方回显里的 echo "【红】…"
+{ echo '  ┊   ../../graphics/metal/gal_state.m:250:25: warning: pso_key is only available on macOS 26.0 or newer'
+  echo '  ┊   d=$(mktemp -d /t/3/build/dsx/mac/libspvc.a.o.XXXXXX) && trap '"'"'rm -rf "$d"'"'"' EXIT \'
+  echo '  ┊   	  && ar rcs /t/3/build/dsx/mac/libspvc.a.$$ "$d"/*.o && { [ $(ar t /t/3/build/dsx/mac/libspvc.a.$$ | grep -c '"'"'\.o$'"'"') -ge $(ls "$d"/*.o | wc -l) ] || { echo "【红】/t/3/build/dsx/mac/libspvc.a：建出的库成员数少于目标文件数"; exit 1; }; } && mv -f x y'
+  echo '  ┊   1 warning generated.'
+  echo '  ┊   【红】_s2a_android_guest_host_wait_begin 链接后成了运行期查找（清单 dyn 行里没有）：引用方 /t/3/build/nvn/mac/libnvn.a(hle_nvn.c.o)'
+  echo '  ┊   【红】_s2a_android_guest_host_wait_end 链接后成了运行期查找（清单 dyn 行里没有）：引用方 /t/3/build/nvn/mac/libnvn.a(hle_nvn.c.o)'
+  echo '  ┊   门禁显卡步骤 graphics/gate.sh 上屏驻留：17:11:04 测完（rc=1，持锁 10 秒）'; } > "$T/gold.log"
+o=$(sum "$T/gold.log" "1 366")
+[[ "$(head -1 <<< "$o")" == *"_s2a_android_guest_host_wait_begin 链接后成了运行期查找"* ]] && ok "⑨ 金样：结论行是真因 wait_begin" || no "⑨ 金样结论行：$(head -1 <<< "$o" | cut -c1-200)"
+grep -q "成员数少于" <<< "$(red_lines "$T/gold.log")" && no "⑨ 金样：判红行明细里不该有配方回显的「成员数少于」" || ok "⑨ 金样：配方回显没进判红行明细（原样证据段照留）"
+printf '%s\n' '编译中' '【红】清单缺头文件 a.h' > "$T/h.log"
+[[ "$(sum "$T/h.log" "1 1" | head -1)" == *"【红】清单缺头文件 a.h"* ]] && ok "⑨ 反证：行首【红】照旧取" || no "⑨ 反证：行首【红】没取到"
 [ $bad = 0 ] && echo "red_summary 单测全过" || echo "red_summary 单测有不通"; exit $bad

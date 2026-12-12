@@ -65,6 +65,7 @@ void rp_pass_barrier(uint32_t bits);   // 游戏的屏障：记下位，下一�
 //   rp_pass_order_split：结束当前通道，下一个通道开头补顺序屏障
 int rp_pass_sb_hit(uint64_t lo, uint64_t hi);
 void rp_pass_sb_note(uint64_t lo, uint64_t hi);
+void rp_pass_sb_note_batch(const uint64_t *lo, const uint64_t *hi, int n);
 int rp_pass_has_draws(void);
 void rp_pass_order_split(nvn_gpu_cmd c);
 uint32_t rp_pass_take_barrier(void);   // 通道外的计算派发前调：取走待发的游戏屏障位（取完清零），由调用方交给后端
@@ -216,6 +217,11 @@ enum { RP_PERF_SUBMIT_NS, RP_PERF_COMMIT_NS, RP_PERF_SUBS, RP_PERF_WAIT_NS, RP_P
        RP_PERF_P_DSNONE, RP_PERF_P_DSNONE_KB,   // 深度按需（nvk_ds_none）：没挂深度模板附件的通道数 / 因此省掉的载入 + 保存千字节（按深度图那一级的像素数 × 每像素字节，rp_pass.c）
        RP_PERF_D_TOTAL, RP_PERF_PSPLIT_NS,   // 一笔绘制 rp_draw 进门到出门的墙钟（九步之外还有多少）；绘制命令前 pass_split 的耗时（帧回放分项拆「绘制类命令」用，开 nvk_tm_full / nvk_exec_tm）
        RP_PERF_SPLIT_RESERVED, RP_PERF_SUB_MID_EXHAUSTED,
+       RP_PERF_VMAKE_N, RP_PERF_VMAKE_NS, RP_PERF_VMAKE_TMP, RP_PERF_VMAKE_POOL,   // 后端建视图（rp_res.c view_make）：次数、纳秒、其中溢出临时视图、其中组表建表期间
+       RP_PERF_POOL_FULL, RP_PERF_POOL_DELTA, RP_PERF_POOL_ITEMS, RP_PERF_POOL_NS,   // 整池组表（rp_pool_table）：整表重建次数、增量更新成功次数、整表重建逐项取视图的项数、两者合计纳秒
+       RP_PERF_POOL_F_NEW, RP_PERF_POOL_F_BG, RP_PERF_POOL_F_EV, RP_PERF_POOL_F_UPD,
+       RP_PERF_POOL_D_SLOTS, RP_PERF_POOL_D_RES_NS, RP_PERF_POOL_D_UPD_NS, RP_PERF_POOL_D_LOCK_NS, RP_PERF_POOL_D_REPLAY,   // 增量组表拆账（12-09 vivo 一款大型 3D 游戏过场后：清零之后增量耗时仍 60 → 1500 ms/帧单调涨，先量再改）：
+       //   补的槽数、锁外逐槽解析纳秒、后端换表纳秒、等 g_rmu 与锁内合计纳秒、锁外期间补进来的唤醒条数   // 整表重建的原因：没有同键旧表、换底纪元变了（含建表期间被判作废）、登记事件超日志或全局清空、增量补丁做不成
        RP_PERF_N };   // P_CONT：同目标续接命中的 SET_RT 次数；P_CLEARONLY：一笔绘制都没有的通道数；P_PARK：记进挂起表的待折清除条数；BIND_FAST：整组绑定直接沿用没重建；TEX_EPOCH：贴图内容检查按纪元跳过的次数；PC_HIT/MISS：后端开通道缓存命中 / 新建   /* FX_*：做完时要写回游戏内存的提交数，和各类回写的个数（事件 / 计数器报告 / 遮挡事件 / 显卡写缓冲） */   // TEX_UP_*：贴图整张上传的次数与千字节；BUF_SYNC_KB：池镜像同步的千字节   // P_*：通道的构成（见 rp_pass.c rp_pass_end）   // D_*：一笔绘制里各步（见 rp_draw.c）
 void rp_perf_add(int i, uint64_t v);
 // 分时读数抽样（#1103）：一笔绘制取 10 次时钟 + 9 次原子加、一次贴图解析取 3 次、一个通道取 5 次，世界稳态每帧合计约 2.2 万次取时钟，占回放线程约 3%。
@@ -239,6 +245,17 @@ void rp_bind_tm_take3(uint64_t *alloc, uint64_t *copy);   // 暂存：申请 / �
 // 回放线程要在 CPU 上改游戏内存 [addr, addr+len) 之前调：还没填完、来源与它相交的常量缓冲暂存先填完（代拷或等）（rp_draw.c，见 nvn_gpu_arena_fill）
 void rp_ub_fill_fence(uint64_t addr, uint64_t len);
 int rp_buf_gpu_pending(uint64_t addr, uint64_t len);   // 这段与还没落地的 GPU 写相交（rp_buf.c）
+// 每笔 resolve 的地址换算 / 序号查存储备忘：宿主用例直接核命中与失效；统计只给用例读。
+void rp_alias_memo_stats(uint64_t *hits, uint64_t *lookups);
+void rp_alias_memo_test_reset(void);
+int rp_alias_memo_probe(uint64_t addr, uint64_t len);
+uint64_t rp_alias_test_resolve(uint64_t addr, uint64_t len);
+void rp_serial_memo_stats(uint64_t *hits, uint64_t *lookups);
+void rp_serial_memo_test_reset(void);
+int rp_serial_memo_probe(uint64_t serial);
+const void *rp_serial_test_resolve(uint64_t serial);
+// 别名表发布钩子：生产恒 NULL。用例在「新副本已发布、代际未推进」的窗口里核对备忘不得再命中旧条目（持 g_bmu 调用）
+extern void (*rp_alias_pub_hook)(void);
 // 改 / 拷游戏内存的三条命令遇到还没落地的 GPU 写时改在 GPU 上按提交顺序做（#1022）；返回 0 = 不需要 / 做不了，调用方照旧走 CPU 版
 int rp_op_update_ub_gpu(nvn_gpu_cmd c, const void *a, const void *rec); int rp_op_copy_b2b_gpu(nvn_gpu_cmd c, const void *a, const void *rec); int rp_op_clear_buf_gpu(nvn_gpu_cmd c, const p_clear_buf *cb, const void *rec);
 uint64_t rp_sub_fence(void);        // 正在回放的这次提交最后一段的栅栏值

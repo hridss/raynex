@@ -12,6 +12,7 @@ S2A_CC_CACHE_OFF=1 关闭（原样 subprocess.run，对照用）。不是「编�
 import atexit
 import hashlib
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -41,7 +42,8 @@ def _digest(path):
 
 def _deps(depfile):
     text = Path(depfile).read_text(errors='replace').replace('\\\n', ' ')
-    return [d for d in (text.split(':', 1)[1] if ':' in text else '').split() if d != '\\']
+    paths = re.findall(r'(?:\\[ \t]|\S)+', text.partition(':')[2])
+    return [re.sub(r'\\([ \t])', r'\1', path) for path in paths if path != '\\']
 
 
 def _dir():

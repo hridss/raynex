@@ -70,30 +70,39 @@ namespace S2A.DshVkLib
             Directory.CreateDirectory(outDir); Directory.CreateDirectory(work);
             // 逐键互不依赖：键按名排好后并行翻（jobs 路，同 dsh_batch 的并行翻译）；结果按原顺序写回 rows，vk_build.tsv 与单路逐字节相同。
             //   每键的翻译状态（DshCompiler.PackFiles、DshVk.PackSpv、XIo.Mem）都是线程内的，SPIRV-Cross 命令行每次用独立临时名，缓存仓本来就支持并发写。
-            //   着色器包记录先全部读进来（原先边翻边懒读，并行会抢同一张表）。
+            //   着色器包先各建记录索引（只记起止位置），记录按序号现读：并行各读各的，不抢表，内存与包大小无关。
             var map = Map(profile).ToList();
-            var packs = new Dictionary<string, List<byte[]>>(StringComparer.Ordinal);
+            var packs = new Dictionary<string, PkgRead.Pack>(StringComparer.Ordinal);
             foreach (var (_, (pk0, _)) in map)
-                if (!packs.ContainsKey(pk0)) packs[pk0] = File.Exists(Path.Combine(pkg, pk0)) ? PkgRead.Records(File.ReadAllBytes(Path.Combine(pkg, pk0))) : new List<byte[]>();
+                if (!packs.ContainsKey(pk0)) packs[pk0] = File.Exists(Path.Combine(pkg, pk0)) ? PkgRead.Open(Path.Combine(pkg, pk0)) : PkgRead.Pack.Empty;
             var slots = new Row[map.Count];
             bool pack0 = DshCompiler.PackOut; DshCompiler.PackOut = true;
             CacheHits = CacheMisses = 0;
             string tid = null;
             if (cas != null) { Store.Open(Path.Combine(cas, "dshb")); tid = ToolId(profile, imgLoadRaw, tools); }
+            // 逐键进度（#2816：Windows 出安卓包 7908 键这一段原先没有计数，界面停在「编译着色器库 2/5」、日志 8 分钟只有心跳，玩家当成卡死）：
+            //   每键（缓存拿来 / 翻完 / 失败 / 跳过都算）计一格，按出包进度协议写 S2A_PROGRESS「直连库·翻译成 Vulkan 已完成/总数」，界面与任务日志都读它
+            var tick = new VkProgress("直连库·翻译成 Vulkan", map.Count);   // 写端在 VkProgress.cs（不进 VkFp：只报进度、不改产物）
             try
             {
                 System.Threading.Tasks.Parallel.For(0, map.Count, new System.Threading.Tasks.ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, jobs) }, n =>
                 {
+                    try { One(n); } finally { tick.Step(); }
+                });
+            }
+            finally { DshCompiler.PackOut = pack0; }
+            void One(int n)
+                {
                     var (key, (pk, idx)) = map[n];
                     string stage = pk.Length >= 2 ? pk[..2] : pk;
                     var row = new Row { Key = key, Stage = stage, Status = "ok", Why = "" }; slots[n] = row;
-                    var recs = packs[pk];
-                    var cc = idx >= 0 && idx < recs.Count && PkgRead.Fits(recs[idx]) ? PkgRead.Split(recs[idx]) : ((byte[] Code, byte[] Ctl)?)null;   // 越界记 failed（dsh_batch 那边不核，坏记录整份出库停住）
+                    var recs = packs[pk]; var rec = idx >= 0 && idx < recs.Count ? recs[idx] : null;
+                    var cc = rec != null && PkgRead.Fits(rec) ? PkgRead.Split(rec) : ((byte[] Code, byte[] Ctl)?)null;   // 越界记 failed（dsh_batch 那边不核，坏记录整份出库停住）
                     if (cc == null) { row.Status = "failed"; row.Why = $"record {pk}#{idx} missing or truncated"; return; }
                     if (stage is "hs" or "ds") { row.Status = "skipped"; row.Why = stage + " 不出 .spv（DshVk）"; return; }
                     if (stage == "gs" && DshVk.GeometrySkip(cc.Value.Code, cc.Value.Ctl) is string gskip) { row.Status = "skipped"; row.Why = "gs: " + gskip; return; }
                     // 仓键：本工具身份 × 键名 × 包文件名 × 本键整条记录（代码 + 控制段）
-                    string ck = tid == null ? null : "vk/" + Sha(tid + "\0" + key + "\0" + pk + "\0" + Sha(recs[idx]));
+                    string ck = tid == null ? null : "vk/" + Sha(tid + "\0" + key + "\0" + pk + "\0" + Sha(rec));
                     var hit = ck == null ? null : Store.Get(ck);
                     if (hit != null && hit.Count > 0)
                     {
@@ -118,9 +127,7 @@ namespace S2A.DshVkLib
                     catch (DshError e) { row.Status = "failed"; row.Why = (e.Status + ": " + e.Detail).Replace('\t', ' ').Replace('\n', ' '); }
                     // 同 dsh_batch Translate：其它异常（如 libdsx 少导出、DllImport 找不到入口）也只记这一键失败，不中止整批
                     catch (Exception e) { row.Status = "failed"; row.Why = ("translation failed: " + e.GetType().Name + ": " + e.Message.Split('\n')[0]).Replace('\t', ' '); }
-                });
-            }
-            finally { DshCompiler.PackOut = pack0; }
+                }
             var rows = slots.ToList();
             if (cas != null) Store.Compact();   // 给本次用到的条目刷新修改时间（容量预算 LRU 认它），不删条目
             File.WriteAllLines(Path.Combine(outDir, "vk_build.tsv"), rows.Select(r => $"{r.Key}\t{r.Stage}\t{r.Status}\t{r.Why}"));

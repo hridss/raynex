@@ -4,6 +4,7 @@
 #   ① 行尾的 ✗（整步红标记）不算最后那一项失败；②「｜」不切开：子项明细（①191/300 …｜有失败）整段是一项；
 #   ③ 计数超基线「227（基线 ≤ 226）」算失败、「33 行（基线 ≤ 35）」不算；④ 临时目录只换随机那一级、后面路径（链号目录）保留；
 #   ⑤ 父步绿、「↳ 本机另跑」子项红 → 失败项归父步；⑥ uncovered：表里同步同特征全等才算已知，错误原文差一个字就不算；取不出明细的红步算未覆盖
+#   ⑮ 表格行「| 用例 | 期望 | 真结果 | ✗ |」整行一项（期望列含「 / 」也不切），特征带用例名、不覆盖别的用例
 set -u; H=$(cd "$(dirname "$0")/.." && pwd); T=$(mktemp -d); trap 'rm -rf "$T"' EXIT; bad=0
 ck() { if eval "$2"; then echo "通 $1"; else echo "不通 $1"; bad=1; fi; }
 K="python3 $H/tools/known_red.py"
@@ -65,4 +66,13 @@ old=$(( $(date +%s) - 13 * 3600 ))
 printf '单测 r_test\t甲：坏了（退出 1）\tc\t%s\t线甲\t\t0\t0\t已知红\n单测 s_test\t乙：偶发（退出 1）\tc\t%s\t线乙\t\t0\t0\t不稳定\n' $old $old > "$T/kr13.tsv"
 r13=$($K remind "$T/kr13.tsv" 12 2)
 ck "⑬ remind：已知红 r_test 催、不稳定 s_test 不催（${r13//$'\n'/ ／ }）" 'grep -q "^单测 r_test	" <<< "$r13" && ! grep -q "s_test" <<< "$r13"'
+# ⑮ 表格行（services 的 Check：「| 用例 | 期望 | 真结果 | ✗ |」）整行一项，期望 / 真结果列里的「 / 」不切（12-08：切开后特征只剩「True | ✗ |」，丢用例名）：
+#    特征含用例名；登记甲用例后，乙用例（结果同样以 True 结尾）不被覆盖
+printf '🔴 钩子 services/gate.sh 1 秒（rc=1）：x\n    | | 输入泵停止后重启：两次均收到真实采样回调 | True / True | False / True | ✗ |\n' > "$T/t1.log"
+printf '🔴 钩子 services/gate.sh 1 秒（rc=1）：x\n    | | 账号异步任务：完成后事件亮、已完成 | True / True | False / True | ✗ |\n' > "$T/t2.log"
+s14=$($K sig "$T/t1.log")
+ck "⑮ 表格行整行一项、特征含用例名（实 ${s14}）" '[ "$(grep -c . <<< "$s14")" = 1 ] && grep -qF "输入泵停止后重启：两次均收到真实采样回调 | True / True | False / True |" <<< "$s14"'
+$K sig "$T/t1.log" | awk -F'\t' '{ print $1 "\t" $2 "\tc\t0\to\t\t0\t不稳定" }' > "$T/kt.tsv"
+ck "⑮ 登记甲用例不覆盖乙用例（同以 True 结尾）" '$K uncovered "$T/kt.tsv" "$T/t2.log" | grep -qx "钩子 services/gate.sh"'
+ck "⑮ 甲用例自己照常覆盖" '[ -z "$($K uncovered "$T/kt.tsv" "$T/t1.log")" ]'
 [ $bad = 0 ] && echo "known_red 单测全过"; exit $bad

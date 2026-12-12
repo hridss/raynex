@@ -184,6 +184,23 @@ public sealed partial class EnvironmentWindow
             }
             case ("POST", "/ipa"):
                 return ControlGame(r) is { } ipaGame ? ControlExport(ipaGame, r.Flag("spaceOverride")) : NoGame;
+            case ("POST", "/update-game"):   // #2875：同游戏库详情区「更新这款」，可一次给几款（s2armctl update <游戏号…>）；只在电脑上做、不要设备。
+            {                                 //   各款按按钮同一判据：没出过 iPhone 包 / 无需更新 / 已在更新 / 按钮置灰的跳过并写原因；作业层同库一单一单做（后点的排队）
+                if (r.Strings("gameIds") is not { Length: > 0 } ids) return ControlReply.Bad("缺 gameIds：要更新的游戏号列表");
+                var started = new List<string>(); var skipped = new Dictionary<string, object?>();
+                foreach (var id in ids.Distinct(StringComparer.OrdinalIgnoreCase))
+                {
+                    if (catalog?.Games.FirstOrDefault(g => !g.Hidden && g.Id.Equals(id, StringComparison.OrdinalIgnoreCase)) is not { } game) { skipped[id] = "没有这个 gameId"; continue; }
+                    var state = UpdateStateOf(game);
+                    var block = ExportChoice.BlockReasonKey(game.LocationState, SGradeUpgrading(game), BlockingJob(game));
+                    string? why = state == ExportChoice.Update.Hidden ? "这款没出过 iPhone 包" : state == ExportChoice.Update.UpToDate ? "无需更新"
+                        : GameUpdating(game.Id) ? "已在更新中" : block is not null ? "这款此刻不能更新：" + T(block) : null;
+                    if (why is not null) { skipped[game.Id] = why; continue; }
+                    _ = UpdateGameAsync(game); started.Add(game.Id);
+                }
+                var reply = new Dictionary<string, object?> { ["ok"] = started.Count > 0, ["started"] = started, ["skipped"] = skipped };
+                return started.Count > 0 ? ControlReply.Json(reply) : ControlReply.Bad("一款都没起：" + string.Join("；", skipped.Select(kv => kv.Key + " " + kv.Value)), 409);
+            }
             case ("POST", "/android-update"):   // 同详情区安卓「更新这款」按钮（0.7.2，同 Mac 控制口）：同一个 StartAndroidExport，按钮不出 / 置灰时同样不做
             {
                 if (ControlGame(r) is not { } androidGame) return NoGame;
@@ -418,6 +435,7 @@ public sealed partial class EnvironmentWindow
         ("POST /keys {path}", "导入 prod.keys"),
         ("POST /games {paths:[…]}", "放入游戏（NSP / XCI 文件、游戏文件夹或解包好的游戏文件夹）"),
         ("POST /build {gameId, target, spaceOverride?, serial?}", "出包：spaceOverride = true 同界面「仍然继续」；target = ios（iPhone / iPad，缺省）；android 在开关后（缺省开，S2A_ANDROID_EXPORT=0 关、关着回 409），serial = 出好装到那台手机；harmony 回 409「即将上线」"),
+        ("POST /update-game {gameIds:[…]}", "同详情区「更新这款」，可一次给几款：只在电脑上重编 / 刷新、不要设备；同库一单一单做（后起的排队），没出过 iPhone 包 / 无需更新 / 已在更新的跳过并写原因；进度看 GET /state"),
         ("POST /android-update {gameId}", "同详情区安卓「更新这款」：重出这款的安卓包，连着唯一一台安卓手机就接着推；没出过 / 无需更新 / 这款在忙回 409"),
         ("POST /customize {gameId, name?, coverPath?}", "改游戏显示名 / 封面（JPG、PNG）；不传的不动，传空字符串恢复默认；下次装到 iPhone 时带上"),
         ("POST /ipa {gameId, spaceOverride?}", "打 iPhone 包（出 IPA + 资源包）；spaceOverride = true 同界面「仍然继续」"),

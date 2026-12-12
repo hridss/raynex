@@ -28,6 +28,12 @@ fi
 export PY S2A_PY="$PY"
 # 环境下限（bash 5 / Python = PYTHON_MINIMUM，tools/env_floor.sh）：错环境跑出的红是假红，不够就不跑
 source "$repo_dir/tools/env_floor.sh"; s2a_env_floor "$repo_dir" "$PY" || exit 2
+# JDK 17：与宿主构建同一个解析器（tools/jdk17.sh：S2A_JAVAC → JAVA_HOME → macOS java_home -v 17 → Homebrew → 发行版 → PATH，只认真报 17 的）。
+#   原先下面裸调 PATH 上的 javac / java：macOS 上 PATH 里常是系统占位 /usr/bin/java，没有 JAVA_HOME 时报「Unable to locate a Java Runtime」整套红，
+#   而 Homebrew 的 JDK 17 明明装着。解析到就前置进 PATH；解析不到不在这里拦，照旧由后面各步按原样报错
+if s2a_javac=$(bash "$android_dir/tools/jdk17.sh" 2> /dev/null) && [ -n "$s2a_javac" ]; then
+    JAVA_HOME=$(cd "$(dirname "$s2a_javac")/.." && pwd -P); export JAVA_HOME PATH="$JAVA_HOME/bin:$PATH"
+fi
 # The platform gate installs this helper; direct test.sh keeps original streams.
 source "$android_dir/tools/gate_step.sh"
 # 子项键（GATE_ONLY=<键…> 只跑这些键的步；门禁里每步都要在表里登记，见 android/tools/gate_keys.tsv）
@@ -38,12 +44,24 @@ s2a_gate_step javac -encoding UTF-8 -d "$out/java" \
     "$android_dir/app/src/main/java/org/s2arm/android/AudioFocusPolicy.java" \
     "$android_dir/tests/AudioFocusPolicyTest.java"
 s2a_gate_step java -ea -cp "$out/java" org.s2arm.android.AudioFocusPolicyTest
+# Private files documents provider: path resolution, hidden keys/ and symlink escape (same java.nio code the device provider uses).
+s2a_gate_step javac -encoding UTF-8 -d "$out/java" \
+    "$android_dir/app/src/main/java/org/s2arm/android/PrivateFilesAccess.java" \
+    "$android_dir/tests/PrivateFilesAccessTest.java"
+s2a_gate_step java -ea -cp "$out/java" org.s2arm.android.PrivateFilesAccessTest
+# 游戏内返回键防误触状态机（2 秒窗口 / 边界 / 超时重武装 / reset / 时钟回拨保护）
+s2a_gate_step javac -encoding UTF-8 -d "$out/java" \
+    "$android_dir/app/src/main/java/org/s2arm/android/BackExitGuard.java" \
+    "$android_dir/tests/BackExitGuardTest.java"
+s2a_gate_step java -ea -cp "$out/java" org.s2arm.android.BackExitGuardTest
 # Diagnostic archive preflight: synthetic names and sizes only; never reads logs.
 s2a_gate_step bash "$android_dir/tests/diagnostics/run.sh"
 # Capacity selection is shared by the production Android host implementation.
 s2a_gate_step "${CXX:-c++}" -std=c++17 -Wall -Wextra -Werror "$android_dir/tests/capacity/policy_test.cpp" -o "$out/capacity-policy-test"
 s2a_gate_step "$out/capacity-policy-test"
 s2a_gate_step bash "$android_dir/tests/cf_dictionary_test.sh"
+# 模拟机型档（tests/vk/sim_tiers.sh）每次运行的独立检出：两份并行互不覆盖产物（不要 Vulkan）
+s2a_gate_step bash "$android_dir/tests/vk/sim_tree_test.sh"
 # Linux 专项验证真实亲和、继承及音频路径；macOS 由 Linux 门禁执行。
 if [ "$(uname -s)" = Linux ]; then
     s2a_gate_step bash "$android_dir/tests/capacity/run_linux.sh" "$out/capacity"
@@ -445,6 +463,8 @@ s2a_gate_step "$PY" "$repo_dir/graphics/nvn/tests/view_reuse_mutation_test.py"
 s2a_gate_step "$PY" "$repo_dir/graphics/nvn/tests/dirty_log_serial_mutation_test.py"
 # 同一符号的生产链接：直连核心清单（安卓 / 鸿蒙）同含调用方与 nvn_dirty.c、生产口径目标文件为强定义、静态库链接后弱引用取到它；删定义的负对照必红
 s2a_gate_step "$PY" "$repo_dir/graphics/nvn/tests/dirty_log_serial_link_test.py"
+# 每笔 resolve 的地址换算 / 序号查存储备忘：别名发布副本 / 长度、序号 g_ser_gen，3 个变异各撤一处必红
+s2a_gate_step "$PY" "$repo_dir/graphics/nvn/tests/resolve_memo_mutation_test.py"
 s2a_gate_step "$PY" "$repo_dir/graphics/nvn/tests/tex_bl_dirty_mutation_test.py"
 s2a_gate_step "$PY" "$repo_dir/graphics/nvn/tests/ts_true_mutation_test.py"
 # ReadTexels 读 GPU 内容（rp_read_texels.inc / 旁路段 / rp_entry 分支）：等之前的活、提交锁、行距片距、READBACK 与块对齐、栅栏推进、提交内拒绝、修前，各撤一处必红（纯宿主 C）
@@ -462,6 +482,10 @@ s2a_gate_step "$PY" "$repo_dir/graphics/nvn/tests/rp_prefix_mutation_test.py"
 s2a_gate_step "$PY" "$repo_dir/graphics/nvn/tests/rp_rec_mutation_test.py"
 # 回放长期状态跨线程延续守卫（游戏两队列两线程交替提交）：提交起点清状态（模拟每线程一份）必红（纯宿主 C + pthread）
 s2a_gate_step "$PY" "$repo_dir/graphics/nvn/tests/rp_state_thread_mutation_test.py"
+# OP_BIND_TEX1 快路：不写槽 / 不升分离槽代号 / AT 也走快路，3 个变异各撤一处必红（纯宿主 C）
+s2a_gate_step "$PY" "$repo_dir/graphics/nvn/tests/tex1_fast_mutation_test.py"
+# C1 零表落位：重复重拷 / 建不出来不回退 / 硬帽失效 / 会话收尾不换代 / 永久回退还分配 / 签名不判内容 / 签名不含指针，7 处撤改各必红（纯宿主 C）
+s2a_gate_step "$PY" "$repo_dir/graphics/nvn/tests/c1_persist_mutation_test.py"
 # 原创 Maxwell 经生产请求、真实编译器与生产结果解析；GPU 像素由 Vulkan 门禁另验。
 s2a_gate_step "$PY" "$android_dir/tests/gs_compiler_chain_test.py"
 # 细分请求保留 GS 空槽，用真实统一编译器生成并装载 TCS/TES。
@@ -752,6 +776,7 @@ s2a_gate_step "$PY" "$android_dir/tests/pack_run_version_test.py"
 s2a_gate_step "$PY" "$android_dir/tests/pack_progress_test.py"
 s2a_gate_step "$PY" "$android_dir/tests/copy_3d_depth_test.py"
 s2a_gate_step "$PY" "$android_dir/tests/guest_window_crop_test.py"
+s2a_gate_step "$PY" "$android_dir/tests/nvgr_import_guard_test.py"
 s2a_gate_step "$PY" "$android_dir/core-runtime/metrics-tests/cli_test.py"
 s2a_gate_step bash "$android_dir/core-runtime/fps-tests/test.sh"
 s2a_gate_step "$PY" "$android_dir/tests/run_manifest_test.py"

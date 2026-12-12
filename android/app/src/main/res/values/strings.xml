@@ -91,13 +91,31 @@
     <string name="nextendo_signed_out">Signed out. Fully exit the app and reopen to apply.</string>
     <string name="nextendo_error">Sign-in failed: %1$s</string>
     <string name="nextendo_help">Sign in with a Nextendo account to play online. All players must use a game version that Nextendo supports. Tokens stay in this app&#8217;s private storage; the game refreshes them when it starts. Fully exit and reopen the app after changes.</string>
-    <string name="fps_overlay_show">Show FPS and memory (FPS = successful frame submissions)</string>
+    <string name="fps_overlay_show">Show FPS, memory and temperature (FPS = successful frame submissions)</string>
     <string name="quality_high">High quality</string>
     <string name="quality_saver">Battery saver</string>
     <string name="quality_note">High quality turns on edge-adaptive spatial upscaling and similar features for a sharper picture.</string>
-    <string name="fps_overlay_description">Successful game frame submissions per second, not the screen refresh rate; and this app\'s memory, updated every 5 seconds</string>
+    <string name="fps_overlay_description">Successful game frame submissions per second, not the screen refresh rate; this app\'s memory, updated every 5 seconds; battery temperature and the system heat level, updated every second</string>
     <!-- In-game overlay line; verbatim S2A_UI_HUD_BRIEF_EN (runtime/include/s2a_ui_text.h) with %llu / %s as %1$s / %2$s (#528 item 15) -->
     <string name="fps_overlay_brief">%1$s FPS · %2$s</string>
+    <string name="fps_overlay_thermal">Battery %1$s · Heat %2$s</string>
+    <string-array name="thermal_levels">
+        <item>normal</item>
+        <item>light</item>
+        <item>moderate</item>
+        <item>severe</item>
+        <item>critical</item>
+        <item>emergency</item>
+        <item>shutdown</item>
+    </string-array>
+    <string name="fps_overlay_position">Overlay position</string>
+    <string-array name="fps_overlay_positions">
+        <item>Top center</item>
+        <item>Top left</item>
+        <item>Top right</item>
+        <item>Bottom left</item>
+        <item>Bottom right</item>
+    </string-array>
     <!-- #528 item 15: player diagnostic bundle (library screen) -->
     <string name="export_diagnostics">Export diagnostics…</string>
     <string name="export_diagnostics_running">Exporting diagnostics…</string>
@@ -106,6 +124,8 @@
     <string name="save_diagnostics">Save diagnostics to file…</string>
     <string name="save_diagnostics_done">Diagnostics saved: %1$s</string>
     <string name="save_diagnostics_failed">Couldn\'t save the diagnostics file there. Choose another place, then try again.</string>
+    <!-- 私有目录（PrivateFilesProvider）：系统文件管理器侧边栏里这个根的标题 -->
+    <string name="private_files_root_title">S2Arm files</string>
     <!-- Report a problem (DiagReport / ReportDialog): wording from iOS diag.report.* / diag.upload.*; rejected / server error are player sentences without the error code or HTTP status (log only), so they differ from iOS -->
     <string name="report_problem">Report a Problem…</string>
     <string name="report_title">Report a Problem</string>
@@ -226,10 +246,12 @@
     <string name="library_delete">Delete game</string>
     <string name="library_delete_cancel">Cancel</string>
     <string name="library_delete_title">Delete “%1$s”?</string>
-    <string name="library_delete_message">This removes the game’s package and frees about %1$s.\n\nYour saves are kept: import the same game again later and you can pick up where you left off.\n\nThis can’t be undone.</string>
+    <string name="library_delete_message">This removes the game’s package along with its mods and cheats, and frees about %1$s.\n\nYour saves are kept (about %2$s): import the same game again later and you can pick up where you left off. Tick “Also delete saves” to remove them too.\n\nThis can’t be undone.</string>
     <string name="library_delete_busy_playing">This game is running. Quit the game, then delete it.</string>
     <string name="library_delete_busy_import">A game is being imported. Delete it after the import finishes.</string>
     <string name="library_deleted">Deleted “%1$s” and freed %2$s. Your saves are kept.</string>
+    <string name="library_deleted_with_saves">Deleted “%1$s” and its saves, and freed %2$s.</string>
+    <string name="library_delete_saves">Also delete saves</string>
     <string name="library_delete_failed">Couldn’t delete “%1$s”. Reopen S2Arm and try again; if it still fails, report a problem in Settings.</string>
     <string name="library_your_games">YOUR GAMES</string>
     <string name="library_position">%1$d of %2$d</string>
@@ -411,7 +433,7 @@
     <string name="guide_art_code_hint">Paste this code in the group chat or a GitHub issue</string>
     <string name="odpack_entry">Pack on this phone (Beta)</string>
     <string name="odpack_beta_note">Beta: best tried by developers first. Feedback welcome so we can improve it together.</string>
-    <string name="odpack_how">Choose the folder on your phone that holds the game files (NSP / XCI: base game, update and DLC) and your prod.keys. The files are read where they are; nothing needs to be moved. Packing takes tens of minutes and keeps the screen on. Some phones (vivo, for example) pause it while S2Arm is in the background and it picks up again when you come back; to keep it running in the background, allow S2Arm to run in the background in the system settings. The finished game is imported into the library automatically.</string>
+    <string name="odpack_how">Choose the folder on your phone that holds the game files (NSP / XCI: base game, update and DLC, or one .nup container; a .nup needs no prod.keys) and your prod.keys. The files are read where they are; nothing needs to be moved. Packing takes tens of minutes and keeps the screen on. Some phones (vivo, for example) pause it while S2Arm is in the background and it picks up again when you come back; to keep it running in the background, allow S2Arm to run in the background in the system settings. The finished game is imported into the library automatically.</string>
     <string name="odpack_bg_settings">Allow running in the background</string>
     <string name="odpack_folder">Game folder: %1$s</string>
     <string name="odpack_folder_none">No game folder chosen yet</string>
@@ -419,7 +441,7 @@
     <string name="odpack_change_folder">Change folder</string>
     <string name="odpack_pick_keys_note">No prod.keys in this folder. Choose your prod.keys file.</string>
     <string name="odpack_scanning">Reading the game folder…</string>
-    <string name="odpack_no_games">No .nsp / .xci / .nsz / .xcz files in %1$s</string>
+    <string name="odpack_no_games">No .nsp / .xci / .nsz / .xcz / .nup files in %1$s</string>
     <string name="odpack_space">Your game files: %1$s. Packing needs about %2$s more free space while it runs (free now: %3$s). If space runs out, packing stops with an error.</string>
     <string name="odpack_no_folder">Choose the folder that holds the game files first.</string>
     <string name="odpack_start">Start packing</string>
@@ -438,4 +460,8 @@
     <string name="odpack_channel">Packing</string>
     <string name="game_session_channel">Game sessions</string>
     <string name="game_session_active">Game running; stays active in background</string>
+    <!-- #2921 游戏库这款的「满屏」开关：逐字同 iOS settings.toggle.fullscreen / settings.fullscreen.patchNote -->
+    <string name="settings_toggle_fullscreen">Full screen</string>
+    <string name="settings_fullscreen_patch_note">Community full-screen patch</string>
+    <string name="game_back_confirm">Press Back again to exit the game</string>
 </resources>

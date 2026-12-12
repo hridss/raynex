@@ -492,6 +492,10 @@ static uint64_t present_impl_(const tex_t *t, double period_s, const int crop[4]
                     snprintf(b, sizeof b, "取视图备忘：每帧命中 %.0f、未中 %.0f；作废原因每帧 登记 %.0f 序号 %.0f 放存储等 %.0f 钉轮 %.0f，窗口外 %.0f", (double)(vh - vh0) / f, (double)(vm - vm0) / f,
                              (double)(w[0] - w0[0]) / f, (double)(w[1] - w0[1]) / f, (double)(w[2] - w0[2]) / f, (double)(w[3] - w0[3]) / f, (double)(w[4] - w0[4]) / f); memcpy(w0, w, sizeof w0); nvn_plat_log(NVN_PLAT_LOG_INFO, "present", b); }
                   vh0 = vh; vm0 = vm; }
+                // 窄作废（nvk_view_reuse）真机读数：沿用命中（1 档）、按原路再取一遍比对（2 档）与其中不一致的次数（视图与采样器合计，累计）。原先只有单测读得到，真机局证不了比对档真跑过
+                { extern void rp_view_reuse_stats(uint64_t w[3]); static uint64_t r0[3]; uint64_t r[3]; rp_view_reuse_stats(r);
+                  if (memcmp(r, r0, sizeof r)) { snprintf(b, sizeof b, "取视图 / 采样器窄作废：累计沿用 %llu、比对 %llu、不一致 %llu", (unsigned long long)r[0], (unsigned long long)r[1], (unsigned long long)r[2]);
+                    nvn_plat_log(r[2] ? NVN_PLAT_LOG_RED : NVN_PLAT_LOG_INFO, "present", b); memcpy(r0, r, sizeof r0); } }
                 { char ops[420]; rp_exec_dump_ops(ops, sizeof ops); char lb[1200];
                   snprintf(lb, sizeof lb, "分时（其余命令里最费时的）：%s；派发 %.1f 次共 %.1f 毫秒（取程序 %.1f、取资源 %.1f、间接携程 %.1f、收通道 %.1f、取管线与绑定与交后端 %.1f；每次扫 %.1f 项）、换目标 %.1f 次（其中收通道共 %.1f 毫秒）、收通道 %.1f 次",
                            ops[0] ? ops : "（开关 nvk_exec_tm 关着）", (double)pf[RP_PERF_DISP_N] / f, (double)pf[RP_PERF_DISP_TOT_NS] / 1e6 / fs, (double)pf[RP_PERF_DISP_SHADER_NS] / 1e6 / fs, (double)pf[RP_PERF_DISP_RESOLVE_NS] / 1e6 / fs, (double)pf[RP_PERF_DISP_IND_NS] / 1e6 / fs, (double)pf[RP_PERF_DISP_FLUSH_NS] / 1e6 / fs, (double)pf[RP_PERF_DISP_BIND_NS] / 1e6 / fs,
@@ -527,6 +531,18 @@ static uint64_t present_impl_(const tex_t *t, double period_s, const int crop[4]
                          (double)pf[RP_PERF_RES_LOCK] / 1e6 / fs, (double)pf[RP_PERF_RES_INIT] / 1e6 / fs, (double)pf[RP_PERF_RES_NEW] / f, (double)pf[RP_PERF_RES_VIEWMAKE] / f, (double)pf[RP_PERF_TEX_EPOCH] / f, (double)pf[RP_PERF_PB_SHADOW] / 1e6 / f,
                          (double)pf[RP_PERF_RES_MAKE] / 1e6 / f, (double)pf[RP_PERF_RES_SCAN] / 1e6 / f, (double)pf[RP_PERF_RES_UPN] / f, (double)pf[RP_PERF_RES_UP] / 1e6 / f, (double)pf[RP_PERF_RES_ZERON] / f, (double)pf[RP_PERF_RES_ZERO] / 1e6 / f, (double)pf[RP_PERF_RES_ZDEFER] / f);
                 snprintf(b + strlen(b), sizeof b - strlen(b), "；内容检查：纪元没命中 %.0f 次、逐页比对 %.0f 页", (double)pf[RP_PERF_TEX_EPOCH_MISS] / f, (double)pf[RP_PERF_TEX_CHECK_PAGES] / f);   // 缺省常开、只计数：纪元快路没跳成的次数与逐页比的页数（上限）
+                {   // 另起一行（原行已近缓冲上限）：缺省常开、只计数与计时
+                    char vb[512]; snprintf(vb, sizeof vb, "分时（建视图与组表，每帧）：后端建视图 %.1f 个 %.2f 毫秒（其中溢出临时 %.1f、组表建表期间 %.1f）；整池组表 整表重建 %.2f 次（逐项 %.0f 项）、增量 %.2f 次、共 %.2f 毫秒；整表原因：无旧表 %.2f、换底 %.2f、事件 %.2f、补丁失败 %.2f",
+                             (double)pf[RP_PERF_VMAKE_N] / f, (double)pf[RP_PERF_VMAKE_NS] / 1e6 / f, (double)pf[RP_PERF_VMAKE_TMP] / f, (double)pf[RP_PERF_VMAKE_POOL] / f,
+                             (double)pf[RP_PERF_POOL_FULL] / f, (double)pf[RP_PERF_POOL_ITEMS] / f, (double)pf[RP_PERF_POOL_DELTA] / f, (double)pf[RP_PERF_POOL_NS] / 1e6 / f,
+                             (double)pf[RP_PERF_POOL_F_NEW] / f, (double)pf[RP_PERF_POOL_F_BG] / f, (double)pf[RP_PERF_POOL_F_EV] / f, (double)pf[RP_PERF_POOL_F_UPD] / f);
+                    nvn_plat_log(NVN_PLAT_LOG_INFO, "present", vb);
+                    if (pf[RP_PERF_POOL_DELTA]) {   // 增量拆账（12-09 定增量耗时随时间涨在哪一段）
+                        snprintf(vb, sizeof vb, "分时（增量组表拆账，每帧）：补槽 %.0f 个、锁外解析 %.2f 毫秒、后端换表 %.2f 毫秒、等锁与锁内 %.2f 毫秒、锁外期间新唤醒 %.0f 条",
+                                 (double)pf[RP_PERF_POOL_D_SLOTS] / f, (double)pf[RP_PERF_POOL_D_RES_NS] / 1e6 / f, (double)pf[RP_PERF_POOL_D_UPD_NS] / 1e6 / f,
+                                 (double)pf[RP_PERF_POOL_D_LOCK_NS] / 1e6 / f, (double)pf[RP_PERF_POOL_D_REPLAY] / f);
+                        nvn_plat_log(NVN_PLAT_LOG_INFO, "present", vb); }
+                }
                 if (pf[RP_PERF_TEX_LOG_N] || pf[RP_PERF_TEX_LOG_FALLBACK])   // 脏页日志（nvk_buf_dirtylog）开着才有
                     snprintf(b + strlen(b), sizeof b - strlen(b), "；按脏页日志核对 %.0f 次（读事件 %.0f 条）、日志不可用退回逐页 %.2f 次", (double)pf[RP_PERF_TEX_LOG_N] / f, (double)pf[RP_PERF_TEX_LOG_EV] / f, (double)pf[RP_PERF_TEX_LOG_FALLBACK] / f);
                 if (pf[RP_PERF_TEX_UNARMED])   // 上传时加保护没落地（下一次必重传）
@@ -672,6 +688,11 @@ static uint64_t present_impl_(const tex_t *t, double period_s, const int crop[4]
                 char u[700], line[760]; size_t n = nvn_unimpl_dump(u, sizeof u);
                 for (size_t i = 0; i < n; i++) if (u[i] == '\n') u[i] = ';'; else if (u[i] == '\t') u[i] = ' ';
                 snprintf(line, sizeof line, "未接计数：%s", u); nvn_plat_log(NVN_PLAT_LOG_INFO, "present", line);
+            }
+            {   // 源快照占用（#1622 族）：条数 / 字节 / 活 program pin / keep 失败次数。dlsym 取符号：宿主单测不链 source_store.c 时跳过
+                static void (*sr)(char *, size_t); static int looked;
+                if (!looked) { sr = (void (*)(char *, size_t))dlsym(RTLD_DEFAULT, "s2a_source_report"); looked = 1; }
+                if (sr) { char sb[440]; sr(sb, sizeof sb); nvn_plat_log(NVN_PLAT_LOG_INFO, "present", sb); }
             }
             if (nvn_plat_flag("nvk_drawlog", 0)) rp_draw_log_arm(nvn_plat_flag("nvk_drawlog", 0) > 1 ? nvn_plat_flag("nvk_drawlog", 0) : 160);
             if (nvn_plat_flag("nvk_dump", 0)) rp_debug_dump_request(t->serial, g_n_shown);   // 调试开关：把这张图和它上游的贴图读回落盘   // 调试开关：接下来的 160 笔绘制逐笔出日志

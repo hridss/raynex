@@ -7,6 +7,7 @@
 ③ 同一路径改源文件内容（5 → 6）→ 退出码 6
 ④ S2A_CC_CACHE_OFF=1 → 不计命中，结果照旧
 ⑤ 编译错误 → 返回非零，check=True 时抛 CalledProcessError
+⑥ 依赖表保留转义空格与续行；只改带空格路径的头文件 → 不命中旧件，退出码 17
 """
 import os
 import subprocess
@@ -66,6 +67,28 @@ with tempfile.TemporaryDirectory(prefix='cc-cache-test-') as td:
         ok(False, '⑤ check=True 编译错误抛异常', '没抛')
     except subprocess.CalledProcessError:
         ok(True, '⑤ check=True 编译错误抛异常')
+
+    depfile = Path(td) / 'paths.d'
+    depfile.write_text('out.o: main.c include/plain.h \\\n include/with\\ space.h\n')
+    deps = cc_cache._deps(depfile)
+    ok(deps == ['main.c', 'include/plain.h', 'include/with space.h'], '⑥ 保留依赖路径的转义空格与续行', deps)
+
+    hdr = Path(td) / 'with space' / 'val.h'
+    hdr.parent.mkdir()
+    hdr.write_text('#define VAL 3\n')
+    code = '#include "with space/val.h"\nint main(void) { return VAL; }\n'
+    r, exe = build(td, 'space', code)
+    ok(r.returncode == 0 and subprocess.run([str(exe)]).returncode == 3, '⑥ 首次编译：退出码 3', r.stderr)
+    h0 = cc_cache.STATS['hit']
+    r, exe = build(td, 'space', code)
+    ok(r.returncode == 0 and cc_cache.STATS['hit'] - h0 == 1 and subprocess.run([str(exe)]).returncode == 3,
+       '⑥ 头文件不变：命中，退出码 3', cc_cache.STATS)
+    hdr.write_text('#define VAL 17\n')
+    h0 = cc_cache.STATS['hit']
+    r, exe = build(td, 'space', code)
+    rc = subprocess.run([str(exe)]).returncode if r.returncode == 0 else None
+    hits = cc_cache.STATS['hit'] - h0
+    ok(hits == 0 and rc == 17, '⑥ 只改带空格路径的头文件：不命中，退出码 17', f'命中 {hits}，退出码 {rc}')
 
 print(f'期望 {n} 项全符 → 真结果 ' + ('全符' if not bad else f'{len(bad)} 项不符：' + '；'.join(bad)))
 sys.exit(1 if bad else 0)

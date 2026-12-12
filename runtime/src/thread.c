@@ -155,6 +155,7 @@ typedef struct thr {
     _Atomic uint64_t sig_pc, sig_lr;   // 诊断：最近一次 SIGURG 落点（宿主区也记）
     _Atomic uint64_t sig_bt[4];          // 诊断：落点往上 4 层帧指针链返回地址（只沿本栈 1 MiB 内的 fp 走）
     _Atomic uint64_t blk_ra;   // 诊断：最外层 DM_BLOCK 的调用点（停世界到期时报出线程在哪段宿主活里）
+    _Atomic uint32_t ipc_handle; _Atomic int32_t ipc_cmd;   // 诊断：正在进行的服务调用（会话句柄 + 命令号，0 = 不在服务里；gate.c 进出 C# 时写）
 #endif
     uint64_t tsd;                      // 本宿主线程 TSD 基址：别的线程据此读本线程的 K18 / KTLS / KTLR 槽
     void *tlr;                         // ThreadLocalRegion（窗口 TLS/IO 区，svc_mem.c 分配）
@@ -226,6 +227,15 @@ static void sleep_wait_boundary(thr_t *);
 #if !defined(__APPLE__)
 #include "../../android/native/runtime/fault/thread_android.inc"
 #endif
+// 本线程正在进行的服务调用（gate.c 进 C# 前记、回来后清 0）：停世界到期时点名卡在哪个服务的哪条命令（#2817：日志只看得出「在宿主回调里」）
+void s2a_thread_ipc_now(uint32_t handle, int cmd) {
+#if !defined(__APPLE__)
+    thr_t *t = thread_current_or_null(); if (!t) return;
+    atomic_store_explicit(&t->ipc_cmd, cmd, memory_order_relaxed); atomic_store_explicit(&t->ipc_handle, handle, memory_order_release);
+#else
+    (void)handle; (void)cmd;
+#endif
+}
 static int thread_condition_wait(thr_t *t, pthread_cond_t *cv, const struct timespec *deadline) {
 #if defined(__APPLE__)
     (void)t;
@@ -2241,10 +2251,11 @@ void s2a_guest_freeze(int on) { glock(); atomic_store(&g_life_frz, on ? 1 : 0); 
 
 // ---------- 同步对象 ----------
 static int sig_obj(uint32_t h, int *bad) {   // 1 = 已触发（持 G）
-    if (h == S2A_H_CUR_THREAD) return 0;
+    if (h == S2A_H_CUR_THREAD || h == S2A_H_CUR_PROCESS) return 0;
     int i = h_idx(h); if (!i) { *bad = 1; return 0; }
     switch (g_h[i].kind) {
     case S2A_OBJ_THREAD: return ((thr_t *)g_h[i].obj)->exited;
+    case S2A_OBJ_PROCESS: return 0;   // 当前客体退出时不再有可唤醒的客体线程
     case S2A_OBJ_EVENT_R: { event_t *e = g_h[i].obj;
 #ifndef S2A_UNIT_TEST
         if (!e->did && s2a_det_in_turn()) ev_expose(e);   // 确定性档：游戏第一次等它 = 第一次对游戏可见（异步建、建时就把句柄给了游戏的事件）
@@ -2928,7 +2939,7 @@ int s2a_snap_kernel_load(FILE *f, int (*skip)(uint32_t h, uint32_t kind)) {
             if (!sown) { LOG("【红】即时存档恢复：服务层的共享内存句柄 %#x 没被重放接管", h); conflict++; continue; }
             shmem_t *sm = calloc(1, sizeof *sm); sm->buf = scont; sm->size = ssize; sm->refs = srefs; sm->owned = 1; sm->next = g_shmem; g_shmem = sm; nobj = sm;
         } else if (kk == S2A_OBJ_THREAD) { thm[nthm].idx = idx; thm[nthm++].old = obj; nobj = NULL; }
-        else { LOG("【红】即时存档恢复：句柄 %#x 种类 %u 没被重放接管、首版不会建", h, kind); conflict++; continue; }
+        else if (kk != S2A_OBJ_PROCESS || obj || cookie != s2a_process_id()) { LOG("【红】即时存档恢复：句柄 %#x 种类 %u 没被重放接管、首版不会建", h, kind); conflict++; continue; }
         if (g_ndefer == g_capdefer) { g_capdefer = g_capdefer ? g_capdefer * 2 : 256; g_defer = realloc(g_defer, sizeof *g_defer * (size_t)g_capdefer); }
         g_defer[g_ndefer++] = (typeof(*g_defer)){idx, kind, g, nobj, cookie, 0}; made++;   // 先不放进表：服务重放期间 A 的同号格可能还被服务层的句柄占着
     }
@@ -3711,8 +3722,8 @@ static int svc_thread_impl(thr_t *me, int num, uint64_t *regs) {
         //   关了被等的事件句柄），对象照样活着、别处触发照样唤醒；原先每次醒来按句柄重查，查不到就回句柄无效（2001-0114），游戏随即中止。线程照旧按句柄查，
         //   中途关掉的当作不会再触发
         event_t *pin[64] = {0}; int bad = 0;
-        for (int i = 0; i < n && !bad; i++) { if (hs[i] == S2A_H_CUR_THREAD) continue; int ix = h_idx(hs[i]); uint32_t k = ix ? g_h[ix].kind : 0;
-            if (k == S2A_OBJ_EVENT_R) { pin[i] = g_h[ix].obj; pin[i]->refs++; } else if (k != S2A_OBJ_THREAD) bad = 1; }
+        for (int i = 0; i < n && !bad; i++) { if (hs[i] == S2A_H_CUR_THREAD || hs[i] == S2A_H_CUR_PROCESS) continue; int ix = h_idx(hs[i]); uint32_t k = ix ? g_h[ix].kind : 0;
+            if (k == S2A_OBJ_EVENT_R) { pin[i] = g_h[ix].obj; pin[i]->refs++; } else if (k != S2A_OBJ_THREAD && k != S2A_OBJ_PROCESS) bad = 1; }
         if (bad) { r = R_BAD_HANDLE;
             if (s2a_snap_restoring()) for (int i = 0; i < n; i++) { int b2 = 0; sig_obj(hs[i], &b2);   // 即时存档恢复局：说清是哪个句柄
                 if (b2) LOG("【红】即时存档恢复局：WaitSynchronization 第 %d 个句柄 %#x 无效（格 %u：种类 %u 代 %u）", i, hs[i], hs[i] & 0x7fff, g_h[hs[i] & 0x7fff].kind, g_h[hs[i] & 0x7fff].gen); } }
@@ -3796,6 +3807,15 @@ void s2a_svc_ctx_done(void) { thr_t *t = thread_current_or_null(); if (t) {
 
 // ---------- §4 C# 用的 C 接口 ----------
 uint64_t s2a_process_id(void) { return 0x51; }   // 应用进程号（Ryujinx 首个应用进程同取 0x51 起；GetProcessId 与 C# 两边同值）
+uint32_t s2a_process_handle_new(void) {
+    glock(); uint32_t h = h_new(S2A_OBJ_PROCESS, NULL, s2a_process_id()); pthread_mutex_unlock(&G);
+    return h;
+}
+int s2a_process_handle_is(uint32_t h) {
+    if (h == S2A_H_CUR_PROCESS) return 1;
+    uint32_t kind; uint64_t cookie;
+    return s2a_handle_get(h, &kind, &cookie) && kind == S2A_OBJ_PROCESS;
+}
 // 原生层内部对象的句柄（svc_mem.c 的资源上限 / 代码内存）：种类号不进 s2a_native.h，C# 不发不认。obj 首字段是 int 引用计数，发句柄加一、关句柄减一，到 0 释放
 uint32_t s2a_native_handle_new(uint32_t sub, void *obj) { glock(); ++*(int *)obj; uint32_t h = h_new(S2A_OBJ_NATIVE_REF, obj, sub); if (!h) --*(int *)obj; pthread_mutex_unlock(&G); return h; }
 void *s2a_native_handle_obj(uint32_t h, uint32_t sub) { glock(); int i = h_idx(h); void *o = i && g_h[i].kind == S2A_OBJ_NATIVE_REF && g_h[i].cookie == sub ? g_h[i].obj : NULL; pthread_mutex_unlock(&G); return o; }

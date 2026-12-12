@@ -37,7 +37,8 @@ case "$mode" in
   run)
     log=${1:?用法: build_output.sh run <输出文件> <命令…>}; shift
     [ "$#" -gt 0 ] || { echo "用法: build_output.sh run <输出文件> <命令…>" >&2; exit 2; }
-    mkdir -p "${log%/*}" 2>/dev/null || true
+    # 只有带目录的输出路径才建目录：裸文件名（build.log）的 ${log%/*} 是它自己，建出来会挡住写盘。
+    case "$log" in */*) mkdir -p "${log%/*}" 2>/dev/null || true ;; esac
     "$@" > "$log" 2>&1
     rc=$?
     report "$rc" "$log"
