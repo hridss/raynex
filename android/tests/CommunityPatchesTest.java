@@ -254,9 +254,9 @@ public final class CommunityPatchesTest {
         agrees(HEAD + "wsauto:fam2:w\tmain\t0\tultrawide\tAdaptive\t\tw.pchtxt\t\t1\n", "none", "⑩ 只有自适应族：全关");
 
         // ⑩b 游戏库「满屏」开关（#2921，同 iOS settings.m s2a_ios_fullscreen_state / s2a_ios_set_fullscreen）。手算：
-        //   缺省开：带自适应满屏补丁的款没选过 = 开、运行时两档都加载；没补丁的款没选过 = 关（我方通用满屏缺省不开），起局都不设 S2A_WIDESCREEN；
-        //   关：族编号拿掉 → 运行时这族不加载，起局 S2A_WIDESCREEN=0（原比例加黑边）；别的补丁项不动；满屏关着时拨别的项不把族带回来；
-        //   没补丁的款明确开 → 起局 "1"（我方通用满屏）；能力清单强信号判坏 → 显示关、起局不设
+        //   满屏开关只管起局的 S2A_WIDESCREEN（关 = "0" 原比例加黑边；带自适应族的款明确开 = 补丁铺满不设；没族的款明确开 = "1" 我方通用满屏）；
+        //   自适应族是补丁页普通项（defaultOn，玩家的「原尺寸 / 满屏」选择），setFullscreen 落盘的列表 = 当前页面开关，不带 / 拿掉族编号；
+        //   能力清单强信号判坏 → 显示关、起局不设
         String[] wsW = "wsauto:fam1:w\tmain\t0\tultrawide\tAdaptive\t\tw.pchtxt\t\t1".split("\t", -1), wsN = "wsauto:fam1:n\tmain\t1\tultrawide\tAdaptive\t\tn.pchtxt\t\t1".split("\t", -1);
         CommunityPatches.Table plain = CommunityPatches.parse(HEAD + "widescreen:a\tmain\t2\tultrawide\tUltrawide\t\ta.pchtxt\t\t0\n");
         demand(CommunityPatches.fullscreenOn(null, false, t), "⑩b 缺省开：带补丁的款没选过 = 开");
@@ -264,18 +264,16 @@ public final class CommunityPatchesTest {
         eq(CommunityPatches.fullscreenLaunch(null, false, t), null, "⑩b 没选过：起局不设 S2A_WIDESCREEN");
         demand(!CommunityPatches.fullscreenOn(null, false, plain) && !CommunityPatches.fullscreenOn(null, false, null), "⑩b 没补丁的款没选过 = 关（同 iOS）");
         String fsOff = CommunityPatches.setFullscreen(t, null, false);
-        eq(fsOff, "widescreen:a", "⑩b 关满屏：只拿掉族编号，别的项照旧（没选过时 widescreen:a 缺省开）");
-        demand(!CommunityPatches.familiesOn(t, fsOff) && !CommunityPatches.fullscreenOn(false, false, t), "⑩b 关了读回关");
-        demand(!runtimeOn(fsOff, wsW) && !runtimeOn(fsOff, wsN), "⑩b 关满屏：运行时这族补丁不加载");
+        eq(fsOff, "wsauto:fam1,widescreen:a", "⑩b 关满屏：补丁列表不动（族是补丁页普通项），落盘当前页面开关");
+        demand(CommunityPatches.familiesOn(t, fsOff) && runtimeOn(fsOff, wsW) && runtimeOn(fsOff, wsN), "⑩b 关满屏：这族补丁照常加载，比例由 S2A_WIDESCREEN 管");
         eq(CommunityPatches.fullscreenLaunch(false, false, t), "0", "⑩b 关满屏：起局 S2A_WIDESCREEN=0");
         eq(CommunityPatches.fullscreenLaunch(false, false, plain), "0", "⑩b 没补丁的款关：起局 S2A_WIDESCREEN=0");
         eq(CommunityPatches.setFullscreen(t, "none", false), "none", "⑩b 全关时关满屏：仍是 none");
-        String fsOffOther = CommunityPatches.set(t, fsOff, "widescreen:a", false);
-        eq(fsOffOther, "none", "⑩b 满屏关着再关别的：不把族编号带回来");
-        demand(!runtimeOn(fsOffOther, wsW), "⑩b 满屏关着再关别的：运行时仍不加载");
-        String fsOn = CommunityPatches.setFullscreen(t, fsOffOther, true);
-        eq(fsOn, "wsauto:fam1", "⑩b 再开满屏：带回族编号");
-        demand(CommunityPatches.familiesOn(t, fsOn) && runtimeOn(fsOn, wsW), "⑩b 再开满屏：运行时加载");
+        String famOffB = CommunityPatches.set(t, fsOff, "wsauto:fam1", false);   // 玩家在补丁页关族 = 原尺寸
+        eq(famOffB, "widescreen:a", "⑩b 补丁页关掉自适应项：写回定画幅项、不带族编号");
+        demand(!runtimeOn(famOffB, wsW) && !runtimeOn(famOffB, wsN), "⑩b 自适应项关掉：运行时这几行都关");
+        eq(CommunityPatches.setFullscreen(t, famOffB, true), "widescreen:a", "⑩b 再开满屏：补丁列表不动");
+        demand(CommunityPatches.fullscreenLaunch(true, false, t) == null, "⑩b 带补丁的款明确开：补丁铺满，不设");
         eq(CommunityPatches.fullscreenLaunch(true, false, t), null, "⑩b 带补丁的款明确开：补丁铺满，不设");
         eq(CommunityPatches.fullscreenLaunch(true, false, plain), "1", "⑩b 没补丁的款明确开：走我方通用满屏");
         eq(CommunityPatches.fullscreenLaunch(true, false, null), "1", "⑩b 没有补丁表的款明确开：走我方通用满屏");
