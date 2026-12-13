@@ -28,6 +28,12 @@ void s2a_coop_net_frame(const float pos[3]);   // P1 spike（s2a_coop_net.c）�
 typedef struct {
     uint64_t main_base;   // in：主程序基址（宿主地址）
     uint64_t out[4];      // out：位置 x/y/z 的位模式，out[3] = PlayerInfo 指针
+    float remote[3];      // in：对端位置（s2a_coop_net.c 收到后写入）
+    uint64_t scratch;     // in：mod 构造游戏参数用的可写缓冲区（宿主分配）
+    uint64_t actor;       // out：mod 创建的替身 actor
+    uint64_t dbg[4];      // out：creator / heap / params_vtable / create 返回值
+    uint64_t vtable;      // out：actor 的 vtable（mod 校验存活）
+    uint64_t shown;       // out：mod 已调用过 A_MATERIAL_GROUPS
 } s2a_mod_ctx;
 
 typedef void (*s2a_mod_fn)(s2a_mod_ctx *);
@@ -36,6 +42,13 @@ static void *g_p0_mod;
 static s2a_mod_fn g_fn;
 static s2a_mod_ctx g_ctx;
 static int g_tried, g_frames, g_hooked;
+
+void s2a_mod_set_remote(const float pos[3]);   // P2：网络线程收到对端位置后调用
+void s2a_mod_set_remote(const float pos[3]) {
+    g_ctx.remote[0] = pos[0];
+    g_ctx.remote[1] = pos[1];
+    g_ctx.remote[2] = pos[2];
+}
 
 static void load(void) {
     g_tried = 1;
@@ -58,6 +71,9 @@ static void load(void) {
     if (got != (size_t)n) { munmap(m, (size_t)n); LOG("mod P0：读 %s 只到 %zu / %lld", path, got, (long long)n); return; }
     g_p0_mod = m;
     g_fn = (s2a_mod_fn)m;
+    void *scratch = mmap(NULL, 0x1000, PROT_READ | PROT_WRITE | PROT_EXEC, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    if (scratch == MAP_FAILED) { LOG("mod P2：scratch 分配失败（errno=%d）", errno); g_ctx.scratch = 0; }
+    else g_ctx.scratch = (uint64_t)(uintptr_t)scratch;
     LOG("mod P0：已加载 %s（%lld 字节 @ %p）", path, (long long)n, m);
 }
 
@@ -121,6 +137,9 @@ void s2a_mod_frame(void) {
     float pos[3] = { x.f, y.f, z.f };
     s2a_coop_net_frame(pos);
     if (++g_frames % 60) return;
-    LOG("mod P0(gt)：main=%#llx pinfo=%#llx pos=(%.2f, %.2f, %.2f)",
-        (unsigned long long)g_ctx.main_base, (unsigned long long)g_ctx.out[3], x.f, y.f, z.f);
+    LOG("mod P0(gt)：main=%#llx pinfo=%#llx pos=(%.2f, %.2f, %.2f) actor=%#llx vt=%#llx remote=(%.2f, %.2f, %.2f) dbg=%#llx/%#llx/%#llx/%#llx",
+        (unsigned long long)g_ctx.main_base, (unsigned long long)g_ctx.out[3], x.f, y.f, z.f,
+        (unsigned long long)g_ctx.actor, (unsigned long long)g_ctx.vtable, g_ctx.remote[0], g_ctx.remote[1], g_ctx.remote[2],
+        (unsigned long long)g_ctx.dbg[0], (unsigned long long)g_ctx.dbg[1],
+        (unsigned long long)g_ctx.dbg[2], (unsigned long long)g_ctx.dbg[3]);
 }

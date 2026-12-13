@@ -23,6 +23,8 @@
 #define STATE_SIZE 1464
 #define COOP_TAG 8
 
+void s2a_mod_set_remote(const float pos[3]);   // P2：把对端位置交给 mod（s2a_mod.c）
+
 // SipHash-2-4 + join-code key（协议 53）：与 SavageWind-Coop 0.3.0 的 runtime/coop_net.c 同源，MIT。
 static uint64_t g_k0, g_k1;
 static inline uint64_t rotl64(uint64_t x, int b) { return (x << b) | (x >> (64 - b)); }
@@ -70,13 +72,17 @@ static bool tag_check(const unsigned char *w, ssize_t n) {
 static int g_fd = -1;
 static struct sockaddr_in g_peer;
 static uint32_t g_seq;
-static uint64_t g_session = 0x533241524d504331ull;   // "S2ARMPC1"
+static uint64_t g_session;   // 随机会话 id（host 会 retire 旧 session，重连必须用新的）
+static uint64_t g_host_session, g_cookie;           // host 的 session / challenge cookie
+static uint32_t g_host_area;                        // host state 里的 area（P2 验证：先回发同一区域）
+static int g_my_id = 1, g_have_host;                 // host 分配的 guest id（未确认前按第一个 guest=1）
 static int g_frames, g_rx, g_tx_fail;
 
 static void init(void) {
-    const char *peer = getenv("S2A_COOP_PEER");     // "ip:port"，P1 回环自测缺省 127.0.0.1:47000
+    const char *peer = getenv("S2A_COOP_PEER");     // "ip:port"；P1 缺省 PC 端 192.168.31.138:47000
     const char *port_s = getenv("S2A_COOP_PORT");   // 本地端口，缺省 47000
-    if (!peer || !*peer) peer = "127.0.0.1:47000";
+    const char *code = getenv("S2A_COOP_CODE");     // join code，缺省与 PC 端一致
+    if (!peer || !*peer) peer = "192.168.31.138:47000";
     char ip[64] = "";
     int port = 47000;
     const char *colon = strrchr(peer, ':');
@@ -89,6 +95,8 @@ static void init(void) {
     } else {
         snprintf(ip, sizeof ip, "%s", peer);
     }
+    arc4random_buf(&g_session, sizeof g_session);
+    if (!g_session) g_session = 1;
     int local = port_s && *port_s ? atoi(port_s) : 47000;
     g_fd = socket(AF_INET, SOCK_DGRAM, 0);
     if (g_fd < 0) { LOG("coop P1：socket 失败（errno=%d）", errno); return; }
@@ -109,8 +117,8 @@ static void init(void) {
         close(g_fd); g_fd = -1; return;
     }
     LOG("coop P1：本地端口 %d，对端 %s:%d", local, ip, port);
-    code_key_derive(getenv("S2A_COOP_CODE"));   // 空 code 也有固定 key（两端一致）
-    LOG("coop P1：join-code key 已派生（%s）", getenv("S2A_COOP_CODE") ? "有 code" : "空 code");
+    code_key_derive(code && *code ? code : "123456");
+    LOG("coop P1：join-code key 已派生（%s）", code && *code ? "环境变量" : "缺省 123456");
 }
 
 static void send_state(const float pos[3]) {
@@ -126,13 +134,21 @@ static void send_state(const float pos[3]) {
     float yaw = 0, speed = 0;
     memcpy(buf + 24, &yaw, 4);
     memcpy(buf + 28, &speed, 4);
-    uint32_t area = 0;
+    uint32_t area = g_host_area;
     memcpy(buf + 32, &area, 4);
-    memcpy(buf + 40, &g_session, 8);
-    memcpy(buf + 48, &g_session, 8);   // echo
+    memcpy(buf + 40, &g_session, 8);                 // 本机 session
+    uint64_t echo = g_have_host ? g_host_session : g_session;
+    memcpy(buf + 48, &echo, 8);                      // echo：host 的 session
+    buf[1424] = (uint8_t)g_my_id;                    // origin：guest 自己的 id（offsetof 实测 1424）
+    buf[1425] = 0;                                   // your_id（host 才填）
+    memcpy(buf + 1432, &g_cookie, 8);                // challenge：host 发来的 cookie
     tag_put(buf + STATE_SIZE, siphash24(g_k0, g_k1, buf, STATE_SIZE));
     if (sendto(g_fd, buf, sizeof buf, 0, (struct sockaddr *)&g_peer, sizeof g_peer) < 0 && ++g_tx_fail <= 3)
         LOG("coop P1：sendto 失败（errno=%d）", errno);
+    static int sent;
+    if (++sent % 120 == 0)
+        LOG("coop P1：send echo=%#llx challenge=%#llx origin=%d host=%d",
+            (unsigned long long)echo, (unsigned long long)g_cookie, g_my_id, g_have_host);
 }
 
 static void recv_state(void) {
@@ -142,12 +158,33 @@ static void recv_state(void) {
         if (n <= 0) break;
         if (!tag_check(buf, n)) continue;
         ssize_t plen = n - COOP_TAG;
-        if (plen < 36) continue;
+        if (plen < 24) continue;
         uint32_t magic;
         memcpy(&magic, buf, 4);
-        if (magic != SWCO_MAGIC || buf[4] != COOP_VERSION) continue;
+        if (magic == 0x56435753u && plen == 24 && buf[4] == COOP_VERSION) {   // "SWCV" CoopChallenge（事件包同名，靠长度区分）
+            uint64_t ck;
+            memcpy(&ck, buf + 16, 8);
+            if (ck && ck != g_cookie) {
+                g_cookie = ck;
+                LOG("coop P1：收到 host challenge（cookie 已更新）");
+            }
+            continue;   // challenge 的 session 字段是 guest 自己，不当作 host session
+        }
+        if (magic != SWCO_MAGIC || buf[4] != COOP_VERSION || plen < 1424) continue;
+        if (buf[1424] == 0) {   // host 的 state：your_id 是分配给我们的 id
+            uint64_t hs;
+            memcpy(&hs, buf + 40, 8);
+            g_host_session = hs;
+            g_my_id = buf[1425] ? buf[1425] : 1;
+            if (!g_have_host) {
+                g_have_host = 1;
+                LOG("coop P1：host 已确认（your_id=%d, session=%#llx）", g_my_id, (unsigned long long)hs);
+            }
+        }
         float pos[3];
         memcpy(pos, buf + 12, 12);
+        memcpy(&g_host_area, buf + 32, 4);   // 记录 host 的 area（P2 验证用）
+        s2a_mod_set_remote(pos);
         float yaw;
         memcpy(&yaw, buf + 24, 4);
         uint32_t seq;
