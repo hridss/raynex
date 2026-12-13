@@ -41,7 +41,7 @@ public class MainActivity extends Activity
     private boolean touchLog;           // debug: log every change of the published input
     private TouchLayoutStore touchLayouts;   // the player's layout for this game (P11)
     private LinearLayout touchEditBar;       // Save / Default / Cancel while dragging controls
-    private InGameButtons ingameButtons;     // 游戏局：左上角齿轮 + 报修钮（同 iOS vpad.m _gear / _reportBtn）
+    private InGameButtons ingameButtons;     // 游戏局：右上角齿轮 + 报修钮（同 iOS vpad.m _gear / _reportBtn）
     // 手柄长按「+」1.5 秒开同一个菜单（同 iOS controller.m menu_hold_check → diag.m s2a_diag_menu_hold）；按下照常发给游戏
     private final Runnable startHold = this::showTouchMenu;
     private static final String PREF_TOUCH_PASSTHROUGH = "touchPassthrough.";   // + layout file name: per game
@@ -297,7 +297,7 @@ public class MainActivity extends Activity
                 ingameButtons = new InGameButtons(this, this::showTouchMenu, this::showReport);
                 root.addView(ingameButtons, new FrameLayout.LayoutParams(
                     FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT,
-                    android.view.Gravity.TOP | android.view.Gravity.START));
+                    android.view.Gravity.TOP | android.view.Gravity.END));
             }
             touchLayouts = new TouchLayoutStore(new File(getFilesDir(), "touch-layouts"),
                 gameMode ? getIntent().getStringExtra(GameActivity.TITLE_EXTRA) : null, getAssets()::open);
@@ -356,7 +356,7 @@ public class MainActivity extends Activity
             windowInsets[0] = bars.left; windowInsets[1] = bars.top; windowInsets[2] = bars.right; windowInsets[3] = bars.bottom;
             panel.setPadding(pad + windowInsets[0], pad + windowInsets[1], pad + windowInsets[2], pad);
             if (touchPad != null) touchPad.setInsets(windowInsets[0], windowInsets[1], windowInsets[2], windowInsets[3]);
-            if (ingameButtons != null) ingameButtons.setInsets(windowInsets[0], windowInsets[1]);
+            if (ingameButtons != null) ingameButtons.setInsets(windowInsets[2], windowInsets[1]);
             if (warmLayout != null) warmLayout.topMargin = windowInsets[1] + Math.round(8 * getResources().getDisplayMetrics().density);
             if (warmNotice != null) warmNotice.setLayoutParams(warmLayout);
             placeFrameRate();
@@ -1505,91 +1505,164 @@ public class MainActivity extends Activity
             getString(R.string.warm_eta_seconds), getString(R.string.warm_eta_minutes), getString(R.string.warm_first));
     }
 
-    /** Four-finger hold, controller + held 1.5 s, or the gear: the in-game touch menu (iOS: same). No adb needed for any of it. */
+    /** Four-finger hold, controller + held 1.5 s, or the gear: the in-game touch menu (iOS: same). */
     private void showTouchMenu() {
         if (touchPad == null || touchPad.editing() || isFinishing()) return;
-        java.util.List<String> labels = new java.util.ArrayList<>();
-        java.util.List<Runnable> actions = new java.util.ArrayList<>();   // null = 只显示、不可点（预热行）
-        String warm = warmLine();   // 第一行、置灰；菜单开着时每秒刷新，编完且首遇为 0 就删掉这一行（见下面 tick）
-        if (warm != null) { labels.add(warm); actions.add(null); }
-        labels.add(getString(R.string.touch_menu_edit_positions)); actions.add(this::beginTouchEdit);
-        labels.add(getString(R.string.touch_appearance_opacity)); actions.add(this::showTouchOpacity);
-        // 接了手柄时虚拟手柄自动收起；玩家随时能叫回来或收起（不替玩家决定，本局有效）
+        java.util.List<IngameMenuSheet.Section> sections = new java.util.ArrayList<>();
+
+        if (gameMode) {   // 联机：本地无线 / Nextendo；房间仍由游戏内创建 / 加入
+            sections.add(new IngameMenuSheet.Section(getString(R.string.ingame_menu_group_link),
+                getString(R.string.ingame_menu_link_note), java.util.List.of(
+                    IngameMenuSheet.Row.action(getString(R.string.ingame_menu_local_wireless),
+                        getString(R.string.ingame_menu_local_note), () -> AndroidLdnSettings.show(this)),
+                    IngameMenuSheet.Row.action(getString(R.string.ingame_menu_nextendo),
+                        getString(R.string.ingame_menu_nextendo_note), () -> AndroidNextendoSettings.show(this)))));
+        }
+
+        if (gameMode) {   // 合作联机：协议还没接，先按设计图留出房间 / 资料三行
+            sections.add(new IngameMenuSheet.Section(getString(R.string.ingame_menu_coop_group),
+                getString(R.string.ingame_menu_coop_note), java.util.List.of(
+                    IngameMenuSheet.Row.todoAction(getString(R.string.ingame_menu_create_room),
+                        getString(R.string.ingame_menu_create_room_note), this::showCoopHint),
+                    IngameMenuSheet.Row.todoAction(getString(R.string.ingame_menu_join_room),
+                        getString(R.string.ingame_menu_join_room_note), this::showCoopHint),
+                    IngameMenuSheet.Row.todoAction(getString(R.string.ingame_menu_profile),
+                        getString(R.string.ingame_menu_profile_note), this::showCoopHint))));
+        }
+
+        java.util.List<IngameMenuSheet.Row> keys = new java.util.ArrayList<>();
         boolean padShown = touchPad.controlsVisible();
-        labels.add(getString(padShown ? R.string.touch_menu_hide_pad : R.string.touch_menu_show_pad));
-        actions.add(() -> { touchMode = padShown ? "off" : "on"; updateTouchPad(); });
-        labels.add(getString(R.string.touch_menu_import)); actions.add(() -> pickTouchLayout(true));
-        labels.add(getString(R.string.touch_menu_export)); actions.add(() -> pickTouchLayout(false));
-        if (touchLayouts.file().isFile()) {
-            labels.add(getString(R.string.touch_menu_restore_default)); actions.add(this::resetTouchLayout);
+        keys.add(IngameMenuSheet.Row.toggle(getString(R.string.ingame_menu_virtual_pad),
+            getString(R.string.ingame_menu_virtual_pad_note), padShown, checked -> {
+                touchMode = checked ? "on" : "off";
+                updateTouchPad();
+            }));
+        keys.add(IngameMenuSheet.Row.action(getString(R.string.touch_menu_edit_positions),
+            getString(R.string.ingame_menu_edit_note), this::beginTouchEdit));
+        keys.add(IngameMenuSheet.Row.todoValue(getString(R.string.ingame_menu_switch_layout),
+            getString(R.string.ingame_menu_layout_todo_note), getString(R.string.ingame_menu_layout_default)));
+        keys.add(IngameMenuSheet.Row.value(getString(R.string.touch_appearance_opacity), null,
+            touchPad.opacityPercent() + "%", this::showTouchOpacity));
+        keys.add(IngameMenuSheet.Row.action(getString(R.string.touch_menu_import), () -> pickTouchLayout(true)));
+        keys.add(IngameMenuSheet.Row.action(getString(R.string.touch_menu_export), () -> pickTouchLayout(false)));
+        if (touchLayouts.file().isFile())
+            keys.add(IngameMenuSheet.Row.action(getString(R.string.touch_menu_restore_default), this::resetTouchLayout));
+        sections.add(new IngameMenuSheet.Section(getString(R.string.ingame_menu_group_keys), keys));
+
+        java.util.List<IngameMenuSheet.Row> controls = new java.util.ArrayList<>();
+        controls.add(IngameMenuSheet.Row.todo(getString(R.string.ingame_menu_stick_lock),
+            getString(R.string.ingame_menu_stick_lock_note), false));
+        if (phoneFeedback != null) {   // 手机当掌机的六轴 / 震动：本局当场生效
+            PhoneFeedback feedback = phoneFeedback;
+            controls.add(IngameMenuSheet.Row.toggle(getString(R.string.ingame_menu_gyro),
+                getString(R.string.ingame_menu_gyro_note), feedback.gyro(), feedback::setGyro));
+            if (feedback.hasVibrator())
+                controls.add(IngameMenuSheet.Row.toggle(getString(R.string.ingame_menu_phone_rumble),
+                    getString(R.string.ingame_menu_rumble_note), feedback.rumble(), feedback::setRumble));
+        }
+        if (padFeedback != null && padFeedback.hasMotor()) {
+            PadFeedback feedback = padFeedback;
+            controls.add(IngameMenuSheet.Row.toggle(getString(R.string.ingame_menu_pad_rumble),
+                getString(R.string.ingame_menu_rumble_note), feedback.rumble(), feedback::setRumble));
+        }
+        if (gameMode) {   // 游戏音量：按款存、当场生效
+            String titleId = getIntent() != null ? getIntent().getStringExtra(GameActivity.TITLE_EXTRA) : null;
+            if (GameVolume.file(getFilesDir(), titleId) != null)
+                controls.add(IngameMenuSheet.Row.value(getString(R.string.ingame_menu_volume),
+                    getString(R.string.ingame_menu_volume_note),
+                    GameVolumeSettings.label(this, GameVolumeSettings.saved(this, titleId)),
+                    () -> GameVolumeSettings.showInGame(this, titleId)));
+            // 设计图的 5 档分段先留一行（「临时」）；现在仍用上面的 0–100 滑条
+            controls.add(IngameMenuSheet.Row.todoValue(getString(R.string.ingame_menu_volume_steps),
+                getString(R.string.ingame_menu_volume_steps_note),
+                GameVolume.file(getFilesDir(), titleId) != null
+                    ? GameVolumeSettings.label(this, GameVolumeSettings.saved(this, titleId)) : "100%"));
         }
         if (host != 0 && BuildConfig.EXPERIMENTAL_TOUCH) {   // not built in: no item that can only fail
             boolean on = touchPad.gameTouchEnabled();
-            labels.add(getString(on ? R.string.touch_passthrough_on : R.string.touch_passthrough_off));
-            actions.add(() -> setTouchPassthrough(!on, true));
+            controls.add(IngameMenuSheet.Row.toggle(getString(R.string.ingame_menu_passthrough),
+                getString(R.string.ingame_menu_passthrough_note), on, checked -> setTouchPassthrough(checked, true)));
         }
-        if (gameMode) {   // 运行模式：此前只有测试用的启动参数能切，玩家够不着
+        if (gameMode) {   // 运行模式：能热切就当场切，切不了下次启动生效
             boolean docked = storedConsoleMode() == BootSpec.ConsoleMode.DOCKED;
-            labels.add(getString(docked ? R.string.console_mode_docked : R.string.console_mode_handheld));
-            actions.add(() -> {
-                boolean live = applyConsoleMode(docked ? BootSpec.ConsoleMode.HANDHELD : BootSpec.ConsoleMode.DOCKED);
-                android.widget.Toast.makeText(this, live ? R.string.console_mode_switched : R.string.console_mode_saved,
-                    android.widget.Toast.LENGTH_LONG).show();
-            });
+            controls.add(IngameMenuSheet.Row.toggle(getString(R.string.ingame_menu_console),
+                getString(R.string.ingame_menu_console_note), docked, checked -> {
+                    boolean live = applyConsoleMode(checked ? BootSpec.ConsoleMode.DOCKED : BootSpec.ConsoleMode.HANDHELD);
+                    android.widget.Toast.makeText(this, live ? R.string.console_mode_switched : R.string.console_mode_saved,
+                        android.widget.Toast.LENGTH_LONG).show();
+                }));
         }
-        if (gameMode && cheatsDir != null) {   // 金手指（同 iOS 齿轮菜单「金手指」）：开着游戏逐条开关，约 1 秒生效
-            labels.add(getString(R.string.cheats_title)); actions.add(this::showCheats);
-        }
-        if (gameMode) {   // 游戏音量（同 iOS 齿轮菜单「声音」）：一行五档，按款存、当场生效
-            String titleId = getIntent() != null ? getIntent().getStringExtra(GameActivity.TITLE_EXTRA) : null;
-            if (GameVolume.file(getFilesDir(), titleId) != null) {
-                labels.add(GameVolumeSettings.item(this, titleId));
-                actions.add(() -> GameVolumeSettings.showInGame(this, titleId));
-            }
-        }
-        if (phoneFeedback != null) {   // 手机当掌机的六轴 / 震动（同 iOS 设置里的「手机陀螺仪」「手机震动」，缺省开，存下来下次照用）
-            PhoneFeedback feedback = phoneFeedback;
-            boolean gyro = feedback.gyro(), rumble = feedback.rumble();
-            labels.add(getString(gyro ? R.string.phone_gyro_on : R.string.phone_gyro_off));
-            actions.add(() -> feedback.setGyro(!gyro));
-            if (feedback.hasVibrator()) {
-                labels.add(getString(rumble ? R.string.phone_rumble_on : R.string.phone_rumble_off));
-                actions.add(() -> feedback.setRumble(!rumble));
-            }
-        }
-        if (padFeedback != null && padFeedback.hasMotor()) {   // 外接手柄自己的马达（同 iOS「游戏震动」管手柄那一路，缺省开）
-            PadFeedback feedback = padFeedback;
-            boolean on = feedback.rumble();
-            labels.add(getString(on ? R.string.pad_rumble_on : R.string.pad_rumble_off));
-            actions.add(() -> feedback.setRumble(!on));
-        }
-        if (gamepadConnected()) {   // 手柄按键布局（同 iOS / Mac 设置 padFace，所有游戏共用；#528 第 10 项起按组、可自定义，同 Mac）
+        if (gamepadConnected()) {   // 手柄按键布局：所有手柄共用，可自定义
             int[] faceNames = {R.string.pad_face_auto, R.string.pad_face_switch, R.string.pad_face_xbox, R.string.pad_face_custom};
-            labels.add(getString(R.string.pad_face_item, getString(faceNames[gamepad.face()])));
-            actions.add(this::showPadFace);
+            controls.add(IngameMenuSheet.Row.value(getString(R.string.ingame_menu_pad_face),
+                getString(R.string.ingame_menu_pad_face_note), getString(faceNames[gamepad.face()]), this::showPadFace));
         }
-        android.widget.ArrayAdapter<String> adapter = new android.widget.ArrayAdapter<String>(this, android.R.layout.select_dialog_item, labels) {
-            @Override public boolean areAllItemsEnabled() { return false; }
-            @Override public boolean isEnabled(int i) { return actions.get(i) != null; }
-            @Override public android.view.View getView(int i, android.view.View convert, android.view.ViewGroup parent) {
-                android.view.View v = super.getView(i, convert, parent); v.setEnabled(isEnabled(i)); return v;
-            }
-        };
-        android.app.AlertDialog menu = new android.app.AlertDialog.Builder(this)
-            .setTitle(R.string.touch_menu_title)
-            .setAdapter(adapter, (dialog, which) -> { Runnable a = actions.get(which); if (a != null) a.run(); })
-            .setNegativeButton(android.R.string.cancel, null)
+        if (!controls.isEmpty())
+            sections.add(new IngameMenuSheet.Section(getString(R.string.ingame_menu_group_controls), controls));
+
+        if (gameMode) {   // 画面：性能浮层（App 设置里同一个偏好，局内切了当场生效）
+            android.content.SharedPreferences display = getSharedPreferences("display", MODE_PRIVATE);
+            boolean fpsOn = display.getBoolean("fps", false);
+            sections.add(new IngameMenuSheet.Section(getString(R.string.ingame_menu_group_picture),
+                java.util.List.of(IngameMenuSheet.Row.toggle(getString(R.string.ingame_menu_fps),
+                    getString(R.string.ingame_menu_fps_note), fpsOn, checked -> {
+                        display.edit().putBoolean("fps", checked).apply();
+                        if (frameRate != null) frameRate.setEnabledForGame(gameMode && checked);
+                        placeFrameRate();
+                    }))));
+        }
+
+        if (gameMode && cheatsDir != null) {   // 金手指：开着游戏逐条开关，约 1 秒生效
+            sections.add(new IngameMenuSheet.Section(getString(R.string.ingame_menu_group_optimize),
+                java.util.List.of(IngameMenuSheet.Row.action(getString(R.string.cheats_title),
+                    getString(R.string.ingame_menu_cheats_note), this::showCheats))));
+        }
+
+        if (gameMode) {   // 存档：设计图的局内存档入口先留两行（「临时」），当前仍在游戏库的存档管理里做
+            sections.add(new IngameMenuSheet.Section(getString(R.string.ingame_menu_save_group),
+                java.util.List.of(
+                    IngameMenuSheet.Row.todoAction(getString(R.string.ingame_menu_save_manage),
+                        getString(R.string.ingame_menu_save_manage_note), this::showSaveHint),
+                    IngameMenuSheet.Row.todoAction(getString(R.string.ingame_menu_snapshot),
+                        getString(R.string.ingame_menu_snapshot_note), this::showSaveHint))));
+        }
+
+        if (gameMode) {
+            sections.add(new IngameMenuSheet.Section(getString(R.string.ingame_menu_group_danger), null, true,
+                java.util.List.of(IngameMenuSheet.Row.danger(getString(R.string.exit_game),
+                    getString(R.string.exit_game_message), this::confirmExitGame))));
+        }
+
+        IngameMenuSheet.show(this, this::warmLine, sections);
+    }
+
+    /** 合作联机临时行：说明协议还没接、现在去哪儿配置。 */
+    private void showCoopHint() {
+        new android.app.AlertDialog.Builder(this)
+            .setTitle(R.string.ingame_menu_coop_group)
+            .setMessage(R.string.ingame_menu_coop_hint)
+            .setPositiveButton(android.R.string.ok, null)
             .show();
-        if (warm == null) return;
-        android.os.Handler tick = new android.os.Handler(android.os.Looper.getMainLooper());
-        tick.postDelayed(new Runnable() {   // 只换预热那一行；菜单收起即停（下次打开再起）
-            @Override public void run() {
-                if (!menu.isShowing()) return;
-                String now = warmLine();
-                if (now == null) { labels.remove(0); actions.remove(0); adapter.notifyDataSetChanged(); return; }
-                labels.set(0, now); adapter.notifyDataSetChanged(); tick.postDelayed(this, 1000);
-            }
-        }, 1000);
+    }
+
+    /** 局内存档临时行：说明现在仍在游戏库的存档管理里做。 */
+    private void showSaveHint() {
+        new android.app.AlertDialog.Builder(this)
+            .setTitle(R.string.ingame_menu_save_group)
+            .setMessage(R.string.ingame_menu_save_hint)
+            .setPositiveButton(android.R.string.ok, null)
+            .show();
+    }
+
+    /** 退出游戏：先让玩家在游戏内保存；确认后走正常收局（stopGame 会先导出存档，再停宿主）。 */
+    private void confirmExitGame() {
+        if (!gameMode || gameStopping || isFinishing()) return;
+        new android.app.AlertDialog.Builder(this)
+            .setTitle(R.string.exit_game)
+            .setMessage(R.string.exit_game_message)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(R.string.exit_game, (dialog, which) -> stopGame("menu exit", true))
+            .show();
     }
 
     // 四键布局（同 Mac 四键布局选单）：这一组手柄的「自动」、另一种常见布局（其余手柄 Switch 布局；任天堂手柄 Xbox 布局）、自定义…

@@ -8,9 +8,8 @@ import android.widget.TextView;
 
 /**
  * One lightweight UI refresh per second, independent of the diagnostic panel.
- * 一行「NN 帧 · X.X GB」（#528 第 15 项第二片，写法同 iOS / Mac 简版性能浮层，PerfBrief）：帧数每秒算一次，
- * 内存是 PssSampler 后台每 5 秒读的匿名常驻量和客体背板分配量之和，取最近一次的值；浮层关着或游戏在后台时不读。
- * 第二行「电池 36.5℃ · 发热 正常」（#2993）：电池温度取系统电池广播的粘性值，发热档取 PowerManager 热状态，随帧数每秒读一次。
+ * 一排「NN 帧 · X.X GB · 电池 36.5℃ · 发热 正常」（#528 第 15 项第二片 / #2993）：帧数与内存每秒读一次，
+ * 电池温度和系统热状态档跟在后面；同一排显示，不再折成两行。
  */
 final class FrameRateOverlay extends TextView {
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -24,10 +23,15 @@ final class FrameRateOverlay extends TextView {
         @Override public void run() {
             if (!resumed || !enabled) return;
             double fps = sample.sample(NativeBridge.gamePresentCount(), SystemClock.elapsedRealtimeNanos());
-            setText(PerfBrief.line(format, fps, memory.latestKb()) + "\n" + thermal());
+            setText(line(fps));
             handler.postDelayed(this, 1000);
         }
     };
+
+    /** 一排：帧数 / 内存 / 电池温度 / 发热档，用同一个间隔符连起来。 */
+    private String line(double fps) {
+        return PerfBrief.line(format, fps, memory.latestKb()) + " · " + thermal();
+    }
 
     FrameRateOverlay(Context context) {
         super(context);
@@ -84,7 +88,7 @@ final class FrameRateOverlay extends TextView {
     private void refresh() {
         handler.removeCallbacks(tick);
         sample.reset();
-        setText(PerfBrief.line(format, Double.NaN, -1) + "\n" + thermal());
+        setText(line(Double.NaN));
         if (enabled && resumed) { memory.start(); handler.post(tick); }
         else memory.stop();
     }
