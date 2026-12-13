@@ -330,20 +330,54 @@ NVN(nvnMemoryPoolBuilderGetFlags, NVNmemoryPoolFlags, const NVNmemoryPoolBuilder
 #define GVA_ALIGN 0x10000ull
 typedef struct { uint64_t g, c, n; } gva_ent;   // GPU 起点、CPU 起点、字节数；按 g 升序
 static gva_ent *g_gva; static int g_ngva, g_cgva; static pthread_rwlock_t g_gva_lk = PTHREAD_RWLOCK_INITIALIZER;
+// 偶数是已发布的表代际，奇数表示正在写表（写者持 g_gva_lk）。快路只读自己的值副本，
+// 不读 g_gva，也不延长存储的生命周期；与写入并发的命中以读到该代际的时刻为准。
+static _Atomic uint64_t g_gva_gen;
+static void gva_write_begin(void) { atomic_fetch_add_explicit(&g_gva_gen, 1, memory_order_acq_rel); }
+static void gva_write_end(void) { atomic_fetch_add_explicit(&g_gva_gen, 1, memory_order_release); }
+enum { GVA_MEMO_N = 8 };
+static _Thread_local struct {
+    uint64_t gen;
+    gva_ent entries[GVA_MEMO_N];
+    unsigned count, last, next;
+} g_gva_memo;
+
 static uint64_t gva_alloc(uint64_t c, uint64_t n) {
     uint64_t need = (n + GVA_ALIGN - 1) & ~(GVA_ALIGN - 1), g = GVA_LO; int at;
     if (c && c < GVA_HI && c + n > GVA_LO) { LOG("【红】 池存储 CPU %#llx+%#llx 落进 GPU 地址窗口：换算会认错，这个池的缓冲区地址退回 CPU 地址", (unsigned long long)c, (unsigned long long)n); return 0; }
     pthread_rwlock_wrlock(&g_gva_lk);
     for (at = 0; at < g_ngva && g + need + GVA_ALIGN > g_gva[at].g; at++) g = (g_gva[at].g + g_gva[at].n + 2 * GVA_ALIGN - 1) & ~(GVA_ALIGN - 1);   // 第一个放得下（含间隔）的空档
-    if (g + need > GVA_HI || (g_ngva == g_cgva && !(g_gva = realloc(g_gva, (size_t)(g_cgva = g_cgva ? g_cgva * 2 : 64) * sizeof *g_gva)))) {
-        pthread_rwlock_unlock(&g_gva_lk); LOG("【红】 GPU 地址窗口放不下 %#llx 字节的池（已有 %d 段）：这个池的缓冲区地址退回 CPU 地址", (unsigned long long)n, g_ngva); return 0; }
-    memmove(g_gva + at + 1, g_gva + at, (size_t)(g_ngva - at) * sizeof *g_gva); g_gva[at] = (gva_ent){g, c, n}; g_ngva++;
+    if (g + need <= GVA_HI) {
+        gva_ent *entries = g_gva;
+        int cap = g_cgva;
+        if (g_ngva == cap) {
+            cap = cap ? cap * 2 : 64;
+            entries = realloc(g_gva, (size_t)cap * sizeof *entries);
+        }
+        if (entries) {
+            gva_write_begin();
+            g_gva = entries; g_cgva = cap;
+            memmove(g_gva + at + 1, g_gva + at, (size_t)(g_ngva - at) * sizeof *g_gva);
+            g_gva[at] = (gva_ent){g, c, n}; g_ngva++;
+            gva_write_end();
+            pthread_rwlock_unlock(&g_gva_lk);
+            return g;
+        }
+    }
+    int count = g_ngva;
     pthread_rwlock_unlock(&g_gva_lk);
-    return g;
+    LOG("【红】 GPU 地址窗口放不下 %#llx 字节的池（已有 %d 段）：这个池的缓冲区地址退回 CPU 地址", (unsigned long long)n, count);
+    return 0;
 }
 static void gva_free(uint64_t g) {
     pthread_rwlock_wrlock(&g_gva_lk);
-    for (int i = 0; i < g_ngva; i++) if (g_gva[i].g == g) { memmove(g_gva + i, g_gva + i + 1, (size_t)(g_ngva - i - 1) * sizeof *g_gva); g_ngva--; break; }
+    for (int i = 0; i < g_ngva; i++) if (g_gva[i].g == g) {
+        gva_write_begin();
+        memmove(g_gva + i, g_gva + i + 1, (size_t)(g_ngva - i - 1) * sizeof *g_gva);
+        g_ngva--;
+        gva_write_end();
+        break;
+    }
     pthread_rwlock_unlock(&g_gva_lk);
 }
 // 池的 GPU 地址段扩到 n 字节（D-6VG6：池上伸出池尾的缓冲对象，尾部的缓冲区地址也要换得回 CPU 地址）。不碰下一段才扩（段间留的 64 KB 间隔够大多数情况）；
@@ -355,29 +389,62 @@ static int gva_extend(uint64_t g, uint64_t n) {
     pthread_rwlock_wrlock(&g_gva_lk);
     for (int i = 0; i < g_ngva; i++) if (g_gva[i].g == g) {
         if (n <= g_gva[i].n) ok = 1;
-        else if (i + 1 >= g_ngva || g + n <= g_gva[i + 1].g) { g_gva[i].n = n; ok = 1; }
+        else if (i + 1 >= g_ngva || g + n <= g_gva[i + 1].g) {
+            gva_write_begin();
+            g_gva[i].n = n;
+            gva_write_end();
+            ok = 1;
+        }
         break; }
     pthread_rwlock_unlock(&g_gva_lk);
     return ok;
 }
 uint64_t nvn_ga2ca(uint64_t a) {
     if (a < GVA_LO || a >= GVA_HI) return a;
-    uint64_t r = a; int lo = 0, hi;
+    const uint64_t gen = atomic_load_explicit(&g_gva_gen, memory_order_acquire);
+    if (!(gen & 1) && gen == g_gva_memo.gen && g_gva_memo.count) {
+        const gva_ent *last = &g_gva_memo.entries[g_gva_memo.last];
+        if (a - last->g <= last->n) return last->c + (a - last->g);
+        for (unsigned i = 0; i < g_gva_memo.count; i++) {
+            const gva_ent *entry = &g_gva_memo.entries[i];
+            if (a - entry->g <= entry->n) {
+                g_gva_memo.last = i;
+                return entry->c + (a - entry->g);
+            }
+        }
+    }
+
     pthread_rwlock_rdlock(&g_gva_lk);
-    hi = g_ngva - 1;
+    int lo = 0, hi = g_ngva - 1;
     while (lo <= hi) { int m = (lo + hi) / 2; if (g_gva[m].g <= a) lo = m + 1; else hi = m - 1; }   // hi = 最后一个起点 ≤ a 的段
-    if (hi >= 0 && a - g_gva[hi].g <= g_gva[hi].n && g_gva[hi].c) r = g_gva[hi].c + (a - g_gva[hi].g);   // c = 0：虚拟池没拿到预留段   // 段尾（a = 起点 + 字节数）也认：游戏常给区间末端
-    pthread_rwlock_unlock(&g_gva_lk);
-    // 换不了的报一次，带前后相邻的池段（GPU 起点 + 字节数、CPU 起点；c = 0 = 虚拟池没拿到预留段）：看得出是落在两池之间的间隔、池尾之外还是已释放的池（D-BSX8 只有地址、判不了）
+    uint64_t r = a;
+    if (hi >= 0 && a - g_gva[hi].g <= g_gva[hi].n && g_gva[hi].c) {
+        gva_ent entry = g_gva[hi];
+        // 段尾可查，但下一段起点优先（包括下一段 c = 0）。按实际可命中的闭区间缓存。
+        if (lo < g_ngva && entry.n >= g_gva[lo].g - entry.g) entry.n = g_gva[lo].g - entry.g - 1;
+        if (entry.n >= GVA_HI - entry.g) entry.n = GVA_HI - entry.g - 1;
+        const uint64_t locked_gen = atomic_load_explicit(&g_gva_gen, memory_order_relaxed);
+        if (locked_gen != g_gva_memo.gen) {
+            g_gva_memo.gen = locked_gen;
+            g_gva_memo.count = g_gva_memo.next = 0;
+        }
+        g_gva_memo.last = g_gva_memo.next;
+        g_gva_memo.entries[g_gva_memo.next] = entry;
+        g_gva_memo.next = (g_gva_memo.next + 1) % GVA_MEMO_N;
+        if (g_gva_memo.count < GVA_MEMO_N) g_gva_memo.count++;
+        r = entry.c + (a - entry.g);
+    }
+    // 换不了的报一次。用同一次读锁取得相邻段，换表时旧查找下标不能用在新表上。
     static _Atomic int once;
-    if (r == a && !once++) {
+    if (r == a && !atomic_exchange_explicit(&once, 1, memory_order_relaxed)) {
         char pv[96] = "无", nx[96] = "无";
-        pthread_rwlock_rdlock(&g_gva_lk);
         if (hi >= 0) snprintf(pv, sizeof pv, "%#llx+%#llx（CPU %#llx）", (unsigned long long)g_gva[hi].g, (unsigned long long)g_gva[hi].n, (unsigned long long)g_gva[hi].c);
-        if (hi + 1 < g_ngva) snprintf(nx, sizeof nx, "%#llx+%#llx（CPU %#llx）", (unsigned long long)g_gva[hi + 1].g, (unsigned long long)g_gva[hi + 1].n, (unsigned long long)g_gva[hi + 1].c);
+        if (lo < g_ngva) snprintf(nx, sizeof nx, "%#llx+%#llx（CPU %#llx）", (unsigned long long)g_gva[lo].g, (unsigned long long)g_gva[lo].n, (unsigned long long)g_gva[lo].c);
         int ng = g_ngva; pthread_rwlock_unlock(&g_gva_lk);
         LOG("【红】[nvn] GPU 地址 %#llx 不在任何池里（池已释放 / 游戏算错 / 虚拟池没有预留段）：原样交给回放（只报一次）；前一段 %s、后一段 %s，共 %d 段", (unsigned long long)a, pv, nx, ng);
+        return r;
     }
+    pthread_rwlock_unlock(&g_gva_lk);
     return r;
 }
 int nvn_ga_unmapped(uint64_t a) { return a >= GVA_LO && a < GVA_HI; }   // nvn_ga2ca 之后仍在 GPU 地址窗口里 = 换不成 CPU 地址（CPU 地址不会落进窗口，见 gva_alloc），宿主上没有映射
@@ -416,7 +483,9 @@ void nvn_gva_restore(const uint64_t *t, int n) {
     gva_ent *e = n ? malloc((size_t)n * sizeof *e) : NULL;
     if (n && !e) n = 0;
     for (int i = 0; i < n; i++) e[i] = (gva_ent){t[3 * i], t[3 * i + 1], t[3 * i + 2]};
+    gva_write_begin();
     free(g_gva); g_gva = e; g_ngva = g_cgva = n;
+    gva_write_end();
     pthread_rwlock_unlock(&g_gva_lk);
 }
 // 驱动给出 GPU 地址的地方（缓冲 Initialize、池 / 缓冲 / 纹理取地址）都记一笔：原始全局内存（着色器从内存读出地址再访问）只够得着游戏手里有地址的池，
@@ -426,6 +495,9 @@ static inline uint64_t pool_ga(const pool_t *o) { pool_mark_addressed(o); return
 #define GA(a) nvn_ga2ca(a)
 
 static uint8_t *vpool_reserve(const pool_t *o); static void vpool_release(const pool_t *o);   // sparse virtual pools, see MapVirtual
+#if defined(__ANDROID__) || defined(S2A_ANDROID_VK_BACKEND_NVN_VK)
+void nvn_be_pool_add_typed(const void *mem, uint64_t size, uint32_t flags) __attribute__((weak));
+#endif
 NVN(nvnMemoryPoolInitialize, NVNboolean, NVNmemoryPool *p, const NVNmemoryPoolBuilder *b) {
     const pool_builder_t *s = (const pool_builder_t *)b; pool_t *o = (pool_t *)p;
     o->magic = MAGIC('P', 'O', 'O', 'L'); o->flags = s->flags; o->mem = s->mem; o->size = s->size; o->nvmap = ((const pool_builder_x *)b)->native;   // native：构建器给的 nvmap 句柄（SetNativeHandleNVX），MemoryPoolGetNativeHandleNVX 回它
@@ -433,7 +505,15 @@ NVN(nvnMemoryPoolInitialize, NVNboolean, NVNmemoryPool *p, const NVNmemoryPoolBu
     if (((const pool_builder_x *)b)->native) LOG("【红】 MemoryPoolInitialize: 池 %p 由 nvmap 句柄 %d 建（SetNativeHandleNVX）：本层不导入 nvmap 内存，池没有存储", (void *)p, ((const pool_builder_x *)b)->native);
     if (((const pool_builder_x *)b)->res_pitch) { static int once; if (!once++) LOG("【红】 MemoryPoolInitialize: 池 %p 预留了线性 GPU 地址 %#llx（SetPitchAddressNVX），本层 GPU 地址自己分配、不按预留值", (void *)p, (unsigned long long)((const pool_builder_x *)b)->res_pitch); }
     if (!o->mem && (o->flags & 0x200)) o->mem = vpool_reserve(o);   // every virtual pool: its own address range, a page table over physical pools (see MapVirtual)
-    else if (o->mem) { nvn_be_pool_add(o->mem, o->size); nvn_dirty_add_range(o->mem, o->size); }
+    else if (o->mem) {
+#if defined(__ANDROID__) || defined(S2A_ANDROID_VK_BACKEND_NVN_VK)
+        if (nvn_be_pool_add_typed && !(o->flags & NVN_MEMORY_POOL_FLAGS_VIRTUAL) && !o->nvmap)
+            nvn_be_pool_add_typed(o->mem, o->size, o->flags);
+        else
+#endif
+            nvn_be_pool_add(o->mem, o->size);
+        nvn_dirty_add_range(o->mem, o->size);
+    }
     if (!o->mem && !(o->flags & 0x200)) LOG("【红】 MemoryPoolInitialize: non-virtual pool has no storage flags=%#x size=%#llx", o->flags, o->size);
     // Switch 2（NVN2）：池建在 gsv GPU 可访问内存上，那段内存的 GPU 虚拟地址就是它的 CPU 虚拟地址，缓冲区地址 = 存储的 CPU 地址；游戏会拿 GetBufferAddress 的结果加偏移直接用 CPU 读写
     //   （#351：给窗口地址时 CPU 读 0xC086D00000 一带非法地址崩）。所以 NVN2 不另分窗口地址，pool_ga 回存储地址，nvn_ga2ca 对它原样过。窗口只给 Switch 1（大页对齐语义，见上）

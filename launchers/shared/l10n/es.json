@@ -1433,6 +1433,7 @@
   "export.fail.android.reason.offline": "El teléfono se desconectó o no se encuentra. Revisa el cable, vuelve a conectarlo y haz clic en Volver a enviar al teléfono.",
   "export.fail.android.reason.storage": "El teléfono no tiene espacio. Un juego ocupa varios GB: libera espacio en el teléfono y haz clic en Volver a enviar al teléfono.",
   "export.fail.android.reason.app_missing": "La app S2Arm aún no está instalada en el teléfono. Haz clic en Abrir la página de descarga, instala una vez el .apk de S2Arm-Android en el teléfono y luego haz clic en Volver a enviar al teléfono.",
+  "export.fail.android.reason.stalled": "Pasó mucho tiempo sin avanzar y se detuvo. Mira si el teléfono espera que confirmes la instalación, revisa el cable, vuelve a conectarlo y haz clic en Volver a enviar al teléfono.",
   "export.fail.android.reason.other": "No pudimos saber la causa exacta. También puedes copiar tú mismo los dos archivos al teléfono con los tres pasos de abajo, o pulsar «Informar de un problema» para enviárnoslo.",
   "phone.done.export.unwritten": "Esta vez solo se escribió el .img del juego que elegiste. No se escribió el .img de {0}: si ya están en tu teléfono siguen funcionando; si no, elige ese juego en la biblioteca y vuelve a exportar.",
   "export.sign.change": "Cambiar el certificado de este dispositivo…",
@@ -3455,6 +3456,7 @@
   "游戏原件放哪块盘都行，导出时的工作数据（游戏库）要放在 APFS 或 exFAT 格式的磁盘上：在「设置 → 游戏库与玩家数据」改用这台 Mac 上的默认位置（内置盘），或选一块 APFS / exFAT 外接盘，再重试；FAT32 等格式不适合做游戏库。游戏原件不用挪。": "Los archivos originales del juego pueden estar en cualquier unidad, pero los datos de trabajo para exportar (la biblioteca del juego) deben estar en una unidad APFS o exFAT. En Ajustes → Biblioteca y Datos del Jugador, cambia a la ubicación predeterminada en este Mac (unidad interna), o elige una unidad externa APFS / exFAT, luego vuelve a intentarlo. FAT32 y formatos similares no son adecuados para la biblioteca. Tus archivos originales del juego no necesitan moverse.",
   "选的文件夹里已有别的文件：确认「仍然继续」就照用这个文件夹，S2Arm 只在自己建的文件和子文件夹里读写，不改也不删它们；不想这样就选一个空文件夹。": "Esta carpeta ya tiene otros archivos. Elige Continuar de Todas Formas para usarla: S2Arm solo lee y escribe los archivos y subcarpetas que crea, y nunca cambia ni elimina los demás. De lo contrario, elige una carpeta vacía.",
   "这个文件夹里已有别的文件。S2Arm 只在自己建的文件和子文件夹里读写，不改也不删它们；以后「搬游戏库」时它们会跟着一起搬到新位置。仍要用这个文件夹吗？不想这样就选一个空文件夹。": "Esta carpeta ya tiene otros archivos. S2Arm solo lee y escribe los archivos y subcarpetas que crea, y nunca los cambia ni elimina; si mueves la biblioteca más tarde, se mueven con ella. ¿Usar esta carpeta de todas formas? De lo contrario, elige una carpeta vacía.",
+  "资源传输中断（{0}）：{1} 太大，这次无法无线传输。请用数据线把 iPhone 连到 Mac，解锁后重新装到 iPhone。已传部分核对一致后会续传。": "Transferencia de recursos interrumpida ({0}): {1} es demasiado grande para transferirlo de forma inalámbrica esta vez. Conecta el iPhone al Mac con un cable de datos, desbloquéalo y vuelve a instalar en el iPhone. La transferencia se reanudará si la parte ya copiada coincide.",
   "资源传输中断（{0}）：{1} 没传完，重新装到 iPhone 会接着已传的部分续传": "Transferencia de recursos interrumpida ({0}): {1} no se copió completamente. Instalar en el iPhone de nuevo reanuda desde lo que ya se copió.",
   "资源传输中断（{0}）：{1} 没传完。这款是旧版本出的包，断了只能从头传。新版已支持单一文件包和断点续传：在启动器里重新出一次这款的包，以后断了能接着传。": "Transferencia interrumpida ({0}): {1} no se copió por completo. Este paquete fue creado con una versión anterior, por lo que una transferencia interrumpida debe empezar desde cero. La nueva versión admite paquetes de un solo archivo y transferencias reanudables: vuelve a crear el paquete de este juego en el Lanzador y las próximas interrupciones podrán continuar donde se quedaron.",
   "USB 看不到手机（没插数据线，或手机只在无线连接上）": "El teléfono no es visible por USB (sin cable o conectado solo de forma inalámbrica)",
@@ -4510,7 +4512,7 @@
   "放好游戏资源（同盘不另占空间）": "Colocando los datos del juego (sin espacio extra en el mismo disco)",
   "写说明": "Escribiendo las instrucciones",
   "{0} 的资源包不完整：重新导出 iPhone 包。": "Los datos del juego de {0} están incompletos: vuelve a exportar la versión de iPhone.",
-  "下游方案只能装到 iPhone": "Esta adaptación solo se puede instalar en el iPhone",
+  "下游方案只能装到它自己的手机 App": "Esta adaptación solo se puede instalar en su propia aplicación para el teléfono",
   "这款选了下游深度方案（独立 App），它的资源要由电脑推进手机，导出的自签包里装不下。": "Este juego usa una adaptación dedicada (una app independiente). Sus recursos se copian al teléfono desde tu ordenador, así que no caben en un paquete autofirmado exportado.",
   "有几张开发者证书，这台设备还没选用哪一张：在启动器里给这台选一张证书再装。": "Hay varios certificados de desarrollador guardados y aún no se eligió ninguno para este dispositivo. Elige uno en el lanzador y vuelve a instalar.",
   "在出包页「我的开发者证书」里给这台设备选一张证书，再点「重试」。": "En la página de exportación, en «Mi certificado de desarrollador», elige un certificado para este dispositivo y haz clic en «Reintentar».",
@@ -4728,6 +4730,9 @@
   "PATH 上没有 zstd": "zstd no está en el PATH",
   "磁盘空间": "Espacio en disco",
   "可用 {0} 字节": "{0} bytes disponibles",
-  "，需要 {0} 字节": ", se necesitan {0} bytes"
+  "，需要 {0} 字节": ", se necesitan {0} bytes",
+  "手机上装着别的签名的同一个 App": "Tu teléfono tiene la misma app firmada por otra persona",
+  "这个包名的 App 已经装在手机上，签名和这个安装包不一样，安卓不允许覆盖安装。卸载会把这个 App 里的存档一起删掉。": "Ya hay una app con este nombre de paquete en el teléfono, firmada de otra forma, así que Android no permite sobrescribirla. Desinstalarla borra también las partidas guardadas dentro de esa app.",
+  "先备份存档再卸载：打开手机上那个 App，把存档备份出来（它的文档里写了怎么备份），再从手机设置里卸载它，然后点「重新推到手机」。同一个包名、不同签名不能覆盖安装，卸载会把 App 里的存档一起删掉，所以这一步不替你点。": "Haz una copia de tus partidas antes de desinstalar: abre esa app en el teléfono y haz una copia de sus partidas (su documentación explica cómo), desinstálala desde los Ajustes del teléfono y luego haz clic en Volver a enviar al teléfono. Una app con el mismo nombre de paquete pero distinta firma no se puede instalar encima, y al desinstalarla se borran las partidas guardadas dentro de ella, por eso este paso no se hace por ti."
  }
 }

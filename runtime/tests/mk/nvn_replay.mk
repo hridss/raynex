@@ -12,7 +12,7 @@ ifeq ($(shell uname -s),Darwin)
 NVN_REPLAY_WEAK = $(shell S2A_GATE_STEP=0 python3 tools/weak_link_decl.py flags replay)   # 用到才求值（= 不是 :=）：本文件随 runtime 总 make 引入，iOS 出壳也会读到这行；立即求值会让出壳去扫安卓源码（壳输入表外 112 个文件）
 endif
 NVN_REPLAY_SCAN = perl -0pe 's\#/\*.*?\*/\#\#gs; s\#//[^\n]*\#\#g' $(NVN_REPLAY_DIR)/rp_*.c $(NVN_REPLAY_DIR)/rp_*.h $(wildcard $(NVN_REPLAY_DIR)/rp_*.inc) $(NVN_REPLAY_DIR)/nvn_unimpl.c $(NVN_REPLAY_DIR)/nvn_unimpl.h $(NVN_REPLAY_DIR)/nvn_plat.h
-NVN_REPLAY_TEST_FLAGS := -DS2A_TEST_ALIAS_POOL -DS2A_TEST_ANDROID_SPLIT -DS2A_TEST_TS_ALLOC -DS2A_GPU_LAND_TEST -DS2A_TEST_TREG_SCRUB -DS2A_TEST_SEL_MEMO -std=c11 -D_DEFAULT_SOURCE -Wall -Wextra -Werror -I. -Igraphics/nvn/gfx/nvn -Igraphics/nvn/gfx/nvn/include -Igraphics/nvn/gfx/tex -I$(NVN_REPLAY_DIR)
+NVN_REPLAY_TEST_FLAGS := -DS2A_TEST_ALIAS_POOL -DS2A_TEST_REPLAY_PERF -DS2A_TEST_ANDROID_SPLIT -DS2A_TEST_TS_ALLOC -DS2A_GPU_LAND_TEST -DS2A_TEST_TREG_SCRUB -DS2A_TEST_SEL_MEMO -std=c11 -D_DEFAULT_SOURCE -Wall -Wextra -Werror -I. -Igraphics/nvn/gfx/nvn -Igraphics/nvn/gfx/nvn/include -Igraphics/nvn/gfx/tex -I$(NVN_REPLAY_DIR)
 NVN_REPLAY_TEST_SRC := graphics/nvn/tests/t_nvn_replay.c graphics/nvn/tests/nvn_clear_view_unused.c $(NVN_REPLAY_CORE)
 .PHONY: native-test-nvn_replay
 native-test-nvn_replay:
@@ -21,6 +21,7 @@ native-test-nvn_replay:
 	@bad=$$($(NVN_REPLAY_SCAN) | grep -nE '\b(MTL[A-Za-z0-9_]*|CAMetal[A-Za-z]*|Vk[A-Z][A-Za-z0-9]*|VK_[A-Z0-9_]+|vk[A-Z][A-Za-z]*|ANativeWindow|AHardwareBuffer|OHNativeWindow|__system_property_get|getenv)\b|#(include|import) *[<"](Metal|QuartzCore|vulkan|android|jni|hilog)' || true); \
 	  if [ -n "$$bad" ]; then echo "【红】 回放核心出现图形 API / 平台专有内容（注释外）：$$bad"; exit 1; fi; \
 	  echo "分层扫描：回放核心注释外图形 API / 平台专有 0 处"
+	timeout 30 $(BUILD)/tests/t_nvn_replay --perf-gates
 	timeout 30 $(BUILD)/tests/t_nvn_replay --dirty-log-serial-skip   # 弱序号符号缺席，仍逐次读日志
 	timeout 30 $(BUILD)/tests/t_nvn_replay --alias-pool-index
 	python3 graphics/nvn/tests/alias_pool_index_mutation_test.py -- $(CC) $(CFLAGS) $(NVN_REPLAY_TEST_FLAGS) $(NVN_REPLAY_TEST_SRC) $(NVN_REPLAY_WEAK) -lm
@@ -140,6 +141,16 @@ native-test-nvn_res:
 	@echo '✓ t_nvn_res：贴图内容按纪元只查一次（换段重查 / 写后重传 / WriteTexels 强制作废）/ 连续同参数绘制第二笔整组沿用 / 驱动段暂存按内容命中 / 换管线按布局立脏'
 TEST_TARGETS += native-test-nvn_res
 
+# 脏页日志批量解析的缺省关计时、局内切换与并发冷启动。
+.PHONY: native-test-buf_res_tm
+native-test-buf_res_tm:
+	@mkdir -p $(BUILD)/tests
+	$(CC) $(CFLAGS) -std=c11 -D_DEFAULT_SOURCE -Wall -Wextra -Werror -I. -Igraphics/nvn/gfx/nvn -Igraphics/nvn/gfx/nvn/include -Igraphics/nvn/gfx/tex -I$(NVN_REPLAY_DIR) \
+	  -o $(BUILD)/tests/t_buf_res_tm graphics/nvn/tests/t_buf_res_tm.c graphics/nvn/tests/nvn_clear_view_unused.c $(NVN_REPLAY_CORE) $(NVN_REPLAY_WEAK) -pthread -lm
+	timeout 30 $(BUILD)/tests/t_buf_res_tm
+	timeout 30 $(BUILD)/tests/t_buf_res_tm concurrent
+TEST_TARGETS += native-test-buf_res_tm
+
 # native-test-nvn_rscale_vk（同步自 S2Harmony 的 native-test-nvn_rscale；本仓同名目标是 Metal 版 t_nvn_rscale.m，故改名）：内部分辨率（rp_rscale.h / rp_rscale.inc）。开关按进程只读一次，三种模式各跑一遍：
 #   关（逐字节同没有内部分辨率）/ 只报告（不换存储、不发缩放拷贝、候选与会退回各一行）/ 50%（同遍颜色深度一起缩、读回退回带内容、同遍退回全遍原尺寸）。
 .PHONY: native-test-nvn_rscale_vk
@@ -236,3 +247,13 @@ native-test-gw_cover:
 	$(CC) $(CFLAGS) -std=c11 -Wall -Wextra -Werror -I$(NVN_REPLAY_DIR) graphics/nvn/tests/t_gw_cover.c -o $(BUILD)/tests/t_gw_cover
 	timeout 60 $(BUILD)/tests/t_gw_cover
 TEST_TARGETS += native-test-gw_cover
+
+# 资源回放线程状态的观察函数只追加到单测生成的副本。
+.PHONY: native-test-res_tls
+native-test-res_tls:
+	@mkdir -p $(BUILD)/tests
+	python3 graphics/nvn/tests/res_tls_mutation_test.py --emit-probe $(BUILD)/tests/rp_res_tls_probe.c
+	$(CC) $(CFLAGS) -DS2A_TEST_TS_ALLOC -DS2A_GPU_LAND_TEST -DS2A_TEST_TREG_SCRUB -std=c11 -D_DEFAULT_SOURCE -Wall -Wextra -Werror -Wno-unused-parameter -I. -Igraphics/nvn/gfx/nvn -Igraphics/nvn/gfx/nvn/include -Igraphics/nvn/gfx/tex -I$(NVN_REPLAY_DIR) \
+	  -o $(BUILD)/tests/t_res_tls graphics/nvn/tests/t_res_tls.c graphics/nvn/tests/nvn_clear_view_unused.c $(filter-out $(NVN_REPLAY_DIR)/rp_res.c,$(NVN_REPLAY_CORE)) $(BUILD)/tests/rp_res_tls_probe.c $(NVN_REPLAY_WEAK) -pthread -lm
+	timeout 30 $(BUILD)/tests/t_res_tls
+TEST_TARGETS += native-test-res_tls

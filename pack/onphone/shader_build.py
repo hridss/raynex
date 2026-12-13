@@ -85,7 +85,23 @@ def say(msg):
     print(f"[着色器出库] {msg}", flush=True)
 
 
-# ---- 具名兜底日志 onphonePack.shader.dFallback（设计页 §4：触发点 / 键数 / 首个报错原文）----
+def fail_detail(log_path):
+    """出库失败的原因原文（12-12）：本段输出（手机上 = driver / phone_pack 给 inproc.run_py 的 stdout 文件 logs/shader_build.log，direct_lib 的报红行、
+    dsh 异常行都在里面）与本段工作日志里最后一条报红行，接在「出库失败，退出码 N」后面——这一句就是段失败原因，进宿主日志、完成页与诊断包；
+    原先只有退出码，玩家和我们都看不到为什么。找不到报红行 = 不加；读不了 = 不加"""
+    lines = []
+    for p in (getattr(sys.stdout, "name", None), log_path):
+        if not isinstance(p, str) or not os.path.isfile(p):
+            continue
+        try:
+            sys.stdout.flush()
+            lines += [l.strip() for l in Path(p).read_text(encoding="utf-8", errors="replace").splitlines() if l.strip()]
+        except OSError:
+            pass
+    red = [l for l in lines if (l.startswith("🔴") or "[RED]" in l or "【红】" in l or "🔴" in l) and "出库失败，退出码" not in l]
+    return f"：{red[-1][:600]}" if red else ""
+
+
 def dfall(trigger, keys, err, log_path=""):
     line = f"[onphonePack.shader.dFallback] 触发点={trigger} 键数={keys} 首个报错={str(err).replace(chr(10), ' ')[:300]}"
     print(line, flush=True)
@@ -189,36 +205,6 @@ class Shader:
         """放掉片元库缓存（s2a_onphone_build_base_pipeline 按片元源码单槽缓存）"""
         self.lib.s2a_onphone_build_base_pipeline_end()
 
-    def inpack(self, pdir, budget_s):
-        """出包内编随包基础管线（ios/onphone_pack_shader.m s2a_onphone_pipelines_inpack）：按清单首遇先后编，每对之前问一次让不让——
-        编满 budget_s 秒、或宿主说取消就让（暂停时宿主检查点在这里阻塞，回前台 / 继续后接着编）。→ (退出码, 一行结论, 是否因取消而停)
-        退出码 0 走完（.bg/ 删了）、4 让了（.bg/ 留着，装完后台编接着编）、1 没有清单、3 已有一份在跑；宿主没有这个入口 → (-1, 原因, False)"""
-        try:
-            fn = self.lib.s2a_onphone_pipelines_inpack
-        except AttributeError:
-            return -1, "这份 Metal 侧实现没有出包内编入口", False
-        YF = ctypes.CFUNCTYPE(ctypes.c_int)
-        fn.argtypes = [ctypes.c_char_p, YF, ctypes.c_char_p, ctypes.c_size_t]
-        fn.restype = ctypes.c_int
-        try:
-            chk = ctypes.CDLL(None).s2a_onphone_pack_py_check   # 暂停时阻塞、取消返回 1（Mac 判官没有：只看时间预算）
-            chk.restype = ctypes.c_int
-        except AttributeError:
-            chk = None
-        t0, cancelled = time.monotonic(), [False]
-
-        def y():   # 编法的各路线程并发调（ctypes 回调自带 GIL）
-            if time.monotonic() - t0 >= budget_s:
-                return 1
-            if chk is not None and chk():
-                cancelled[0] = True
-                return 1
-            return 0
-        cb = YF(y)   # 回调对象活到调用结束
-        sm = ctypes.create_string_buffer(2048)
-        rc = fn(str(pdir).encode(), cb, sm, len(sm))
-        return rc, sm.value.decode(errors="replace"), cancelled[0]
-
     def warm(self, out_dir):
         e = ctypes.create_string_buffer(1024)
         rc = self.lib.s2a_onphone_build_warm_pair(str(out_dir).encode(), e, len(e))
@@ -293,7 +279,9 @@ class Runner:
         if "--no-mac" not in args:
             args.append("--no-mac")
         log = log or str(self.work / "build.log")
-        err = str(self.work / "build.err")
+        # 错误流与标准输出写同一份（12-12：原先单写 build.err，没人读——出库抛异常（「[RED] 直连出库出错：…」整份原文）只进了这份，
+        #   direct_lib 报红读的是 log 末尾，玩家 / 宿主日志只剩「出库失败，退出码 1」，作业目录一删原文就没了）。DshApi.BuildMain 同路径共用一个写入器
+        err = log
         saved = {k: os.environ.get(k) for k in (env or {})}
         try:
             for k, v in (env or {}).items():
@@ -377,9 +365,6 @@ def build_lib(root, out, runner, log_path):
     return direct_lib.main([str(root), str(out)])
 
 
-INPACK_BASE_S = float(os.environ.get("S2A_INPACK_BASE_S", "300"))   # 出包内编基础管线至多几秒（ios/onphone_verdict.m S7_BASE_BUDGET_S 同值；0 = 不在出包内编）
-
-
 def need_gpu(on):
     """声明接下来这一步要不要 GPU（宿主 ios/onphone_pack.m s2a_onphone_pack_py_gpu）；要时随即过一次检查点（inproc.CHECK：在后台就停着等回前台，取消抛异常）。
     Mac / 旧宿主没有这个入口：空操作"""
@@ -451,20 +436,7 @@ def build_pipelines(out, osv, shader, log_path, capture_dir):
         need_gpu(False)
     if wrc != 0:
         say(f"🟡 首查预热对没出成：{werr[:200]}")
-    say(f"基础管线清单 {len(plan)}/{len(jobs)} 对（缺源码 {lack_n}），源码 {src_mb:.1f} MB → {pdir.name}/.bg；首查预热对 {'1 份' if wrc == 0 else '没出'}")
-    # 出包内编（12-11 定）：「出好了」之前按首遇先后把基础管线编进包里，玩家出完马上玩就查得中；至多 INPACK_BASE_S 秒（余下装完由 App 后台接着编）。
-    #   进度按分步「直连库·基础管线」写进出包进度文件（宿主折段内 88%–100%，ios/onphone_verdict.m S7）；建管线要 GPU，同首查预热对
-    if plan and INPACK_BASE_S > 0:
-        need_gpu(True)
-        try:
-            rc, sm, cancelled = shader.inpack(pdir, INPACK_BASE_S)
-        finally:
-            need_gpu(False)
-        say(f"出包内编基础管线：退出 {rc}；{sm}")
-        if cancelled:
-            chk = getattr(sys.modules.get("inproc"), "CHECK", None)
-            if chk:
-                chk()   # 宿主说取消：经检查点抛出（同其余各步）
+    say(f"基础管线装完后台编：清单 {len(plan)}/{len(jobs)} 对（缺源码 {lack_n}），源码 {src_mb:.1f} MB → {pdir.name}/.bg；首查预热对 {'1 份' if wrc == 0 else '没出'}")
     return len(plan), len(jobs), src
 
 
@@ -610,11 +582,11 @@ def main(argv):
 
     rc = build_lib(a.root, a.out, runner, log_path)
     if rc != 0:
-        say(f"🔴 出库失败，退出码 {rc}")
+        say(f"🔴 出库失败，退出码 {rc}{fail_detail(log_path)}")
         return rc
     base_ok, base_n, why0, src = 0, 0, "", {}
     if shader is not None and not a.no_pipelines:
-        say("基础管线：清单 + 首查预热对 + 出包内编")   # 段内比例由宿主按进度文件各分步折（出包内编写「直连库·基础管线」，ios/onphone_verdict.m s2a_opp_s7_frac），这里不另设子步
+        sub("基础管线归档", 0.99, 1.0)   # 段内最后 1%：出库那 99% 由宿主按各计数器的时间占比折（ios/onphone_verdict.m s2a_opp_s7_frac）
         osv = a.osv if a.osv else _osv()
         base_ok, base_n, src = build_pipelines(a.out, osv, shader, log_path, cap)   # base_ok = 进装完后台编清单的对数；src：对的来源计数（含跳过的覆盖对）
         if not base_n:

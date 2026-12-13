@@ -27,6 +27,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from mut_red imp
 CRASH = object()   # 期望表里的特殊项：进程被信号杀掉也算拦住（只给会越界写的变异体用）
 
 ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / 'tools'))
+import cc_cache  # noqa: E402  同一局各变异测试共享不变源的目标文件（tools/cc_cache.py，S2A_CC_CACHE_DIR）
 OUT = ROOT / 'build/span-memo-mutations'
 OUT.mkdir(parents=True, exist_ok=True)
 CC = os.environ.get('CC', 'cc')
@@ -103,7 +105,13 @@ pool_mutations = [
      [('if (addr - m->a > m->n || len > m->n - (addr - m->a)) continue;', '/* 变异：不判装不装得下 */')],
      ('pm_check(B + 0xf80, 0x100)',    # 越过 P0 尾
       'pm_check(B + 0x1800, 0x10)')),  # P0 与 P1 之间的空隙：候选是 P0、装不下；两条都是「候选是它但装不下」
-    ('池备忘给错长度', [('if (size) *size = m->n;', 'if (size) *size = m->n + 1;')], 'pm_check(B + 0x800, 0x100)'),
+    ('池备忘给错长度', [('        t->mru = i; t->hits++;\n        t->l2[pool_l2_slot(addr)] = *m;   // 这次命中的池也写进前置直接映射：下一次同址 1 次探测就返回\n        if (mem) *mem = (const uint8_t *)(uintptr_t)m->a;\n        if (size) *size = m->n;', '        t->mru = i; t->hits++;\n        t->l2[pool_l2_slot(addr)] = *m;   // 这次命中的池也写进前置直接映射：下一次同址 1 次探测就返回\n        if (mem) *mem = (const uint8_t *)(uintptr_t)m->a;\n        if (size) *size = m->n + 1;')], 'pm_check(B + 0x800, 0x100)'),
+    ('前置直接映射被撤掉', [('    if (d->epoch == ep && addr >= d->lo && addr < d->lim &&', '    if (0 && d->epoch == ep && addr >= d->lo && addr < d->lim &&')],
+     'rp_pool_l2_hits() == l2_warm + 1'),
+    ('前置直接映射不看可答下界', [('    if (d->epoch == ep && addr >= d->lo && addr < d->lim &&', '    if (d->epoch == ep && addr < d->lim &&')],
+     'm == B + IN_SMALL && n == SMALL'),
+    ('前置直接映射不看可答上界', [('    if (d->epoch == ep && addr >= d->lo && addr < d->lim &&', '    if (d->epoch == ep && addr >= d->lo &&')],
+     'm == B + AFTER && n == SMALL'),
     ('池备忘关着也查', [('if (!on) return 0;', '/* 变异：关着也查 */')], 'pm_hits() == hz && pm_lookups() == lz'),
     ('快路不看可答区间', [('if (addr < lo || addr >= lim) return 0;   // outside the answer interval: the locked search decides', 'if (0 && (addr < lo || addr >= lim)) return 0;   // 变异：不看区间')],
      'rp_pool_find(B + SMALL_OFF + 0x20, 0x40'),
@@ -131,7 +139,7 @@ def run_dirty(name, code):
     src.write_text(code, encoding='utf-8')
     exe = OUT / ('dirty_%s' % name)
     flags = compile_flags if name == 'positive' else [*compile_flags, '-w']   # 变异副本必然带「没用到」类告警（删了调用点），只有正对照的告警有意义
-    subprocess.run([CC, *flags, '-I' + str(ROOT / 'runtime/include'), '-I' + str(ROOT / 'graphics/nvn/gfx/nvn'), '-pthread',
+    cc_cache.run([CC, *flags, '-I' + str(ROOT / 'runtime/include'), '-I' + str(ROOT / 'graphics/nvn/gfx/nvn'), '-pthread',
                     '-DNVN_DIRTY_SPAN_SOURCE="%s"' % src, '-o', str(exe), str(ROOT / 'graphics/nvn/tests/t_dirty_span_index.c')],
                    check=True, cwd=ROOT)
     return subprocess.run([str(exe)], capture_output=True, text=True, cwd=ROOT, timeout=300)
@@ -151,7 +159,7 @@ pool_link = subprocess.run([sys.executable, str(ROOT / 'tools/weak_link_decl.py'
 def pool_build_others(test_source=pool_other[0]):
     for x in [test_source, *pool_other[1:]]:   # 不变的部分只编一次，每个变异体只重编 rp_entry.c 再链接
         o = OUT / ('pool_obj_%s.o' % Path(x).stem)
-        subprocess.run([CC, *pool_flags, '-c', str(ROOT / x), '-o', str(o)], check=True, cwd=ROOT)
+        cc_cache.run([CC, *pool_flags, '-c', str(ROOT / x), '-o', str(o)], check=True, cwd=ROOT)
         pool_objs.append(str(o))
 
 
@@ -159,9 +167,9 @@ def run_pool(name, code, test_args=('docs/直连_Vulkan回放接线表.tsv',)):
     src = OUT / ('pool_%s.c' % name)
     src.write_text(code, encoding='utf-8')
     obj = OUT / ('pool_%s.o' % name)
-    subprocess.run([CC, *pool_flags, '-c', str(src), '-o', str(obj)], check=True, cwd=ROOT)
+    cc_cache.run([CC, *pool_flags, '-c', str(src), '-o', str(obj)], check=True, cwd=ROOT)
     exe = OUT / ('pool_%s' % name)
-    subprocess.run([CC, *pool_objs, str(obj), *pool_link, '-lm', '-o', str(exe)], check=True, cwd=ROOT)
+    cc_cache.run([CC, *pool_objs, str(obj), *pool_link, '-lm', '-o', str(exe)], check=True, cwd=ROOT)
     return subprocess.run([str(exe), *test_args], capture_output=True, text=True, cwd=ROOT, timeout=180)
 
 
@@ -243,9 +251,13 @@ def main():
         if pos.returncode:
             red_exit('find_span 索引：正对照没过', pos)
         print('find_span 索引 正对照：', pos.stdout.strip().splitlines()[-1], flush=True)
-        for i, (name, edits, want) in enumerate(dirty_mutations):
-            expect_red(name, run_dirty('m%d' % i, mutate(dirty_src, edits, name)), want)
-            done += 1
+        print('【负对照开始】', flush=True)
+        try:
+            for i, (name, edits, want) in enumerate(dirty_mutations):
+                expect_red(name, run_dirty('m%d' % i, mutate(dirty_src, edits, name)), want)
+                done += 1
+        finally:
+            print('【负对照结束】', flush=True)
     if only != 'dirty':
         entry_src = (ROOT / ENTRY).read_text(encoding='utf-8')
         pool_build_others()
@@ -253,9 +265,13 @@ def main():
         if ppos.returncode:
             red_exit('池查找备忘：正对照没过', ppos)
         print('池查找备忘 正对照：', [l for l in ppos.stdout.splitlines() if '项检查' in l][-1:], flush=True)
-        for i, (name, edits, want) in enumerate(pool_mutations):
-            expect_red(name, run_pool('m%d' % i, mutate(entry_src, edits, name)), want)
-            done += 1
+        print('【负对照开始】', flush=True)
+        try:
+            for i, (name, edits, want) in enumerate(pool_mutations):
+                expect_red(name, run_pool('m%d' % i, mutate(entry_src, edits, name)), want)
+                done += 1
+        finally:
+            print('【负对照结束】', flush=True)
     what = '取范围索引' if only == 'dirty' else '池查找备忘' if only == 'pool' else '取范围索引与池查找备忘'
     print('PASS: %s共 %d 个变异体全部被单测拦住' % (what, done))
 

@@ -106,6 +106,100 @@ def main():
         print(f'PASS: input signature and {len(variants)} targeted mutations')
         return 0
 
+    if sys.argv[1:] == ['--graphics-canon']:
+        result = run('graphics-canon', original, args=('--graphics-canon',))
+        results = [result]
+        if result.returncode == 0:
+            for variant in ('off', 'note-off', 'check', 'c1-repair'):
+                results.append(subprocess.run([str(out / 'graphics-canon'), '--graphics-canon', variant],
+                                              capture_output=True, text=True, timeout=30))
+            results.append(subprocess.run([str(out / 'graphics-canon'), '--graphics-canon-alias'],
+                                          capture_output=True, text=True, timeout=30))
+        for result in results:
+            sys.stdout.write(result.stdout)
+            sys.stderr.write(result.stderr)
+        return int(any(result.returncode for result in results))
+
+    if sys.argv[1:] == ['--graphics-canon-mutants']:
+        collision = ('return nvn_hm_hash(bytes, len);', 'return 1;')
+        cases = (
+            ('collision-control', (collision,), None),
+            ('digest-only', (collision, ('e->len != n || memcmp(e->bytes, bytes, n)', 'e->len != n')),
+             'changed sampled texture format bypasses the warm identity'),
+            ('inactive-fs', (('if (!canon || (stages & 2u)) MIX(combined_fact_sig(1));', 'MIX(combined_fact_sig(1));'),),
+             'equivalent raw fields hit canonical L1'),
+            ('effective-writes', (('MIX(gfx_color_writes(q));', 'MIX(0);'),), 'effective colour writes split L1'),
+            ('native-rt', (('num_type_code(q->rt_format[i], 0) << (2 * i)', '(q->rt_format[i] & 0xffu) << (2 * i)'),),
+             'equivalent raw fields hit canonical L1'),
+            ('quad-topology', ((' | ((q->prim == 0x7u) << 4)', ''),), 'quad primitive ID rule keeps its own identity'),
+            ('ignore-ssbo', (('MIX(any); MIX(un | (unused << 1));', '(void)unused;'),),
+             'changed SSBO gate bypasses the aligned warm identity'),
+            ('ignore-registry', (('m->registry == registry && m->snap.id == id', 'm->snap.id == id'),),
+             'changed sampled texture format bypasses the warm identity'),
+            ('ignore-provider', (('e->session != pc->session || e->generation != pc->generation ||', ''),),
+             'old canonical index cannot cross provider generation'),
+            ('no-seed', (('if (from_warm && !e->failed) canon_publish_locked(identity, e);', ''),),
+             'first draw uses the preseeded canonical index'),
+            ('accept-retired', (('if (!p || p != pub->entry || p->failed || p->prog.lib_bad) continue;', 'if (!p || p != pub->entry || p->failed) continue;'),),
+             'canonical candidate is rejected before adoption'),
+        )
+        cases += (
+            ('ignore-c1-version', (('note->source_c1[st] == source->stamps[i].version', '((void)i, 1)'),),
+             'source version change requires C1 to be acquired again'),
+        )
+        for name, edits, expected in cases:
+            text = original.read_text()
+            for old, new in edits:
+                assert text.count(old) == 1, (name, old)
+                text = text.replace(old, new)
+            mutant = out / f'canon-{name}.c'
+            mutant.write_text(text)
+            args = ('--graphics-canon', 'c1-repair') if name == 'ignore-c1-version' else ('--graphics-canon',)
+            result = run('canon-' + name, mutant, args=args)
+            sys.stdout.write(result.stdout)
+            sys.stderr.write(result.stderr)
+            if expected is None:
+                assert result.returncode == 0, name
+                print('PASS: equal locator hashes still require exact canonical bytes', flush=True)
+            else:
+                assert result.returncode == 1 and 'FAIL: ' + expected in result.stderr, name
+                print('Mutation detected: ' + expected, flush=True)
+        return 0
+
+    if sys.argv[1:] == ['--graphics-epoch']:
+        result = run('graphics-epoch', original, args=('--graphics-epoch',))
+        results = [result]
+        if result.returncode == 0:
+            for variant in ('off', 'check'):
+                results.append(subprocess.run([str(out / 'graphics-epoch'), '--graphics-epoch', variant],
+                                              capture_output=True, text=True, timeout=30))
+        for result in results:
+            sys.stdout.write(result.stdout)
+            sys.stderr.write(result.stderr)
+        return int(any(result.returncode for result in results))
+
+    if sys.argv[1:] == ['--graphics-epoch-mutants']:
+        store = native/'direct/source_store.c'
+        for src, removed, replacement, expected in (
+            (original, 'nvn_plat_flag("nvk_prog_epoch_reval", 1)', 'nvn_plat_flag("nvk_prog_epoch_reval", 0)',
+             'unrelated source: expected 1 fast hit'),
+            (store, ' || e->seq != want->version', '',
+             'evicted and reinserted active source takes the slow path'),
+            (store, 'memcmp(e->content_sha, want->sha, sizeof want->sha)', '0',
+             'short key match cannot hide a full SHA mismatch'),
+        ):
+            contents = src.read_text()
+            assert contents.count(removed) == 1, removed
+            mutant = out / ('mutant-' + src.name)
+            mutant.write_text(contents.replace(removed, replacement))
+            result = run('graphics-epoch-mutant', mutant if src == original else original,
+                         extra_libs=[mutant if lib == src else lib for lib in libs], args=('--graphics-epoch',))
+            sys.stdout.write(result.stdout)
+            sys.stderr.write(result.stderr)
+            assert result.returncode == 1 and 'FAIL: ' + expected in result.stderr, expected
+            print('Mutation detected: ' + expected, flush=True)
+        return 0
+
     if sys.argv[1:] == ['--binding-index']:
         exe = out/'binding-index'
         tests = ROOT/'android/tests'
@@ -832,6 +926,9 @@ void main() {{
         return result.returncode
     if sys.argv[1:] == ['--withdraw']:
         text = original.read_text(encoding='utf-8')
+        legacy_gs = ('--gs-legacy-source-epoch',)
+        control = run('gs-legacy-source-epoch-control', original, args=legacy_gs)
+        assert control.returncode == 0, (control.stdout, control.stderr)
         changes = [
             # 出包预编库缺失 / 坏要说出来（--gs-libpack 单独进程；offline-shader-miss 修法）
             ('libpack-missing-silent', "                nvn_plat_log(NVN_PLAT_LOG_WARN, \"shader\", b);\n            }\n        }\n    }\n    return lp;",
@@ -840,7 +937,10 @@ void main() {{
             ('libpack-state-not-set', 'atomic_store(&g_lp_state, orc == S2A_LIBPACK_ROOT_BAD ? LP_ST_BAD : orc == S2A_LIBPACK_ROOT_STALE ? LP_ST_STALE : LP_ST_MISSING);', '(void)0;', 1, 'libpack tally says the library is missing', ('--gs-libpack',)),
             ('libpack-bad-as-missing', 'atomic_store(&g_lp_state, orc == S2A_LIBPACK_ROOT_BAD ? LP_ST_BAD : orc == S2A_LIBPACK_ROOT_STALE ? LP_ST_STALE : LP_ST_MISSING);', 'atomic_store(&g_lp_state, orc == S2A_LIBPACK_ROOT_STALE ? LP_ST_STALE : LP_ST_MISSING);', 1, 'broken container: tally says bad', ('--gs-libpack',)),
             ('libpack-stale-as-missing', 'orc == S2A_LIBPACK_ROOT_STALE ? LP_ST_STALE : LP_ST_MISSING', 'LP_ST_MISSING', 1, 'stale libpack: tally says old', ('--gs-libpack',)),
-            ('gs-source-epoch', 'MIX(s2a_source_epoch());\n    MIX(stages);', '(void)s2a_source_epoch();\n    MIX(stages);', 1, 'poisoned GS source cannot hit fast cache'),
+            ('gs-source-epoch', 'if (hit && reval) {', 'if (hit && reval && !(stages & 4u)) {',
+             1, 'poisoned GS source cannot hit fast cache'),
+            ('gs-legacy-source-epoch', 'MIX(prog_epoch_reval_on() ? 0 : s2a_source_epoch());', 'MIX(0);',
+             1, 'poisoned GS source cannot hit fast cache', legacy_gs),
             ('cs-query-proof-omitted', 'e->prog.sampler_unused[0][e->prog.nent[0]] = (uint8_t)s2a_spirv_sampler_unused(',
              'e->prog.sampler_unused[0][e->prog.nent[0]] = 0 && (uint8_t)s2a_spirv_sampler_unused(', 1,
              'production compute builder retains sampler use proof: query=1'),
@@ -914,9 +1014,10 @@ void main() {{
             # 图形 / 计算共用的快表（#1146）：桶数退回 512，「同一旧桶里的 5 个键共存」必须变红；收尾不释放表，「会话收尾释放」必须变红；
             # 存项时不分配（表永远建不起来），所有访问都落空，同一条必须变红。
             ('last-table-512', 'enum { LAST_BITS = 12,', 'enum { LAST_BITS = 9,', 1, 'coexist in the fast table'),
-            ('last-table-kept', 'free(g_last_tab); g_last_tab = NULL;', '(void)g_last_tab;', 1, 'released at session retirement'),
-            ('last-table-never-built', 'if (posix_memalign(&p, 64, sizeof *t)) return;',
-             'if (1 || posix_memalign(&p, 64, sizeof *t)) return;', 1, 'coexist in the fast table'),
+            ('last-table-kept', 'last_tab_free(g_last_tab); g_last_tab = NULL;',
+             '(void)g_last_tab;', 1, 'released at session retirement'),
+            ('last-table-never-built', 'if (posix_memalign(&p, 64, sizeof *t)) return 0;',
+             'if (1 || posix_memalign(&p, 64, sizeof *t)) return 0;', 1, 'coexist in the fast table'),
             # 结果合并（#1355）前台路径：每一道判据撤一次，对应的用例必须变红
             ('alias-fg-disabled', '    if (alias_on()) {\n        int a_adopted = 0;', '    if (0 && alias_on()) {\n        int a_adopted = 0;', 1,
              'same result -> same program object'),
@@ -924,12 +1025,12 @@ void main() {{
              'different result is not merged'),
             ('alias-c1-ignored', 's2a_sha256_update(&h, len4, 4); s2a_sha256_update(&h, k->c1[st], k->c1_len[st]);',
              '(void)len4;', 1, 'different c1 is not merged'),
-            ('alias-fact-registration-omitted', 'if (reusable && ae->fact_ok) fact_cache_keep_mask(&id, fact_base, ae->fact_mask, &ae->prog);',
+            ('alias-fact-registration-omitted', 'if (reusable && ae->fact_ok) fact_cache_keep_mask(&id, fact_base, ae->fact_mask, &ae->fact_probes, shape_ok, &ae->prog);',
              '(void)ae->fact_mask;', 1, 'reuses the program (no live compile'),
             # 预热线程建的那份也要算事实掩码：撤掉后，合并命中它的前台身份登记不上事实复用（真机现编 3 → 198 次的另一半）
             # 事实复用（#1187）：身份不同、编译器读到的事实相同 → 复用同一程序，不再编
-            ('fact-reuse-disabled', 'if (reusable && (*out = fact_cache_find(&id, fact_base))',
-             'if (0 && reusable && (*out = fact_cache_find(&id, fact_base))', 1, 'unqueried combined texture reuses compiled program'),
+            ('fact-reuse-disabled', 'if (reusable && (*out = fact_cache_find(&id, fact_base, shape_ok))',
+             'if (0 && reusable && (*out = fact_cache_find(&id, fact_base, shape_ok))', 1, 'unqueried combined texture reuses compiled program'),
             # 高槽（c2 字 72–86）事实、签名与图像优先：撤掉任一处，对应断言必须变红
             ('high-facts-withdraw', 'for (int slot = 0; slot < 8; slot++) {\n            long id = handles[slot]',
              'for (int slot = 0; slot < 0; slot++) {\n            long id = handles[slot]', 1, 'high-slot texture fact'),
@@ -943,7 +1044,7 @@ void main() {{
             ('inactive-ubo-withdraw', 'for (int st = 0; st < nst; st++) if (stages & (1u << st)) { uint32_t m = 0;',
              'for (int st = 0; st < 6; st++) { uint32_t m = 0;', 1,
              'inactive stage UBO keeps graphics identity'),
-            ('alias-bg-fact-mask-omitted', 'if (!compute && e && !e->failed && !(rec->stage_mask & 0x18u) && alias_on()) e->fact_ok = (uint8_t)fact_cache_mask(bytes, len, &e->prog, e->fact_mask);',
+            ('alias-bg-fact-mask-omitted', 'if (!compute && e && !e->failed && !(rec->stage_mask & 0x18u)) e->fact_ok = (uint8_t)fact_cache_mask(bytes, len, &e->prog, e->fact_mask, &e->fact_probes);',
              '(void)0;', 1, 'alias fact-bg[on] s2: identity differing only in an unread texture fact reuses the program'),
             # 开关关闭态（--alias-off 另起进程）：开关读了不用，关闭态下 B 就会被合并，「B 读自己的文件」必须变红
             ('alias-flag-ignored', 'if (v < 0) v = nvn_plat_flag("nvk_alias", 1) ? 1 : 0; return v;',
@@ -1029,13 +1130,33 @@ void main() {{
              '} else if (fact_wide() && !strncmp(text, "request:", 8)) {',
              wide + 'another request:* source keeps the exact identity path'),
             # 问过高槽句柄（没有这条事实）的程序不进复用
-            ('high-handle-guard-removed', 'header', 'fact_args_high_handle(text)) return 0;', 'fact_args_high_handle(text) && 0) return 0;',
+            ('high-handle-guard-removed', 'header', 'fact_args_high_handle(text)) pos_ok = 0;', 'fact_args_high_handle(text) && 0) pos_ok = 0;',
              wide + 'a handle-72 query is never answered from another identity (unbound'),
+            # 探查键（12-12）：键里不放查过位置上的事实 / 解析时丢掉分离表（cbuf 2）的查询记录 → 查过的位置换贴图也被复用，必红
+            ('probe-key-drops-fact', 'header', 'tex[selected.texture_count++] = *t; break;', 'break;',
+             'fact probe: a probed separate-table word stays in the key'),
+            ('probe-record-dropped', 'header', 'if (npb < g_fact_probe_hard && fact_grow((void **)&t_fp_pb, &t_fp_pb_cap, npb + 1, sizeof *t_fp_pb)) t_fp_pb[npb++] =', 'if (cb == 2 && handle == 90) {} else if (npb < g_fact_probe_hard && fact_grow((void **)&t_fp_pb, &t_fp_pb_cap, npb + 1, sizeof *t_fp_pb)) t_fp_pb[npb++] =',
+             'fact probe: a probed separate-table word stays in the key'),
+            ('bypass-source-accepted', 'header', 'strcmp(text, "first-version-four-sets") && strcmp(text, "first-version-no-transform-feedback")) {',
+             'strcmp(text, "first-version-four-sets") && strcmp(text, "first-version-no-transform-feedback") && strncmp(text, "texture-buffer-lengths:", 23)) {',
+             'fact probe: a non-probe fact source keeps the exact identity path'),
+            # 超硬顶：不计数 → 读数断言必红；硬顶不生效（用编译期常量）→ 超顶程序被复用，必红
+            ('probe-hard-uncounted', 'header', 'const unsigned long long k = atomic_fetch_add_explicit(&g_n_probe_hard, 1, memory_order_relaxed);',
+             'const unsigned long long k = 99;', 'fact probe hard cap: the tally counts the over-cap program'),
+            ('probe-hard-ignored', 'header', 'if (npb < g_fact_probe_hard && fact_grow(', 'if (npb < FACT_PROBE_HARD && fact_grow(',
+             'fact probe hard cap: an over-cap program is not reused'),
+            # v2 内容契约被整份拒收（12-12 前的行为）→ 带探查记录的 v2 程序不复用，必红；位置掩码收 v2 → 无探查的 v2 被复用，必红
+            ('probe-v2-rejected', 'header', '(strcmp(text, "s2a-direct-program-content-v1") && strcmp(text, "s2a-direct-program-content-v2"))',
+             'strcmp(text, "s2a-direct-program-content-v1")', 'fact probe v2: a v2 program with probes reuses for an unprobed word'),
+            ('pos-accepts-v2', 'header', '    if (contract_v2) {', '    if (0 && contract_v2) {',
+             'fact probe v2: a v2 program without probes keeps the exact identity path'),
+            ('probe-miss-dropped', 'header', 'if (npb < g_fact_probe_hard && fact_grow((void **)&t_fp_pb, &t_fp_pb_cap, npb + 1, sizeof *t_fp_pb)) t_fp_pb[npb++] =', 'if (cb == 2 && handle == 94) {} else if (npb < g_fact_probe_hard && fact_grow((void **)&t_fp_pb, &t_fp_pb_cap, npb + 1, sizeof *t_fp_pb)) t_fp_pb[npb++] =',
+             'fact probe: a probed-absent word that appears forces a recompile'),
             # 计数与读数
             ('fact-counter-not-counted', 'source', 'atomic_fetch_add_explicit(&g_n_fact, 1, memory_order_relaxed);', '(void)0;',
              wide + 'tally counts the 4 new identities served by reuse'),
-            ('fact-tally-not-printed', 'source', 'if (used + 1 < bn) snprintf(b + used, bn - used, "、事实复用 命中 %llu、',
-             'if (0) snprintf(b + used, bn - used, "、事实复用 命中 %llu、', wide + 'tally counts the 4 new identities served by reuse'),
+            ('fact-tally-not-printed', 'source', 'if (used + 1 < bn) snprintf(b + used, bn - used, "、事实复用 命中 %llu（预热登记 %llu；探查键 收 %llu / 超硬顶 %llu / 没覆盖 %llu，每程序探查 最大 %u / P99 %u）、',
+             'if (0) snprintf(b + used, bn - used, "、事实复用 命中 %llu（预热登记 %llu；探查键 收 %llu / 超硬顶 %llu / 没覆盖 %llu，每程序探查 最大 %u / P99 %u）、', wide + 'tally counts the 4 new identities served by reuse'),
             # 开关：读了不用（开关关闭态另起进程跑），以及头文件里每处放宽各自不看开关
             ('flag-ignored', 'source', 'if (v < 0) v = nvn_plat_flag("nvk_fact_wide", NVK_FACT_WIDE_DEFAULT) ? 1 : 0; return v;',
              'if (v < 0) { (void)nvn_plat_flag("nvk_fact_wide", NVK_FACT_WIDE_DEFAULT); v = 1; } return v;', 'fact wide off: the request-flag source still blocks reuse', ('--fact-wide-off',)),

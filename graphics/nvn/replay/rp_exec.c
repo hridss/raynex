@@ -74,6 +74,24 @@ static uint64_t thr_cpu_ns(void) { struct timespec ts; return clock_gettime(CLOC
 static _Atomic long g_sub_tid;   // 最近一次提交所在线程（上屏处比对是不是同一条线程）
 long rp_sub_tid(void) { return atomic_load_explicit(&g_sub_tid, memory_order_relaxed); }
 static uint64_t g_pf[RP_PERF_N];
+enum { PF_DIAG = 1, PF_HITCH = 2, PF_REPLAY = 4, PF_TOTAL = PF_DIAG | PF_REPLAY };
+static _Atomic unsigned g_pf_mode;
+
+// 属性只在提交 / 上屏边界读，热路径读一个已发布的掩码。帧回放单独持有采集许可。
+static void pf_set_mode(unsigned mask, unsigned bits) {
+    unsigned prev = atomic_load_explicit(&g_pf_mode, memory_order_relaxed);
+    for (;;) {
+        const unsigned next = (prev & ~mask) | bits;
+        if (prev == next || atomic_compare_exchange_weak_explicit(&g_pf_mode, &prev, next, memory_order_relaxed, memory_order_relaxed)) return;
+    }
+}
+int rp_perf_refresh(void) {
+    const unsigned mode = (nvn_plat_flag("nvk_diag", 0) ? PF_DIAG : 0)
+                        | (nvn_plat_flag("nvk_hitch_log", 0) ? PF_HITCH : 0);
+    pf_set_mode(PF_DIAG | PF_HITCH, mode);
+    return (mode & PF_DIAG) != 0;
+}
+void rp_perf_replay(int active) { pf_set_mode(PF_REPLAY, active ? PF_REPLAY : 0); }
 // 回放主线程省两样（开关 nvk_hot_cheap，缺省 0，每 4096 次重读，可局内切；真机取样 f2c-prof5 回放线程：rp_perf_add 自身 4.4–5.5%、
 //   线程局部变量经 TLS 描述符解析约 2%）：主线程 = 第一个进 exec_list 的线程，认定后不再换；只有它走下面两条近路，别的线程照旧。
 //   ① 分时计数：主线程记进单写者的累计数组 g_pf_own（读加写，不用原子加；只有它写，不丢），取数时按差值并进去。
@@ -105,9 +123,16 @@ void rp_perf_take(uint64_t out[RP_PERF_N]) {
         out[i] = __atomic_exchange_n(&g_pf[i], 0, __ATOMIC_ACQ_REL) + (own - g_pf_own_last[i]); g_pf_own_last[i] = own;
     }
 }
-static void pf_add(int i, uint64_t v) {
+static inline void pf_write(int i, uint64_t v) {
+#ifdef S2A_TEST_REPLAY_PERF
+    void rp_test_perf_write(void);
+    rp_test_perf_write();
+#endif
     if (rp_hot_own()) __atomic_store_n(&g_pf_own[i], __atomic_load_n(&g_pf_own[i], __ATOMIC_RELAXED) + v, __ATOMIC_RELAXED);   // 单写者：读加写不丢
     else __atomic_fetch_add(&g_pf[i], v, __ATOMIC_RELAXED);
+}
+static void pf_add(int i, uint64_t v) {
+    if (atomic_load_explicit(&g_pf_mode, memory_order_relaxed) & PF_TOTAL) pf_write(i, v);
 }
 
 // ---------- 逐帧分项账（长帧归因，开关 nvk_hitch_log） ----------
@@ -115,18 +140,15 @@ static void pf_add(int i, uint64_t v) {
 // 累计点就是 rp_perf_add 的同一批（见 fr_slot_of：绘制的九步 + 派发）。
 // 只投影「每笔绘制的每一步已经各记一次」的那几项，不在 OP_CALL 递归 / 通道 / 收尾这些嵌套层再做汇总——
 // 子步骤的时间已经记在各自的项里，再汇总一次就是重复统计（与 W1 帧级回放耗时同一条规矩）。
-// 开关是 nvk_hitch_log（与长帧行同一个值，进程内缓存一次）：关着时每次 rp_perf_add 只多一次缓存判断，
-// 不取时刻、不分配、不写。
+// 上屏与写方共用 nvk_hitch_log 的已发布状态，单独开启时只记帧级分项。
 static uint64_t g_fr_perf[RP_FR_N];
-static int g_fr_perf_state = -1;   // -1 = 开关还没读；0 = 关；1 = 开
-static int fr_perf_on(void) {
-    if (g_fr_perf_state < 0) g_fr_perf_state = nvn_plat_flag("nvk_hitch_log", 0) != 0;
-    return g_fr_perf_state;
-}
-int rp_fr_perf_on(void) { return fr_perf_on(); }
+int rp_fr_perf_on(void) { return (atomic_load_explicit(&g_pf_mode, memory_order_relaxed) & PF_HITCH) != 0; }
 void rp_fr_perf_take(uint64_t out[RP_FR_N]) {
     for (int i = 0; i < RP_FR_N; i++) out[i] = __atomic_exchange_n(&g_fr_perf[i], 0, __ATOMIC_RELAXED);
 }
+#ifdef S2A_TEST_BIND_DQ_HEADROOM
+void rp_fr_perf_test_reset(void) { memset(g_fr_perf, 0, sizeof g_fr_perf); (void)rp_perf_refresh(); }   // 用例先设 nvk_hitch_log 再复位：按 #2678 的已发布掩码当场重读
+#endif
 // RP_PERF_* → 帧级分项：只挑长帧行要的几项；返回 -1 = 这一项不进逐帧账。
 static int fr_slot_of(int i) {
     switch (i) {
@@ -141,6 +163,8 @@ static int fr_slot_of(int i) {
         case RP_PERF_D_DRAW: return RP_FR_DRAW;   // 后端绘制
         case RP_PERF_D_TAIL: return RP_FR_TAIL;   // 收尾
         case RP_PERF_DISP_TOT_NS: return RP_FR_DISP;   // 一次计算派发的整段（不在绘制各步里）
+        case RP_PERF_UBO_FILL_STEAL_N: return RP_FR_UBF_STEAL_N;   // 帧内 UBO 异步填充代拷次数（伴随行「长帧绑定DQ：」，不进主行合计）
+        case RP_PERF_UBO_FILL_STEAL_B: return RP_FR_UBF_STEAL_B;   // 帧内 UBO 异步填充代拷字节（同上）
         default: return -1;
     }
 }
@@ -148,7 +172,6 @@ static int fr_slot_of(int i) {
 // 这里不取时刻、不做任何汇总，只把同一个数抄进帧级槽；
 // 嵌套层（OP_CALL / 通道 / 收尾）不在这里重算——子步骤已经各记一次，再汇总就是重复统计。
 static void fr_perf_project(int i, uint64_t v) {
-    if (!fr_perf_on()) return;   // 开关关着：一次缓存判断，之后什么也不做
     int k = fr_slot_of(i);
     if (k >= 0) __atomic_fetch_add(&g_fr_perf[k], v, __ATOMIC_RELAXED);
 }
@@ -162,7 +185,11 @@ static void fr_perf_project(int i, uint64_t v) {
 // 弱链接[replay]：s2a_trace_count
 void nvn_vk_frame_log_fence_wait(uint64_t wait_ns) __attribute__((weak));
 static void fl_fence(uint64_t ns) { if (nvn_vk_frame_log_fence_wait) nvn_vk_frame_log_fence_wait(ns); }
-void rp_perf_add(int i, uint64_t v) { pf_add(i, v); fr_perf_project(i, v); }   // 5 秒窗口 + 帧级分项（后者只在 nvk_hitch_log 打开时记）
+void rp_perf_add(int i, uint64_t v) {
+    const unsigned mode = atomic_load_explicit(&g_pf_mode, memory_order_relaxed);
+    if (mode & PF_TOTAL) pf_write(i, v);
+    if (mode & PF_HITCH) fr_perf_project(i, v);
+}
 // GPU 忙时估算：每段完成时按完成顺序累计「显卡真正在跑」的区间（判 GPU 到底忙多久、是不是墙）。
 // busy += done_i - max(commit_i, done_{i-1})（第一段：done_0 - commit_0）。commit 在提交前取，done 在完成回调里取；
 // 完成回调线程与提交线程都碰 g_busy_last_done，用一把锁串起来（每段一次，量级可忽略）。
@@ -637,7 +664,9 @@ void rp_exec_reset(void) {   // 会话收尾：遮挡计数与条件渲染的账
 
 extern int rp_split_pass_draws;   // 下面 pass_split 一节
 static int g_split_pass_thr;       // 开关 nvk_split_pass：开提交时读一次（每笔绘制都要看，见 rp_pass_flags_refresh）
+static int g_split_idle_pass_thr;  // 开关 nvk_split_idle_pass：同上，开提交时读一次（setprop 最迟一个属性缓存周期生效，不用重启）
 void nvn_be_sub_begin(void) {
+    rp_perf_refresh();
     struct rp_rec *const R = rp_rec_cur;
     g_sub_begin_ns = now_ns();
     rp_tex_hold_begin();   // 同下一行：别的线程销毁贴图 / 池不当场放后端贴图（rp_res.c tex_handle_release）
@@ -650,6 +679,7 @@ void nvn_be_sub_begin(void) {
     g_cmd = NULL; g_pre = NULL; g_sub_serial++; g_seg_serial++; g_mid = 0; g_pass_cuts = 0; { uint64_t nd = 0, ns = 0; rp_draw_stats(&nd, &ns); g_split_base = nd; }
     if (!nvn_gpu_ok(nvn_gpu_cmd_begin(&d, &g_cmd, &err))) { g_cmd = NULL; static int said; if (!said++) red("开提交段失败（之后同样的失败不再逐条报）：%s", err.why); }
     g_split_pass_thr = nvn_plat_flag("nvk_split_pass", rp_split_pass_draws); rp_pass_flags_refresh();
+    g_split_idle_pass_thr = nvn_plat_flag("nvk_split_idle_pass", NVK_SPLIT_IDLE_PASS_DEFAULT);
     rp_dirty_all();   // 新段：已发给后端的状态全部重发；rp_S / rp_R 不动
 }
 
@@ -704,19 +734,29 @@ static void sub_split(void) {
     pf_add(RP_PERF_SEG_CUT_DRAWS, 1);
     seg_cut(g_occ_seg);
 }
-// 显卡空闲时通道中间交段（本地；开关改名 nvk_split_idle_pass 笔，缺省 64；0 = 关。原名 nvk_split_pass 让给上游的 pass_split：按笔数切超长通道）：Pura X 塞尔达 8.6 → 13.4 帧。长局里林克间歇发红是游戏低血量（半颗心）的闪烁，关着时同样有（连拍对照）。显卡空着、回放还在一个长通道里录（换目标处才能交，长通道录完之前显卡一直空等）时，
+// 显卡空闲时通道中间交段（本地；开关 nvk_split_idle_pass = 笔数；鸿蒙缺省 64、安卓缺省 0（关）。原名 nvk_split_pass 让给上游的 pass_split：按笔数切超长通道）：某立体标题 8.6 → 13.4 帧。长局里主角间歇发红是游戏低血量（半颗心）的闪烁，关着时同样有（连拍对照）。显卡空着、回放还在一个长通道里录（换目标处才能交，长通道录完之前显卡一直空等）时，
 // 收掉这个通道交段，下一笔在新段里按同一组目标重开通道（附件一律 STORE / LOAD，清除已在前半个通道落地）。
 // 只在绘制之间、没有攒着的多笔间接绘制组时调；做法同第一次遮挡复位的就地交段（occ_first_reset_cut）。
-int rp_split_idle_pass_draws = -1;   // 用例改它；-1 = 读开关 nvk_split_idle_pass（缺省 64）。整次提交只交一段（rp_split_draws / nvk_split 为 0）时也不在通道中间交
+// 后端要声明「通道中间交段不改变反馈采样语义」（nvn_gpu_cmd_pass_cut_ok）；安卓后端 12-11 起支持，缺省仍关，等真机 A/B。
+int rp_split_idle_pass_draws = -1;   // 用例改它；-1 = 读开关 nvk_split_idle_pass。整次提交只交一段（rp_split_draws / nvk_split 为 0）时也不在通道中间交
 static void sub_split_pass(void) {
     struct rp_rec *const R = rp_rec_cur;
-    static int thr_flag = -1; if (thr_flag < 0) thr_flag = nvn_plat_flag("nvk_split_idle_pass", NVK_SPLIT_IDLE_PASS_DEFAULT);
-    const int thr = rp_split_idle_pass_draws >= 0 ? rp_split_idle_pass_draws : thr_flag;
+    const int thr = rp_split_idle_pass_draws >= 0 ? rp_split_idle_pass_draws : g_split_idle_pass_thr;
     if (thr <= 0 || rp_split_draws <= 0 || !g_cmd || !g_sub || g_mid >= SUB_STEP - 4 || !rp_pass_is_open()) return;
+#if defined(__ANDROID__) || defined(S2A_TEST_ANDROID_SPLIT)
+    // 安卓：交段会把这一遍按 LOAD 收掉、下一笔重开。多采样的存 / 载带宽、影子附件要整张拷回、当前目标还挂着
+    //   待折清除（park_here）——沿用长遍切分的同一组排除；切分总数也和它共用每次提交的上限。
+    // 遮挡会话不再整场排除：活动的查询由后端 nvn_gpu_cmd_pass_cut_ok（q_active）挡住；没有活动查询时交段
+    //   与按笔数交段同路，槽号由 seg_cut 续接（4.3k 笔/帧的标题每帧 13.5 段已证）。
+    if (!rp_pass_split_ok() || g_pass_cuts >= rp_split_pass_max) return;
+#endif
     uint64_t nd = 0, ns = 0; rp_draw_stats(&nd, &ns);
     if (nd - g_split_base < (uint64_t)thr || !gpu_idle()) return;
     if (!nvn_gpu_cmd_pass_cut_ok(g_cmd)) { pf_add(RP_PERF_SPLIT_PASS_FB, 1); return; }   // 反馈快照沿用中：等它作废（屏障）再交
     g_split_base = nd; pf_add(RP_PERF_SPLIT_PASS, 1);
+#if defined(__ANDROID__) || defined(S2A_TEST_ANDROID_SPLIT)
+    g_pass_cuts++;
+#endif
     rp_pass_end(g_cmd);   // 只收通道，挂起的清除照旧留着折进之后的通道（同换目标处交段：sub_split）
     seg_cut(g_occ_seg);
 }
@@ -783,7 +823,6 @@ static void seg_cut(int next_occ) {
     rp_dirty_all();
 }
 
-static uint64_t sub_commit_body(void);
 // 本次提交里录的栅栏同步（nvnCommandBufferFenceSync → OP_FENCE_SYNC）：回放走到这条时只记下，提交交给后端之后再按这次提交的栅栏值发布。
 //   回放走到就发布的话，游戏线程能在提交之前看到这个值去等，后端回「从未提交过」，前端按超时报给游戏
 //   （真机：虚幻 NVNRHI 无限等拿到 TIMEOUT_EXPIRED 即断言中止，红行全是「所等 = 最近提交 + 一格」）。
@@ -800,15 +839,20 @@ static void fsync_defer(sync_t *s) {
     }
     g_fsync[g_nfsync++] = s;
 }
+// 弱链接[replay]：rp_tex_pre_tick
+void rp_tex_pre_tick(void) __attribute__((weak));
+static uint64_t sub_commit_body(int *committed_ok);
 uint64_t nvn_be_sub_commit(void) {
-    const uint64_t f = sub_commit_body();
+    int ok = 0;
+    const uint64_t f = sub_commit_body(&ok);
+    if (ok && rp_tex_pre_tick) rp_tex_pre_tick();
     rp_tex_hold_end();
     rp_buf_hold_end();   // 回放窗口关（各条返回路径都经过这里）：窗口里别的线程销毁池延后的镜像缓冲此刻才放，命令已 cmd_ref 的由后端保活
     return f;
 }
 // 弱链接[replay]：rp_pass_flush_submit
 void rp_pass_flush_submit(nvn_gpu_cmd c) __attribute__((weak));
-static uint64_t sub_commit_body(void) {
+static uint64_t sub_commit_body(int *committed_ok) {
     struct rp_rec *const R = rp_rec_cur;
     struct sub *s = g_sub;   // g_sub 留到线性回写登记之后再清（下面）
     if (rp_pass_flush_submit) rp_pass_flush_submit(g_cmd); else rp_pass_flush(g_cmd);   // 打开的通道与待折清除不跨提交（落地按「提交收尾」计数；单编本文件、通道换替身的宿主用例没有它）
@@ -857,6 +901,7 @@ static uint64_t sub_commit_body(void) {
     __atomic_store_n(&g_fence, f, __ATOMIC_RELEASE);   // 发布在回写环之后：等待线程按获取读到 f 时，这次提交的回写类别已经在环里（mid_only_ts）
     fsync_publish(f);   // 这次提交已交给后端：录在里面的栅栏同步此刻才对游戏线程可见
     rp_debug_dump_poll(&g_fence);   // 调试开关 nvk_dump：有登记才做事
+    if (committed_ok) *committed_ok = 1;
     return f;
 }
 
@@ -892,6 +937,30 @@ uint64_t rp_side_commit(nvn_gpu_cmd c) {
     if (!nvn_gpu_ok(rp_gt_commit(c, f, side_done, (void *)(uintptr_t)f, rp_frame(), &err))) { red("旁路段提交失败：%s", err.why); return 0; }
     pf_add(RP_PERF_SEG_SIDE, 1);
     return f;
+}
+nvn_gpu_cmd rp_post_sub_begin(const char *label, uint64_t *sub_serial_out) {
+    struct rp_rec *const R = rp_rec_cur;
+    if (g_sub || g_cmd || g_pre) return NULL;
+    nvn_gpu_err err = {0}; nvn_gpu_cmd_desc d = {0, label}; nvn_gpu_cmd c = NULL;
+    if (!nvn_gpu_ok(nvn_gpu_cmd_begin(&d, &c, &err)) || !c) return NULL;
+    g_sub_serial++;
+    if (sub_serial_out) *sub_serial_out = g_sub_serial;
+    return c;
+}
+int rp_post_sub_commit(nvn_gpu_cmd c) {
+    if (!c) return 0;
+    const uint64_t f = g_fence + SUB_STEP;
+    nvn_gpu_err err = {0};
+    __atomic_store_n(&g_fence, f, __ATOMIC_RELEASE);
+    if (!nvn_gpu_ok(rp_gt_commit(c, f, side_done, (void *)(uintptr_t)f, rp_frame(), &err))) {
+        red("贴图预上传旁路段提交失败：%s", err.why);
+        return 0;
+    }
+    pf_add(RP_PERF_SEG_SIDE, 1);
+    return 1;
+}
+void rp_post_sub_abort(nvn_gpu_cmd c) {
+    if (c) nvn_gpu_cmd_abort(c);
 }
 // 第 f 帧在 GPU 上的时间（毫秒，rp_gpu_time.h）；这一帧还有段没完成、有段没给时长、或没交段时 -1。rp_entry.c 的 nvn_be_gpu_ms 调
 double rp_gpu_frame_ms(uint64_t f) { return rp_gt_frame_ms(f); }
@@ -1271,8 +1340,8 @@ static void post_report(uint64_t addr, uint32_t type) {
             }
             if (s->ts_current && s->ts_current->count < NVN_GPU_TIMESTAMP_SLOTS) {
                 p.ts = s->ts_current; p.slot = p.ts->count++; p.dev = (uint8_t)dev;
-                if (!dev) rp_pass_flush(g_cmd); // 延后折叠的清除须先于这个报告；不跨报告位置重排。设备钟那条不收：它只用来拉开先后，折叠着的清除挪到这条之后差不到一次清除的时间，
-                                                // 收了每帧多拆 14–23 个通道（真机平原 / 洞里两局：187.9 → 211.1、125.4 → 139.3），洞里静止周期 +5.8%
+                if (!dev && !nvn_plat_flag("nvk_report_ts_no_flush", 1)) rp_pass_flush(g_cmd); // 开关 nvk_report_ts_no_flush 缺省 1：校准时间戳路径同样不强收通道与挂起清除，
+                                                // 与设备钟路径同口径（nvn_gpu_timestamp 合法录在通道内，挂起清除由后续绘制折入或提交末/读边界落地；0 = 旧 rp_pass_flush 供 ABBA 对照）
                 nvn_gpu_timestamp(g_cmd, p.slot, type);
             }
         }

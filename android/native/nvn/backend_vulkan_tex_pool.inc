@@ -22,6 +22,13 @@ static uint64_t g_tex_stg_idle = 16ull << 20;   // 空闲 5s 后 trim 到的低�
 static uint64_t g_tex_stg_pre  = 0;             // 会话开启预触字节数（nvk_stg_pretouch）
 static uint64_t g_tex_stg_last_ns;              // 最近一次取/还暂存块的时刻
 static int g_tex_stg_used;                      // 本局已经取过暂存块：预触块在首次上传前不裁剪
+typedef void (*nvn_vk_dbg_stg_evict_hook_fn)(void *user);
+static _Atomic(nvn_vk_dbg_stg_evict_hook_fn) g_dbg_stg_evict_hook;
+static _Atomic(void *) g_dbg_stg_evict_hook_user;
+void nvn_vk_dbg_set_stg_evict_hook(nvn_vk_dbg_stg_evict_hook_fn fn, void *user) {
+    atomic_store_explicit(&g_dbg_stg_evict_hook_user, user, memory_order_release);
+    atomic_store_explicit(&g_dbg_stg_evict_hook, fn, memory_order_release);
+}
 
 enum {
     TP_UPLOADS = 0,     // 宿主 tex_upload 拷贝次数
@@ -171,6 +178,10 @@ static int tex_stg_give(struct nvn_gpu_buf_s *b) {
         kept = 1;
     }
     pthread_mutex_unlock(&g_seg_mu);
+    if (nevict) {
+        nvn_vk_dbg_stg_evict_hook_fn hook = atomic_load_explicit(&g_dbg_stg_evict_hook, memory_order_acquire);
+        if (hook) hook(atomic_load_explicit(&g_dbg_stg_evict_hook_user, memory_order_acquire));
+    }
     for (uint32_t i = 0; i < nevict; i++) {
         struct nvn_gpu_buf_s *e = evict[i];
         pthread_mutex_lock(&g_mu);
@@ -279,6 +290,7 @@ static void tex_batch_waw_barrier(struct nvn_gpu_cmd_s *c, struct nvn_gpu_tex_s 
 
 static void tex_batch_flush(struct nvn_gpu_cmd_s *c) {
     if (!c->tb_active) return;
+    if (c->open_att_n) open_att_flush(c, PO_STAT_FLUSH_OTHER);
     struct nvn_gpu_tex_s *dst = c->tb_dst;
     tex_batch_emit_copies(c);
     // 先清 tb_active 再调 image_barrier，防止 image_barrier_from 递归调用 tex_batch_flush

@@ -273,8 +273,18 @@ export S2A_LAVAPIPE_ICD="$icd" S2A_VK_LAYER_DIR="$layer"
 if [ "$mode" = --feedback-read-mask-repro ]; then   # 独立夹具 feedback-read 的诊断变体（带参数，不在默认档）
     exec bash "$repo/android/tests/vk/standalone/feedback-read.sh" --mask-repro
 fi
+# 负对照段（【负对照开始】…【负对照结束】）里打出来的是「故意打坏的变异被抓到」的预期输出，不是红：段内以 FAIL 开头或带【红】的行
+#   改写成「负对照·预期：…」（12-12 全仓统一前缀，见 tools/test_wired_lint.py 负对照段注释），免得读日志的人把它当成本树的红（12-12 两条线被 BC 夹具负对照段的 FAIL 行误导过）。只改标准输出的段内行，
+#   段外原样；夹具自己的返回码不受影响（调用方取 PIPESTATUS[0]）。
+neg_relabel() {
+    awk '/【负对照开始】/ { inneg = 1; print; fflush(); next }
+         /【负对照结束】/ { inneg = 0; print; fflush(); next }
+         inneg && (/^FAIL/ || /【红】/) { line = $0; sub(/^FAIL:? ?/, "", line); gsub(/【红】/, "", line); print "负对照·预期：" line; fflush(); next }
+         { print; fflush() }'
+}
 if standalone_mode; then
-    exec bash "$repo/android/tests/vk/standalone/${mode#--}.sh"
+    set +e; bash "$repo/android/tests/vk/standalone/${mode#--}.sh" | neg_relabel; r=${PIPESTATUS[0]}; set -e
+    exit "$r"
 fi
 if [ "$mode" = --copy-t2b-core ]; then
     exec bash "$repo/android/tests/vk/run_replay_copy_t2b.sh"
@@ -285,7 +295,8 @@ if [ -z "$mode" ]; then
     # 独立夹具彼此无关：一个红了记下、接着跑后面的，最后按红集合判（原先 set -e 下第一个红就整步退出，后面的夹具不跑，
     #   一处已有的红会把同一棵树上别的红藏住；绿的结论不受影响——中途退出必定是非 0）
     for f in "$repo"/android/tests/vk/standalone/*.sh; do
-        bash "$f" || { r=$?; vk_fixture_reds+=("${f##*/} rc=$r"); echo "【红】独立夹具 ${f##*/} rc=${r}（接着跑后面的夹具，最后汇总）" >&2; }
+        set +e; bash "$f" | neg_relabel; r=${PIPESTATUS[0]}; set -e
+        [ "$r" = 0 ] || { vk_fixture_reds+=("${f##*/} rc=$r"); echo "【红】独立夹具 ${f##*/} rc=${r}（接着跑后面的夹具，最后汇总）" >&2; }
     done
 fi
 if [[ "$mode" == --pool-table* ]]; then
@@ -356,6 +367,10 @@ inc=(-I "$repo/android/tests/vkhost"
 #   --dispatch-barrier-neg  检测器负控：测试钩子关掉后端派发前那道屏障、也不发游戏屏障，同步校验必须报写后读冒险；
 #   --xfer-dispatch         不发游戏屏障的四臂（none / resync / xseg / dd）：同步校验 0 条、读回 i*6，派发前后端自己补了屏障、连续派发之间 0 道。
 # 原始日志不回显、只报条数（容器会把日志里的校验报错当成失败），留在 build/978-tests/。
+# 负对照档（模式名带 -neg）的原始输出按设计带 FAIL / 【红】：包进标记（门禁取红因跳过段内，neg_relabel 改写成预期行）；
+#   判定没击中的那句【红】在 neg_end 之后打，留在段外
+neg_begin() { case "$mode" in *-neg*) echo '【负对照开始】' ;; esac; }
+neg_end() { case "$mode" in *-neg*) echo '【负对照结束】' ;; esac; }
 if [ "$mode" = "--dispatch-barrier" ] || [ "$mode" = "--dispatch-barrier-neg" ] || [ "$mode" = "--xfer-dispatch" ]; then
     "$glslc" --target-env=vulkan1.1 "$repo/android/tests/vk/shaders/bar_double.comp" -o "$out/shaders/bar_double.comp.spv"
     src=("$repo/android/tests/vk/t_replay_dispatch_barrier.c")
@@ -434,7 +449,7 @@ case "$mode" in
     --asan) cflags+=(-fsanitize=address,undefined -fno-omit-frame-pointer) ;;
     --shown-only) cflags+=(-DS2A_C883_TEST=1) ;;
     --pipe-call-lifetime) cflags+=(-DS2A_BACKEND_PIPE_CALL_TEST=1) ;;
-    ""|--rp-dep-mode|--pipe-cache-tail|--pipe-creation-feedback|--high-binding|--index-only|--pipe-creation-feedback-neg-valid|--sampler-minmax-only|--c63-same-view|--stencil8-only|--read-texels-core|--ds-upload-only|--gpu-deswizzle|--gpu-deswizzle-neg-height|--gpu-deswizzle-neg-stride|--gpu-deswizzle-neg-barrier|--msaa-only|--msaa-neg-pick|--msaa-neg-pipe|--msaa-neg-sampled|--msaa-neg-attachment|--present-only|--present-upscale|--separate-core|--separate-neg-sampler|--tbuf-core|--tbuf-compiler-core|--tbuf-neg-resolve|--tbuf-neg-format|--tbuf-neg-elements|--gs-only|--gs-compiler|--gs-core|--gs-no-cap|--gs-occ|--gs-occ-neg|--gs-neg-stage|--gs-neg-flags|--gs-neg-cap|--clear-capacity|--clear-capacity-neg|--land-readback|--compute-warm-core|--cmdpool-only|--cmdpool-neg|--clear-att-only|--fb-pool-only) ;;
+    ""|--rp-dep-mode|--pipe-cache-tail|--pipe-creation-feedback|--high-binding|--index-only|--pipe-creation-feedback-neg-valid|--sampler-minmax-only|--c63-same-view|--stencil8-only|--read-texels-core|--ds-upload-only|--gpu-deswizzle|--gpu-deswizzle-neg-height|--gpu-deswizzle-neg-stride|--gpu-deswizzle-neg-barrier|--msaa-only|--msaa-neg-pick|--msaa-neg-pipe|--msaa-neg-sampled|--msaa-neg-up|--msaa-neg-attachment|--present-only|--present-upscale|--separate-core|--separate-neg-sampler|--tbuf-core|--tbuf-compiler-core|--tbuf-neg-resolve|--tbuf-neg-format|--tbuf-neg-elements|--gs-only|--gs-compiler|--gs-core|--gs-no-cap|--gs-occ|--gs-occ-neg|--gs-neg-stage|--gs-neg-flags|--gs-neg-cap|--clear-capacity|--clear-capacity-neg|--land-readback|--compute-warm-core|--cmdpool-only|--cmdpool-neg|--clear-att-only|--fb-pool-only) ;;
     *) echo "未知参数：${mode}（可用 --tsan / --asan）" >&2; exit 64 ;;
 esac
 # 撤改只写入临时源码副本；逐项必须红在指定行为断言。
@@ -482,15 +497,21 @@ if [[ "$mode" == --msaa-neg-* ]]; then
 import pathlib, sys
 mode, source, target = sys.argv[1:]
 s = pathlib.Path(source).read_text()
+UP = '    if (want > 1) for (uint32_t n = want << 1; n <= 16; n <<= 1) if (available & n) return n;\n'
 changes = {
     '--msaa-neg-pick': ('uint32_t actual = samples <= 16 ? msaa_pick(samples, ip.sampleCounts) : 0;', 'uint32_t actual = 0;'),
     '--msaa-neg-pipe': ('c->pass_natt && p->pass && p->actual_samples != c->pass_samples', 'c->pass_natt && p->pass && 0 && p->actual_samples != c->pass_samples'),
-    '--msaa-neg-sampled': ('if (bt && bt->samples == 1 && (bt->target', 'if (bt && 0 && bt->samples == 1 && (bt->target'),
+    # 守卫负控要先落到 1x：一并去掉向上取档（#3078），否则宿主缺 2x 时贴图升到 4x、守卫根本不触发
+    '--msaa-neg-sampled': [(UP, ''), ('if (bt && bt->samples == 1 && (bt->target', 'if (bt && 0 && bt->samples == 1 && (bt->target')],
+    # #3078 负控：退回「只向下」→ 2x 落到 1x，C1072 采样用例必须红在升档断言
+    '--msaa-neg-up': [(UP, '')],
     '--msaa-neg-attachment': ('if (attachment_samples && attachment_samples != n) { set_sticky(c, NVN_GPU_E_UNSUPPORTED, "msaa_attachment_mismatch: 颜色附件样本数不一致"); return; }', 'if (0 && attachment_samples && attachment_samples != n) { set_sticky(c, NVN_GPU_E_UNSUPPORTED, "msaa_attachment_mismatch: 颜色附件样本数不一致"); return; }'),
 }
-a, b = changes[mode]
-if s.count(a) != 1: raise SystemExit('MSAA negative control anchor changed: ' + mode)
-pathlib.Path(target).write_text(s.replace(a, b))
+edits = changes[mode]
+for a, b in (edits if isinstance(edits, list) else [edits]):
+    if s.count(a) != 1: raise SystemExit('MSAA negative control anchor changed: ' + mode)
+    s = s.replace(a, b)
+pathlib.Path(target).write_text(s)
 PYMSAA
     src[1]="$out/msaa_mutant.c"
 fi
@@ -663,8 +684,10 @@ fi
 if [[ "$mode" == --pipe-creation-feedback* ]]; then
     log="$out/${mode#--}.log"
     set +e
+    neg_begin
     S2A_TEST_LOGICOP_ONLY=1 timeout 60 "$out/t_backend_vk" "$out/shaders" --pipe-creation-feedback 2>&1 | tee "$log"
     rc=${PIPESTATUS[0]}
+    neg_end
     set -e
     if grep -qE 'Validation Error|VUID-|SYNC-HAZARD-' "$log"; then exit 1; fi
     if [ "$mode" = "--pipe-creation-feedback-neg-valid" ]; then
@@ -727,8 +750,10 @@ if [ "$mode" = "--cmdpool-only" ] || [ "$mode" = "--cmdpool-neg" ]; then
     for dq in 0 1; do
         if [ "$dq" = 1 ]; then export S2A_TEST_NVK_DQ=1; else unset S2A_TEST_NVK_DQ; fi
         set +e
+        neg_begin
         timeout 120 "$out/t_backend_vk" "$out/shaders" --cmdpool-only 2>&1 | tee "$out/cmdpool-$dq.log"
         rc=${PIPESTATUS[0]}
+        neg_end
         set -e
         if ! grep -q '^device: llvmpipe' "$out/cmdpool-$dq.log" || grep -qE 'Validation Error|VUID-|SYNC-HAZARD-' "$out/cmdpool-$dq.log"; then
             echo "【红】C1581 DQ=$dq 非 lavapipe 或校验错误" >&2; bad=1
@@ -797,8 +822,10 @@ if [[ "$mode" == --msaa-* ]]; then
         rc=$?
         cp "$repo/build/msaa-tests/negative-attachment.log" "$out/msaa-log"
     else
+        neg_begin
         timeout 60 "$out/t_backend_vk" "$out/shaders" --msaa-only 2>&1 | tee "$out/msaa-log"
         rc=${PIPESTATUS[0]}
+        neg_end
     fi
     set -e
     if [ "$mode" = "--msaa-only" ]; then
@@ -806,7 +833,8 @@ if [[ "$mode" == --msaa-* ]]; then
         exit "$rc"
     fi
     case "$mode" in
-        --msaa-neg-pick) expected='C1072 2x requested, expect 1x image' ;;
+        --msaa-neg-pick) expected='C1072 2x requested, expect ' ;;
+        --msaa-neg-up) expected='C1072 2x sampled actual=1 expect=' ;;
         --msaa-neg-pipe) expected='C1072 pipeline mismatch rejected before draw' ;;
         --msaa-neg-sampled) expected='C1072 single sample must reject MS shader before draw' ;;
         --msaa-neg-attachment) expected='C1072 inconsistent attachments rejected before renderpass' ;;
@@ -819,11 +847,11 @@ if [[ "$mode" == --msaa-* ]]; then
         if [ "$count" -ne 1 ] || ! grep -q 'VUID-VkSubpassDescription-pColorAttachments-09430' "$out/msaa-log"; then
             echo "【红】混合附件负控的校验报错不是预期一条（count=${count}）；原文在 build/msaa-tests/negative-attachment.log" >&2; exit 1
         fi
-        echo 'PASS: 混合附件触发预期校验错误 1 条，原文在 build/msaa-tests/negative-attachment.log'
+        echo '【负对照开始】'; echo '负对照·预期：混合附件触发预期校验错误 1 条，原文在 build/msaa-tests/negative-attachment.log'; echo '【负对照结束】'
     elif grep -qE 'Validation Error|VUID-|SYNC-HAZARD-' "$out/msaa-log"; then
         echo "【红】$mode 有非预期 Vulkan 校验报错" >&2; exit 1
     fi
-    echo "PASS: $mode 命中预期断言（validation 输出见上）"
+    echo '【负对照开始】'; echo "负对照·预期：$mode 命中预期断言「${expected}」"; echo '【负对照结束】'
     exit 0
 fi
 
@@ -844,8 +872,10 @@ if [[ "$mode" == --clear-capacity* ]]; then
     for dq in 0 1; do
         if [ "$dq" = 1 ]; then export S2A_TEST_NVK_DQ=1; else unset S2A_TEST_NVK_DQ; fi
         set +e
+        neg_begin
         timeout 120 "$out/t_backend_vk" "$out/shaders" --clear-capacity 2>&1 | tee "$out/clear-capacity-dq${dq}.log"
         rc=${PIPESTATUS[0]}
+        neg_end
         set -e
         log="$out/clear-capacity-dq${dq}.log"
         expected_rc=0; expected_failures=0
@@ -1009,13 +1039,15 @@ fi
 
 if [ "$mode" = "--separate-neg-sampler" ]; then
     set +e
+    neg_begin
     timeout 60 "$out/t_backend_vk" "$out/shaders" 2>&1 | tee "$out/separate-neg-log"
     rc=${PIPESTATUS[0]}
+    neg_end
     set -e
     if [ "$rc" -eq 0 ] || ! grep -q 'round 0 pixel 0: 0,255,0,255' "$out/separate-neg-log" || grep -qE 'Validation Error|VUID-|SYNC-HAZARD-|commit round|wait round' "$out/separate-neg-log"; then
         echo '【红】分离采样器来源负控未击中像素断言，或 validation 有报错' >&2; exit 1
     fi
-    echo 'PASS: 改错采样器来源命中像素负控，validation 0 条'; exit 0
+    echo '【负对照开始】'; echo '负对照·预期：改错采样器来源命中像素断言，validation 0 条'; echo '【负对照结束】'; exit 0
 fi
 if [ "$mode" = "--separate-core" ]; then
     set +e
@@ -1043,8 +1075,10 @@ if [ "$mode" = "--tbuf-compiler-core" ]; then
 fi
 if [[ "$mode" == --tbuf-* ]]; then
     set +e
+    neg_begin
     timeout 60 "$out/t_backend_vk" "$out/shaders" 2>&1 | tee "$out/tbuf-log"
     rc=${PIPESTATUS[0]}
+    neg_end
     set -e
     if ! grep -q llvmpipe "$out/tbuf-log" || grep -qE 'Validation Error|VUID-|SYNC-HAZARD-' "$out/tbuf-log"; then
         echo '【红】TBUF 回放设备非 lavapipe 或 validation 有报错' >&2; exit 1
@@ -1079,8 +1113,10 @@ if [ "$mode" = "--gs-core" ]; then
 fi
 if [ "$mode" = "--gs-no-cap" ] || [ "$mode" = "--gs-neg-cap" ]; then
     set +e
+    neg_begin
     env -u S2A_CAPPROBE_RESULT S2A_VK_TEST_HIDE_GS=1 timeout 60 "$out/t_backend_vk" "$out/shaders" --gs-no-cap 2>&1 | tee "$out/gs-log"
     rc=${PIPESTATUS[0]}
+    neg_end
     set -e
     if [ "$mode" = "--gs-neg-cap" ]; then
         if [ "$rc" -eq 0 ] || ! grep -q 'no capability refuses GS shader before Vulkan' "$out/gs-log"; then echo '【红】无能力负控未击中' >&2; exit 1; fi
@@ -1096,7 +1132,7 @@ if [ "$mode" = "--gs-occ" ] || [ "$mode" = "--gs-occ-neg" ]; then
     if [ "$mode" = "--gs-occ-neg" ]; then
         env -u S2A_CAPPROBE_RESULT timeout 60 "$out/t_backend_vk" "$out/shaders" --gs-occ-neg > "$out/gs-occ-neg.log" 2>&1; rc=$?
         set -e
-        if [ "$rc" -eq 0 ] || ! grep -q 'GS+occ 读回' "$out/gs-occ-neg.log"; then cat "$out/gs-occ-neg.log"; echo '【红】gs-occ 负对照没红在读回' >&2; exit 1; fi
+        if [ "$rc" -eq 0 ] || ! grep -q 'GS+occ 读回' "$out/gs-occ-neg.log"; then echo '【负对照开始】'; cat "$out/gs-occ-neg.log"; echo '【负对照结束】'; echo '【红】gs-occ 负对照没红在读回' >&2; exit 1; fi
         echo 'PASS: 去掉强制可见时不安全臂红在「GS+occ 读回」'; exit 0
     fi
     env -u S2A_CAPPROBE_RESULT timeout 60 "$out/t_backend_vk" "$out/shaders" --gs-occ-unsafe > "$out/gs-occ-unsafe.log" 2>&1; r1=$?
@@ -1118,7 +1154,7 @@ if [ "$mode" = "--gs-neg-stage" ] || [ "$mode" = "--gs-neg-flags" ]; then
     if ! grep -q "$expected" "$out/gs-log" || { [ "$rc" -eq 0 ] && ! grep -qE 'Validation Error|VUID-' "$out/gs-log"; }; then
         echo "【红】$mode 负控未击中预期" >&2; exit 1
     fi
-    echo "PASS: $mode 命中预期红"; exit 0
+    echo '【负对照开始】'; echo "负对照·预期：$mode 命中预期「${expected}」"; echo '【负对照结束】'; exit 0
 fi
 if [ "$mode" = "--gs-only" ] || [ "$mode" = "--gs-compiler" ]; then
     shader_dir="$out/shaders"

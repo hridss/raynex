@@ -37,7 +37,9 @@ endif
 VAGUARD := $(BUILD)/libs2a_vaguard.dylib
 $(VAGUARD): macos/vaguard.c
 	@mkdir -p $(BUILD)
-	$(CC) $(CFLAGS) -dynamiclib -install_name @executable_path/libs2a_vaguard.dylib -o $@ $<
+# 先链到本进程独有的临时名再 mv（12-12）：只编预检几组并行各起一个 make、同时链这个共享库，ld 撞上对方刚建的输出文件报
+#   「open() failed, errno=17 (File exists)」，随机挂一组。mv 同盘原子替换，谁后到谁覆盖，内容相同；带 -g 时的 .dSYM 照 s2arm-host 一样跟着挪
+	$(CC) $(CFLAGS) -dynamiclib -install_name @executable_path/libs2a_vaguard.dylib -o $@.tmp.$$$$ $< && mv -f $@.tmp.$$$$ $@ && { [ ! -d $@.tmp.$$$$.dSYM ] || { rm -rf $@.dSYM && mv $@.tmp.$$$$.dSYM $@.dSYM; }; } || { rm -rf $@.tmp.$$$$ $@.tmp.$$$$.dSYM; exit 1; }
 $(BUILD)/s2arm-host: platform/plat.h platform/plat_asm.h $(VAGUARD)
 	@mkdir -p $(BUILD)
 	$(CC) $(CFLAGS) $(NATIVE_INC) -o $@.tmp.$$$$ $(HOST_SRCS) $(HOST_LIBS) -Wl,-weak_library,$(VAGUARD) $(S2A_HOST_WEAK) && mv -f $@.tmp.$$$$ $@ && { [ ! -d $@.tmp.$$$$.dSYM ] || { rm -rf $@.dSYM && mv $@.tmp.$$$$.dSYM $@.dSYM; }; } || { rm -rf $@.tmp.$$$$ $@.tmp.$$$$.dSYM; exit 1; }   # 弱引用：链了就取，没链为空指针
@@ -59,7 +61,7 @@ ifeq ($(S2A_UNAME),Darwin)
 #   （10-24 gate-host 门禁 t_ios_prewarm 红：窗口按真实空洞选址后，没装上护栏的进程里 malloc 预留的 24 GB 让 2^39 以下最大空洞只剩 26–29 GB）
 TEST_VAGUARD := $(BUILD)/tests/libs2a_vaguard.dylib
 $(TEST_VAGUARD): $(VAGUARD)
-	@mkdir -p $(BUILD)/tests && cp -f $(VAGUARD) $@
+	@mkdir -p $(BUILD)/tests && cp -f $(VAGUARD) $@.tmp.$$$$ && mv -f $@.tmp.$$$$ $@
 
 endif
 
@@ -95,8 +97,9 @@ endif
 # Apple TV（S2A_APPLE_OS=tvos，11-15）：电视上没有的 iPhone 界面整文件不编（触屏虚拟手柄与它的设置 / 金手指 / Mod 页、「文件」App 存档导入导出、
 #   外接屏、手机当手柄、外接键盘改键页（含它的两层存取 keyboard_store.m）/ 分配玩家（入口在 vpad.m 齿轮菜单）、触控板 / 鼠标（指针锁定 tvOS 没有）），它们被别处调到的入口由 ios/tv_host.m 给电视版；iOS 不编 tv_host.m
 TVOS_EXCLUDE := ios/vpad.m ios/vpad_settings.m ios/vpad_mods.m ios/vpad_cheats.m ios/vpad_shell.m ios/app_settings.m ios/cpatch_settings.m \
-  ios/touch_config.m ios/save_transfer.m ios/extdisplay.m ios/phone_motion.m ios/keyboard_settings.m ios/keyboard_store.m ios/mouse.m ios/player_assign.m
+  ios/touch_config.m ios/save_transfer.m ios/extdisplay.m ios/phone_motion.m ios/keyboard_settings.m ios/keyboard_store.m ios/mouse.m ios/player_assign.m ios/web_page.m
 IOS_SRCS   += $(HOST_SRCS) $(filter-out $(if $(filter tvos,$(S2A_APPLE_OS)),$(TVOS_EXCLUDE),ios/tv_host.m),$(sort $(wildcard ios/*.m)))
+IOS_LIBS   += $(if $(filter tvos,$(S2A_APPLE_OS)),,-framework WebKit)   # 离线网页小程序的网页视图（ios/web_page.m；tvOS 没有 WebKit，不编、离线网页照旧应答）
 # 桌面显示名（pack/ipa.sh 传「<游戏自带名> S2Arm[ 后缀]」，取名见 pack/display_name.py；注释单独成行：make 会把值后到 # 前的空格算进值）
 IOS_DISPLAY ?= S2Arm
 ifneq ($(origin IOS_VAMM_LAYOUT),undefined)

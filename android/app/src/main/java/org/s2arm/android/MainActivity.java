@@ -156,6 +156,7 @@ public class MainActivity extends Activity
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         DebugGate.scrub(getIntent());   // 调试参数两道门（DebugGate）：门没开，后面一律读不到
+        if (!(this instanceof GameActivity) && DebugStopForward.forwardStop(this, getIntent())) { finish(); return; }
         if (state != null) touchExport = state.getByteArray("touchLayoutExport");
         if (state != null) pendingDiagnosticSave = state.getString("pendingDiagnosticSave");
         gameMode = this instanceof GameActivity;
@@ -708,6 +709,7 @@ public class MainActivity extends Activity
                 gates[i] = module.gates; widen[i] = module.widen;
             }
             configureCapProbe();
+            prepareGuestDisk(frozen.titleId);
             // 直连安全网的宿主标识：dguard 记录按（程序号、出包指纹、宿主版本）认包，换宿主从 0 数
             NativeBridge.setHostBuild(BuildConfig.VERSION_NAME);
             int rc = NativeBridge.startGame(host, getAssets(), frozen.assetRoot,
@@ -718,6 +720,10 @@ public class MainActivity extends Activity
             if (rc != 0) throw new IllegalStateException("game launch rejected: " + rc);
             Log.i("S2Arm", "Game startup accepted: " + frozen.titleId + " session " + frozen.sessionId
                 + " consoleMode " + frozen.consoleMode.value);
+            // 逐驱动审计：已知坏驱动只在日志里点名，不阻断开局（同 Peanuts KnownDrivers 的口径）。
+            String badDriver = GpuDriverImport.knownBadSelected(this);
+            if (badDriver != null)
+                Log.w("S2Arm", "[auto] known-bad driver selected: " + badDriver + " (rendering may be broken)");
             if (gameSession.bootTiming != null && gameSession.bootTiming.readyNanos != 0)
                 Log.d("S2ArmBootTiming", "phase=ready_to_accepted ns="
                     + (System.nanoTime() - gameSession.bootTiming.readyNanos));
@@ -844,6 +850,37 @@ public class MainActivity extends Activity
     private void markSession(boolean foreground) {
         if (!gameMode || !runtimeLoaded || host == 0 || gameStopping) return;
         sessionMark(foreground ? LastSession.FOREGROUND : LastSession.BACKGROUND);
+    }
+    // #3088：游戏内存后备（GuestDisk）。必须在 startGame 之前：原生侧第一次建后备时读 files/guest-disk.enabled。
+    //   读一次系统退出记录（一次 binder 调用）；取不到记录或写不了文件就照旧 memfd，不挡起局。
+    private void prepareGuestDisk(String titleId) {
+        String[] processes = new String[0];
+        long[] timestamps = new long[0];
+        int[] reasons = new int[0], importance = new int[0];
+        try {
+            android.app.ActivityManager am = getSystemService(android.app.ActivityManager.class);
+            java.util.List<android.app.ApplicationExitInfo> exits = am == null ? java.util.List.of()
+                : am.getHistoricalProcessExitReasons(getPackageName(), 0, DiagnosticExits.MAX_RECORDS);
+            int n = exits.size();
+            processes = new String[n]; timestamps = new long[n]; reasons = new int[n]; importance = new int[n];
+            for (int i = 0; i < n; i++) {
+                android.app.ApplicationExitInfo e = exits.get(i);
+                processes[i] = e.getProcessName(); timestamps[i] = e.getTimestamp();
+                reasons[i] = e.getReason(); importance[i] = e.getImportance();
+            }
+        } catch (RuntimeException unavailable) {
+            Log.w("S2Arm", "Exit records unavailable for the guest memory backing choice", unavailable);
+        }
+        try {
+            boolean file = GuestDisk.prepare(getFilesDir(), titleId, System.currentTimeMillis(),
+                getPackageName() + ":game", processes, timestamps, reasons, importance);
+            Log.i("S2Arm", "Guest memory backing requested: " + (file
+                ? "file (a previous session of this game was ended for low memory in the foreground)" : "memfd"));
+        } catch (java.io.IOException | RuntimeException error) {
+            Log.e("S2Arm", "Guest memory backing choice failed, memfd", error);
+            //noinspection ResultOfMethodCallIgnored: absent is the wanted state too
+            new java.io.File(getFilesDir(), GuestDisk.MARKER).delete();
+        }
     }
     private void sessionMark(int state) {
         try { LastSession.mark(getFilesDir(), state); }
@@ -1067,6 +1104,7 @@ public class MainActivity extends Activity
     @Override protected void onNewIntent(android.content.Intent intent) {
         DebugGate.scrub(intent);
         super.onNewIntent(intent);
+        if (!gameMode && DebugStopForward.forwardStop(this, intent)) return;
         if (gameMode && intent != null && intent.hasExtra(GameResume.EXTRA)
                 && (gameStopping || gameSession == null || !gameSession.spec.sessionId.equals(intent.getStringExtra(GameResume.EXTRA)))) {
             android.widget.Toast.makeText(this, "Game resume refused: session is retiring or changed", android.widget.Toast.LENGTH_LONG).show();
