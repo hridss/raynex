@@ -533,12 +533,12 @@
     <string name="guide_title_report">遇到问题，一键报修</string>
     <string name="guide_settings_app">**右上角齿轮**：整个 App 的设置，画质、联机、故障报修都在这里。</string>
     <string name="guide_settings_game">**选中一款游戏，点顶栏的调节图标（游戏设置）**：这款的存档、社区补丁、语言和 mod。</string>
-    <string name="guide_settings_ingame">**游戏里左上角的齿轮**，随时打开游戏内菜单：按键位置、金手指等。</string>
+    <string name="guide_settings_ingame">**游戏里右上角的齿轮**，随时打开游戏内菜单：按键位置、金手指等。</string>
     <string name="guide_cheats_import">在金手指面板点**「导入 txt」**放进金手指文件，**默认是关的**。</string>
-    <string name="guide_cheats_ingame">游戏里：**左上角齿轮 → 金手指**，想用哪条就打开哪条，约 1 秒生效。</string>
+    <string name="guide_cheats_ingame">游戏里：**右上角齿轮 → 金手指**，想用哪条就打开哪条，约 1 秒生效。</string>
     <string name="guide_report_where">**右上角齿轮 → 最下面的「故障报修」**。</string>
     <string name="guide_report_code">写一句发生了什么（必填），点上传，会拿到一个 **D-** 开头的短码，贴到群里或 GitHub 帖子就行。</string>
-    <string name="guide_report_ingame">游戏里：**左上角齿轮右边的报修钮**。</string>
+    <string name="guide_report_ingame">游戏里：**右上角齿轮左边的报修钮**。</string>
     <string name="guide_skip">跳过</string>
     <string name="guide_back">返回</string>
     <string name="guide_next">下一步</string>

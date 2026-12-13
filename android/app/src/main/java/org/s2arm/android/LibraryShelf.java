@@ -72,6 +72,7 @@ final class LibraryShelf extends FrameLayout {
     private final ImageView backdrop;
     private final FrameLayout deck;
     private final TextView position, title, played, empty, controllerCount;
+    private final android.view.View gameSettingsChip;   // 滑杆钮：空库没有「本款设置」，置灰不可点
     private final LinearLayout emptyBox;   // 空库：两件套放进「放这里导入」的说明 + 「刷新」「怎么拷进来」
     // 手柄钮的数字跟着系统输入设备表走：挂上窗口时数一遍并开始听接入 / 拔出，摘下时停
     private final android.hardware.input.InputManager inputs;
@@ -182,7 +183,8 @@ final class LibraryShelf extends FrameLayout {
         position.setPadding((int) (14 * dp), 0, 0, 0);
         bar.addView(position);
         bar.addView(new View(context), new LinearLayout.LayoutParams(0, 1, 1));
-        bar.addView(chip(context, Chip.SLIDERS, null, v -> listener.openGameSettings()));
+        gameSettingsChip = chip(context, Chip.SLIDERS, null, v -> { if (!games.isEmpty()) listener.openGameSettings(); });
+        bar.addView(gameSettingsChip);
         controllerCount = text(context, 13, Typeface.BOLD, 0xFFFFFFFF);
         bar.addView(chip(context, Chip.PAD, controllerCount, v -> listener.openControllers()));
         bar.addView(chip(context, Chip.GEAR, null, v -> listener.openSettings()));
@@ -304,6 +306,11 @@ final class LibraryShelf extends FrameLayout {
         int i = selected();
         emptyBox.setVisibility(games.isEmpty() ? VISIBLE : GONE);
         info.setVisibility(games.isEmpty() ? GONE : VISIBLE);
+        // 空库没有「本款设置」：滑杆钮置灰不可点（面板要有选中游戏才有意义）
+        boolean hasGames = !games.isEmpty();
+        gameSettingsChip.setAlpha(hasGames ? 1f : 0.35f);
+        gameSettingsChip.setEnabled(hasGames);
+        gameSettingsChip.setClickable(hasGames);
         // 只在变了时设文字：setText 会请求重新布局，而 refresh 本身就在布局里调（11-13 空库时主线程因此一直空转）
         setIfChanged(position, games.isEmpty() ? "" : getContext().getString(R.string.library_position, i + 1, games.size()));
         if (i == shown) return;

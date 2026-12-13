@@ -172,9 +172,9 @@ class FirstRunGuideTest(unittest.TestCase):
              'strings: kicker / title / footer / unchanged line verbatim from iOS'),
             ('values-zh', '<string name="guide_next">下一步</string>', '<string name="guide_next">下一页</string>',
              'strings: kicker / title / footer / unchanged line verbatim from iOS'),
-            ('values-fr', '**roue dentée en haut à gauche → Codes de triche**', '**roue dentée en haut à gauche → Triche**',
+            ('values-fr', '**roue dentée en haut à droite → Codes de triche**', '**roue dentée en haut à droite → Triche**',
              'strings: adapted lines name the real Android buttons'),
-            ('values-zh', '游戏里：**左上角齿轮 → 金手指**', '游戏里：**左上角齿轮 → S 级优化 → 金手指**', 'strings: no iOS-only wording left'),
+            ('values-zh', '游戏里：**右上角齿轮 → 金手指**', '游戏里：**右上角齿轮 → S 级优化 → 金手指**', 'strings: no iOS-only wording left'),
             ('guide', 'back.setText(page == 0 ? R.string.guide_skip : R.string.guide_back);', 'back.setText(page == 0 ? "Skip" : "Back");',
              'strings: no hard-coded text in FirstRunGuide'),
             # 2. 看过就不再弹
