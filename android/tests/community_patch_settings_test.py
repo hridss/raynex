@@ -138,9 +138,9 @@ public class PatchProbe {
   CommunityPatches.Table fst=CommunityPatches.parse(wsTab);
   prefs.data.remove(T); i=new Intent(); CommunityPatchSettings.copyToLaunch(act,i,T); ck(!i.hasExtra(CommunityPatchSettings.EXTRA_WIDESCREEN)&&!i.hasExtra(CommunityPatchSettings.EXTRA),"never chosen: no full screen extra");
   CommunityPatchSettings.setFullscreen(act,T,fst,false);
-  ck("0".equals(fs.data.get(T))&&"none".equals(prefs.data.get(T)),"off: choice 0 stored, family dropped from the patch list: "+prefs.data.get(T));
+  ck("0".equals(fs.data.get(T))&&"wsauto:f".equals(prefs.data.get(T)),"off: choice 0 stored, family stays in the patch list (its page switch is the player's own): "+prefs.data.get(T));
   i=new Intent(); CommunityPatchSettings.copyToLaunch(act,i,T); ck("0".equals(i.getStringExtra(CommunityPatchSettings.EXTRA_WIDESCREEN)),"off: S2A_WIDESCREEN=0 carried");
-  reset(); CommunityPatchSettings.apply(i); ck("none".equals(android.system.Os.env.get("S2A_CPATCH_ON"))&&"0".equals(android.system.Os.env.get("S2A_WIDESCREEN"))&&!android.system.Os.env.containsKey("S2A_WIDEN_VERIFIED"),"off: patches none + S2A_WIDESCREEN=0 in :game");
+  reset(); CommunityPatchSettings.apply(i); ck("wsauto:f".equals(android.system.Os.env.get("S2A_CPATCH_ON"))&&"0".equals(android.system.Os.env.get("S2A_WIDESCREEN"))&&!android.system.Os.env.containsKey("S2A_WIDEN_VERIFIED"),"off: S2A_WIDESCREEN=0 in :game, patches follow the page switches");
   CommunityPatchSettings.setFullscreen(act,T,fst,true);
   ck("1".equals(fs.data.get(T))&&"wsauto:f".equals(prefs.data.get(T)),"on: family back in the patch list");
   i=new Intent(); CommunityPatchSettings.copyToLaunch(act,i,T); ck(!i.hasExtra(CommunityPatchSettings.EXTRA_WIDESCREEN),"on with an adaptive patch: the patch fills the screen, no widescreen extra");
@@ -246,7 +246,7 @@ class CommunityPatchSettingsTest(unittest.TestCase):
         self.assertIn('CommunityPatchSettings.show(this, patchesTitle, patchesTable)', library)
         open_mods = library[library.index('private void openMods(String titleId)'):library.index('private void loadPatches(String titleId)')]
         self.assertIn('loadPatches(titleId);', open_mods)
-        self.assertIn('patchesButton.setVisibility(android.view.View.GONE);', open_mods, 'no game selected hides the entry')
+        self.assertIn('patchesRow.setVisible(false);', open_mods, 'no game selected hides the entry')
 
 
 if __name__ == '__main__':
