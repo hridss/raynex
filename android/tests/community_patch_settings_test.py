@@ -135,13 +135,13 @@ public class PatchProbe {
   SharedPreferences fs=act.getSharedPreferences("fullscreen",0);
   String wsTab="id\tmodule\tbit\tcat\tname\tlicense\tsrc\twrites\ton\nwsauto:f:w\tmain\t0\tw\tA\t\tw.pchtxt\t\t1\nwsauto:f:n\tmain\t1\tw\tA\t\tn.pchtxt\t\t1\n";
   act.assets.files.put("game/modules/exefs/cpatch.tsv",wsTab);
-  CommunityPatches.Table wst=CommunityPatches.parse(wsTab);
+  CommunityPatches.Table fst=CommunityPatches.parse(wsTab);
   prefs.data.remove(T); i=new Intent(); CommunityPatchSettings.copyToLaunch(act,i,T); ck(!i.hasExtra(CommunityPatchSettings.EXTRA_WIDESCREEN)&&!i.hasExtra(CommunityPatchSettings.EXTRA),"never chosen: no full screen extra");
-  CommunityPatchSettings.setFullscreen(act,T,wst,false);
+  CommunityPatchSettings.setFullscreen(act,T,fst,false);
   ck("0".equals(fs.data.get(T))&&"none".equals(prefs.data.get(T)),"off: choice 0 stored, family dropped from the patch list: "+prefs.data.get(T));
   i=new Intent(); CommunityPatchSettings.copyToLaunch(act,i,T); ck("0".equals(i.getStringExtra(CommunityPatchSettings.EXTRA_WIDESCREEN)),"off: S2A_WIDESCREEN=0 carried");
   reset(); CommunityPatchSettings.apply(i); ck("none".equals(android.system.Os.env.get("S2A_CPATCH_ON"))&&"0".equals(android.system.Os.env.get("S2A_WIDESCREEN"))&&!android.system.Os.env.containsKey("S2A_WIDEN_VERIFIED"),"off: patches none + S2A_WIDESCREEN=0 in :game");
-  CommunityPatchSettings.setFullscreen(act,T,wst,true);
+  CommunityPatchSettings.setFullscreen(act,T,fst,true);
   ck("1".equals(fs.data.get(T))&&"wsauto:f".equals(prefs.data.get(T)),"on: family back in the patch list");
   i=new Intent(); CommunityPatchSettings.copyToLaunch(act,i,T); ck(!i.hasExtra(CommunityPatchSettings.EXTRA_WIDESCREEN),"on with an adaptive patch: the patch fills the screen, no widescreen extra");
   act.assets.files.put("game/modules/exefs/cpatch.tsv","id\tmodule\tbit\tcat\tname\tlicense\tsrc\twrites\ton\nwidescreen:p\tmain\t0\tw\tA\t\tp.pchtxt\t\t1\n"); prefs.data.remove(T);   // 只有普通宽屏补丁、没有 wsauto: 族
