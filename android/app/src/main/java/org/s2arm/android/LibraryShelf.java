@@ -239,6 +239,9 @@ final class LibraryShelf extends FrameLayout {
 
     String selectedId() { int i = selected(); return i < 0 ? null : games.get(i).id; }
 
+    /** 正中那款的原封面（游戏设置页顶部的小封面用它缩，比 48px 缩略图清楚）；库空 → null。 */
+    Bitmap selectedArt() { int i = selected(); return i < 0 ? null : games.get(i).art; }
+
     /** 转到这一款（刚导入的那款：导入成功直接定位过去）；不在库里不动。 */
     void select(String titleId) {
         for (int i = 0; i < games.size(); i++) if (games.get(i).id.equals(titleId)) { animateTo(i); return; }
