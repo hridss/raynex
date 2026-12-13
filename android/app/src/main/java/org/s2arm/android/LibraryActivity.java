@@ -293,6 +293,7 @@ public final class LibraryActivity extends Activity {
     /** 圆钮开面板的一节：再点同一个收起，点另一个换到那一节（面板不收）。游戏设置每次打开都对准正中那款重读。 */
     private void togglePanel(int section) {
         boolean open = panelShown != section;
+        if (open && section == PANEL_GAME && shelf.selectedId() == null) return;   // 空库没有本款设置
         panelShown = open ? section : -1;
         appSection.setVisibility(section == PANEL_APP ? android.view.View.VISIBLE : android.view.View.GONE);
         gameSection.setVisibility(section == PANEL_GAME ? android.view.View.VISIBLE : android.view.View.GONE);

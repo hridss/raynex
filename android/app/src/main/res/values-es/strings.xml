@@ -509,12 +509,12 @@
     <string name="guide_title_report">¿Problemas? Envíanos un informe</string>
     <string name="guide_settings_app">**Engranaje arriba a la derecha**: ajustes de toda la app, como calidad de imagen, conexión inalámbrica local e informar de un problema.</string>
     <string name="guide_settings_game">**Selecciona un juego y luego el botón de controles deslizantes arriba (Ajustes del juego)**: partidas guardadas, parches de la comunidad, idioma y mods de este juego.</string>
-    <string name="guide_settings_ingame">**En un juego, el engranaje arriba a la izquierda** abre el menú del juego en cualquier momento: posición de los botones, trucos y más.</string>
+    <string name="guide_settings_ingame">**En un juego, el engranaje arriba a la derecha** abre el menú del juego en cualquier momento: posición de los botones, trucos y más.</string>
     <string name="guide_cheats_import">Añade archivos de trucos con **Importar .txt** en el panel de trucos; están **desactivados** por defecto.</string>
-    <string name="guide_cheats_ingame">En un juego: **engranaje arriba a la izquierda → Trucos**, luego activa los que quieras. Cada uno surte efecto en aproximadamente un segundo.</string>
+    <string name="guide_cheats_ingame">En un juego: **engranaje arriba a la derecha → Trucos**, luego activa los que quieras. Cada uno surte efecto en aproximadamente un segundo.</string>
     <string name="guide_report_where">**Engranaje arriba a la derecha → Informar de un problema** al final.</string>
     <string name="guide_report_code">Añade una frase sobre lo que ocurrió (obligatorio) y sube. Obtendrás un código corto que empieza con **D-**; pégalo en el chat del grupo o en un issue de GitHub.</string>
-    <string name="guide_report_ingame">En un juego: **el botón de informe a la derecha del engranaje arriba a la izquierda**.</string>
+    <string name="guide_report_ingame">En un juego: **el botón de informe a la izquierda del engranaje arriba a la derecha**.</string>
     <string name="guide_skip">Omitir</string>
     <string name="guide_back">Atrás</string>
     <string name="guide_next">Siguiente</string>

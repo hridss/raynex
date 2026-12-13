@@ -509,12 +509,12 @@
     <string name="guide_title_report">困ったら問題を報告</string>
     <string name="guide_settings_app">**右上の歯車**：アプリ全体の設定。画質、ローカル通信、問題報告など。</string>
     <string name="guide_settings_game">**ゲームを選択 → 上部のスライダーボタン（ゲーム設定）**：このゲームのセーブデータ、コミュニティパッチ、言語、Mod。</string>
-    <string name="guide_settings_ingame">**ゲーム中、左上の歯車**でいつでもゲーム内メニューを開けます。ボタン位置、チートなど。</string>
+    <string name="guide_settings_ingame">**ゲーム中、右上の歯車**でいつでもゲーム内メニューを開けます。ボタン位置、チートなど。</string>
     <string name="guide_cheats_import">チート画面の**「txt をインポート」**でチートファイルを追加します。デフォルトでは**オフ**です。</string>
-    <string name="guide_cheats_ingame">ゲーム中：**左上の歯車 → チート**で、使いたいものをオンに。各チートは約 1 秒で有効になります。</string>
+    <string name="guide_cheats_ingame">ゲーム中：**右上の歯車 → チート**で、使いたいものをオンに。各チートは約 1 秒で有効になります。</string>
     <string name="guide_report_where">**右上の歯車 → 一番下の「問題を報告」**。</string>
     <string name="guide_report_code">何が起きたかを一言書いて（必須）アップロード。**D-** で始まる短いコードが発行されるので、グループチャットや GitHub の Issue に貼り付けてください。</string>
-    <string name="guide_report_ingame">ゲーム中：**左上の歯車の右にある報告ボタン**。</string>
+    <string name="guide_report_ingame">ゲーム中：**右上の歯車の左にある報告ボタン**。</string>
     <string name="guide_skip">スキップ</string>
     <string name="guide_back">戻る</string>
     <string name="guide_next">次へ</string>

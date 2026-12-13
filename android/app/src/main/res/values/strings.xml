@@ -545,12 +545,12 @@
     <string name="guide_title_report">Stuck? Send us a report</string>
     <string name="guide_settings_app">**Gear at the top right**: settings for the whole app, such as picture quality, local wireless and reporting a problem.</string>
     <string name="guide_settings_game">**Select a game, then the sliders button at the top (Game settings)**: this game\'s saves, community patches, language and mods.</string>
-    <string name="guide_settings_ingame">**In a game, the gear at the top left** opens the in-game menu at any time: button positions, cheats and more.</string>
+    <string name="guide_settings_ingame">**In a game, the gear at the top right** opens the in-game menu at any time: button positions, cheats and more.</string>
     <string name="guide_cheats_import">Add cheat files with **Import .txt** in the Cheats panel; they start **off**.</string>
-    <string name="guide_cheats_ingame">In a game: **top-left gear → Cheats**, then switch on the ones you want. Each takes effect in about a second.</string>
+    <string name="guide_cheats_ingame">In a game: **top-right gear → Cheats**, then switch on the ones you want. Each takes effect in about a second.</string>
     <string name="guide_report_where">**Gear at the top right → Report a problem** at the bottom.</string>
     <string name="guide_report_code">Add a sentence about what happened (required) and upload. You get a short code starting with **D-**; paste it in the group chat or a GitHub issue.</string>
-    <string name="guide_report_ingame">In a game: **the report button right of the top-left gear**.</string>
+    <string name="guide_report_ingame">In a game: **the report button left of the top-right gear**.</string>
     <string name="guide_skip">Skip</string>
     <string name="guide_back">Back</string>
     <string name="guide_next">Next</string>
