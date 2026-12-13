@@ -11,8 +11,8 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 
 /**
- * 游戏内左上角常驻的两颗钮（同 iOS vpad.m _gear / _reportBtn）：齿轮开游戏内菜单，紧挨着右边的报修钮开报修页。
- * 同一套样式：36 见方、黑 45% 底、圆角 18、白色线条图标、间隔 8；放在安全区左上角，往里再让 4（短边 ≥ 500 dp 的大屏让 20）。
+ * 游戏内右上角常驻的两颗钮（同 iOS vpad.m _gear / _reportBtn）：齿轮开游戏内菜单，紧挨着左边的报修钮开报修页。
+ * 同一套样式：36 见方、黑 45% 底、圆角 18、白色线条图标、间隔 8；放在安全区右上角，往里再让 4（短边 ≥ 500 dp 的大屏让 20）。
  * 淡出同 iOS wakeGear：刚显示时 0.9，3 秒后 0.4 秒淡到 0.35；点任一颗回到 0.9 重新计时。编辑按键位置期间收起。
  */
 final class InGameButtons extends LinearLayout {
@@ -27,11 +27,12 @@ final class InGameButtons extends LinearLayout {
         super(context);
         dp = context.getResources().getDisplayMetrics().density;
         setOrientation(HORIZONTAL);
-        addView(button(context, Glyph.GEAR, R.string.ingame_settings, openMenu));
-        View report = button(context, Glyph.REPORT, R.string.report_title, openReport);
+        // 报修在左、齿轮在最右边：设置钮贴着屏幕右边缘
+        addView(button(context, Glyph.REPORT, R.string.report_title, openReport));
+        View gear = button(context, Glyph.GEAR, R.string.ingame_settings, openMenu);
         LayoutParams gap = new LayoutParams(size(), size());
         gap.leftMargin = Math.round(GAP_DP * dp);
-        addView(report, gap);
+        addView(gear, gap);
         wake();
     }
 
@@ -50,12 +51,12 @@ final class InGameButtons extends LinearLayout {
         else removeCallbacks(idle);
     }
 
-    /** 系统栏 / 刘海 / 挖孔的安全区（左、上），再往里让 4 dp（大屏 20 dp，同 iOS）。 */
-    void setInsets(int left, int top) {
+    /** 系统栏 / 刘海 / 挖孔的安全区（右、上），再往里让 4 dp（大屏 20 dp，同 iOS）。 */
+    void setInsets(int right, int top) {
         android.util.DisplayMetrics m = getResources().getDisplayMetrics();
         int inset = Math.round((Math.min(m.widthPixels, m.heightPixels) / dp >= 500 ? 20 : 4) * dp);
         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) getLayoutParams();
-        lp.leftMargin = left + inset;
+        lp.rightMargin = right + inset;
         lp.topMargin = top + inset;
         setLayoutParams(lp);
     }
