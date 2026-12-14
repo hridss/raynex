@@ -141,6 +141,23 @@ def problems(src):
          'settings: App settings import opens the import help')
     need(not re.search(r'pickPackage|useInPlace|inPlaceButton|PICK_PACKAGE|PICK_IN_PLACE|library\.importTree|R\.string\.in_place_', lib),
          'settings: no entry left for the folder-package import or in-place use')
+    # —— 游戏目录（设置里指定本机存储 / SD 卡上的文件夹；两件套原地导入，.img 不挪、文件不删）
+    need('PICK_GAME_DIR' in lib and 'Intent.ACTION_OPEN_DOCUMENT_TREE' in lib and 'this::pickGameDir' in lib,
+         'game folders: settings entry opens the system folder picker')
+    need('GameDirs.add(this, data.getData())' in lib and 'rebuildAppCards();' in lib and 'refreshImports();' in lib,
+         'game folders: a picked folder is stored and scanned')
+    need('GameDirs.list(this)' in lib and 'GameDirs.remove(this, dir)' in lib and 'confirmRemoveGameDir(shown)' in lib,
+         'game folders: listed with remove')
+    need('android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION' in lib,
+         'game folders: unreadable folder points at All files access')
+    need('importGameDirs();' in gamelib and 'TwoFileImport.scanLibrary(dir.path' in gamelib
+         and 'GameDirs.isImported(context, pack, img)' in gamelib and 'GameDirs.rememberImported(context, pack, img)' in gamelib,
+         'game folders: library scans them in place with a remembered-import stamp')
+    need('GameDirs.list(context)' in gamelib and '!dir.readable()' in gamelib,
+         'game folders: unreadable folders are skipped in the scan')
+    need('static void scanLibrary(' in src['twofile'] and 'listener.alreadyImported(pack, img)' in src['twofile']
+         and 'listener.rememberImported(pack, img)' in src['twofile'],
+         'game folders: in-place scan keeps the pair and skips imported pairs')
     # —— 扫描时机
     resume = body(lib, 'protected void onResume()')
     need('if (receive) receiveImport(); else library.scanImports(staging);' in resume, 'scan: onResume scans')
@@ -259,6 +276,9 @@ class ImportUiTest(unittest.TestCase):
              'SettingsCards.Row.action(getString(R.string.appsettings_import), getString(R.string.appsettings_import_note), this::openPack)',
              'settings: App settings import opens the import help'),
             ('library', 'if (receive) receiveImport(); else library.scanImports(staging);', 'if (receive) receiveImport();', 'scan: onResume scans'),
+            ('library', 'GameDirs.add(this, data.getData())', 'true', 'game folders: a picked folder is stored and scanned'),
+            ('gamelib', 'if (!dir.readable()) continue;', '', 'game folders: unreadable folders are skipped in the scan'),
+            ('twofile', 'static void scanLibrary(', 'static void scanLibraryRenamed(', 'game folders: in-place scan keeps the pair and skips imported pairs'),
             ('gamelib', '                try { importTwoFiles(); }\n', '                try { }\n', 'scan: GameLibrary.scanImports scans the import folder'),
             ('library', '        library.scanImports();\n        showImports();', '        showImports();', 'scan: Refresh scans the same way'),
             ('manifest', '<data android:pathPattern=".*\\\\.s2arm" />', '<data android:pathPattern=".*\\\\.zip" />', 'open with: LibraryActivity takes'),

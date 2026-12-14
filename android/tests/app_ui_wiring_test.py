@@ -108,7 +108,8 @@ def problems(src):
                  'GameLanguageSettings.show(this', 'GameVolumeSettings.showLibrary(this', 'CommunityPatchSettings.show(this'):
         need(call in game_cards and call not in app_cards, 'sections: %s is a Game setting' % call)
     need('this::pickModZip' in lib and 'this::pickModFolder' in lib, 'sections: mods import rows exist')
-    need('appSection.addView(buildAppCards());' in lib and 'gameSection.addView(gameCards);' in lib,
+    need('appCardsView = buildAppCards();' in lib and 'appSection.addView(appCardsView);' in lib
+         and 'gameSection.addView(gameCards);' in lib,
          'sections: both sections fill from card builders')
     need(re.findall(r'more\.addView\((\w+)\)', lib) == ['appSection', 'gameSection'], 'sections: the panel holds only the two sections')
     need('sectionHeader(R.string.settings_app_section)' in lib and 'sectionHeader(R.string.settings_game_section)' in lib,
@@ -196,7 +197,7 @@ class AppUiWiringTest(unittest.TestCase):
             ('library', 'this::showImportHelp', 'this::showReport', 'sections: this::showImportHelp is an App setting'),
             ('library', 'this::showSaveManage', 'this::showReport', 'sections: this::showSaveManage is a Game setting'),
             ('library', 'gameSection.setVisibility(section == PANEL_GAME ?', 'gameSection.setVisibility(true ?', 'sections: opening one hides the other'),
-            ('library', 'appSection.addView(buildAppCards());', 'gameSection.addView(buildAppCards());', 'sections: both sections fill from card builders'),
+            ('library', 'appSection.addView(appCardsView);', 'gameSection.addView(appCardsView);', 'sections: both sections fill from card builders'),
             ('library', 'close.setOnClickListener(v -> closePanel());', 'close.setOnClickListener(v -> { });', 'sections: the close button uses closePanel'),
             ('shelf', 'refreshImports.setOnClickListener(v -> listener.refreshImports());', 'refreshImports.setOnClickListener(v -> { });',
              'empty library: Refresh and How to copy them in buttons'),
