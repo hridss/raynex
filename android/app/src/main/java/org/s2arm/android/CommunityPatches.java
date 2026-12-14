@@ -21,9 +21,9 @@ import java.util.regex.Pattern;
  * 和 iOS 不一样的（维护方在 #528 定的）：
  * <ul>
  * <li>画面类 gfx: 全列，由玩家自己选（iOS 只列降负载的；安卓运行时本来就不挡提画质的，cpatch.c cp_ios_blocked 只在 iOS 生效）。</li>
- * <li>不列 fps:（跟帧率开关）和 wsauto:（跟满屏开关）。fps: 安卓没有开关，照运行时口径（没选过 = 开）。
- *     wsauto: 跟游戏库这款的「满屏」开关（#2921，同 iOS settings.m s2a_ios_set_fullscreen：没选过 = 开，关 = 写出的列表里不带族编号）；
- *     动了别的补丁开关时族编号按满屏开关现在的状态带上或不带，不把满屏顺手打开或关掉。</li>
+ * <li>不列 fps:（跟帧率开关）：安卓没有这个开关，照运行时口径（没选过 = 开）。wsauto: 宽 / 窄两份合成一项列出
+ *     （按族开关，标题同 iOS cpatch.title.adaptive）：没选过仍缺省开；玩家关掉它就写出不带族编号的列表，
+ *     运行时这几行随之关、画面回原始比例——「原尺寸 / 满屏」就由这一项选。</li>
  * <li>「没选过」时谁开着照安卓运行时：other: 不开、降负载的 gfx:（第 14 列 load）不开，其余开。</li>
  * <li>定画幅变体按运行时的画幅范围（0.2 &lt; 画幅 &lt; 8）认，同 cpatch.c；范围外的那行运行时当普通行，这里也单列。</li>
  * </ul>
@@ -77,7 +77,7 @@ final class CommunityPatches {
 
     static final class Table {
         final List<Group> groups;
-        final List<String> families;   // 表里的自适应满屏族（wsauto:<族>），不列，写列表时带上
+        final List<String> families;   // 表里的自适应满屏族（wsauto:<族>）编号；页面按族各列一项，这里留作读表统计 / 单测核对
         Table(List<Group> groups, List<String> families) { this.groups = groups; this.families = families; }
         boolean isEmpty() { return groups.isEmpty(); }
         List<Item> items() {
@@ -164,10 +164,18 @@ final class CommunityPatches {
             if (c.length < 9 || c[0].isEmpty()) continue;
             String id = c[0];
             if (id.startsWith("cheat:") || id.startsWith("mod:") || id.startsWith("fps:")) continue;   // 金手指、mod 自带的、跟帧率开关的：不在这里列
-            if (id.startsWith("wsauto:")) {   // 跟满屏开关：不列，记下族编号（去掉末尾 :w / :n），写列表时带上
+            if (id.startsWith("wsauto:")) {   // 自适应满屏族：宽 / 窄两份并成一项，按族编号开关（同 iOS followsFullscreen，但安卓没有单独的满屏开关，这里直接列出来）
                 int side = id.lastIndexOf(':');
                 String tail = id.substring(side + 1);
-                if (side > "wsauto:".length() - 1 && (tail.equals("w") || tail.equals("n"))) families.add(id.substring(0, side));
+                if (side <= "wsauto:".length() - 1 || !(tail.equals("w") || tail.equals("n"))) continue;   // 不认的行：运行时也不收，不列
+                String ident = id.substring(0, side);
+                families.add(ident);
+                boolean verified = c[8].equals("1");
+                Item ad = seen.get(ident);
+                if (ad != null) { ad.verified |= verified; continue; }   // 宽 / 窄两份（跨模块也可能多行）并成一项
+                ad = new Item(ident, !c[4].isEmpty() ? c[4] : id, c[5], WIDESCREEN, verified, false, false, new Text("cpatch.title.adaptive"));
+                seen.put(ident, ad);
+                byKind.get(0).add(ad);
                 continue;
             }
             double fa = id.startsWith("widescreen:") && c.length > 10 ? aspect(c[10]) : 0;
@@ -207,7 +215,8 @@ final class CommunityPatches {
         return on;
     }
 
-    /** 玩家拨了一个开关：回新的存值（页面顺序的开着的项 + 满屏开着时表里的自适应满屏族；一个都没有写 none）。不是这一页的编号：原样回。 */
+    /** 玩家拨了一个开关：回新的存值（页面顺序的开着的项；一个都没有写 none）。不是这一页的编号：原样回。
+     *  自适应满屏族也在这张页面里当普通项（defaultOn），关掉后不再自动带回——这一项就是玩家的「原尺寸 / 满屏」选择。 */
     static String set(Table table, String saved, String ident, boolean on) {
         boolean known = false;
         for (Item it : table.items()) known |= it.ident.equals(ident);
@@ -259,7 +268,6 @@ final class CommunityPatches {
     private static String write(Table table, Set<String> now, boolean fullscreen) {
         List<String> out = new ArrayList<>();
         for (Item it : table.items()) if (now.contains(it.ident)) out.add(it.ident);
-        if (fullscreen) out.addAll(table.families);
         return out.isEmpty() ? NONE : String.join(",", out);
     }
 }

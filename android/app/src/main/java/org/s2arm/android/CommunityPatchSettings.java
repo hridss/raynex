@@ -136,8 +136,11 @@ final class CommunityPatchSettings {
                 return null;
             }
         }
-        File file = new File(game.contentDir(gameRoot), dir + TABLE);
-        if (!Files.isRegularFile(file.toPath(), LinkOption.NOFOLLOW_LINKS)) return null;
+        // 版本目录里的文件是相对符号链接进对象存储（content-addressed，objects/<aa>/<sha256>）：运行时照读，
+        //   这里同 BootContract.under 的口径（只放 <gameRoot> 内或对象存储的那种形状，逃逸仍报错），
+        //   否则资源包是对象存储的款永远读不到 cpatch.tsv，启动器把整个「社区补丁…」入口藏掉（12-09 真机）。
+        File file = BootContract.under(game.contentDir(gameRoot), dir + TABLE, "community patch table");
+        if (!file.isFile()) return null;
         return new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
     }
 

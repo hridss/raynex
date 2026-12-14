@@ -45,7 +45,8 @@ final class CommunityPatchStrings {
         "cpatch.title.widescreenPatch",
         "cpatch.title.fpsPatch",
         "cpatch.title.gfxPatch",
-        "cpatch.title.autoRatio"
+        "cpatch.title.autoRatio",
+        "cpatch.title.adaptive"
     };
 
     /** 键 → 资源号；不认的键回 0。 */
@@ -86,6 +87,7 @@ final class CommunityPatchStrings {
             case "cpatch.title.fpsPatch" -> R.string.cpatch_title_fps_patch;
             case "cpatch.title.gfxPatch" -> R.string.cpatch_title_gfx_patch;
             case "cpatch.title.autoRatio" -> R.string.cpatch_title_auto_ratio;
+            case "cpatch.title.adaptive" -> R.string.cpatch_title_adaptive;
             default -> 0;
         };
     }

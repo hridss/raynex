@@ -363,6 +363,7 @@
     <string name="cpatch_title_fps_patch">Parche de velocidad de fotogramas</string>
     <string name="cpatch_title_gfx_patch">Parche de gráficos</string>
     <string name="cpatch_title_auto_ratio">Parche de pantalla completa (elegido según la proporción de tu pantalla)</string>
+    <string name="cpatch_title_adaptive">Pantalla completa adaptativa (cualquier relación de aspecto)</string>
     <string name="cpatch_open">Parches de la comunidad…</string>
     <string name="cpatch_load_failed">No se pudieron leer los parches de la comunidad de este juego, así que no aparecen. Vuelve a instalar el juego desde S2Arm en tu ordenador e inténtalo de nuevo.</string>
     <string name="game_language">Idioma del juego</string>

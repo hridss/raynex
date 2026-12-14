@@ -363,6 +363,7 @@
     <string name="cpatch_title_fps_patch">幀率修補檔</string>
     <string name="cpatch_title_gfx_patch">畫面修補檔</string>
     <string name="cpatch_title_auto_ratio">滿屏補丁（按螢幕比例自動選）</string>
+    <string name="cpatch_title_adaptive">自適應滿屏（任意螢幕比例）</string>
     <string name="cpatch_open">社群修補檔…</string>
     <string name="cpatch_load_failed">讀不到這款的社群修補檔，所以沒有列出來。請用電腦上的 S2Arm 重新安裝這款，再試一次。</string>
     <string name="game_language">遊戲語言</string>

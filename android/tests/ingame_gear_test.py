@@ -74,7 +74,7 @@ def problems(src):
     need(re.search(r'addView\(button\(context, Glyph\.REPORT, R\.string\.\w+, openReport\)\);', btn) is not None
          and re.search(r'View gear = button\(context, Glyph\.GEAR, R\.string\.\w+, openMenu\);', btn) is not None
          and re.search(r'addView\(gear, gap\);', btn) is not None,
-         'buttons: the gear rightmost, the report button left of it, each opening its own action')
+         'buttons: the report button left, the gear at the right edge, each opening its own action')
     need('b.setOnClickListener(v -> { wake(); open.run(); });' in body(btn, 'private View button('), 'buttons: a tap wakes and opens')
     report = body(main, 'private void showReport()')
     need('ReportDialog.show(this, () -> exportDiagnostics(false), () -> exportDiagnostics(true));' in report,

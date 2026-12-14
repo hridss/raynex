@@ -363,6 +363,7 @@
     <string name="cpatch_title_fps_patch">Correctif de fréquence d\'images</string>
     <string name="cpatch_title_gfx_patch">Correctif graphique</string>
     <string name="cpatch_title_auto_ratio">Correctif plein écran (choisi selon votre ratio d\'écran)</string>
+    <string name="cpatch_title_adaptive">Plein écran adaptatif (tout format d\'image)</string>
     <string name="cpatch_open">Correctifs de la communauté…</string>
     <string name="cpatch_load_failed">Impossible de lire les correctifs de la communauté de ce jeu : ils ne sont donc pas affichés. Réinstallez le jeu depuis S2Arm sur votre ordinateur, puis réessayez.</string>
     <string name="game_language">Langue du jeu</string>

@@ -389,6 +389,7 @@
     <string name="cpatch_title_fps_patch">Frame rate patch</string>
     <string name="cpatch_title_gfx_patch">Graphics patch</string>
     <string name="cpatch_title_auto_ratio">Full-screen patch (picked for your screen ratio)</string>
+    <string name="cpatch_title_adaptive">Adaptive full screen (any aspect ratio)</string>
     <string name="cpatch_open">Community patches…</string>
     <string name="cpatch_load_failed">Couldn\'t read this game\'s community patches, so they aren\'t listed. Install the game again from S2Arm on your computer, then try again.</string>
     <!-- 游戏语言（按款选，GameLanguageSettings）：逐字同 iOS ios/l10n 的 settings.gameLanguage / .system / .restart / .fallback（%@ 写成 %1$s、%2$s）与 common.gotIt -->

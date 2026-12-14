@@ -18,9 +18,9 @@ import java.util.regex.Pattern;
  * （runtime/tests/cpatch/{xc3,mk8d,acnh}.cpatch.tsv，pack/cpatch.py plan 真实跑出、数据写入列是合成字节）手读手写，
  * 安卓与 iOS 不同的几处按维护方在 #528 定的改写：
  * - 画面类 gfx: 全列（iOS 只列降负载的）：xc3 的 7 份 gfx: 安卓列出，iOS 不列；
- * - fps:（跟帧率开关）、wsauto:（跟满屏开关）不列；acnh 只有 fps: → 没有可开关的补丁（入口不显示）；
+ * - fps: 不列（跟帧率开关）；wsauto: 宽 / 窄两份合成一项列出（按族开关，标题同 iOS「自适应满屏」）；acnh 只有 fps: → 没有可开关的补丁（入口不显示）；
  * - 没选过时：other: 不开、降负载 gfx: 不开、其余开（安卓运行时；iOS 上 cp_ios_blocked 另挡）；
- * - 写列表时带上表里的 wsauto: 族编号（不然动了别的开关会把自适应满屏一起关掉）。
+ * - 自适应满屏族没选过仍缺省开；显式关掉后写出的列表不再带族编号（运行时随之关，玩家选「原尺寸」靠这一项）。
  * 运行时口径：runtimeOn 照 runtime/src/cpatch.c cpatch_load_stream 里定 en / fen / x-&gt;en 的那几行手抄（不用被测代码），
  * 每一步核「页面上开着的」与「运行时按写出的 S2A_CPATCH_ON 会开的」逐行一致。
  * 文案：CommunityPatchStrings 的键 → 资源逐条对、CommunityPatches 用到的键都在里面、中英逐字等于 iOS（%@ 写成 %1$s …）。
@@ -70,7 +70,7 @@ public final class CommunityPatchesTest {
         return on != null ? !on.equals("none") && inList(on, id)
             : !id.startsWith("other:") && !(id.startsWith("gfx:") && c.length > 13 && c[13].equals("load"));
     }
-    /** 页面显示开着的项 ⇔ 运行时按存值会开这一项的每一行；不列的 wsauto: 行保持没选过时的样子（开）。 */
+    /** 页面显示开着的项 ⇔ 运行时按存值会开这一项的每一行；wsauto: 宽 / 窄两份并成一项、ident = 族编号。 */
     private static void agrees(String tsv, String saved, String what) {
         CommunityPatches.Table t = CommunityPatches.parse(tsv);
         Set<String> page = CommunityPatches.enabled(t, saved);
@@ -79,7 +79,11 @@ public final class CommunityPatchesTest {
             String[] c = lines[i].split("\t", -1);
             Boolean rt = runtimeOn(saved, c);
             if (rt == null) continue;
-            if (c[0].startsWith("wsauto:")) { eq(rt, true, what + "：" + c[0] + " 照旧开（自适应满屏族随列表带上）"); continue; }
+            if (c[0].startsWith("wsauto:")) {
+                String fam = c[0].substring(0, c[0].lastIndexOf(':'));
+                eq(rt, page.contains(fam), what + "：" + c[0] + " 页面与运行时一致（存值 " + saved + "）");
+                continue;
+            }
             double fa = c[0].startsWith("widescreen:") && c.length > 10 ? atof(c[10]) : 0;
             String ident = fa > 0.2 && fa < 8 ? CommunityPatches.AUTO_RATIO : c[0];
             eq(rt, page.contains(ident), what + "：" + c[0] + " 页面与运行时一致（存值 " + saved + "）");
@@ -221,25 +225,38 @@ public final class CommunityPatchesTest {
         eq(withOther, "gfx:L,gfx:Q,gfx:U,gfx:O,other:g", "⑨ 开 other:");
         agrees(dirs, withOther, "⑨ 开 other:");
 
-        // ⑩ 自适应满屏族（wsauto:）不列；写列表时带上族编号，动了别的开关不把它关掉；全关时只剩族编号（不写 none）
+        // ⑩ 自适应满屏族（wsauto:）宽 / 窄两份合成一项、归满屏组（同 iOS cpatch.title.adaptive）：开关按族；
+        //    没选过仍缺省开；关掉写出的列表不带族编号，运行时这几行随之关（玩家选「原尺寸」靠这一项）；全关写 none
         String ws = HEAD + "wsauto:fam1:w\tmain\t0\tultrawide\tAdaptive\t\tw.pchtxt\t\t1\nwsauto:fam1:n\tmain\t1\tultrawide\tAdaptive\t\tn.pchtxt\t\t1\n"
             + "widescreen:a\tmain\t2\tultrawide\tUltrawide\t\ta.pchtxt\t\t0\n";
         t = CommunityPatches.parse(ws);
-        eq(idents(t), List.of("widescreen:a"), "⑩ wsauto: 不列");
+        eq(groups(t, zh), "满屏×2", "⑩ 自适应族与定画幅项同列满屏组");
+        eq(idents(t), List.of("wsauto:fam1", "widescreen:a"), "⑩ wsauto: 宽 / 窄合成一项（族编号）");
+        eq(CommunityPatches.resolve(t.items().get(0).title, zh), "自适应满屏（任意屏幕比例）", "⑩ 自适应项中文名（同 iOS）");
         eq(t.families, List.of("wsauto:fam1"), "⑩ 记下族编号（去掉 :w / :n）");
+        eq(new ArrayList<>(CommunityPatches.enabled(t, null)), List.of("wsauto:fam1", "widescreen:a"), "⑩ 没选过：两项都开");
+        agrees(ws, null, "⑩ 没选过");
         String off = CommunityPatches.set(t, null, "widescreen:a", false);
-        eq(off, "wsauto:fam1", "⑩ 关掉唯一一项：只剩族编号");
-        agrees(ws, off, "⑩ 关掉唯一一项");
-        String on = CommunityPatches.set(t, off, "widescreen:a", true);
-        eq(on, "widescreen:a,wsauto:fam1", "⑩ 再开：项 + 族编号");
-        agrees(ws, on, "⑩ 再开");
-        demand(!runtimeOn("widescreen:a", "wsauto:fam1:w\tmain\t0\tultrawide\tAdaptive\t\tw.pchtxt\t\t1".split("\t", -1)),
-            "⑩ 负对照：列表里不带族编号，运行时就把自适应满屏关了（所以要带）");
+        eq(off, "wsauto:fam1", "⑩ 关掉定画幅项：族照开");
+        agrees(ws, off, "⑩ 关掉定画幅项");
+        String famOff = CommunityPatches.set(t, null, "wsauto:fam1", false);   // 玩家要的「原尺寸」：不带族编号
+        eq(famOff, "widescreen:a", "⑩ 关掉自适应项：写回定画幅项、不带族编号");
+        agrees(ws, famOff, "⑩ 关掉自适应项");
+        demand(!runtimeOn(famOff, "wsauto:fam1:w\tmain\t0\tultrawide\tAdaptive\t\tw.pchtxt\t\t1".split("\t", -1)),
+            "⑩ 自适应项关掉：运行时这几行都关");
+        String bothOff = CommunityPatches.set(t, famOff, "widescreen:a", false);
+        eq(bothOff, "none", "⑩ 两项都关 → none");
+        agrees(ws, bothOff, "⑩ 全关");
+        eq(CommunityPatches.set(t, "none", "widescreen:a", true), "widescreen:a", "⑩ none 下只开定画幅项：族保持关");
+        CommunityPatches.Table onlyFam = CommunityPatches.parse(HEAD + "wsauto:fam2:w\tmain\t0\tultrawide\tAdaptive\t\tw.pchtxt\t\t1\n");
+        eq(groups(onlyFam, zh), "满屏×1", "⑩ 只有自适应族：满屏组一项");
+        eq(CommunityPatches.set(onlyFam, null, "wsauto:fam2", false), "none", "⑩ 只有自适应族：关掉写 none");
+        agrees(HEAD + "wsauto:fam2:w\tmain\t0\tultrawide\tAdaptive\t\tw.pchtxt\t\t1\n", "none", "⑩ 只有自适应族：全关");
 
         // ⑩b 游戏库「满屏」开关（#2921，同 iOS settings.m s2a_ios_fullscreen_state / s2a_ios_set_fullscreen）。手算：
-        //   缺省开：带自适应满屏补丁的款没选过 = 开、运行时两档都加载；没补丁的款没选过 = 关（我方通用满屏缺省不开），起局都不设 S2A_WIDESCREEN；
-        //   关：族编号拿掉 → 运行时这族不加载，起局 S2A_WIDESCREEN=0（原比例加黑边）；别的补丁项不动；满屏关着时拨别的项不把族带回来；
-        //   没补丁的款明确开 → 起局 "1"（我方通用满屏）；能力清单强信号判坏 → 显示关、起局不设
+        //   满屏开关只管起局的 S2A_WIDESCREEN（关 = "0" 原比例加黑边；带自适应族的款明确开 = 补丁铺满不设；没族的款明确开 = "1" 我方通用满屏）；
+        //   自适应族是补丁页普通项（defaultOn，玩家的「原尺寸 / 满屏」选择），setFullscreen 落盘的列表 = 当前页面开关，不带 / 拿掉族编号；
+        //   能力清单强信号判坏 → 显示关、起局不设
         String[] wsW = "wsauto:fam1:w\tmain\t0\tultrawide\tAdaptive\t\tw.pchtxt\t\t1".split("\t", -1), wsN = "wsauto:fam1:n\tmain\t1\tultrawide\tAdaptive\t\tn.pchtxt\t\t1".split("\t", -1);
         CommunityPatches.Table plain = CommunityPatches.parse(HEAD + "widescreen:a\tmain\t2\tultrawide\tUltrawide\t\ta.pchtxt\t\t0\n");
         demand(CommunityPatches.fullscreenOn(null, false, t), "⑩b 缺省开：带补丁的款没选过 = 开");
@@ -247,18 +264,16 @@ public final class CommunityPatchesTest {
         eq(CommunityPatches.fullscreenLaunch(null, false, t), null, "⑩b 没选过：起局不设 S2A_WIDESCREEN");
         demand(!CommunityPatches.fullscreenOn(null, false, plain) && !CommunityPatches.fullscreenOn(null, false, null), "⑩b 没补丁的款没选过 = 关（同 iOS）");
         String fsOff = CommunityPatches.setFullscreen(t, null, false);
-        eq(fsOff, "widescreen:a", "⑩b 关满屏：只拿掉族编号，别的项照旧（没选过时 widescreen:a 缺省开）");
-        demand(!CommunityPatches.familiesOn(t, fsOff) && !CommunityPatches.fullscreenOn(false, false, t), "⑩b 关了读回关");
-        demand(!runtimeOn(fsOff, wsW) && !runtimeOn(fsOff, wsN), "⑩b 关满屏：运行时这族补丁不加载");
+        eq(fsOff, "wsauto:fam1,widescreen:a", "⑩b 关满屏：补丁列表不动（族是补丁页普通项），落盘当前页面开关");
+        demand(CommunityPatches.familiesOn(t, fsOff) && runtimeOn(fsOff, wsW) && runtimeOn(fsOff, wsN), "⑩b 关满屏：这族补丁照常加载，比例由 S2A_WIDESCREEN 管");
         eq(CommunityPatches.fullscreenLaunch(false, false, t), "0", "⑩b 关满屏：起局 S2A_WIDESCREEN=0");
         eq(CommunityPatches.fullscreenLaunch(false, false, plain), "0", "⑩b 没补丁的款关：起局 S2A_WIDESCREEN=0");
         eq(CommunityPatches.setFullscreen(t, "none", false), "none", "⑩b 全关时关满屏：仍是 none");
-        String fsOffOther = CommunityPatches.set(t, fsOff, "widescreen:a", false);
-        eq(fsOffOther, "none", "⑩b 满屏关着再关别的：不把族编号带回来");
-        demand(!runtimeOn(fsOffOther, wsW), "⑩b 满屏关着再关别的：运行时仍不加载");
-        String fsOn = CommunityPatches.setFullscreen(t, fsOffOther, true);
-        eq(fsOn, "wsauto:fam1", "⑩b 再开满屏：带回族编号");
-        demand(CommunityPatches.familiesOn(t, fsOn) && runtimeOn(fsOn, wsW), "⑩b 再开满屏：运行时加载");
+        String famOffB = CommunityPatches.set(t, fsOff, "wsauto:fam1", false);   // 玩家在补丁页关族 = 原尺寸
+        eq(famOffB, "widescreen:a", "⑩b 补丁页关掉自适应项：写回定画幅项、不带族编号");
+        demand(!runtimeOn(famOffB, wsW) && !runtimeOn(famOffB, wsN), "⑩b 自适应项关掉：运行时这几行都关");
+        eq(CommunityPatches.setFullscreen(t, famOffB, true), "widescreen:a", "⑩b 再开满屏：补丁列表不动");
+        demand(CommunityPatches.fullscreenLaunch(true, false, t) == null, "⑩b 带补丁的款明确开：补丁铺满，不设");
         eq(CommunityPatches.fullscreenLaunch(true, false, t), null, "⑩b 带补丁的款明确开：补丁铺满，不设");
         eq(CommunityPatches.fullscreenLaunch(true, false, plain), "1", "⑩b 没补丁的款明确开：走我方通用满屏");
         eq(CommunityPatches.fullscreenLaunch(true, false, null), "1", "⑩b 没有补丁表的款明确开：走我方通用满屏");
