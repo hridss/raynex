@@ -69,6 +69,16 @@
     <string name="ldn_test_failed">No se pudo conectar a %1$s:30456 en 3 segundos, o se rechazó la conexión. Inicia el juego del relé, mantenlo en primer plano y revisa la VPN/red y el cortafuegos. Aun así puedes guardar e intentarlo más tarde.</string>
     <string name="ldn_saved">Guardado. Cierra la app por completo y vuelve a abrirla para aplicarlo.</string>
     <string name="ldn_help">Todos los jugadores deben usar el mismo relé. Mantén la app del relé en primer plano. Usa una IPv4 accesible: pública, de LAN o de una VPN configurada aparte; no se incluye ninguna VPN. El puerto TCP fijo 30456 debe ser accesible. Al alojar, se escucha en todas las interfaces de red y se abre el puerto 30456 a los equipos que puedan alcanzarlo; úsalo solo en redes de confianza. El modo manual no descubre ni elige un relé. Tras cambiar algo, cierra la app por completo y vuelve a abrirla; al volver a un juego en marcha se mantienen sus ajustes anteriores.</string>
+    <string name="nextendo_settings">Juego en línea (Nextendo)…</string>
+    <string name="nextendo_enable">Activar el juego en línea</string>
+    <string name="nextendo_sign_in">Iniciar sesión</string>
+    <string name="nextendo_sign_out">Cerrar sesión</string>
+    <string name="nextendo_status_signed_out">Sesión no iniciada</string>
+    <string name="nextendo_status_signed_in">Sesión iniciada como %1$s (%2$s)</string>
+    <string name="nextendo_waiting">Completa el inicio de sesión en el navegador y vuelve aquí.</string>
+    <string name="nextendo_signed_out">Sesión cerrada. Sal por completo de la aplicación y vuelve a abrirla para aplicar los cambios.</string>
+    <string name="nextendo_error">Error al iniciar sesión: %1$s</string>
+    <string name="nextendo_help">Inicia sesión con una cuenta de Nextendo para jugar en línea. Todos los jugadores deben usar una versión del juego compatible con Nextendo. Los tokens se guardan en el almacenamiento privado de esta aplicación; el juego los renueva al iniciarse. Sal por completo y vuelve a abrir la aplicación tras los cambios.</string>
     <string name="fps_overlay_show">Mostrar FPS y memoria (FPS = envíos de fotogramas correctos)</string>
     <string name="quality_high">Alta calidad</string>
     <string name="quality_saver">Ahorro de batería</string>
