@@ -450,14 +450,14 @@ class ShellOwner(unittest.TestCase):
         """新包按 App 自己写的类别（Info.plist S2AKind，apps 第五列）认，不看包名（期望手写）：
           正例（要排除）：别的电脑用显式描述文件出的独立 App（包名任意 com.acme.one、主程序 Raynex、设备记录里没有）带 standalone；
                           撞号「.s2」后又接团队号的独立 App（两段后缀）带 standalone；
-          反例（要保留）：改了包名的通用壳（com.esign.anything，主程序 Raynex）带 container；实验包 io.s2arm-exp.*（没有类别、没有壳号）；
+          反例（要保留）：改了包名的通用壳（com.esign.anything，主程序 S2Arm）带 container；实验包 io.s2arm-exp.*（没有类别、没有壳号）；
           老包没有类别：带壳号、主屏名是纯游戏名的（多半是老独立 App）照列，标 looksStandalone 推之前说明；主屏名带 Raynex 的（通用壳、实验容器）不标"""
         rows = [(SHELL_BID, "S2Arm", TEAM, "0.6.11", "container", "1", "S2Arm"),
                 ("com.acme.one", "S2Arm", TEAM, "0.6.11", "standalone", "1", "Game One"),
                 (APP1 + ".s2." + TEAM.lower(), "S2Arm", TEAM, "0.6.11", "standalone", "1", "Game One"),
                 ("com.esign.anything", "S2Arm", "OTHER", "0.6.11", "container", "1", "S2Arm"),
-                ("io.s2arm-exp.imltest", "S2Arm", TEAM, "0.1", "", "", "Hollow Knight Silksong S2Arm"),
-                ("io.s2arm-exp.t01006a800016e000", "S2Arm", "", "", "", "1", "Super Smash Bros Ultimate S2Arm"),   # 真机实测行：带壳号的实验容器，主屏名带 S2Arm
+                ("io.s2arm-exp.imltest", "S2Arm", TEAM, "0.1", "", "", "Hollow Knight Silksong Raynex"),
+                ("io.s2arm-exp.t01006a800016e000", "S2Arm", "", "", "", "1", "Super Smash Bros Ultimate Raynex"),   # 真机实测行：带壳号的实验容器，主屏名带 Raynex
                 ("com.old.one", "S2Arm", TEAM, "0.6.9", "", "1", "Game Two"),
                 ("com.old.shell", "S2Arm", TEAM, "0.6.9", "", "1", "S2Arm")]
         with tempfile.TemporaryDirectory() as d:

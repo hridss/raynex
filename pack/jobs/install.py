@@ -3425,7 +3425,7 @@ def installed_s2arm(c, ph):
 # 独立 App 的包名形状（app_bundle_id、devcert.bundle_id 前缀通配那支、导出未签名包的 ipa.standalone_bundle）：只给没有 S2AKind 的老包兜底（新包按 Info.plist 的
 #   S2AKind 认，见 installed_s2arm_on）。后面最多再接两段：撞号自动换的「.s2」（ALT_BUNDLE_SUFFIX）、AltStore / SideStore 签时接的「.团队号」，两段都在也认
 STANDALONE_BID = re.compile(r"(?:io\.s2arm\.games\.[a-z0-9]+\.[0-9a-f]{16}|.+\.s2arm\.[0-9a-f]{16})(?:\.[a-z0-9]+){0,2}")
-SHELL_BRAND = "S2Arm"   # 通用壳 / 多款容器的主屏名带它（缺省就叫 S2Arm，实验包「<游戏> S2Arm」）；独立 App 的主屏名是纯游戏名（ship_ext ascii_display_name brand=False）
+SHELL_BRANDS = ("Raynex", "S2Arm")   # 通用壳 / 多款容器的主屏名带品牌名（新版本 Raynex，旧版本 S2Arm——旧设备上装着的壳还要认）；独立 App 的主屏名是纯游戏名（ship_ext ascii_display_name brand=False）
 
 
 def standalone_bids(rec):
@@ -3455,7 +3455,7 @@ def installed_s2arm_on(c, udid, rec=None):
         if kind != "container" and not ((b.lower().startswith(S2ARM_BID_PREFIX) or e == main) and b.lower() not in skip and not STANDALONE_BID.fullmatch(b.lower())):
             continue
         a = dict(bundleId=b, team=t or None, version=v or None)
-        if kind != "container" and shell and name.strip() and SHELL_BRAND.lower() not in name.lower():
+        if kind != "container" and shell and name.strip() and not any(brand.lower() in name.lower() for brand in SHELL_BRANDS):
             a.update(looksStandalone=True, name=name.strip())
         apps.append(a)
     c.__dict__.setdefault("_s2arm_apps", {})[udid] = apps   # 本次作业里记下（app_version_on 读，推送前不为取版本再列一次设备）
