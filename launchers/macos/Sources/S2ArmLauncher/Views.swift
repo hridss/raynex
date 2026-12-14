@@ -441,6 +441,7 @@ struct SettingsView: View {
                     }.font(.caption).foregroundStyle(.secondary)
                 }
             }
+            NextendoPanel()
             GlassPanel {
                 HStack {
                     Label(L("运行与构建环境"),systemImage:"cpu").font(.headline)
