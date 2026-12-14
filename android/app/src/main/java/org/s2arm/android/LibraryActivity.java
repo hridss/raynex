@@ -326,8 +326,11 @@ public final class LibraryActivity extends Activity {
         // 游戏目录（同 iOS 壳的「游戏来源」）：玩家指定本机存储 / SD 卡上的文件夹，App 启动 / 回前台 / 刷新时扫其中的两件套。
         java.util.List<SettingsCards.Row> gameDirRows = new java.util.ArrayList<>();
         gameDirRows.add(SettingsCards.Row.action(getString(R.string.game_dirs_add), getString(R.string.game_dirs_add_note), this::pickGameDir));
+        java.util.List<GameDirs.Dir> gameDirs = GameDirs.list(this);
+        if (gameDirs.isEmpty())
+            gameDirRows.add(SettingsCards.Row.value(getString(R.string.game_dirs_none), getString(R.string.game_dirs_none_note), ""));
         boolean needsAllFiles = false;
-        for (GameDirs.Dir dir : GameDirs.list(this)) {
+        for (GameDirs.Dir dir : gameDirs) {
             boolean readable = dir.readable();
             if (!readable) needsAllFiles = true;
             String note = readable ? dir.path.getAbsolutePath()
@@ -523,15 +526,6 @@ public final class LibraryActivity extends Activity {
         return cards;
     }
 
-    // ---- 两件套导入（「放这里导入」）----
-
-    private String folderShown() {
-        java.io.File[] media = getExternalMediaDirs();
-        return ImportFolder.shown(media == null || media.length == 0 ? null : media[0],
-            android.os.Environment.getExternalStorageDirectory(), getPackageName());
-    }
-
-    /** 「刷新」：马上再扫一遍导入文件夹（同回到前台时那一遍）。 */
     // ---- 游戏目录（GameDirs）：设置里加 / 移除本机存储或 SD 卡上的文件夹，扫其中的 .s2arm + .img 两件套 ----
 
     private void pickGameDir() {
@@ -586,7 +580,7 @@ public final class LibraryActivity extends Activity {
     private void showImportHelp() {
         new android.app.AlertDialog.Builder(this)
             .setTitle(R.string.import_how_title)
-            .setMessage(getString(R.string.import_how_text, folderShown()))
+            .setMessage(getString(R.string.import_how_text))
             .setPositiveButton(R.string.import_refresh, (dialog, which) -> refreshImports())
             .setNegativeButton(R.string.import_dismiss, null)
             .show();
@@ -1102,7 +1096,7 @@ public final class LibraryActivity extends Activity {
             String name = names.getOrDefault(titleId, titleId);
             new android.app.AlertDialog.Builder(this)
                 .setTitle(R.string.library_image_missing_title)
-                .setMessage(getString(R.string.library_image_missing_text, name, folderShown()))
+                .setMessage(getString(R.string.library_image_missing_text, name))
                 .setPositiveButton(R.string.import_refresh, (d, w) -> refreshImports())
                 .setNegativeButton(R.string.import_dismiss, null)
                 .show();

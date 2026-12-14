@@ -33,7 +33,7 @@
     <string name="import_refresh">更新</string>
     <string name="import_how">コピーのしかた</string>
     <string name="import_how_title">ゲームを取り込む</string>
-    <string name="import_how_text">ゲームは 1 本につき 2 つのファイル（名前.s2arm と 名前.img）です。両方をスマホの次のフォルダに入れてください：\n%1$s\nRaynex に戻ると自動で取り込まれ、取り込み後フォルダは空になります。\n\n• USB ケーブルでパソコンに接続：スマホで「ファイル転送」を選び、パソコンでこのフォルダを開いて 2 つのファイルをドラッグします。\n• スマホのファイル管理アプリ：ダウンロードした 2 つのファイルをこのフォルダに移動します。\n• パソコンの Raynex：スマホをケーブルで接続していれば、Raynex が書き出し後に 2 つのファイルをこのフォルダへ直接送れます。\n• チャットやダウンロードのアプリで .s2arm をタップし「Raynex で開く」を選んでも取り込めます。.img はこのフォルダに入れる必要があります。</string>
+    <string name="import_how_text">各ゲームは NAME.s2arm と NAME.img の 2 ファイルです。まず「設定 → ゲームフォルダー」でフォルダーを追加し、そのフォルダーに 2 ファイルを入れてください。Raynex は起動時・前面に戻ったとき・更新をタップしたときに追加済みフォルダーをスキャンします。インポート後もファイルはその場に残ります。\n\n• USB ケーブルでパソコンに接続：スマートフォンで「ファイル転送」を選び、パソコンでゲームフォルダーを開いて 2 ファイルをドラッグします。\n• スマートフォンのファイルマネージャー：ダウンロードした 2 ファイルをゲームフォルダーへ移動します。\n• パソコンの Raynex：スマートフォンをケーブルで接続していれば、書き出し後に 2 ファイルをアプリへ直接送れます。\n• チャットやダウンロードアプリで .s2arm をタップし「Raynex で開く」も使えます。.img はゲームフォルダーに入れてください。</string>
     <string name="import_dismiss">OK</string>
     <string name="import_running">%1$s を取り込み中（%2$s）…</string>
     <string name="import_opening">%1$s を取り込み中…</string>
@@ -288,7 +288,7 @@
     <string name="library_your_games">あなたのゲーム</string>
     <string name="library_position">%1$d / %2$d</string>
     <string name="library_empty">ゲームがありません</string>
-    <string name="library_empty_hint">各ゲームの 2 つのファイル（名前.s2arm と 名前.img）を、このスマホの「%1$s」フォルダに入れてください。ここに戻ると自動で取り込まれます。</string>
+    <string name="library_empty_hint">「設定 → ゲームフォルダー」でフォルダーを追加し、各ゲームの 2 ファイル（NAME.s2arm と NAME.img）を入れると、ここに自動で表示されます。</string>
     <string name="library_playtime_minutes">{0} 分プレイ</string>
     <string name="library_playtime_hours">{0} 時間プレイ</string>
     <string name="library_playtime_today">今日</string>
@@ -491,7 +491,9 @@
     <string name="appsettings_data_note">本機の固定フォルダー。「ゲームをインポート」に 2 つのファイルを置きます。</string>
     <string name="appsettings_data_value">この端末</string>
     <string name="game_dirs_group">ゲームフォルダー</string>
-    <string name="game_dirs_note">この端末または SD カード上の .s2arm + .img のペアが入ったフォルダーを追加します。ファイルはそのままの場所に残ります。新しく追加・更新されたペアは、アプリの起動時・前面に戻ったとき・更新をタップしたときにインポートされます。</string>
+    <string name="game_dirs_note">ゲームはこれらのフォルダーからのみインポートします。ファイルはその場に残ります。新しい／変更されたペアは、アプリ起動時・前面に戻ったとき・更新をタップしたときにインポートされます。フォルダーがない場合、他の場所を自動でスキャンしません。</string>
+    <string name="game_dirs_none">ゲームフォルダーがありません</string>
+    <string name="game_dirs_none_note">追加するとゲームをインポートできます</string>
     <string name="game_dirs_add">ゲームフォルダーを追加…</string>
     <string name="game_dirs_add_note">内部ストレージまたは SD カード上のフォルダーを選んでください。</string>
     <string name="game_dirs_unsupported">このフォルダーはファイルとして読み取れません。内部ストレージまたは SD カード上のフォルダーを選んでください。</string>
@@ -514,7 +516,7 @@
     <string name="import_game_running">%1$s は実行中です。ゲームを終了してここに戻ると、自動でインポートされます。</string>
     <string name="import_version_mismatch">%1$s：.s2arm と .img がこのゲームの別々のバージョン（本体または更新が違う）から書き出されています。同じバージョンから書き出した組を使ってください。</string>
     <string name="library_image_missing_title">ゲームデータが必要です</string>
-    <string name="library_image_missing_text">%1$s のゲームデータ（.img）が見つかりません。移動または削除された可能性があります。パソコンで書き出した %1$s.s2arm と %1$s.img を「%2$s」フォルダに戻すと、ここに戻ったときに再インポートされます。</string>
+    <string name="library_image_missing_text">%1$s のゲームデータ（.img）が見つかりません。移動または削除された可能性があります。%1$s.s2arm と %1$s.img を、インポート時に使ったゲームフォルダーへ戻してください。ここに戻ると再インポートされます。</string>
     <string name="library_unusable_title">このゲームを起動できません</string>
     <string name="library_unusable_app_text">%1$s は別のバージョンのアプリ向けに書き出されたため、起動できません。パソコンで最新のランチャーを使って書き出し直し、もう一度スマートフォンに送ってください。</string>
     <string name="library_unusable_broken_text">%1$s を読み込めません。転送が終わっていないか、壊れている可能性があります。パソコンからもう一度スマートフォンに送ってください。</string>

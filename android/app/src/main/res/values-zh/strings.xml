@@ -34,12 +34,12 @@
     <string name="import_refresh">刷新</string>
     <string name="import_how">怎么拷进来</string>
     <string name="library_image_missing_title">需要游戏数据</string>
-    <string name="library_image_missing_text">%1$s 的游戏数据（.img）不见了，可能被移走或删掉了。把电脑上出的 %1$s.s2arm 和 %1$s.img 一起放回「%2$s」文件夹，回到这里会重新导入。</string>
+    <string name="library_image_missing_text">%1$s 的游戏数据（.img）不见了，可能被移走或删掉了。把 %1$s.s2arm 和 %1$s.img 一起放回导入时用的游戏目录，回到这里会重新导入。</string>
     <string name="library_unusable_title">这款游戏起不来</string>
     <string name="library_unusable_app_text">%1$s 是给别的 App 版本出的包，和当前 App 不配，起不来。在电脑上用新版启动器重新出包，再推到手机上一次。</string>
     <string name="library_unusable_broken_text">%1$s 的包读不了，可能没传完或已损坏。在电脑上重新推到手机上一次。</string>
     <string name="import_how_title">导入游戏</string>
-    <string name="import_how_text">每款游戏有两个文件：名字.s2arm 和 名字.img。把两个都放进手机上的这个文件夹：\n%1$s\n回到 Raynex 就会自动导入，导入完文件夹会清空。\n\n• 数据线连电脑：手机上选「传输文件」，在电脑上打开这个文件夹，把两个文件拖进去。\n• 手机上的文件管理器：把下载好的两个文件移动到这个文件夹。\n• 电脑上的 Raynex：手机用数据线连着电脑时，Raynex 出完包可以把两个文件直接推进这个文件夹。\n• 在聊天、下载等 App 里点 .s2arm，选「用 Raynex 打开」也行；.img 还是要放进这个文件夹。</string>
+    <string name="import_how_text">每款游戏有两个文件：名字.s2arm 和 名字.img。先在「设置 → 游戏目录」添加一个文件夹，再把两个文件放进这些文件夹里。Raynex 会在启动、回到前台或点刷新时扫描添加的目录；导入后文件留在原处。\n\n• 数据线连电脑：手机上选「传输文件」，在电脑上打开游戏目录，把两个文件拖进去。\n• 手机上的文件管理器：把下载好的两个文件移动到游戏目录。\n• 电脑上的 Raynex：手机用数据线连着电脑时，Raynex 出完包可以把两个文件直接推进 App。\n• 在聊天、下载等 App 里点 .s2arm，选「用 Raynex 打开」也行；.img 仍要放进游戏目录。</string>
     <string name="import_dismiss">知道了</string>
     <string name="import_running">正在导入 %1$s（%2$s）…</string>
     <string name="import_opening">正在导入 %1$s…</string>
@@ -309,7 +309,7 @@
     <string name="library_your_games">你的游戏</string>
     <string name="library_position">第 %1$d 个，共 %2$d</string>
     <string name="library_empty">还没有游戏</string>
-    <string name="library_empty_hint">把每款游戏的 .s2arm 和 .img 两个文件拷进手机的「%1$s」文件夹，回到这里就会自动导入。</string>
+    <string name="library_empty_hint">先去「设置 → 游戏目录」添加一个文件夹，把每款游戏的 .s2arm 和 .img 两个文件放进去，回到这里就会自动出现。</string>
     <string name="library_playtime_minutes">玩了 {0} 分钟</string>
     <string name="library_playtime_hours">玩了 {0} 小时</string>
     <string name="library_playtime_today">今天</string>
@@ -519,7 +519,9 @@
     <string name="appsettings_data_note">本机固定目录；在「导入游戏」里放两件套。</string>
     <string name="appsettings_data_value">本机</string>
     <string name="game_dirs_group">游戏目录</string>
-    <string name="game_dirs_note">添加手机或 SD 卡上放着 .s2arm + .img 的文件夹。文件原地不动；新放进或换过的两件套会在 App 启动、回到前台或点刷新时导入。</string>
+    <string name="game_dirs_note">游戏只从这些目录导入。文件原地不动；新放进或换过的两件套会在 App 启动、回到前台或点刷新时导入。没有添加目录时不会自动扫描其他位置。</string>
+    <string name="game_dirs_none">还没有游戏目录</string>
+    <string name="game_dirs_none_note">添加一个才能导入游戏</string>
     <string name="game_dirs_add">添加游戏目录…</string>
     <string name="game_dirs_add_note">选一个本机存储或 SD 卡上的文件夹。</string>
     <string name="game_dirs_unsupported">这个文件夹读不成文件；请选本机存储或 SD 卡上的文件夹。</string>

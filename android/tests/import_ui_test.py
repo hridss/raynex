@@ -127,16 +127,21 @@ def problems(src):
     # —— 空库页与导入说明
     for lang, table in (('en', en), ('zh', zh)):
         hint = table.get('library_empty_hint', '')
-        need('%1$s' in hint and '.s2arm' in hint and '.img' in hint, 'empty library: the hint (%s) says both files go into the folder' % lang)
+        need('.s2arm' in hint and '.img' in hint and ('Settings' in hint or '设置' in hint or '設定' in hint) and '%1$s' not in hint,
+             'empty library: the hint (%s) says both files go into a game folder' % lang)
         how = table.get('import_how_text', '')
-        need('%1$s' in how and how.count('•') >= 4, 'import help: (%s) names the folder and the ways in' % lang)
-    need('context.getString(R.string.library_empty_hint, folder)' in shelf and 'ImportFolder.shown(' in shelf,
-         'empty library: the hint shows the real folder')
+        need(how.count('•') >= 4 and ('Settings' in how or '设置' in how or '設定' in how) and '%1$s' not in how,
+             'import help: (%s) names the game folders and the ways in' % lang)
+        note = table.get('game_dirs_note', '')
+        need(('only' in note.lower() or '只从' in note) and table.get('game_dirs_none'),
+             'game folders: (%s) says only configured folders are scanned' % lang)
+    need('context.getString(R.string.library_empty_hint)' in shelf and 'ImportFolder.shown(' not in shelf,
+         'empty library: the hint no longer points at a default folder')
     need('refreshImports.setOnClickListener(v -> listener.refreshImports());' in shelf and 'importHelp.setOnClickListener(v -> listener.importHelp());' in shelf,
          'empty library: Refresh and How to copy them in')
     helpd = body(lib, 'private void showImportHelp()')
-    need('getString(R.string.import_how_text, folderShown())' in helpd and '.setPositiveButton(R.string.import_refresh, (dialog, which) -> refreshImports())' in helpd,
-         'import help: folder + Refresh')
+    need('getString(R.string.import_how_text)' in helpd and '.setPositiveButton(R.string.import_refresh, (dialog, which) -> refreshImports())' in helpd,
+         'import help: game folders + Refresh')
     need('SettingsCards.Row.action(getString(R.string.appsettings_import), getString(R.string.appsettings_import_note), this::showImportHelp)' in body(lib, 'private android.view.View buildAppCards()'),
          'settings: App settings import opens the import help')
     need(not re.search(r'pickPackage|useInPlace|inPlaceButton|PICK_PACKAGE|PICK_IN_PLACE|library\.importTree|R\.string\.in_place_', lib),
@@ -155,6 +160,15 @@ def problems(src):
          'game folders: library scans them in place with a remembered-import stamp')
     need('GameDirs.list(context)' in gamelib and '!dir.readable()' in gamelib,
          'game folders: unreadable folders are skipped in the scan')
+    need('importGameDirs();' in gamelib and 'importPushedInbox();' in gamelib and 'TwoFileImport.settled' not in gamelib
+         and 'dropScanned' not in gamelib,
+         'game folders: the regular scan only walks configured folders')
+    need('static final String PUSH_MARKER = ".raynex-push";' in gamelib and 'if (!marker.isFile()) return;' in gamelib,
+         'game folders: the default folder is scanned only for a marked computer push')
+    need('String now = GameDirs.signature(context);' in gamelib and 'gameDirsScanned' in gamelib,
+         'game folders: foreground polling watches configured folders')
+    need('importOpenedFolder(media[0]);' in gamelib and 'private void importOpenedFolder(File media0)' in gamelib,
+         'game folders: open-with scans the inbox once')
     need('static void scanLibrary(' in src['twofile'] and 'listener.alreadyImported(pack, img)' in src['twofile']
          and 'listener.rememberImported(pack, img)' in src['twofile'],
          'game folders: in-place scan keeps the pair and skips imported pairs')
@@ -185,8 +199,8 @@ def problems(src):
     need('round.setColor(ready ? READY : ATTENTION)' in shelf and 'Color.rgb(255, 199, 61)' in shelf, 'image missing: attention dot (iOS ShellPalette.attention)')
     for lang, table in (('en', en), ('zh', zh)):
         t = table.get('library_image_missing_text', '')
-        need('%1$s.s2arm' in t and '%1$s.img' in t and '%2$s' in t and table.get('library_image_missing_title'),
-             'image missing: sentence (%s) names both files and the folder' % lang)
+        need('%1$s.s2arm' in t and '%1$s.img' in t and '%2$s' not in t and ('游戏目录' in t or 'game folder' in t.lower()) and table.get('library_image_missing_title'),
+             'image missing: sentence (%s) names both files and the game folder' % lang)
     # 差异表 #13：包起不来（和 App 版本不配 / 读不了 / 旧格式）也不从库里悄悄消失（同 iOS 坏包留在库里、说怎么修）——
     #   照常列出（读不出就用目录名）、黄点，点开用玩家句说原因和办法、不起局；重新推过来（onGameAvailable）恢复成能玩
     refused = a0[a0.index('if (mismatch != null) {'):a0.index('} else {', a0.index('if (mismatch != null) {'))]
@@ -267,17 +281,19 @@ class ImportUiTest(unittest.TestCase):
             ('zh', '还差 %1$s.img：把它也放进「%2$s」', '还差 .img：把它也放进导入文件夹', 'sentences: import_missing_img (zh)'),
             ('library', 'String line = ImportNotice.text(this, result);', 'String line = result.code + ": " + result.detail;',
              'screen: the status line and the opening sheet show the ImportNotice sentence'),
-            ('en', 'into the \\"%1$s\\" folder on this phone', 'into the import folder on this phone', 'empty library: the hint (en)'),
+            ('en', 'Games import only from these folders.', 'Games import from any folder.', 'game folders: (en) says only configured folders are scanned'),
             ('shelf', 'refreshImports.setOnClickListener(v -> listener.refreshImports());', 'refreshImports.setOnClickListener(v -> { });',
              'empty library: Refresh and How to copy them in'),
             ('library', '.setPositiveButton(R.string.import_refresh, (dialog, which) -> refreshImports())', '.setPositiveButton(R.string.import_refresh, null)',
-             'import help: folder + Refresh'),
+             'import help: game folders + Refresh'),
             ('library', 'SettingsCards.Row.action(getString(R.string.appsettings_import), getString(R.string.appsettings_import_note), this::showImportHelp)',
              'SettingsCards.Row.action(getString(R.string.appsettings_import), getString(R.string.appsettings_import_note), this::openPack)',
              'settings: App settings import opens the import help'),
             ('library', 'if (receive) receiveImport(); else library.scanImports(staging);', 'if (receive) receiveImport();', 'scan: onResume scans'),
             ('library', 'GameDirs.add(this, data.getData())', 'true', 'game folders: a picked folder is stored and scanned'),
             ('gamelib', 'if (!dir.readable()) continue;', '', 'game folders: unreadable folders are skipped in the scan'),
+            ('gamelib', 'if (!marker.isFile()) return;', '', 'game folders: the default folder is scanned only for a marked computer push'),
+            ('gamelib', 'String now = GameDirs.signature(context);', 'String now = "";', 'game folders: foreground polling watches configured folders'),
             ('twofile', 'static void scanLibrary(', 'static void scanLibraryRenamed(', 'game folders: in-place scan keeps the pair and skips imported pairs'),
             ('gamelib', '                try { importTwoFiles(); }\n', '                try { }\n', 'scan: GameLibrary.scanImports scans the import folder'),
             ('library', '        library.scanImports();\n        showImports();', '        showImports();', 'scan: Refresh scans the same way'),
@@ -305,7 +321,7 @@ class ImportUiTest(unittest.TestCase):
             ('library', '                unusable.remove(titleId);\n                shelf.setReady(titleId, false);', '                unusable.remove(titleId);',
              'image missing: marked on the shelf'),
             ('library', '        if (imageMissing.contains(titleId)) {', '        if (false) {', 'image missing: tapping says how'),
-            ('zh', '一起放回「%2$s」文件夹', '一起放回导入文件夹', 'image missing: sentence (zh)'),
+            ('zh', '一起放回导入时用的游戏目录', '一起放回导入文件夹', 'image missing: sentence (zh)'),
             ('gamelib', 'listener.onGameUnusable(boot.titleId, info.name,', 'listener.onGameAvailable(boot.titleId, info.name,', 'unusable: app mismatch is listed'),
             ('gamelib', '            listener.onGameUnusable(g.getName(), g.getName(), null, R.string.library_unusable_broken_text);\n'
              '            sb.append("\\n").append(g.getName()).append(": unreadable (").append(e.getMessage()).append(")");\n        }\n    }\n\n    private GameSession',

@@ -287,6 +287,10 @@ def push_to_phone(adb, serial, s2arm, img, folder):
         rc, text = _adb(adb, serial, "push", path, f"{IMPORT_DIR}/{Path(path).name}", timeout=None)
         if rc:
             fail(text)
+    # App 只在看到这个标记时扫一次默认导入文件夹（玩家自己放文件不再算「默认目录」）；扫完 App 删标记
+    rc, text = _adb(adb, serial, "shell", "touch", f"{IMPORT_DIR}/.raynex-push", timeout=60)
+    if rc:
+        fail(text)
     rc, text = _adb(adb, serial, "shell", "monkey", "-p", APP_PACKAGE, "-c", "android.intent.category.LAUNCHER", "1", timeout=60)
     if rc:
         fail(text)

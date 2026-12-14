@@ -450,9 +450,11 @@ def _augment_ui_stubs():
             'package org.s2arm.android; import java.io.File; import java.util.List;'
             ' final class GameDirs { static final class Dir { final String uri,name; final File path;'
             ' Dir(String u,String n,File p){uri=u;name=n;path=p;} boolean readable(){return false;} }'
-            ' static List<Dir> list(android.content.Context c){return java.util.List.of();}'
+            ' static List<Dir> list(android.content.Context c){ File[] m=c.getExternalMediaDirs();'
+            ' return m==null||m.length==0 ? java.util.List.of() : java.util.List.of(new Dir("stub","stub",TwoFileImport.dropDir(m[0]))); }'
             ' static boolean add(android.content.Context c, android.net.Uri u){return false;}'
             ' static void remove(android.content.Context c, Dir d){}'
+            ' static String signature(android.content.Context c){return "";}'
             ' static boolean isImported(android.content.Context c, File pack, File img){return false;}'
             ' static void rememberImported(android.content.Context c, File pack, File img){} }',
         'org/s2arm/android/AndroidNextendoSettings.java':
