@@ -102,7 +102,7 @@ def rsa_sign(k, msg):
     return pow(int.from_bytes(em, 'big'), k['d'], k['n']).to_bytes(kl, 'big')
 
 
-def make_cert(k, common_name='S2Arm player build'):
+def make_cert(k, common_name='Raynex player build'):
     name = _der_seq(_der(0x31, _der_seq(_der_oid('2.5.4.3'), _der(0x0c, common_name.encode()))))
     validity = _der_seq(_der(0x17, b'260101000000Z'), _der(0x18, b'21251231000000Z'))
     tbs = _der_seq(_der(0xa0, _der_int(2)), _der_int(secrets.randbits(62) | 1), _ALG_SHA256_RSA, name, validity, name, spki(k))
