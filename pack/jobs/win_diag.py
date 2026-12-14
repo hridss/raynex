@@ -2,7 +2,7 @@
 原先诊断包只收 <私有目录>/logs 下的作业日志，着色器库那一步的 build.log 在直连缓存目录里、不进包，报错只剩拼进一行的末尾两三行；
 进程是被别人结束（杀毒 / 安全中心拦截、系统错误报告）还是自己退的，Windows 只记在事件日志里。这里补两样，都按导出同一套脱敏：
   · logs/windows-events.log（只 Windows）：应用程序日志里 Application Error / Windows Error Reporting / .NET Runtime 近 14 天、
-    提到我们工具的条目（dsh_batch、dotnet、python、metal、S2Arm），加 Windows Defender 运行日志里的检测 / 处置 / 受控文件夹访问拦截条目；
+    提到我们工具的条目（dsh_batch、dotnet、python、metal、Raynex），加 Windows Defender 运行日志里的检测 / 处置 / 受控文件夹访问拦截条目；
     读不了（没有 wevtutil、没权限、超时）写一行原因，不挡导出。
   · logs/direct-build-<游戏号>.log：这几款最近一次直连出库的 build.log 末尾 TAIL 行（出库失败时 direct_lib 保留 work.stage.<进程号>/）。"""
 from __future__ import annotations
@@ -71,7 +71,7 @@ def windows_events(run=subprocess.run):
         text, err = _query(log, xpath, run=run)
         evs = events_of(text); hit = ours(evs)
         summary[name] = dict(scanned=len(evs), kept=len(hit), error=err)
-        out.append(f"===== {log}（近 {DAYS} 天，查到 {len(evs)} 条，提到 S2Arm 工具的 {len(hit)} 条{'；读不了：' + err if err else ''}）=====\n")  # 非玩家句
+        out.append(f"===== {log}（近 {DAYS} 天，查到 {len(evs)} 条，提到 Raynex 工具的 {len(hit)} 条{'；读不了：' + err if err else ''}）=====\n")  # 非玩家句
         out.extend(hit)
     return "".join(out), summary
 

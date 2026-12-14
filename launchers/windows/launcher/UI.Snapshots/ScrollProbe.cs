@@ -172,7 +172,7 @@ static class ScrollProbe
             $"{{\"id\":\"c{i}\",\"name\":\"检查项 {(char)('A' + i)}\",\"status\":\"ok\",\"ok\":true,\"message\":\"就绪\",\"code\":null,\"action\":null}}")) + "]}", 0);
 
     static StorageOverview Storage() => new(
-        Enumerable.Range(0, 10).Select(i => new StorageOverview.Location($"l{i}", $"D:\\S2Arm 游戏库 {(char)('A' + i)}", $"磁盘 {(char)('A' + i)}",
+        Enumerable.Range(0, 10).Select(i => new StorageOverview.Location($"l{i}", $"D:\\Raynex 游戏库 {(char)('A' + i)}", $"磁盘 {(char)('A' + i)}",
             true, i == 0, 2_000_000_000_000L, 800_000_000_000L, 400_000_000_000L)).ToList(), [], []);
 
     static void Progress(EnvironmentWindow w, bool running)

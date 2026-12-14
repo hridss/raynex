@@ -334,7 +334,7 @@ public final class InstallService {
         try fm.createDirectory(at: dir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         let tmp = dir.appendingPathComponent("." + taskId + ".code.tmp")
         guard fm.createFile(atPath: tmp.path, contents: Data(text.lowercased().utf8), attributes: [.posixPermissions: 0o600]) else {
-            throw JobClientError("验证码没能交给登录作业：S2Arm 的数据目录写不进去，检查磁盘空间和权限后再试。")
+            throw JobClientError("验证码没能交给登录作业：Raynex 的数据目录写不进去，检查磁盘空间和权限后再试。")
         }
         let dest = dir.appendingPathComponent(taskId + ".code")
         try? fm.removeItem(at: dest)

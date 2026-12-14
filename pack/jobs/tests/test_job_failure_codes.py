@@ -477,7 +477,7 @@ class FreeAccountLimits(unittest.TestCase):
                 self.assertEqual(ctl.AI_NEXT[code][0], "human")
         self.assertIn("添加账号", WINDOWS_RECOVERY["apple_not_signed_in"]); self.assertNotIn("过期", WINDOWS_RECOVERY["apple_not_signed_in"])
         # Mac 通用壳登录框（apple_login）：Mac 不再叫玩家去开 Impactor（期望手写）
-        self.assertNotIn("Impactor", RECOVERY["apple_not_signed_in"]); self.assertIn("S2Arm 不保存", RECOVERY["apple_not_signed_in"])
+        self.assertNotIn("Impactor", RECOVERY["apple_not_signed_in"]); self.assertIn("Raynex 不保存", RECOVERY["apple_not_signed_in"])
         self.assertTrue(loc.get(WINDOWS_RECOVERY["apple_not_signed_in"]))
         self.assertIn("DNS", RECOVERY["apple_server_unreachable"]); self.assertIn("不是 Apple ID", RECOVERY["apple_server_unreachable"])
         for other, code in (("Developer API error 9401: An App ID with Identifier 'x' is not available.", "app_id_taken"),
@@ -589,7 +589,7 @@ class LogCauses(JobCase):
         from errors import RECOVERY
         error, d = self.mac_refresh(["[直连库] 🔴 链号前后不一（c7a4970bffe5 / note:）", self.STOP])
         self.assertEqual(error.code, "engine_toolchain_newer")
-        self.assertEqual(d["summary"], "这版 S2Arm 不认识你的 Xcode：你的 Xcode 比这版 S2Arm 新。")
+        self.assertEqual(d["summary"], "这版 Raynex 不认识你的 Xcode：你的 Xcode 比这版 Raynex 新。")
         self.assertEqual(d["suggestion"], RECOVERY["engine_toolchain_newer"])
         for internal in ("rc=", "c7a4970bffe5", "note:", "direct"):
             self.assertNotIn(internal, d["summary"])

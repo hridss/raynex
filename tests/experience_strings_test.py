@@ -60,7 +60,7 @@ class ExperienceStrings(unittest.TestCase):
                     self.assertIn(base + ".nextAlert", rows, f"{lang}：{base}.next 叫点「{word}」，提示框里没有这个按钮，缺 .nextAlert")
                     self.assertNotIn(word, rows[base + ".nextAlert"], f"{lang}：{base}.nextAlert 还在叫点「{word}」")
         zh = run("--lang", "zh-Hans").stdout
-        self.assertIn('"error.ios_install_no_space.nextAlert" = "清出空间后，重新打开 S2Arm 再导入一次。";', zh)
+        self.assertIn('"error.ios_install_no_space.nextAlert" = "清出空间后，重新打开 Raynex 再导入一次。";', zh)
 
     def test_alert_call_sites_ask_for_the_alert_wording(self):
         # ios/app.m：两处只有「好」的提示框（.s2arm 导入、「放这里导入」认领）要取提示框版的下一步（第二个参数 1）；

@@ -30,5 +30,5 @@ class ReaderCacheTests(JobCase):
         self.assertEqual((calls, stages), ([], []))
         exe.write_bytes(b"tampered")   # 产物和登记的 sha256 对不上：不信缓存，照旧编
         out, calls, stages = self.run_prepare()
-        self.assertEqual(len(calls), 1); self.assertEqual(stages, ["编译 S2Arm 内容读取工具"])
+        self.assertEqual(len(calls), 1); self.assertEqual(stages, ["编译 Raynex 内容读取工具"])
         self.assertEqual(exe.read_bytes(), b"rebuilt")

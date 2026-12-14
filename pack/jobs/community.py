@@ -75,7 +75,7 @@ def settings_table(c):
     try:
         items = json.loads((c.engine / SETTINGS_TABLE).read_text(encoding="utf-8"))["items"]
     except (OSError, ValueError, KeyError, TypeError) as e:
-        raise Failure("游戏设置定义表读不到（%s），请重新安装 S2Arm。" % e, code="job_failed")
+        raise Failure("游戏设置定义表读不到（%s），请重新安装 Raynex。" % e, code="job_failed")
     return {it["id"]: it for it in items}
 
 

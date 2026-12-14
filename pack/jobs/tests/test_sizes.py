@@ -184,7 +184,7 @@ class Sizes(JobCase):
         这款 resources = image/（mac 2 + kit 2 + pack 1 + .pack/game.img 3，Mac 的 game.img 是它的硬链接只算一次）+ 导出文件夹里这款的 .img 1；
         programs = 程序常驻 1 + 程序缓存 1；playerData = saves 1 + save-backups 1 + cheats 1 + 私有目录里玩家导入的着色器缓存 1（+ game.json 等小文件）；cache = 出包工作目录 + 着色器缓存（克隆块记在先量的资源上）。
         公共件多出 exports（导出文件夹里不归任何一款的：Raynex.ipa 2）、other（默认位置根下其余：库清单等小文件 + 一个 1 MiB 的记录）。
-        各款四类 + 公共件 + 原件副本 = 对默认位置、私有目录里 S2Arm 的东西按文件身份去重独立走一遍的总数，差 < 1%（这里没有克隆以外的近似，应逐字节相等或只差克隆）"""
+        各款四类 + 公共件 + 原件副本 = 对默认位置、私有目录里 Raynex 的东西按文件身份去重独立走一遍的总数，差 < 1%（这里没有克隆以外的近似，应逐字节相等或只差克隆）"""
         import install, programs
         L, P, W = self.c.library, self.c.private, self.c.work_root
         d = self.dir

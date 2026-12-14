@@ -1,5 +1,5 @@
 {
-  "_note": "S2Arm 固定术语表（11-14 i18n 加新语言）：所有语言的界面文案按这里的译法写。zh-Hant 由简中经 OpenCC s2twp 转出后按 zhHantFixes 纠正（tools/l10n_hant.py）；ja / es / fr 翻译时逐条遵守 terms。en 列是现有英文界面的用词。",
+  "_note": "Raynex 固定术语表（11-14 i18n 加新语言）：所有语言的界面文案按这里的译法写。zh-Hant 由简中经 OpenCC s2twp 转出后按 zhHantFixes 纠正（tools/l10n_hant.py）；ja / es / fr 翻译时逐条遵守 terms。en 列是现有英文界面的用词。",
   "terms": [
     {
       "zh-Hans": "出包",

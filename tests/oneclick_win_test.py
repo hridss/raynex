@@ -15,7 +15,7 @@
      假 plumesign 打「Installation complete」并按 -o 写出包名 a.b.TEAM 的 ipa → 推资源包用 a.b.TEAM、参数里 --udid 是设备编号不是 UDID；
      ⑨c 出包重叠：带 --install 时轻阶段后起早装、正式 ipa 出完先等早装再正式装（事件 early）；早装失败照常正式装；
          早装线程出不含着色器库的早期包（工作根不联直连库），结果带包名与文件数
-     --install 的包 ipa 收尾传后缀 Win（显示名「… S2Arm Win」），不带 --install 传空；
+     --install 的包 ipa 收尾传后缀 Win（显示名「… Raynex Win」），不带 --install 传空；
      假 plumesign 打 -80046 退 1 → 共用错误码 login_identity_rejected、不推包
   ⑩ 推包：规则搬到两端共用的 tools/push_pack.py，单测在 tests/push_pack_test.py（11-06 合一；下面两行是原口径，仍由那边核）：
      机上待解批按完整性分：推到一半的盖掉，推完整的留着、其中文件（.pushed）不重推；没有待解批时 .pushed 不算数；机上 .incoming 有 <时刻>_<序号>.tar 残留 → 逐个用 1024 字节全零同名包覆盖、别的名字不碰；

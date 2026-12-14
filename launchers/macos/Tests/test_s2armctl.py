@@ -395,7 +395,7 @@ def game(identifier, name, base_bytes, buildable=True, ready=False, missing=()):
 
 
 class SharedAppDeviceTests(unittest.TestCase):
-    """#2333：共享 App 模式（这款装进通用 S2Arm）出包任务不记 ipaPath；device / push-pack 原先一律报「还没出 iPhone 包」"""
+    """#2333：共享 App 模式（这款装进通用 Raynex）出包任务不记 ipaPath；device / push-pack 原先一律报「还没出 iPhone 包」"""
     GID = "0100AD80208A8000"
     def st(self, phones):
         ipa = {"id": "t", "operation": "ipa", "state": "completed", "gameId": self.GID, "ipaPath": None, "ended": 5}
@@ -696,7 +696,7 @@ class DeviceBundleTests(unittest.TestCase):
                  mock.patch.object(ctl, "iphone", return_value=[dev]), mock.patch.object(ctl, "dctl", side_effect=fake_dctl), \
                  mock.patch.object(ctl, "call", return_value=snapshot), contextlib.redirect_stdout(buf), self.assertRaises(SystemExit):
                 ctl.device(gid)
-            self.assertIn("已装 LiveContainer 内部 S2Arm", buf.getvalue())
+            self.assertIn("已装 LiveContainer 内部 Raynex", buf.getvalue())
             self.assertIn(text, buf.getvalue())
             self.assertNotIn("没装", buf.getvalue())
 
@@ -1081,7 +1081,7 @@ class JobIdentityTests(unittest.TestCase):
         code, output = self.wait_journal(record)
         self.assertEqual(code, 1)
         self.assertIn("无法确认作业进程身份", output)
-        for misleading in ("照常在跑", "running", "作业进程已不在", "可在 S2Arm 里重试"):
+        for misleading in ("照常在跑", "running", "作业进程已不在", "可在 Raynex 里重试"):
             self.assertNotIn(misleading, output)
         self.assertEqual(record["state"], "running")  # reporting must not rewrite journal
 

@@ -6,7 +6,7 @@ from jobcase import JobCase, synthetic_npdm, synthetic_nacp
 
 
 class ExtractImportTests(JobCase):
-    """三种解包目录导入：dump（Switch 2 导出）、extract（S2Arm 解包）、loose（通用解包），都不要 prod.keys"""
+    """三种解包目录导入：dump（Switch 2 导出）、extract（Raynex 解包）、loose（通用解包），都不要 prod.keys"""
 
     def make_dump(self, root, tid, name="DumpGame"):
         """Switch 2 导出目录：base/exefs/main.npdm + main，可选 ctl/control.nacp + icon.jpg"""
@@ -23,7 +23,7 @@ class ExtractImportTests(JobCase):
         return root
 
     def make_extract(self, root, tid, name="ExtractGame", name_zh="提取游戏"):
-        """S2Arm 解包目录：exefs/main + main.npdm，unpack.tsv"""
+        """Raynex 解包目录：exefs/main + main.npdm，unpack.tsv"""
         (root / "exefs").mkdir(parents=True)
         (root / "exefs" / "main").write_bytes(b"\x02" * 400)
         (root / "exefs" / "main.npdm").write_bytes(synthetic_npdm(tid))

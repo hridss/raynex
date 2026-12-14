@@ -1,7 +1,7 @@
 """Mac 公共宿主与只换宿主（11-09 维护者定「升级后只换宿主」；游戏库结构双端统一后宿主多款共用，见 layout.py）。
 
-宿主放 <库>/hosts/mac.noindex/<可执行文件摘要前 12 位>/S2ArmGame.app（layout.hosts_mac），每款镜像 games/<英文名>/image/mac 不含宿主；game.json 的 hostMac 记这款在用的宿主。
-升级 S2Arm 后，新宿主认得旧镜像就直接换用，不用重新准备。判据两项，都对上才换：
+宿主放 <库>/hosts/mac.noindex/<可执行文件摘要前 12 位>/RaynexGame.app（layout.hosts_mac），每款镜像 games/<英文名>/image/mac 不含宿主；game.json 的 hostMac 记这款在用的宿主。
+升级 Raynex 后，新宿主认得旧镜像就直接换用，不用重新准备。判据两项，都对上才换：
   hostAbi    —— 宿主读每款产物的约定号，就是下面的 HOST_ABI（从 runtime/include/s2a_host_abi.h 读，宿主编的是同一个数）。改了宿主读产物的方式（改写器与运行时的约定：跳板 / 虚拟寄存器槽 / 门控表，
                 *.fixups / *.sites / *.gates / addr_need.tsv 等表的格式，镜像目录布局）就把它加 1；只修宿主自身的 bug 不动它。
   dmshChain  —— 直连着色器库版本 V（graphics/nvn/gfx/nvn/dmsh_chain.h 的 DMSH_CHAIN，宿主只读 shaders/direct/b-<V>/），从引擎源码机械读出。
@@ -281,7 +281,7 @@ def _has_game_data(c, gid):
 
 
 def _sign_mode(c, rec, signed):
-    """这台的 S2Arm 是怎么签的：appleId | devCert（我们签的，记在 signed.mode）| external（推过游戏、却没有我们的签名记录 = 玩家用别的工具装的）| None（判不出）。
+    """这台的 Raynex 是怎么签的：appleId | devCert（我们签的，记在 signed.mode）| external（推过游戏、却没有我们的签名记录 = 玩家用别的工具装的）| None（判不出）。
     signed.mode 之前的旧记录（只有 free）：按这台电脑现在的签名方式算（证书模式是玩家在设置里选的，平时不换）"""
     if signed:
         mode = signed.get("mode")
@@ -293,7 +293,7 @@ def _sign_mode(c, rec, signed):
 
 
 def _can_sign(rec):
-    """这台手机上的 S2Arm 有没有能自己签程序的身份（完成页「未签名导出」要不要补「导入后要回电脑更新」）：
+    """这台手机上的 Raynex 有没有能自己签程序的身份（完成页「未签名导出」要不要补「导入后要回电脑更新」）：
     设备记录里有交过的身份（install.deliver_identity 写的 identity：Windows Apple ID 的私钥或证书用户的证书）→ True；
     我们装过 App（有壳号）却没交过 → False（换了团队 = 换包名，install.forget_other_app 会把旧身份一并清掉，同样落到 False）；没有这台的记录 → None"""
     if (rec.get("identity") or {}).get("cert_sha1"):
@@ -424,7 +424,7 @@ def phone_overview(c):
 
 
 def _cert_imported(c, udid, rec, bid):
-    """别的工具装的 S2Arm 导入签名证书了没有（11-21 导出确认页「自签」时设备行：导入了才能直接推，没导入写「先在手机上导入」）。
+    """别的工具装的 Raynex 导入签名证书了没有（11-21 导出确认页「自签」时设备行：导入了才能直接推，没导入写「先在手机上导入」）。
     同候选列表的判法（install.s2arm_candidates）：导入的证书团队 = 这个 App 的团队；读不出 App 团队时只看导没导。读不出身份 → False"""
     import install
     meta = install.phone_identity_meta(c, udid, bid) or {}
@@ -474,8 +474,8 @@ FORGET_SCRIPT = ('"$1" -dump 2>/dev/null | grep "path:.*/S2ArmGame\\.app" | sed 
 
 def forget_registrations(lsregister=None, wait=False, app=None):
     """#1126：Mac 宿主是直接执行 Contents/MacOS/s2arm-host 起局的，系统每次起它都会把这个 .app 登记进应用登记库，
-    启动台 / 应用程序里就多出一个灰色「S2ArmGame」；引擎更新、换库后旧路径的登记还留着（玩家实测 43 条、34 条指向已删路径）。
-    宿主不需要登记（启动器不经启动服务打开它）：每局结束后把全部 S2ArmGame.app 登记注销。
+    启动台 / 应用程序里就多出一个灰色「RaynexGame」；引擎更新、换库后旧路径的登记还留着（玩家实测 43 条、34 条指向已删路径）。
+    宿主不需要登记（启动器不经启动服务打开它）：每局结束后把全部 RaynexGame.app 登记注销。
     后台脱离进程做（导出整张登记表约 3 秒），不拖慢回游戏库；失败不影响游戏，只是图标还在。wait=True 给单测
     app：这局起的宿主包。系统只登记带 Contents/Info.plist 的真 App 包——不是真包（单测的假宿主只有一个可执行文件）就没有可注销的，
       不碰系统登记库（11-15 门禁机上单测起局打到真 lsregister、38 个 -dump 同时跑）。
@@ -509,7 +509,7 @@ def host_exe(c, sha):
 
 
 def install_host(c, app, sha=None):
-    """把一份 S2ArmGame.app 放进 hosts/mac/<摘要>（已有就不动）→ 摘要。sha：调用方已知的摘要前 12 位（内置宿主取 engine.json 清单里的，
+    """把一份 RaynexGame.app 放进 hosts/mac/<摘要>（已有就不动）→ 摘要。sha：调用方已知的摘要前 12 位（内置宿主取 engine.json 清单里的，
     起局不再每次现算 49 MB 的 SHA-256，11-19）；不给才现算"""
     from build import clone_tree
     sha = sha or digest(Path(app) / "Contents/MacOS/s2arm-host")[:12]

@@ -127,7 +127,7 @@ def main(argv):
         checks = toolchain.preflight(c)["checks"]
     # 命令行（源码树）口径：读取器由一键出包首次自己编（pack/srcs.sh），App 私有目录里那份不适用；
     #   Python 依赖的提示从「重装应用」换成按 App 内置 Python 同一份钉版清单装
-    checks = [x for x in checks if x["name"] != "S2Arm 内容读取工具"]
+    checks = [x for x in checks if x["name"] != "Raynex 内容读取工具"]
     # 与 pack/oneclick/oneclick.sh 开头的自检同一口径（10-23 维护者：缺什么 doctor 先抓到）：
     #   timeout 系统没有时用仓库自带 perl 版；.NET 10 SDK 认 PATH 或 ~/.dotnet；spirv-as / spirv-val 只给 graphics/metal 单测夹具用，出包不需要
     from ipa import dotnet_sdk, dotnet_missing

@@ -163,7 +163,7 @@ class ShipExtTest(unittest.TestCase):
             # Info.plist 显示名 ASCII（侧载工具建 App ID 用；夹具 nacp 只有简中标题 → 退回品牌名「S2Arm」），中文「<游戏名> S2Arm」进 zh-Hans / zh-Hant 本地化
             self.assertEqual(info["CFBundleDisplayName"], "S2Arm")
             for lang in ("zh-Hans", "zh-Hant"):
-                self.assertEqual((app / f"{lang}.lproj/InfoPlist.strings").read_text(encoding="utf-8"), '"CFBundleDisplayName" = "测试游戏 S2Arm";\n')
+                self.assertEqual((app / f"{lang}.lproj/InfoPlist.strings").read_text(encoding="utf-8"), '"CFBundleDisplayName" = "测试游戏 Raynex";\n')
 
     def test_build_multi_program(self):   # 多程序合集（11-06 维护者：iOS 同 Mac 带全部序号）：programs/1 的模块进同一个镜像包、包内名 p1/<名>；随行表与 main.npdm 拷到 App programs/1/
         with tempfile.TemporaryDirectory() as d:
@@ -214,7 +214,7 @@ class ShipExtTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             s = self.shell(d); (s / "root/S2Arm").write_bytes(b"\xcf\xfa\xed\xfe" + bytes(59) + b"\x01")
             r = self.run_build(d, s)
-            self.assertIn("🟡", r.stderr); self.assertIn("被改：S2Arm", r.stderr); self.assertNotIn("不能用", r.stderr)
+            self.assertIn("🟡", r.stderr); self.assertIn("被改：Raynex", r.stderr); self.assertNotIn("不能用", r.stderr)
 
     def test_build_refuses_unreadable_shell_manifest(self):
         with tempfile.TemporaryDirectory() as d:
@@ -290,7 +290,7 @@ class ContainerTest(unittest.TestCase):
         with um.patch.dict(os.environ, {"S2A_APPLE_OS": "tvos"}):
             tv = ship_ext.ctx_text(g)
         self.assertEqual(tv, f"version\t1\ngame_id\t{g}\nimages\t@bundle/Frameworks/S2AImages-{g}.dylib\nmodule_dir\t@bundle/Games/{g}\n"
-                             f"game_data\t@home/Library/Caches/S2Arm/games/{g}/资源包\ndocs\t@home/Library/Caches/S2Arm/games/{g}\n")
+                             f"game_data\t@home/Library/Caches/Raynex/games/{g}/资源包\ndocs\t@home/Library/Caches/Raynex/games/{g}\n")
         with um.patch.dict(os.environ, {"S2A_APPLE_OS": "ios"}):
             self.assertIn(f"docs\t@home/Documents/games/{g}\n", ship_ext.ctx_text(g))   # iPhone 照旧
 
@@ -314,7 +314,7 @@ class ContainerTest(unittest.TestCase):
             {"title_id": self.B, "name": "乙游戏", "icon": f"Games/{self.B}/icon.jpg", "state": "playable", "host_abi": 7, "chain": chain}]})
         self.assertEqual((app / "Games" / self.A / "launch.ctx").read_text(encoding="utf-8"),
                          f"version\t1\ngame_id\t{self.A}\nimages\t@bundle/Frameworks/S2AImages-{self.A}.dylib\nmodule_dir\t@bundle/Games/{self.A}\n"
-                         f"game_data\t@home/Library/Application Support/S2Arm/games/{self.A}/资源包\ndocs\t@home/Documents/games/{self.A}\n")   # 资源包挪出 Documents（11-11）
+                         f"game_data\t@home/Library/Application Support/Raynex/games/{self.A}/资源包\ndocs\t@home/Documents/games/{self.A}\n")   # 资源包挪出 Documents（11-11）
         info = plistlib.loads((app / "Info.plist").read_bytes())
         self.assertEqual((info["CFBundleIdentifier"], info["CFBundleDisplayName"]), ("dev.example.games", "S2Arm"))
 

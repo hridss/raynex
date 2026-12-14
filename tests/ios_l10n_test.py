@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """iOS 宿主界面本地化（#316）单测：宿主玩家看得到的文字走 S2AL(@"键")（ios/s2a_l10n.h），
-字符串表 ios/l10n/<语言>.lproj/S2ArmHost.strings（en / zh-Hans / zh-Hant，按目录自动认）；与游戏进程 / Mac 共用的 C 宏文案（runtime/include 四个头文件）走 S2APICK 取 <宏>_EN；
-iOS「设置」App 的 S2Arm 页 Root.plist 原文英文、zh-Hans.lproj/Root.strings 译中文；Info.plist 权限说明主值英文、<语言>.lproj/InfoPlist.strings 译文。
+字符串表 ios/l10n/<语言>.lproj/RaynexHost.strings（en / zh-Hans / zh-Hant，按目录自动认）；与游戏进程 / Mac 共用的 C 宏文案（runtime/include 四个头文件）走 S2APICK 取 <宏>_EN；
+iOS「设置」App 的 Raynex 页 Root.plist 原文英文、zh-Hans.lproj/Root.strings 译中文；Info.plist 权限说明主值英文、<语言>.lproj/InfoPlist.strings 译文。
 期望按规则手写，不跑被测代码：
   ① SRCS 里的 .m，除注释与日志调用（NSLog / LOG / s2a_log / fprintf / printf）外，不再有含中文的 @"…" 字面量；
      不上屏的串（与别的代码比对的标识串、只进诊断包 / 日志 / 崩溃原因的串、真实路径名）列在 IDENT 里，逐条写明理由，且必须真的还在
   ② 代码里每个 S2AL / S2AL_TV 的参数都是 @"键" 字面量（S2AL_TV 记作键与 <键>.tv 都用到）；每个键在各语言表都有；每种语言与 en 键集合相同（任何一种缺键即红）、无重复键；表里没有代码不用的孤儿键
   ③ 同一个键两表的格式占位符（%@ %d %.1f %1$@ …，按位置归一）一致
   ④ Root.plist 显示文字（Title / FooterText / Titles）无中文；含字母的每条在 Root.strings 里都有翻译，Root.strings 没有多余键
-  ⑤ 两张 S2ArmHost.strings、两张 InfoPlist.strings 与 Root.strings（连同 Root.plist）过 plutil -lint
+  ⑤ 两张 RaynexHost.strings、两张 InfoPlist.strings 与 Root.strings（连同 Root.plist）过 plutil -lint
   ⑥ SRCS 里含中文的 C 字面量 "…"（不带 @）只许出现在日志调用或本文件登记的「只进日志 / 诊断」的函数参数里（C_SINKS，按文件逐个写理由），
      或逐条登记在 IDENT_C；其余一律算漏翻（例如直接递给 s2a_ios_show_notice 的中文）
   ⑦ runtime/include 四个头文件（横幅 / 初启失败页 / 自检提示页 / 直连安全网）的每个文案宏都有 <宏>_EN；SRCS 里用到这些宏的地方只许经 S2APICK / S2APICKC
@@ -20,8 +20,8 @@ iOS「设置」App 的 S2Arm 页 Root.plist 原文英文、zh-Hans.lproj/Root.st
      显示路径（DISPLAY_CALLS 的调用参数、DISPLAY_FUNCS 的函数体）里不许再有中文 C 字面量
   ⑪ 存档服务层（services/S2A.Services/SaveTransfer*.cs）玩家看得到的说明：除 stderr 日志外，每个中文字面量都是 T("中文", "English") 的第一参，
      英文非空、不含中文；同一句中文全仓只对应一句英文
-  ⑫ iOS 游戏库 / iCloud 同步页（shell/Sources/S2ArmShellHost/*.swift，我方代码）：除日志（NSLog / print）与 SHELL_IDENT 登记的串外，没有中文字面量；
-     代码里 shellText("…") 的键（字符串插值按 %@ 算）与设置行标签（S2ArmGameSettings 的 title / label / note / SettingOption 标签，ShellUI 按英文原文查表）
+  ⑫ iOS 游戏库 / iCloud 同步页（shell/Sources/RaynexShellHost/*.swift，我方代码）：除日志（NSLog / print）与 SHELL_IDENT 登记的串外，没有中文字面量；
+     代码里 shellText("…") 的键（字符串插值按 %@ 算）与设置行标签（RaynexGameSettings 的 title / label / note / SettingOption 标签，ShellUI 按英文原文查表）
      在 ShellUI 的 Localizable.xcstrings 里都有非空的 en 与 zh-Hans、en 就是键本身、两种语言占位符一致、zh-Hans 里有中文；
      共享 SaveSync（launchers/shared/SaveSync）源码不带中文句子；Mac 启动器 s2arm.cloud.error.* 三个键中英都有、{n} 占位一致、代码都用到
   ⑬ Mac 宿主金手指面板（#534）：面板键（MAC_PANEL_KEYS）在每种语言的表里都有、en 值与面板调用处的英文兜底逐字一致（CLI 直跑缺宿主包时显示同一句）；
@@ -89,7 +89,7 @@ SHELL_DIR = 'shell/Sources/S2ArmShellHost'
 SHELL_XCSTRINGS = 'shell/Sources/ShellUI/Resources/Localizable.xcstrings'
 SHELL_LOG_CALLS = {'NSLog', 'print'}
 SHELL_IDENT = {   # 文件 → {中文字面量开头: 不改的理由}
-    'Catalogue.swift': {s: 'Catalogue.problems：清单读不了 / 坏了的原因，只进 NSLog（S2ArmShellHostModel 打日志，shell/UPSTREAM.md「问题只进日志」）'
+    'Catalogue.swift': {s: 'Catalogue.problems：清单读不了 / 坏了的原因，只进 NSLog（RaynexShellHostModel 打日志，shell/UPSTREAM.md「问题只进日志」）'
                         for s in ('清单读不了：', '清单 JSON 坏了：', '清单 schema ', '重复的 title_id ', 'title_id \\"', '程序包清单 ')} | {'资源包': '机上目录名 <资源根>/<游戏号>/资源包（runtime/src/pack_apply.c 同名，0.5.x 老款认它），不是显示文字'},
     'S2ArmShellHostModel.swift': {'资源包': '机上目录名 Documents/games/<游戏号>/资源包（runtime/src/pack_apply.c 同名），不是显示文字',
                                   '保存时刻': '快照清单 manifest.tsv 的键名（runtime/src/snapshot.c 写、宿主模型按它找行），不是显示文字'},

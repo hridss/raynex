@@ -104,7 +104,7 @@ struct UpdatePopupView: View {
     private var updateHeader: some View {
         VStack(alignment: .leading, spacing: LauncherTheme.Space.small) {
             HStack(spacing: LauncherTheme.Space.medium) {
-                Text("S2Arm v" + version).font(LauncherTheme.TypeStyle.title)
+                Text("Raynex v" + version).font(LauncherTheme.TypeStyle.title)
                 LauncherBadge(t("update.popup.kicker"))
                 Spacer()
                 Button { model.closeUpdatePopup() } label: {

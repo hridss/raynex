@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 S2Arm contributors
-"""#2024：出包 / 准备 / 导入这类作业把内置宿主 S2ArmGame.app 当辅助工具执行，系统随即登记它；原先只有起局收尾注销，
-   这些作业结束后「App」启动器里一直留一个 S2ArmGame。期望按规则手写：
-① 作业环境给过内置宿主（Context.env 走发版运行时、取到内置 S2ArmGame.app）→ 记下 host_app；
+"""#2024：出包 / 准备 / 导入这类作业把内置宿主 RaynexGame.app 当辅助工具执行，系统随即登记它；原先只有起局收尾注销，
+   这些作业结束后「App」启动器里一直留一个 RaynexGame。期望按规则手写：
+① 作业环境给过内置宿主（Context.env 走发版运行时、取到内置 RaynexGame.app）→ 记下 host_app；
 ② 记过 host_app 的作业结束时注销一次（成功、失败都要），带的就是那个 .app；③ 没碰宿主的作业不碰系统登记库；
 ④ 注销本身出 OSError 不把作业变失败"""
 import json

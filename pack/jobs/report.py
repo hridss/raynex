@@ -17,7 +17,7 @@ from core import Failure, _job_dirs, journal, logs_root, read, request_path, res
 
 FAILED_STATES = ("failed", "interrupted")
 LOG_CHARS = 12000
-FEEDBACK = "反馈：https://github.com/jhaizhou-ops/S2Arm/issues 或 X @happyjoejiang"
+FEEDBACK = "反馈：https://github.com/jhaizhou-ops/Raynex/issues 或 X @happyjoejiang"
 
 
 def bytes_text(n):
@@ -173,7 +173,7 @@ def build(private, task, extra=None):
     extra = extra or {}
     record = journal(private, task)
     request = read(request_path(private, task)) or {}
-    lines = ["S2Arm 错误摘要", "", "【出错】"]
+    lines = ["Raynex 错误摘要", "", "【出错】"]
     if extra.get("platform"):
         lines.append("平台：" + str(extra["platform"]))  # 非玩家句
     lines += ["任务号：" + task, "操作：" + str(record.get("operation") or "-"), "结果：" + str(record.get("state") or "-"),  # 非玩家句

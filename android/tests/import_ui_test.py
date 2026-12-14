@@ -6,7 +6,7 @@
   句子中英两份都在、不含码名、不带原生 detail；界面只把 ImportNotice 的句子放上状态行 / 过场。
 - 空库页：说清「两个文件拷进导入文件夹，回来自动导入」（带文件夹位置），给「刷新」与「怎么拷进来」；导入说明带「刷新」，讲清几种拷法。
 - 扫描时机：回到前台（onResume）走 GameLibrary.scanImports，扫完旧导入目录后在 finally 里扫「放这里导入」；「刷新」走同一条。
-- 用 S2Arm 打开：清单在 LibraryActivity 上认 VIEW / SEND .s2arm；onResume 先盖上过场「正在导入 X…」再交 GameLibrary.receiveOpened；
+- 用 Raynex 打开：清单在 LibraryActivity 上认 VIEW / SEND .s2arm；onResume 先盖上过场「正在导入 X…」再交 GameLibrary.receiveOpened；
   这个文件的结论到了：成功收起过场并转到这款，缺另一半时就地说并给「怎么拷进来」。
 - 导入进行中：原生开始解开这一对（onImportStart）时状态行「正在导入 X（大小，GB / MB）…」，进度行跟在下面，结论到了收掉。
 - 设置里原来的「导入游戏包…」（选资源包文件夹）与「原地使用游戏文件夹…」两件套下没有用处，去掉，不留指向它们的入口。

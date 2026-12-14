@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """发版应用的内置宿主缺失不吞成现场编（审计 P2-196）：
-   发版运行时（Runtime/versions.json runtimeSchema 4）+ 引擎清单 engine.json 里没有 Binaries/S2ArmGame.app → env() 抛「请重新安装完整应用」；
+   发版运行时（Runtime/versions.json runtimeSchema 4）+ 引擎清单 engine.json 里没有 Binaries/RaynexGame.app → env() 抛「请重新安装完整应用」；
    源码树（引擎目录没有 engine.json）→ 不抛、不设 S2A_BUNDLED_HOST（按需现编，反证）。期望手写。新用例单独成文件（公用大测试文件合入时互相冲突）。"""
 import json
 import unittest

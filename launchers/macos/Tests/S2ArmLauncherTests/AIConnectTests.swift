@@ -124,7 +124,7 @@ import SwiftUI
         let skill = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("skill/s2arm-operator/SKILL.md")
         let text = try String(contentsOf: skill, encoding: .utf8)
         XCTAssertTrue(text.hasPrefix("---\nname: s2arm-operator\n"))
-        for need in ["还没装 S2Arm", "遇到问题怎么办", "install-check", "diag export"] { XCTAssertTrue(text.contains(need), need) }
+        for need in ["还没装 Raynex", "遇到问题怎么办", "install-check", "diag export"] { XCTAssertTrue(text.contains(need), need) }
         XCTAssertFalse(text.contains("--compat"), "兼容模式重出已拆（11-07）：手册不再指它")
     }
 

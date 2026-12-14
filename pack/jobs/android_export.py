@@ -8,7 +8,7 @@
   androidDevices  → {enabled, adb, devices: [{serial, state, model}][, adbError: {code, message}]}：adb devices -l；开关关着不碰 adb；
                   adb 拿不到 / 报错不让作业失败，照回 enabled、devices=[]，原因放 adbError
   android         出这款的两件套 <游戏库>/Android/<程序号>/<名字>.s2arm + <名字>.img（格式同 iOS；pack/targets/android/adapter.build →
-                  oneclick.sh / oneclick_win --target android），请求带 installSerial 就接着把两个文件推进那台手机上通用 S2Arm App 的
+                  oneclick.sh / oneclick_win --target android），请求带 installSerial 就接着把两个文件推进那台手机上通用 Raynex App 的
                   「放这里导入」文件夹并拉起 App（push_to_phone）。不再出、也不再装每款一个的 APK。
                   带 installSerial 时，上次出的两件套还在、输入（选中原件 / 出包版本 / 预编引擎 / S 级优化 / 横图）与记录（交付文件夹 .android_export.json）
                   逐项相同、两个文件大小与修改时间没变 → 只推送，结果带 reused=True

@@ -469,7 +469,7 @@ def _sha256():
 
 
 def release_version(engine):
-    """S2Arm 发版号（三端同号：Mac 启动器、Windows 启动器、iPhone 容器都显示这一个，11-09 维护者）：
+    """Raynex 发版号（三端同号：Mac 启动器、Windows 启动器、iPhone 容器都显示这一个，11-09 维护者）：
     发布的引擎快照读打包时写进 engine.json 的 version；开发树取发版 tag 的数字段（v0.2.3-beta.1 → 0.2.3；规则见 _release_tag_numbers）。取不到 → 空串"""
     eng = Path(engine) / "engine.json"
     if eng.is_file():
@@ -675,7 +675,7 @@ def default_home(private, library=None):
 def logs_root(private):
     """任务日志 + 任务记录（logs/jobs/）的目录：固定 <私有目录>/logs（剃刀 H6：原先「库建好了放 <库>/logs、没建好退回私有目录」，
     任务记录在三个目录间搬、后端和三个前端各算一遍，规则一漂控制口 / 崩溃日志就去错的地方找；并发作业同时收日志还出过事故）。
-    后端所有读写日志 / 任务记录的地方都调它；前端照同一条规则：Swift S2ArmPaths.logsRoot、C# LibraryPaths.LogsRoot、s2armctl.logs_root"""
+    后端所有读写日志 / 任务记录的地方都调它；前端照同一条规则：Swift RaynexPaths.logsRoot、C# LibraryPaths.LogsRoot、s2armctl.logs_root"""
     return Path(private).expanduser().resolve() / "logs"
 
 
@@ -724,7 +724,7 @@ PROBES = ("catalog", "installCheck", "targetDevice", "locations", "patchMatch")
 IDLE_POLLS = {"phoneKeptPull": lambda r: not any(r.get(k) for k in ("new", "kept", "pushed", "shellUpdate", "stale"))}
 JOURNAL_PROGRESS_S = 5.0   # 进度事件最多隔这么久重写一次任务记录（剃刀 H5：原先每条事件都原子重写 + fsync）；阶段、诊断、终态每次都写并 fsync
 LOCK_WAIT_S = 30   # 短作业排队等游戏库锁的上限（秒）：出包这类长任务占着时，过了上限就如实报「在等谁」，不无限挂着
-OPERATION_NAMES = {"build": "出包", "ipa": "打 iPhone 包", "import": "导入游戏", "install": "推到 iPhone", "updateGame": "更新这款", "installUpdate": "更新 iPhone 上的 S2Arm", "installUpdatePrepare": "准备更新 iPhone 上的 S2Arm",
+OPERATION_NAMES = {"build": "出包", "ipa": "打 iPhone 包", "import": "导入游戏", "install": "推到 iPhone", "updateGame": "更新这款", "installUpdate": "更新 iPhone 上的 Raynex", "installUpdatePrepare": "准备更新 iPhone 上的 Raynex",
                    "installRemove": "从 iPhone 删除", "installRestore": "恢复 iPhone 上的上一版", "catalog": "刷新游戏库", "customize": "改游戏名或封面",
                    "remove": "移出游戏库", "delete": "删除游戏", "clean": "清理空间", "spaceFree": "释放空间", "launch": "开始游戏",
                    "moveGame": "移动游戏", "relinkGame": "重新关联原件", "forgetGame": "忘掉游戏", "setup": "设置游戏库", "keys": "导入密钥",
@@ -823,7 +823,7 @@ class Context:
                     "pack/nx_unpack/nx_unpack.csproj", "tools/safe_killpg.sh")
         missing = [p for p in required if not (self.engine / p).is_file()]
         if missing:
-            raise Failure("请选择完整的 S2Arm 源码目录，缺少：" + "、".join(missing), code="engine_incomplete")  # 非玩家句
+            raise Failure("请选择完整的 Raynex 源码目录，缺少：" + "、".join(missing), code="engine_incomplete")  # 非玩家句
 
     def require_library(self):
         marker = read(self.library / ".s2arm-library.json", {})
@@ -838,7 +838,7 @@ class Context:
                     count = sum(1 for g in json.loads((self.library / "catalog.json").read_text(encoding="utf-8")).get("games", []) if not g.get("hidden"))
                 except (OSError, ValueError, AttributeError):
                     count = 0
-                raise Failure(f"「{self.library.name}」（{self.library}）里是另一个游戏库，有 {count} 款游戏，不是 S2Arm 上次记下的那个。点「仍然继续」就改用它；不是你要的，就到设置里重新选游戏库。",
+                raise Failure(f"「{self.library.name}」（{self.library}）里是另一个游戏库，有 {count} 款游戏，不是 Raynex 上次记下的那个。点「仍然继续」就改用它；不是你要的，就到设置里重新选游戏库。",
                               code="library_id_mismatch", facts={"libraryId": marker["id"]})
             raise Failure("游戏库未连接或标识不符，请重新选择游戏库。")
 

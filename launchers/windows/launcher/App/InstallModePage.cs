@@ -457,7 +457,7 @@ public sealed partial class EnvironmentWindow
     {
         if (ControlBusy || batchRunning) return Busy();
         if (PhoneUpdateTarget is not { } u)
-            return ControlReply.Json(new Dictionary<string, object?> { ["ok"] = false, ["error"] = "按这台电脑的装机记录，手机上的 S2Arm 已是本版" }, 409);
+            return ControlReply.Json(new Dictionary<string, object?> { ["ok"] = false, ["error"] = "按这台电脑的装机记录，手机上的 Raynex 已是本版" }, 409);
         var accept = r.Flag("acceptStale");
         var stale = u.Stale.Select(g => new Dictionary<string, object?> { ["gameId"] = g.Id, ["name"] = g.Name }).ToList();
         if (r.Flag("ask"))   // 同玩家点顶栏按钮：有要重新出包的款弹三选一（玩家在窗口里选），没有就直接更新（同 Mac）

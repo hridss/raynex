@@ -911,7 +911,7 @@ def check(request, *, probe=None):
         item = _failure("python", "Python", exc, PREFLIGHT + " + " + RUNTIME)
         item["probeUnknown"] = True   # 探测没做成不等于坏：不挡流程，真坏时出包会报具体原因
         if reason:
-            item["message"] = _safe("S2Arm 自带的 Python 没能运行：" + reason + "。")  # 非玩家句
+            item["message"] = _safe("Raynex 自带的 Python 没能运行：" + reason + "。")  # 非玩家句
         checks.append(item)
     checks.extend(_pack(request, probe))
     checks.append(_impactor(probe, request))

@@ -19,7 +19,7 @@ final class SGradeStateTextTests: XCTestCase {
         // 作业层 feat/sgrade-state 口径：满屏 active = adaptive / fixed / own；帧率 active = {levels, pick}（"0" = 自动，取最高档）
         eq(line("widescreen", ["state": "on", "source": "patch", "active": "adaptive"]), "在用：社区满屏补丁（按屏幕比例自动选）")
         eq(line("widescreen", ["state": "on", "source": "patch", "active": "fixed"]), "在用：社区满屏补丁（固定画幅）")
-        eq(line("widescreen", ["state": "on", "source": "own", "active": "own"]), "在用：S2Arm 通用满屏（这款没有社区满屏补丁，S2Arm 验过能铺满）")
+        eq(line("widescreen", ["state": "on", "source": "own", "active": "own"]), "在用：Raynex 通用满屏（这款没有社区满屏补丁，Raynex 验过能铺满）")
         eq(line("fps", ["state": "on", "active": ["levels": [60, 120], "pick": "0"]]), "在用：最高 120 帧")
         eq(line("fps", ["state": "on", "active": ["levels": [60, 120], "pick": "60"]]), "在用：最高 60 帧")
         eq(line("widescreen", ["state": "on", "source": "own"], lang: "en"), "In use: S2Arm full screen (no community patch for this game; checked by S2Arm)")
@@ -80,8 +80,8 @@ final class SGradeStateTextTests: XCTestCase {
         // 11-15 齿轮页一级三行：与 iPhone t_sgrade_line 同输入同一句（期望按定稿手写）
         XCTAssertEqual(row("widescreen", ["state": "on", "source": "patch", "active": "adaptive"])?.0, "社区补丁 · 按屏幕比例自动选")
         XCTAssertEqual(row("widescreen", ["state": "on", "source": "patch", "active": "fixed"])?.0, "社区补丁 · 固定画幅")
-        XCTAssertEqual(row("widescreen", ["state": "off_user", "source": "own"])?.0, "S2Arm 通用满屏（这款没有社区补丁）")
-        XCTAssertEqual(row("widescreen", nil)?.0, "S2Arm 通用满屏（这款没有社区补丁）")
+        XCTAssertEqual(row("widescreen", ["state": "off_user", "source": "own"])?.0, "Raynex 通用满屏（这款没有社区补丁）")
+        XCTAssertEqual(row("widescreen", nil)?.0, "Raynex 通用满屏（这款没有社区补丁）")
         XCTAssertEqual(row("widescreen", ["state": "off_auto", "source": "own", "autoOff": ["cause": "crash", "at": 1794740000]])?.0, "已自动关：11-15 游戏崩溃时它开着")
         XCTAssertEqual(row("fps", ["state": "on", "source": "patch", "active": ["levels": [60, 120], "pick": "0"]], hasPatch: true, fpsOn: true)?.0, "社区补丁 · 最高 120 帧")
         XCTAssertEqual(row("fps", ["state": "off_user", "source": "fi", "active": ["levels": [120], "pick": "0"]], hasPatch: true)?.0, "补帧：30 帧补到 60 帧")

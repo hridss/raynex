@@ -4,7 +4,7 @@
   夹具：ctl[i] = (i*7+3) & 0xff（0x880 字节），+0x20 = own，+0x704 = 0x40；code[i] = (i*13+5) & 0xff（0x40 字节），前 4 字节 78 56 34 12
 ① nvn_key.skey 第 2 / 1 代 = HAND；A 与 B（只差两段）v2 同、v1 不同；C（差在 +0x100）v2 不同；D（own 0x7e0：第二段只置零到 0x7e0）、E（只差 nctl 内两段）、F（差在 nctl 外）同 v2
 ② 出包各处同口径：shader_split.skey、merge_extract.nx_key、nxsh_extract.key_of、android/tools/direct_prepare.extraction_key 对 A / D 都 = HAND 的 v2
-③ nxsh_extract.key_of 对整段控制段（含自报 0x88c、长于 0x880 的）：sha256(整段、两段置零 ‖ code)（S2Arm 抽取口径，整段）
+③ nxsh_extract.key_of 对整段控制段（含自报 0x88c、长于 0x880 的）：sha256(整段、两段置零 ‖ code)（Raynex 抽取口径，整段）
 ④ Switch 2 控制段（魔数 98761234、版本 c9）键不变：= d84a694ffca1c9c9（ns2_shaders 规则，与第 2 代无关）
 ⑤ rt_dump_merge：按第 1 代键命名的 Switch 1 顶点转储照收，按第 2 代键进库；同内容第 1、2 代各一份只进一次
 ⑥ merge_extract.py --alias 出包内键别名表：两段非零的着色器进表（第 1 代 → 第 2 代），两段全零的不进表

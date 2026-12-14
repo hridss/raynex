@@ -6,13 +6,13 @@
 S2A_ANDROID_ENGINE_DIR（android/tools/engine_template.py 出的目录，同 Windows 发版）必给：Linux 只出安卓包，引擎快照要收 android/、
 带上通用 App 编译器身份；不给出的目录一款也出不了，直接判红。
 产物（<目标> 不许已存在）：
-  S2Arm + Avalonia 原生库  启动器：与 Windows 同一个工程 launchers/windows/launcher/App/S2Arm.csproj，
+  Raynex + Avalonia 原生库  启动器：与 Windows 同一个工程 launchers/windows/launcher/App/S2Arm.csproj，
                           dotnet publish -c Release -r linux-x64（NativeAOT），不另存一份 Linux 工程
   Engine/                 引擎快照（同 Windows：bundle_engine.snapshot_files 挑仓库文件）+ Binaries/Prepare（bundle_prepare_linux 预编件 + Tzdata）+ engine.json
   Runtime/                随包运行时（bundle_runtime_linux.py：Python、zstd、s2arm_env.sh、许可）
   Fonts/                  开源共享字体 7 份 .bfttf
   CommunityPatches/       社区补丁与金手指本地库快照（同 Windows）
-  AppRun                  从终端直接起启动器的入口：source Runtime/s2arm_env.sh 后执行 S2Arm
+  AppRun                  从终端直接起启动器的入口：source Runtime/s2arm_env.sh 后执行 Raynex
 不带 Shell/、Shell-tvOS/、ThirdParty/Impactor：Apple 的 Metal 编译工具只许在 Apple 电脑上用，Linux 不出 iPhone / iPad / Apple TV 包。
 启动器作业请求：resources=<目标>、engineDir=<目标>/Engine（同 Windows）。时区、字体两样作为输入给进来，这里只核对后收入。
 """
@@ -40,12 +40,12 @@ def say(m): print(m, flush=True)
 
 
 def launcher(target, dn):
-    """共用启动器工程发 linux-x64（NativeAOT）到 <目标>/：只收 S2Arm 与 Avalonia 的原生库、许可，不收调试符号"""
+    """共用启动器工程发 linux-x64（NativeAOT）到 <目标>/：只收 Raynex 与 Avalonia 的原生库、许可，不收调试符号"""
     stage = ROOT / "build/linux/launcher"
     shutil.rmtree(stage, ignore_errors=True)
     bundle_prepare_linux.run([dn, "publish", LAUNCHER, "-c", "Release", "-nologo", "-r", "linux-x64", "-p:UseSharedCompilation=false", "-o", stage], "launcher.log")
     if not (stage / "S2Arm").is_file():
-        raise SystemExit(f"【红】dotnet publish 没出 {stage / 'S2Arm'}")
+        raise SystemExit(f"【红】dotnet publish 没出 {stage / 'Raynex'}")
     for item in stage.iterdir():
         if item.suffix in (".dbg", ".pdb"):
             continue

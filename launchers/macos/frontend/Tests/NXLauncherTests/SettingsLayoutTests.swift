@@ -2102,7 +2102,7 @@ import S2ArmAppleAdapter
         failed.message = "资源包写进 iPhone 时中断（连不上 Apple 设备服务）"
         XCTAssertTrue(failed.wholePage)
         XCTAssertFalse(JobSession(kind: .pushSelected, gameID: nil, name: "更新所选", phase: .finished(.completed)).wholePage, "推成了不整页")
-        XCTAssertTrue(JobSession(kind: .installUpdate, gameID: nil, name: "更新 S2Arm").wholePage, "更新 S2Arm 照旧整页")
+        XCTAssertTrue(JobSession(kind: .installUpdate, gameID: nil, name: "更新 Raynex").wholePage, "更新 Raynex 照旧整页")
         fixture.model.lastPushSelectedDevice = "PHONE-1"
         let (_, window) = try await render(AnyView(JobSessionView(model: fixture.model, session: failed)), fixture: fixture, language: .zh)
         fixture.navigation.source.controllers = { [] }; fixture.navigation.attach(window)

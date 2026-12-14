@@ -349,7 +349,7 @@ class PutApp(unittest.TestCase):
             with self.assertRaises(Failure) as e:
                 self.run_put()
             self.assertEqual(e.exception.code, "app_bundle_replace_confirm")
-            self.assertIn("通用 S2Arm", str(e.exception)); self.assertIn("com.acme.one", str(e.exception))
+            self.assertIn("通用 Raynex", str(e.exception)); self.assertIn("com.acme.one", str(e.exception))
             self.assertEqual(self.calls["snap"], [])
             self.assertEqual(sorted(layout.load_device(self.c, "UDID1")["apps"]), [G3])
             self.c.r["acceptBundleReplace"] = True
@@ -448,7 +448,7 @@ class ShellOwner(unittest.TestCase):
 
     def test_kind_marker_decides(self):
         """新包按 App 自己写的类别（Info.plist S2AKind，apps 第五列）认，不看包名（期望手写）：
-          正例（要排除）：别的电脑用显式描述文件出的独立 App（包名任意 com.acme.one、主程序 S2Arm、设备记录里没有）带 standalone；
+          正例（要排除）：别的电脑用显式描述文件出的独立 App（包名任意 com.acme.one、主程序 Raynex、设备记录里没有）带 standalone；
                           撞号「.s2」后又接团队号的独立 App（两段后缀）带 standalone；
           反例（要保留）：改了包名的通用壳（com.esign.anything，主程序 S2Arm）带 container；实验包 io.s2arm-exp.*（没有类别、没有壳号）；
           老包没有类别：带壳号、主屏名是纯游戏名的（多半是老独立 App）照列，标 looksStandalone 推之前说明；主屏名带 Raynex 的（通用壳、实验容器）不标"""
@@ -553,10 +553,10 @@ class AppsOnlyPhone(unittest.TestCase):
         self.assertEqual((out["toShell"], out["games"], out["apps"]), ("SID2", [], [dict(gameId=G1, ok=True)]))
 
     def test_install_shell_when_a_game_uses_shell(self):
-        """11-21 D-R23F：只装着独立 App 的手机，游戏库里有款选了通用 S2Arm（缺省出法是通用 S2Arm，或这一款单独选了）：
-        「安装 S2Arm」要真装（原先 0.4 秒「完成」什么都没装，推这款一直报「先装 S2Arm」）。期望手写：两种情况各装一次壳"""
+        """11-21 D-R23F：只装着独立 App 的手机，游戏库里有款选了通用 Raynex（缺省出法是通用 Raynex，或这一款单独选了）：
+        「安装 Raynex」要真装（原先 0.4 秒「完成」什么都没装，推这款一直报「先装 Raynex」）。期望手写：两种情况各装一次壳"""
         import ipa as packer
-        for label, dist, choice in (("缺省出法是通用 S2Arm", False, None), ("分发证书缺省独立 App、这款单独选了通用 S2Arm", True, {"games": {G2: "shell"}})):
+        for label, dist, choice in (("缺省出法是通用 Raynex", False, None), ("分发证书缺省独立 App、这款单独选了通用 Raynex", True, {"games": {G2: "shell"}})):
             with self.subTest(label):
                 shells = []
                 if choice:
@@ -618,7 +618,7 @@ class ConsoleActionsPerLayout(unittest.TestCase):
         # 所选全是独立 App：不找通用壳（手机上装着几个 S2Arm、没选用哪个也不挡）——Duo 真机抓到的：原先开头 push_phone 就报「先选用哪一个」
         import ipa as packer
         self.c.r = dict(gameIds=[G1])
-        def owner(c): raise Failure("这台 iPhone 上装着不止一个 S2Arm", code="phone_app_choice_required")
+        def owner(c): raise Failure("这台 iPhone 上装着不止一个 Raynex", code="phone_app_choice_required")
         with patch.object(install, "push_phone", owner), patch.object(install, "phone_for", lambda c: self.ph), \
                 patch.object(install, "put_app", lambda c, g, ph, steps=True, many=False: self.log.append(("put_app", g, ph is self.ph, many))), \
                 patch.object(packer, "phone_lock", lambda c: contextlib.nullcontext()), patch("core.preempt_jobs", lambda *a, **k: None):

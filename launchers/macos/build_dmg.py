@@ -82,7 +82,7 @@ def main():
     parser.add_argument("--app", type=Path, default=ROOT / "build/macos/Raynex.app")
     parser.add_argument("--output", type=Path, default=ROOT / "build/macos/S2Arm-mac-arm64.dmg")
     # 发版传「S2Arm v<版本>」（同以往卷名，玩家挂载时看得出是哪一版）；缺省用于本机试打
-    parser.add_argument("--volume-name", default="S2Arm Installer", help="挂载后的卷名（窗口标题），发版传 S2Arm v<版本>")
+    parser.add_argument("--volume-name", default="S2Arm Installer", help="挂载后的卷名（窗口标题），发版传 Raynex v<版本>")
     parser.add_argument("--preview", type=Path, help="仅生成背景和示意预览，不打包应用；不需要 dmgbuild")
     args = parser.parse_args()
     if args.preview:

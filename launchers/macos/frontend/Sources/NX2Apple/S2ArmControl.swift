@@ -56,7 +56,7 @@ import S2ArmAppleAdapter
         case ("GET", "/help"):
             let info = Bundle.main.infoDictionary ?? [:]
             return .object(["version": info["CFBundleShortVersionString"] as? String ?? "", "build": info["CFBundleVersion"] as? String ?? "",
-                            "buildId": info["S2ABuildID"] as? String ?? "", "frontend": "S2Arm × NX2Apple", "endpoints": Self.endpoints])
+                            "buildId": info["S2ABuildID"] as? String ?? "", "frontend": "Raynex × NX2Apple", "endpoints": Self.endpoints])
         case ("GET", "/targets"):
             do { probe = try await model.provider.targetDevices() } catch { return .bad(error.localizedDescription) }
             let connected = probe["connected"] as? [[String: Any]] ?? []
@@ -107,7 +107,7 @@ import S2ArmAppleAdapter
         case ("POST", "/batch"):   // 批量出包（v0.2.4）：同界面清单页——建批次后一款接一款地出，进度看 GET /state 的 batch
             if let r = busy() { return r }
             if model.batchState != nil, model.batchSummary["done"] as? Bool != true {   // 上一批暂停着 / 没出完：不盖掉（审计 P2-270），同 Windows 回 409
-                return ControlReply(code: 409, body: ControlReply.json(["ok": false, "error": "上一批还没出完：在 S2Arm 的批量出包页「重试」/「继续」，或点「完成」清掉再建"]))
+                return ControlReply(code: 409, body: ControlReply.json(["ok": false, "error": "上一批还没出完：在 Raynex 的批量出包页「重试」/「继续」，或点「完成」清掉再建"]))
             }
             guard let rows = a["games"] as? [[String: Any]], !rows.isEmpty else { return .bad("games 要给 [{gameId, platforms:[mac|iphone]}]") }
             var want: [String: [String]] = [:]
@@ -178,7 +178,7 @@ import S2ArmAppleAdapter
             }
             guard let u = update else {
                 // 指定设备没有要更新的装机记录：点了 device 就照界面手机条按钮（安装 / 续签）直接装壳——新手机（没有装壳记录）也走这条（0.6.0 冷容器装壳）
-                guard let device else { return ControlReply(code: 409, body: ControlReply.json(["ok": false, "error": "按这台电脑的装机记录，手机上的 S2Arm 已是本版"])) }
+                guard let device else { return ControlReply(code: 409, body: ControlReply.json(["ok": false, "error": "按这台电脑的装机记录，手机上的 Raynex 已是本版"])) }
                 model.updatePhone(acceptStale: false, repack: [], language: "zh-Hans", device: device,
                                   acceptDropped: a["acceptDropped"] as? Bool ?? false, accept: Self.acceptFlags(a).subtracting(["acceptDropped", "acceptStale"]), ask: false)
                 return .object(["ok": true, "stale": [[String: Any]]()])
@@ -210,7 +210,7 @@ import S2ArmAppleAdapter
             return .ok()
         case ("POST", "/restore-iphone"):
             guard let g = game() else { return .bad("没有这个 gameId") }
-            guard g.iphoneRestorable else { return .bad("没有可以装回的上一版手机 S2Arm") }
+            guard g.iphoneRestorable else { return .bad("没有可以装回的上一版手机 Raynex") }
             if let b = phoneBusy() { return b }
             guard let device = str("device") else { return .bad(Self.deviceRequired) }
             model.restorePhone(g, device: device); return .ok()
@@ -388,9 +388,9 @@ import S2ArmAppleAdapter
         ["POST /installCheck {gameId}", "装机前清单（只读）：几秒后看 GET /state 的 installReadiness"],
         ["POST /install-action {gameId, id}", "点装机前清单里一项的按钮（id = 清单项 id）：按这一项的 action 打开对应的面板 / 页面（appleLogin 登录面板、pickDevice 装到哪台、trustHelp / developerModeHelp 说明、openExport 出包页、devCertSettings 设置的证书一栏）；那一项已好或没有动作回 409。打开了什么看 GET /state 的 presented"],
         ["POST /install {gameId, acceptDropped?, acceptNoBackup?, acceptStale?}", "装到 iPhone（不用先 installCheck，缺什么作业报真实原因）；可确认的失败码先问玩家、同意了带对应参数再发：container_would_drop → acceptDropped（手机上有别的电脑装的游戏这次带不上）、save_backup_failed → acceptNoBackup（覆盖前没能备份存档）、container_stale → acceptStale（旧资源包要重出）"],
-        ["POST /phone-identity {device, force?}", "把这台电脑的签名身份交给手机上的 S2Arm（AltStore / SideStore / 证书 App 装的团队对得上也交），以后手机上自己签导入的游戏包；交过了不重交（force = 照样重交）；结果看 GET /state 的 tasks（operation = phoneIdentity）"],
-        ["POST /console-action {device, action, gameIds?, bundleId?}", "同点总控台这台手机上的按钮：action 只认 GET /state 的 phoneConsole 里这台此刻显示的（installShell / updateShell / renewShell / exportShellIpa / handOverIdentity / updateSelected / pushS2arm / exportS2arm / chooseApp）；gameIds = 推 / 导出哪几款（不给 = 总控台勾选的）；chooseApp 带 bundleId = 选用 phoneConsole 里这台 candidates 的哪一个（同一台手机装着不止一个 S2Arm 时）；没有这个按钮回 409"],
-        ["POST /uninstall {gameId, acceptDropped?, acceptNoBackup?}", "从 iPhone 上的 S2Arm 删一款（备份存档 → 更新容器 → 删数据；其余游戏不动）；acceptDropped / acceptNoBackup 同 /install"],
+        ["POST /phone-identity {device, force?}", "把这台电脑的签名身份交给手机上的 Raynex（AltStore / SideStore / 证书 App 装的团队对得上也交），以后手机上自己签导入的游戏包；交过了不重交（force = 照样重交）；结果看 GET /state 的 tasks（operation = phoneIdentity）"],
+        ["POST /console-action {device, action, gameIds?, bundleId?}", "同点总控台这台手机上的按钮：action 只认 GET /state 的 phoneConsole 里这台此刻显示的（installShell / updateShell / renewShell / exportShellIpa / handOverIdentity / updateSelected / pushS2arm / exportS2arm / chooseApp）；gameIds = 推 / 导出哪几款（不给 = 总控台勾选的）；chooseApp 带 bundleId = 选用 phoneConsole 里这台 candidates 的哪一个（同一台手机装着不止一个 Raynex 时）；没有这个按钮回 409"],
+        ["POST /uninstall {gameId, acceptDropped?, acceptNoBackup?}", "从 iPhone 上的 Raynex 删一款（备份存档 → 更新容器 → 删数据；其余游戏不动）；acceptDropped / acceptNoBackup 同 /install"],
         ["POST /mods {gameId, import?:[路径], enable?:{名字: 真/假}, remove?:[名字]}", "资源替换 mod：导入 zip / 文件夹（找 romfs）、开关（关掉下次开始游戏不叠，装到 iPhone 时机上删掉）、删除；都不给只列；回 {mods:[{name, enabled, files, bytes}], imported, notes}"],
         ["POST /delete {gameId}", "删除这款游戏：IPA / 资源包 / 出包中间产物 / 缓存全删；存档与原始游戏文件保留"],
         ["POST /target {action:probe} | {productType, os}", "重新检测连接的设备 / 选出包提示用的机型和系统大版本"],
@@ -424,7 +424,7 @@ import S2ArmAppleAdapter
         let phoneSession: Any = m.phoneSession.map(describe) ?? NSNull()   // 手机槽（装机等，可与出包同时跑）
         let playSession: Any = m.playSession.map(describe) ?? NSNull()     // 游戏槽（一局，可与出别的款同时跑）
         return [
-            "frontend": "S2Arm × NX2Apple",
+            "frontend": "Raynex × NX2Apple",
             "selection": "library", "selectedGame": m.selectedID ?? NSNull(),
             "showOnboarding": false, "onboardingStep": 0, "inputGuide": NSNull(),
             "iphoneTarget": deviceTarget ?? NSNull(),

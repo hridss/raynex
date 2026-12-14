@@ -2,13 +2,13 @@
 
 装机（作业 tvInstall）：
   ① 设备：devicectl 设备表里 deviceType / platform 是 Apple TV 的（diag.is_tv，不写死型号）；配对靠 Xcode 自己完成（Apple TV 没有数据线，同网配对一次）
-  ② 通用壳（0.6.0 起，同 iPhone）：电视上的 S2Arm 只有壳（本版 tvOS 预编壳，pack/ship_ext.py container --shell-only），本版、同包名、签名还新鲜就不重装；
+  ② 通用壳（0.6.0 起，同 iPhone）：电视上的 Raynex 只有壳（本版 tvOS 预编壳，pack/ship_ext.py container --shell-only），本版、同包名、签名还新鲜就不重装；
      各款程序包（image/tvos/kit 出的 tvOS 版，program_pack.sign(platform="tvos")）打成一个 .s2arm，经 devicectl 写进电视上 App 的导入文件夹
-     （install.push_program，同 iPhone；TvClient），App 用导入同一条代码解开到 Library/Caches/S2Arm/games/<号>/program/、换上清单，宿主按清单加载（runtime/src/launchctx.c program_paths）
+     （install.push_program，同 iPhone；TvClient），App 用导入同一条代码解开到 Library/Caches/Raynex/games/<号>/program/、换上清单，宿主按清单加载（runtime/src/launchctx.c program_paths）
   ③ 签名：pack/prov 的申请工程改成 tvOS 目标，xcodebuild -allowProvisioningUpdates 让 Xcode 申请 tvOS 开发描述文件（同 TVPort backend.py:1081 自动签名），
      再用 pack/dev_sign.py 签；权限按款（entitlements_for）：「提高内存上限」照带（免费账号在 tvOS 上被系统丢掉，不挡），「扩展虚拟寻址」只给 Switch 2 款（只有付费账号签得了）。包名 io.s2arm.tv.<团队号小写>：和 iPhone 的容器分开（开发描述文件按平台出，同一包名 dev_sign 会挑到 iOS 的那份）
   ④ 覆盖装之前把电视上各款的存档备份到 Mac（同下面的自动备份）；devicectl device install app（TVPort :1368）
-  ⑤ tools/push_pack.py 按内容增量推资源包到 App 数据容器 Library/Caches/S2Arm/games/<程序号>/资源包（TVPort :1353 送进 Library/Caches）
+  ⑤ tools/push_pack.py 按内容增量推资源包到 App 数据容器 Library/Caches/Raynex/games/<程序号>/资源包（TVPort :1353 送进 Library/Caches）
      → 列电视上的文件、逐个核对大小（TVPort :1353 核两边大小）
   devicectl 报 3002 / 超时 / 网络 / 隧道这类临时错误时最多试 3 次（TVPort :1331）；别的错误一次就停，报 devicectl 原文。不做装机前的预检拦截。
 存档自动备份（作业 tvSaveBackup，启动器连着 Apple TV 时每 30 分钟一轮；TVPort backend.py:735 backup_saves / :1546 cmd_autobackup）：
@@ -282,7 +282,7 @@ def derive(c, gid, extraction):
         have = False
     if not have:
         if sys.platform != "darwin" or c.r.get("engineBundle"):   # 现出壳要 Xcode 和开发树：Windows 与发版应用只能用安装包带的 Shell-tvOS（launchers/macos/build_app.py、launchers/windows/bundle_win.py --tv-shell）
-            raise Failure("这个 S2Arm 安装包没带 Apple TV 预编壳，这台电脑出不了 Apple TV 包：请更新到带 Apple TV 支持的 S2Arm 版本。", code="engine_incomplete")
+            raise Failure("这个 Raynex 安装包没带 Apple TV 预编壳，这台电脑出不了 Apple TV 包：请更新到带 Apple TV 支持的 Raynex 版本。", code="engine_incomplete")
         c.begin("出 Apple TV 预编壳（本版第一次）")
         tmp = shell.parent / (".tmp." + sid + "." + str(os.getpid()))
         shutil.rmtree(tmp, ignore_errors=True); make_dirs(shell.parent)
@@ -322,7 +322,7 @@ def usable_kit(c, gid, sid):
     return resolve_path(kit) if want and have == want else None
 
 
-S_DROPPED = "{0}这次没放进 Apple TV 上的 S2Arm（要按新版重新出 Apple TV 包）；电视上它们的存档和资源都还在，重新出包再装就回来。"
+S_DROPPED = "{0}这次没放进 Apple TV 上的 Raynex（要按新版重新出 Apple TV 包）；电视上它们的存档和资源都还在，重新出包再装就回来。"
 
 
 def assemble(c, gid, others, shell, sid):
@@ -332,7 +332,7 @@ def assemble(c, gid, others, shell, sid):
     import ipa as packer
     roots = {gid: usable_kit(c, gid, sid)}
     if roots[gid] is None:
-        raise Failure("这款的 Apple TV 版不是这一版 S2Arm 出的（或还没出）：先出 Apple TV 包，再装到 Apple TV。", code="container_stale")
+        raise Failure("这款的 Apple TV 版不是这一版 Raynex 出的（或还没出）：先出 Apple TV 包，再装到 Apple TV。", code="container_stale")
     catalog = c.catalog()["games"]
     names = {g["id"].upper(): g.get("name") or g["id"] for g in catalog}
     in_library = {g["id"].upper() for g in catalog if not g.get("hidden")}
@@ -347,7 +347,7 @@ def assemble(c, gid, others, shell, sid):
         c.diagnostic(S_DROPPED.replace("{0}", "「" + "」「".join(dropped) + "」"), code="container_stale", severity="warning")
     icon = c.engine / "launchers/macos/Branding/AppIcon-iOS.png"
     if not icon.is_file():
-        raise Failure("这个 S2Arm 安装包不完整（缺应用图标），请重新下载 S2Arm。", code="engine_incomplete")
+        raise Failure("这个 Raynex 安装包不完整（缺应用图标），请重新下载 Raynex。", code="engine_incomplete")
     out = Path(tempfile.mkdtemp(prefix=".tv-container-", dir=c.library))
     app, log = out / "Raynex.app", c.logs / (c.task + "-container.log")
     (out / "custom.json").write_text(json.dumps(packer.container_custom(c), ensure_ascii=False), encoding="utf-8")
@@ -418,7 +418,7 @@ def entitlements_for(c, app, dest, npdms=None):
     import plistlib
     base = c.engine / ENTITLEMENTS
     if not base.is_file():
-        raise Failure("这个 S2Arm 安装包不完整（缺 Apple TV 签名权限文件），请重新下载 S2Arm。", code="engine_incomplete", internal=str(base))
+        raise Failure("这个 Raynex 安装包不完整（缺 Apple TV 签名权限文件），请重新下载 Raynex。", code="engine_incomplete", internal=str(base))
     ents = plistlib.loads(base.read_bytes())
     eva = any(is_switch2(n) for n in (npdms if npdms is not None else Path(app).glob("Games/*/main.npdm")))
     if eva:
@@ -692,7 +692,7 @@ def require_pack(c, gid):
 #   盘上只多出 ipa 本身（不复制 2–3 倍）。单款一个 App，包名 io.s2arm.tv.<程序号小写>（几款能同时装在电视上；玩家的签名工具一般会自己改包名）。
 #   主程序 ad-hoc 签名里带权限（同 TVPort build_ipa.sh:253：侧载工具换签名时保留权限）：提高内存上限照带，Switch 2 款再带扩展虚拟寻址。
 #   单个文件或整包超过 4 GB 时只能写成 zip64：这类大 ipa 有的侧载工具读不了（pack/app_bundle.py write_ipa 的口径），结果里照实标出
-TV_EXPORT_DIRS = {"zh": "S2Arm Apple TV 导出", "en": "S2Arm Apple TV Export"}  # 非玩家句
+TV_EXPORT_DIRS = {"zh": "Raynex Apple TV 导出", "en": "S2Arm Apple TV Export"}  # 非玩家句
 ZIP32_MAX = 0xFFFFFFFF
 
 
@@ -751,7 +751,7 @@ def write_tv_ipa(c, app, gid, pack, ipa, log):
 
 
 def export_tv(c):
-    """作业 tvExport：导出这款的 Apple TV 安装包（未签名 .ipa，资源包在 App 本体里），到游戏库根「S2Arm Apple TV 导出」。不连电视、不签名"""
+    """作业 tvExport：导出这款的 Apple TV 安装包（未签名 .ipa，资源包在 App 本体里），到游戏库根「Raynex Apple TV 导出」。不连电视、不签名"""
     import ipa as packer
     gid = (c.r.get("gameId") or "").upper()
     c.begin("核对这款的 Apple TV 包", 1, 4)
@@ -768,7 +768,7 @@ def _export_tv(c, gid, pack, shell, sid):
     import ipa as packer
     from install import _BAD_NAME, ui_lang
     names = {g["id"].upper(): g.get("name") or g["id"] for g in c.catalog()["games"]}
-    c.begin("组装 Apple TV 版 S2Arm（未签名）", 2, 4)
+    c.begin("组装 Apple TV 版 Raynex（未签名）", 2, 4)
     out, app, _ = assemble(c, gid, [], shell, sid)
     log = c.logs / (c.task + "-tvexport.log")
     dest_dir = c.library / TV_EXPORT_DIRS[ui_lang(c)]
@@ -842,7 +842,7 @@ def assemble_shell(c, shell):
     import ipa as packer
     icon = c.engine / "launchers/macos/Branding/AppIcon-iOS.png"
     if not icon.is_file():
-        raise Failure("这个 S2Arm 安装包不完整（缺应用图标），请重新下载 S2Arm。", code="engine_incomplete")
+        raise Failure("这个 Raynex 安装包不完整（缺应用图标），请重新下载 Raynex。", code="engine_incomplete")
     out = Path(tempfile.mkdtemp(prefix=".tv-shell-", dir=c.library))
     app, log = out / "Raynex.app", c.logs / (c.task + "-container.log")
     try:
@@ -896,7 +896,7 @@ def push_programs(c, dev_id, bid, games, rec, team, udid, work, sid):
         old = (rec.get("games", {}).get(g) or {}).get("program")
         kit = usable_kit(c, g, sid)
         if kit is None and i == 0:
-            raise Failure("这款的 Apple TV 版不是这一版 S2Arm 出的（或还没出）：先出 Apple TV 包，再装到 Apple TV。", code="container_stale")
+            raise Failure("这款的 Apple TV 版不是这一版 Raynex 出的（或还没出）：先出 Apple TV 包，再装到 Apple TV。", code="container_stale")
         try:
             if kit is None:
                 raise Failure("", code="container_stale")
@@ -918,7 +918,7 @@ def push_programs(c, dev_id, bid, games, rec, team, udid, work, sid):
 
 
 def install_tv(c):
-    """作业 tvInstall（0.6.0 起 Apple TV 也走通用壳）：电视上的 S2Arm 只装一次壳（本版、同包名、签名还新鲜就不重装），
+    """作业 tvInstall（0.6.0 起 Apple TV 也走通用壳）：电视上的 Raynex 只装一次壳（本版、同包名、签名还新鲜就不重装），
     这款的程序包与资源包推进电视；电视上已有的别的款缺程序包 / 程序包旧了一并补推（0.5.x 整包装过的老款、换了壳的）。见本文件开头"""
     import ipa as packer
     gid = (c.r.get("gameId") or "").upper()
@@ -938,12 +938,12 @@ def install_tv(c):
     games = [gid] + sorted(g for g in (rec.get("games") or {}) if g != gid and g in in_library)
     kits = {g: usable_kit(c, g, sid) for g in games}
     if kits[gid] is None:
-        raise Failure("这款的 Apple TV 版不是这一版 S2Arm 出的（或还没出）：先出 Apple TV 包，再装到 Apple TV。", code="container_stale")
+        raise Failure("这款的 Apple TV 版不是这一版 Raynex 出的（或还没出）：先出 Apple TV 包，再装到 Apple TV。", code="container_stale")
     npdms = [Path(k) / "main.npdm" for k in kits.values() if k is not None]
     eva = any(is_switch2(n) for n in npdms)
     installed = False
     if not shell_fresh(c, rec, bid, sid, eva, team["id"]):
-        c.begin("组 Apple TV 上的 S2Arm（不带游戏）", 2, 6)
+        c.begin("组 Apple TV 上的 Raynex（不带游戏）", 2, 6)
         out, app = assemble_shell(c, shell)
         log = c.logs / (c.task + "-install.log")
         try:

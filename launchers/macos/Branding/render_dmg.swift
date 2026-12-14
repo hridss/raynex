@@ -75,9 +75,9 @@ func render(scale: Int, preview: Bool = false) -> NSBitmapImageRep {
     text("macOS · Apple Silicon", 593, 40, 10, .medium, cream)
     rule(40, 82, 720)
 
-    text("安装 S2Arm", 40, 105, 34, .bold)
+    text("安装 Raynex", 40, 105, 34, .bold)
     text("拖入右侧文件夹，即可安装。", 42, 155, 15, .regular, muted)
-    text("Drag S2Arm into Applications to install.", 42, 179, 12, .regular, muted)
+    text("Drag Raynex into Applications to install.", 42, 179, 12, .regular, muted)
 
     for name in ["Raynex.app", "Applications"] {
         let center = positions[name]!
@@ -121,8 +121,8 @@ func render(scale: Int, preview: Bool = false) -> NSBitmapImageRep {
     color(0x1a1712).setStroke(); arrow.stroke()
 
     rule(40, 409, 720)
-    text("复制完成后，从「应用程序」打开 S2Arm。", 42, 430, 13, .medium)
-    text("Once copied, open S2Arm from Applications.", 42, 452, 11, .regular, muted)
+    text("复制完成后，从「应用程序」打开 Raynex。", 42, 430, 13, .medium)
+    text("Once copied, open Raynex from Applications.", 42, 452, 11, .regular, muted)
     text("MACOS 15+", 42, 491, 9, .semibold, muted)
     textRight("安装后可推出此磁盘 / Eject this disk after installing", 720, 491, 9, .regular, muted)   // 与上方分隔线右端对齐
 

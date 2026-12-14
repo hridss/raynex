@@ -14,7 +14,7 @@ import TestPixels
                         "none": "你这份游戏是 {0} 版，补丁库里没有这个版本的补丁，这次不会打入。", "others": "补丁库里有补丁的其他版本（帧率、画面、金手指要版本一致，和你这份不同的不会打入）：",
                         "listed": "补丁库里有补丁的版本：", "later": "帧率补丁和金手指按游戏版本生效：出包时核对你这份游戏的版本，对得上的才打入。满屏补丁版本不同也会尝试移植。",
                         "port": "满屏：补丁库里是 {0} 版的，出包时尝试移植到你这份游戏，移植成功就打入并默认开启", "port.any": "其他",
-                        "ownWiden": "满屏：这款没有社区满屏补丁，用 S2Arm 通用满屏（S2Arm 验过能铺满），默认开启",
+                        "ownWiden": "满屏：这款没有社区满屏补丁，用 Raynex 通用满屏（Raynex 验过能铺满），默认开启",
                         "hit.version": "以上补丁对应你这份游戏的版本 {0}，打入前逐处核对原字节，对不上的那条不打入。", "cat.fps": "帧率", "cat.widescreen": "满屏", "cat.cheat": "金手指",
                         "toggle": "出包时打入", "off": "这次出包不带社区补丁和金手指，游戏按原生画面与帧率运行。重新勾上，下次出包再打入。"]
     func render(_ m: PatchMatch?, _ name: String, on: Binding<Bool>? = nil) throws -> NSBitmapImageRep {
@@ -57,7 +57,7 @@ import TestPixels
         var own = PatchMatch(); own.build = "aa11bb22cc33dd44"; own.version = "1.0.2"; own.ownWiden = true
         var none = PatchMatch(); none.build = "aa11bb22cc33dd44"; none.version = "1.0.2"
         let o = goldPixels(try render(own, "own_widen")), n = goldPixels(try render(none, "none_cmp"))
-        XCTAssertGreaterThan(o, n, "只有 S2Arm 通用满屏也应点亮（金色像素 \(o) 对 \(n)）")
+        XCTAssertGreaterThan(o, n, "只有 Raynex 通用满屏也应点亮（金色像素 \(o) 对 \(n)）")
     }
 
     // 出包时打入（v0.4.0：默认勾上、玩家可取消）：勾着同命中态一样亮；取消后卡片不亮（金色像素明显少），内容换成「这次不带」一句

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""#1126：每局结束把系统应用登记里的 S2ArmGame.app 全部注销（启动台不再出灰色「S2ArmGame」）。
+"""#1126：每局结束把系统应用登记里的 RaynexGame.app 全部注销（启动台不再出灰色「RaynexGame」）。
    用假 lsregister：-dump 吐固定登记表，-u 把路径记进文件；期望注销清单按登记表手写。"""
 import os
 import stat
@@ -41,7 +41,7 @@ class ForgetRegistrations(unittest.TestCase):
             calls = sorted((d / "calls.txt").read_text(encoding="utf-8").splitlines())
         self.assertEqual(calls, sorted([
             "-u /srv/Game Disk/S2Arm/hosts/mac/cff558f9c04b/S2ArmGame.app",
-            "-u /srv/Game Disk/Application Support/S2Arm/游戏库/games/0100AAAA00000000/releases/ab12/S2ArmGame.app",
+            "-u /srv/Game Disk/Application Support/Raynex/游戏库/games/0100AAAA00000000/releases/ab12/RaynexGame.app",
         ]))
 
     def fake_lsregister(self, d, body):

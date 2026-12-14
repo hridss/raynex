@@ -44,8 +44,8 @@ import LauncherPadBridge
             .replacingOccurrences(of: "{0}", with: BackendText.deviceKind(ipad.iphoneInstallKind)), "已推到 iPad")
         XCTAssertEqual(BackendText.launcherText("library.status.installedPaid", language: "zh-Hans")
             .replacingOccurrences(of: "{0}", with: BackendText.deviceKind(old.iphoneInstallKind)), "已推到 iPhone / iPad")
-        XCTAssertEqual(BackendText.translate("等 iPad 上的 S2Arm 装好这款的程序", language: "en"), "Waiting for S2Arm on the iPad to install this game's program")
-        XCTAssertEqual(BackendText.translate("把证书交给 iPhone / iPad 上的 S2Arm", language: "en"), "Handing the certificate to S2Arm on your iPhone / iPad")
+        XCTAssertEqual(BackendText.translate("等 iPad 上的 Raynex 装好这款的程序", language: "en"), "Waiting for S2Arm on the iPad to install this game's program")
+        XCTAssertEqual(BackendText.translate("把证书交给 iPhone / iPad 上的 Raynex", language: "en"), "Handing the certificate to S2Arm on your iPhone / iPad")
     }
 
     // 选中款的截图覆盖已过期签名和可游玩的 Mac 版。

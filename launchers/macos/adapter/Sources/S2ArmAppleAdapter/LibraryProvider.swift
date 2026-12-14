@@ -279,7 +279,7 @@ public final class LibraryProvider {
         try? data.write(to: snapshotFile, options: .atomic)
     }
 
-    public static let noLibraryMessage = "还没有游戏库：请先在 S2Arm 启动器里选择游戏库并导入游戏。"
+    public static let noLibraryMessage = "还没有游戏库：请先在 Raynex 启动器里选择游戏库并导入游戏。"
 
     /// 读一遍游戏库。没配游戏库时不起作业，直接回失败。
     /// startup：启动器这次打开后的第一次读（剃刀 H14）：作业层只在这一次清残留、判一天一次的任务目录清理；其余刷新只读。

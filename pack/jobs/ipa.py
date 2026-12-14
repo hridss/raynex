@@ -150,14 +150,14 @@ def bundled_shell(c):
     """随包预编壳（Windows --shell / Mac S2A_SHELL）：请求给的 shellDir > 应用资源 Shell/（发版随包，壳号与引擎相同；Mac 上 pack/shell_build.sh 出）"""
     d = Path(c.r.get("shellDir") or Path(c.r.get("resources") or c.private) / "Shell")
     if not (d / "manifest.json").is_file():
-        raise Failure("应用自带的预编壳缺失，请重新安装完整的 S2Arm。", code="tool_missing")
+        raise Failure("应用自带的预编壳缺失，请重新安装完整的 Raynex。", code="tool_missing")
     # 壳和引擎必须是同一版（#1043：0.3.9 → 0.3.10 应用内更新回滚不完整，Engine/engine.json 是新壳号、Shell/manifest.json 还是旧的，
     #   出包到 ship_ext 核壳编号才挂、原因看不懂）。两边都写了壳号且对不上 = 这份 S2Arm 只装了一半：开头就说清、给出路
     #   维护者 11-17：校验不过不再整个拒绝——黄字说清、照常出包（ship_ext 核壳同样只提示），出包 / 起局真失败时这条诊断还在结果里
     want = (read(Path(c.engine) / "engine.json", {}) or {}).get("shellId")
     have = ((read(d / "manifest.json", {}) or {}).get("details") or {}).get("shellId")
     if want and have and want != have:
-        c.diagnostic("这份 S2Arm 没装完整：程序的两部分来自不同版本（多半是应用内更新中途失败、回滚没退干净）。"
+        c.diagnostic("这份 Raynex 没装完整：程序的两部分来自不同版本（多半是应用内更新中途失败、回滚没退干净）。"
                      "这次照常出包；出包失败或游戏起不来时，请从发布页下载最新的安装包，覆盖安装一次（游戏库、存档、密钥都在别处，不受影响）。",
                      code="engine_incomplete", severity="warning", internal=f"引擎要的壳 {want}，应用自带的壳 {have}（{d}）")  # 非玩家句（internal）
     return d
@@ -235,7 +235,7 @@ def _build(c):
         raise Failure("应用自带的共享字体缺失，请重新安装完整应用。")
     oneclick = c.engine / ("pack/orch/oneclick_win.py" if os.name == "nt" else "pack/oneclick/oneclick.sh")
     if not oneclick.is_file():
-        raise Failure("应用内置引擎太旧，没有打 iPhone 包的工具，请安装最新版 S2Arm。")
+        raise Failure("应用内置引擎太旧，没有打 iPhone 包的工具，请安装最新版 Raynex。")
     drop_half_consumed(c, gid)   # 上次写 IMG 边写边删到一半被打断：产物根 RomFS 残缺，先清掉整个出包工作目录再出
     out = contained(layout.root_of(c, gid), layout.ios_work(c, gid))
     make_dirs(out)
@@ -453,7 +453,7 @@ CONTAINER_BUNDLE = "io.s2arm.games"   # 组装时的占位包名：Mac 装机换
 def standalone_bundle(gid):
     """独立 App 组装时写进包里的包名：io.s2arm.games.app.<程序号 16 位小写>，每款一个。启动器签名装机照旧改成按团队 / 描述文件的（install.app_bundle）；
     不由启动器签的（导出给 AltStore / SideStore / 别的签名工具、Apple ID 推送后留在游戏文件夹的那份）就带着它——原先各款都写占位的
-    io.s2arm.games，侧载工具按同一个包名装，后装的一款顶掉前一款（也顶掉通用 S2Arm）。「app」不会是团队号（团队号是 10 位大写字母数字）"""
+    io.s2arm.games，侧载工具按同一个包名装，后装的一款顶掉前一款（也顶掉通用 Raynex）。「app」不会是团队号（团队号是 10 位大写字母数字）"""
     return f"{CONTAINER_BUNDLE}.app.{gid.lower()}"
 
 
@@ -505,7 +505,7 @@ def adopt_identity(root, want, shell_id):
 
 
 def adopt_product(c):
-    """作业 adoptProduct（内部真机测试链）：别处已出好的 iPhone 产物收进本游戏库，等同这款刚「打 iPhone 包」完，之后「安装 / 更新 S2Arm」「推到 iPhone」照常走。
+    """作业 adoptProduct（内部真机测试链）：别处已出好的 iPhone 产物收进本游戏库，等同这款刚「打 iPhone 包」完，之后「安装 / 更新 Raynex」「推到 iPhone」照常走。
     请求：gameId；productRoot = 产物根（顶层程序件、ctl/control.nacp、programs/<n>/，同 save_container_kit 读的那些；不需要 RomFS）；
     packDir = 资源包（manifest.json 带 index_sha256）。克隆进游戏库后和出包收尾（deliver → to_img）一样转成单一 IMG（game.img），不动来源。
     12-07：原先原样收、不转 game.img（理由「转 IMG 要产物根里的完整 RomFS」），同一款在手机上就有文件形态（romfs.std，推时现拼 romfs.img）和
@@ -781,7 +781,7 @@ def assemble(c, gid, others=(), *, failed=(), root=None, dest=None, agreed=None,
         gid = gid.upper()
         roots[gid] = Path(root) if root else usable_kit(c, gid, sid, failed)
         if roots[gid] is None:
-            raise Failure("这款的 iPhone 版不是这一版 S2Arm 出的（或还没出）：先「打 iPhone 包」，再装到 iPhone。", code="container_stale")
+            raise Failure("这款的 iPhone 版不是这一版 Raynex 出的（或还没出）：先「打 iPhone 包」，再装到 iPhone。", code="container_stale")
     in_library = {g["id"].upper() for g in c.catalog()["games"] if not g.get("hidden")}   # 从游戏库删掉的（hidden）按已删处理：不再放进容器
     stale, deleted, missing = [], [], set()
     names = {g["id"].upper(): g.get("name") or g["id"] for g in c.catalog()["games"]}
@@ -805,20 +805,20 @@ def assemble(c, gid, others=(), *, failed=(), root=None, dest=None, agreed=None,
         lost = "".join("「" + names.get(g, g) + "」" for g in stale_ids if g in missing)
         old = "".join("「" + names.get(g, g) + "」" for g in stale_ids if g not in missing)
         lines = ["手机上有几款游戏这次放不进同一个 App。"] + ([f"这台电脑上没有它们的 iPhone 版：{lost}"] if lost else []) \
-            + ([f"它们是旧版 S2Arm 出的 iPhone 版，新版认不得，要重新「打 iPhone 包」：{old}"] if old else []) \
-            + ["确认继续的话，这次先不带它们照装，它们的存档和资源都留在手机上，之后给它们「打 iPhone 包」再装一次就回来。同意一次后，这台手机在这一版 S2Arm 上不再为它们问。"]
+            + ([f"它们是旧版 Raynex 出的 iPhone 版，新版认不得，要重新「打 iPhone 包」：{old}"] if old else []) \
+            + ["确认继续的话，这次先不带它们照装，它们的存档和资源都留在手机上，之后给它们「打 iPhone 包」再装一次就回来。同意一次后，这台手机在这一版 Raynex 上不再为它们问。"]
         raise Failure("\n".join(lines), code="container_stale", internal=" ".join(stale_ids))
     if stale:
         for g in stale_ids: roots.pop(g)
-        c.diagnostic("「" + "」「".join(stale) + "」这次没放进新版 S2Arm（要按新版重新出包）；手机上的存档和资源都还在，给它们各「打 iPhone 包」再装一次就回来。",  # 非玩家句
+        c.diagnostic("「" + "」「".join(stale) + "」这次没放进新版 Raynex（要按新版重新出包）；手机上的存档和资源都还在，给它们各「打 iPhone 包」再装一次就回来。",  # 非玩家句
                       code="container_stale", severity="warning")
     if deleted:
-        c.diagnostic("「" + "」「".join(deleted) + "」已从游戏库删除，新版 S2Arm 里不再包含它们；手机上的存档还在。", code="job_failed", severity="warning")  # 非玩家句
+        c.diagnostic("「" + "」「".join(deleted) + "」已从游戏库删除，新版 Raynex 里不再包含它们；手机上的存档还在。", code="job_failed", severity="warning")  # 非玩家句
     if not roots:
-        raise Failure("手机上的 S2Arm 里没有别的游戏了。", code="job_failed")
+        raise Failure("手机上的 Raynex 里没有别的游戏了。", code="job_failed")
     icon = c.engine / "launchers/macos/Branding/AppIcon-iOS.png"   # iPhone 用鲜艳版玻璃 S（11-13 维护者：Mac 不动，只换 iOS）；宿主永远用 S2Arm 自己的图标，不退回某款游戏的（游戏图标只进 Games/<游戏号>/）
     if not icon.is_file():
-        raise Failure("这个 S2Arm 安装包不完整（缺应用图标），请重新下载 S2Arm。", code="engine_incomplete")
+        raise Failure("这个 Raynex 安装包不完整（缺应用图标），请重新下载 Raynex。", code="engine_incomplete")
     out = Path(dest) if dest else Path(tempfile.mkdtemp(prefix=".container-", dir=c.library))
     make_dirs(out)
     app, ipa = out / "Raynex.app", out / "Raynex.ipa"
@@ -877,7 +877,7 @@ def assemble_shell(c, *, dest=None):
     shell, sid = built_shell(c)
     icon = c.engine / "launchers/macos/Branding/AppIcon-iOS.png"
     if not icon.is_file():
-        raise Failure("这个 S2Arm 安装包不完整（缺应用图标），请重新下载 S2Arm。", code="engine_incomplete")
+        raise Failure("这个 Raynex 安装包不完整（缺应用图标），请重新下载 Raynex。", code="engine_incomplete")
     out = Path(dest) if dest else Path(tempfile.mkdtemp(prefix=".container-", dir=c.library))
     make_dirs(out)
     app, ipa = out / "Raynex.app", out / "Raynex.ipa"
@@ -917,7 +917,7 @@ def drop_from_ipa(c, ipa, gid):
     base = next((p for p in (tmp / "x" / "Payload").glob("*.app") if p.is_dir()), None)
     if r.returncode or base is None:
         shutil.rmtree(tmp, ignore_errors=True)
-        raise Failure("手机上的 S2Arm 在游戏库里的那份读不了：先给手机上的游戏各「打 iPhone 包」一次，再删。", code="container_stale")
+        raise Failure("手机上的 Raynex 在游戏库里的那份读不了：先给手机上的游戏各「打 iPhone 包」一次，再删。", code="container_stale")
     c.run([os.sys.executable, "-X", "utf8", "-B", c.engine / "pack/ship_ext.py", "container-drop", "--base", base, "--game", gid, "--out", tmp / "Raynex.app"], log, c.env())
     sign_container(c, tmp / "Raynex.app", log)
     write_container_ipa(c, tmp / "Raynex.app", tmp / "Raynex.ipa", log)
@@ -926,7 +926,7 @@ def drop_from_ipa(c, ipa, gid):
 
 
 def commit_phone_ipa(c, ipa, sid):
-    """装上之后放到默认位置根 Raynex.ipa；换了壳就把原来那份留作 S2Arm.previous.ipa（装回上一版用），同壳直接覆盖"""
+    """装上之后放到默认位置根 Raynex.ipa；换了壳就把原来那份留作 Raynex.previous.ipa（装回上一版用），同壳直接覆盖"""
     current, previous = layout.phone_ipa(c), layout.phone_ipa(c, previous=True)
     if current.is_file() and ipa_games(current)[1] not in ("", sid):
         os.replace(current, previous)

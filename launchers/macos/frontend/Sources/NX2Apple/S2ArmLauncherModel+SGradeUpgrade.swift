@@ -73,7 +73,7 @@ extension S2ArmLauncherModel {
         Task { [weak self] in
             guard let self else { return }
             do { _ = try await self.saveJob("sgradeUpgradeStop", gameID: "") }
-            catch { NSLog("S2Arm：停止 S 级优化升级没成：%@", error.localizedDescription) }
+            catch { NSLog("Raynex：停止 S 级优化升级没成：%@", error.localizedDescription) }
             await self.readSGradeStatus()
             self.refresh()
         }

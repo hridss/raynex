@@ -192,7 +192,7 @@ def _shared_paths_060(c, games, base):
 
 
 def overview(c):
-    """各存放位置的卷总量 / 剩余与 S2Arm 在那里占的（各款四项 + temp/ + sources/），公共件各占多少，每款 sizes。
+    """各存放位置的卷总量 / 剩余与 Raynex 在那里占的（各款四项 + temp/ + sources/），公共件各占多少，每款 sizes。
     没量过的款这里补量一次并写回（玩家打开总览才量，catalog 不量）"""
     from library import _volume, game_custom
     c.require_library()

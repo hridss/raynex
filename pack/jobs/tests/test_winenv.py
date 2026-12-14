@@ -986,7 +986,7 @@ class EnvironmentTests(unittest.TestCase):
 class RecoveryMappingTests(unittest.TestCase):
     # Literal acceptance values, independent of RECOVERY/recovery under test.
     EXPECTED = {
-        "win_host_unsupported": "请改用64位Windows主机运行S2Arm，确认后点「重新检查」。",
+        "win_host_unsupported": "请改用64位Windows主机运行Raynex，确认后点「重新检查」。",
         "win_metal_missing": "用自己的Apple ID登录苹果开发者下载页（https://developer.apple.com/download/），下载安装官方Metal Developer Tools for Windows，装好后点「重新检查」。",
         "win_apple_devices_missing": "从Microsoft Store安装Apple Devices或iTunes（https://support.apple.com/118290），装好后点「重新检查」。",
         "win_apple_service_stopped": "在Windows「服务」中启动Apple Mobile Device Service；若没有该服务，从Microsoft Store安装Apple Devices或iTunes，完成后点「重新检查」。",
@@ -994,7 +994,7 @@ class RecoveryMappingTests(unittest.TestCase):
         "win_anisette_source": "选择本机官方iCloud或我方自建来源；公共服务器仅可手动作为备选，选中仍不判就绪，配置后点「重新检查」。",
         "win_disk_budget_unknown": "先在游戏库选择游戏并生成出包计划，再点「重新检查」。",
         "win_check_failed": "本次环境探测失败；按诊断检查工具安装和权限，处理后点「重新检查」。",
-        "tool_missing": "重新安装完整的 S2Arm，点「重新检查」后重试。",
+        "tool_missing": "重新安装完整的 Raynex，点「重新检查」后重试。",
         "device_not_connected": "让你选的那台 iPhone / iPad 连上这台电脑：插上数据线，或解锁后和电脑连同一个 Wi-Fi；第一次连要在设备上点「信任」，并在「设置 → 隐私与安全性 → 开发者模式」打开开发者模式，然后再试。",
         "disk_full": "释放任务所在磁盘的空间，检查游戏库和应用数据所在磁盘后重试；不要删除存档或上次成功的运行版本。",
         "library_in_cloud": "游戏库在云盘同步目录里（iCloud 云盘、OneDrive、Dropbox 等）：出包时会写几十 GB 中间文件，云盘会上传它们、换成占位文件，出包中途会读不到。在「设置 → 游戏库与玩家数据」把游戏库改到本机磁盘上不同步的位置（例如默认位置），再重试；游戏原件放在哪都行。",
@@ -1024,7 +1024,7 @@ class RecoveryMappingTests(unittest.TestCase):
         self.assertIn("OneDrive", self.item(report, "library_cloud")["message"]); self.assertIn("EXFAT", self.item(report, "library_format")["message"])
         self.assertEqual(next(o for k, o in self.probe.calls if k == "volume"), {"path": "C:\\Users\\player\\OneDrive\\S2Arm"})
         self.probe.values["volume"] = {"format": "ntfs", "home": "C:\\Users\\player", "env": {"OneDrive": "C:\\Users\\player\\OneDrive"}}
-        report = self.report(library="D:\\S2Arm\\游戏库")
+        report = self.report(library="D:\\Raynex\\游戏库")
         self.assertTrue(self.item(report, "library_cloud")["ok"]); self.assertTrue(self.item(report, "library_format")["ok"])
         self.assertEqual(self.item(report, "library_format")["message"], "游戏库所在磁盘格式可用。")
         # NAS 游戏库（映射盘 / UNC，DRIVE_REMOTE）：照样 ok，只多一句会慢，不拦

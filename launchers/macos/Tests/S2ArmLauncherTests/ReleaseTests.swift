@@ -15,7 +15,7 @@ final class ReleaseTests: XCTestCase {
         XCTAssertFalse(S2ArmRelease.version.isEmpty)
         XCTAssertFalse(S2ArmRelease.label.isEmpty)
         XCTAssertTrue(S2ArmRelease.buildID.isEmpty || S2ArmRelease.buildID.contains("-"),
-                      "包号形如 <短提交号>-<引擎指纹前 8>：\(S2ArmRelease.buildID)")
+                      "包号形如 <短提交号>-<引擎指纹前 8>：\(RaynexRelease.buildID)")
     }
 
     func testSettingsLabelUsesLocalizedDevWhenNoVersion() {

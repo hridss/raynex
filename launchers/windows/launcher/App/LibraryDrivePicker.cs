@@ -63,7 +63,7 @@ public sealed partial class EnvironmentWindow
     {
         for (var i = 1; ; i++)
         {
-            var folder = Path.Combine(root, "S2Arm Library" + (i > 1 ? " " + i : ""));
+            var folder = Path.Combine(root, "Raynex Library" + (i > 1 ? " " + i : ""));
             try
             {
                 if (!Directory.Exists(folder) || File.Exists(Path.Combine(folder, ".s2arm-library.json")) || !Directory.EnumerateFileSystemEntries(folder).Any())

@@ -195,12 +195,12 @@ def reader(c):
         #   维护者 11-17：校验不过不再整个拒绝——源码身份对不上但读取工具在，就黄字提示后照常用（读取器只读原件、只产出这款的产物）；工具根本不在才停
         if exe.is_file():
             if not same:
-                c.diagnostic("S2Arm 读取工具与引擎版本不符，这次照常使用；解包出错时请重新安装完整的 S2Arm。", code="reader_unavailable", severity="warning")
+                c.diagnostic("Raynex 读取工具与引擎版本不符，这次照常使用；解包出错时请重新安装完整的 Raynex。", code="reader_unavailable", severity="warning")
             return exe
         # D-9G73（windows/0.6.7）：安装包里一定带着它，装好后不见了就是杀毒软件当木马隔离了（玩家原话「被防火墙拦截，提示特洛伊木马」）；
         #   归 app_control_blocked，与随包预编件缺（errors.missing_prebuilt）同一归因，玩家拿到「去保护历史还原 / 放行」而不是「重新安装」
-        raise Failure("S2Arm 自带的读取工具 nx_unpack.exe 不见了：是杀毒软件把它当成病毒隔离了。到「Windows 安全中心 → 保护历史记录」里把它还原并允许，"
-                      "把 S2Arm 安装文件夹加进信任后再点一次。", code="app_control_blocked")
+        raise Failure("Raynex 自带的读取工具 nx_unpack.exe 不见了：是杀毒软件把它当成病毒隔离了。到「Windows 安全中心 → 保护历史记录」里把它还原并允许，"
+                      "把 Raynex 安装文件夹加进信任后再点一次。", code="app_control_blocked")
     from embedded import artifact
     bundled = artifact(c, "Reader")
     if bundled:
@@ -211,7 +211,7 @@ def reader(c):
     path = folder / "nx_unpack"
     stamp = read(folder / "ready.json", {})
     if not path.is_file() or stamp.get("sha256") != digest(path):
-        raise Failure("S2Arm 读取工具尚未准备或源码已变化，请点击准备引擎工具。", code="reader_unavailable")
+        raise Failure("Raynex 读取工具尚未准备或源码已变化，请点击准备引擎工具。", code="reader_unavailable")
     return path
 
 
@@ -225,7 +225,7 @@ def prepare(c):
     # 同一份源码已编过且产物完整（键 = 源码内容 + 配方号）：直接用，不再重编（12-03 真机测试链每局部署都白编一遍，约 90 秒）
     if path.is_file() and read(folder / "ready.json", {}).get("sha256") == digest(path):
         return {"reader": str(path)}
-    c.begin("编译 S2Arm 内容读取工具", 1, 1)
+    c.begin("编译 Raynex 内容读取工具", 1, 1)
     make_dirs(folder)
     # NativeAOT 单文件（同发版件 Binaries/Reader 的形态，-r 按本机架构）：读取器在玩家机 / 源码树都是自包含可执行文件，作业环境不再需要 .NET 运行时
     rid = "osx-arm64" if platform.machine() == "arm64" else "osx-x64"
@@ -305,7 +305,7 @@ def preflight(c):
             check["diagnostic"] = c.describe_failure(Failure(message, code=code))
         checks.append(check)
         c.emit("check", check=check)
-    c.begin("检查 S2Arm 环境")
+    c.begin("检查 Raynex 环境")
     # 游戏库所在盘的格式（11-02）：exFAT / FAT 外接盘上出包链必失败，打开启动器就告诉玩家，不等出包才红
     library = c.r.get("library") or ""
     if library and not library.endswith("/unconfigured"):
@@ -337,7 +337,7 @@ def preflight(c):
         source_ok = True
     except Failure:
         source_ok = False
-    add("engine", "S2Arm 内置引擎", source_ok, "应用内置 S2Arm 宿主和准备工具。", ("prepare", "launch"))
+    add("engine", "Raynex 内置引擎", source_ok, "应用内置 Raynex 宿主和准备工具。", ("prepare", "launch"))
     # .NET 检查项已删（出包 C# 工具全为随 App 预编的原生单文件，运行不再要 .NET）：源码树要 SDK 的只剩「打 iPhone 包」（下面的 dotnet_sdk 项）与命令行现编入口（各自报红）
     packaged = bool(c.r.get("engineBundle"))
     ok, version = probe(c, ["xcrun", "--sdk", "macosx", "metal", "--version"])
@@ -385,7 +385,7 @@ def preflight(c):
     ok, _ = probe(c, ["xcrun", "--sdk", "macosx", "--show-sdk-path"])
     add("xcode", "Xcode", has_xcode and ok,
         "已找到完整的 Xcode。" if has_xcode and ok else
-        "没找到完整的 Xcode：点「去 App Store 安装」，装好打开一次后回来点重新检查；S2Arm 会自动找到它。",
+        "没找到完整的 Xcode：点「去 App Store 安装」，装好打开一次后回来点重新检查；Raynex 会自动找到它。",
         action="appStoreXcode")
     if packaged:
         from embedded import artifact
@@ -397,8 +397,8 @@ def preflight(c):
                 why = "内置引擎里没有准备工具清单"
         except (Failure, OSError) as e:   # 原因写进检查项和日志，不再只剩一个 FAIL（v0.2.0 前回归时查不到为什么）
             ready_tools, why = False, str(e)
-            c.emit("message", "S2Arm 游戏准备工具不可用：" + why)  # 非玩家句
-        add("pack_tools", "S2Arm 游戏准备工具", ready_tools, "应用内置着色器翻译器、资源索引器和 GAL 工具。" + ("（" + why + "）" if why else ""))
+            c.emit("message", "Raynex 游戏准备工具不可用：" + why)  # 非玩家句
+        add("pack_tools", "Raynex 游戏准备工具", ready_tools, "应用内置着色器翻译器、资源索引器和 GAL 工具。" + ("（" + why + "）" if why else ""))
     for module in ("capstone", "lz4", "numpy", "zstandard"):   # zstandard：读 zstd 存储的 Switch 2 .nup（pack/ns2_nup.py；内置 Python 3.12 没有 compression.zstd）
         ok, _ = probe(c, [sys.executable, "-c", "import " + module])
         add("python_" + module.lower(), "Python / " + module, ok, "应用内置 " + module + "；组件损坏时请重新安装完整应用。")  # 非玩家句
@@ -419,7 +419,7 @@ def preflight(c):
         ready = True
     except (Failure, OSError):
         ready = False
-    add("reader", "S2Arm 内容读取工具", ready, "应用内置 NSP/XCI 读取器；开发模式可重新编译。", action="prepareEngine" if not c.r.get("engineBundle") else None)
+    add("reader", "Raynex 内容读取工具", ready, "应用内置 NSP/XCI 读取器；开发模式可重新编译。", action="prepareEngine" if not c.r.get("engineBundle") else None)
     supported, reason = input_interface(c)
     return dict(checks=checks, engineInfo={"inputConfig": supported, "inputConfigReason": reason},
                 canUninstallMetal=False)
@@ -602,7 +602,7 @@ XCODEBUILD_USAGE_EXIT = 64
 
 def download_ios_platform(c):
     # 一键下载选中 Xcode 的 iOS 平台组件（xcodebuild -downloadPlatform iOS，不要管理员密码）。苹果只发「模拟器运行时」这一种包、没有只含真机的更小包：
-    #   通用版约 10.6 GB、arm64 版约 8.5 GB（iOS 26.5；iOS 27.1 约 7.9 GB，11-07 读苹果下载目录 index2.dvtdownloadableindex）——S2Arm 只跑 Apple 芯片，固定要 arm64 版
+    #   通用版约 10.6 GB、arm64 版约 8.5 GB（iOS 26.5；iOS 27.1 约 7.9 GB，11-07 读苹果下载目录 index2.dvtdownloadableindex）——Raynex 只跑 Apple 芯片，固定要 arm64 版
     # 进度：xcodebuild 用 CR 原地刷新「12.3% (1.02 GB of 8.32 GB)」，按字节报（core.output_lines 已把 CR 切开），进度条与速度都按字节算。
     # 结束：运行时一变成 Ready 就收（until），不再等 xcodebuild 那个会挂住的收尾注册步；它报错退出也只当收尾失败，以 CoreSimulator 的实际状态为准。
     c.begin("下载 Xcode 的 iOS 平台组件（约 8 GB）")

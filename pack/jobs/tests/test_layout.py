@@ -322,7 +322,7 @@ class FreeSignReminderTests(JobCase):
 
     def test_switched_away_no_reminder(self):
         gone = dict(at=1000, free=False, device="甲机", deviceKey="phone-1")
-        cases = (("之后推进了别的工具装的 S2Arm", dict(externalBundleId=self.ALT, externalAt=2000)),
+        cases = (("之后推进了别的工具装的 Raynex", dict(externalBundleId=self.ALT, externalAt=2000)),
                  ("旧记录：推过别的工具装的、没记时刻", dict(externalBundleId=self.ALT)),
                  ("总控台选用的是别的那份", dict(chosenBundleId=self.ALT)),
                  ("证书 / 付费账号重装过（这次签名不是免费的）", dict(signed=dict(at=1000, free=False, device="甲机"))))
@@ -860,7 +860,7 @@ class StoreMetaTests(JobCase):
 
 
 class CoverFallbackTests(JobCase):
-    """catalog 的封面三级（期望按规则手写）：游戏包自带图标 cover.jpg → 商店横图 banner.jpg → 空（界面用 S2Arm 标志）"""
+    """catalog 的封面三级（期望按规则手写）：游戏包自带图标 cover.jpg → 商店横图 banner.jpg → 空（界面用 Raynex 标志）"""
     def test_cover_then_banner_then_empty(self):
         L = self.c.library
         atomic(L / "catalog.json", dict(schema=1, games=[dict(id=A, name="甲", packages=[]), dict(id=B, name="乙", packages=[]), dict(id=C, name="丙", packages=[])]))

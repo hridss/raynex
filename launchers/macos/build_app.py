@@ -45,8 +45,8 @@ def bundle_plumesign(resources, cache=None, fetch=None):
         shutil.copy2(f, dest / f.name)
     (dest / "README-来源与许可.txt").write_text("\n".join([
         f"plumesign v{impactor.TESTED}（Impactor 的命令行，第三方开源工具，作者 Samara M / claration，MIT 许可：LICENSE-Impactor-MIT.txt）的修改版，"
-        "用于以你的 Apple ID 登录苹果开发者服务、签名并把 S2Arm 装到你的 iPhone；密码只交给它向 Apple 登录，S2Arm 不保存。",
-        f"S2Arm 基于上游 v{impactor.TESTED} 源码打上以下补丁后自行编译（随附补丁原文）：" + "、".join(f.name for f in patches),
+        "用于以你的 Apple ID 登录苹果开发者服务、签名并把 Raynex 装到你的 iPhone；密码只交给它向 Apple 登录，Raynex 不保存。",
+        f"Raynex 基于上游 v{impactor.TESTED} 源码打上以下补丁后自行编译（随附补丁原文）：" + "、".join(f.name for f in patches),
         f"上游源码：{impactor.SOURCE_TREE}",
         "其中内嵌的 apple-codesign 0.29.0（未修改）以 MPL-2.0 发布（LICENSE-apple-codesign-MPL-2.0.txt），源码：",
         f"  {impactor.SOURCE_TREE}/3rdparty/apple-codesign-0.29.0", ""]), encoding="utf-8")
@@ -134,7 +134,7 @@ def bundle_shell(engine_json, dest, env, apple_os="ios", sid=None):
     from install import linked_sdk
     want = release_shell_sdk(env, sdk_name, label)
     if (cache / "manifest.json").is_file() and linked_sdk(cache / "root/S2Arm") != want:
-        print(f"壳缓存 {cache} 是 {label} SDK {linked_sdk(cache / 'root/S2Arm')} 出的，发版要 {want}：挪开重出")
+        print(f"壳缓存 {cache} 是 {label} SDK {linked_sdk(cache / 'root/Raynex')} 出的，发版要 {want}：挪开重出")
         cache.rename(cache.parent / f".tmp.stale.{sid}.{os.getpid()}")   # 同 pack/ipa.sh：挪开不删（别的出包单可能正读它），.tmp.* 由维护方内部清扫器清
     if not (cache / "manifest.json").is_file():
         cache.parent.mkdir(parents=True, exist_ok=True)
@@ -144,7 +144,7 @@ def bundle_shell(engine_json, dest, env, apple_os="ios", sid=None):
     if doc["details"]["shellId"] != sid:
         raise SystemExit(f"【红】壳缓存 {cache} 的壳编号 {doc['details']['shellId']} 与引擎 {sid} 不符")
     if linked_sdk(cache / "root/S2Arm") != want:
-        raise SystemExit(f"【红】发版壳 {cache} 链接的 {label} SDK 是 {linked_sdk(cache / 'root/S2Arm')}，不是本机最新 Xcode 的 {want}")
+        raise SystemExit(f"【红】发版壳 {cache} 链接的 {label} SDK 是 {linked_sdk(cache / 'root/Raynex')}，不是本机最新 Xcode 的 {want}")
     print(f"发版{label}壳：{sid}，{label} SDK {'.'.join(map(str, want))}（{env['DEVELOPER_DIR']}）")
     if dest is None:   # 只备缓存（--shells-only）
         return cache

@@ -39,7 +39,7 @@ import XCTest
     }
 
     private func session() -> JobSession {
-        var s = JobSession(kind: .installUpdate, gameID: nil, name: "正在更新 iPhone 上的 S2Arm")
+        var s = JobSession(kind: .installUpdate, gameID: nil, name: "正在更新 iPhone 上的 Raynex")
         s.started = Date().addingTimeInterval(-47)
         return s
     }
@@ -49,7 +49,7 @@ import XCTest
         // 进行中：第 5 / 6 步，作业层整体进度 0.62
         model.start(session()) { sink in
             self.emit(sink, "stage", ["stage": "找签名账号与 iPhone", "message": "找签名账号与 iPhone", "stageIndex": 1, "stageCount": 6, "overall": 0.0])
-            self.emit(sink, "stage", ["stage": "把这款放进手机上的 S2Arm", "message": "把这款放进手机上的 S2Arm", "stageIndex": 2, "stageCount": 6, "overall": 0.17])
+            self.emit(sink, "stage", ["stage": "把这款放进手机上的 Raynex", "message": "把这款放进手机上的 Raynex", "stageIndex": 2, "stageCount": 6, "overall": 0.17])
             self.emit(sink, "stage", ["stage": "用你的 Apple ID 签名", "message": "用你的 Apple ID 签名", "stageIndex": 4, "stageCount": 6, "overall": 0.5, "keychainPrompt": true])
             try await Task.sleep(for: .seconds(30)); return nil
         }

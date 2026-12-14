@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""S2Arm 抽取（graphics/tools/shbake/nxsh_extract.py）读不了的文件不静默跳过：python3 tests/nxsh_read_red_test.py，约 2 秒。
+"""Raynex 抽取（graphics/tools/shbake/nxsh_extract.py）读不了的文件不静默跳过：python3 tests/nxsh_read_red_test.py，约 2 秒。
 原先 work() 读不了就计一个「读失败」进统计行、continue：不报红、不进降级表，完成页与诊断都看不到这份文件整份漏抽
 （RomFS 只有镜像 romfs.std 时直连抽取 19012 个文件这样跳过，另一路抽取补齐才没露馅）。
 夹具：两个普通小文件 a.bin / locked.bin，locked.bin 读时抛 PermissionError。期望（手写，不跑被测实现推）：
@@ -49,7 +49,7 @@ with tempfile.TemporaryDirectory() as t:
         if p.returncode: print(p.stderr[-2000:])
         deg = Path(t, 'out2/degrade.tsv')
         rows2 = [l.split('\t') for l in deg.read_text(encoding='utf-8').splitlines()] if deg.is_file() else []
-        chk('② 降级表', [['extract', 's2x:文件读不了', '1', '', 'S2Arm 抽取跳过读不了的部分，里面的着色器运行时首遇现编']], rows2)
+        chk('② 降级表', [['extract', 's2x:文件读不了', '1', '', 'Raynex 抽取跳过读不了的部分，里面的着色器运行时首遇现编']], rows2)
         chk('② 收尾红行', True, any(l.startswith('【红】抽取：1 个文件读不了') for l in p.stderr.splitlines()))
         chk('② 逐条红行带路径', True, any(l.startswith('【红】文件读不了：locked.bin') for l in p.stderr.splitlines()))
 print('✓ nxsh_read_red：读不了的文件计红、进降级表 → 通过' if not bad else f'✗ nxsh_read_red：{bad} 项不符')

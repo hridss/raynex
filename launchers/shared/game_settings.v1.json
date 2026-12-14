@@ -149,10 +149,10 @@
      "note": {"zh-Hans": "选这台设备声音从哪出；「自动」按输出设备真实声道判（≥6 声道直通 5.1）。两个虚拟环绕开关只在对应类型下生效。下一局生效", "en": "Pick what the sound plays on; Automatic follows the output device's channels (6 or more passes 5.1 through). The two virtual surround switches work only with their matching type. Changes apply on the next launch"}},
     {"id": "vsSpeakers", "type": "bool", "default": false, "scope": "game", "apply": "restart", "platforms": ["ios", "mac"], "group": "other",
      "label": {"zh-Hans": "扬声器虚拟环绕", "en": "Speaker virtual surround"},
-     "note": {"zh-Hans": "仅设备类型 = 内置扬声器时生效：游戏按 5.1 输出，经空间音频折回两声道；没开时游戏按立体声输出", "en": "Only with Built-in speakers as the device type: the game outputs 5.1 and S2Arm folds it back to the two speakers with spatial audio; off, the game outputs stereo"}},
+     "note": {"zh-Hans": "仅设备类型 = 内置扬声器时生效：游戏按 5.1 输出，经空间音频折回两声道；没开时游戏按立体声输出", "en": "Only with Built-in speakers as the device type: the game outputs 5.1 and Raynex folds it back to the two speakers with spatial audio; off, the game outputs stereo"}},
     {"id": "vsHeadphones", "type": "bool", "default": false, "scope": "game", "apply": "restart", "platforms": ["ios", "mac"], "group": "other",
      "label": {"zh-Hans": "耳机虚拟环绕", "en": "Headphone virtual surround"},
-     "note": {"zh-Hans": "仅设备类型 = 耳机时生效：游戏按 5.1 输出，经双耳渲染折回两声道；没开时游戏按立体声输出", "en": "Only with Headphones as the device type: the game outputs 5.1 and S2Arm folds it back to the two headphones with binaural rendering; off, the game outputs stereo"}},
+     "note": {"zh-Hans": "仅设备类型 = 耳机时生效：游戏按 5.1 输出，经双耳渲染折回两声道；没开时游戏按立体声输出", "en": "Only with Headphones as the device type: the game outputs 5.1 and Raynex folds it back to the two headphones with binaural rendering; off, the game outputs stereo"}},
     {"id": "diagRun", "type": "bool", "default": false, "scope": "game", "apply": "restart", "platforms": ["mac"], "group": "other",
      "label": {"zh-Hans": "诊断局（下一局）", "en": "Diagnostic run (next session)"},
      "note": {"zh-Hans": "仅下一局启用，问题发生后停留至少 3 分钟再导出诊断，运行速度可能降低", "en": "For the next session only, stay at the issue for at least 3 minutes before exporting diagnostics; the game may run slower"}}

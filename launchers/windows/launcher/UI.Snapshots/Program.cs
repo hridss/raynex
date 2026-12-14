@@ -299,7 +299,7 @@ CheckHeroActions(pack, "无横图的选中游戏", heroActionFailures);
     SetW(pack, "installState", "running");
     SaveP("win_06b_selfsign_running", () => Navigate(pack, "install"));
     SetW(pack, "installState", "succeeded"); ITrack("Ended", (DateTime?)DateTime.UtcNow);
-    ITrack("ExportFolder", @"D:\S2Arm Games\S2Arm 自签导出"); ITrack("ExportGames", 3); ITrack("ExportBytes", (long?)9_800_000_000L);
+    ITrack("ExportFolder", @"D:\Raynex Games\Raynex 自签导出"); ITrack("ExportGames", 3); ITrack("ExportBytes", (long?)9_800_000_000L);
     SaveP("win_06c_selfsign_done", () => Navigate(pack, "install"));
     ITrack("ExportFolder", ""); ITrack("ExportGames", 0); ITrack("ExportBytes", (long?)null);
     SetW(pack, "installExport", false); SetW(pack, "installState", ""); SetW(pack, "installGameId", null);
@@ -338,7 +338,7 @@ TrackField("PackBytes", (long?)0L); TrackField("PackFiles", (int?)0); TrackField
 SetW(pack, "updateState", "succeeded");
 SaveP("win_21_phone_update_done", () => Navigate(pack, "phoneupdate"));
 // 导出模式完成（#1132）：3 款里 2 款沿用上次导出，只新写了丙 → 路径下点名「.img 只要拷这次新写的：丙.img」
-TrackField("ExportFolder", @"D:\S2Arm Games\S2Arm 自签导出"); TrackField("ExportGames", 3); TrackField("ExportBytes", (long?)9_800_000_000L);
+TrackField("ExportFolder", @"D:\Raynex Games\Raynex 自签导出"); TrackField("ExportGames", 3); TrackField("ExportBytes", (long?)9_800_000_000L);
 TrackField("ExportFresh", new List<string> { "丙.img" }); TrackField("ExportReused", 2);
 SaveP("win_21b_export_done_copy_only_new", () => Navigate(pack, "phoneupdate"));
 // 只新写点的那款：丁的 .img 这次没写 → 再点名「丁 的 .img 没写：手机上已有照常能玩，没有就点那款再导出」
@@ -461,7 +461,7 @@ SetW(pack, "libraryDiagnostics", "这个盘是 EXFAT，可以用，但按现有 
 SetW(pack, "libraryFailCode", "library_bad_format"); SetW(pack, "libraryFailFolder", "E:\\S2Arm Library");
 SetW(pack, "drivesOverride", (object?)new List<(string Root, string Format, long Free)> { ("C:\\", "NTFS", 212_000_000_000L), ("D:\\", "NTFS", 1_480_000_000_000L) }.OrderByDescending(d => d.Free).ToList());
 SetW(pack, "importDialog", new ImportDialogState(ImportKind.Games));   // 连不上库时游戏库页是欢迎页，原因显示在「添加游戏」弹窗里
-SetW(pack, "importError", "游戏库没连上（E:\\S2Arm Library）：这个盘是 EXFAT，可以用，但按现有 2 款游戏算，出包会多占约 61 GB；放在 NTFS 格式的盘上更省空间。");
+SetW(pack, "importError", "游戏库没连上（E:\\Raynex Library）：这个盘是 EXFAT，可以用，但按现有 2 款游戏算，出包会多占约 61 GB；放在 NTFS 格式的盘上更省空间。");
 SaveP("win_24_library_bad_format_drives", () => Navigate(pack, "library"));
 // 第一次建库、本机不止一块盘：添加游戏弹窗先问放哪块盘（LibraryDrivePicker 选盘模式），各盘剩余空间、系统盘标出来，没有「重试」只有「换一个文件夹」
 SetW(pack, "librarySummary", ""); SetW(pack, "libraryDiagnostics", ""); SetW(pack, "importError", "");
@@ -496,7 +496,7 @@ pack.Height = 2100;   // 设置页最长：装机方式 + 环境检查 + 运行�
 SaveP("tidy_02_settings", () => Navigate(pack, "settings"));
 // 换游戏库没换成（D-3P26）：失败原因常驻在设置页游戏库一行下面（作业层原句按界面语言翻）
 SetW(pack, "libraryFailure", (string)pack.GetType().GetMethod("LibraryFailed", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!
-    .Invoke(pack, [@"C:\Program Files\S2Arm\games", "游戏库不能放在 S2Arm 启动器自己的文件夹里，也不能包含它（升级时这个文件夹会整个替换，库会被一起删掉）：换一个文件夹。"])!);
+    .Invoke(pack, [@"C:\Program Files\S2Arm\games", "游戏库不能放在 Raynex 启动器自己的文件夹里，也不能包含它（升级时这个文件夹会整个替换，库会被一起删掉）：换一个文件夹。"])!);
 SaveP("tidy_03_settings_library_failed", () => Navigate(pack, "settings"));
 SetW(pack, "libraryFailure", "");
 // S 级优化（v0.4.0，同 Mac）：封面左上角金色 S、游戏库「S 级优化升级」入口、升级页三态（有可升级 / 都没找到原始程序 / 查找中）

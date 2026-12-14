@@ -147,7 +147,7 @@ _USE_TEAM = None   # 这次作业改用的团队（use_team）
 
 
 def use_team(team):
-    """这次作业里 selected_team 改答 team（None = 照账号存档）。手机上的 S2Arm 是另一个团队装的、账号又进得去那个团队时用（install.keep_installed_team）：
+    """这次作业里 selected_team 改答 team（None = 照账号存档）。手机上的 Raynex 是另一个团队装的、账号又进得去那个团队时用（install.keep_installed_team）：
     包名、证书、App ID、程序包签名、plumesign --team 都从 selected_team 来，只改这一处就全程一致。不写账号存档"""
     global _USE_TEAM
     _USE_TEAM = team

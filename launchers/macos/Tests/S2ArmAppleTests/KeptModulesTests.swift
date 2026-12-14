@@ -23,7 +23,7 @@ import S2ArmAppleAdapter
         XCTAssertFalse(none, "没有要补的款：不发起")
         runner.kept = ["0100C9C00E25C000"]; runner.running = true
         let playing = await model.keptModulesTick()
-        XCTAssertFalse(playing, "手机上 S2Arm 正在跑：不推（装 App 会杀掉这局）")
+        XCTAssertFalse(playing, "手机上 Raynex 正在跑：不推（装 App 会杀掉这局）")
         XCTAssertEqual(runner.updates.count, 0)
         runner.running = false
         runner.shellUpdate = true
@@ -198,7 +198,7 @@ import S2ArmAppleAdapter
         XCTAssertNil(model.phoneUpdatePercent)
         model.phoneSession = JobSession(kind: .install, gameID: nil, name: "推送游戏")
         XCTAssertNil(model.phoneUpdatePercent)
-        model.phoneSession = JobSession(kind: .installUpdate, gameID: nil, name: "更新 S2Arm")
+        model.phoneSession = JobSession(kind: .installUpdate, gameID: nil, name: "更新 Raynex")
         XCTAssertEqual(model.phoneUpdatePercent, 0)
         model.selfSigning = true
         XCTAssertNil(model.phoneUpdatePercent)

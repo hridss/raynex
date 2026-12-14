@@ -63,7 +63,7 @@ public final class SystemJobProcessRunner: JobProcessRunner {
     private let beginActivity: () -> NSObjectProtocol
     private let endActivity: (NSObjectProtocol) -> Void
     public convenience init() {
-        self.init(beginActivity: { ProcessInfo.processInfo.beginActivity(options: .userInitiated, reason: "S2Arm 作业（出包 / 装机推送）") },
+        self.init(beginActivity: { ProcessInfo.processInfo.beginActivity(options: .userInitiated, reason: "Raynex 作业（出包 / 装机推送）") },
                   endActivity: { ProcessInfo.processInfo.endActivity($0) })
     }
     /// 单测换成假的活动，核「开了就收」

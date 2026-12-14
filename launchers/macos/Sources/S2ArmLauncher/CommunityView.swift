@@ -149,7 +149,7 @@ struct CommunitySection: View {
                         badge(verified:it.state == "verified")
                     }
                     if it.state != "verified" && it.enabled {
-                        Label(L("未经 S2Arm 验证，可能花屏或崩溃；出问题关掉即可"), systemImage:"exclamationmark.triangle").font(.caption).foregroundStyle(.orange).padding(.leading, 20)
+                        Label(L("未经 Raynex 验证，可能花屏或崩溃；出问题关掉即可"), systemImage:"exclamationmark.triangle").font(.caption).foregroundStyle(.orange).padding(.leading, 20)
                     } else if it.relocate {
                         Text(L("版本与你的游戏不同，编译时按特征跨版本定位")).font(.caption).foregroundStyle(.secondary).padding(.leading, 20)
                     }
@@ -169,9 +169,9 @@ struct CommunitySection: View {
     private var info: some View {
         VStack(alignment:.leading, spacing:8) {
             Text(L("社区资源")).font(.headline)
-            Text(L("宽屏和 60 帧是 S2Arm 自己的能力（从开源社区的补丁里学成的通用规律），按你的游戏版本匹配；匹配不到就自动不用。")).font(.callout)
+            Text(L("宽屏和 60 帧是 Raynex 自己的能力（从开源社区的补丁里学成的通用规律），按你的游戏版本匹配；匹配不到就自动不用。")).font(.callout)
             Text(L("包里不带社区补丁的原始数据。宽屏和 60 帧在这里（或 iPhone 的 App 设置）开关，下次启动生效，不用重新编译。")).font(.callout)
-            Text(L("「已验证」= S2Arm 在 Mac 闭环和真机截图上量化验过；「社区未验证」可以自己打开试，出问题关掉即可。")).font(.callout)
+            Text(L("「已验证」= Raynex 在 Mac 闭环和真机截图上量化验过；「社区未验证」可以自己打开试，出问题关掉即可。")).font(.callout)
         }.padding(16).frame(width:320)
     }
 }

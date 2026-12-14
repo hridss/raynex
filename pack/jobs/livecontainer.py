@@ -60,7 +60,7 @@ class Files:
             try:
                 return json.loads(self.get(path, Path(work) / "state.json"))
             except (ValueError, UnicodeError) as error:
-                raise Failure("手机上的游戏状态文件读不懂，请打开 S2Arm 游戏库后重试。",
+                raise Failure("手机上的游戏状态文件读不懂，请打开 Raynex 游戏库后重试。",
                               code="device_not_ready") from error
 
     def put(self, local, remote):
@@ -156,10 +156,10 @@ def candidates(found):
 def read_ledger(files, target):
     data = files.json(target["home"] + "/Documents/.s2a-games.json")
     if not isinstance(data, dict) or data.get("version") != 1 or not isinstance(data.get("games"), dict):
-        raise Failure("手机上的游戏状态格式暂不支持，请打开 S2Arm 游戏库后重试。", code="device_not_ready")
+        raise Failure("手机上的游戏状态格式暂不支持，请打开 Raynex 游戏库后重试。", code="device_not_ready")
     games = data["games"]
     if any(not isinstance(v, dict) or v.get("state") not in ("present", "removed") for v in games.values()):
-        raise Failure("手机上的游戏状态记录不完整，请打开 S2Arm 游戏库后重试。", code="device_not_ready")
+        raise Failure("手机上的游戏状态记录不完整，请打开 Raynex 游戏库后重试。", code="device_not_ready")
     return games
 
 
@@ -268,7 +268,7 @@ def choose(c):
     found = targets(c, device)
     target = next((t for t in found if t["id"] == requested), None)
     if target is None:
-        raise Failure("选的 LiveContainer 内部 S2Arm 已不在这台设备上，请重新选择。", code="phone_app_gone")
+        raise Failure("选的 LiveContainer 内部 Raynex 已不在这台设备上，请重新选择。", code="phone_app_gone")
     rec.update({KEY: found, SELECTED: target, "chosenLCHostId": requested})
     rec.pop("pendingChoice", None)
     layout.save_device(c, device, rec)
@@ -283,7 +283,7 @@ def selected(c):
     if rec.get(SELECTED):
         return rec[SELECTED]
     if rec.get(KEY) and not rec.get("chosenBundleId"):
-        raise Failure("请先选择这台手机内要使用的 S2Arm 容器。", code="phone_app_choice_required",
+        raise Failure("请先选择这台手机内要使用的 Raynex 容器。", code="phone_app_choice_required",
                       facts=dict(device=device, candidates=candidates(rec[KEY])))
     return None
 
@@ -295,7 +295,7 @@ def push(c, game_ids):
     found = targets(c, device)
     target = next((t for t in found if cached and t["id"] == cached["id"]), None)
     if target is None:
-        raise Failure("LiveContainer 内部 S2Arm 容器已改变，请重新选择设备。", code="phone_app_gone")
+        raise Failure("LiveContainer 内部 Raynex 容器已改变，请重新选择设备。", code="phone_app_gone")
     files = Files(c, device, target["hostBundleId"])
     docs = target["home"] + "/Documents"
     inboxes = files.listdir(docs)
@@ -309,7 +309,7 @@ def push(c, game_ids):
                 break
             time.sleep(1)
         else:
-            raise Failure("S2Arm 还没建立导入目录，请在手机上打开它的游戏库后重试。", code="device_not_ready")
+            raise Failure("Raynex 还没建立导入目录，请在手机上打开它的游戏库后重试。", code="device_not_ready")
     state_path = Path(c.private) / "livecontainer_push.json"
     if c.r.get("resume") is True and not game_ids:
         try:
@@ -329,7 +329,7 @@ def push(c, game_ids):
         if re.fullmatch(r"[0-9A-F]{16}", gid) is None:
             raise Failure("游戏号无效，无法定位要推送的游戏。", code="job_failed")
         c.check()
-        c.begin("准备推送到 LiveContainer 内部 S2Arm", index, len(game_ids))
+        c.begin("准备推送到 LiveContainer 内部 Raynex", index, len(game_ids))
         result = install.export_s2arm(c, gid, sign=False)
         sources = [Path(result["s2armPath"])]
         if result.get("resourcePath"):
@@ -394,4 +394,4 @@ def push(c, game_ids):
     pending = any(not row["imported"] for row in rows)
     return dict(device=device, bundleId=target["hostBundleId"], installedBy="external", transport="livecontainer",
                 games=[row["gameId"] for row in rows], rows=rows, openToFinish=pending,
-                unpackPending="文件已发送到 LiveContainer 内部 S2Arm；回到游戏库完成导入，Mod 下次启动游戏时生效。" if pending else None)
+                unpackPending="文件已发送到 LiveContainer 内部 Raynex；回到游戏库完成导入，Mod 下次启动游戏时生效。" if pending else None)
