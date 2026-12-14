@@ -66,7 +66,7 @@ def is_direct(rel): return bool(IMG.fullmatch(rel))   # 资源包里哪些文件
 #   批次 tar（≤1 GB）照旧可以退回
 DC_FALLBACK_MAX = 2 << 30
 DENIED = "Permission denied"   # afc 打开写被拒的原文（s2a-devpush「打不开 <远端>：afc error: Permission denied」）
-REINSTALL_STEP = "先试这两步：①在 iPhone 上打开一次 S2Arm，等游戏库界面出来；②回电脑对这款游戏再点一次「装到 iPhone」，会接着已传的部分继续，不用从头来。还是写不进，就要删掉 iPhone 上的 S2Arm App 再重装：先在游戏菜单「存档管理」里导出存档，存到 S2Arm 文件夹以外（比如 iCloud 云盘）；再在 iPhone 桌面长按 S2Arm，删除 App；然后在电脑上的 S2Arm 里对这款游戏再点一次「装到 iPhone」；装好后在「存档管理」里导回存档。电脑上的游戏和 S2Arm 都不用删。"   # 机上目录 App 写不进时唯一走得通的下一步（同失败码 ios_install_dir_unwritable）
+REINSTALL_STEP = "先试这两步：①在 iPhone 上打开一次 Raynex，等游戏库界面出来；②回电脑对这款游戏再点一次「装到 iPhone」，会接着已传的部分继续，不用从头来。还是写不进，就要删掉 iPhone 上的 Raynex App 再重装：先在游戏菜单「存档管理」里导出存档，存到 Raynex 文件夹以外（比如 iCloud 云盘）；再在 iPhone 桌面长按 Raynex，删除 App；然后在电脑上的 Raynex 里对这款游戏再点一次「装到 iPhone」；装好后在「存档管理」里导回存档。电脑上的游戏和 Raynex 都不用删。"   # 机上目录 App 写不进时唯一走得通的下一步（同失败码 ios_install_dir_unwritable）
 
 
 def tv(env=None):   # 推进 Apple TV（S2A_PUSH_TV=1：pack/jobs/install.py push_pack tv=True，或 pack/jobs/tvos.py TvClient 建 Devicectl 时给的环境）：提示按电视说
@@ -177,7 +177,7 @@ def gb1(n): return f"{n / 2**30:.1f}"
 
 class DirUnwritable(Fail):
     """机上资源包所在的目录 App 写不进（afc Permission denied，删掉重写也一样；部分机上这条目录整条归 root）：重试、续传、改走 devicectl 都没用，
-    唯一走得通的是导出存档后删除重装 S2Arm——调用方报 ios_install_dir_unwritable，不再说「重新装会续传」"""
+    唯一走得通的是导出存档后删除重装 Raynex——调用方报 ios_install_dir_unwritable，不再说「重新装会续传」"""
     code = "ios_install_dir_unwritable"
 
 
@@ -254,10 +254,10 @@ class Devpush:
         抛 DirUnwritable（手机原话 + 删除重装那一步，重试 / 续传 / 改走 devicectl 都没用）。→ (rc, 输出)"""
         ok, why = self.rm(rel)
         if not ok:
-            raise DirUnwritable(f"iPhone 上的 S2Arm 写不进 {rel}，也删不掉它（{first.splitlines()[-1] if first else DENIED}；删除：{why.splitlines()[-1] if why else '失败'}）。" + REINSTALL_STEP)
+            raise DirUnwritable(f"iPhone 上的 Raynex 写不进 {rel}，也删不掉它（{first.splitlines()[-1] if first else DENIED}；删除：{why.splitlines()[-1] if why else '失败'}）。" + REINSTALL_STEP)
         rc, out = self.call("put", src, rel)
         if rc and DENIED in out:   # 删掉了（或本来就不在）、新建照样被拒 = 它所在的目录 App 写不进，同删不掉（D-CY3B：原先报「重新装会续传」，重装次次一样）
-            raise DirUnwritable(f"iPhone 上的 S2Arm 写不进 {rel}：删掉旧文件重写也被系统拒绝（{out.splitlines()[-1] if out else DENIED}），它所在的文件夹 S2Arm 写不进。" + REINSTALL_STEP)
+            raise DirUnwritable(f"iPhone 上的 Raynex 写不进 {rel}：删掉旧文件重写也被系统拒绝（{out.splitlines()[-1] if out else DENIED}），它所在的文件夹 Raynex 写不进。" + REINSTALL_STEP)
         return rc, out
 
     def ls(self, rel):
@@ -1084,7 +1084,7 @@ def _send(dev, pack, work, say=print, progress=None, zp=None):
 #   STALL_S = 180 的依据：同一次实测 unpack.log 单包（≤1 GB）最慢 43.5 秒（第 14 包 7728 个文件 1023 MB），App 冷起到第一行进度 38 秒（含第 1 包 33.1 秒）；
 #   取单包最慢的约 4 倍，比任何一包正常耗时都长，又不至于真卡住时让玩家干等十几分钟
 STALL_S = 180
-OPEN_BY_HAND = "在 iPhone 上打开 S2Arm，选这款游戏，保持在前台别锁屏，等它导入完就能玩"
+OPEN_BY_HAND = "在 iPhone 上打开 Raynex，选这款游戏，保持在前台别锁屏，等它导入完就能玩"
 LOCKED_WAIT = "iPhone 锁屏了：请解锁手机、保持亮屏，解锁后会自动接着解开"
 LOCKED_WHY = "iPhone 一直锁着屏，电脑拉不起 App。解锁后"
 CANT_OPEN_WHY = ("电脑拉不起手机上的 App，常见原因：iPhone 没开开发者模式（设置 → 隐私与安全性 → 开发者模式），"
@@ -1098,8 +1098,8 @@ UNTRUSTED_SIGNS = ("explicitly trusted", "invalid code signature")
 def untrusted_why(name=None):
     name = os.environ.get("S2A_TRUST_NAME", "") if name is None else name
     item = f"点「{name}」" if name else "点你的开发者 App"
-    return (f"iPhone 拒绝打开 S2Arm：第一次装或换了 Apple ID，要在 iPhone 上：设置 → 通用 → VPN 与设备管理 → {item} → 信任；"
-            "如果签名已经过期，在启动器点「续签 S2Arm」。处理好后")
+    return (f"iPhone 拒绝打开 Raynex：第一次装或换了 Apple ID，要在 iPhone 上：设置 → 通用 → VPN 与设备管理 → {item} → 信任；"
+            "如果签名已经过期，在启动器点「续签 Raynex」。处理好后")
 RELAUNCH_S = 10   # 拉不起时每隔几秒再拉一次（拉一次约 1 秒；等待总长仍按 STALL_S 无进展判）
 PROGRESS = re.compile(r"进度：解开 \S+（(\d+)/(\d+)）")
 FAILED = re.compile(r"解包失败：(.+)")   # App 解开失败时写进解包日志的那一行（runtime/src/pack_apply.c s2a_pack_apply 收尾）：原因原样带回
@@ -1198,15 +1198,15 @@ def app_dirs(dev, rel, say=print):
         d = bad
         while True:
             if d in FIXED_DIRS or "/" not in d:
-                raise DirUnwritable(f"iPhone 上的 S2Arm 写不进 {bad}，也没法把它挪开。" + REINSTALL_STEP)
+                raise DirUnwritable(f"iPhone 上的 Raynex 写不进 {bad}，也没法把它挪开。" + REINSTALL_STEP)
             parent, name = d.rsplit("/", 1)
             aside = f"{parent}/.s2a-foreign-{name}-{int(time.time())}"
             ok, out = dp.mv(d, aside)
             if ok:
-                say(f"🟡 手机上 {d} 归别的用户、S2Arm 写不进（多半是旧版推送时 devicectl 代建的）：已挪到 {aside}，以 S2Arm 自己的身份重建后接着装，这款要整份重推")
+                say(f"🟡 手机上 {d} 归别的用户、Raynex 写不进（多半是旧版推送时 devicectl 代建的）：已挪到 {aside}，以 Raynex 自己的身份重建后接着装，这款要整份重推")
                 break
             d = parent
-    raise DirUnwritable(f"iPhone 上的 S2Arm 写不进 {rel}：挪开写不进的目录后还是建不出来。" + REINSTALL_STEP)
+    raise DirUnwritable(f"iPhone 上的 Raynex 写不进 {rel}：挪开写不进的目录后还是建不出来。" + REINSTALL_STEP)
 
 
 def probe(dev, work, sleep=None):
