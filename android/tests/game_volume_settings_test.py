@@ -149,12 +149,12 @@ def wiring(sources):
         bad.append('volume set next to the game language, before the host is created')
     menu = main[main.find('private void showTouchMenu()'):]
     menu = menu[:menu.find('\n    }\n')]
-    if not re.search(r'if \(gameMode\) \{[^}]*GameVolumeSettings\.item\(this, titleId\)[^}]*GameVolumeSettings\.showInGame\(this, titleId\)', menu, re.S):
+    if not re.search(r'if \(gameMode\) \{[^}]*GameVolume\.file\(getFilesDir\(\), titleId\)[^}]*GameVolumeSettings\.showInGame\(this, titleId\)', menu, re.S):
         bad.append('four-finger menu has the Sound row, game mode only')
     lib = sources['android/app/src/main/java/org/s2arm/android/LibraryActivity.java']
     if 'GameVolumeSettings.showLibrary(this, titleId, () -> showVolume(titleId))' not in lib:
         bad.append('library button opens the slider for the centred game')
-    if not re.search(r'volumeTitle = null;\s*volumeButton\.setVisibility\(android\.view\.View\.GONE\);', lib):
+    if not re.search(r'volumeTitle = null;\s*volumeRow\.setVisible\(false\);', lib):
         bad.append('library button hidden when no game is centred')
     if 'showVolume(titleId);' not in lib:
         bad.append('library panel reads the volume of the centred game')

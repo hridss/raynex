@@ -137,7 +137,7 @@ def problems(src):
     helpd = body(lib, 'private void showImportHelp()')
     need('getString(R.string.import_how_text, folderShown())' in helpd and '.setPositiveButton(R.string.import_refresh, (dialog, which) -> refreshImports())' in helpd,
          'import help: folder + Refresh')
-    need('importButton.setOnClickListener(v -> showImportHelp());' in lib and 'appSection.addView(importButton);' in lib,
+    need('SettingsCards.Row.action(getString(R.string.appsettings_import), getString(R.string.appsettings_import_note), this::showImportHelp)' in body(lib, 'private android.view.View buildAppCards()'),
          'settings: App settings import opens the import help')
     need(not re.search(r'pickPackage|useInPlace|inPlaceButton|PICK_PACKAGE|PICK_IN_PLACE|library\.importTree|R\.string\.in_place_', lib),
          'settings: no entry left for the folder-package import or in-place use')
@@ -255,10 +255,9 @@ class ImportUiTest(unittest.TestCase):
              'empty library: Refresh and How to copy them in'),
             ('library', '.setPositiveButton(R.string.import_refresh, (dialog, which) -> refreshImports())', '.setPositiveButton(R.string.import_refresh, null)',
              'import help: folder + Refresh'),
-            ('library', 'importButton.setOnClickListener(v -> showImportHelp());', 'importButton.setOnClickListener(v -> pickPackage());',
+            ('library', 'SettingsCards.Row.action(getString(R.string.appsettings_import), getString(R.string.appsettings_import_note), this::showImportHelp)',
+             'SettingsCards.Row.action(getString(R.string.appsettings_import), getString(R.string.appsettings_import_note), this::openPack)',
              'settings: App settings import opens the import help'),
-            ('library', '        appSection.addView(importButton);\n', '        appSection.addView(importButton);\n        Button inPlaceButton = new Button(this);\n',
-             'settings: no entry left'),
             ('library', 'if (receive) receiveImport(); else library.scanImports(staging);', 'if (receive) receiveImport();', 'scan: onResume scans'),
             ('gamelib', '                try { importTwoFiles(); }\n', '                try { }\n', 'scan: GameLibrary.scanImports scans the import folder'),
             ('library', '        library.scanImports();\n        showImports();', '        showImports();', 'scan: Refresh scans the same way'),
