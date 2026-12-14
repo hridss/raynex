@@ -71,11 +71,17 @@ public class PanelBackFixture {
         Params noticeParams=new Params(); Notice notice=new Notice(); Shelf shelf=new Shelf();
         int modsOpened;
         void openMods(String id) { modsOpened++; }
+        static final int MODE_PRIVATE=0;
+        Toggle fpsOverlay=new Toggle();
+        static class Toggle { boolean checked; void setChecked(boolean v) { checked=v; } }
+        Prefs getSharedPreferences(String name, int mode) { return new Prefs(); }
+        static class Prefs { boolean getBoolean(String key, boolean fallback) { return fallback; } }
         final android.window.OnBackInvokedDispatcher dispatcher=new android.window.OnBackInvokedDispatcher();
         android.window.OnBackInvokedDispatcher getOnBackInvokedDispatcher() { return dispatcher; }
         @@PANEL_BACK@@
         @@CLOSE@@
         @@TOGGLE@@
+        @@UPDATE_BACK@@
         @@LIB_BACK_PRESSED@@
     }
     static class GameFixture extends ActivityBase {
@@ -167,7 +173,7 @@ def main():
     field = re.search(r'private final android\.window\.OnBackInvokedCallback panelBack = [^;]+;', lib)
     if not field or 'this::closePanel' not in field.group(0):
         bad.append('panelBack callback must be this::closePanel')
-    for what, pat in (('close button', r'closePanel\.setOnClickListener\(v -> closePanel\(\)\)'),
+    for what, pat in (('close button', r'close\.setOnClickListener\(v -> closePanel\(\)\)'),
                       ('scrim', r'scrim\.setOnClickListener\(v -> closePanel\(\)\)')):
         if not re.search(pat, lib):
             bad.append(f'{what} must call closePanel()')
@@ -183,6 +189,7 @@ def main():
                    .replace('@@PANEL_BACK@@', field.group(0).replace('private ', '') if field else '')
                    .replace('@@CLOSE@@', method(lib, 'private void closePanel()'))
                    .replace('@@TOGGLE@@', method(lib, 'private void togglePanel(int section)'))
+                   .replace('@@UPDATE_BACK@@', method(lib, 'private void updateBackCallback()'))
                    .replace('@@GAME_BACK@@', method(game, 'private void onGameBack()'))
                    .replace('@@LIB_BACK_PRESSED@@', method(lib, '@Override public void onBackPressed()'))
                    .replace('@@GAME_BACK_PRESSED@@', method(game, '@Override public void onBackPressed()')))
