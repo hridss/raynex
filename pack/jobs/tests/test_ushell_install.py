@@ -105,10 +105,10 @@ class PushGameTests(JobCase):
                     return None, ""
                 except install.Failure as e:
                     return e.code, str(e)
-        # D-8MVS：包名带 io.s2arm.games 前缀的（AltStore / SideStore 装的也保留这个前缀）同样指向总控台上真有的「导出 S2Arm.ipa」，不再叫玩家点不存在的「更新 S2Arm」
+        # D-8MVS：包名带 io.s2arm.games 前缀的（AltStore / SideStore 装的也保留这个前缀）同样指向总控台上真有的「导出 Raynex.ipa」，不再叫玩家点不存在的「更新 S2Arm」
         for have, bid in [("0.6.2", "io.s2arm.games.qb6bcfamys"), ("0.6.4", "com.kdt.livecontainer.ABC")]:
             code, msg = run(have, bid)
-            self.assertEqual(code, "phone_app_outdated", have); self.assertIn("重新装一次", msg); self.assertIn("S2Arm.ipa", msg); self.assertNotIn("更新 S2Arm", msg)
+            self.assertEqual(code, "phone_app_outdated", have); self.assertIn("重新装一次", msg); self.assertIn("Raynex.ipa", msg); self.assertNotIn("更新 S2Arm", msg)
             self.assertIn(have, msg); self.assertIn("0.6.7", msg)
             self.assertEqual(self.pushed, [], f"{have} 没确认不推")
             code, msg = run(have, bid, accept=True)
@@ -313,7 +313,7 @@ class InstallShellTests(JobCase):
     def setUp(self):
         super().setUp()
         self.ph = FakePhone()
-        self.ipa = self.root / "S2Arm.ipa"; self.ipa.write_bytes(b"ipa")
+        self.ipa = self.root / "Raynex.ipa"; self.ipa.write_bytes(b"ipa")
         for p in (mock.patch.object(packer, "assemble_shell", lambda c: (self.ipa, [], "S2")), mock.patch.object(packer, "commit_phone_ipa", lambda c, ipa, sid: None),
                   mock.patch.object(install, "push_programs", lambda *a, **k: self.fail("装壳不推程序包"))):
             p.start(); self.addCleanup(p.stop)

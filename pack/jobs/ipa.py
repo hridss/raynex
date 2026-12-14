@@ -1,7 +1,7 @@
 """打 iPhone 包（Mac 前端「打 iPhone 包」，维护者 10-23：测试者不用源码目录和终端）。
 
 调同一套一键出包 pack/oneclick/oneclick.sh（应用内置引擎快照里带着）：把这款游戏在游戏库里的本体 / 更新 / DLC 克隆进一个临时文件夹
-（APFS 克隆，不占盘），用玩家导入的密钥和应用自带字体，出到这款文件夹的 build/ios（工作目录），收尾把容器件与资源包放进 image/ios（kit/ + pack/），单款 ipa 不留：装机时现组 S2Arm.ipa（assemble）。
+（APFS 克隆，不占盘），用玩家导入的密钥和应用自带字体，出到这款文件夹的 build/ios（工作目录），收尾把容器件与资源包放进 image/ios（kit/ + pack/），单款 ipa 不留：装机时现组 Raynex.ipa（assemble）。
 目标设备（GPU 架构 + 系统大版本）见 target.py：只用来提示地址窗口（一包通用）。
 iOS 版的 C# 库要现编，需要 .NET 10 SDK（查显式环境、用户目录、PATH 和常见 Mac 安装；没有时环境检查给「一键安装」）。
 进度：与 Mac 打包同一套里程碑进度条（milestones.PLANS["ipa_dual"]）：按一键出包打印的 ① / ④ 刷新 / ④ 出包 行切段，
@@ -425,7 +425,7 @@ def prune_unless_follow_up(c, gid):
 # 出包与装机并行（11-16 维护者「出包时也能装别的游戏到 iPhone」）：两把库锁，全局取锁顺序 = 手机锁 → 各款程序锁（按游戏号排序），不会成环。
 #   程序锁（.program-<游戏号>.lock）：护住这款的程序件（kit）、资源包（.pack）与 game.json 的 ios 记录——出包只在交付换件那几秒拿；
 #     装机 / 导出在 refresh_ios（可能原地改别款的 kit）+ 组壳（读各款 kit）那段拿它要带的全部款；推资源包期间不拿。
-#   手机锁（.phone.lock）：装机类作业（装到 iPhone / 更新 / 装回上一版 / 从手机删 / 推导出包 / 出包早装）一次一个——默认位置根的 S2Arm.ipa、
+#   手机锁（.phone.lock）：装机类作业（装到 iPhone / 更新 / 装回上一版 / 从手机删 / 推导出包 / 出包早装）一次一个——默认位置根的 Raynex.ipa、
 #     S2Arm.previous.ipa 全库一份、不分设备，两台手机并行会互相换掉
 PROGRAM_LOCK_WAIT_S, PHONE_LOCK_WAIT_S = 1800, 7200
 
@@ -767,7 +767,7 @@ def incompatible_message(text, gid, names):
 
 
 def assemble(c, gid, others=(), *, failed=(), root=None, dest=None, agreed=None, standalone=False):
-    """现组容器（一个 App 装多款）：本版 iPhone 壳 + 这款和 others（这台手机上已有的各款）的容器件（pack/ship_ext.py container），出 S2Arm.app + S2Arm.ipa 到 dest
+    """现组容器（一个 App 装多款）：本版 iPhone 壳 + 这款和 others（这台手机上已有的各款）的容器件（pack/ship_ext.py container），出 Raynex.app + Raynex.ipa 到 dest
     （缺省游戏库同盘临时目录，由调用方装上后再放到默认位置根）。不再在上一次的底包上加款：底包和各款镜像会不一致，且换壳时要整包重出。
     gid 为 None：只组 others（从手机删一款）。哪款放不进本壳（不是本壳出的、新宿主也不认得）就报 container_stale 点名，不装半套；
     游戏库里已删的款不再带（手机上的存档还在）。root / dest：出包重叠早装用（旁路刚完成的产物根，出到临时目录）。
@@ -821,7 +821,7 @@ def assemble(c, gid, others=(), *, failed=(), root=None, dest=None, agreed=None,
         raise Failure("这个 S2Arm 安装包不完整（缺应用图标），请重新下载 S2Arm。", code="engine_incomplete")
     out = Path(dest) if dest else Path(tempfile.mkdtemp(prefix=".container-", dir=c.library))
     make_dirs(out)
-    app, ipa = out / "S2Arm.app", out / "S2Arm.ipa"
+    app, ipa = out / "Raynex.app", out / "Raynex.ipa"
     log = c.logs / (c.task + "-container.log")
     shutil.rmtree(app, ignore_errors=True)
     (out / "custom.json").write_text(json.dumps(container_custom(c), ensure_ascii=False), encoding="utf-8")
@@ -872,7 +872,7 @@ def library_id(c, g):
 
 def assemble_shell(c, *, dest=None):
     """通用壳：只有壳的容器——本版 iPhone 壳，s2a_catalogue.json 的 games 为空，不带任何一款（各款程序包由
-    「推到 iPhone」另推进手机 program/，install.push_game）。出 S2Arm.app + S2Arm.ipa 到 dest（缺省游戏库同盘临时目录）。→ (ipa, [], 壳号)；签名同 assemble"""
+    「推到 iPhone」另推进手机 program/，install.push_game）。出 Raynex.app + Raynex.ipa 到 dest（缺省游戏库同盘临时目录）。→ (ipa, [], 壳号)；签名同 assemble"""
     import host_update
     shell, sid = built_shell(c)
     icon = c.engine / "launchers/macos/Branding/AppIcon-iOS.png"
@@ -880,7 +880,7 @@ def assemble_shell(c, *, dest=None):
         raise Failure("这个 S2Arm 安装包不完整（缺应用图标），请重新下载 S2Arm。", code="engine_incomplete")
     out = Path(dest) if dest else Path(tempfile.mkdtemp(prefix=".container-", dir=c.library))
     make_dirs(out)
-    app, ipa = out / "S2Arm.app", out / "S2Arm.ipa"
+    app, ipa = out / "Raynex.app", out / "Raynex.ipa"
     log = c.logs / (c.task + "-container.log")
     shutil.rmtree(app, ignore_errors=True)
     c.run([os.sys.executable, "-X", "utf8", "-B", c.engine / "pack/ship_ext.py", "container", "--shell-only", "--shell", shell, "--out", app,
@@ -918,15 +918,15 @@ def drop_from_ipa(c, ipa, gid):
     if r.returncode or base is None:
         shutil.rmtree(tmp, ignore_errors=True)
         raise Failure("手机上的 S2Arm 在游戏库里的那份读不了：先给手机上的游戏各「打 iPhone 包」一次，再删。", code="container_stale")
-    c.run([os.sys.executable, "-X", "utf8", "-B", c.engine / "pack/ship_ext.py", "container-drop", "--base", base, "--game", gid, "--out", tmp / "S2Arm.app"], log, c.env())
-    sign_container(c, tmp / "S2Arm.app", log)
-    write_container_ipa(c, tmp / "S2Arm.app", tmp / "S2Arm.ipa", log)
-    cat = json.loads((tmp / "S2Arm.app/s2a_catalogue.json").read_text(encoding="utf-8"))
-    return tmp / "S2Arm.ipa", [g["title_id"] for g in cat["games"]], cat.get("shell_id") or ""
+    c.run([os.sys.executable, "-X", "utf8", "-B", c.engine / "pack/ship_ext.py", "container-drop", "--base", base, "--game", gid, "--out", tmp / "Raynex.app"], log, c.env())
+    sign_container(c, tmp / "Raynex.app", log)
+    write_container_ipa(c, tmp / "Raynex.app", tmp / "Raynex.ipa", log)
+    cat = json.loads((tmp / "Raynex.app/s2a_catalogue.json").read_text(encoding="utf-8"))
+    return tmp / "Raynex.ipa", [g["title_id"] for g in cat["games"]], cat.get("shell_id") or ""
 
 
 def commit_phone_ipa(c, ipa, sid):
-    """装上之后放到默认位置根 S2Arm.ipa；换了壳就把原来那份留作 S2Arm.previous.ipa（装回上一版用），同壳直接覆盖"""
+    """装上之后放到默认位置根 Raynex.ipa；换了壳就把原来那份留作 S2Arm.previous.ipa（装回上一版用），同壳直接覆盖"""
     current, previous = layout.phone_ipa(c), layout.phone_ipa(c, previous=True)
     if current.is_file() and ipa_games(current)[1] not in ("", sid):
         os.replace(current, previous)

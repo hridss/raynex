@@ -140,13 +140,13 @@ def for_catalog(c, gid, games):
 # ---- 存储总览（storageOverview 作业）----
 # 公共件的位置（P3 把引擎副本、日志、工具缓存挪进默认位置之前的旧位置照样算进来；挪完旧位置不存在，不会重复算）：
 #   hosts     <默认位置>/hosts（Mac 宿主、iPhone 壳、引擎副本）+ <私有目录>/engines（引擎副本旧位置）
-#   ipa       <默认位置>/S2Arm.ipa、S2Arm.previous.ipa
+#   ipa       <默认位置>/Raynex.ipa、S2Arm.previous.ipa
 #   toolCache 各存放位置的 tool-cache（#2660 起工具缓存跟着游戏所在库走）+ 工作目录 cache/、run/（跨游戏工具缓存、按程序号的翻译 / 直连缓存）
 #   temp      各存放位置的 temp/
 #   logs      <默认位置>/logs + <私有目录>/logs、jobs（任务日志与记录）
 SHARED = ("hosts", "ipa", "toolCache", "temp", "logs")
 # 0.6.0（通用壳开关开着）再加两项，让「各款四类 + 公共件」加起来等于存放位置里 S2Arm 真占的（体系文档 K：差 < 1%）：
-#   exports   两个导出文件夹里不归任何一款的（S2Arm.ipa、Apple TV 安装包、说明）——归某款的 .img 已算进那款的资源
+#   exports   两个导出文件夹里不归任何一款的（Raynex.ipa、Apple TV 安装包、说明）——归某款的 .img 已算进那款的资源
 #   other     默认位置根下其余（游戏库清单、迁移记录、锁、回收站中转、存档事务……）
 SHARED_060 = ("exports", "other")
 
@@ -229,7 +229,7 @@ def overview(c):
     locations = []
     for lid, root, ok in layout.locations(c):
         row = dict(id=lid, path=str(root), volume=_volume(root), connected=ok, default=root == c.library)
-        if ok:   # usedBytes = S2Arm 在这个位置里占的：各款四项 + 原件副本 sources/ + 放在这里的公共件（默认位置的 hosts/、S2Arm.ipa、temp/…）
+        if ok:   # usedBytes = S2Arm 在这个位置里占的：各款四项 + 原件副本 sources/ + 放在这里的公共件（默认位置的 hosts/、Raynex.ipa、temp/…）
             disk = shutil.disk_usage(root)
             row.update(totalBytes=disk.total, freeBytes=disk.free,
                        usedBytes=used.get(str(root), 0) + _bytes([root / "sources"], state=state) + under.get(str(root), 0))

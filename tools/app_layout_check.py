@@ -4,7 +4,7 @@ Path(__file__).parents[2] 推引擎根，源码树里都对，当时打出来的
 11-28 起作业层两端都只在引擎快照里一份（Mac 不再另拷 Resources/Jobs）：本检查照旧核快照里的作业层导入得了、最小作业跑得起来。
 
 搭和发版应用一样的布局（临时目录，不碰真游戏库）：
-  Mac：S2Arm.app/Contents/Resources/Engine/pack/jobs（引擎快照 launchers/macos/bundle_engine.snapshot_files；应用照 python -B -I 起 main.py，
+  Mac：Raynex.app/Contents/Resources/Engine/pack/jobs（引擎快照 launchers/macos/bundle_engine.snapshot_files；应用照 python -B -I 起 main.py，
        sys.path 里只有作业层目录，作业请求的 engineDir = c.engine = Resources/Engine）
   Windows：Engine/pack/jobs（同一份快照，cd 到 Engine 跑 python pack/jobs/main.py，引擎根在 sys.path）
 三步，任一步不过退出 1：
@@ -36,7 +36,7 @@ def runtime_packages(root):
 def build_layout(root, tmp):
     sys.path[:0] = [str(Path(root) / "launchers/macos"), str(Path(root) / "pack/jobs")]
     import bundle_engine
-    resources = tmp / "mac/S2Arm.app/Contents/Resources"
+    resources = tmp / "mac/Raynex.app/Contents/Resources"
     resources.mkdir(parents=True)
     engines = []
     # 引擎快照只拷 .py 和导入时要读的数据文件（host_update 在 Windows 布局下从引擎读 s2a_host_abi.h）：本检查只导入作业层与引擎包、

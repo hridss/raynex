@@ -691,7 +691,7 @@ LEFTOVER_SUFFIXES = (".s2arm-old", ".s2arm-new", ".s2arm-bad")   # 旧自写换�
 
 
 def install_dir(here=None):
-    """本文件所在的安装目录：Mac S2Arm.app/Contents/Resources/Engine/pack/jobs/updater.py 往上五层、Windows <安装目录>/Engine/pack/jobs/updater.py 往上三层。
+    """本文件所在的安装目录：Mac Raynex.app/Contents/Resources/Engine/pack/jobs/updater.py 往上五层、Windows <安装目录>/Engine/pack/jobs/updater.py 往上三层。
     认不出（源码树里跑）→ None"""
     up = Path(here or __file__).resolve().parents
     app, win = up[5] if len(up) > 5 else None, up[3]

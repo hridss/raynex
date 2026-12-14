@@ -302,7 +302,7 @@ def _can_sign(rec):
 
 
 # 别的工具（AltStore / SideStore …）装的 S2Arm 那台手机在总控台的按钮（11-19 维护者定的动作名）：
-#   exportShellIpa = 导出通用 S2Arm.ipa（玩家拿去自己签、覆盖装新版）；pushS2arm = 把游戏推进它的「放这里导入」（推到 iPhone，未签名、手机签）；
+#   exportShellIpa = 导出通用 Raynex.ipa（玩家拿去自己签、覆盖装新版）；pushS2arm = 把游戏推进它的「放这里导入」（推到 iPhone，未签名、手机签）；
 #   exportS2arm = 导出 .s2arm；handOverIdentity = 把签名身份交给手机（作业 phoneIdentity，按团队对得上的那个包名）。没有「安装 S2Arm」
 EXTERNAL_PHONE_ACTIONS = ("exportShellIpa", "pushS2arm", "exportS2arm", "handOverIdentity")
 

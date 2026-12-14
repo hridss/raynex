@@ -70,7 +70,7 @@ class BundleTests(unittest.TestCase):
         (self.app / 'gal_helpers/m3/original.metallib').write_bytes(b'original synthetic resource')
         self.icon = self.root / '原创 图标.png'
         self.icon.write_bytes(png())
-        self.out = self.root / 'output/S2Arm.app'
+        self.out = self.root / 'output/Raynex.app'
 
     def assemble(self, **overrides):
         args = dict(bundle_id='org.s2arm.original', display_name='Original <Game> & Test',
@@ -177,7 +177,7 @@ class BundleTests(unittest.TestCase):
         for name, bid, color in [('Original <Game> & Test', 'org.s2arm.original', (255, 0, 0)),
                                  ('S2Arm', 'org.s2arm.library', (0, 0, 255))]:
             with self.subTest(name=name):
-                self.out = self.root / bid / 'S2Arm.app'
+                self.out = self.root / bid / 'Raynex.app'
                 self.icon.write_bytes(png(color))
                 result = self.assemble(display_name=name, bundle_id=bid)
                 self.assertEqual(result, self.out.resolve())
@@ -281,7 +281,7 @@ class BundleTests(unittest.TestCase):
             self.assemble()
 
     def test_output_inside_input_is_rejected(self):
-        self.out = self.app / 'nested/S2Arm.app'
+        self.out = self.app / 'nested/Raynex.app'
         before = inventory(self.app)
         with self.assertRaises(ValueError):
             self.assemble()
@@ -340,8 +340,8 @@ class BundleTests(unittest.TestCase):
             alias.symlink_to(parent, target_is_directory=True)
         except OSError as error:
             self.skipTest(f'symlink creation unavailable: {error}')
-        self.out = alias / 'S2Arm.app'
-        self.assertEqual(self.assemble(), (parent / 'S2Arm.app').resolve())
+        self.out = alias / 'Raynex.app'
+        self.assertEqual(self.assemble(), (parent / 'Raynex.app').resolve())
 
     @unittest.skipIf(os.name == 'nt', 'POSIX-only unsafe names; Windows normalizes names or creates ADS')
     def test_unsafe_or_colliding_paths_rejected(self):
@@ -405,7 +405,7 @@ class BundleTests(unittest.TestCase):
         output = self.root / '原创 包.ipa'
         bundle.write_ipa(self.app, output)
         expected_exec = {'S2Arm', 'Frameworks/Probe.framework/Probe', 'Frameworks/extra.dylib'}
-        prefix = 'Payload/S2Arm.app/'
+        prefix = 'Payload/Raynex.app/'
         with zipfile.ZipFile(output) as archive:
             names = set(archive.namelist())
             self.assertEqual(names, {'Payload/', prefix} |
@@ -435,7 +435,7 @@ class BundleTests(unittest.TestCase):
         with mock.patch.object(bundle.os, 'link', side_effect=OSError(errno.ENOTSUP, 'Operation not supported')):
             bundle.write_ipa(self.app, output)
             with zipfile.ZipFile(output) as archive:
-                self.assertIn('Payload/S2Arm.app/', archive.namelist())
+                self.assertIn('Payload/Raynex.app/', archive.namelist())
             before = output.read_bytes()
             with self.assertRaises((bundle.BundleError, FileExistsError)):   # 已有同名：先在 _destination 就拦（不覆盖）
                 bundle.write_ipa(self.app, output)
@@ -511,7 +511,7 @@ class BundleTests(unittest.TestCase):
         raw = output.read_bytes()
         self.assertLess(len(raw), 2 ** 31)
         self.assertEqual(raw.rfind(b'PK\x06\x06'), -1, '不该有 zip64 结尾记录')
-        name = b'Payload/S2Arm.app/Frameworks/S2AImages.dylib'
+        name = b'Payload/Raynex.app/Frameworks/S2AImages.dylib'
         found = False
         off = 0
         while True:   # 逐个本地头找目标条目
@@ -590,7 +590,7 @@ class BundleTests(unittest.TestCase):
         result = run('assemble', self.app, self.out, '--bundle-id', 'org.s2arm.cli',
                      '--display-name', 'Original <Game>', '--icon', self.icon)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn('S2Arm.app', result.stdout)
+        self.assertIn('Raynex.app', result.stdout)
         self.assertEqual(run('write_icons', self.icon, self.out).returncode, 0)
         self.assertEqual(run('update_metadata', self.out, '--set', 'S2ABuildID=原创包').returncode, 0)
         self.assertEqual(self.read_info(self.out)['S2ABuildID'], '原创包')

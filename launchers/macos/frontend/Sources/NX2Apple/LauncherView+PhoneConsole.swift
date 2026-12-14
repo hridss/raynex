@@ -193,7 +193,7 @@ extension LauncherView {
         }
     }
 
-    /// ① 手机与 App：App 状态 + 一个随状态变的按钮（启动器装的：安装 / 续签 / 更新 S2Arm；别的工具装的：导出 S2Arm.ipa）+ 签名方式
+    /// ① 手机与 App：App 状态 + 一个随状态变的按钮（启动器装的：安装 / 续签 / 更新 S2Arm；别的工具装的：导出 Raynex.ipa）+ 签名方式
     private func consolePhoneSection(_ phone: PhoneOverview.Phone, status: S2ArmLauncherModel.ConsoleStatus) -> some View {
         let actions = model.consoleActions(phone)
         let app = actions.first { [.installShell, .updateShell, .renewShell, .exportShellIpa].contains($0) }
@@ -213,7 +213,7 @@ extension LauncherView {
             }
             if let app {
                 HStack(spacing: 12) {
-                    // 导出 S2Arm.ipa 不连手机，没连也能点
+                    // 导出 Raynex.ipa 不连手机，没连也能点
                     Button { model.runConsoleAction(app, device: phone.device, language: loc.lang.sharedCode) } label: {
                         Label(consoleActionTitle(app), systemImage: app == .exportShellIpa ? "square.and.arrow.up" : "iphone.and.arrow.forward") }
                         .controllerButtonStyle(LauncherPrimaryButtonStyle()).controllerID("console.app").disabled(consoleOffline && app != .exportShellIpa)

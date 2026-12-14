@@ -88,7 +88,7 @@ TEST_TARGETS += native-test-input_config_apple
 endif
 
 # ---------- iOS 壳：make ios [IOS_BUNDLE=<包名>] ----------
-# 产物 build/ios/S2Arm.app（未签名）= 与游戏无关的预编壳：主程序不含任何游戏镜像（11-04 阶段 0 全外置，维护者 定为 Mac / Windows 出 iOS 包的唯一路径）。
+# 产物 build/ios/Raynex.app（未签名）= 与游戏无关的预编壳：主程序不含任何游戏镜像（11-04 阶段 0 全外置，维护者 定为 Mac / Windows 出 iOS 包的唯一路径）。
 #   按款的东西（游戏镜像包 Frameworks/S2AImages.dylib、随行表 .fixups/.gates/.widen.tsv、main.npdm、随包表）由 pack/ship_ext.py build 从产物根组装进壳的副本
 #   （纯 Python，Windows / Mac 同一份；镜像包 ios/embed.py，运行时 runtime/src/imgpack.c 映射，见 docs/接口_原生层.md「外置镜像包」）。
 #   出壳（含渲染器内部辅助库、主程序 ad-hoc 签名带内存权限、壳清单）走 pack/shell_build.sh。各目录在自己的 build.mk 里往 IOS_SRCS / IOS_LIBS 追加（C# 静态库、渲染器等）。
@@ -117,7 +117,7 @@ IOS_BUNDLE ?= local.s2arm.app
 # SDK 与目标三元组按 S2A_APPLE_OS 取（顶层 Makefile：iphoneos / appletvos）
 IOS_SDK     = $(shell DEVELOPER_DIR=$(DEVELOPER_DIR) xcrun --sdk $(APPLE_SDK) --show-sdk-path)
 IOS_CC      = DEVELOPER_DIR=$(DEVELOPER_DIR) xcrun --sdk $(APPLE_SDK) clang -target $(APPLE_TRIPLE) -isysroot $(IOS_SDK)
-IOS_APP     = $(BUILD)/ios/S2Arm.app
+IOS_APP     = $(BUILD)/ios/Raynex.app
 NS2_CODECS := $(sort $(wildcard runtime/ns2pro/*.c))
 NS2_SRCS := $(NS2_CODECS) $(sort $(wildcard runtime/ns2pro/*.m))
 NS2_FRAMEWORK := $(BUILD)/ios/NS2Pro.framework

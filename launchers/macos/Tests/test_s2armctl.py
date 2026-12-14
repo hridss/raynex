@@ -51,7 +51,7 @@ class StartFailureTests(unittest.TestCase):
                  mock.patch.object(ctl.time, "time", side_effect=lambda: now[0]), \
                  mock.patch.object(ctl.time, "sleep", side_effect=sleep), \
                  self.assertRaises(SystemExit) as caught:
-                ctl.start("/Applications/S2Arm.app")
+                ctl.start("/Applications/Raynex.app")
         return str(caught.exception.code), now[0]
 
     def test_reason_is_reported_without_waiting(self):
@@ -428,7 +428,7 @@ class NextStepTests(unittest.TestCase):
     """AI 代操作入口 next（10-26）：期望按规则手写——每种状态推出的 step / who / 命令"""
 
     def test_windows_iphone_ready_without_task_ipa_path_goes_to_install(self):
-        # 共享 S2Arm.ipa 不会记录为这款任务的 ipaPath；iphoneReady 才是已出包信号。
+        # 共享 Raynex.ipa 不会记录为这款任务的 ipaPath；iphoneReady 才是已出包信号。
         ready = dict(game("g", "G", 1e9), iphoneReady=True)
         completed = {"id": "done-ipa", "gameId": "g", "operation": "ipa", "state": "completed", "started": 1, "ended": 2}
         n = ctl.next_step(full_state(platform="windows", games=[ready], tasks=[completed]))
@@ -640,10 +640,10 @@ class NextTargetTests(unittest.TestCase):
 class LaunchArgsTests(unittest.TestCase):
     # 11-02 beta.3 走查：`--control --data-root <目录>` 让 <目录> 落单被 macOS 当成要打开的文件，App 不建窗口。期望：数据目录是一个整体参数，没有落单的路径
     def test_data_root_is_one_token(self):
-        args = ctl.launch_args("/A/S2Arm.app", root="/d/数据 目录", custom=True)
-        self.assertEqual(args, ["open", "-g", "/A/S2Arm.app", "--args", "--control", "--data-root=/d/数据 目录"])
+        args = ctl.launch_args("/A/Raynex.app", root="/d/数据 目录", custom=True)
+        self.assertEqual(args, ["open", "-g", "/A/Raynex.app", "--args", "--control", "--data-root=/d/数据 目录"])
         self.assertTrue(all(a.startswith("-") for a in args[3:]))
-        self.assertEqual(ctl.launch_args("/A/S2Arm.app", root="/d", custom=False), ["open", "-g", "/A/S2Arm.app", "--args", "--control"])
+        self.assertEqual(ctl.launch_args("/A/Raynex.app", root="/d", custom=False), ["open", "-g", "/A/Raynex.app", "--args", "--control"])
 
     def test_uninstall_posts_to_uninstall_endpoint(self):
         """uninstall <游戏号> 走 POST /uninstall {gameId}（与 install 对称）"""

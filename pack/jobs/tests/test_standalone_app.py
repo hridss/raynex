@@ -198,11 +198,11 @@ class PutApp(unittest.TestCase):
         import sgrade_bf
         def assemble(c, g, others=(), dest=None, **k):
             self.calls["assemble"].append(k.get("standalone"))   # 独立 App：主屏名 / 图标按这款组（ship_ext container --standalone）
-            ipa = Path(dest) / "S2Arm.ipa"
+            ipa = Path(dest) / "Raynex.ipa"
             with zipfile.ZipFile(ipa, "w") as z:
-                z.writestr("Payload/S2Arm.app/S2Arm", b"x")
-                z.writestr(f"Payload/S2Arm.app/Frameworks/S2AImages-{g}.dylib", b"img")
-                z.writestr("Payload/S2Arm.app/PlugIns/S2ArmWidget.appex/S2ArmWidget", b"w")
+                z.writestr("Payload/Raynex.app/S2Arm", b"x")
+                z.writestr(f"Payload/Raynex.app/Frameworks/S2AImages-{g}.dylib", b"img")
+                z.writestr("Payload/Raynex.app/PlugIns/S2ArmWidget.appex/S2ArmWidget", b"w")
             return ipa, [g], sid
         with patch.object(install, "ios_pack", lambda c, g: self.pack), patch.object(packer, "assemble", assemble), \
                 patch.object(packer, "program_locks", lambda c, g: contextlib.nullcontext()), patch.object(rewrite_refresh, "refresh_ios", lambda c, g: None), \
@@ -219,7 +219,7 @@ class PutApp(unittest.TestCase):
         bid, names = self.calls["install"][0]
         self.assertEqual(bid, APP1, "按独立包名签装")
         self.assertEqual(self.calls["assemble"], [True], "按独立 App 组（主屏名 / 图标是这款的）")
-        self.assertIn(f"Payload/S2Arm.app/Frameworks/S2AImages-{G1}.dylib", names)
+        self.assertIn(f"Payload/Raynex.app/Frameworks/S2AImages-{G1}.dylib", names)
         self.assertFalse([n for n in names if "/PlugIns/" in n], "去掉小组件")
         self.assertEqual(self.calls["push"], [(APP1, G1)], "资源推进独立 App")
         self.assertEqual(self.calls["snap"], [(APP1, True, [G1])], "开头按独立 App 拉存档")
@@ -412,14 +412,14 @@ class PutApp(unittest.TestCase):
                 patch.object(install, "put_app", lambda c, g, ph: seen.append(("app", g, ph))), \
                 patch.object(install, "push_game", lambda c, g, ph: seen.append(("shell", g, ph)) or {}), \
                 patch.object(install, "write_s2arm_readme", lambda folder, lang: None), \
-                patch.object(install, "ensure_shell_ipa", lambda c: seen.append(("shellIpa",)) or Path("S2Arm.ipa")):
-            self.c.r = dict(gameId=G1); install._install(self.c)   # 通用壳推到手机：推完也在「S2Arm 游戏包」备本版 S2Arm.ipa（11-21），独立 App 不备
+                patch.object(install, "ensure_shell_ipa", lambda c: seen.append(("shellIpa",)) or Path("Raynex.ipa")):
+            self.c.r = dict(gameId=G1); install._install(self.c)   # 通用壳推到手机：推完也在「S2Arm 游戏包」备本版 Raynex.ipa（11-21），独立 App 不备
             install.layout_set(jobcase.fake_context(self.t, r=dict(layout="standalone", gameId=G1)))
             install._install(self.c)
             with patch.object(install, "export_app", lambda c, g: seen.append(("exportApp", g))), patch.object(install, "export_s2arm", lambda c, g: seen.append(("s2arm", g)) or {}):
                 self.c.r = dict(gameId=G1, mode="export"); install._install(self.c)   # 独立 App 导出：ipa + .s2arm + README 进游戏文件夹
                 install.layout_set(jobcase.fake_context(self.t, r=dict(layout="shell", gameId=G1)))
-                install._install(self.c)   # 通用壳导出：.s2arm 两件套 + 同文件夹本版 S2Arm.ipa（#502），独立 App 导出不放
+                install._install(self.c)   # 通用壳导出：.s2arm 两件套 + 同文件夹本版 Raynex.ipa（#502），独立 App 导出不放
         self.assertEqual(seen, [("shell", G1, "PUSH"), ("shellIpa",), ("app", G1, "PH"), ("exportApp", G1), ("shellIpa",), ("s2arm", G1)])
 
 
@@ -701,9 +701,9 @@ class WindowsInstall(unittest.TestCase):
         self.t = Path(tempfile.mkdtemp()); self.addCleanup(shutil.rmtree, self.t, True)
         self.c = jobcase.fake_context(self.t, r={"device": "U1"}, library=self.t / "lib", private=self.t, logs=self.t / "logs", engine=self.t)
         (self.t / "lib").mkdir(); (self.t / "logs").mkdir()
-        self.ipa = self.t / "S2Arm.ipa"
+        self.ipa = self.t / "Raynex.ipa"
         with zipfile.ZipFile(self.ipa, "w") as z:
-            z.writestr("Payload/S2Arm.app/Info.plist", plistlib.dumps({"CFBundleIdentifier": "t", "CFBundleExecutable": "S2Arm"}))
+            z.writestr("Payload/Raynex.app/Info.plist", plistlib.dumps({"CFBundleIdentifier": "t", "CFBundleExecutable": "S2Arm"}))
 
     def phone(self):
         from test_win_jobs import FakeW
@@ -733,8 +733,8 @@ class WindowsInstall(unittest.TestCase):
             self.assertEqual(ph.install(self.ipa, [], steps=False, bid=APP1), APP1)
         self.assertEqual((signed, ph.bid), ([APP1], SHELL_BID))
         self.assertTrue(devcert.signed_app_ipa(self.c, APP1).is_file(), "按包名另存在私有目录（之后挪进这款的游戏文件夹），不盖通用壳那份")
-        self.assertFalse((self.t / "lib" / f"S2Arm.{APP1}.signed.ipa").exists(), "游戏库根不留独立 App 的 ipa")
-        self.assertFalse((self.t / "lib/S2Arm.signed.ipa").exists())
+        self.assertFalse((self.t / "lib" / f"Raynex.{APP1}.signed.ipa").exists(), "游戏库根不留独立 App 的 ipa")
+        self.assertFalse((self.t / "lib/Raynex.signed.ipa").exists())
         self.assertEqual(layout.load_device(self.c, "U1")["bundleId"], "", "设备记录的包名没写")
 
 

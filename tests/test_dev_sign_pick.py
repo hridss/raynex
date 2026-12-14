@@ -43,7 +43,7 @@ class DevSignPick(unittest.TestCase):
     def setUp(self):
         self.td = tempfile.TemporaryDirectory(); self.t = Path(self.td.name)
         self.pd = self.t / "home/Library/MobileDevice/Provisioning Profiles"; self.pd.mkdir(parents=True)
-        self.app = self.t / "S2Arm.app"; self.app.mkdir()
+        self.app = self.t / "Raynex.app"; self.app.mkdir()
         (self.app / "Info.plist").write_bytes(plistlib.dumps({"CFBundleIdentifier": BID, "CFBundleSupportedPlatforms": ["iPhoneOS"]}))
         self.ents = self.t / "app.entitlements"; self.ents.write_bytes(plistlib.dumps({IML: True}))
         b = self.t / "bin"; b.mkdir()

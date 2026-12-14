@@ -23,7 +23,7 @@ Platformlar: iPhone / iPad (iOS / iPadOS 18 ve üzeri) · Mac (Apple Silicon, ma
 
 ### Android (Beta)
 
-Android ilk kez açılıyor, Beta olarak; geliştiricileri bizimle birlikte test etmeye ve geliştirmeye davet ediyoruz. Model iPhone ile aynı: evrensel Raynex Android uygulamasını telefona bir kez kurun (sürüm sayfasındaki `S2Arm-Android.apk`); her oyun için Mac veya Windows başlatıcısında dışa aktarırken Android'i seçin, aynı paketlemeden bir `.s2arm` ve bir `.img` dosyası elde edersiniz. Bunları uygulamanın içe aktarma klasörüne koyup oynayın; telefon kabloyla bağlıysa başlatıcı dosyaları sizin için gönderir.
+Android ilk kez açılıyor, Beta olarak; geliştiricileri bizimle birlikte test etmeye ve geliştirmeye davet ediyoruz. Model iPhone ile aynı: evrensel Raynex Android uygulamasını telefona bir kez kurun (sürüm sayfasındaki `Raynex-Android.apk`); her oyun için Mac veya Windows başlatıcısında dışa aktarırken Android'i seçin, aynı paketlemeden bir `.s2arm` ve bir `.img` dosyası elde edersiniz. Bunları uygulamanın içe aktarma klasörüne koyup oynayın; telefon kabloyla bağlıysa başlatıcı dosyaları sizin için gönderir.
 
 Desteklenen cihazlar: Snapdragon 8+ Gen 1 ve üzeri, Dimensity 9000 ve üzeri; en az Android 11, Android 14+ garantili. Kurulum ayrıntıları ve şimdiye kadar test edilen oyunlar [0.7.0 sürüm notlarında](https://github.com/hridss/raynex/releases/tag/v0.7.0).
 
@@ -95,7 +95,7 @@ Not: Her Apple ID'yi yalnızca tek bir bilgisayardaki AltServer üzerinden yöne
 
 ### Android (Beta)
 
-1. `S2Arm-Android.apk` dosyasını [sürüm sayfasından](https://github.com/hridss/raynex/releases/tag/v0.7.0) indirip telefonunuza kurun. Telefonunuz (örneğin vivo) uygulamanın denetlenmediğini söyleyen bir sayfa gösterirse alttaki kutuyu işaretleyip Kurmaya devam et'e dokunun. Daha önce kendi imzaladığınız bir Raynex Android uygulaması veya oyun başına bir uygulama olan eski paketleri kurduysanız önce onları kaldırın.
+1. `Raynex-Android.apk` dosyasını [sürüm sayfasından](https://github.com/hridss/raynex/releases/tag/v0.7.0) indirip telefonunuza kurun. Telefonunuz (örneğin vivo) uygulamanın denetlenmediğini söyleyen bir sayfa gösterirse alttaki kutuyu işaretleyip Kurmaya devam et'e dokunun. Daha önce kendi imzaladığınız bir Raynex Android uygulaması veya oyun başına bir uygulama olan eski paketleri kurduysanız önce onları kaldırın.
 2. Mac veya Windows başlatıcısında bir oyun seçin ve dışa aktarırken Android'i seçin.
 3. Telefon kabloyla bağlıysa başlatıcı iki dosyayı gönderir ve uygulamayı açar. Bağlı değilse `.s2arm` ve `.img` dosyalarını telefondaki `Android/media/org.s2arm.android/放这里导入/` klasörüne kopyalayın (bu klasör her telefonda bu Çince adı taşır) ve uygulamayı açın; dosyalar otomatik olarak içe aktarılır. İki dosya aynı paketlemeden gelmelidir.
 
@@ -109,7 +109,7 @@ Telefonunuzda halihazırda bulunan oyunlar, kayıt dosyaları ve oyun verileri o
 
 3. adım tamamlanana kadar bu oyunlar telefonda "Update once on your computer" uyarısı gösterir ve açılmaz, ancak silinmiş değillerdir. Başka bir bilgisayardan kurulmuş oyunlar aynı sayfada ayrı bir satırda listelenir; bunları o bilgisayardan güncelleyin. Bir oyunun iPhone kaynak paketini silmek için "Free up space" kullandıysanız o oyunun iPhone paketini yeniden oluşturun.
 
-Uygulamayı AltStore veya benzeri bir araçla kendiniz imzalıyorsanız: telefonu bağlayın, oyun kütüphanesinde ilk sırada yer alan Raynex kartındaki "Install Raynex" düğmesine tıklayın ve Apple ID ile oturum açmadığınızı söyleyen sayfada bunun yerine "Export for self-signing" (iPhone gerekmez) seçeneğine tıklayarak yeni `S2Arm.ipa` dosyasını alın; AltStore ile eskisinin üzerine kurun; imzalama sertifikanızı içe aktarın (SideStore: Raynex içinde dişli → Signing certificate → Get from SideStore; AltStore: AltStore ayarlarından dışa aktarıp ardından Import .p12…); son olarak konsolda "Send selected to iPhone" düğmesine tıklayın veya her oyun için "Export for self-signing" seçeneğini kullanıp `.s2arm` ve `.img` dosyalarını `Import Here` klasörüne koyun.
+Uygulamayı AltStore veya benzeri bir araçla kendiniz imzalıyorsanız: telefonu bağlayın, oyun kütüphanesinde ilk sırada yer alan Raynex kartındaki "Install Raynex" düğmesine tıklayın ve Apple ID ile oturum açmadığınızı söyleyen sayfada bunun yerine "Export for self-signing" (iPhone gerekmez) seçeneğine tıklayarak yeni `Raynex.ipa` dosyasını alın; AltStore ile eskisinin üzerine kurun; imzalama sertifikanızı içe aktarın (SideStore: Raynex içinde dişli → Signing certificate → Get from SideStore; AltStore: AltStore ayarlarından dışa aktarıp ardından Import .p12…); son olarak konsolda "Send selected to iPhone" düğmesine tıklayın veya her oyun için "Export for self-signing" seçeneğini kullanıp `.s2arm` ve `.img` dosyalarını `Import Here` klasörüne koyun.
 
 ## Yapay zekâ yönetsin
 
@@ -124,9 +124,9 @@ Bunu yapay zekâ asistanınıza gönderin (bilgisayarınızda komut çalıştır
 Asistan birkaç komutla ilerler ve her adımı başlatıcı penceresinden izleyebilirsiniz:
 
 ```bash
-/Applications/S2Arm.app/Contents/Resources/s2armctl start        # başlatıcıyı aç ve bağlan
-/Applications/S2Arm.app/Contents/Resources/s2armctl next         # şimdi ne yapılmalı, kim yapmalı ve neden
-/Applications/S2Arm.app/Contents/Resources/s2armctl diag export ~/Desktop/S2Arm-diagnostics.zip   # sorunu çözemezse tanılama paketi dışa aktar
+/Applications/Raynex.app/Contents/Resources/s2armctl start        # başlatıcıyı aç ve bağlan
+/Applications/Raynex.app/Contents/Resources/s2armctl next         # şimdi ne yapılmalı, kim yapmalı ve neden
+/Applications/Raynex.app/Contents/Resources/s2armctl diag export ~/Desktop/Raynex-diagnostics.zip   # sorunu çözemezse tanılama paketi dışa aktar
 ```
 
 Yalnızca sizin yapabileceğiniz işlemlerde (sistem izin istemleri, Apple ID ile oturum açma, telefonunuzda Güven seçeneğine dokunma) yapay zekâ durur ve sizden yapmanızı ister. Windows'ta başlatıcı klasöründeki `s2armctl.cmd` dosyasını aynı komutlarla kullanın. Windows yalnızca iPhone / iPad paketleri oluşturur; bu nedenle oyun içi sorunları telefondan bildirin: oyun içindeyken sol üstteki dişli simgesinin sağındaki bildirim düğmesine dokunun ve hangi oyun olduğunu, ne yaptığınızı ve ne gördüğünüzü yazın. Tanılama paketi bildirimle birlikte yüklenir.

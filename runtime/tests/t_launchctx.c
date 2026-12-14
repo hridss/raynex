@@ -116,11 +116,11 @@ int main(int argc, char **argv) {
     unset_roots();
 
     // 1) 单款兼容、无环境：各根 = 改造前写死的路径
-    ck(!s2a_launch_ctx_resolve(&c, "/var/A/S2Arm.app", "/var/H", NULL, why, sizeof why), "兼容解析成功");
+    ck(!s2a_launch_ctx_resolve(&c, "/var/A/Raynex.app", "/var/H", NULL, why, sizeof why), "兼容解析成功");
     ck(c.source == S2A_LCTX_COMPAT && !c.game_id[0] && !c.ctx_path[0], "兼容：来源 COMPAT、无 game_id");
-    ck(eq(c.module_dir, "/var/A/S2Arm.app"), "兼容：模块目录 = 可执行文件目录");
-    ck(eq(c.images, "/var/A/S2Arm.app/Frameworks/S2AImages.dylib"), "兼容：镜像包 = <exe 目录>/Frameworks/S2AImages.dylib");
-    ck(eq(c.caps_dir, "/var/A/S2Arm.app"), "兼容：能力清单目录 = App 包顶层");
+    ck(eq(c.module_dir, "/var/A/Raynex.app"), "兼容：模块目录 = 可执行文件目录");
+    ck(eq(c.images, "/var/A/Raynex.app/Frameworks/S2AImages.dylib"), "兼容：镜像包 = <exe 目录>/Frameworks/S2AImages.dylib");
+    ck(eq(c.caps_dir, "/var/A/Raynex.app"), "兼容：能力清单目录 = App 包顶层");
     ck(eq(c.game_data, "/var/H/Documents/资源包"), "兼容：资源包根 = $HOME/Documents/资源包");
     ck(eq(c.docs, "/var/H/Documents"), "兼容：文档根 = $HOME/Documents");
     ck(eq(c.ryu_data, "/var/H/Documents/S2A/ryujinx"), "兼容：Ryujinx 数据根 = $HOME/Documents/S2A/ryujinx");
@@ -129,11 +129,11 @@ int main(int argc, char **argv) {
 
     // 2) 单款兼容、带环境（Mac 局 / 执行器）：取环境；空串当没给（同旧 envfile.c 判 *dd）
     setenv("S2A_GAME_DATA", "/g", 1); setenv("S2A_DOCS", "/d", 1); setenv("S2A_RYU_DATA", "/r", 1);
-    s2a_launch_ctx_resolve(&c, "/var/A/S2Arm.app", "/var/H", NULL, why, sizeof why);
+    s2a_launch_ctx_resolve(&c, "/var/A/Raynex.app", "/var/H", NULL, why, sizeof why);
     ck(eq(c.game_data, "/g") && eq(c.docs, "/d") && eq(c.ryu_data, "/r"), "兼容：S2A_GAME_DATA / S2A_DOCS / S2A_RYU_DATA 照旧优先");
     ck(eq(c.log_dir, "/var/H/Documents"), "兼容：host.log 目录不随 S2A_DOCS（os.c 只看 HOME）");
     setenv("S2A_DOCS", "", 1);
-    s2a_launch_ctx_resolve(&c, "/var/A/S2Arm.app", "/var/H", NULL, why, sizeof why);
+    s2a_launch_ctx_resolve(&c, "/var/A/Raynex.app", "/var/H", NULL, why, sizeof why);
     ck(eq(c.docs, "/var/H/Documents"), "兼容：S2A_DOCS 空串按没给");
     unset_roots();
 
@@ -143,19 +143,19 @@ int main(int argc, char **argv) {
     write_file(f1, "# 多款容器的一款\nversion\t1\ngame_id\t0100A3D008C5C000\nbuild_id\tb1\r\n\n"
                    "images\t@bundle/Frameworks/G1.dylib\nmodule_dir\t@bundle/Games/0100A3D008C5C000/b1\n"
                    "game_data\t@home/Documents/games/0100A3D008C5C000/资源包\ndocs\t/abs/docs1\n");
-    ck(!s2a_launch_ctx_resolve(&c, "/var/A/S2Arm.app", "/var/H", f1, why, sizeof why), "文件：解析成功");
+    ck(!s2a_launch_ctx_resolve(&c, "/var/A/Raynex.app", "/var/H", f1, why, sizeof why), "文件：解析成功");
     if (why[0]) printf("  原因：%s\n", why);
     ck(c.source == S2A_LCTX_FILE && eq(c.ctx_path, f1), "文件：来源 FILE、记下文件路径");
     ck(eq(c.game_id, "0100A3D008C5C000") && eq(c.build_id, "b1"), "文件：game_id / build_id（CRLF 已去）");
-    ck(eq(c.images, "/var/A/S2Arm.app/Frameworks/G1.dylib"), "文件：镜像包按 @bundle 拼");
-    ck(eq(c.module_dir, "/var/A/S2Arm.app/Games/0100A3D008C5C000/b1"), "文件：模块目录按 @bundle 拼");
+    ck(eq(c.images, "/var/A/Raynex.app/Frameworks/G1.dylib"), "文件：镜像包按 @bundle 拼");
+    ck(eq(c.module_dir, "/var/A/Raynex.app/Games/0100A3D008C5C000/b1"), "文件：模块目录按 @bundle 拼");
     ck(eq(c.caps_dir, c.module_dir), "文件：没写 caps_dir = 模块目录");
     ck(eq(c.game_data, "/var/H/Documents/games/0100A3D008C5C000/资源包"), "文件：资源包按 @home 拼");
     ck(eq(c.docs, "/abs/docs1"), "文件：文档根取绝对路径");
     ck(eq(c.ryu_data, "/abs/docs1/S2A/ryujinx"), "文件：没写 ryu_data = <docs>/S2A/ryujinx");
-    ck(eq(c.bundle_dir, "/var/A/S2Arm.app") && eq(c.log_dir, "/var/H/Documents"), "文件：包目录 / host.log 目录仍是进程级");
+    ck(eq(c.bundle_dir, "/var/A/Raynex.app") && eq(c.log_dir, "/var/H/Documents"), "文件：包目录 / host.log 目录仍是进程级");
     char rel[220]; snprintf(rel, sizeof rel, "@home/%s", strrchr(f1, '/') + 1);   // S2A_LAUNCH_CTX 自己也认 @home/
-    ck(!s2a_launch_ctx_resolve(&c, "/var/A/S2Arm.app", dir, rel, why, sizeof why) && eq(c.ctx_path, f1), "文件：S2A_LAUNCH_CTX 认 @home/ 前缀");
+    ck(!s2a_launch_ctx_resolve(&c, "/var/A/Raynex.app", dir, rel, why, sizeof why) && eq(c.ctx_path, f1), "文件：S2A_LAUNCH_CTX 认 @home/ 前缀");
 
     // 4) 文件错误：都回 -1 且给原因，结构清空（不留半份）
     static const struct { const char *body, *what, *needle; } bad[] = {
@@ -212,7 +212,7 @@ int main(int argc, char **argv) {
 
     // 7) 多款容器纯解析：期望值按布局约定手写
     char app[300], home[300], p2[400];
-    snprintf(app, sizeof app, "%s/App/S2Arm.app", dir); snprintf(home, sizeof home, "%s/home", dir);
+    snprintf(app, sizeof app, "%s/App/Raynex.app", dir); snprintf(home, sizeof home, "%s/home", dir);
     ck(!s2a_launch_ctx_is_container_dir(app), "容器判定：包根什么都没有 → 不是容器");
     snprintf(p2, sizeof p2, "%s/Games/0100000000000001", app); mkdirs(p2);
     snprintf(p2, sizeof p2, "%s/Games/0100000000000002", app); mkdirs(p2);
@@ -224,7 +224,7 @@ int main(int argc, char **argv) {
       write_file(p2, cat); }
     ck(s2a_launch_ctx_is_container_dir(app), "容器判定：有清单且有 Games/ → 容器");
     {   // 0.6.0「只装壳」的容器：清单只有 shell_id、games 为空，没有 Games/ → 也是容器（原先要求 Games/，被当成单款包起）
-        char sh[1300], sp[1400]; snprintf(sh, sizeof sh, "%s/ShellOnly/S2Arm.app", dir); mkdirs(sh);
+        char sh[1300], sp[1400]; snprintf(sh, sizeof sh, "%s/ShellOnly/Raynex.app", dir); mkdirs(sh);
         snprintf(sp, sizeof sp, "%s/s2a_catalogue.json", sh); write_file(sp, "{\"schema\":1,\"shell_id\":\"abc\",\"games\":[]}\n");
         ck(s2a_launch_ctx_is_container_dir(sh), "容器判定：只装壳（清单在、games 空、没有 Games/）→ 容器"); }
     snprintf(p2, sizeof p2, "%s/Frameworks/S2AImages-0100000000000001.dylib", app); write_file(p2, "x");
@@ -233,7 +233,7 @@ int main(int argc, char **argv) {
     {   // 独立 App（一 App 一游戏）判定：期望值按布局约定手写
         char g[64] = "", one[1300], op[1400];
         ck(!s2a_launch_ctx_single_game(app, g, sizeof g), "独立 App 判定：清单里有多款 → 不是");
-        snprintf(one, sizeof one, "%s/Single/S2Arm.app", dir);
+        snprintf(one, sizeof one, "%s/Single/Raynex.app", dir);
         snprintf(op, sizeof op, "%s/Games/0100ABCD00000001", one); mkdirs(op);
         snprintf(op, sizeof op, "%s/Frameworks", one); mkdirs(op);
         snprintf(op, sizeof op, "%s/s2a_catalogue.json", one);
@@ -242,7 +242,7 @@ int main(int argc, char **argv) {
         snprintf(op, sizeof op, "%s/Frameworks/S2AImages-0100ABCD00000001.dylib", one); write_file(op, "x");
         ck(s2a_launch_ctx_single_game(one, g, sizeof g) && eq(g, "0100ABCD00000001"), "独立 App 判定：只有一款、程序库和随行目录在包里 → 是，给出游戏号");
         char sm[4]; ck(!s2a_launch_ctx_single_game(one, sm, sizeof sm), "独立 App 判定：游戏号放不下给的缓冲 → 不是（不截断）");
-        snprintf(op, sizeof op, "%s/ShellOnly/S2Arm.app", dir); ck(!s2a_launch_ctx_single_game(op, g, sizeof g), "独立 App 判定：只装壳（games 空）→ 不是");
+        snprintf(op, sizeof op, "%s/ShellOnly/Raynex.app", dir); ck(!s2a_launch_ctx_single_game(op, g, sizeof g), "独立 App 判定：只装壳（games 空）→ 不是");
         ck(!s2a_launch_ctx_single_game(NULL, g, sizeof g), "独立 App 判定：包根为空 → 不是"); }
     ck(!s2a_launch_ctx_resolve_game(&c, app, home, "0100000000000001", why, sizeof why), "容器解析：合规的那款成功");
     if (why[0]) printf("  原因：%s\n", why);

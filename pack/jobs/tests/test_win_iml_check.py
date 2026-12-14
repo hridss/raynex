@@ -26,10 +26,10 @@ KEY = "com.apple.developer.kernel.increased-memory-limit"
 
 def ipa(path, ents=None):
     with zipfile.ZipFile(path, "w") as z:
-        z.writestr("Payload/S2Arm.app/Info.plist", plistlib.dumps({"CFBundleIdentifier": "io.s2arm.games.ABCDE12345"}))
+        z.writestr("Payload/Raynex.app/Info.plist", plistlib.dumps({"CFBundleIdentifier": "io.s2arm.games.ABCDE12345"}))
         if ents is not None:
             prof = plistlib.dumps({"Name": "PlumeImpactor io.s2arm.games.ABCDE12345", "TeamIdentifier": ["ABCDE12345"], "Entitlements": ents})
-            z.writestr("Payload/S2Arm.app/embedded.mobileprovision", b"\x30\x82CMS-header" + prof + b"\x00CMS-signature")
+            z.writestr("Payload/Raynex.app/embedded.mobileprovision", b"\x30\x82CMS-header" + prof + b"\x00CMS-signature")
     return path
 
 
@@ -85,9 +85,9 @@ class SignedExpiry(unittest.TestCase):
     def make(self, name, made, until, certs):
         p = self.t / name
         with zipfile.ZipFile(p, "w") as z:
-            z.writestr("Payload/S2Arm.app/Info.plist", plistlib.dumps({"CFBundleIdentifier": "io.s2arm.games.abcde12345"}))
+            z.writestr("Payload/Raynex.app/Info.plist", plistlib.dumps({"CFBundleIdentifier": "io.s2arm.games.abcde12345"}))
             prof = plistlib.dumps({"CreationDate": made, "ExpirationDate": until, "DeveloperCertificates": certs})
-            z.writestr("Payload/S2Arm.app/embedded.mobileprovision", b"\x30\x82CMS-header" + prof + b"\x00CMS-signature")
+            z.writestr("Payload/Raynex.app/embedded.mobileprovision", b"\x30\x82CMS-header" + prof + b"\x00CMS-signature")
         return p
 
     def test_paid_free_and_cert_first(self):

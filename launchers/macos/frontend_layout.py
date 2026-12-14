@@ -2,9 +2,9 @@
 
 build_app.py 照这里出 App；单测（Tests/test_frontend_layout.py）只测这里，不出壳。
 - 缺省 / apple：S2Arm × NX2Apple 前端 S2ArmApple：NX2Apple 派生界面（launchers/macos/frontend）+ S2Arm 适配层。11-07 起是发版缺省
-  （维护者上线冲刺方案 v2）。App 文件名仍是 S2Arm.app：玩家 /Applications/S2Arm.app 原地覆盖升级，签名公证（sign_release.sh）、
+  （维护者上线冲刺方案 v2）。App 文件名仍是 Raynex.app：玩家 /Applications/Raynex.app 原地覆盖升级，签名公证（sign_release.sh）、
   发版文档、s2armctl 都认这个名字；App 名（访达 / 程序坞）仍叫 S2Arm（维护者 11-07「咱们的 app 还是叫 S2Arm」），窗口顶栏品牌字「S2Arm × NX2Apple」；包标识 org.s2arm.macos.nx2apple 不变。
-- launcher：旧 SwiftUI 启动器 S2ArmLauncher（同为 S2Arm.app），留作回退：S2A_APP_FRONTEND=launcher 照样出。
+- launcher：旧 SwiftUI 启动器 S2ArmLauncher（同为 Raynex.app），留作回退：S2A_APP_FRONTEND=launcher 照样出。
   自带资源：界面文案 l10n/<语言>.json → Resources/l10n（NXCore LocalizationFiles 先找这里）；
   NX2Apple 的 LICENSE / NOTICE 与内嵌 Manrope 字体的 OFL 许可 → Resources/Licenses/NX2Apple/。
   字体本体已内嵌在可执行文件（EmbeddedFonts.swift），不另拷；Resources/Fonts 是 S2Arm 给游戏用的共享字体，不动（大小写不敏感的盘上
@@ -17,9 +17,9 @@ from pathlib import Path
 import shutil
 
 FRONTENDS = {
-    "launcher": dict(product="S2ArmLauncher", app="S2Arm.app", bundle_id="org.s2arm.macos.launcher",
+    "launcher": dict(product="S2ArmLauncher", app="Raynex.app", bundle_id="org.s2arm.macos.launcher",
                      name="S2Arm", display="S2Arm", nx2apple_resources=False),
-    "apple": dict(product="S2ArmApple", app="S2Arm.app", bundle_id="org.s2arm.macos.nx2apple",
+    "apple": dict(product="S2ArmApple", app="Raynex.app", bundle_id="org.s2arm.macos.nx2apple",
                   name="S2Arm", display="S2Arm", nx2apple_resources=True),
 }
 

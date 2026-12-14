@@ -153,7 +153,7 @@ def upload(c):
     import library
     tmp = Path(tempfile.mkdtemp(prefix="s2a-diag-"))
     try:
-        path = tmp / "S2Arm-diagnostics.zip"
+        path = tmp / "Raynex-diagnostics.zip"
         c.r["path"] = str(path)
         deadline = time.monotonic() + TOTAL_S
         _within(deadline - time.monotonic(), "打包诊断", "本机整理日志太慢，和网络无关", library.diagnostics, c)

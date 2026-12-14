@@ -13,10 +13,10 @@ spec.loader.exec_module(layout)
 
 class PickTests(unittest.TestCase):
     def test_default_is_apple_frontend(self):
-        # 11-07 起发版缺省是 S2Arm × NX2Apple；文件名仍是 S2Arm.app（玩家原地覆盖升级、sign_release.sh / s2armctl 认这个名字）
+        # 11-07 起发版缺省是 S2Arm × NX2Apple；文件名仍是 Raynex.app（玩家原地覆盖升级、sign_release.sh / s2armctl 认这个名字）
         for environ in ({}, {"S2A_APP_FRONTEND": ""}, {"S2A_APP_FRONTEND": "apple"}):
             front = layout.pick(environ)
-            self.assertEqual((front["key"], front["executable"], front["app"]), ("apple", "S2ArmApple", "S2Arm.app"))
+            self.assertEqual((front["key"], front["executable"], front["app"]), ("apple", "S2ArmApple", "Raynex.app"))
             self.assertTrue(front["nx2apple_resources"])
             self.assertEqual(layout.info_identity(front), dict(
                 CFBundleIdentifier="org.s2arm.macos.nx2apple", CFBundleExecutable="S2ArmApple",
@@ -24,7 +24,7 @@ class PickTests(unittest.TestCase):
 
     def test_old_launcher_stays_as_fallback(self):
         front = layout.pick({"S2A_APP_FRONTEND": "launcher"})
-        self.assertEqual((front["key"], front["executable"], front["app"]), ("launcher", "S2ArmLauncher", "S2Arm.app"))
+        self.assertEqual((front["key"], front["executable"], front["app"]), ("launcher", "S2ArmLauncher", "Raynex.app"))
         self.assertFalse(front["nx2apple_resources"])
         self.assertEqual(layout.info_identity(front), dict(
             CFBundleIdentifier="org.s2arm.macos.launcher", CFBundleExecutable="S2ArmLauncher",

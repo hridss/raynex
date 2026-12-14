@@ -178,7 +178,7 @@ def diagnostic_log_excerpt(source, size, head=None, tail=None):
 DIAGNOSTIC_JOB_LIMIT = 4 << 20
 PHONE_TEXT = (".log", ".txt", ".tsv", ".json", ".ips", ".csv")   # 拉回的手机诊断里按文本脱敏收的类型（host.log、logs/、frames.tsv、threads.txt、diag/*.json、metrickit 等）
 DIAG_RUN_FILE_LIMIT = 4 << 20    # 诊断局 PNG：单张上限
-PHONE_ZIP_LIMIT = 256 << 20      # 手机 App 自己导出的诊断包（diag/S2Arm-诊断-*.zip）：这么大以内的打开、按成员收（D-778G），更大的整份跳过
+PHONE_ZIP_LIMIT = 256 << 20      # 手机 App 自己导出的诊断包（diag/Raynex-诊断-*.zip）：这么大以内的打开、按成员收（D-778G），更大的整份跳过
 DIAG_PSO_FILE_LIMIT = 4 << 20   # 本机管线记录 pso_user.tsv 单份上限（实测约 1 MB；收件单个成员上限 16 MB）
 DIAG_SALVAGE_GAME_LIMIT = (8 << 20) + (1 << 20)   # 着色器补料每款上限（运行时 S2A_SHADER_SALVAGE_MB 缺省 8 MB 的字节 + index.tsv 余量）
 DIAG_SALVAGE_TOTAL_LIMIT = 16 << 20   # 着色器补料整包上限（诊断包压缩后 ≤ 30 MB，给日志 / 截图留地方）
@@ -3786,7 +3786,7 @@ def diagnostics(c):
                         return public
 
                     def phone_zip(directory_fd, name, member):
-                        # D-778G：手机 App「导出诊断」生成的 S2Arm-诊断-*.zip（宿主日志、崩溃报告、诊断 json 都在里面）原先按「别的类型」整份跳过，交上来的包里没有手机现场。
+                        # D-778G：手机 App「导出诊断」生成的 Raynex-诊断-*.zip（宿主日志、崩溃报告、诊断 json 都在里面）原先按「别的类型」整份跳过，交上来的包里没有手机现场。
                         #   打开它、按成员收：文本类型走同一套脱敏（成员可能是没脱敏的原文）、PNG 同上限原样收；别的成员与读不了的包记进 skipped（「包名!成员」）。
                         #   成员路径去掉 ..、空段与绝对路径前缀，各段同样脱敏；单个成员按解开后的大小限长读（不信成员头里写的大小）
                         with (winproc.open_file(name, directory_fd) if os.name == "nt"

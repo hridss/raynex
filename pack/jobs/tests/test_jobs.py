@@ -1144,7 +1144,7 @@ class JobsTests(unittest.TestCase):
         self.assertEqual(out["games"][0]["needsKeys"], library.needs_keys(library.selected_packages(game)))
 
     def test_space_budget_covers_measured_peaks(self):
-        # 11-10 冷出包实测（Mac，S2Arm.app 起作业，临时游戏库）：峰值按 library.disk_bytes（APFS 克隆共享块只算一次、同存储页与实测账口径）只量出包作业
+        # 11-10 冷出包实测（Mac，Raynex.app 起作业，临时游戏库）：峰值按 library.disk_bytes（APFS 克隆共享块只算一次、同存储页与实测账口径）只量出包作业
         #   自己的目录，扣掉硬链进来的原件，不用整盘空闲下降（混进别的会话写盘、同款两次差 1 GiB）。按原件的规则必须 ≥ 峰值；
         #   #265 按抽取量的那支已删：0100559011740000 抽取 0.48 GiB 估 17.30 GiB < 峰值 17.77 GiB
         import collections
@@ -2554,7 +2554,7 @@ class JobsTests(unittest.TestCase):
 
     def test_delete_also_drops_game_from_library_container(self):
         # 期望（#227，游戏库结构 v3）：删 A → 各台手机记录（devices/<设备>.json）里摘掉 A，B 与其余字段原样；没装 A 的那台记录不动；
-        #   不装机、不碰默认位置根的 S2Arm.ipa（下次给那台装机时现组的容器就不再带 A）
+        #   不装机、不碰默认位置根的 Raynex.ipa（下次给那台装机时现组的容器就不再带 A）
         a, b = "0100000000010000", "0100000000020000"
         layout.save_device(self.c, "phone1", dict(games={a: dict(pack="pa"), b: dict(pack="pb")}, shellId="S", bundleId="io.s2arm.games.x"))
         layout.save_device(self.c, "phone2", dict(games={b: dict(pack="pb")}, shellId="S"))
@@ -3048,7 +3048,7 @@ class JobsTests(unittest.TestCase):
             self.assertEqual(m["files"], 4); self.assertTrue(any(x.endswith("diag/blob.bin") for x in m["skipped"]))
 
     def test_diagnostics_export_opens_phone_diag_zips(self):
-        """D-778G：手机 App「导出诊断」生成的 diag/S2Arm-诊断-*.zip 原先整份记进 skipped（交上来的包里没有手机现场）。期望手写：
+        """D-778G：手机 App「导出诊断」生成的 diag/Raynex-诊断-*.zip 原先整份记进 skipped（交上来的包里没有手机现场）。期望手写：
         包里的 host.log / 崩溃报告 .ips 按成员收进 phone/…/<包名>/…、走同一套脱敏；PNG 原样收；别的成员记「包名!成员」进 skipped；
         成员名里的 .. 去掉、不跑出 phone/；坏 zip 整份记进 skipped，不影响别的文件；files 计数 = 收进的成员数"""
         import unittest.mock as um, diag, io as _io
@@ -3068,7 +3068,7 @@ class JobsTests(unittest.TestCase):
             if args[:3] == ("device", "info", "apps"): return 0, apps, ""
             source, target = args[args.index("--source") + 1], Path(args[args.index("--destination") + 1])
             if source.endswith("Documents/diag"):
-                target.mkdir(); (target / "S2Arm-诊断-1124-0143.zip").write_bytes(good); (target / "S2Arm-诊断-1124-0149.zip").write_bytes(bad); return 0, {}, ""
+                target.mkdir(); (target / "Raynex-诊断-1124-0143.zip").write_bytes(good); (target / "Raynex-诊断-1124-0149.zip").write_bytes(bad); return 0, {}, ""
             return 1, {}, ""
         with um.patch.object(diag, "devicectl", fake):
             diag.pull(self.c)
@@ -3076,8 +3076,8 @@ class JobsTests(unittest.TestCase):
         library.diagnostics(self.c)
         with zipfile.ZipFile(destination) as archive:
             names = archive.namelist()
-            inner = [n for n in names if "S2Arm-诊断-1124-0143.zip/" in n]
-            self.assertEqual(sorted(n.split("S2Arm-诊断-1124-0143.zip/")[1] for n in inner), ["crash/S2Arm-2026-11-24.ips", "evil.log", "host.log", "shot.png"], names)
+            inner = [n for n in names if "Raynex-诊断-1124-0143.zip/" in n]
+            self.assertEqual(sorted(n.split("Raynex-诊断-1124-0143.zip/")[1] for n in inner), ["crash/S2Arm-2026-11-24.ips", "evil.log", "host.log", "shot.png"], names)
             self.assertTrue(all(n.startswith("phone/") and ".." not in n for n in inner))
             text = archive.read(next(n for n in inner if n.endswith("/host.log"))).decode()
             self.assertIn("svc_thread SIGSEGV", text); self.assertNotIn("synth@example.invalid", text); self.assertNotIn("ABCDE12345", text)
@@ -3085,8 +3085,8 @@ class JobsTests(unittest.TestCase):
             self.assertEqual(archive.read(next(n for n in inner if n.endswith("/shot.png"))), b"\x89PNG\r\n\x1a\nfake")
             m = json.loads(archive.read("manifest.json"))["phone_diagnostics"]
             self.assertEqual(m["files"], 4)
-            self.assertTrue(any(x.endswith("S2Arm-诊断-1124-0143.zip!blob.bin") for x in m["skipped"]), m["skipped"])
-            self.assertTrue(any(x.endswith("S2Arm-诊断-1124-0149.zip") for x in m["skipped"]), m["skipped"])   # 坏 zip 整份跳过
+            self.assertTrue(any(x.endswith("Raynex-诊断-1124-0143.zip!blob.bin") for x in m["skipped"]), m["skipped"])
+            self.assertTrue(any(x.endswith("Raynex-诊断-1124-0149.zip") for x in m["skipped"]), m["skipped"])   # 坏 zip 整份跳过
 
     def test_diagnostics_collect_recent_mac_crash_reports(self):
         """诊断#43f7d3：宿主起局 1 秒内 SIGTRAP、没走到写日志，包里没现场。导出时收本机 ~/Library/Logs/DiagnosticReports 里我们进程的 .ips。
@@ -3459,7 +3459,7 @@ class JobsTests(unittest.TestCase):
         import importlib.util, json as j
         spec = importlib.util.spec_from_file_location("container_custom_under_test", ROOT / "pack/container_custom.py")
         module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
-        app = self.root / "S2Arm.app"; game = app / "Games" / "A"; game.mkdir(parents=True); (game / "icon.jpg").write_bytes(b"old")
+        app = self.root / "Raynex.app"; game = app / "Games" / "A"; game.mkdir(parents=True); (game / "icon.jpg").write_bytes(b"old")
         cover = self.root / "c.jpg"; cover.write_bytes(b"custom")
         spec_file = self.root / "custom.json"
         entries = [dict(title_id="A", name="原名"), dict(title_id="B", name="别的款")]

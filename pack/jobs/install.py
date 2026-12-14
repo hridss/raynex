@@ -882,7 +882,7 @@ def bring_front(c, ident, bid):
 
 
 def main_executable(c):
-    """装到手机上的容器 App 的主程序文件名：游戏库根 S2Arm.ipa（layout.phone_ipa，装机时组装的那份）里 Info.plist 的 CFBundleExecutable；
+    """装到手机上的容器 App 的主程序文件名：游戏库根 Raynex.ipa（layout.phone_ipa，装机时组装的那份）里 Info.plist 的 CFBundleExecutable；
     读不到（还没装过 / 文件坏）→ 壳的缺省名 S2Arm"""
     import zipfile
     try:
@@ -1148,7 +1148,7 @@ def backup_saves(c, ident, bid, gid, docs="Documents"):
 
 
 def phone_ipa_path(c):
-    """「显示 IPA」用：装机时组装的那份 IPA（整个游戏库共用一份，在默认位置根 S2Arm.ipa）；还没装过、没有这个文件 → 空串（界面不给按钮）。
+    """「显示 IPA」用：装机时组装的那份 IPA（整个游戏库共用一份，在默认位置根 Raynex.ipa）；还没装过、没有这个文件 → 空串（界面不给按钮）。
     原先给的是这款的 image/ios 目录，「显示 IPA」打开的是游戏目录"""
     ipa = layout.phone_ipa(c)
     return str(ipa) if ipa.is_file() else ""
@@ -1419,19 +1419,19 @@ S2ARM_README_TEXT = {
 }
 
 
-# 文件夹里导出过通用 S2Arm.ipa（export_shell_ipa）时，说明最前面加这一句；没导出就不出现（11-17 维护者定稿；11-21 维护者要求写清这个 IPA 的用途：给 LiveContainer / SideStore / AltStore 自签）
+# 文件夹里导出过通用 Raynex.ipa（export_shell_ipa）时，说明最前面加这一句；没导出就不出现（11-17 维护者定稿；11-21 维护者要求写清这个 IPA 的用途：给 LiveContainer / SideStore / AltStore 自签）
 S2ARM_README_IPA = {
-    "zh": "S2Arm.ipa：S2Arm App 本体（不带游戏、未签名），给自签工具用：在 LiveContainer 里直接导入它，或用 SideStore、AltStore 等签好装到手机。"
+    "zh": "Raynex.ipa：S2Arm App 本体（不带游戏、未签名），给自签工具用：在 LiveContainer 里直接导入它，或用 SideStore、AltStore 等签好装到手机。"
           "只装一次，S2Arm 升级时再装一次（每次导出都会放上本版）。\n",  # 非玩家句（说明文件按界面语言直接写，英文见下一项）
-    "en": "S2Arm.ipa: the S2Arm app itself (no games, unsigned), for self-signing tools: import it directly in LiveContainer, or sign it with SideStore, AltStore, etc. "
+    "en": "Raynex.ipa: the S2Arm app itself (no games, unsigned), for self-signing tools: import it directly in LiveContainer, or sign it with SideStore, AltStore, etc. "
           "and install it on your iPhone. You only need to do this once, and again when S2Arm updates (every export puts the current version here).\n",
 }
 
 
 def write_s2arm_readme(folder, lang):
-    """「S2Arm 游戏包」文件夹的说明：导出 .s2arm、导出通用 S2Arm.ipa 都按这一处写（谁后写都一样）；文件夹里有 S2Arm.ipa 才带 ipa 那句。→ 说明的路径"""
+    """「S2Arm 游戏包」文件夹的说明：导出 .s2arm、导出通用 Raynex.ipa 都按这一处写（谁后写都一样）；文件夹里有 Raynex.ipa 才带 ipa 那句。→ 说明的路径"""
     readme = folder / S2ARM_READMES[lang]
-    text = (S2ARM_README_IPA[lang] if (folder / "S2Arm.ipa").is_file() else "") + S2ARM_README_TEXT[lang]
+    text = (S2ARM_README_IPA[lang] if (folder / "Raynex.ipa").is_file() else "") + S2ARM_README_TEXT[lang]
     readme.write_text(text, encoding="utf-8-sig" if os.name == "nt" else "utf-8")
     return readme
 
@@ -1624,8 +1624,8 @@ EXPORT_SWAP_TRIES, EXPORT_SWAP_WAIT = 5, 2.0   # 换导出文件夹被占用时�
 
 
 def export_shell_ipa(c):
-    """「导出通用 S2Arm.ipa」：只有壳、不带任何一款游戏（ipa.assemble_shell，同「安装 S2Arm」装的那个），未签名，
-    写成「S2Arm 游戏包」文件夹（s2arm_dir，和各款 .s2arm 同一处）里的 S2Arm.ipa，就地换掉上一份；同文件夹里别的东西不动。
+    """「导出通用 Raynex.ipa」：只有壳、不带任何一款游戏（ipa.assemble_shell，同「安装 S2Arm」装的那个），未签名，
+    写成「S2Arm 游戏包」文件夹（s2arm_dir，和各款 .s2arm 同一处）里的 Raynex.ipa，就地换掉上一份；同文件夹里别的东西不动。
     0.5.x 的「S2Arm 自签导出」文件夹不碰。不读游戏库、不出游戏的程序包，所以游戏多少都一样快。玩家关了主屏小组件就去掉扩展再交（同 export_phone）。
     结果字段同 export_phone（完成页照用），games / files 为空"""
     c.begin("组 S2Arm（不带游戏）", 1, 2)
@@ -1637,11 +1637,11 @@ def export_shell_ipa(c):
                 games=[], files=[], skipped=[], exportBytes=out.stat().st_size, fresh=[], reused=0, unwritten=[])
 
 
-SHELL_IPA_MARK = ".S2Arm.ipa.shell"   # 「S2Arm 游戏包」文件夹里那份 S2Arm.ipa 是哪个壳号组的（ensure_shell_ipa 判要不要换）
+SHELL_IPA_MARK = ".Raynex.ipa.shell"   # 「S2Arm 游戏包」文件夹里那份 Raynex.ipa 是哪个壳号组的（ensure_shell_ipa 判要不要换）
 
 
 def _write_shell_ipa(c, before_write=None):
-    """组不带游戏的通用 S2Arm.ipa（未签名）写进「S2Arm 游戏包」文件夹，就地换掉上一份、记壳号 → (路径, 壳号)。export_shell_ipa 与 ensure_shell_ipa 共用"""
+    """组不带游戏的通用 Raynex.ipa（未签名）写进「S2Arm 游戏包」文件夹，就地换掉上一份、记壳号 → (路径, 壳号)。export_shell_ipa 与 ensure_shell_ipa 共用"""
     import ipa as packer
     work, tmp = Path(tempfile.mkdtemp(prefix=".export-", dir=c.library)), None
     try:
@@ -1650,11 +1650,11 @@ def _write_shell_ipa(c, before_write=None):
             before_write()
         folder = s2arm_dir(c)
         make_dirs(folder)   # 玩家删了文件夹也照样重建
-        out = folder / "S2Arm.ipa"
-        tmp = folder / f".S2Arm.ipa.{os.getpid()}.partial"
+        out = folder / "Raynex.ipa"
+        tmp = folder / f".Raynex.ipa.{os.getpid()}.partial"
         if not (c.r.get("widget") is False and ipa_strip_widget(ipa, tmp)):
             shutil.move(str(ipa), str(tmp))   # 临时目录和文件夹都在游戏库所在盘上：通常是改名
-        # 换掉上一份 S2Arm.ipa（#2648）：os.replace 在 Windows 上是不带 POSIX 语义的 MoveFileEx，旧 S2Arm.ipa 只要有程序开着（资源管理器预览、
+        # 换掉上一份 Raynex.ipa（#2648）：os.replace 在 Windows 上是不带 POSIX 语义的 MoveFileEx，旧 Raynex.ipa 只要有程序开着（资源管理器预览、
         #   杀软、索引、自签工具，哪怕带共享删除）就报 WinError 5、次次都败。走 core.replace_retrying：POSIX 语义替换 + 有界退避，仍不行照抛原错
         replace_retrying(tmp, out)
         (folder / SHELL_IPA_MARK).write_text(str(sid) + "\n", encoding="utf-8")
@@ -1666,12 +1666,12 @@ def _write_shell_ipa(c, before_write=None):
 
 
 def ensure_shell_ipa(c):
-    """「导出…」通用 S2Arm、一台设备都不勾（导出到文件夹）：同一个文件夹里要有本版的 S2Arm.ipa，玩家拿去自己签了装上才用得了这款的 .s2arm。
-    #502：原先只出 .s2arm，单独导出 S2Arm.ipa 的按钮只挂在总控台里登记过的手机下面，LiveContainer / 从没连过电脑的玩家拿不到新版 S2Arm.ipa。
+    """「导出…」通用 S2Arm、一台设备都不勾（导出到文件夹）：同一个文件夹里要有本版的 Raynex.ipa，玩家拿去自己签了装上才用得了这款的 .s2arm。
+    #502：原先只出 .s2arm，单独导出 Raynex.ipa 的按钮只挂在总控台里登记过的手机下面，LiveContainer / 从没连过电脑的玩家拿不到新版 Raynex.ipa。
     文件夹里已是本版壳号组的就不重组、不换文件（玩家不会以为又要重装）→ 路径"""
     import ipa as packer
     folder = s2arm_dir(c)
-    out, mark = folder / "S2Arm.ipa", folder / SHELL_IPA_MARK
+    out, mark = folder / "Raynex.ipa", folder / SHELL_IPA_MARK
     try:
         same = out.is_file() and mark.read_text(encoding="utf-8").strip() == str(packer.current_shell_id(c))
     except OSError:
@@ -2430,7 +2430,7 @@ class WinPhone:
         self.c.last_log = log
         # 主屏小组件扩展（11-16）：plumesign 自己给扩展注册包名与共享组。玩家关了 → 去掉再交；带着签不成（免费账号包名额度 9120 等）→ 去掉重来一次，黄字说原因
         with tempfile.TemporaryDirectory(dir=self.c.private) as t:
-            plain = Path(t) / "S2Arm.ipa"
+            plain = Path(t) / "Raynex.ipa"
             had = ipa_strip_widget(ipa, plain)
             if had and self.c.r.get("widget") is False:
                 ipa, had = plain, False
@@ -2479,7 +2479,7 @@ class WinPhone:
         return self.bid
 
     def install_devcert(self, ipa, steps, bid=None):
-        """玩家自己的开发者证书（v0.2.4）：解 ipa → rcodesign 签（同 Mac devcert.sign_app）→ 另存 S2Arm.signed.ipa → plumesign 只装不签（device --install）。
+        """玩家自己的开发者证书（v0.2.4）：解 ipa → rcodesign 签（同 Mac devcert.sign_app）→ 另存 Raynex.signed.ipa → plumesign 只装不签（device --install）。
         bid（独立 App）：按它签、另存按包名的 IPA，不写设备记录、不换 self.bid → 装上的包名"""
         c = self.c
         want = bid
@@ -2703,8 +2703,8 @@ def external_app_outdated(c, ph):
     原先 external 完全不核版本，旧 App 照样收这一版的程序包、玩家一直玩旧 App 却不知道。不堵门（维护者：物理上做得下去的不拦）：
       App 早于接口起始版（host_update.COMPAT_SINCE，加载不了这一版的程序包、必定打不开）→ phone_app_incompatible，拦；
       接口兼容、只是旧（缺 App 侧的修复，如 #1842 断音）→ phone_app_outdated，玩家点「仍然继续」（acceptOldApp）就照推
-    提示一律指向「导出 S2Arm.ipa」、用当初装它的工具重装（D-8MVS）：只有别的工具装的（external）才走到这里，这台电脑的总控台对它们只给
-      导出 S2Arm.ipa / 推 / 导出 .s2arm / 交身份，绝不出「更新 S2Arm」。原先按包名前缀 io.s2arm.games 判成「启动器装的」、叫玩家去点「更新 S2Arm」——
+    提示一律指向「导出 Raynex.ipa」、用当初装它的工具重装（D-8MVS）：只有别的工具装的（external）才走到这里，这台电脑的总控台对它们只给
+      导出 Raynex.ipa / 推 / 导出 .s2arm / 交身份，绝不出「更新 S2Arm」。原先按包名前缀 io.s2arm.games 判成「启动器装的」、叫玩家去点「更新 S2Arm」——
       AltStore / SideStore 装的也保留这个前缀，玩家找不到那颗按钮
     比不了（开发树没有版本、手机上读不到）→ None，照旧推"""
     import cheats
@@ -2715,12 +2715,12 @@ def external_app_outdated(c, ph):
         return None
     dev = device_of(c)
     if theirs < (_ver(host_update.COMPAT_SINCE) or (0,)):
-        return "phone_app_incompatible", f"这台 {dev} 上的 S2Arm 是 {have}，太旧了，读不了这个启动器（{want}）出的游戏程序，推进去也打不开：先在游戏库最前面「S2Arm」卡导出 {want} 的 S2Arm.ipa，用你当初装它的工具（LiveContainer / SideStore 等）重新装一次，再推游戏。"
-    return "phone_app_outdated", f"这台 {dev} 上的 S2Arm 是 {have}，比电脑上的 {want} 旧，部分修复要更新 App 才生效：在游戏库最前面「S2Arm」卡导出 {want} 的 S2Arm.ipa，用你当初装它的工具（LiveContainer / SideStore 等）重新装一次。也可以先照旧推。"
+        return "phone_app_incompatible", f"这台 {dev} 上的 S2Arm 是 {have}，太旧了，读不了这个启动器（{want}）出的游戏程序，推进去也打不开：先在游戏库最前面「S2Arm」卡导出 {want} 的 Raynex.ipa，用你当初装它的工具（LiveContainer / SideStore 等）重新装一次，再推游戏。"
+    return "phone_app_outdated", f"这台 {dev} 上的 S2Arm 是 {have}，比电脑上的 {want} 旧，部分修复要更新 App 才生效：在游戏库最前面「S2Arm」卡导出 {want} 的 Raynex.ipa，用你当初装它的工具（LiveContainer / SideStore 等）重新装一次。也可以先照旧推。"
 
 
 PHONE_APP_STANDALONE = ("这台 {0} 上要推进去的「{1}」看起来是一款游戏的独立 App：它只玩自己带的那一款，推别的游戏进去不会出现，这次就不推了。"
-                        "请装一个通用 S2Arm（游戏库最前面「S2Arm」卡）再推；如果它其实就是通用 S2Arm，用当初装它的工具装一次这一版的 S2Arm.ipa 再推。")
+                        "请装一个通用 S2Arm（游戏库最前面「S2Arm」卡）再推；如果它其实就是通用 S2Arm，用当初装它的工具装一次这一版的 Raynex.ipa 再推。")
 
 
 def standalone_target(c, ph):
@@ -3559,7 +3559,7 @@ def phone_identity_meta(c, udid, bid):
 
 def forget_gone_shell(c, key, rec, apps):
     """连着手机列出了已装的 S2Arm（apps，installed_s2arm_on 的结果）时核设备记录：这台电脑装的那份（shellId + bundleId）已不在手机上
-    （D-KBN6：玩家删了 Impactor 装的、改用 AltStore 装导出的 S2Arm.ipa）→ 去掉 shellId 写回，返回新记录；否则原样返回 rec。
+    （D-KBN6：玩家删了 Impactor 装的、改用 AltStore 装导出的 Raynex.ipa）→ 去掉 shellId 写回，返回新记录；否则原样返回 rec。
     原先记录永远停在「启动器装的、壳是旧版」：游戏库一直亮「更新 iPhone 上的 S2Arm」、两分钟一轮的自动更新一直按 Apple ID 去签，玩家换了装法也甩不掉。
     shellId 的含义就是「手机上有这台电脑装的这一版壳」，App 不在了它就不成立；bundleId 留着（同一账号下次自装还是这个包名，覆盖前备份用）。
     手机上恰好还剩一个 S2Arm（别的工具装的）→ 同推送时一样记 externalBundleId，没连着时总控台照记录也认得出是它（host_update.phone_overview 的回退）。
@@ -4295,7 +4295,7 @@ def shell_outdated(c, rec, sid, games=None):
     stale = 新壳认不得、要按新版重新出包的款（ipa.usable_kit 为 None：HOST_ABI 或直连链号变了）；游戏库里已删的款不列（组装时本来就不带）。
     games 缺省取记录里的各款（游戏库页检测用，不连手机）；update_phone 传手机上实际有的。
     玩家在总控台选用的是别的工具装的那份（chosenBundleId 不是这台电脑装的包名，D-KBN6）→ None：手机上用的不是这份壳，旧不旧与玩家无关，
-      不出「更新 iPhone 上的 S2Arm」、不自动去签（那份 App 的更新走总控台「导出 S2Arm.ipa」、用当初装它的工具重装，external_app_outdated）"""
+      不出「更新 iPhone 上的 S2Arm」、不自动去签（那份 App 的更新走总控台「导出 Raynex.ipa」、用当初装它的工具重装，external_app_outdated）"""
     import ipa as packer
     games = sorted(games if games is not None else (rec.get("games") or {}))
     if not games or not rec.get("shellId") or rec.get("shellId") == sid:
@@ -4633,7 +4633,7 @@ def update_phone(c):
 
 
 def _update_phone(c):
-    if wants_export(c):   # 「导出新版 S2Arm」：只出不带游戏的通用 S2Arm.ipa（游戏走 .s2arm 两件套）
+    if wants_export(c):   # 「导出新版 S2Arm」：只出不带游戏的通用 Raynex.ipa（游戏走 .s2arm 两件套）
         return dict(export_shell_ipa(c), updated=True)
     c.begin("找签名账号与 iPhone", 1, 6)
     try:
@@ -4673,7 +4673,7 @@ def _install(c):
     if wants_export(c):   # 独立 App：ipa + .s2arm + .img + README 全进这款的游戏文件夹；通用壳：一款导出成小游戏包 .s2arm + 资源本体原位（两件套）
         if chosen_layout(c, gid) == "standalone":
             return export_app(c, gid)
-        shell = ensure_shell_ipa(c)   # 先放 S2Arm.ipa 再出 .s2arm：说明文件按文件夹里有没有 S2Arm.ipa 写「先签好装上」那句
+        shell = ensure_shell_ipa(c)   # 先放 Raynex.ipa 再出 .s2arm：说明文件按文件夹里有没有 Raynex.ipa 写「先签好装上」那句
         return dict(export_s2arm(c, gid), shellIpa=str(shell))
     if os.name != "nt" and chosen_layout(c, gid) != "standalone":
         import livecontainer
@@ -4687,7 +4687,7 @@ def _install(c):
 
 
 def shell_ipa_beside(c):
-    """「导出…」勾了设备（通用 S2Arm，推完这一款）也在「S2Arm 游戏包」文件夹里备好本版 S2Arm.ipa + 说明：不论勾不勾设备，导出过就有一份
+    """「导出…」勾了设备（通用 S2Arm，推完这一款）也在「S2Arm 游戏包」文件夹里备好本版 Raynex.ipa + 说明：不论勾不勾设备，导出过就有一份
     能拿去 LiveContainer / SideStore / AltStore 自签的本版 App（11-21 维护者定；独立 App 出法那款 App 自己就是壳，不走这里）。
     放在推完之后：不拖慢推到手机；本版已有就不重组（ensure_shell_ipa）。组不出来不把已推好的这一款判成失败，原因放进结果 shellIpaError、写日志。
     → {shellIpa: 路径} | {shellIpaError: 原因}"""
@@ -4696,7 +4696,7 @@ def shell_ipa_beside(c):
         write_s2arm_readme(ipa.parent, ui_lang(c))
         return dict(shellIpa=str(ipa))
     except (Failure, OSError) as e:
-        print(f"[s2a] 推完了，但「S2Arm 游戏包」里的 S2Arm.ipa 没备好：{type(e).__name__} {e}", file=sys.stderr, flush=True)  # 非玩家句
+        print(f"[s2a] 推完了，但「S2Arm 游戏包」里的 Raynex.ipa 没备好：{type(e).__name__} {e}", file=sys.stderr, flush=True)  # 非玩家句
         return dict(shellIpaError=str(e))
 
 

@@ -9,9 +9,9 @@
 #      （nvn_mtl.m mtl_init：补丁要了 120 Hz 显示链就不清）。不给 --ios-ref 就跳过
 #
 # 用法：
-#   bash tools/v041_patch_accept.sh --app <候选 S2Arm.app> --mac-gid <程序号> --mac-src <这款原件所在目录> --work <内置盘上的工作目录>
+#   bash tools/v041_patch_accept.sh --app <候选 Raynex.app> --mac-gid <程序号> --mac-src <这款原件所在目录> --work <内置盘上的工作目录>
 #        [--keys ~/.switch/prod.keys]
-#        [--ios-ref <这款已签好的单款壳 S2Arm.app：取游戏镜像与随包表> --device <s2a_device 选机：1 / 2 / UDID> --team <签名团队>
+#        [--ios-ref <这款已签好的单款壳 Raynex.app：取游戏镜像与随包表> --device <s2a_device 选机：1 / 2 / UDID> --team <签名团队>
 #         --padrec <容器 Documents 下的开机按键回放文件名，配合事先放好的存档进到能操控的场景>]
 #   工作目录要在内置盘：候选 App 从外置卷起时系统会弹「访问可移除宗卷」授权框（只能人点），所以先把 App 拷到工作目录里再起。
 #   iPhone 项要求设备上已装着这款单款壳（资源包在机上，只换程序不推资源）、存档与回放文件已放进容器；真机走设备锁（S2A_PRIVATE_TOOLS 里的 devlock.sh）。
@@ -33,10 +33,10 @@ finish() {
 }
 
 # ---- Mac：拷 App 到内置盘工作目录、新数据目录导入出包 ----
-ditto "$APP" "$W/S2Arm.app" || { echo "🔴 拷 App 失败"; exit 2; }
-D=$W/data; ctl() { "$W/S2Arm.app/Contents/Resources/s2armctl" --data-root "$D" "$@"; }
-pkill -f "$W/S2Arm.app/Contents/MacOS/" 2> /dev/null
-ctl start "$W/S2Arm.app" > "$W/start.log" && ctl keys "$KEYS" > "$W/keys.log" && ctl games "$SRC" > "$W/games.log" && ctl build "$GID" mac > /dev/null \
+ditto "$APP" "$W/Raynex.app" || { echo "🔴 拷 App 失败"; exit 2; }
+D=$W/data; ctl() { "$W/Raynex.app/Contents/Resources/s2armctl" --data-root "$D" "$@"; }
+pkill -f "$W/Raynex.app/Contents/MacOS/" 2> /dev/null
+ctl start "$W/Raynex.app" > "$W/start.log" && ctl keys "$KEYS" > "$W/keys.log" && ctl games "$SRC" > "$W/games.log" && ctl build "$GID" mac > /dev/null \
   && ctl wait "$GID" --op build --timeout 3600 > "$W/build.log" 2>&1 || { tail -3 "$W/build.log" 2> /dev/null; row "Mac 出包" "出包成功" "失败（${W}）" 红; finish; }
 LIB=$D/游戏库; TMPG=$LIB/temp/$GID
 GDIR=$(grep -l "\"$GID\"" "$LIB"/games/*/game.json 2> /dev/null | head -1); GDIR=${GDIR%/game.json}
@@ -81,17 +81,17 @@ print(f\"crashed.json fullscreen={c.get('fullscreen')}，launch.json widescreen=
     else row "④ 崩溃关满屏" "crashed.json fullscreen=True、满屏开关写关" "$got" 红; fi
   fi
 else row "④ 崩溃关满屏" "包里有自适应满屏补丁" "cpatch.tsv 里没有 wsauto: 行，这款不适合本项" 跳过; fi
-pkill -f "$W/S2Arm.app/Contents/MacOS/" 2> /dev/null
+pkill -f "$W/Raynex.app/Contents/MacOS/" 2> /dev/null
 
 # ---- ②：iPhone 120 档开补帧 ----
 if [ -n "$IREF" ]; then
   [ -n "$DEV" ] && [ -n "$TEAM" ] && [ -n "$PADREC" ] || { row "② iPhone 120 档开补帧" "参数齐" "--ios-ref 要配 --device / --team / --padrec" 红; finish; }
-  SH=$W/S2Arm.app/Contents/Resources/Shell; E=$W/S2Arm.app/Contents/Resources/Engine; A=$W/ios/Payload/S2Arm.app
+  SH=$W/Raynex.app/Contents/Resources/Shell; E=$W/Raynex.app/Contents/Resources/Engine; A=$W/ios/Payload/Raynex.app
   mkdir -p "$W/ios/Payload" && ditto "$SH/root" "$A" && cp "$IREF"/AppIcon*.png "$IREF"/*.tsv "$IREF/main.npdm" "$A/" && cp "$IREF/Frameworks/S2AImages.dylib" "$A/Frameworks/" \
     && cp "$IREF/Info.plist" "$A/Info.plist" || { row "② iPhone 120 档开补帧" "候选壳 + 游戏镜像组成包" "组包失败" 红; finish; }
   plutil -replace S2ACommit -string "$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['details']['sourceCommit'])" "$SH/manifest.json")" "$A/Info.plist"
   BID=$(plutil -extract CFBundleIdentifier raw "$A/Info.plist")
-  (cd "$W/ios" && python3 "$E/pack/dev_sign.py" Payload/S2Arm.app "$BID" "$TEAM" "$E/pack/app.entitlements" > sign.log 2>&1) || { row "② iPhone 120 档开补帧" "签名" "签名失败（$W/ios/sign.log）" 红; finish; }
+  (cd "$W/ios" && python3 "$E/pack/dev_sign.py" Payload/Raynex.app "$BID" "$TEAM" "$E/pack/app.entitlements" > sign.log 2>&1) || { row "② iPhone 120 档开补帧" "签名" "签名失败（$W/ios/sign.log）" 红; finish; }
   source "$H/tools/devices.sh" && s2a_device "$DEV" || { row "② iPhone 120 档开补帧" "选到设备" "s2a_device $DEV 失败" 红; finish; }
   if [ -n "${S2A_PRIVATE_TOOLS:-}" ] && [ -f "$S2A_PRIVATE_TOOLS/devlock.sh" ]; then source "$S2A_PRIVATE_TOOLS/devlock.sh"; devlock_acquire "v0.4.1 补丁包验收" 900 || { row "② iPhone 120 档开补帧" "取设备锁" "取锁失败" 红; finish; }; trap devlock_release EXIT; fi
   U=$SW_DEVICE; DC="xcrun devicectl"

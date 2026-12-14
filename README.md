@@ -20,7 +20,7 @@ Platforms: iPhone / iPad (iOS / iPadOS 18 and later) · Mac (Apple silicon, macO
 
 ### Android (Beta)
 
-Android opens for the first time, marked Beta; developers are welcome to test it with us and help improve it. Same model as iPhone: install the universal Raynex Android app once (`S2Arm-Android.apk` on the release page); for each game, choose Android when exporting in the Mac or Windows launcher, and you get a `.s2arm` and an `.img` from the same pack. Put them in the app's import folder and play; with the phone connected by cable, the launcher pushes them for you.
+Android opens for the first time, marked Beta; developers are welcome to test it with us and help improve it. Same model as iPhone: install the universal Raynex Android app once (`Raynex-Android.apk` on the release page); for each game, choose Android when exporting in the Mac or Windows launcher, and you get a `.s2arm` and an `.img` from the same pack. Put them in the app's import folder and play; with the phone connected by cable, the launcher pushes them for you.
 
 Supported devices: Snapdragon 8+ Gen 1 or newer, Dimensity 9000 or newer; Android 11 at minimum, Android 14+ guaranteed. Install details and the games tested so far are in the [0.7.0 release notes](https://github.com/hridss/raynex/releases/tag/v0.7.0).
 
@@ -92,7 +92,7 @@ Note: manage each Apple ID from AltServer on only one computer. Using two makes 
 
 ### Android (Beta)
 
-1. Download `S2Arm-Android.apk` from the [release page](https://github.com/hridss/raynex/releases/tag/v0.7.0) and install it on your phone. If your phone (vivo, for example) shows a page saying the app hasn't been checked, tick the box at the bottom and tap Continue to install. If you installed a self-signed Raynex Android app or the old one-app-per-game packages before, uninstall them first.
+1. Download `Raynex-Android.apk` from the [release page](https://github.com/hridss/raynex/releases/tag/v0.7.0) and install it on your phone. If your phone (vivo, for example) shows a page saying the app hasn't been checked, tick the box at the bottom and tap Continue to install. If you installed a self-signed Raynex Android app or the old one-app-per-game packages before, uninstall them first.
 2. In the Mac or Windows launcher, pick a game and choose Android when exporting.
 3. With the phone connected by cable, the launcher pushes both files and opens the app. Otherwise copy the `.s2arm` and `.img` to `Android/media/org.s2arm.android/放这里导入/` on the phone (the folder has this Chinese name on every phone) and open the app; it imports them automatically. Both files must come from the same pack.
 
@@ -106,7 +106,7 @@ The games, saves and game data already on your phone all stay. No exporting agai
 
 Until step 3 is done those games show Update once on your computer on the phone and won't open, but they aren't gone. Games installed from another computer are listed on a separate line on the same page; update them on that computer. If you used Free up space to delete a game's iPhone resource pack, build that game's iPhone package again.
 
-If you sign the app yourself with AltStore or similar: connect the phone, click Install Raynex on the Raynex card first in the game library, and on the page saying you aren't signed in with an Apple ID, click Export for self-signing instead (no iPhone needed) to get the new S2Arm.ipa; install it over the old one with AltStore; import your signing certificate (SideStore: gear → Signing certificate → Get from SideStore in Raynex; AltStore: export it in AltStore settings, then Import .p12…); finally click Send selected to iPhone in the console, or click Export for self-signing on each game and put its .s2arm and .img into Import Here.
+If you sign the app yourself with AltStore or similar: connect the phone, click Install Raynex on the Raynex card first in the game library, and on the page saying you aren't signed in with an Apple ID, click Export for self-signing instead (no iPhone needed) to get the new Raynex.ipa; install it over the old one with AltStore; import your signing certificate (SideStore: gear → Signing certificate → Get from SideStore in Raynex; AltStore: export it in AltStore settings, then Import .p12…); finally click Send selected to iPhone in the console, or click Export for self-signing on each game and put its .s2arm and .img into Import Here.
 
 ## Let an AI drive
 
@@ -121,9 +121,9 @@ Send this to your AI assistant (it needs to be able to run commands on your comp
 It moves forward with a few commands, and you can watch every step in the launcher window:
 
 ```bash
-/Applications/S2Arm.app/Contents/Resources/s2armctl start        # open and connect to the launcher
-/Applications/S2Arm.app/Contents/Resources/s2armctl next         # what to do now, who does it, and why
-/Applications/S2Arm.app/Contents/Resources/s2armctl diag export ~/Desktop/S2Arm-diagnostics.zip   # export a diagnostic bundle if it cannot fix a problem
+/Applications/Raynex.app/Contents/Resources/s2armctl start        # open and connect to the launcher
+/Applications/Raynex.app/Contents/Resources/s2armctl next         # what to do now, who does it, and why
+/Applications/Raynex.app/Contents/Resources/s2armctl diag export ~/Desktop/Raynex-diagnostics.zip   # export a diagnostic bundle if it cannot fix a problem
 ```
 
 Anything only you can do (system permission prompts, signing in with your Apple ID, tapping Trust on your phone), the AI stops and asks you to do. On Windows, use `s2armctl.cmd` in the launcher folder with the same commands. Windows builds iPhone / iPad packages only, so report problems inside a game from the phone: tap the report button to the right of the gear at the top left in game and say which game, what you did and what you saw. The diagnostic bundle is uploaded with it.

@@ -27,7 +27,7 @@ except ImportError:
 from pack.shell import manifest
 
 BASE = "https://shell.invalid/releases"
-PAYLOAD = {"S2Arm.app/host": b"original host\0\x01", "S2Arm.app/中文 图标.dat": b"icon", "empty": b""}
+PAYLOAD = {"Raynex.app/host": b"original host\0\x01", "Raynex.app/中文 图标.dat": b"icon", "empty": b""}
 
 
 def fixture(commit="a" * 40):
@@ -146,11 +146,11 @@ class ShellCache(unittest.TestCase):
 
     def test_tamper_missing_extra_never_redownload(self):
         result = self.ensure()
-        host = result.root / "S2Arm.app/host"
+        host = result.root / "Raynex.app/host"
         self.calls.clear()
         for operation in ("tamper", "missing", "extra"):
             with self.subTest(operation=operation):
-                host.write_bytes(PAYLOAD["S2Arm.app/host"])
+                host.write_bytes(PAYLOAD["Raynex.app/host"])
                 extra = result.root / "extra"
                 extra.unlink(missing_ok=True)
                 if operation == "tamper":
@@ -187,8 +187,8 @@ class ShellCache(unittest.TestCase):
         self.assertEqual(list(self.dest.iterdir()), [])
 
     def test_short_long_wrong_hash_and_io_error_leave_no_version(self):
-        url = f"{BASE}/{self.sid}/files/S2Arm.app/host"
-        for response in (b"x", PAYLOAD["S2Arm.app/host"] + b"x", b"X" + PAYLOAD["S2Arm.app/host"][1:], OSError("interrupted")):
+        url = f"{BASE}/{self.sid}/files/Raynex.app/host"
+        for response in (b"x", PAYLOAD["Raynex.app/host"] + b"x", b"X" + PAYLOAD["Raynex.app/host"][1:], OSError("interrupted")):
             with self.subTest(response=repr(response)):
                 self.responses[url] = response
                 with self.assertRaisesRegex(cache.CacheError, self.sid):
@@ -252,7 +252,7 @@ class ShellCache(unittest.TestCase):
                 self.ensure(base=base)
         self.assertEqual(self.calls, [])
         self.ensure()
-        self.assertIn(f"{BASE}/{self.sid}/files/S2Arm.app/%E4%B8%AD%E6%96%87%20%E5%9B%BE%E6%A0%87.dat", self.calls)
+        self.assertIn(f"{BASE}/{self.sid}/files/Raynex.app/%E4%B8%AD%E6%96%87%20%E5%9B%BE%E6%A0%87.dat", self.calls)
 
     def test_local_directory_source(self):
         """本机发布目录（内部链路：出壳后按发布布局放目录、ssh 同步到 Windows）：绝对路径与 file:// 都取得到、字节同；目录里文件被改 → 拒收、不入缓存"""
@@ -333,7 +333,7 @@ class ShellCache(unittest.TestCase):
         result = self.ensure()
         outside = self.parent / "outside"
         outside.write_bytes(b"unchanged")
-        for path in (result.root / "S2Arm.app/host", result.manifest):
+        for path in (result.root / "Raynex.app/host", result.manifest):
             original = path.read_bytes()
             path.unlink()
             try:

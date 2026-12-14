@@ -4,13 +4,13 @@
 
 ## 本地构建
 
-1. 按 [S2Arm 贡献指南](../../../CONTRIBUTING.md) 准备工具链。从本分支运行 `make ios S2A_CS=1 S2A_SHELLUI=1`，生成 `build/ios/S2Arm.app`。
+1. 按 [S2Arm 贡献指南](../../../CONTRIBUTING.md) 准备工具链。从本分支运行 `make ios S2A_CS=1 S2A_SHELLUI=1`，生成 `build/ios/Raynex.app`。
 2. 检出 [D2R-Mobile v2.3.5](https://github.com/jhaizhou-ops/d2r-mobile/tree/66635dac08a68b074779dc59d3825ee8c262afd8)，按该版本说明使用自己的 ExeFS 与 RomFS 生成 iOS IPA。构建时沿用这次做包的 RomFS、着色器链和所用 Python 环境。
 3. 在 S2Arm 仓库根目录运行：
 
    ```sh
    python3 pack/downstream/d2r/package.py \
-     --app build/ios/S2Arm.app \
+     --app build/ios/Raynex.app \
      --d2r-source /path/to/d2r-mobile \
      --d2r-ipa /path/to/D2RMobile-unsigned.ipa \
      --romfs /path/to/RomFS \

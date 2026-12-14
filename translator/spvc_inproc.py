@@ -112,7 +112,7 @@ def upstream_msl():
 def cli_path(upstream=True):
     """命令行 spirv-cross（Windows 出包机，#1100 W6）：没有 Homebrew，用同一份仓库源码（vulkan-sdk 标签原样，= 链锁版本）编成
     <仓库>/build/spvc_cli/<编库摘要>/cli/bin/spirv-cross.exe，旁边写 versions.json（spirvCross = 「spirv-cross <版本>」，版本取 spvc_cli/gitversion.h 的标签），
-    dmsh_chain.spirv_cross_identity 按它认版本（同 S2Arm.app 运行时目录的规矩）。Windows 上预包含 spvc_cli/win/cli.h，输出按二进制写、与 Mac 逐字节同。
+    dmsh_chain.spirv_cross_identity 按它认版本（同 Raynex.app 运行时目录的规矩）。Windows 上预包含 spvc_cli/win/cli.h，输出按二进制写、与 Mac 逐字节同。
     Mac / Linux 照旧用系统装的 spirv-cross，不走这里。
     命令行版输出必须是上游原样（链锁 spirv-cross 一行两端同为上游版本号、Mac 用 Homebrew 原版）：仓库源码里 spirv_msl.cpp 有一处本仓改动
     （7cfd7be8f NoContraction 辅助函数内联，只给进程内库用、按 identity() 另有身份），编命令行时在临时副本里把那一段换回上游原文

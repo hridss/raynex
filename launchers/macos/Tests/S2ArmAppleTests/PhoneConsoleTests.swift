@@ -253,7 +253,7 @@ import S2ArmAppleAdapter
         for _ in 0..<300 where m.phoneBusy { try? await Task.sleep(for: .milliseconds(10)) }
         XCTAssertNil(m.runConsoleAction(.exportShellIpa, device: "ALT-1", language: "zh-Hans"))
         for _ in 0..<300 where runner.updates.isEmpty { try? await Task.sleep(for: .milliseconds(10)) }
-        XCTAssertEqual(runner.updates.first?["mode"] as? String, "export", "导出 S2Arm.ipa = installUpdate + mode export（作业 export_shell_ipa）")
+        XCTAssertEqual(runner.updates.first?["mode"] as? String, "export", "导出 Raynex.ipa = installUpdate + mode export（作业 export_shell_ipa）")
         XCTAssertNil(runner.updates.first?["device"], "导出不连手机、不带设备")
     }
 

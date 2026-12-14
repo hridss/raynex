@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # S2Arm Mac 前端的控制客户端（用户体验线 10-23）：前端照常开窗口给人看，脚本 / AI 经本机控制口操作它（见 ControlServer.swift）。
-# 玩家用法：S2Arm「设置 → 允许 AI 操作 S2Arm」打开后，AI 运行 /Applications/S2Arm.app/Contents/Resources/s2armctl（App 自带 Python，不用另装）。
+# 玩家用法：S2Arm「设置 → 允许 AI 操作 S2Arm」打开后，AI 运行 /Applications/Raynex.app/Contents/Resources/s2armctl（App 自带 Python，不用另装）。
 #   流程、排查与底线见 App 里的操作手册 skill/s2arm-operator/SKILL.md（仓库 launchers/macos/skill/s2arm-operator/SKILL.md）。
 # 用法：
 #   s2armctl help                                本工具和 App 接口能做什么
@@ -128,9 +128,9 @@ def default_app():
     here = os.path.abspath(__file__)
     if WINDOWS: return os.path.join(os.path.dirname(here), 'S2Arm.exe')
     if '/Contents/Resources/' in here: return here.split('/Contents/Resources/')[0]
-    for a in ('/Applications/S2Arm.app', os.path.expanduser('~/Applications/S2Arm.app')):
+    for a in ('/Applications/Raynex.app', os.path.expanduser('~/Applications/Raynex.app')):
         if os.path.isdir(a): return a
-    return '/Applications/S2Arm.app'
+    return '/Applications/Raynex.app'
 
 def launch_args(app, root=None, custom=None):
     # 数据目录用整体写法 --data-root=<目录>：分开写时 macOS 把落单的 <目录> 当成要打开的文件交给 App，App 就不建窗口（11-02 坑记录）
@@ -714,8 +714,8 @@ def diag_body(rest, now=None):
     if rest[:1] == ['export'] and len(rest) == 2: return {'action': 'export', 'path': os.path.abspath(os.path.expanduser(rest[1]))}
     if rest and rest != ['export']: return None
     desk = os.path.expanduser('~/Desktop'); base = desk if os.path.isdir(desk) else os.getcwd()
-    # 短名 S2Arm-诊断-月日-时分.zip（与 iOS / 启动器一致，版本信息在包里的 manifest）；同一分钟已有同名就加 -2、-3
-    stem = os.path.join(base, time.strftime('S2Arm-诊断-%m%d-%H%M', time.localtime(now)))
+    # 短名 Raynex-诊断-月日-时分.zip（与 iOS / 启动器一致，版本信息在包里的 manifest）；同一分钟已有同名就加 -2、-3
+    stem = os.path.join(base, time.strftime('Raynex-诊断-%m%d-%H%M', time.localtime(now)))
     path, k = stem + '.zip', 2
     while os.path.exists(path): path, k = f'{stem}-{k}.zip', k + 1
     return {'action': 'export', 'path': path}

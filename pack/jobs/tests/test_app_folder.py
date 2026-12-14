@@ -94,9 +94,9 @@ class ExportApp(unittest.TestCase):
         import rewrite_refresh
         import sgrade_bf
         def assemble(c, g, dest=None, **k):
-            p = Path(dest) / "S2Arm.ipa"
+            p = Path(dest) / "Raynex.ipa"
             with zipfile.ZipFile(p, "w") as z:
-                z.writestr("Payload/S2Arm.app/S2Arm", b"x")
+                z.writestr("Payload/Raynex.app/S2Arm", b"x")
             return p, [g], "SID"
         def s2arm(c, g, *, folder=None, sign=True, step=0, total=3):
             self.s2arm_args = (folder, sign)

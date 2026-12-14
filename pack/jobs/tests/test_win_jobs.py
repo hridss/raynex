@@ -548,11 +548,11 @@ class WinInstall(unittest.TestCase):
         self.c.r.update({k: v for k, v in r.items() if v is not None})
         if r["device"] is None: self.c.r.pop("device", None)
         gid = self.c.r["gameId"].upper()
-        # assemble_shell 替身：在游戏库临时目录出一个真 zip ipa（WinPhone.install 不解包，但 install_shell 要把它放到默认位置根 S2Arm.ipa）
+        # assemble_shell 替身：在游戏库临时目录出一个真 zip ipa（WinPhone.install 不解包，但 install_shell 要把它放到默认位置根 Raynex.ipa）
         def fake_assemble(c, *, dest=None):
-            self.assembled = self.t / "lib" / ".container-t" / "S2Arm.ipa"; self.assembled.parent.mkdir(exist_ok=True)
+            self.assembled = self.t / "lib" / ".container-t" / "Raynex.ipa"; self.assembled.parent.mkdir(exist_ok=True)
             with __import__("zipfile").ZipFile(self.assembled, "w") as z:
-                z.writestr("Payload/S2Arm.app/Info.plist", __import__("plistlib").dumps({"CFBundleIdentifier": "dev.s2arm.games", "CFBundleExecutable": "S2Arm"}))
+                z.writestr("Payload/Raynex.app/Info.plist", __import__("plistlib").dumps({"CFBundleIdentifier": "dev.s2arm.games", "CFBundleExecutable": "S2Arm"}))
             return self.assembled, [], "SID1"
         import rewrite_refresh   # 改写产物核对另有单测（test_rewrite_refresh）；这里只测 Windows 装机
         with patch.object(self.m, "win_install_mod", return_value=w), \
@@ -571,7 +571,7 @@ class WinInstall(unittest.TestCase):
         # plumesign 定的包名记在这台的设备记录里（不再有 bundle.txt），下次 WinPhone 起来就认得、覆盖装前能备份
         rec = layout.load_device(self.c, "U1")
         self.assertEqual((rec["bundleId"], rec.get("games", {}), rec["shellId"]), ("s2arm.T.0100", {}, "SID1"))   # 只装壳、不推任何一款
-        self.assertTrue((self.t / "lib" / "S2Arm.ipa").is_file())
+        self.assertTrue((self.t / "lib" / "Raynex.ipa").is_file())
         with patch.object(self.m, "win_install_mod", return_value=w), as_windows(self.m):
             self.assertEqual(self.m.WinPhone(self.c).bid, "s2arm.T.0100")
 
@@ -726,7 +726,7 @@ class WinInstall(unittest.TestCase):
         def fake_run(cmd, **k):
             seen["cmd"] = [str(x) for x in cmd]
             out = Path(cmd[cmd.index("-o") + 1]); buf = io.BytesIO()
-            with zipfile.ZipFile(buf, "w") as z: z.writestr("Payload/S2Arm.app/Info.plist", plistlib.dumps({"CFBundleIdentifier": "s2arm.t.0100.ABCDE12345"}))
+            with zipfile.ZipFile(buf, "w") as z: z.writestr("Payload/Raynex.app/Info.plist", plistlib.dumps({"CFBundleIdentifier": "s2arm.t.0100.ABCDE12345"}))
             out.write_bytes(buf.getvalue())
             return subprocess.CompletedProcess(cmd, 0, "Installation progress: 100%\nInstallation complete!\n", "")
         def fake_push(udid, bid, pack, devpush=None, full=False, say=None, docs=None, ctx=None, apply_after=False, progress=None, stage=None, pack_root=None, accept_low_space=False):

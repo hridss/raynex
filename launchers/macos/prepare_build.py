@@ -338,7 +338,7 @@ def main():
         print(f"\n🔴 {len(bad)} 项没就绪：按上面「→」那行处理后重跑本命令")
         return 1
     print("\n✓ 构建依赖齐了。下一步：")
-    print(f"  {py} launchers/macos/build_app.py        # 产物 build/macos/S2Arm.app（字体生成器与运行环境打包都用这个解释器）")
+    print(f"  {py} launchers/macos/build_app.py        # 产物 build/macos/Raynex.app（字体生成器与运行环境打包都用这个解释器）")
     print(f"  命令行出包 / 跑测试前：export S2A_PY={py}   （或写进 tools/machine.local：S2A_PY={py}）")
     if not (shutil.which("gmake") or os.environ.get("S2A_GMAKE")):
         print(f"  本机没有 gmake 时：export S2A_GMAKE={gmake_path()}   （出预编 iPhone 壳要 GNU Make 4）")

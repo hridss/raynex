@@ -757,10 +757,10 @@ class InstallWiring(unittest.TestCase):
         w.team = "FGHIJ67890"   # Impactor 里登的账号：证书模式不该用它算包名
         w.installed = []
         w.install_signed = lambda exe, app, udid, log: w.installed.append((exe, Path(app).name, udid))
-        ipa = self.t / "S2Arm.ipa"
+        ipa = self.t / "Raynex.ipa"
         import zipfile
         with zipfile.ZipFile(ipa, "w") as z:
-            z.writestr("Payload/S2Arm.app/Info.plist", plistlib.dumps({"CFBundleIdentifier": "t", "CFBundleExecutable": "S2Arm"}))
+            z.writestr("Payload/Raynex.app/Info.plist", plistlib.dumps({"CFBundleIdentifier": "t", "CFBundleExecutable": "S2Arm"}))
         signed = []
         def fake_sign(c, app, log):
             signed.append(Path(app).name)
@@ -771,9 +771,9 @@ class InstallWiring(unittest.TestCase):
             ph = self.m.WinPhone(self.c)
             self.assertEqual((ph.bid, ph.bundle_for_signing()), ("io.s2arm.games.abcde12345", "io.s2arm.games.abcde12345"))
             ph.install(ipa, ["0100000000000047"])
-        self.assertEqual((signed, w.installed, w.calls), (["S2Arm.app"], [("C:/plumesign.exe", "S2Arm.app", "U1")], []))   # 没走 plumesign 签名
+        self.assertEqual((signed, w.installed, w.calls), (["Raynex.app"], [("C:/plumesign.exe", "Raynex.app", "U1")], []))   # 没走 plumesign 签名
         self.assertEqual(layout.load_device(self.c, "U1")["bundleId"], "io.s2arm.games.abcde12345")
-        self.assertTrue((self.t / "lib/S2Arm.signed.ipa").is_file())
+        self.assertTrue((self.t / "lib/Raynex.signed.ipa").is_file())
 
     def test_windows_readiness_items(self):
         from test_win_jobs import FakeW
@@ -814,7 +814,7 @@ class RealTools(unittest.TestCase):
         (t / "p.plist").write_bytes(plist)
         subprocess.run([osl, "smime", "-sign", "-binary", "-nodetach", "-in", t / "p.plist", "-signer", t / "c.pem", "-inkey", t / "k.pem",
                         "-outform", "DER", "-out", t / "in.mobileprovision"], check=True, capture_output=True)
-        app = t / "Payload/S2Arm.app"
+        app = t / "Payload/Raynex.app"
         (app / "Frameworks").mkdir(parents=True)
         shutil.copy2(sys.executable if Path(sys.executable).read_bytes()[:4] in (b"\xcf\xfa\xed\xfe", b"\xca\xfe\xba\xbe") else "/bin/ls", app / "S2Arm")
         (app / "Info.plist").write_bytes(plistlib.dumps({"CFBundleIdentifier": "io.s2arm.template", "CFBundleExecutable": "S2Arm", "CFBundlePackageType": "APPL"}))
@@ -840,7 +840,7 @@ class RealTools(unittest.TestCase):
         self.assertEqual((app / "embedded.mobileprovision").read_bytes(), (t / "in.mobileprovision").read_bytes())
         out = devcert.export_ipa(c, t / "Payload")
         import zipfile
-        self.assertIn("Payload/S2Arm.app/_CodeSignature/CodeResources", zipfile.ZipFile(out).namelist())
+        self.assertIn("Payload/Raynex.app/_CodeSignature/CodeResources", zipfile.ZipFile(out).namelist())
 
 
 class RcodesignEnts(unittest.TestCase):

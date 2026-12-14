@@ -1029,9 +1029,9 @@ def operation(c):
 # ---------- 签名 ----------
 
 def export_ipa(c, payload, bid=None):
-    """签好的 App 另存一份 IPA 到游戏库根 S2Arm.signed.ipa（玩家要自己留存 / 换别的工具装时用；装机照常走数据线直装）。不压缩：几十 MB，存一份一两秒。
+    """签好的 App 另存一份 IPA 到游戏库根 Raynex.signed.ipa（玩家要自己留存 / 换别的工具装时用；装机照常走数据线直装）。不压缩：几十 MB，存一份一两秒。
     bid（独立 App）：写进私有目录 standalone/<包名>.signed.ipa（signed_app_ipa），由 install.put_app / export_app 挪进这款的游戏文件夹（app_folder.py），游戏库根不留东西"""
-    out = signed_app_ipa(c, bid) if bid else c.library / "S2Arm.signed.ipa"
+    out = signed_app_ipa(c, bid) if bid else c.library / "Raynex.signed.ipa"
     make_dirs(out.parent)
     tmp = out.with_name(out.name + ".tmp")
     with zipfile.ZipFile(tmp, "w", zipfile.ZIP_STORED) as z:

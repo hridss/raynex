@@ -20,7 +20,7 @@
 
 ### Android（Beta）
 
-Android 版を初めて公開します。Beta 版です。開発者の皆さんと一緒にテストし、改善していきたいと考えています。iPhone と同じく、スマホには汎用の Raynex Android App を一度入れるだけ（リリースページの添付ファイル `S2Arm-Android.apk`）。各ゲームは Mac または Windows のランチャーで書き出すときに「Android」を選ぶと、同じ書き出しから `.s2arm` と `.img` の 2 ファイルができます。App の取り込みフォルダに入れれば遊べます。スマホをケーブルでつないでいれば、ランチャーがそのまま送ります。
+Android 版を初めて公開します。Beta 版です。開発者の皆さんと一緒にテストし、改善していきたいと考えています。iPhone と同じく、スマホには汎用の Raynex Android App を一度入れるだけ（リリースページの添付ファイル `Raynex-Android.apk`）。各ゲームは Mac または Windows のランチャーで書き出すときに「Android」を選ぶと、同じ書き出しから `.s2arm` と `.img` の 2 ファイルができます。App の取り込みフォルダに入れれば遊べます。スマホをケーブルでつないでいれば、ランチャーがそのまま送ります。
 
 対応機種：Snapdragon 8+ Gen 1 以降、Dimensity 9000 以降。Android 11 以降に対応し、Android 14 以降は動作を保証します。インストールの詳細と、ゲームプレイまで確認できたタイトルは [0.7.0 リリースノート](https://github.com/hridss/raynex/releases/tag/v0.7.0)をご覧ください。
 
@@ -92,7 +92,7 @@ Mac で直接遊ぶこともできます。「この Mac」を選ぶだけです
 
 ### Android（Beta）
 
-1. [リリースページ](https://github.com/hridss/raynex/releases/tag/v0.7.0)から `S2Arm-Android.apk` をダウンロードしてスマホにインストールします。機種によっては（vivo など）「安全性が確認されていない」という画面が出ます。画面下のチェックを入れてから「インストールを続ける」をタップしてください。以前に自己署名の Raynex Android App や、ゲームごとに 1 つずつの旧パッケージを入れていた場合は、先にアンインストールしてください。
+1. [リリースページ](https://github.com/hridss/raynex/releases/tag/v0.7.0)から `Raynex-Android.apk` をダウンロードしてスマホにインストールします。機種によっては（vivo など）「安全性が確認されていない」という画面が出ます。画面下のチェックを入れてから「インストールを続ける」をタップしてください。以前に自己署名の Raynex Android App や、ゲームごとに 1 つずつの旧パッケージを入れていた場合は、先にアンインストールしてください。
 2. Mac または Windows のランチャーでゲームを選び、書き出し先に「Android」を選びます。
 3. スマホをケーブルでつないでいれば、ランチャーが 2 ファイルを送って App を開きます。つないでいない場合は `.s2arm` と `.img` をスマホの `Android/media/org.s2arm.android/放这里导入/`（このフォルダはどのスマホでもこの中国語の名前です）にコピーして App を開くと、自動で取り込まれます。2 つのファイルは同じ書き出しのものである必要があります。
 
@@ -106,7 +106,7 @@ Mac で直接遊ぶこともできます。「この Mac」を選ぶだけです
 
 手順 3 が終わるまで、これらのゲームはスマホで「パソコンで一度更新」と表示されて開けませんが、消えたわけではありません。別のパソコンからインストールしたゲームは同じ画面に別の行で表示されるので、そのパソコンで更新してください。「容量を解放」で iPhone のリソースパックを削除したゲームは、そのゲームの iPhone パッケージを作り直してください。
 
-AltStore などで自分で署名しているプレイヤーは、iPhone をつないでライブラリ先頭の「Raynex」タイルで「Raynex をインストール」をクリックし、Apple ID にサインインしていないと表示されたページで「代わりに自己署名用に書き出す（iPhone 不要）」をクリックして新しい S2Arm.ipa を書き出し、AltStore で古いものの上からインストールします。次に署名証明書を読み込みます（SideStore は Raynex の歯車 →「署名証明書」→「SideStore から取得」、AltStore は設定で証明書を書き出してから「.p12 を読み込む…」）。最後にコンソールで「選んだゲームを iPhone に送る」をクリックするか、各ゲームの「自己署名用に書き出す」で .s2arm と .img を「Import Here」に入れてください。
+AltStore などで自分で署名しているプレイヤーは、iPhone をつないでライブラリ先頭の「Raynex」タイルで「Raynex をインストール」をクリックし、Apple ID にサインインしていないと表示されたページで「代わりに自己署名用に書き出す（iPhone 不要）」をクリックして新しい Raynex.ipa を書き出し、AltStore で古いものの上からインストールします。次に署名証明書を読み込みます（SideStore は Raynex の歯車 →「署名証明書」→「SideStore から取得」、AltStore は設定で証明書を書き出してから「.p12 を読み込む…」）。最後にコンソールで「選んだゲームを iPhone に送る」をクリックするか、各ゲームの「自己署名用に書き出す」で .s2arm と .img を「Import Here」に入れてください。
 
 ## AI がそのまま操作できる
 
@@ -121,9 +121,9 @@ Mac と Windows のランチャーはどちらも操作用インターフェー�
 AI は次のコマンドで一歩ずつ進めます。各手順はランチャーのウィンドウで見えます：
 
 ```bash
-/Applications/S2Arm.app/Contents/Resources/s2armctl start        # ランチャーを開いて接続する
-/Applications/S2Arm.app/Contents/Resources/s2armctl next         # いま何をするか、誰がするか、なぜか
-/Applications/S2Arm.app/Contents/Resources/s2armctl diag export ~/Desktop/S2Arm-diagnostics.zip   # 直せないときは診断パッケージを書き出す
+/Applications/Raynex.app/Contents/Resources/s2armctl start        # ランチャーを開いて接続する
+/Applications/Raynex.app/Contents/Resources/s2armctl next         # いま何をするか、誰がするか、なぜか
+/Applications/Raynex.app/Contents/Resources/s2armctl diag export ~/Desktop/Raynex-diagnostics.zip   # 直せないときは診断パッケージを書き出す
 ```
 
 あなた本人にしかできないこと（システムの許可、Apple ID へのサインイン、スマホで「信頼」をタップ）は、AI が止まって知らせます。Windows ではランチャーのフォルダにある `s2armctl.cmd` を使い、コマンドは同じです。Windows は iPhone / iPad 用のパッケージだけを作るので、ゲーム中の問題はスマホから報告してください。ゲーム画面左上の歯車の右にある報告ボタンをタップし、どのゲームで、何をして、何が起きたかを書きます。診断パッケージも一緒に送られます。

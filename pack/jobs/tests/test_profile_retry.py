@@ -15,7 +15,7 @@ from unittest import mock
 from jobcase import JobCase
 import install
 
-REJECT = "Failed to verify code signature of /var/installd/.../S2Arm.app : 0xe8008015 (A valid provisioning profile for this executable was not found.)"
+REJECT = "Failed to verify code signature of /var/installd/.../Raynex.app : 0xe8008015 (A valid provisioning profile for this executable was not found.)"
 
 
 class SignOrRequest(JobCase):
@@ -55,9 +55,9 @@ class SetAside(JobCase):
 class RetryOnReject(JobCase):
     def setUp(self):
         super().setUp()
-        work = self.root / "ipa"; (work / "Payload/S2Arm.app").mkdir(parents=True)
-        (work / "Payload/S2Arm.app/Info.plist").write_bytes(__import__("plistlib").dumps({"CFBundleIdentifier": "x"}))
-        self.ipa = self.root / "S2Arm.ipa"
+        work = self.root / "ipa"; (work / "Payload/Raynex.app").mkdir(parents=True)
+        (work / "Payload/Raynex.app/Info.plist").write_bytes(__import__("plistlib").dumps({"CFBundleIdentifier": "x"}))
+        self.ipa = self.root / "Raynex.ipa"
         subprocess.run(["/usr/bin/ditto", "-c", "-k", "--keepParent", str(work / "Payload"), str(self.ipa)], check=True)
         self.signs, self.installs = [], []
         prof = self.root / "used.mobileprovision"; prof.write_text("P"); self.prof = prof
