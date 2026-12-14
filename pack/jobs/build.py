@@ -302,6 +302,10 @@ def runtime_env(c, game, runtime, input_ok=True):
         env["S2A_INPUT_GUIDE_SHOWN"] = "1"
     if c.r.get("uiLanguage") in ("zh-Hans", "zh-Hant", "en", "ja", "es", "fr"):   # 宿主自己的界面文案（按键引导等）跟启动器界面语言；不再决定游戏语言（见上 gameLanguage）
         env["S2A_UI_LANGUAGE"] = c.r["uiLanguage"]
+    # 在线联机（Nextendo）：启动器登录 / 退出写的就是这份快照，服务层按 NEXTENDO_CONFIG 读它（同安卓 / iOS）。
+    nextendo = c.private / "nextendo.json"
+    if nextendo.is_file():
+        env["NEXTENDO_CONFIG"] = str(nextendo)
     return env
 
 
