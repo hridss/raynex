@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Actual library/activity/installer contracts; Android and unused export have strict host stubs."""
 from pathlib import Path
+import re
 import subprocess
 import tempfile
 import textwrap
 import unittest
+import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 JAVA = ROOT / 'app/src/main/java'
@@ -405,6 +407,164 @@ public class ImportProbe {
 }
 ''',
 }
+
+# —— UI 改版（设置页分组卡片）后 LibraryActivity 引用 SettingsCards 与新的 R / 视图 API。
+#    按资源表补 R.string / R.array，ID 从 20000 起（避开下面 getString 按旧区间造玩家句的 ID）；
+#    SettingsCards 用到的图形 / 控件类只给最小桩。
+_UI_ID_BASE = 20000
+_ARRAY_ID_BASE = 30000
+
+
+def _augment_ui_stubs():
+    root = ET.parse(ROOT / 'app/src/main/res/values/strings.xml').getroot()
+    strings = [n.attrib['name'] for n in root.findall('string')]
+    arrays = [n.attrib['name'] for n in root.findall('string-array')]
+    r = STUBS['org/s2arm/android/R.java']
+    existing = set(re.findall(r'\b(\w+)\s*=', r))
+    added = ['public static final int %s=%d;' % (name, _UI_ID_BASE + i)
+             for i, name in enumerate(n for n in strings if n not in existing)]
+    assert '; } }' in r, 'R stub shape changed'
+    r = r.replace('; } }', '; ' + ' '.join(added) + ' }\n public static class array { '
+                  + ' '.join('public static final int %s=%d;' % (n, _ARRAY_ID_BASE + i) for i, n in enumerate(arrays)) + ' } }')
+    STUBS['org/s2arm/android/R.java'] = r
+    c = STUBS['android/content/Context.java']
+    c = c.replace('throw new AssertionError("diagnostic string unexpectedly requested");}',
+                  'if(id!=116&&id!=117&&id!=118)return "UI"+id;   // 其余文案（含新 UI 键）给可读占位；保存诊断 116–118 仍不许被要\n'
+                  '  throw new AssertionError("diagnostic string unexpectedly requested");}')
+    STUBS['android/content/Context.java'] = c
+    STUBS.update({
+        'android/content/res/ColorStateList.java':
+            'package android.content.res; public class ColorStateList { public static ColorStateList valueOf(int color){return new ColorStateList();} }',
+        'android/graphics/Color.java':
+            'package android.graphics; public class Color { public static final int WHITE=0xFFFFFFFF, BLACK=0xFF000000, TRANSPARENT=0; public static int parseColor(String s){return 0;} }',
+        'android/graphics/Typeface.java':
+            'package android.graphics; public class Typeface { public static final int NORMAL=0, BOLD=1; public static final Typeface DEFAULT=new Typeface(); }',
+        'android/graphics/drawable/GradientDrawable.java':
+            'package android.graphics.drawable; public class GradientDrawable { public void setColor(int c){} public void setCornerRadius(float r){} public void setStroke(int w,int c){} }',
+        'android/util/TypedValue.java':
+            'package android.util; public class TypedValue { public static final int COMPLEX_UNIT_SP=2, COMPLEX_UNIT_DIP=1; }',
+        'android/graphics/Bitmap.java': 'package android.graphics; public class Bitmap {}',
+        'android/widget/ImageView.java':
+            'package android.widget; import android.content.Context; public class ImageView extends android.view.View { public ImageView(Context c){} public void setImageBitmap(android.graphics.Bitmap b){} public void setScaleType(ScaleType t){} public enum ScaleType {CENTER_CROP} }',
+        'org/s2arm/android/AndroidNextendoSettings.java':
+            'package org.s2arm.android; final class AndroidNextendoSettings { static void show(android.app.Activity a) {} static void apply(android.app.Activity a) {} }',
+        'android/widget/Switch.java':
+            'package android.widget; import android.content.Context; public class Switch extends CompoundButton { public Switch(Context c){super(c);} public void setThumbTintList(android.content.res.ColorStateList l){} public void setTrackTintList(android.content.res.ColorStateList l){} }',
+    })
+    tv = STUBS['android/widget/TextView.java']
+    tv = tv.replace('public TextView(Context c){}', 'public TextView(Context c){ctx=c;}')
+    tv = tv.replace('public void setTextSize(float f){}',
+                    'public void setTextSize(float f){} public void setTextSize(int unit,float f){}'
+                    ' public android.graphics.Typeface face=android.graphics.Typeface.DEFAULT;'
+                    ' public void setTypeface(android.graphics.Typeface t,int style){}'
+                    ' public android.graphics.Typeface getTypeface(){return face;}'
+                    ' private android.content.Context ctx; public android.content.Context getContext(){return ctx;}'
+                    ' public void setLetterSpacing(float f){} public void setGravity(int g){}'
+                    ' public void setLineSpacing(float a,float b){}')
+    STUBS['android/widget/TextView.java'] = tv
+    # 改版后的库页还用到这些视图 / 偏好 API，桩按最小实现补齐
+    STUBS['android/view/Gravity.java'] = ('package android.view; public class Gravity { public static final int '
+        'END=8388613, START=8388611, BOTTOM=80, TOP=48, CENTER=17, CENTER_VERTICAL=16, CENTER_HORIZONTAL=1; }')
+    STUBS['android/view/View.java'] = STUBS['android/view/View.java'].replace(
+        'public void setBackgroundColor(int c){}',
+        'public void setBackgroundColor(int c){} public void setBackground(Object b){}'
+        ' public void setAlpha(float a){} public void setGravity(int g){}')
+    STUBS['android/widget/LinearLayout.java'] = STUBS['android/widget/LinearLayout.java'].replace(
+        'public static class LayoutParams { public final int width,height;',
+        'public static class LayoutParams { public static final int MATCH_PARENT=-1, WRAP_CONTENT=-2; public final int width,height;')
+    STUBS['android/widget/FrameLayout.java'] = STUBS['android/widget/FrameLayout.java'].replace(
+        'public static class LayoutParams { public LayoutParams(int w,int h){}',
+        'public static class LayoutParams { public static final int MATCH_PARENT=-1, WRAP_CONTENT=-2;'
+        ' public int topMargin,bottomMargin,leftMargin,rightMargin,gravity; public LayoutParams(int w,int h){}')
+    STUBS['android/content/res/Resources.java'] = STUBS['android/content/res/Resources.java'].replace(
+        'public android.util.DisplayMetrics getDisplayMetrics()',
+        'public String[] getStringArray(int id){return new String[0];} public android.util.DisplayMetrics getDisplayMetrics()')
+    STUBS['android/content/SharedPreferences.java'] = (
+        'package android.content; public interface SharedPreferences {'
+        ' boolean getBoolean(String key,boolean fallback); int getInt(String key,int fallback);'
+        ' String getString(String key,String fallback); Editor edit();'
+        ' interface Editor { Editor putBoolean(String key,boolean value); Editor putInt(String key,int value);'
+        ' Editor putString(String key,String value); void apply(); } }')
+    c = STUBS['android/content/Context.java']
+    c = c.replace('private final java.util.Map<String,Boolean> values=new java.util.HashMap<>();',
+                  'private final java.util.Map<String,Object> values=new java.util.HashMap<>();')
+    c = c.replace('public boolean getBoolean(String key,boolean fallback){return values.getOrDefault(key,fallback);}',
+                  'public boolean getBoolean(String key,boolean fallback){Object v=values.get(key);return v==null?fallback:(Boolean)v;}'
+                  ' public int getInt(String key,int fallback){Object v=values.get(key);return v==null?fallback:(Integer)v;}'
+                  ' public String getString(String key,String fallback){Object v=values.get(key);return v==null?fallback:(String)v;}')
+    c = c.replace('private final java.util.Map<String,Boolean> staged=new java.util.HashMap<>();',
+                  'private final java.util.Map<String,Object> staged=new java.util.HashMap<>();')
+    c = c.replace('public SharedPreferences.Editor putBoolean(String key,boolean value){staged.put(key,value);return this;}',
+                  'public SharedPreferences.Editor putBoolean(String key,boolean value){staged.put(key,value);return this;}'
+                  ' public SharedPreferences.Editor putInt(String key,int value){staged.put(key,value);return this;}'
+                  ' public SharedPreferences.Editor putString(String key,String value){staged.put(key,value);return this;}')
+    STUBS['android/content/Context.java'] = c
+    STUBS['org/s2arm/android/ControllerList.java'] = (
+        'package org.s2arm.android; final class ControllerList {'
+        ' static java.util.List<String> names(){return new java.util.ArrayList<>();}'
+        ' static void show(android.app.Activity a) {throw new AssertionError("controller list unexpectedly opened");} }')
+    STUBS['org/s2arm/android/BuildConfig.java'] = (
+        'package org.s2arm.android; public class BuildConfig { public static final boolean DEBUG=false;'
+        ' public static final String VERSION_NAME="fixture", S2A_DISPLAY_VERSION="", S2A_COMMIT=""; }')
+    STUBS['android/content/DialogInterface.java'] = STUBS['android/content/DialogInterface.java'].replace(
+        'interface OnClickListener',
+        'void dismiss(); interface OnClickListener')
+    STUBS['android/content/Context.java'] = STUBS['android/content/Context.java'].replace(
+        'public ContentResolver getContentResolver()',
+        'public android.content.res.Resources getResources(){return new android.content.res.Resources();}'
+        ' public ContentResolver getContentResolver()')
+    STUBS['android/app/AlertDialog.java'] = STUBS['android/app/AlertDialog.java'].replace(
+        'public Builder setItems(String[] items,DialogInterface.OnClickListener l){return this;}',
+        'public Builder setItems(String[] items,DialogInterface.OnClickListener l){return this;}'
+        ' public Builder setSingleChoiceItems(String[] items,int checked,DialogInterface.OnClickListener l){return this;}')
+    STUBS['android/R.java'] = (
+        'package android; public final class R { public static final class layout {'
+        ' public static final int simple_list_item_1=17367043; }'
+        ' public static final class string { public static final int ok=1, cancel=2; } }')
+    STUBS['android/app/AlertDialog.java'] = STUBS['android/app/AlertDialog.java'].replace(
+        'public Builder setMessage(CharSequence m){return this;}',
+        'public Builder setMessage(CharSequence m){return this;} public Builder setMessage(int id){return this;}'
+        ' public Builder setItems(String[] items,DialogInterface.OnClickListener l){return this;}'
+        ' public Builder setSingleChoiceItems(String[] items,int checked,DialogInterface.OnClickListener l){return this;}'
+        ' public Builder setView(android.view.View v){return this;}')
+    STUBS['android/widget/LinearLayout.java'] = STUBS['android/widget/LinearLayout.java'].replace(
+        'public int marginEnd;',
+        'public int marginEnd, topMargin, leftMargin, rightMargin, bottomMargin;')
+    STUBS['org/s2arm/android/CommunityPatchSettings.java'] = (
+        'package org.s2arm.android; final class CommunityPatchSettings {'
+        ' static String table(android.content.Context c, String t) throws java.io.IOException, BootContract.BadGame {return null;}'
+        ' static void show(android.app.Activity a, String t, CommunityPatches.Table x) {throw new AssertionError("community patches unexpectedly opened");}'
+        ' static void copyToLaunch(android.content.Context c, android.content.Intent i, String t) {}'
+        ' static Boolean fullscreenChosen(android.content.Context c, String t) {return null;}'
+        ' static void setFullscreen(android.app.Activity a, String t, CommunityPatches.Table x, boolean on) {}'
+        ' static String caps(android.content.Context c, String t) throws java.io.IOException, BootContract.BadGame {return "";} }')
+    STUBS['org/s2arm/android/LibraryShelf.java'] = STUBS['org/s2arm/android/LibraryShelf.java'].replace(
+        'String selectedId(){return null;}',
+        'String selectedId(){return null;} android.graphics.Bitmap selectedArt(){return null;}')
+    STUBS['org/s2arm/android/GameVolumeSettings.java'] = (
+        'package org.s2arm.android; final class GameVolumeSettings {'
+        ' static String item(android.content.Context c, String t) {return "sound";}'
+        ' static int saved(android.content.Context c, String t) {return 100;}'
+        ' static String label(android.content.Context c, int value) {return value + "%";}'
+        ' static void showLibrary(android.app.Activity a, String t, Runnable r) {throw new AssertionError("game volume unexpectedly opened");}'
+        ' static void showInGame(android.app.Activity a, String t) {throw new AssertionError("game volume unexpectedly opened");} }')
+    STUBS['org/s2arm/android/GameLanguageSettings.java'] = STUBS['org/s2arm/android/GameLanguageSettings.java'].replace(
+        'static void applyTo(BootSpec s) {}',
+        'static void applyTo(BootSpec s) {} static String saved(android.content.Context c, String t) {return null;}'
+        ' static String label(android.content.Context c, String t) {return "language";}')
+    STUBS['android/view/ViewGroup.java'] = ('package android.view; public class ViewGroup extends View {'
+        ' public static class LayoutParams { public static final int MATCH_PARENT=-1, WRAP_CONTENT=-2;'
+        ' public int leftMargin,rightMargin,topMargin,bottomMargin,gravity; public float weight;'
+        ' public LayoutParams(int w,int h){} public LayoutParams(int w,int h,float weight){this.weight=weight;} } }')
+    STUBS['android/view/View.java'] = STUBS['android/view/View.java'].replace(
+        'public void setAlpha(float a){}',
+        'public void setAlpha(float a){} public void setClickable(boolean c){} public void setFocusable(boolean f){}')
+    STUBS['android/widget/Switch.java'] = STUBS['android/widget/Switch.java'].replace(
+        'public void setThumbTintList',
+        'public void setShowText(boolean show){} public void toggle(){setChecked(!isChecked());} public void setThumbTintList')
+
+
+_augment_ui_stubs()
 
 STUBS['org/s2arm/android/W2ImportProbe.java'] = r'''package org.s2arm.android;
 import java.io.*; import java.nio.file.*; import java.util.concurrent.*;
