@@ -11422,5 +11422,45 @@
  {
   "source": "，需要 {0} 字节",
   "en": ", {0} bytes needed"
+ },
+ {
+  "source": "登录没有完成（等浏览器回调超时）。",
+  "en": "Sign-in didn't finish (the browser callback timed out)."
+ },
+ {
+  "source": "登录回调和本次请求对不上，请重试。",
+  "en": "The sign-in callback does not match this request. Try again."
+ },
+ {
+  "source": "登录没有完成（没有收到授权码）。",
+  "en": "Sign-in didn't finish (no authorization code was received)."
+ },
+ {
+  "source": "打不开浏览器：{0}",
+  "en": "Could not open the browser: {0}"
+ },
+ {
+  "source": "打不开浏览器，请检查默认浏览器设置。",
+  "en": "Could not open the browser. Check the default browser settings."
+ },
+ {
+  "source": "登录服务没有返回令牌，请稍后重试。",
+  "en": "The sign-in service did not return tokens. Try again later."
+ },
+ {
+  "source": "登录服务没有返回游戏令牌，请稍后重试。",
+  "en": "The sign-in service did not return a game token. Try again later."
+ },
+ {
+  "source": "登录成功，可以回到 Raynex 了。",
+  "en": "Signed in. You can return to Raynex."
+ },
+ {
+  "source": "登录没有完成，请回到 Raynex 重试。",
+  "en": "Sign-in did not finish. Return to Raynex and try again."
+ },
+ {
+  "source": "登录被拒绝：{0}",
+  "en": "Sign-in was refused: {0}"
  }
 ]
