@@ -6,7 +6,7 @@
 S2A_ANDROID_ENGINE_DIR（android/tools/engine_template.py 出的目录，同 Windows 发版）必给：Linux 只出安卓包，引擎快照要收 android/、
 带上通用 App 编译器身份；不给出的目录一款也出不了，直接判红。
 产物（<目标> 不许已存在）：
-  Raynex + Avalonia 原生库  启动器：与 Windows 同一个工程 launchers/windows/launcher/App/Raynex.csproj，
+  Raynex + Avalonia 原生库  启动器：与 Windows 同一个工程 launchers/windows/launcher/App/S2Arm.csproj，
                           dotnet publish -c Release -r linux-x64（NativeAOT），不另存一份 Linux 工程
   Engine/                 引擎快照（同 Windows：bundle_engine.snapshot_files 挑仓库文件）+ Binaries/Prepare（bundle_prepare_linux 预编件 + Tzdata）+ engine.json
   Runtime/                随包运行时（bundle_runtime_linux.py：Python、zstd、s2arm_env.sh、许可）
