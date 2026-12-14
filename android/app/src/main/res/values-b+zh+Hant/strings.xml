@@ -79,12 +79,30 @@
     <string name="nextendo_signed_out">已登出。完全結束 App 再開啟以生效。</string>
     <string name="nextendo_error">登入失敗：%1$s</string>
     <string name="nextendo_help">用 Nextendo 帳號登入即可線上連線。所有玩家的遊戲版本必須與 Nextendo 支援的一致。權杖保存在本 App 的私有目錄，遊戲啟動時由服務層更新。修改後請完全結束 App 再開啟。</string>
-    <string name="fps_overlay_show">顯示 FPS 和記憶體（FPS 為成功提交速率）</string>
+    <string name="fps_overlay_show">顯示 FPS、記憶體和溫度（FPS 為成功提交速率）</string>
     <string name="quality_high">高畫質</string>
     <string name="quality_saver">更省電</string>
     <string name="quality_note">選擇高畫質模式會開啟邊緣自適應空間放大等功能，畫面更清晰</string>
-    <string name="fps_overlay_description">遊戲幀成功提交速率，每秒更新，不是螢幕更新率；以及本 App 記憶體佔用，每 5 秒更新</string>
+    <string name="fps_overlay_description">遊戲幀成功提交速率，每秒更新，不是螢幕更新率；本 App 記憶體佔用，每 5 秒更新；電池溫度與系統發熱檔，每秒更新</string>
     <string name="fps_overlay_brief">%1$s 幀 · %2$s</string>
+    <string name="fps_overlay_thermal">電池 %1$s · 發熱 %2$s</string>
+    <string-array name="thermal_levels">
+        <item>正常</item>
+        <item>輕微</item>
+        <item>中等</item>
+        <item>嚴重</item>
+        <item>危急</item>
+        <item>緊急</item>
+        <item>即將關機</item>
+    </string-array>
+    <string name="fps_overlay_position">浮層位置</string>
+    <string-array name="fps_overlay_positions">
+        <item>上方置中</item>
+        <item>左上</item>
+        <item>右上</item>
+        <item>左下</item>
+        <item>右下</item>
+    </string-array>
     <string name="export_diagnostics">匯出診斷包…</string>
     <string name="export_diagnostics_running">正在匯出診斷包…</string>
     <string name="export_diagnostics_done">診斷包已產生：%1$s</string>
@@ -168,6 +186,65 @@
     <string name="touch_layout_save_failed">配置未儲存：%1$s</string>
     <string name="touch_menu_import">匯入配置…</string>
     <string name="touch_menu_export">匯出配置…</string>
+    <string name="exit_game">退出遊戲</string>
+    <string name="exit_game_message">請先在遊戲內儲存進度；尚未儲存的進度會遺失。</string>
+    <string name="ingame_menu_title">遊戲內選單</string>
+    <string name="ingame_menu_continue">繼續遊戲</string>
+    <string name="ingame_menu_group_link">連線</string>
+    <string name="ingame_menu_group_keys">按鍵</string>
+    <string name="ingame_menu_group_controls">操控</string>
+    <string name="ingame_menu_group_picture">畫面</string>
+    <string name="ingame_menu_group_optimize">最佳化</string>
+    <string name="ingame_menu_group_danger">危險區</string>
+    <string name="ingame_menu_local_wireless">本機無線</string>
+    <string name="ingame_menu_link_note">房間由遊戲內建立 / 加入；S2Arm 負責本機無線中繼。</string>
+    <string name="ingame_menu_eyebrow">局內</string>
+    <string name="ingame_menu_note">本局臨時調整；畫面、補丁、金手指、語言等持久項在「遊戲設定」。</string>
+    <string name="ingame_menu_todo_tag">臨時</string>
+    <string name="ingame_menu_nextendo">線上連線（Nextendo）</string>
+    <string name="ingame_menu_nextendo_note">登入 / 登出 / 帳號。</string>
+    <string name="ingame_menu_local_note">自動探索 / 本機托管 / 指定中繼。</string>
+    <string name="ingame_menu_virtual_pad">顯示虛擬按鍵</string>
+    <string name="ingame_menu_virtual_pad_note">接上手把時自動收起，隨時能叫回來。</string>
+    <string name="ingame_menu_edit_note">拖動 / 縮放，按遊戲儲存。</string>
+    <string name="ingame_menu_switch_layout">切換配置</string>
+    <string name="ingame_menu_layout_default">預設</string>
+    <string name="ingame_menu_layout_todo_note">多套配置後續接入。</string>
+    <string name="ingame_menu_volume">遊戲音量</string>
+    <string name="ingame_menu_volume_note">本局生效。</string>
+    <string name="ingame_menu_gyro">手機陀螺儀</string>
+    <string name="ingame_menu_gyro_note">手機當掌機時用。</string>
+    <string name="ingame_menu_phone_rumble">手機震動</string>
+    <string name="ingame_menu_pad_rumble">手把震動</string>
+    <string name="ingame_menu_rumble_note">本局生效。</string>
+    <string name="ingame_menu_passthrough">觸控穿透</string>
+    <string name="ingame_menu_passthrough_note">把觸控直接交給遊戲。</string>
+    <string name="ingame_menu_stick_lock">搖桿固定</string>
+    <string name="ingame_menu_stick_lock_note">尚未接入，先留位置。</string>
+    <string name="ingame_menu_coop_group">合作連線</string>
+    <string name="ingame_menu_coop_note">實驗協定，後續接入。</string>
+    <string name="ingame_menu_create_room">建立房間</string>
+    <string name="ingame_menu_create_room_note">最多 4 人；後續接入。</string>
+    <string name="ingame_menu_join_room">加入房間</string>
+    <string name="ingame_menu_join_room_note">邀請碼 / 附近房間；後續接入。</string>
+    <string name="ingame_menu_profile">玩家資料</string>
+    <string name="ingame_menu_profile_note">暱稱 / 顏色 / 標記；後續接入。</string>
+    <string name="ingame_menu_coop_hint">合作連線後續接入；現在先在遊戲庫的連線設定裡設定中繼。</string>
+    <string name="ingame_menu_save_group">存檔</string>
+    <string name="ingame_menu_save_manage">存檔管理</string>
+    <string name="ingame_menu_save_manage_note">匯入 / 匯出 / 備份；後續接入。</string>
+    <string name="ingame_menu_snapshot">即時快照</string>
+    <string name="ingame_menu_snapshot_note">儲存 / 讀取快照；後續接入。</string>
+    <string name="ingame_menu_save_hint">安卓局內存檔入口後續接入；現在先在遊戲庫的「存檔管理」裡匯入 / 匯出。</string>
+    <string name="ingame_menu_volume_steps">音量檔位</string>
+    <string name="ingame_menu_volume_steps_note">設計圖的 5 檔分段，後續接入。</string>
+    <string name="ingame_menu_console">主機模式</string>
+    <string name="ingame_menu_console_note">切換後即時生效；切不了時下次啟動生效。</string>
+    <string name="ingame_menu_pad_face">手把按鍵配置</string>
+    <string name="ingame_menu_pad_face_note">所有手把共用。</string>
+    <string name="ingame_menu_fps">效能浮層</string>
+    <string name="ingame_menu_fps_note">FPS、記憶體與溫度。</string>
+    <string name="ingame_menu_cheats_note">逐條打開，約 1 秒生效。</string>
     <string name="touch_layout_imported">配置已匯入</string>
     <string name="touch_layout_exported">配置已匯出</string>
     <string name="touch_layout_import_failed">配置未匯入：%1$s</string>
@@ -286,6 +363,7 @@
     <string name="cpatch_title_fps_patch">幀率修補檔</string>
     <string name="cpatch_title_gfx_patch">畫面修補檔</string>
     <string name="cpatch_title_auto_ratio">滿屏補丁（按螢幕比例自動選）</string>
+    <string name="cpatch_title_adaptive">自適應滿屏（任意螢幕比例）</string>
     <string name="cpatch_open">社群修補檔…</string>
     <string name="cpatch_load_failed">讀不到這款的社群修補檔，所以沒有列出來。請用電腦上的 S2Arm 重新安裝這款，再試一次。</string>
     <string name="game_language">遊戲語言</string>
@@ -298,6 +376,34 @@
     <string name="game_volume_item">聲音：%1$s</string>
     <string name="game_volume_mute">靜音</string>
     <string name="game_volume_save_failed">這款的聲音設定沒存下來。</string>
+    <string name="game_group_picture">畫面</string>
+    <string name="game_group_optimize">優化</string>
+    <string name="game_group_sound">聲音</string>
+    <string name="game_group_language">語言</string>
+    <string name="game_group_save">存檔與資料</string>
+    <string name="game_volume_row">遊戲音量</string>
+    <string name="game_volume_note">下次啟動生效。</string>
+    <string name="game_settings_meta">本款設定</string>
+    <string name="settings_todo_tag">臨時</string>
+    <string name="game_fps_toggle">60 幀</string>
+    <string name="game_fps_mode">影格率檔位</string>
+    <string name="game_fps_mode_auto">自動</string>
+    <string name="game_brightness">亮度</string>
+    <string name="game_long_press">長按鎖定 ZL / ZR</string>
+    <string name="game_opacity">按鍵不透明度</string>
+    <string name="game_todo_note">尚未接入，先留位置。</string>
+    <string name="game_cheats_note">在遊戲內四指選單裡開關。</string>
+    <string name="game_cheats_hint">安卓的金手指在遊戲內四指選單裡逐條打開；遊戲庫這一列先佔位，後續再接。</string>
+    <string name="game_fullscreen_note">沒有寬螢幕補丁時也走通用方案。</string>
+    <string name="mods_count">%1$d 份</string>
+    <string name="game_controls_layout">按鍵配置</string>
+    <string name="game_controls_note">啟動遊戲後，用四指選單裡的「編輯」調整。</string>
+    <string name="game_controls_value">遊戲內</string>
+    <string name="game_save_manage">存檔管理</string>
+    <string name="game_save_manage_note">匯入 / 匯出 / 備份</string>
+    <string name="game_data">遊戲資料</string>
+    <string name="game_group_controls">控制</string>
+    <string name="game_group_danger">危險區</string>
     <string name="cheats_title">金手指</string>
     <string name="cheats_import">匯入 txt</string>
     <string name="cheats_footer">逐條開啟，約 1 秒生效，不需重新啟動。金手指可能影響存檔，建議先備份。</string>
@@ -354,6 +460,40 @@
     <string name="keyboard_invalid">請檢查字數和允許輸入的字元</string>
     <string name="load_starting">正在啟動…</string>
     <string name="settings_app_section">App 設定</string>
+    <string name="appsettings_group_data">遊戲與資料</string>
+    <string name="appsettings_group_link">連線</string>
+    <string name="appsettings_group_picture">畫面與效能</string>
+    <string name="appsettings_group_controls">控制裝置</string>
+    <string name="appsettings_group_diagnostics">診斷與報修</string>
+    <string name="appsettings_group_about">平台與關於</string>
+    <string name="appsettings_import">匯入遊戲</string>
+    <string name="appsettings_import_note">放進「放這裡匯入」，啟動 / 回前景自動掃描。</string>
+    <string name="appsettings_pack">在手機上出包</string>
+    <string name="appsettings_local_wireless">本機無線</string>
+    <string name="appsettings_ldn_note">自動探索 / 本機托管 / 指定中繼。</string>
+    <string name="appsettings_nextendo">線上連線（Nextendo）</string>
+    <string name="appsettings_nextendo_note">登入 / 登出 / 帳號。</string>
+    <string name="appsettings_link_note">房間由遊戲內建立 / 加入；S2Arm 負責帳號與中繼。</string>
+    <string name="appsettings_fps">影格率顯示</string>
+    <string name="appsettings_fps_note">FPS、記憶體與溫度；FPS 為成功提交速率。</string>
+    <string name="appsettings_fps_position_note">上中或四角。</string>
+    <string name="appsettings_quality">全域畫質</string>
+    <string name="appsettings_controllers">控制器</string>
+    <string name="appsettings_controllers_note">已連接 %1$d 個</string>
+    <string name="appsettings_report">故障報修</string>
+    <string name="appsettings_report_note">上傳日誌，拿一個短碼。</string>
+    <string name="appsettings_version">版本</string>
+    <string name="appsettings_group_interface">介面</string>
+    <string name="appsettings_interface_language">介面語言</string>
+    <string name="appsettings_interface_system">跟隨系統</string>
+    <string name="appsettings_interface_note">在系統設定 → 應用程式 → S2Arm 裡改。</string>
+    <string name="appsettings_data_folder">資料夾</string>
+    <string name="appsettings_data_note">本機固定目錄；在「匯入遊戲」裡放兩件套。</string>
+    <string name="appsettings_data_value">本機</string>
+    <string name="appsettings_face_layout">面鍵配置</string>
+    <string name="appsettings_face_note">所有控制器共用；自訂在遊戲內改；下次進遊戲生效。</string>
+    <string name="appsettings_gyro">手機陀螺儀</string>
+    <string name="appsettings_gyro_note">手機當掌機時用；下次進遊戲生效。</string>
     <string name="settings_game_section">遊戲設定</string>
     <string name="controllers_title">手把</string>
     <string name="controllers_none">未連線手把</string>
@@ -374,12 +514,12 @@
     <string name="guide_title_report">遇到問題，一鍵報修</string>
     <string name="guide_settings_app">**右上角齒輪**：整個 App 的設定，畫質、連線、故障報修都在這裡。</string>
     <string name="guide_settings_game">**選中一款遊戲，點頂欄的調節圖示（遊戲設定）**：這款的存檔、社群補丁、語言和 mod。</string>
-    <string name="guide_settings_ingame">**遊戲裡左上角的齒輪**，隨時開啟遊戲內選單：按鍵位置、金手指等。</string>
+    <string name="guide_settings_ingame">**遊戲裡右上角的齒輪**，隨時開啟遊戲內選單：按鍵位置、金手指等。</string>
     <string name="guide_cheats_import">在金手指面板點**「匯入 txt」**放進金手指檔案，**預設是關的**。</string>
-    <string name="guide_cheats_ingame">遊戲裡：**左上角齒輪 → 金手指**，想用哪條就開啟哪條，約 1 秒生效。</string>
+    <string name="guide_cheats_ingame">遊戲裡：**右上角齒輪 → 金手指**，想用哪條就開啟哪條，約 1 秒生效。</string>
     <string name="guide_report_where">**右上角齒輪 → 最下面的「故障報修」**。</string>
     <string name="guide_report_code">寫一句發生了什麼（必填），點上傳，會拿到一個 **D-** 開頭的短碼，貼到群裡或 GitHub 帖子就行。</string>
-    <string name="guide_report_ingame">遊戲裡：**左上角齒輪右邊的報修鈕**。</string>
+    <string name="guide_report_ingame">遊戲裡：**右上角齒輪左邊的報修鈕**。</string>
     <string name="guide_skip">跳過</string>
     <string name="guide_back">返回</string>
     <string name="guide_next">下一步</string>
@@ -414,4 +554,7 @@
     <string name="odpack_channel">出包</string>
     <string name="game_session_channel">遊戲工作階段</string>
     <string name="game_session_active">遊戲執行中，切到背景保持執行</string>
+    <!-- #2921 游戏库这款的「满屏」开关：逐字同 iOS settings.toggle.fullscreen / settings.fullscreen.patchNote -->
+    <string name="settings_toggle_fullscreen">滿屏</string>
+    <string name="settings_fullscreen_patch_note">社區滿屏補丁接管</string>
 </resources>

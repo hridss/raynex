@@ -79,12 +79,30 @@
     <string name="nextendo_signed_out">Déconnecté. Quittez complètement l’application et rouvrez-la pour appliquer.</string>
     <string name="nextendo_error">Échec de la connexion : %1$s</string>
     <string name="nextendo_help">Connectez-vous avec un compte Nextendo pour jouer en ligne. Tous les joueurs doivent utiliser une version du jeu prise en charge par Nextendo. Les jetons restent dans le stockage privé de cette application ; le jeu les actualise au démarrage. Quittez complètement et rouvrez l’application après modification.</string>
-    <string name="fps_overlay_show">Afficher les FPS et la mémoire (FPS = images soumises avec succès)</string>
+    <string name="fps_overlay_show">Afficher les FPS, la mémoire et la température (FPS = images soumises avec succès)</string>
     <string name="quality_high">Haute qualité</string>
     <string name="quality_saver">Économie de batterie</string>
     <string name="quality_note">Haute qualité active la mise à l\'échelle spatiale adaptative aux contours et des fonctions similaires pour une image plus nette.</string>
-    <string name="fps_overlay_description">Images du jeu soumises avec succès par seconde, pas la fréquence de rafraîchissement de l\'écran ; et la mémoire de cette app, mise à jour toutes les 5 secondes</string>
+    <string name="fps_overlay_description">Images du jeu soumises avec succès par seconde, pas la fréquence de rafraîchissement de l\'écran ; la mémoire de cette app, mise à jour toutes les 5 secondes ; la température de la batterie et le niveau de chauffe du système, mis à jour chaque seconde</string>
     <string name="fps_overlay_brief">%1$s FPS · %2$s</string>
+    <string name="fps_overlay_thermal">Batterie %1$s · Chauffe %2$s</string>
+    <string-array name="thermal_levels">
+        <item>normale</item>
+        <item>légère</item>
+        <item>modérée</item>
+        <item>forte</item>
+        <item>critique</item>
+        <item>urgence</item>
+        <item>arrêt</item>
+    </string-array>
+    <string name="fps_overlay_position">Position de l\'indicateur</string>
+    <string-array name="fps_overlay_positions">
+        <item>En haut au centre</item>
+        <item>En haut à gauche</item>
+        <item>En haut à droite</item>
+        <item>En bas à gauche</item>
+        <item>En bas à droite</item>
+    </string-array>
     <string name="export_diagnostics">Exporter le diagnostic…</string>
     <string name="export_diagnostics_running">Export du diagnostic…</string>
     <string name="export_diagnostics_done">Diagnostic prêt : %1$s</string>
@@ -168,6 +186,65 @@
     <string name="touch_layout_save_failed">Disposition non enregistrée : %1$s</string>
     <string name="touch_menu_import">Importer une disposition…</string>
     <string name="touch_menu_export">Exporter la disposition…</string>
+    <string name="exit_game">Quitter le jeu</string>
+    <string name="exit_game_message">Enregistrez d\'abord votre progression dans le jeu ; la progression non enregistrée sera perdue.</string>
+    <string name="ingame_menu_title">Menu en jeu</string>
+    <string name="ingame_menu_continue">Continuer</string>
+    <string name="ingame_menu_group_link">Multijoueur</string>
+    <string name="ingame_menu_group_keys">Boutons</string>
+    <string name="ingame_menu_group_controls">Commandes</string>
+    <string name="ingame_menu_group_picture">Image</string>
+    <string name="ingame_menu_group_optimize">Améliorations</string>
+    <string name="ingame_menu_group_danger">Zone sensible</string>
+    <string name="ingame_menu_local_wireless">Sans fil local</string>
+    <string name="ingame_menu_link_note">Les salons sont créés et rejoints dans le jeu ; S2Arm gère le relais sans fil local.</string>
+    <string name="ingame_menu_eyebrow">EN JEU</string>
+    <string name="ingame_menu_note">Réglages pour cette session ; image, correctifs, codes et langue sont dans Réglages du jeu.</string>
+    <string name="ingame_menu_todo_tag">TEMP</string>
+    <string name="ingame_menu_nextendo">Jeu en ligne (Nextendo)</string>
+    <string name="ingame_menu_nextendo_note">Connexion, déconnexion, compte.</string>
+    <string name="ingame_menu_local_note">Découverte auto, hébergement local ou relais.</string>
+    <string name="ingame_menu_virtual_pad">Afficher les commandes à l’écran</string>
+    <string name="ingame_menu_virtual_pad_note">Masqué avec une manette ; réaffichable à tout moment.</string>
+    <string name="ingame_menu_edit_note">Glisser et redimensionner ; enregistré par jeu.</string>
+    <string name="ingame_menu_switch_layout">Changer la disposition</string>
+    <string name="ingame_menu_layout_default">Par défaut</string>
+    <string name="ingame_menu_layout_todo_note">Plusieurs dispositions plus tard.</string>
+    <string name="ingame_menu_volume">Volume du jeu</string>
+    <string name="ingame_menu_volume_note">Appliqué immédiatement.</string>
+    <string name="ingame_menu_gyro">Gyroscope du téléphone</string>
+    <string name="ingame_menu_gyro_note">Utilisé quand le téléphone sert de console.</string>
+    <string name="ingame_menu_phone_rumble">Vibration du téléphone</string>
+    <string name="ingame_menu_pad_rumble">Vibration de la manette</string>
+    <string name="ingame_menu_rumble_note">Appliqué immédiatement.</string>
+    <string name="ingame_menu_passthrough">Passage tactile</string>
+    <string name="ingame_menu_passthrough_note">Transmet les touches au jeu.</string>
+    <string name="ingame_menu_stick_lock">Verrouiller le stick</string>
+    <string name="ingame_menu_stick_lock_note">Pas encore branché ; emplacement réservé.</string>
+    <string name="ingame_menu_coop_group">Coopération</string>
+    <string name="ingame_menu_coop_note">Protocole expérimental ; à venir.</string>
+    <string name="ingame_menu_create_room">Créer un salon</string>
+    <string name="ingame_menu_create_room_note">Jusqu’à 4 joueurs ; à venir.</string>
+    <string name="ingame_menu_join_room">Rejoindre un salon</string>
+    <string name="ingame_menu_join_room_note">Code d’invitation ou salons proches ; à venir.</string>
+    <string name="ingame_menu_profile">Profil du joueur</string>
+    <string name="ingame_menu_profile_note">Nom, couleur et marqueur ; à venir.</string>
+    <string name="ingame_menu_coop_hint">Les salons coopératifs ne sont pas encore branchés. Configurez le relais dans les réglages multijoueur de la bibliothèque.</string>
+    <string name="ingame_menu_save_group">Sauvegardes</string>
+    <string name="ingame_menu_save_manage">Gestion des sauvegardes</string>
+    <string name="ingame_menu_save_manage_note">Importer / exporter / copie ; à venir.</string>
+    <string name="ingame_menu_snapshot">Instantané</string>
+    <string name="ingame_menu_snapshot_note">Enregistrer / charger un instantané ; à venir.</string>
+    <string name="ingame_menu_save_hint">Les outils de sauvegarde en jeu ne sont pas encore branchés. Utilisez Gestion des sauvegardes dans la bibliothèque.</string>
+    <string name="ingame_menu_volume_steps">Paliers de volume</string>
+    <string name="ingame_menu_volume_steps_note">Contrôle segmenté à cinq paliers ; à venir.</string>
+    <string name="ingame_menu_console">Mode docké</string>
+    <string name="ingame_menu_console_note">Appliqué à chaud si possible, sinon au prochain lancement.</string>
+    <string name="ingame_menu_pad_face">Disposition des boutons</string>
+    <string name="ingame_menu_pad_face_note">Partagée par toutes les manettes.</string>
+    <string name="ingame_menu_fps">Superposition de performance</string>
+    <string name="ingame_menu_fps_note">FPS, mémoire et température.</string>
+    <string name="ingame_menu_cheats_note">Un par un ; effet en ~1 s.</string>
     <string name="touch_layout_imported">Disposition importée</string>
     <string name="touch_layout_exported">Disposition exportée</string>
     <string name="touch_layout_import_failed">Disposition non importée : %1$s</string>
@@ -286,6 +363,7 @@
     <string name="cpatch_title_fps_patch">Correctif de fréquence d\'images</string>
     <string name="cpatch_title_gfx_patch">Correctif graphique</string>
     <string name="cpatch_title_auto_ratio">Correctif plein écran (choisi selon votre ratio d\'écran)</string>
+    <string name="cpatch_title_adaptive">Plein écran adaptatif (tout format d\'image)</string>
     <string name="cpatch_open">Correctifs de la communauté…</string>
     <string name="cpatch_load_failed">Impossible de lire les correctifs de la communauté de ce jeu : ils ne sont donc pas affichés. Réinstallez le jeu depuis S2Arm sur votre ordinateur, puis réessayez.</string>
     <string name="game_language">Langue du jeu</string>
@@ -298,6 +376,34 @@
     <string name="game_volume_item">Son : %1$s</string>
     <string name="game_volume_mute">Muet</string>
     <string name="game_volume_save_failed">Impossible d’enregistrer le réglage du son pour ce jeu.</string>
+    <string name="game_group_picture">Image</string>
+    <string name="game_group_optimize">Optimisation</string>
+    <string name="game_group_sound">Son</string>
+    <string name="game_group_language">Langue</string>
+    <string name="game_group_save">Sauvegardes et données</string>
+    <string name="game_volume_row">Volume du jeu</string>
+    <string name="game_volume_note">Appliqué au prochain lancement.</string>
+    <string name="game_settings_meta">Réglages de ce jeu</string>
+    <string name="settings_todo_tag">TEMP</string>
+    <string name="game_fps_toggle">60 ips</string>
+    <string name="game_fps_mode">Fréquence d’images</string>
+    <string name="game_fps_mode_auto">Auto</string>
+    <string name="game_brightness">Luminosité</string>
+    <string name="game_long_press">Maintenir ZL / ZR</string>
+    <string name="game_opacity">Opacité des boutons</string>
+    <string name="game_todo_note">Pas encore branché ; emplacement réservé.</string>
+    <string name="game_cheats_note">À activer dans le menu à quatre doigts du jeu.</string>
+    <string name="game_cheats_hint">Sur Android, les codes sont activés un par un dans le menu à quatre doigts du jeu ; cette ligne est un emplacement réservé.</string>
+    <string name="game_fullscreen_note">Sans correctif grand écran, le mode générique s’applique.</string>
+    <string name="mods_count">%1$d mods</string>
+    <string name="game_controls_layout">Disposition des boutons</string>
+    <string name="game_controls_note">À régler dans le menu à quatre doigts après le lancement.</string>
+    <string name="game_controls_value">Dans le jeu</string>
+    <string name="game_save_manage">Gestion des sauvegardes</string>
+    <string name="game_save_manage_note">Importer / exporter / copie</string>
+    <string name="game_data">Données du jeu</string>
+    <string name="game_group_controls">Commandes</string>
+    <string name="game_group_danger">Zone de danger</string>
     <string name="cheats_title">Codes de triche</string>
     <string name="cheats_import">Importer .txt</string>
     <string name="cheats_footer">Activez les entrées une par une ; chacune prend effet en environ une seconde, sans redémarrage. Les codes de triche peuvent affecter les sauvegardes, faites une copie d\'abord.</string>
@@ -354,6 +460,40 @@
     <string name="keyboard_invalid">Vérifiez la longueur et les caractères autorisés</string>
     <string name="load_starting">Démarrage…</string>
     <string name="settings_app_section">Réglages de l\'app</string>
+    <string name="appsettings_group_data">Jeu et données</string>
+    <string name="appsettings_group_link">Multijoueur</string>
+    <string name="appsettings_group_picture">Image et performances</string>
+    <string name="appsettings_group_controls">Manettes</string>
+    <string name="appsettings_group_diagnostics">Diagnostic et assistance</string>
+    <string name="appsettings_group_about">Plateforme et à propos</string>
+    <string name="appsettings_import">Importer des jeux</string>
+    <string name="appsettings_import_note">Placez les deux fichiers dans le dossier d’importation ; analysés au démarrage et au retour.</string>
+    <string name="appsettings_pack">Empaqueter sur ce téléphone</string>
+    <string name="appsettings_local_wireless">Sans fil local</string>
+    <string name="appsettings_ldn_note">Découverte automatique, hébergement sur cet appareil ou adresse de relais.</string>
+    <string name="appsettings_nextendo">Jeu en ligne (Nextendo)</string>
+    <string name="appsettings_nextendo_note">Connexion, déconnexion, compte.</string>
+    <string name="appsettings_link_note">Les salons sont créés et rejoints dans le jeu ; S2Arm gère le compte et le relais.</string>
+    <string name="appsettings_fps">Affichage du taux de images</string>
+    <string name="appsettings_fps_note">FPS, mémoire et température ; les FPS indiquent le taux de présentation réussi.</string>
+    <string name="appsettings_fps_position_note">En haut au centre ou dans un coin.</string>
+    <string name="appsettings_quality">Qualité globale</string>
+    <string name="appsettings_controllers">Manettes</string>
+    <string name="appsettings_controllers_note">%1$d connectés</string>
+    <string name="appsettings_report">Signaler un problème</string>
+    <string name="appsettings_report_note">Envoyez les journaux et obtenez un code court.</string>
+    <string name="appsettings_version">Version</string>
+    <string name="appsettings_group_interface">Interface</string>
+    <string name="appsettings_interface_language">Langue de l’interface</string>
+    <string name="appsettings_interface_system">Comme le système</string>
+    <string name="appsettings_interface_note">Modifiez-le dans Réglages → Applications → S2Arm.</string>
+    <string name="appsettings_data_folder">Dossier de données</string>
+    <string name="appsettings_data_note">Dossier fixe de l’application ; placez les deux fichiers dans Importer des jeux.</string>
+    <string name="appsettings_data_value">Sur cet appareil</string>
+    <string name="appsettings_face_layout">Boutons de face</string>
+    <string name="appsettings_face_note">Partagé par toutes les manettes ; la disposition personnalisée se modifie dans le jeu ; appliqué au prochain lancement.</string>
+    <string name="appsettings_gyro">Gyroscope du téléphone</string>
+    <string name="appsettings_gyro_note">Utilisé quand le téléphone sert de console ; appliqué au prochain lancement.</string>
     <string name="settings_game_section">Réglages du jeu</string>
     <string name="controllers_title">Manettes</string>
     <string name="controllers_none">Aucune manette connectée</string>
@@ -374,12 +514,12 @@
     <string name="guide_title_report">Bloqué ? Envoyez-nous un rapport</string>
     <string name="guide_settings_app">**Roue dentée en haut à droite** : réglages de l\'ensemble de l\'app, comme la qualité d\'image, le sans fil local et signaler un problème.</string>
     <string name="guide_settings_game">**Sélectionnez un jeu, puis le bouton curseurs en haut (Réglages du jeu)** : les sauvegardes de ce jeu, les correctifs de la communauté, la langue et les mods.</string>
-    <string name="guide_settings_ingame">**Dans un jeu, la roue dentée en haut à gauche** ouvre le menu du jeu à tout moment : position des boutons, codes de triche, etc.</string>
+    <string name="guide_settings_ingame">**Dans un jeu, la roue dentée en haut à droite** ouvre le menu du jeu à tout moment : position des boutons, codes de triche, etc.</string>
     <string name="guide_cheats_import">Ajoutez des fichiers de codes de triche avec **Importer .txt** dans le panneau des codes de triche ; ils sont **désactivés** par défaut.</string>
-    <string name="guide_cheats_ingame">Dans un jeu : **roue dentée en haut à gauche → Codes de triche**, puis activez ceux que vous voulez. Chacun prend effet en environ une seconde.</string>
+    <string name="guide_cheats_ingame">Dans un jeu : **roue dentée en haut à droite → Codes de triche**, puis activez ceux que vous voulez. Chacun prend effet en environ une seconde.</string>
     <string name="guide_report_where">**Roue dentée en haut à droite → Signaler un problème** en bas.</string>
     <string name="guide_report_code">Ajoutez une phrase sur ce qui s\'est passé (obligatoire) et téléversez. Vous obtenez un code court commençant par **D-** ; collez-le dans le groupe de discussion ou une issue GitHub.</string>
-    <string name="guide_report_ingame">Dans un jeu : **le bouton de signalement à droite de la roue dentée en haut à gauche**.</string>
+    <string name="guide_report_ingame">Dans un jeu : **le bouton de signalement à gauche de la roue dentée en haut à droite**.</string>
     <string name="guide_skip">Passer</string>
     <string name="guide_back">Retour</string>
     <string name="guide_next">Suivant</string>
@@ -414,4 +554,7 @@
     <string name="odpack_channel">Empaquetage</string>
     <string name="game_session_channel">Sessions de jeu</string>
     <string name="game_session_active">Jeu en cours ; reste actif en arrière-plan</string>
+    <!-- #2921 游戏库这款的「满屏」开关：逐字同 iOS settings.toggle.fullscreen / settings.fullscreen.patchNote -->
+    <string name="settings_toggle_fullscreen">Plein écran</string>
+    <string name="settings_fullscreen_patch_note">Correctif plein écran de la communauté</string>
 </resources>

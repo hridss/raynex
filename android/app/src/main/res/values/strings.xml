@@ -90,13 +90,31 @@
     <string name="nextendo_signed_out">Signed out. Fully exit the app and reopen to apply.</string>
     <string name="nextendo_error">Sign-in failed: %1$s</string>
     <string name="nextendo_help">Sign in with a Nextendo account to play online. All players must use a game version that Nextendo supports. Tokens stay in this app&#8217;s private storage; the game refreshes them when it starts. Fully exit and reopen the app after changes.</string>
-    <string name="fps_overlay_show">Show FPS and memory (FPS = successful frame submissions)</string>
+    <string name="fps_overlay_show">Show FPS, memory and temperature (FPS = successful frame submissions)</string>
     <string name="quality_high">High quality</string>
     <string name="quality_saver">Battery saver</string>
     <string name="quality_note">High quality turns on edge-adaptive spatial upscaling and similar features for a sharper picture.</string>
-    <string name="fps_overlay_description">Successful game frame submissions per second, not the screen refresh rate; and this app\'s memory, updated every 5 seconds</string>
+    <string name="fps_overlay_description">Successful game frame submissions per second, not the screen refresh rate; this app\'s memory, updated every 5 seconds; battery temperature and the system heat level, updated every second</string>
     <!-- In-game overlay line; verbatim S2A_UI_HUD_BRIEF_EN (runtime/include/s2a_ui_text.h) with %llu / %s as %1$s / %2$s (#528 item 15) -->
     <string name="fps_overlay_brief">%1$s FPS · %2$s</string>
+    <string name="fps_overlay_thermal">Battery %1$s · Heat %2$s</string>
+    <string-array name="thermal_levels">
+        <item>normal</item>
+        <item>light</item>
+        <item>moderate</item>
+        <item>severe</item>
+        <item>critical</item>
+        <item>emergency</item>
+        <item>shutdown</item>
+    </string-array>
+    <string name="fps_overlay_position">Overlay position</string>
+    <string-array name="fps_overlay_positions">
+        <item>Top center</item>
+        <item>Top left</item>
+        <item>Top right</item>
+        <item>Bottom left</item>
+        <item>Bottom right</item>
+    </string-array>
     <!-- #528 item 15: player diagnostic bundle (library screen) -->
     <string name="export_diagnostics">Export diagnostics…</string>
     <string name="export_diagnostics_running">Exporting diagnostics…</string>
@@ -189,6 +207,65 @@
     <string name="touch_layout_save_failed">Layout not saved: %1$s</string>
     <string name="touch_menu_import">Import layout…</string>
     <string name="touch_menu_export">Export layout…</string>
+    <string name="exit_game">Exit game</string>
+    <string name="exit_game_message">Save your progress in the game first; unsaved progress will be lost.</string>
+    <string name="ingame_menu_title">In-game menu</string>
+    <string name="ingame_menu_continue">Continue</string>
+    <string name="ingame_menu_group_link">Multiplayer</string>
+    <string name="ingame_menu_group_keys">Buttons</string>
+    <string name="ingame_menu_group_controls">Controls</string>
+    <string name="ingame_menu_group_picture">Picture</string>
+    <string name="ingame_menu_group_optimize">Enhancements</string>
+    <string name="ingame_menu_group_danger">Danger zone</string>
+    <string name="ingame_menu_local_wireless">Local wireless</string>
+    <string name="ingame_menu_link_note">Rooms are created and joined in the game; S2Arm handles the local wireless relay.</string>
+    <string name="ingame_menu_eyebrow">IN GAME</string>
+    <string name="ingame_menu_note">Temporary for this session; picture, patches, cheats and language live in Game settings.</string>
+    <string name="ingame_menu_todo_tag">TEMP</string>
+    <string name="ingame_menu_nextendo">Online play (Nextendo)</string>
+    <string name="ingame_menu_nextendo_note">Sign in, sign out, account.</string>
+    <string name="ingame_menu_local_note">Auto discovery, host on this device, or a relay address.</string>
+    <string name="ingame_menu_virtual_pad">Show on-screen pad</string>
+    <string name="ingame_menu_virtual_pad_note">Hidden automatically when a controller is connected; bring it back anytime.</string>
+    <string name="ingame_menu_edit_note">Drag and resize; saved per game.</string>
+    <string name="ingame_menu_switch_layout">Switch layout</string>
+    <string name="ingame_menu_layout_default">Default</string>
+    <string name="ingame_menu_layout_todo_note">Multiple layouts coming later.</string>
+    <string name="ingame_menu_volume">Game volume</string>
+    <string name="ingame_menu_volume_note">Applies immediately.</string>
+    <string name="ingame_menu_gyro">Phone gyro</string>
+    <string name="ingame_menu_gyro_note">Used when the phone is the handheld.</string>
+    <string name="ingame_menu_phone_rumble">Phone vibration</string>
+    <string name="ingame_menu_pad_rumble">Controller vibration</string>
+    <string name="ingame_menu_rumble_note">Applies immediately.</string>
+    <string name="ingame_menu_passthrough">Touch passthrough</string>
+    <string name="ingame_menu_passthrough_note">Pass touches straight to the game.</string>
+    <string name="ingame_menu_stick_lock">Stick lock</string>
+    <string name="ingame_menu_stick_lock_note">Not wired yet; placeholder.</string>
+    <string name="ingame_menu_coop_group">Co-op</string>
+    <string name="ingame_menu_coop_note">Experimental protocol; coming later.</string>
+    <string name="ingame_menu_create_room">Create room</string>
+    <string name="ingame_menu_create_room_note">Up to 4 players; coming later.</string>
+    <string name="ingame_menu_join_room">Join room</string>
+    <string name="ingame_menu_join_room_note">Invite code or nearby rooms; coming later.</string>
+    <string name="ingame_menu_profile">Player profile</string>
+    <string name="ingame_menu_profile_note">Name, colour and marker; coming later.</string>
+    <string name="ingame_menu_coop_hint">Co-op rooms are not wired yet. For now configure the relay in the library’s multiplayer settings.</string>
+    <string name="ingame_menu_save_group">Saves</string>
+    <string name="ingame_menu_save_manage">Save management</string>
+    <string name="ingame_menu_save_manage_note">Import / export / backup; coming later.</string>
+    <string name="ingame_menu_snapshot">Instant snapshot</string>
+    <string name="ingame_menu_snapshot_note">Save / restore a snapshot; coming later.</string>
+    <string name="ingame_menu_save_hint">In-game save tools are not wired yet. For now use Save management in the library.</string>
+    <string name="ingame_menu_volume_steps">Volume steps</string>
+    <string name="ingame_menu_volume_steps_note">Five-step segmented control; coming later.</string>
+    <string name="ingame_menu_console">Docked mode</string>
+    <string name="ingame_menu_console_note">Applies live when possible; otherwise next launch.</string>
+    <string name="ingame_menu_pad_face">Controller face layout</string>
+    <string name="ingame_menu_pad_face_note">Shared by all controllers.</string>
+    <string name="ingame_menu_fps">Performance overlay</string>
+    <string name="ingame_menu_fps_note">FPS, memory and temperature.</string>
+    <string name="ingame_menu_cheats_note">Toggle one by one; about 1 second to apply.</string>
     <string name="touch_layout_imported">Layout imported</string>
     <string name="touch_layout_exported">Layout exported</string>
     <string name="touch_layout_import_failed">Layout not imported: %1$s</string>
@@ -312,6 +389,7 @@
     <string name="cpatch_title_fps_patch">Frame rate patch</string>
     <string name="cpatch_title_gfx_patch">Graphics patch</string>
     <string name="cpatch_title_auto_ratio">Full-screen patch (picked for your screen ratio)</string>
+    <string name="cpatch_title_adaptive">Adaptive full screen (any aspect ratio)</string>
     <string name="cpatch_open">Community patches…</string>
     <string name="cpatch_load_failed">Couldn\'t read this game\'s community patches, so they aren\'t listed. Install the game again from S2Arm on your computer, then try again.</string>
     <!-- 游戏语言（按款选，GameLanguageSettings）：逐字同 iOS ios/l10n 的 settings.gameLanguage / .system / .restart / .fallback（%@ 写成 %1$s、%2$s）与 common.gotIt -->
@@ -325,6 +403,34 @@
     <string name="game_volume_item">Sound: %1$s</string>
     <string name="game_volume_mute">Mute</string>
     <string name="game_volume_save_failed">Could not save the sound setting for this game.</string>
+    <string name="game_group_picture">Screen</string>
+    <string name="game_group_optimize">Optimization</string>
+    <string name="game_group_sound">Sound</string>
+    <string name="game_group_language">Language</string>
+    <string name="game_group_save">Saves &amp; data</string>
+    <string name="game_volume_row">Game volume</string>
+    <string name="game_volume_note">Applies next launch.</string>
+    <string name="game_settings_meta">Settings for this game</string>
+    <string name="settings_todo_tag">TEMP</string>
+    <string name="game_fps_toggle">60 fps</string>
+    <string name="game_fps_mode">Frame rate</string>
+    <string name="game_fps_mode_auto">Auto</string>
+    <string name="game_brightness">Brightness</string>
+    <string name="game_long_press">Hold to lock ZL / ZR</string>
+    <string name="game_opacity">Button opacity</string>
+    <string name="game_todo_note">Not wired yet; placeholder.</string>
+    <string name="game_cheats_note">Toggle in the in-game four-finger menu.</string>
+    <string name="game_cheats_hint">On Android, cheats are toggled one by one in the in-game four-finger menu. This row is a placeholder for later.</string>
+    <string name="game_fullscreen_note">Falls back to the generic fullscreen path when there is no widescreen patch.</string>
+    <string name="mods_count">%1$d mods</string>
+    <string name="game_controls_layout">Button layout</string>
+    <string name="game_controls_note">Adjust it in the four-finger menu after the game starts.</string>
+    <string name="game_controls_value">In game</string>
+    <string name="game_save_manage">Save management</string>
+    <string name="game_save_manage_note">Import / export / backup</string>
+    <string name="game_data">Game data</string>
+    <string name="game_group_controls">Controls</string>
+    <string name="game_group_danger">Danger zone</string>
     <!-- 金手指面板（CheatsPanel，同 iOS ios/vpad_cheats.m）：逐字同 iOS ios/l10n 的 cheats.*（%@ 写成 %1$s、%2$s），cheats_delete 同 common.delete -->
     <string name="cheats_title">Cheats</string>
     <string name="cheats_import">Import .txt</string>
@@ -385,6 +491,40 @@
     <!-- Loading page in the game (iOS ios/loadpage.m); library: App settings / Game settings sections and the controllers chip (iOS "Game settings", "Controllers", "No controllers connected") -->
     <string name="load_starting">Starting…</string>
     <string name="settings_app_section">App settings</string>
+    <string name="appsettings_group_data">Game &amp; data</string>
+    <string name="appsettings_group_link">Multiplayer</string>
+    <string name="appsettings_group_picture">Picture &amp; performance</string>
+    <string name="appsettings_group_controls">Controllers</string>
+    <string name="appsettings_group_diagnostics">Diagnostics &amp; support</string>
+    <string name="appsettings_group_about">Platform &amp; about</string>
+    <string name="appsettings_import">Import games</string>
+    <string name="appsettings_import_note">Put the two files in the import folder; scanned on launch and resume.</string>
+    <string name="appsettings_pack">Pack on this phone</string>
+    <string name="appsettings_local_wireless">Local wireless</string>
+    <string name="appsettings_ldn_note">Automatic discovery, host on this device, or a relay address.</string>
+    <string name="appsettings_nextendo">Online play (Nextendo)</string>
+    <string name="appsettings_nextendo_note">Sign in, sign out, account.</string>
+    <string name="appsettings_link_note">Rooms are created and joined in the game; S2Arm handles the account and relay.</string>
+    <string name="appsettings_fps">Frame rate display</string>
+    <string name="appsettings_fps_note">FPS, memory and temperature; FPS is the successful present rate.</string>
+    <string name="appsettings_fps_position_note">Top center or a corner.</string>
+    <string name="appsettings_quality">Global quality</string>
+    <string name="appsettings_controllers">Controllers</string>
+    <string name="appsettings_controllers_note">%1$d connected</string>
+    <string name="appsettings_report">Report a problem</string>
+    <string name="appsettings_report_note">Upload logs and get a short code.</string>
+    <string name="appsettings_version">Version</string>
+    <string name="appsettings_group_interface">Interface</string>
+    <string name="appsettings_interface_language">Interface language</string>
+    <string name="appsettings_interface_system">Same as system</string>
+    <string name="appsettings_interface_note">Change it in Settings → Apps → S2Arm.</string>
+    <string name="appsettings_data_folder">Data folder</string>
+    <string name="appsettings_data_note">Fixed app folder; put the two files in Import games.</string>
+    <string name="appsettings_data_value">On this device</string>
+    <string name="appsettings_face_layout">Face buttons</string>
+    <string name="appsettings_face_note">Shared by all controllers; edit a custom layout in the game; applies next launch.</string>
+    <string name="appsettings_gyro">Phone gyro</string>
+    <string name="appsettings_gyro_note">Used when the phone is the handheld; applies next launch.</string>
     <string name="settings_game_section">Game settings</string>
     <string name="controllers_title">Controllers</string>
     <string name="controllers_none">No controllers connected</string>
@@ -397,12 +537,12 @@
     <string name="guide_title_report">Stuck? Send us a report</string>
     <string name="guide_settings_app">**Gear at the top right**: settings for the whole app, such as picture quality, local wireless and reporting a problem.</string>
     <string name="guide_settings_game">**Select a game, then the sliders button at the top (Game settings)**: this game\'s saves, community patches, language and mods.</string>
-    <string name="guide_settings_ingame">**In a game, the gear at the top left** opens the in-game menu at any time: button positions, cheats and more.</string>
+    <string name="guide_settings_ingame">**In a game, the gear at the top right** opens the in-game menu at any time: button positions, cheats and more.</string>
     <string name="guide_cheats_import">Add cheat files with **Import .txt** in the Cheats panel; they start **off**.</string>
-    <string name="guide_cheats_ingame">In a game: **top-left gear → Cheats**, then switch on the ones you want. Each takes effect in about a second.</string>
+    <string name="guide_cheats_ingame">In a game: **top-right gear → Cheats**, then switch on the ones you want. Each takes effect in about a second.</string>
     <string name="guide_report_where">**Gear at the top right → Report a problem** at the bottom.</string>
     <string name="guide_report_code">Add a sentence about what happened (required) and upload. You get a short code starting with **D-**; paste it in the group chat or a GitHub issue.</string>
-    <string name="guide_report_ingame">In a game: **the report button right of the top-left gear**.</string>
+    <string name="guide_report_ingame">In a game: **the report button left of the top-right gear**.</string>
     <string name="guide_skip">Skip</string>
     <string name="guide_back">Back</string>
     <string name="guide_next">Next</string>
@@ -437,4 +577,7 @@
     <string name="odpack_channel">Packing</string>
     <string name="game_session_channel">Game sessions</string>
     <string name="game_session_active">Game running; stays active in background</string>
+    <!-- #2921 游戏库这款的「满屏」开关：逐字同 iOS settings.toggle.fullscreen / settings.fullscreen.patchNote -->
+    <string name="settings_toggle_fullscreen">Full screen</string>
+    <string name="settings_fullscreen_patch_note">Community full-screen patch</string>
 </resources>

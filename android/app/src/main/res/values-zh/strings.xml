@@ -87,13 +87,31 @@
     <string name="nextendo_signed_out">已退出登录。完全退出 App 再打开生效。</string>
     <string name="nextendo_error">登录失败：%1$s</string>
     <string name="nextendo_help">用 Nextendo 账号登录后即可在线联机。所有玩家的游戏版本必须与 Nextendo 支持的一致。令牌保存在本应用的私有目录，游戏启动时由服务层刷新。改完请完全退出 App 再打开。</string>
-    <string name="fps_overlay_show">显示 FPS 和内存（FPS 为成功提交速率）</string>
+    <string name="fps_overlay_show">显示 FPS、内存和温度（FPS 为成功提交速率）</string>
     <string name="quality_high">高画质</string>
     <string name="quality_saver">更省电</string>
     <string name="quality_note">选择高画质模式会打开边缘自适应空间放大等功能，画面更清晰</string>
-    <string name="fps_overlay_description">游戏帧成功提交速率，每秒更新，不是屏幕刷新率；以及本 App 内存占用，每 5 秒更新</string>
+    <string name="fps_overlay_description">游戏帧成功提交速率，每秒更新，不是屏幕刷新率；本 App 内存占用，每 5 秒更新；电池温度与系统发热档，每秒更新</string>
     <!-- 局内浮层那一行：逐字同 s2a_ui_text.h 的 S2A_UI_HUD_BRIEF，%llu / %s 写成 %1$s / %2$s（#528 第 15 项） -->
     <string name="fps_overlay_brief">%1$s 帧 · %2$s</string>
+    <string name="fps_overlay_thermal">电池 %1$s · 发热 %2$s</string>
+    <string-array name="thermal_levels">
+        <item>正常</item>
+        <item>轻微</item>
+        <item>中等</item>
+        <item>严重</item>
+        <item>危急</item>
+        <item>紧急</item>
+        <item>即将关机</item>
+    </string-array>
+    <string name="fps_overlay_position">浮层位置</string>
+    <string-array name="fps_overlay_positions">
+        <item>上方居中</item>
+        <item>左上</item>
+        <item>右上</item>
+        <item>左下</item>
+        <item>右下</item>
+    </string-array>
 
     <!-- 触屏菜单（四指长按）与编辑条；术语对齐 iOS 的 zh-Hans 文案 -->
     <string name="touch_menu_title">触屏布局</string>
@@ -188,6 +206,65 @@
     <string name="last_session_dismiss">不用了</string>
     <string name="touch_menu_import">导入布局…</string>
     <string name="touch_menu_export">导出布局…</string>
+    <string name="exit_game">退出游戏</string>
+    <string name="exit_game_message">请先在游戏内保存进度；尚未保存的进度会丢失。</string>
+    <string name="ingame_menu_title">游戏内菜单</string>
+    <string name="ingame_menu_continue">继续游戏</string>
+    <string name="ingame_menu_group_link">联机</string>
+    <string name="ingame_menu_group_keys">按键</string>
+    <string name="ingame_menu_group_controls">操控</string>
+    <string name="ingame_menu_group_picture">画面</string>
+    <string name="ingame_menu_group_optimize">优化</string>
+    <string name="ingame_menu_group_danger">危险区</string>
+    <string name="ingame_menu_local_wireless">本地无线</string>
+    <string name="ingame_menu_link_note">房间由游戏内创建 / 加入；S2Arm 负责本地无线中继。</string>
+    <string name="ingame_menu_eyebrow">局内</string>
+    <string name="ingame_menu_note">本局临时调整；画面、补丁、金手指、语言等持久项在「游戏设置」。</string>
+    <string name="ingame_menu_todo_tag">临时</string>
+    <string name="ingame_menu_nextendo">在线联机（Nextendo）</string>
+    <string name="ingame_menu_nextendo_note">登录 / 退出 / 账号。</string>
+    <string name="ingame_menu_local_note">自动发现 / 本机托管 / 指定中继。</string>
+    <string name="ingame_menu_virtual_pad">显示虚拟按键</string>
+    <string name="ingame_menu_virtual_pad_note">接手柄时自动收起，随时能叫回来。</string>
+    <string name="ingame_menu_edit_note">拖动 / 缩放，按游戏保存。</string>
+    <string name="ingame_menu_switch_layout">切换布局</string>
+    <string name="ingame_menu_layout_default">默认</string>
+    <string name="ingame_menu_layout_todo_note">多套布局后续接入。</string>
+    <string name="ingame_menu_volume">游戏音量</string>
+    <string name="ingame_menu_volume_note">本局生效。</string>
+    <string name="ingame_menu_gyro">手机陀螺仪</string>
+    <string name="ingame_menu_gyro_note">手机当掌机时用。</string>
+    <string name="ingame_menu_phone_rumble">手机震动</string>
+    <string name="ingame_menu_pad_rumble">手柄震动</string>
+    <string name="ingame_menu_rumble_note">本局生效。</string>
+    <string name="ingame_menu_passthrough">触屏穿透</string>
+    <string name="ingame_menu_passthrough_note">把触摸直接交给游戏。</string>
+    <string name="ingame_menu_stick_lock">摇杆固定</string>
+    <string name="ingame_menu_stick_lock_note">暂未接入，先留位置。</string>
+    <string name="ingame_menu_coop_group">合作联机</string>
+    <string name="ingame_menu_coop_note">实验协议，后续接入。</string>
+    <string name="ingame_menu_create_room">创建房间</string>
+    <string name="ingame_menu_create_room_note">最多 4 人；后续接入。</string>
+    <string name="ingame_menu_join_room">加入房间</string>
+    <string name="ingame_menu_join_room_note">邀请码 / 附近房间；后续接入。</string>
+    <string name="ingame_menu_profile">玩家资料</string>
+    <string name="ingame_menu_profile_note">昵称 / 颜色 / 标记；后续接入。</string>
+    <string name="ingame_menu_coop_hint">合作联机后续接入；现在先在游戏库的联机设置里配置中继。</string>
+    <string name="ingame_menu_save_group">存档</string>
+    <string name="ingame_menu_save_manage">存档管理</string>
+    <string name="ingame_menu_save_manage_note">导入 / 导出 / 备份；后续接入。</string>
+    <string name="ingame_menu_snapshot">即时快照</string>
+    <string name="ingame_menu_snapshot_note">保存 / 读取快照；后续接入。</string>
+    <string name="ingame_menu_save_hint">安卓局内存档入口后续接入；现在先在游戏库的「存档管理」里导入 / 导出。</string>
+    <string name="ingame_menu_volume_steps">音量档位</string>
+    <string name="ingame_menu_volume_steps_note">设计图的 5 档分段，后续接入。</string>
+    <string name="ingame_menu_console">主机模式</string>
+    <string name="ingame_menu_console_note">切换后即时生效；切不了时下次启动生效。</string>
+    <string name="ingame_menu_pad_face">手柄按键布局</string>
+    <string name="ingame_menu_pad_face_note">所有手柄共用。</string>
+    <string name="ingame_menu_fps">性能浮层</string>
+    <string name="ingame_menu_fps_note">FPS、内存和温度。</string>
+    <string name="ingame_menu_cheats_note">逐条打开，约 1 秒生效。</string>
     <string name="touch_layout_imported">布局已导入</string>
     <string name="touch_layout_exported">布局已导出</string>
     <string name="touch_layout_import_failed">布局未导入：%1$s</string>
@@ -309,6 +386,7 @@
     <string name="cpatch_title_fps_patch">帧率补丁</string>
     <string name="cpatch_title_gfx_patch">画面补丁</string>
     <string name="cpatch_title_auto_ratio">满屏补丁（按屏幕比例自动选）</string>
+    <string name="cpatch_title_adaptive">自适应满屏（任意屏幕比例）</string>
     <string name="cpatch_open">社区补丁…</string>
     <string name="cpatch_load_failed">读不到这款的社区补丁，所以没有列出来。请用电脑上的 S2Arm 重新安装这款，再试一次。</string>
     <!-- 游戏语言（按款选，GameLanguageSettings）：逐字同 iOS ios/l10n 的 settings.gameLanguage / .system / .restart / .fallback（%@ 写成 %1$s、%2$s）与 common.gotIt -->
@@ -322,6 +400,34 @@
     <string name="game_volume_item">声音：%1$s</string>
     <string name="game_volume_mute">静音</string>
     <string name="game_volume_save_failed">这款的声音设置没存下来。</string>
+    <string name="game_group_picture">画面</string>
+    <string name="game_group_optimize">优化</string>
+    <string name="game_group_sound">声音</string>
+    <string name="game_group_language">语言</string>
+    <string name="game_group_save">存档与数据</string>
+    <string name="game_volume_row">游戏音量</string>
+    <string name="game_volume_note">下次起局生效。</string>
+    <string name="game_settings_meta">本款设置</string>
+    <string name="settings_todo_tag">临时</string>
+    <string name="game_fps_toggle">60 帧</string>
+    <string name="game_fps_mode">帧率档位</string>
+    <string name="game_fps_mode_auto">自动</string>
+    <string name="game_brightness">亮度</string>
+    <string name="game_long_press">长按锁定 ZL / ZR</string>
+    <string name="game_opacity">按键不透明度</string>
+    <string name="game_todo_note">暂未接入，先留位置。</string>
+    <string name="game_cheats_note">在游戏内四指菜单里开关。</string>
+    <string name="game_cheats_hint">安卓的金手指在游戏内四指菜单里逐条打开；库页这一行先占位，后续再接。</string>
+    <string name="game_fullscreen_note">没有宽屏补丁时也走通用方案。</string>
+    <string name="mods_count">%1$d 份</string>
+    <string name="game_controls_layout">按键布局</string>
+    <string name="game_controls_note">启动游戏后，用四指菜单里的「编辑」调整。</string>
+    <string name="game_controls_value">游戏内</string>
+    <string name="game_save_manage">存档管理</string>
+    <string name="game_save_manage_note">导入 / 导出 / 备份</string>
+    <string name="game_data">游戏数据</string>
+    <string name="game_group_controls">控制</string>
+    <string name="game_group_danger">危险区</string>
     <!-- 金手指面板（CheatsPanel，同 iOS ios/vpad_cheats.m）：逐字同 iOS ios/l10n 的 cheats.*（%@ 写成 %1$s、%2$s），cheats_delete 同 common.delete -->
     <string name="cheats_title">金手指</string>
     <string name="cheats_import">导入 txt</string>
@@ -382,6 +488,40 @@
     <!-- 游戏局加载页（同 iOS ios/loadpage.m）；游戏库：「App 设置」「游戏设置」两节与手柄钮（同 iOS「游戏设置」「手柄」「未连接手柄」） -->
     <string name="load_starting">正在启动…</string>
     <string name="settings_app_section">App 设置</string>
+    <string name="appsettings_group_data">游戏与数据</string>
+    <string name="appsettings_group_link">联机</string>
+    <string name="appsettings_group_picture">画面与性能</string>
+    <string name="appsettings_group_controls">控制设备</string>
+    <string name="appsettings_group_diagnostics">诊断与报修</string>
+    <string name="appsettings_group_about">平台与关于</string>
+    <string name="appsettings_import">导入游戏</string>
+    <string name="appsettings_import_note">放进「放这里导入」，启动 / 回前台自动扫描。</string>
+    <string name="appsettings_pack">在手机上出包</string>
+    <string name="appsettings_local_wireless">本地无线</string>
+    <string name="appsettings_ldn_note">自动发现 / 本机托管 / 指定中继。</string>
+    <string name="appsettings_nextendo">在线联机（Nextendo）</string>
+    <string name="appsettings_nextendo_note">登录 / 退出 / 账号。</string>
+    <string name="appsettings_link_note">房间由游戏内创建 / 加入；S2Arm 负责账号与中继。</string>
+    <string name="appsettings_fps">帧率显示</string>
+    <string name="appsettings_fps_note">FPS、内存和温度；FPS 为成功提交速率。</string>
+    <string name="appsettings_fps_position_note">上中或四角。</string>
+    <string name="appsettings_quality">全局画质</string>
+    <string name="appsettings_controllers">手柄</string>
+    <string name="appsettings_controllers_note">已连接 %1$d 个</string>
+    <string name="appsettings_report">故障报修</string>
+    <string name="appsettings_report_note">上传日志，拿一个短码。</string>
+    <string name="appsettings_version">版本</string>
+    <string name="appsettings_group_interface">界面</string>
+    <string name="appsettings_interface_language">界面语言</string>
+    <string name="appsettings_interface_system">跟随系统</string>
+    <string name="appsettings_interface_note">在系统设置 → 应用 → S2Arm 里改。</string>
+    <string name="appsettings_data_folder">数据文件夹</string>
+    <string name="appsettings_data_note">本机固定目录；在「导入游戏」里放两件套。</string>
+    <string name="appsettings_data_value">本机</string>
+    <string name="appsettings_face_layout">面键布局</string>
+    <string name="appsettings_face_note">所有手柄共用；自定义在游戏内改；下次进游戏生效。</string>
+    <string name="appsettings_gyro">手机陀螺仪</string>
+    <string name="appsettings_gyro_note">手机当掌机时用；下次进游戏生效。</string>
     <string name="settings_game_section">游戏设置</string>
     <string name="controllers_title">手柄</string>
     <string name="controllers_none">未连接手柄</string>
@@ -394,12 +534,12 @@
     <string name="guide_title_report">遇到问题，一键报修</string>
     <string name="guide_settings_app">**右上角齿轮**：整个 App 的设置，画质、联机、故障报修都在这里。</string>
     <string name="guide_settings_game">**选中一款游戏，点顶栏的调节图标（游戏设置）**：这款的存档、社区补丁、语言和 mod。</string>
-    <string name="guide_settings_ingame">**游戏里左上角的齿轮**，随时打开游戏内菜单：按键位置、金手指等。</string>
+    <string name="guide_settings_ingame">**游戏里右上角的齿轮**，随时打开游戏内菜单：按键位置、金手指等。</string>
     <string name="guide_cheats_import">在金手指面板点**「导入 txt」**放进金手指文件，**默认是关的**。</string>
-    <string name="guide_cheats_ingame">游戏里：**左上角齿轮 → 金手指**，想用哪条就打开哪条，约 1 秒生效。</string>
+    <string name="guide_cheats_ingame">游戏里：**右上角齿轮 → 金手指**，想用哪条就打开哪条，约 1 秒生效。</string>
     <string name="guide_report_where">**右上角齿轮 → 最下面的「故障报修」**。</string>
     <string name="guide_report_code">写一句发生了什么（必填），点上传，会拿到一个 **D-** 开头的短码，贴到群里或 GitHub 帖子就行。</string>
-    <string name="guide_report_ingame">游戏里：**左上角齿轮右边的报修钮**。</string>
+    <string name="guide_report_ingame">游戏里：**右上角齿轮左边的报修钮**。</string>
     <string name="guide_skip">跳过</string>
     <string name="guide_back">返回</string>
     <string name="guide_next">下一步</string>
@@ -434,4 +574,7 @@
     <string name="odpack_channel">出包</string>
     <string name="game_session_channel">游戏会话</string>
     <string name="game_session_active">游戏运行中，切到后台保持运行</string>
+    <!-- #2921 游戏库这款的「满屏」开关：逐字同 iOS settings.toggle.fullscreen / settings.fullscreen.patchNote -->
+    <string name="settings_toggle_fullscreen">满屏</string>
+    <string name="settings_fullscreen_patch_note">社区满屏补丁接管</string>
 </resources>

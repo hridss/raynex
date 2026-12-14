@@ -37,6 +37,7 @@ public final class LibraryActivity extends Activity {
     // 右侧面板分两节，各由一个圆钮打开（同 iOS：齿轮开 App 自己的设置，调节图标开正中这款的「游戏设置」）
     static final int PANEL_APP = 0, PANEL_GAME = 1;
     private LinearLayout appSection, gameSection;
+    private Button exportButton;   // 报修忙碌状态锚点（不上屏；进度走状态行）
     private int panelShown = -1;   // 开着的那一节；-1 = 面板收着
     // 面板开着时系统返回键先收面板（#2535：原先返回键直接关掉游戏库）；面板收着不登记，返回照系统缺省。
     //   清单里本页声明 enableOnBackInvokedCallback="true"：不声明时 vivo Android 16（API 36）真机上回调不被询问、返回直接关页（12-05 实测）
@@ -48,7 +49,7 @@ public final class LibraryActivity extends Activity {
     private boolean panelBackRegistered;
     private LibraryShelf shelf;
     private FirstRunGuide guide;   // 首次进入游戏库的引导（同 iOS S2ArmGuideView）：看过就是 null
-    private CheckBox fpsOverlay;
+    private android.widget.CompoundButton fpsOverlay;
     private final Set<String> listed = new HashSet<>();
     private final Set<String> imageMissing = new HashSet<>();   // 装过、但 game.img 不见了的款：照常列着，点开说怎么放回
     private final java.util.Map<String, Integer> unusable = new java.util.HashMap<>();   // 装着、但包起不来的款 → 原因那句（R.string）：照常列着，点开说原因和办法
@@ -63,9 +64,13 @@ public final class LibraryActivity extends Activity {
     private String modsTitle;
     private boolean modsBusy;
     private TextView modsGame;
-    private Button modsZip, modsFolder;
-    private LinearLayout modsList;
+    private SettingsCards.Row modsRow;
+    private LinearLayout modsList;   // mod 弹窗里的列表（打开弹窗时才建）
+    private java.util.List<GameMods.Mod> lastMods;
     private LinearLayout stallRow;   // 停帧救场关掉的帧率补丁：有标记才显示（StallOff）
+    private LinearLayout gameHead;
+    private android.widget.ImageView gameHeadArt;
+    private TextView gameHeadName;
     // Bundle name waiting for the system file picker (kept across activity recreation).
     private String pendingSave;
     private static final String STATE_PENDING_SAVE = "pendingDiagnosticSave";
@@ -76,20 +81,22 @@ public final class LibraryActivity extends Activity {
         STATE_EXPORT_RUNNING = "pendingSaveExportWhileRunning";
     private String pendingExportPath;
     private boolean pendingExportTemporary, pendingExportWhileRunning;
-    private Button exportSaveButton, exportBackupButton;
+    private SettingsCards.Row saveManageRow, gameDataRow;
     // #528 第 13 项：社区补丁开关（CommunityPatchSettings）。面板打开时读正中那款的表，包里有补丁才显示
-    private Button patchesButton;
+    private SettingsCards.Row patchesRow;
+    private SettingsCards.Row fullscreenRow;   // 满屏（#2921）：每款都列，状态见 loadPatches
+    private boolean fullscreenBlocked, fullscreenReady;
     private String patchesTitle;
     private CommunityPatches.Table patchesTable;
     // 游戏语言（GameLanguageSettings，同 iOS 按款选）：面板打开时读正中那款支持哪些语言；想要的这款不支持时多一行说明
-    private Button languageButton;
-    private TextView languageNote;
+    private SettingsCards.Row languageRow;
     private String languageTitle;
     private java.util.List<String> languageSupported = java.util.Collections.emptyList();
-    // 游戏音量（GameVolumeSettings，同 iOS 按款 0–100）：面板对准哪款就调哪款，按钮上写当前值
-    private Button volumeButton;
+    // 游戏音量（GameVolumeSettings，同 iOS 按款 0–100）：面板对准哪款就调哪款，行右侧写当前值
+    private SettingsCards.Row volumeRow;
     private String volumeTitle;
-    private Button importSaveButton;
+    private SettingsCards.Row controlsRow, deleteRow;
+    private android.view.View gameCards;   // 游戏设置分组卡片；没有选中游戏时收起
     // A caller opts in to consuming one direct child of files/import/.
     public static final String EXTRA_IMPORT_STAGING = "org.s2arm.android.IMPORT_STAGING";
     /** 电脑直传资源包（ImportReceiver）：开本地套接字 s2arm-import.&lt;包名&gt;，只收 adb（shell uid）连进来的一次传输。 */
@@ -117,23 +124,16 @@ public final class LibraryActivity extends Activity {
         more.setPadding(pad, pad, pad, pad);
         appSection = new LinearLayout(this); appSection.setOrientation(LinearLayout.VERTICAL);
         gameSection = new LinearLayout(this); gameSection.setOrientation(LinearLayout.VERTICAL);
-        Button closePanel = new Button(this);   // 看得见的关闭：面板顶上第一行
-        closePanel.setText("✕  " + getString(R.string.panel_close));
-        closePanel.setOnClickListener(v -> closePanel());
-        more.addView(closePanel);
-        more.addView(appSection); more.addView(gameSection);
-        TextView appHeader = new TextView(this); appHeader.setText(R.string.settings_app_section);
-        appHeader.setTextColor(0xFFFFFFFF); appHeader.setTextSize(20); appHeader.setPadding(0, 0, 0, pad / 2);
-        appSection.addView(appHeader);
-        TextView gameHeader = new TextView(this); gameHeader.setText(R.string.settings_game_section);
-        gameHeader.setTextColor(0xFFFFFFFF); gameHeader.setTextSize(20);
-        gameSection.addView(gameHeader);
-        // 这一节对准的是哪一款（面板打开时正中那张卡片）
-        modsGame = new TextView(this); modsGame.setTextColor(0xFFB0B0B0); modsGame.setTextSize(12); modsGame.setPadding(0, 0, 0, pad / 2);
-        gameSection.addView(modsGame);
+        more.addView(appSection);
+        more.addView(gameSection);
+        appSection.addView(sectionHeader(R.string.settings_app_section));
+        appSection.addView(buildAppCards());
+        gameSection.addView(sectionHeader(R.string.settings_game_section));
+        // 这一节对准正中那款（面板打开时那张卡片）：小封面 + 名字 + 状态，再排分组卡片
+        gameSection.addView(buildGameHead());
         // 面板项多了（加了 mod 一节）横屏放不下：整块可滚
         moreScroll = new android.widget.ScrollView(this); moreScroll.setVisibility(android.view.View.GONE);
-        moreScroll.setBackgroundColor(0xF01A1A1C);
+        moreScroll.setBackgroundColor(0xFF1A1A1C);
         moreScroll.addView(more);
         shelf = new LibraryShelf(this, new LibraryShelf.Listener() {
             @Override public void play(String titleId) { launch(titleId); }
@@ -152,122 +152,12 @@ public final class LibraryActivity extends Activity {
         LinearLayout column = new LinearLayout(this); column.setOrientation(LinearLayout.VERTICAL);
         column.addView(stage, new LinearLayout.LayoutParams(-1, 0, 1f));
         root.addView(column, new android.widget.FrameLayout.LayoutParams(-1, -1));
-        // 停帧救场关掉的帧率补丁（StallOff）：正中那款有标记才出这一行（放在面板最上面：面板要滚动，放底下玩家看不到），「重新打开」删标记、下次起局照常开
-        stallRow = new LinearLayout(this); stallRow.setOrientation(LinearLayout.VERTICAL);
-        TextView stallNote = new TextView(this); stallNote.setText(R.string.stall_off_note); stallNote.setTextColor(0xFFFFFFFF);
-        stallRow.addView(stallNote);
-        Button stallReopen = new Button(this); stallReopen.setText(R.string.stall_reopen);
-        stallReopen.setOnClickListener(v -> reopenStall());
-        stallRow.addView(stallReopen);
+        // 停帧救场关掉的帧率补丁（StallOff）：正中那款有标记才出这一块（放在最上面：面板要滚动，放底下玩家看不到）
+        stallRow = buildStallCard();
         stallRow.setVisibility(android.view.View.GONE);
         gameSection.addView(stallRow);
-        // 导入游戏：每款两个文件（.s2arm + .img）放进「放这里导入」，App 启动 / 回前台自动扫；这颗钮开说明，说明里有「刷新」。
-        //   原来的「导入游戏包…」（选资源包文件夹）和「原地使用游戏文件夹…」认的是带 manifest.json 的资源包目录，两件套下玩家手里没有这种目录，去掉
-        Button importButton = new Button(this); importButton.setText(R.string.import_games);
-        importButton.setOnClickListener(v -> showImportHelp());
-        appSection.addView(importButton);
-        // 在手机上出包（Beta）：玩家选自己放原件 + prod.keys 的目录、原地读，出好的两件套进「放这里导入」由上面的导入接手（PackActivity / PackService）
-        Button packButton = new Button(this); packButton.setText(R.string.odpack_entry);
-        packButton.setAllCaps(false);   // 按钮缺省全大写会把「Beta」显示成「BETA」（库页卡片上那颗同样关了）
-        packButton.setOnClickListener(v -> openPack());
-        appSection.addView(packButton);
-        TextView packNote = new TextView(this); packNote.setText(R.string.odpack_beta_note);
-        packNote.setTextColor(0xFFB0B0B0); packNote.setTextSize(12);
-        appSection.addView(packNote);
-        android.content.SharedPreferences display = getSharedPreferences("display", MODE_PRIVATE);
-        fpsOverlay = new CheckBox(this);
-        fpsOverlay.setText(R.string.fps_overlay_show);
-        fpsOverlay.setTextColor(0xFFFFFFFF);
-        fpsOverlay.setChecked(display.getBoolean("fps", false));
-        fpsOverlay.setOnCheckedChangeListener((button, checked) -> {
-            if (display.getBoolean("fps", false) != checked)
-                display.edit().putBoolean("fps", checked).apply();
-        });
-        appSection.addView(fpsOverlay);
-        // 画质：高画质（打开 EASU 等上屏增强）/ 更省电（缺省）。存在 display 偏好 quality_high，游戏进程开局时读（MainActivity → NativeBridge.configureHighQuality）
-        android.widget.RadioGroup quality = new android.widget.RadioGroup(this);
-        quality.setOrientation(android.widget.RadioGroup.HORIZONTAL);
-        android.widget.RadioButton high = new android.widget.RadioButton(this), saver = new android.widget.RadioButton(this);
-        high.setId(android.view.View.generateViewId()); saver.setId(android.view.View.generateViewId());
-        high.setText(R.string.quality_high); saver.setText(R.string.quality_saver);
-        high.setTextColor(0xFFFFFFFF); saver.setTextColor(0xFFFFFFFF);
-        quality.addView(high); quality.addView(saver);
-        quality.check(display.getBoolean("quality_high", false) ? high.getId() : saver.getId());
-        quality.setOnCheckedChangeListener((group, id) -> {
-            boolean on = id == high.getId();
-            if (display.getBoolean("quality_high", false) != on) display.edit().putBoolean("quality_high", on).apply();
-        });
-        appSection.addView(quality);
-        android.widget.TextView qualityNote = new android.widget.TextView(this);
-        qualityNote.setText(R.string.quality_note); qualityNote.setTextColor(0xFFB0B0B0); qualityNote.setTextSize(12);
-        appSection.addView(qualityNote);
-        Button ldnButton = new Button(this); ldnButton.setText(R.string.ldn_settings);
-        ldnButton.setOnClickListener(v -> AndroidLdnSettings.show(this));
-        appSection.addView(ldnButton);
-        // 在线联机（Nextendo）：登录 / 退出 / 账号展示；配置落应用私有目录，:game 进程起宿主前经 NEXTENDO_CONFIG 读到
-        Button nextendoButton = new Button(this); nextendoButton.setText(R.string.nextendo_settings);
-        nextendoButton.setOnClickListener(v -> AndroidNextendoSettings.show(this));
-        appSection.addView(nextendoButton);
-        // #528 item 15: works without any game; the bundle goes to whatever app the player picks.
-        // 故障报修（同 iOS 设置里唯一的诊断入口）：上传换短码；导出 / 保存到文件放在报修页底部当退路
-        //   （有的分享面板，比如小米的，没有「存成文件」，系统文件选择器总有），两条都用这颗钮显示忙碌状态。
-        Button exportButton = new Button(this); exportButton.setText(R.string.report_problem);
-        exportButton.setOnClickListener(v -> ReportDialog.show(this, () -> exportDiagnostics(exportButton, false), () -> exportDiagnostics(exportButton, true)));
-        appSection.addView(exportButton);
-        importSaveButton = new Button(this);
-        importSaveButton.setText(R.string.import_save);
-        importSaveButton.setOnClickListener(v -> pickSave());
-        gameSection.addView(importSaveButton);
-        // #528 第 12 项：导出当前存档 / 恢复前备份（文案同 iOS 存档页 save.export / save.exportBackup）
-        exportSaveButton = new Button(this);
-        exportSaveButton.setText(R.string.export_save);
-        exportSaveButton.setOnClickListener(v -> exportSave(false));
-        gameSection.addView(exportSaveButton);
-        exportBackupButton = new Button(this);
-        exportBackupButton.setText(R.string.export_save_backup);
-        exportBackupButton.setOnClickListener(v -> exportSave(true));
-        gameSection.addView(exportBackupButton);
-        patchesButton = new Button(this);
-        patchesButton.setText(R.string.cpatch_open);
-        patchesButton.setVisibility(android.view.View.GONE);
-        patchesButton.setOnClickListener(v -> {
-            if (patchesTable != null && patchesTitle != null) CommunityPatchSettings.show(this, patchesTitle, patchesTable);
-        });
-        gameSection.addView(patchesButton);
-        languageButton = new Button(this);
-        languageButton.setText(R.string.game_language);
-        languageButton.setVisibility(android.view.View.GONE);
-        languageButton.setOnClickListener(v -> {
-            String titleId = languageTitle;
-            if (titleId != null) GameLanguageSettings.show(this, titleId, languageSupported, () -> showLanguageNote(titleId));
-        });
-        gameSection.addView(languageButton);
-        languageNote = new TextView(this);
-        languageNote.setTextColor(0xFFB0B0B0);
-        languageNote.setVisibility(android.view.View.GONE);
-        gameSection.addView(languageNote);
-        volumeButton = new Button(this);
-        volumeButton.setVisibility(android.view.View.GONE);
-        volumeButton.setOnClickListener(v -> {
-            String titleId = volumeTitle;
-            if (titleId != null) GameVolumeSettings.showLibrary(this, titleId, () -> showVolume(titleId));
-        });
-        gameSection.addView(volumeButton);
-        // 资源替换类 mod（口径同 pack/jobs/mods.py）：按游戏放，落到这款起局用的 state 目录 mods/（GameMods.modsDir），下次起局叠上
-        TextView modsHeader = new TextView(this); modsHeader.setText(R.string.mods_title); modsHeader.setTextColor(0xFFFFFFFF);
-        gameSection.addView(modsHeader);
-        modsZip = new Button(this); modsZip.setText(R.string.mods_import_zip);
-        modsZip.setOnClickListener(v -> startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
-            .addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), PICK_MOD_ZIP));
-        gameSection.addView(modsZip);
-        modsFolder = new Button(this); modsFolder.setText(R.string.mods_import_folder);
-        modsFolder.setOnClickListener(v -> startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), PICK_MOD_DIR));
-        gameSection.addView(modsFolder);
-        modsList = new LinearLayout(this); modsList.setOrientation(LinearLayout.VERTICAL);
-        gameSection.addView(modsList);
-        TextView modsNote = new TextView(this);
-        modsNote.setText(R.string.mods_note); modsNote.setTextColor(0xFFB0B0B0); modsNote.setTextSize(12);
-        gameSection.addView(modsNote);
+        gameCards = buildGameCards();
+        gameSection.addView(gameCards);
         panelWidth = Math.round(320 * density);
         scrim = new android.view.View(this);
         scrim.setBackgroundColor(0x66000000);
@@ -282,7 +172,7 @@ public final class LibraryActivity extends Activity {
         // 「故障报修…」直接打开报修页：与 App 设置里那颗钮同一条路（上传拿短码，导出 / 保存在报修页里），忙碌状态也在那颗钮上
         LinearLayout noticeActions = new LinearLayout(this);
         Button noticeReport = new Button(this); noticeReport.setText(R.string.report_problem);
-        noticeReport.setOnClickListener(v -> { hideNotice(); exportButton.performClick(); });
+        noticeReport.setOnClickListener(v -> { hideNotice(); showReport(); });
         Button noticeDismiss = new Button(this); noticeDismiss.setText(R.string.last_session_dismiss);
         noticeDismiss.setOnClickListener(v -> hideNotice());
         noticeActions.addView(noticeReport); noticeActions.addView(noticeDismiss);
@@ -353,6 +243,17 @@ public final class LibraryActivity extends Activity {
 
     /** 收起面板（返回键 / 返回手势、面板顶上的「✕ 关闭」、点面板外的遮罩，三处同一个入口）；面板收着时什么都不做 */
     private void closePanel() { if (panelShown >= 0) togglePanel(panelShown); }
+
+    private void updateBackCallback() {
+        if (android.os.Build.VERSION.SDK_INT < 34) return;
+        boolean need = panelShown >= 0;
+        if (need == panelBackRegistered) return;
+        if (need) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+            android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, panelBack);
+        else getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(panelBack);
+        panelBackRegistered = need;
+    }
+
     // API 30–33 走 onBackPressed；API 34+ 由上面登记的 panelBack 接（本页声明的 enableOnBackInvokedCallback 34 起生效）
     @android.annotation.SuppressLint("GestureBackNavigation")
     @Override public void onBackPressed() {
@@ -363,6 +264,7 @@ public final class LibraryActivity extends Activity {
     /** 圆钮开面板的一节：再点同一个收起，点另一个换到那一节（面板不收）。游戏设置每次打开都对准正中那款重读。 */
     private void togglePanel(int section) {
         boolean open = panelShown != section;
+        if (open && section == PANEL_GAME && shelf.selectedId() == null) return;   // 空库没有本款设置
         panelShown = open ? section : -1;
         appSection.setVisibility(section == PANEL_APP ? android.view.View.VISIBLE : android.view.View.GONE);
         gameSection.setVisibility(section == PANEL_GAME ? android.view.View.VISIBLE : android.view.View.GONE);
@@ -372,12 +274,235 @@ public final class LibraryActivity extends Activity {
         noticeParams.setMarginEnd(open ? panelWidth : 0);
         notice.setLayoutParams(noticeParams);
         if (open && section == PANEL_GAME) openMods(shelf.selectedId());
-        if (android.os.Build.VERSION.SDK_INT >= 34 && open != panelBackRegistered) {
-            if (open) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
-                android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, panelBack);
-            else getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(panelBack);
-            panelBackRegistered = open;
+        if (open && section == PANEL_APP && fpsOverlay != null)
+            fpsOverlay.setChecked(getSharedPreferences("display", MODE_PRIVATE).getBoolean("fps", false));
+        updateBackCallback();
+    }
+
+    /** 面板一节的标题行：标题在左，右上角「关闭」是奶油色小胶囊（同原型导航的按钮语言）。 */
+    private LinearLayout sectionHeader(int titleRes) {
+        float density = getResources().getDisplayMetrics().density;
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        row.setPadding(0, 0, 0, Math.round(10 * density));
+        TextView title = new TextView(this);
+        title.setText(titleRes);
+        title.setTextColor(0xFFFFFFFF);
+        title.setTextSize(20);
+        row.addView(title, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        TextView close = new TextView(this);
+        close.setText(R.string.panel_close);
+        close.setTextColor(0xFFFFF0D6);
+        close.setTextSize(12.5f);
+        close.setTypeface(close.getTypeface(), android.graphics.Typeface.BOLD);
+        // 胶囊底：半透明奶油填充 + 极细描边，既看得出是按钮，也不抢标题
+        android.graphics.drawable.GradientDrawable pill = new android.graphics.drawable.GradientDrawable();
+        pill.setColor(0x1FFFF0D6);
+        pill.setCornerRadius(999 * density);
+        pill.setStroke(Math.max(1, Math.round(density)), 0x33FFF0D6);
+        close.setBackground(pill);
+        close.setPadding(Math.round(13 * density), Math.round(9 * density), Math.round(13 * density), Math.round(9 * density));
+        close.setOnClickListener(v -> closePanel());
+        row.addView(close);
+        return row;
+    }
+
+    /** App 设置那一节：分组卡片（游戏与数据 / 联机 / 画面与性能 / 界面 / 控制设备 / 诊断与报修 / 平台与关于）。 */
+    private android.view.View buildAppCards() {
+        android.content.SharedPreferences display = getSharedPreferences("display", MODE_PRIVATE);
+        android.content.SharedPreferences s2a = getSharedPreferences("s2a", MODE_PRIVATE);
+        exportButton = new Button(this);   // 报修忙碌状态锚点（不上屏；进度走状态行）
+
+        java.util.List<SettingsCards.Section> appSections = new java.util.ArrayList<>();
+        appSections.add(new SettingsCards.Section(getString(R.string.appsettings_group_data), java.util.List.of(
+            SettingsCards.Row.action(getString(R.string.appsettings_import), getString(R.string.appsettings_import_note), this::showImportHelp),
+            SettingsCards.Row.action(getString(R.string.appsettings_pack), getString(R.string.odpack_beta_note), this::openPack),
+            SettingsCards.Row.value(getString(R.string.appsettings_data_folder), getString(R.string.appsettings_data_note), getString(R.string.appsettings_data_value))
+        )));
+        appSections.add(new SettingsCards.Section(getString(R.string.appsettings_group_link), getString(R.string.appsettings_link_note), java.util.List.of(
+            SettingsCards.Row.action(getString(R.string.appsettings_local_wireless), getString(R.string.appsettings_ldn_note), () -> AndroidLdnSettings.show(this)),
+            SettingsCards.Row.action(getString(R.string.appsettings_nextendo), getString(R.string.appsettings_nextendo_note), () -> AndroidNextendoSettings.show(this))
+        )));
+        SettingsCards.Row fpsRow = SettingsCards.Row.toggle(getString(R.string.appsettings_fps), getString(R.string.appsettings_fps_note),
+            display.getBoolean("fps", false), checked -> {
+                if (display.getBoolean("fps", false) != checked) display.edit().putBoolean("fps", checked).apply();
+            });
+        String[] fpsPositions = getResources().getStringArray(R.array.fps_overlay_positions);
+        SettingsCards.Row fpsPosRow = SettingsCards.Row.choice(getString(R.string.fps_overlay_position), getString(R.string.appsettings_fps_position_note),
+            fpsPositions, display.getInt("fps_pos", PerfBrief.POS_TOP), index -> {
+                if (display.getInt("fps_pos", PerfBrief.POS_TOP) != index) display.edit().putInt("fps_pos", index).apply();
+            });
+        SettingsCards.Row qualityRow = SettingsCards.Row.choice(getString(R.string.appsettings_quality), getString(R.string.quality_note),
+            new String[]{getString(R.string.quality_high), getString(R.string.quality_saver)},
+            display.getBoolean("quality_high", false) ? 0 : 1, index -> {
+                boolean on = index == 0;
+                if (display.getBoolean("quality_high", false) != on) display.edit().putBoolean("quality_high", on).apply();
+            });
+        appSections.add(new SettingsCards.Section(getString(R.string.appsettings_group_picture), java.util.List.of(
+            fpsRow, fpsPosRow, qualityRow
+        )));
+        appSections.add(new SettingsCards.Section(getString(R.string.appsettings_group_interface), java.util.List.of(
+            SettingsCards.Row.value(getString(R.string.appsettings_interface_language), getString(R.string.appsettings_interface_note),
+                getString(R.string.appsettings_interface_system))
+        )));
+        String face = s2a.getString("padFace", "auto");
+        int faceIndex = "switch".equals(face) ? 1 : "xbox".equals(face) ? 2 : 0;
+        SettingsCards.Row faceRow = SettingsCards.Row.choice(getString(R.string.appsettings_face_layout), getString(R.string.appsettings_face_note),
+            new String[]{getString(R.string.pad_face_auto), getString(R.string.pad_face_switch), getString(R.string.pad_face_xbox)}, faceIndex,
+            index -> s2a.edit().putString("padFace", index == 1 ? "switch" : index == 2 ? "xbox" : "auto").apply());
+        SettingsCards.Row gyroRow = SettingsCards.Row.toggle(getString(R.string.appsettings_gyro), getString(R.string.appsettings_gyro_note),
+            s2a.getBoolean("phone_gyro", true), on -> s2a.edit().putBoolean("phone_gyro", on).apply());
+        appSections.add(new SettingsCards.Section(getString(R.string.appsettings_group_controls), java.util.List.of(
+            SettingsCards.Row.action(getString(R.string.appsettings_controllers),
+                getString(R.string.appsettings_controllers_note, ControllerList.names().size()), () -> ControllerList.show(this)),
+            faceRow, gyroRow
+        )));
+        appSections.add(new SettingsCards.Section(getString(R.string.appsettings_group_diagnostics), java.util.List.of(
+            SettingsCards.Row.action(getString(R.string.appsettings_report), getString(R.string.appsettings_report_note), this::showReport)
+        )));
+        if (BuildConfig.VERSION_NAME != null && !BuildConfig.VERSION_NAME.isEmpty()) {
+            appSections.add(new SettingsCards.Section(getString(R.string.appsettings_group_about), java.util.List.of(
+                SettingsCards.Row.value(getString(R.string.appsettings_version), null, BuildConfig.VERSION_NAME)
+            )));
         }
+
+        android.view.View cards = SettingsCards.build(this, appSections);
+        fpsOverlay = fpsRow.toggle;
+        return cards;
+    }
+
+    /** 游戏设置顶部（同设计图）：正中那款的小封面 + 名字 + 「本款设置」。 */
+    private LinearLayout buildGameHead() {
+        float density = getResources().getDisplayMetrics().density;
+        LinearLayout head = new LinearLayout(this);
+        head.setOrientation(LinearLayout.HORIZONTAL);
+        head.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        gameHead = head;
+        gameHeadArt = new android.widget.ImageView(this);
+        gameHeadArt.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+        android.graphics.drawable.GradientDrawable cover = new android.graphics.drawable.GradientDrawable();
+        cover.setColor(0xFF202024);
+        cover.setCornerRadius(Math.round(6 * density));
+        gameHeadArt.setBackground(cover);
+        head.addView(gameHeadArt, new LinearLayout.LayoutParams(Math.round(56 * density), Math.round(32 * density)));
+        LinearLayout labels = new LinearLayout(this);
+        labels.setOrientation(LinearLayout.VERTICAL);
+        labels.setPadding(Math.round(12 * density), 0, 0, 0);
+        gameHeadName = new TextView(this);
+        gameHeadName.setTextColor(0xFFFFFFFF);
+        gameHeadName.setTextSize(16);
+        gameHeadName.setTypeface(gameHeadName.getTypeface(), android.graphics.Typeface.BOLD);
+        labels.addView(gameHeadName);
+        modsGame = new TextView(this);
+        modsGame.setTextColor(0xFF9A9AA2);
+        modsGame.setTextSize(11.5f);
+        modsGame.setPadding(0, Math.round(2 * density), 0, 0);
+        labels.addView(modsGame);
+        head.addView(labels, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        return head;
+    }
+
+    /** 停帧救场提示：卡片 + 奶油色「重新打开帧率补丁」；只有这款有标记时才显示（位置在分组卡片上面）。 */
+    private LinearLayout buildStallCard() {
+        float density = getResources().getDisplayMetrics().density;
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setColor(0xFF202024);
+        bg.setCornerRadius(Math.round(14 * density));
+        card.setBackground(bg);
+        int p = Math.round(14 * density);
+        card.setPadding(p, p, p, p);
+        TextView note = new TextView(this);
+        note.setText(R.string.stall_off_note);
+        note.setTextColor(0xFF9A9AA2);
+        note.setTextSize(12);
+        note.setLineSpacing(0, 1.2f);
+        card.addView(note);
+        TextView reopen = new TextView(this);
+        reopen.setText(R.string.stall_reopen);
+        reopen.setTextColor(0xFFFFF0D6);
+        reopen.setTextSize(13);
+        reopen.setTypeface(reopen.getTypeface(), android.graphics.Typeface.BOLD);
+        reopen.setPadding(0, Math.round(10 * density), 0, 0);
+        reopen.setOnClickListener(v -> reopenStall());
+        card.addView(reopen);
+        return card;
+    }
+
+    /** 游戏设置那一节：按款的分组卡片（画面 / 优化 / 声音 / 语言 / 存档与数据）；动态项先收起，openMods 读到状态再显示。 */
+    private android.view.View buildGameCards() {
+        java.util.List<SettingsCards.Section> sections = new java.util.ArrayList<>();
+
+        // 满屏（#2921，同 iOS 设置页画面组「满屏」）：开 = 有自适应满屏补丁的由补丁铺满、没有的走我方通用满屏；
+        //   关 = 补丁不加载、我方满屏也不开，原比例加黑边；能力清单判满屏坏 = 显示关、拨不动。拨了马上存、下次起局生效
+        fullscreenRow = SettingsCards.Row.toggle(getString(R.string.settings_toggle_fullscreen), null, false, checked -> {
+            CommunityPatches.Table table = patchesTable; String titleId = patchesTitle;
+            if (titleId == null || !fullscreenReady) return;
+            if (fullscreenBlocked) return;
+            if (CommunityPatches.fullscreenOn(CommunityPatchSettings.fullscreenChosen(this, titleId), false, table) == checked) return;   // 按读到的状态摆开关不算玩家点
+            CommunityPatchSettings.setFullscreen(this, titleId, table, checked);
+        });
+        // 下面几行是设计稿里先留的临时项（60 帧 / 帧率档位 / 亮度）：挂「临时」标签，等按款设置接上再替换
+        SettingsCards.Row fps60 = SettingsCards.Row.todoToggle(getString(R.string.game_fps_toggle), getString(R.string.game_todo_note), false);
+        SettingsCards.Row fpsMode = SettingsCards.Row.todoValue(getString(R.string.game_fps_mode), getString(R.string.game_todo_note), getString(R.string.game_fps_mode_auto));
+        SettingsCards.Row brightness = SettingsCards.Row.todoValue(getString(R.string.game_brightness), getString(R.string.game_todo_note), "65%");
+        sections.add(new SettingsCards.Section(getString(R.string.game_group_picture),
+            java.util.List.of(fps60, fpsMode, fullscreenRow, brightness)));
+
+        patchesRow = SettingsCards.Row.action(getString(R.string.cpatch_open), () -> {
+            if (patchesTable != null && patchesTitle != null) CommunityPatchSettings.show(this, patchesTitle, patchesTable);
+        });
+        // 金手指只在游戏内四指菜单里开关；库页先留一行（「临时」），点了说明去哪做
+        SettingsCards.Row cheatsRow = SettingsCards.Row.todoAction(getString(R.string.cheats_title),
+            getString(R.string.game_cheats_note), this::showCheatsHint);
+        // 资源替换类 mod（口径同 pack/jobs/mods.py）：按游戏放，落到这款起局用的 state 目录 mods/（GameMods.modsDir），下次起局叠上
+        modsRow = SettingsCards.Row.action(getString(R.string.mods_title), () -> showModsDialog());
+        sections.add(new SettingsCards.Section(getString(R.string.game_group_optimize),
+            java.util.List.of(patchesRow, cheatsRow, modsRow)));
+
+        volumeRow = SettingsCards.Row.action(getString(R.string.game_volume_row), getString(R.string.game_volume_note), "", () -> {
+            String titleId = volumeTitle;
+            if (titleId != null) GameVolumeSettings.showLibrary(this, titleId, () -> showVolume(titleId));
+        });
+        sections.add(new SettingsCards.Section(getString(R.string.game_group_sound), java.util.List.of(volumeRow)));
+
+        languageRow = SettingsCards.Row.action(getString(R.string.game_language), null, "", () -> {
+            String titleId = languageTitle;
+            if (titleId != null) GameLanguageSettings.show(this, titleId, languageSupported, () -> showLanguageNote(titleId));
+        });
+        sections.add(new SettingsCards.Section(getString(R.string.game_group_language), java.util.List.of(languageRow)));
+
+        controlsRow = SettingsCards.Row.value(getString(R.string.game_controls_layout),
+            getString(R.string.game_controls_note), getString(R.string.game_controls_value));
+        SettingsCards.Row holdRow = SettingsCards.Row.todoToggle(getString(R.string.game_long_press),
+            getString(R.string.game_todo_note), false);
+        SettingsCards.Row opacityRow = SettingsCards.Row.todoValue(getString(R.string.game_opacity),
+            getString(R.string.game_todo_note), "70%");
+        sections.add(new SettingsCards.Section(getString(R.string.game_group_controls),
+            java.util.List.of(controlsRow, holdRow, opacityRow)));
+
+        saveManageRow = SettingsCards.Row.action(getString(R.string.game_save_manage), getString(R.string.game_save_manage_note), this::showSaveManage);
+        gameDataRow = SettingsCards.Row.value(getString(R.string.game_data), null, getString(R.string.appsettings_data_value));
+        sections.add(new SettingsCards.Section(getString(R.string.game_group_save), java.util.List.of(saveManageRow, gameDataRow)));
+
+        deleteRow = SettingsCards.Row.danger(getString(R.string.library_delete), null, () -> {
+            String titleId = modsTitle;
+            if (titleId == null) return;
+            int blocked = deleteBlocked(titleId);
+            if (blocked != 0) { show(getString(blocked)); return; }
+            confirmDelete(titleId, label(titleId));
+        });
+        sections.add(SettingsCards.Section.danger(getString(R.string.game_group_danger), java.util.List.of(deleteRow)));
+
+        android.view.View cards = SettingsCards.build(this, sections);
+        fullscreenRow.setVisible(false);
+        patchesRow.setVisible(false);
+        modsRow.setVisible(false);
+        languageRow.setVisible(false);
+        volumeRow.setVisible(false);
+        return cards;
     }
 
     // ---- 两件套导入（「放这里导入」）----
@@ -467,25 +592,30 @@ public final class LibraryActivity extends Activity {
     private void openMods(String titleId) {
         modsTitle = titleId;
         stallRow.setVisibility(titleId != null && StallOff.marked(getFilesDir(), titleId) ? android.view.View.VISIBLE : android.view.View.GONE);
-        modsList.removeAllViews();
+        gameCards.setVisibility(titleId == null ? android.view.View.GONE : android.view.View.VISIBLE);
+        gameHeadArt.setImageBitmap(shelf.selectedArt());
+        gameHeadName.setText(titleId == null ? "" : label(titleId));
+        lastMods = null;
+        modsList = null;
         if (titleId == null) {
             patchesTitle = null;
             patchesTable = null;
-            patchesButton.setVisibility(android.view.View.GONE);
+            patchesRow.setVisible(false);
+            fullscreenRow.setVisible(false);
             languageTitle = null;
-            languageButton.setVisibility(android.view.View.GONE);
-            languageNote.setVisibility(android.view.View.GONE);
+            languageRow.setVisible(false);
             volumeTitle = null;
-            volumeButton.setVisibility(android.view.View.GONE);
+            volumeRow.setVisible(false);
+            modsRow.setVisible(false);
+            modsRow.setNote(null);
             modsGame.setText(getString(R.string.mods_no_game));
-            setModsEnabled(false);
             return;
         }
-        modsGame.setText(getString(R.string.mods_for_game, label(titleId)));
+        modsGame.setText(R.string.game_settings_meta);
+        modsRow.setVisible(true);
         loadPatches(titleId);
         loadLanguages(titleId);
         showVolume(titleId);
-        setModsEnabled(!modsBusy);
         if (!modsBusy) mods(null);
     }
 
@@ -493,25 +623,36 @@ public final class LibraryActivity extends Activity {
     private void loadPatches(String titleId) {
         patchesTitle = titleId;
         patchesTable = null;
-        patchesButton.setVisibility(android.view.View.GONE);
+        fullscreenReady = false;
+        patchesRow.setVisible(false);
+        fullscreenRow.setVisible(false);
+        fullscreenRow.setNote(null);
         android.content.Context app = getApplicationContext();
         new Thread(() -> {
             CommunityPatches.Table table = null;
-            boolean failed = false;
+            boolean failed = false, blocked = false;
             try {
                 String text = CommunityPatchSettings.table(app, titleId);
                 if (text != null) table = CommunityPatches.parse(text);
+                blocked = CommunityPatches.fullscreenBlocked(CommunityPatchSettings.caps(app, titleId));
             } catch (java.io.IOException | BootContract.BadGame | RuntimeException error) {
                 android.util.Log.w("S2Arm", "Community patch table unreadable for " + titleId, error);   // 原因只进日志
                 failed = true;
             }
             CommunityPatches.Table loaded = table;
-            boolean unreadable = failed;
+            boolean unreadable = failed, broken = blocked;
             runOnUiThread(() -> {
                 if (isDestroyed() || !titleId.equals(patchesTitle)) return;
                 if (unreadable) { show(getString(R.string.cpatch_load_failed)); return; }
                 patchesTable = loaded;
-                patchesButton.setVisibility(loaded != null && !loaded.isEmpty() ? android.view.View.VISIBLE : android.view.View.GONE);
+                patchesRow.setVisible(loaded != null && !loaded.isEmpty());
+                boolean adaptive = loaded != null && !loaded.families.isEmpty();
+                fullscreenBlocked = broken;
+                fullscreenRow.setChecked(CommunityPatches.fullscreenOn(CommunityPatchSettings.fullscreenChosen(this, titleId), broken, loaded));
+                fullscreenRow.setEnabled(!broken);
+                fullscreenReady = true;
+                fullscreenRow.setVisible(true);
+                fullscreenRow.setNote(adaptive && !broken ? getString(R.string.settings_fullscreen_patch_note) : getString(R.string.game_fullscreen_note));
             });
         }, "s2a-cpatch-table").start();
     }
@@ -520,8 +661,8 @@ public final class LibraryActivity extends Activity {
     private void loadLanguages(String titleId) {
         languageTitle = titleId;
         languageSupported = java.util.Collections.emptyList();
-        languageButton.setVisibility(android.view.View.GONE);
-        languageNote.setVisibility(android.view.View.GONE);
+        languageRow.setVisible(false);
+        languageRow.setNote(null);
         android.content.Context app = getApplicationContext();
         new Thread(() -> {
             java.util.List<String> supported = java.util.Collections.emptyList();
@@ -534,25 +675,24 @@ public final class LibraryActivity extends Activity {
             runOnUiThread(() -> {
                 if (isDestroyed() || !titleId.equals(languageTitle)) return;
                 languageSupported = loaded;
-                languageButton.setVisibility(android.view.View.VISIBLE);
+                languageRow.setVisible(true);
                 showLanguageNote(titleId);
             });
         }, "s2a-game-languages").start();
     }
 
-    /** 「声音：75%」：对准这款、读它现在的值（局内菜单在 :game 进程改的也读得到：值在文件里，每次现读）。 */
+    /** 「游戏音量 … 75%」：对准这款、读它现在的值（局内菜单在 :game 进程改的也读得到：值在文件里，每次现读）。 */
     private void showVolume(String titleId) {
         volumeTitle = titleId;
-        volumeButton.setText(GameVolumeSettings.item(this, titleId));
-        volumeButton.setVisibility(android.view.View.VISIBLE);
+        volumeRow.setValue(GameVolumeSettings.label(this, GameVolumeSettings.saved(this, titleId)));
+        volumeRow.setVisible(true);
     }
 
-    /** 想要的语言这款不支持时显示「这款不支持 X，起局用 Y」（同 iOS 设置页那一行），否则收起。 */
+    /** 想要的语言这款不支持时显示「这款不支持 X，起局用 Y」（同 iOS 设置页那一行），否则收起；顺带按存下的值刷新右侧当前语言。 */
     private void showLanguageNote(String titleId) {
         if (!titleId.equals(languageTitle)) return;
-        String note = GameLanguageSettings.note(this, titleId, languageSupported);
-        languageNote.setText(note == null ? "" : note);
-        languageNote.setVisibility(note == null ? android.view.View.GONE : android.view.View.VISIBLE);
+        languageRow.setValue(GameLanguageSettings.label(this, GameLanguageSettings.saved(this, titleId)));
+        languageRow.setNote(GameLanguageSettings.note(this, titleId, languageSupported));
     }
 
     /** 重新打开停帧救场关掉的帧率补丁：删这款的标记，删不掉在状态行说真原因、这一行留着。 */
@@ -565,17 +705,14 @@ public final class LibraryActivity extends Activity {
         stallRow.setVisibility(StallOff.marked(getFilesDir(), titleId) ? android.view.View.VISIBLE : android.view.View.GONE);
     }
 
-    private void setModsEnabled(boolean on) { modsZip.setEnabled(on); modsFolder.setEnabled(on); }
-
     /** 后台做一件 mod 的事（job 为 null = 只列出），做完在状态行说结果、重列这款的 mod。 */
     private void mods(ModsJob job) {
         final String titleId = modsTitle;
         if (titleId == null || modsBusy) return;
         modsBusy = true;
-        setModsEnabled(false);
         if (job != null) {   // 做的时候不留可点的行：做完按真状态重列
             show(getString(R.string.mods_working));
-            modsList.removeAllViews();
+            if (modsList != null) modsList.removeAllViews();
         }
         final File files = getFilesDir();
         new Thread(() -> {
@@ -604,7 +741,6 @@ public final class LibraryActivity extends Activity {
                 modsBusy = false;
                 if (done != null) show(done);
                 if (!titleId.equals(modsTitle)) return;   // 面板已换到别的款
-                setModsEnabled(true);
                 renderMods(titleId, shown);
             });
         }, "s2a-mods").start();
@@ -633,25 +769,132 @@ public final class LibraryActivity extends Activity {
     }
 
     private void renderMods(String titleId, java.util.List<GameMods.Mod> list) {
+        lastMods = list;
+        if (modsRow != null) modsRow.setNote(list == null ? null : getString(R.string.mods_count, list.size()));
+        if (modsList == null) return;
         modsList.removeAllViews();
         if (list == null) return;
         if (list.isEmpty()) {
-            TextView none = new TextView(this); none.setText(getString(R.string.mods_none)); none.setTextColor(0xFFB0B0B0);
+            float density = getResources().getDisplayMetrics().density;
+            TextView none = new TextView(this);
+            none.setText(getString(R.string.mods_none));
+            none.setTextColor(0xFF9A9AA2);
+            none.setTextSize(11.5f);
+            none.setPadding(Math.round(14 * density), Math.round(11 * density), Math.round(14 * density), Math.round(11 * density));
             modsList.addView(none);
             return;
         }
-        for (GameMods.Mod m : list) {
-            LinearLayout row = new LinearLayout(this); row.setOrientation(LinearLayout.HORIZONTAL);
-            CheckBox on = new CheckBox(this);
-            on.setText(getString(R.string.mods_item, m.name, m.files, GameMods.size(m.bytes)));
-            on.setTextColor(0xFFFFFFFF);
-            on.setChecked(m.enabled);   // 先摆状态再挂回调：摆状态不算玩家点
-            on.setOnCheckedChangeListener((button, checked) -> mods((home, id) -> { GameMods.setEnabled(home, m.name, checked); return null; }));
-            Button remove = new Button(this); remove.setText(R.string.mods_remove);
-            remove.setOnClickListener(v -> mods((home, id) -> { GameMods.remove(home, m.name); return null; }));
-            row.addView(on); row.addView(remove);
-            modsList.addView(row);
+        for (int i = 0; i < list.size(); i++) {
+            if (i > 0) {
+                android.view.View divider = new android.view.View(this);
+                divider.setBackgroundColor(0x14FFFFFF);
+                modsList.addView(divider, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+                    Math.max(1, Math.round(getResources().getDisplayMetrics().density))));
+            }
+            modsList.addView(modRow(list.get(i)));
         }
+    }
+
+    /** 「金手指」临时行：库页还没有按款开关，先说明去哪做。 */
+    private void showCheatsHint() {
+        new android.app.AlertDialog.Builder(this)
+            .setTitle(R.string.cheats_title)
+            .setMessage(R.string.game_cheats_hint)
+            .setPositiveButton(android.R.string.ok, null)
+            .show();
+    }
+
+    /** 「存档管理」：导入备份 / 导出当前 / 导出恢复前备份，放一个选择框里（同设计图的存档管理入口）。 */
+    private void showSaveManage() {
+        String[] items = {getString(R.string.import_save), getString(R.string.export_save), getString(R.string.export_save_backup)};
+        new android.app.AlertDialog.Builder(this)
+            .setTitle(R.string.game_save_manage)
+            .setItems(items, (dialog, which) -> {
+                if (which == 0) pickSave(); else exportSave(which == 2);
+            })
+            .setNegativeButton(android.R.string.cancel, null)
+            .show();
+    }
+
+    /** 「资源 Mod」：导入 zip / 文件夹 + 这款 mod 的开关 / 删除，放一个弹窗里（同设计图的一行入口）。 */
+    private void showModsDialog() {
+        String titleId = modsTitle;
+        if (titleId == null) return;
+        float density = getResources().getDisplayMetrics().density;
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(Math.round(16 * density), Math.round(8 * density), Math.round(16 * density), Math.round(16 * density));
+        content.addView(SettingsCards.buildRows(this, java.util.List.of(
+            SettingsCards.Row.action(getString(R.string.mods_import_zip), this::pickModZip),
+            SettingsCards.Row.action(getString(R.string.mods_import_folder), this::pickModFolder))));
+
+        modsList = new LinearLayout(this);
+        modsList.setOrientation(LinearLayout.VERTICAL);
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setColor(0xFF202024);
+        bg.setCornerRadius(Math.round(14 * density));
+        modsList.setBackground(bg);
+        LinearLayout.LayoutParams listParams = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        listParams.topMargin = Math.round(12 * density);
+        content.addView(modsList, listParams);
+
+        renderMods(titleId, lastMods);
+
+        TextView note = new TextView(this);
+        note.setText(R.string.mods_note);
+        note.setTextColor(0xFF9A9AA2);
+        note.setTextSize(11.5f);
+        note.setPadding(0, Math.round(12 * density), 0, 0);
+        content.addView(note);
+
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        scroll.addView(content);
+        new android.app.AlertDialog.Builder(this)
+            .setTitle(R.string.mods_title)
+            .setView(scroll)
+            .setPositiveButton(android.R.string.ok, null)
+            .show();
+        if (lastMods == null && !modsBusy) mods(null);
+    }
+
+    private void pickModZip() {
+        startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), PICK_MOD_ZIP);
+    }
+
+    private void pickModFolder() {
+        startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), PICK_MOD_DIR);
+    }
+
+    /** mod 的一行：名字 / 文件数 / 大小 + 奶油色开关 + 删除；同 SettingsCards 的行样式。 */
+    private LinearLayout modRow(GameMods.Mod m) {
+        float density = getResources().getDisplayMetrics().density;
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        row.setPadding(Math.round(14 * density), Math.round(11 * density), Math.round(14 * density), Math.round(11 * density));
+        TextView label = new TextView(this);
+        label.setText(getString(R.string.mods_item, m.name, m.files, GameMods.size(m.bytes)));
+        label.setTextColor(0xFFFFFFFF);
+        label.setTextSize(13f);
+        label.setLineSpacing(0, 1.15f);
+        row.addView(label, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        android.widget.Switch toggle = new android.widget.Switch(this);
+        toggle.setShowText(false);
+        toggle.setChecked(m.enabled);   // 先摆状态再挂回调：摆状态不算玩家点
+        toggle.setThumbTintList(android.content.res.ColorStateList.valueOf(0xFFFFF0D6));
+        toggle.setTrackTintList(android.content.res.ColorStateList.valueOf(0x40FFF0D6));
+        toggle.setOnCheckedChangeListener((button, checked) -> mods((home, id) -> { GameMods.setEnabled(home, m.name, checked); return null; }));
+        row.addView(toggle);
+        TextView remove = new TextView(this);
+        remove.setText(R.string.mods_remove);
+        remove.setTextColor(0xFFFF8A7A);
+        remove.setTextSize(12);
+        remove.setPadding(Math.round(12 * density), 0, 0, 0);
+        remove.setOnClickListener(v -> mods((home, id) -> { GameMods.remove(home, m.name); return null; }));
+        row.addView(remove);
+        return row;
     }
 
     /** zip：能定位的普通文件直接按路径读（/proc/self/fd），读不了定位的（网盘之类给的是管道）先拷进 Work。 */
@@ -919,6 +1162,10 @@ public final class LibraryActivity extends Activity {
         ui.postDelayed(() -> waitThenLaunch(titleId, tries + 1), 500);
     }
 
+    private void showReport() {
+        ReportDialog.show(this, () -> exportDiagnostics(exportButton, false), () -> exportDiagnostics(exportButton, true));
+    }
+
     private void exportDiagnostics(Button button, boolean saveToFile) {
         // 同游戏内报修页（MainActivity.exportDiagnostics）走 DiagnosticExportFlow；忙碌状态显示在这颗钮上
         DiagnosticExportFlow.export(this, saveToFile, SAVE_DIAGNOSTICS, new DiagnosticExportFlow.Host() {
@@ -1044,8 +1291,7 @@ public final class LibraryActivity extends Activity {
     }
 
     private void setExportEnabled(boolean enabled) {
-        exportSaveButton.setEnabled(enabled);
-        exportBackupButton.setEnabled(enabled);
+        saveManageRow.setEnabled(enabled);
     }
 
     /** 游戏在跑时导的当前存档：每句提示前都说明导出的是最近一次存盘的存档（系统文件选择器会盖住「备份已生成」，拷完那句也带上）。 */
@@ -1131,7 +1377,7 @@ public final class LibraryActivity extends Activity {
     }
 
     private void inspectSave(String title, android.net.Uri uri) {
-        importSaveButton.setEnabled(false);
+        saveManageRow.setEnabled(false);
         show(getString(R.string.import_save_reading));
         new Thread(() -> {
             java.nio.file.Path staged = null;
@@ -1149,7 +1395,7 @@ public final class LibraryActivity extends Activity {
                 discardSave(staged);
                 runOnUiThread(() -> {
                     if (isDestroyed()) return;
-                    importSaveButton.setEnabled(true);
+                    saveManageRow.setEnabled(true);
                     showSaveError(error);
                 });
             }
@@ -1173,7 +1419,7 @@ public final class LibraryActivity extends Activity {
         dialog.setOnDismissListener(dismissed -> {
             if (!confirmed[0]) {
                 discardSave(preview.archive);
-                importSaveButton.setEnabled(true);
+                saveManageRow.setEnabled(true);
             }
         });
         dialog.show();
@@ -1190,7 +1436,7 @@ public final class LibraryActivity extends Activity {
                 runOnUiThread(() -> { if (!isDestroyed()) showSaveError(error); });
             } finally {
                 discardSave(preview.archive);
-                runOnUiThread(() -> { if (!isDestroyed()) importSaveButton.setEnabled(true); });
+                runOnUiThread(() -> { if (!isDestroyed()) saveManageRow.setEnabled(true); });
             }
         }, "s2a-save-restore").start();
     }

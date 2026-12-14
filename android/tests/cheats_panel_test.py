@@ -92,7 +92,7 @@ def problems(src):
              create.index('GameLanguageSettings.apply(getIntent());') < at, 'registration in the game-mode block, after the game language')
         need(at < create.index('DebugEnvironment.parse(') and at < create.index('NativeBridge.createGame()'), 'registration before the debug channel and the host')
     menu = body(m, 'private void showTouchMenu()')
-    need(re.search(r'if \(gameMode && cheatsDir != null\) \{[^}]*R\.string\.cheats_title\)\); actions\.add\(this::showCheats\);', menu) is not None,
+    need(re.search(r'if \(gameMode && cheatsDir != null\) \{.*?R\.string\.cheats_title\).*?this::showCheats', menu, re.S) is not None,
          'four-finger menu: cheats item only in game mode after registration')
     codes = {int(v) for v in re.findall(r'(?:PICK_PACKAGE|PICK_TOUCH_LAYOUT|EXPORT_TOUCH_LAYOUT) = (\d+)', m)}
     pick = re.search(r'static final int PICK = (\d+);', src['panel'])
@@ -115,7 +115,9 @@ def problems(src):
     need(android == ios, 'status map = iOS cheat_status_text: %s' % sorted(android ^ ios))
 
     # 范围
-    need('Cheats' not in src['library'] and 'cheats_' not in src['library'], 'library page has no cheats entry')
+    need('CheatsPanel' not in src['library'] and 'Cheats.' not in src['library'], 'library page has no working cheats entry')
+    need(re.search(r'SettingsCards\.Row\.todoAction\(getString\(R\.string\.cheats_title\)', src['library']) is not None,
+         'library cheats row is a todo placeholder')
     need(not re.search(r'https?://', p + src['cheats']), 'no network in the panel or its logic (no share upload)')
     return bad
 
@@ -141,7 +143,7 @@ class CheatsPanelTest(unittest.TestCase):
             ('panel', 'static final int PICK = 4;', 'static final int PICK = 2;', 'picker request code is distinct'),
             ('panel', '        STATUS.put("游戏未装载", R.string.cheats_status_game_not_loaded);\n', '', 'every status the service writes has a string'),
             ('panel', 'new File(GameSession.stateDir(privateRoot, titleId), DIR)', 'new File(privateRoot, DIR)', 'cheats/ sits next to mods/ in the state directory'),
-            ('library', 'final class LibraryActivity', '/* Cheats */ final class LibraryActivity', 'library page has no cheats entry'),
+            ('library', 'final class LibraryActivity', '/* CheatsPanel */ final class LibraryActivity', 'library page has no working cheats entry'),
         ]:
             with self.subTest(mutant=key + ': ' + (new or old).strip()[:50]):
                 src = self.sources()

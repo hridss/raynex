@@ -79,12 +79,30 @@
     <string name="nextendo_signed_out">サインアウトしました。変更を反映するにはアプリを完全に終了して再起動してください。</string>
     <string name="nextendo_error">サインインに失敗しました: %1$s</string>
     <string name="nextendo_help">Nextendo アカウントでサインインするとオンラインプレイができます。すべてのプレイヤーは Nextendo が対応するゲームバージョンを使う必要があります。トークンはこのアプリのプライベート領域に保存され、ゲーム起動時に更新されます。変更後はアプリを完全に終了して再起動してください。</string>
-    <string name="fps_overlay_show">FPS とメモリを表示（FPS はフレーム提出の成功回数）</string>
+    <string name="fps_overlay_show">FPS・メモリ・温度を表示（FPS はフレーム提出の成功回数）</string>
     <string name="quality_high">高画質</string>
     <string name="quality_saver">省電力</string>
     <string name="quality_note">高画質を選ぶと、エッジ適応型の空間アップスケーリングなどが有効になり、画面がより鮮明になります。</string>
-    <string name="fps_overlay_description">ゲームのフレーム提出に成功した回数（毎秒更新、画面のリフレッシュレートではありません）と、この App のメモリ使用量（5 秒ごとに更新）</string>
+    <string name="fps_overlay_description">ゲームのフレーム提出に成功した回数（毎秒更新、画面のリフレッシュレートではありません）、この App のメモリ使用量（5 秒ごとに更新）、バッテリー温度とシステムの発熱レベル（毎秒更新）</string>
     <string name="fps_overlay_brief">%1$s FPS · %2$s</string>
+    <string name="fps_overlay_thermal">バッテリー %1$s · 発熱 %2$s</string>
+    <string-array name="thermal_levels">
+        <item>正常</item>
+        <item>軽度</item>
+        <item>中程度</item>
+        <item>高</item>
+        <item>重大</item>
+        <item>緊急</item>
+        <item>シャットダウン</item>
+    </string-array>
+    <string name="fps_overlay_position">表示位置</string>
+    <string-array name="fps_overlay_positions">
+        <item>上中央</item>
+        <item>左上</item>
+        <item>右上</item>
+        <item>左下</item>
+        <item>右下</item>
+    </string-array>
     <string name="export_diagnostics">診断をエクスポート…</string>
     <string name="export_diagnostics_running">診断をエクスポート中…</string>
     <string name="export_diagnostics_done">診断の準備ができました：%1$s</string>
@@ -168,6 +186,65 @@
     <string name="touch_layout_save_failed">レイアウトを保存できませんでした：%1$s</string>
     <string name="touch_menu_import">レイアウトをインポート…</string>
     <string name="touch_menu_export">レイアウトをエクスポート…</string>
+    <string name="exit_game">ゲームを終了</string>
+    <string name="exit_game_message">先にゲーム内でセーブしてください。保存していない進行状況は失われます。</string>
+    <string name="ingame_menu_title">ゲーム内メニュー</string>
+    <string name="ingame_menu_continue">ゲームに戻る</string>
+    <string name="ingame_menu_group_link">マルチプレイ</string>
+    <string name="ingame_menu_group_keys">ボタン</string>
+    <string name="ingame_menu_group_controls">操作</string>
+    <string name="ingame_menu_group_picture">画面</string>
+    <string name="ingame_menu_group_optimize">最適化</string>
+    <string name="ingame_menu_group_danger">危険な操作</string>
+    <string name="ingame_menu_local_wireless">ローカル通信</string>
+    <string name="ingame_menu_link_note">ルームの作成・参加はゲーム内で行います。S2Arm はローカル通信のリレーを担当します。</string>
+    <string name="ingame_menu_eyebrow">ゲーム内</string>
+    <string name="ingame_menu_note">このセッション限り。画面・パッチ・チート・言語などの持続設定は「ゲーム設定」にあります。</string>
+    <string name="ingame_menu_todo_tag">仮</string>
+    <string name="ingame_menu_nextendo">オンラインプレイ（Nextendo）</string>
+    <string name="ingame_menu_nextendo_note">サインイン / サインアウト / アカウント。</string>
+    <string name="ingame_menu_local_note">自動検出 / この端末でホスト / リレー指定。</string>
+    <string name="ingame_menu_virtual_pad">バーチャルボタンを表示</string>
+    <string name="ingame_menu_virtual_pad_note">コントローラー接続時は自動で隠れます。いつでも戻せます。</string>
+    <string name="ingame_menu_edit_note">ドラッグ・拡大縮小。ゲームごとに保存。</string>
+    <string name="ingame_menu_switch_layout">レイアウト切替</string>
+    <string name="ingame_menu_layout_default">デフォルト</string>
+    <string name="ingame_menu_layout_todo_note">複数レイアウトは今後対応。</string>
+    <string name="ingame_menu_volume">ゲーム音量</string>
+    <string name="ingame_menu_volume_note">このセッションに反映。</string>
+    <string name="ingame_menu_gyro">スマートフォンのジャイロ</string>
+    <string name="ingame_menu_gyro_note">スマートフォンを携帯モードで使うときに有効。</string>
+    <string name="ingame_menu_phone_rumble">スマートフォンの振動</string>
+    <string name="ingame_menu_pad_rumble">コントローラーの振動</string>
+    <string name="ingame_menu_rumble_note">このセッションに反映。</string>
+    <string name="ingame_menu_passthrough">タッチ透過</string>
+    <string name="ingame_menu_passthrough_note">タッチをゲームへ直接渡します。</string>
+    <string name="ingame_menu_stick_lock">スティック固定</string>
+    <string name="ingame_menu_stick_lock_note">未接続。仮の項目です。</string>
+    <string name="ingame_menu_coop_group">協力プレイ</string>
+    <string name="ingame_menu_coop_note">実験プロトコル。今後対応。</string>
+    <string name="ingame_menu_create_room">ルームを作成</string>
+    <string name="ingame_menu_create_room_note">最大 4 人。今後対応。</string>
+    <string name="ingame_menu_join_room">ルームに参加</string>
+    <string name="ingame_menu_join_room_note">招待コード / 近くのルーム。今後対応。</string>
+    <string name="ingame_menu_profile">プレイヤー情報</string>
+    <string name="ingame_menu_profile_note">名前 / カラー / マーカー。今後対応。</string>
+    <string name="ingame_menu_coop_hint">協力プレイのルームは未接続です。今はライブラリのマルチプレイ設定でリレーを設定してください。</string>
+    <string name="ingame_menu_save_group">セーブ</string>
+    <string name="ingame_menu_save_manage">セーブ管理</string>
+    <string name="ingame_menu_save_manage_note">インポート / エクスポート / バックアップ。今後対応。</string>
+    <string name="ingame_menu_snapshot">即時スナップショット</string>
+    <string name="ingame_menu_snapshot_note">スナップショットの保存 / 読み込み。今後対応。</string>
+    <string name="ingame_menu_save_hint">ゲーム内のセーブ機能は未接続です。今はライブラリの「セーブ管理」を使ってください。</string>
+    <string name="ingame_menu_volume_steps">音量ステップ</string>
+    <string name="ingame_menu_volume_steps_note">5 段階のセグメント。今後対応。</string>
+    <string name="ingame_menu_console">ドックモード</string>
+    <string name="ingame_menu_console_note">可能なら即時反映。できない場合は次回起動時。</string>
+    <string name="ingame_menu_pad_face">コントローラーのボタン配置</string>
+    <string name="ingame_menu_pad_face_note">すべてのコントローラーで共通。</string>
+    <string name="ingame_menu_fps">パフォーマンス表示</string>
+    <string name="ingame_menu_fps_note">FPS・メモリ・温度。</string>
+    <string name="ingame_menu_cheats_note">個別に有効化。約 1 秒で反映。</string>
     <string name="touch_layout_imported">レイアウトをインポートしました</string>
     <string name="touch_layout_exported">レイアウトをエクスポートしました</string>
     <string name="touch_layout_import_failed">レイアウトをインポートできませんでした：%1$s</string>
@@ -286,6 +363,7 @@
     <string name="cpatch_title_fps_patch">フレームレート パッチ</string>
     <string name="cpatch_title_gfx_patch">グラフィック パッチ</string>
     <string name="cpatch_title_auto_ratio">全画面パッチ（画面比率に応じて自動選択）</string>
+    <string name="cpatch_title_adaptive">適応型全画面（任意のアスペクト比）</string>
     <string name="cpatch_open">コミュニティパッチ…</string>
     <string name="cpatch_load_failed">このゲームのコミュニティパッチを読み込めなかったため、一覧に表示されていません。パソコンの S2Arm からゲームをインストールし直して、もう一度お試しください。</string>
     <string name="game_language">ゲーム言語</string>
@@ -298,6 +376,34 @@
     <string name="game_volume_item">サウンド：%1$s</string>
     <string name="game_volume_mute">ミュート</string>
     <string name="game_volume_save_failed">このゲームのサウンド設定を保存できませんでした。</string>
+    <string name="game_group_picture">画面</string>
+    <string name="game_group_optimize">最適化</string>
+    <string name="game_group_sound">サウンド</string>
+    <string name="game_group_language">言語</string>
+    <string name="game_group_save">セーブデータ</string>
+    <string name="game_volume_row">ゲーム音量</string>
+    <string name="game_volume_note">次回起動時に反映。</string>
+    <string name="game_settings_meta">このゲームの設定</string>
+    <string name="settings_todo_tag">仮</string>
+    <string name="game_fps_toggle">60 fps</string>
+    <string name="game_fps_mode">フレームレート</string>
+    <string name="game_fps_mode_auto">自動</string>
+    <string name="game_brightness">明るさ</string>
+    <string name="game_long_press">ZL / ZR 長押し</string>
+    <string name="game_opacity">ボタンの不透明度</string>
+    <string name="game_todo_note">未接続。仮の項目です。</string>
+    <string name="game_cheats_note">ゲーム内の 4 本指メニューで切り替えます。</string>
+    <string name="game_cheats_hint">Android のチートはゲーム内の 4 本指メニューで個別に有効にします。この行は仮の項目です。</string>
+    <string name="game_fullscreen_note">ワイド画面パッチがない場合は汎用の全画面で表示します。</string>
+    <string name="mods_count">%1$d 件</string>
+    <string name="game_controls_layout">ボタン配置</string>
+    <string name="game_controls_note">ゲーム開始後、4 本指メニューの「編集」で調整します。</string>
+    <string name="game_controls_value">ゲーム内</string>
+    <string name="game_save_manage">セーブ管理</string>
+    <string name="game_save_manage_note">インポート / エクスポート / バックアップ</string>
+    <string name="game_data">ゲームデータ</string>
+    <string name="game_group_controls">コントロール</string>
+    <string name="game_group_danger">危険な操作</string>
     <string name="cheats_title">チート</string>
     <string name="cheats_import">txt をインポート</string>
     <string name="cheats_footer">項目を一つずつ有効化します。約1秒で反映され、再起動は不要です。チートはセーブデータに影響する可能性があるため、事前にバックアップしてください。</string>
@@ -354,6 +460,40 @@
     <string name="keyboard_invalid">文字数と使える文字を確認してください</string>
     <string name="load_starting">起動中…</string>
     <string name="settings_app_section">App 設定</string>
+    <string name="appsettings_group_data">ゲームとデータ</string>
+    <string name="appsettings_group_link">マルチプレイ</string>
+    <string name="appsettings_group_picture">画面と性能</string>
+    <string name="appsettings_group_controls">コントローラー</string>
+    <string name="appsettings_group_diagnostics">診断とサポート</string>
+    <string name="appsettings_group_about">プラットフォームとこのアプリ</string>
+    <string name="appsettings_import">ゲームをインポート</string>
+    <string name="appsettings_import_note">2 つのファイルを「ここに置いてインポート」に入れると、起動時と復帰時に自動で走査します。</string>
+    <string name="appsettings_pack">スマートフォンでパック</string>
+    <string name="appsettings_local_wireless">ローカル通信</string>
+    <string name="appsettings_ldn_note">自動検出 / この端末でホスト / リレーアドレスを指定。</string>
+    <string name="appsettings_nextendo">オンラインプレイ（Nextendo）</string>
+    <string name="appsettings_nextendo_note">サインイン / サインアウト / アカウント。</string>
+    <string name="appsettings_link_note">ルームの作成・参加はゲーム内で行います。S2Arm はアカウントとリレーを担当します。</string>
+    <string name="appsettings_fps">フレームレート表示</string>
+    <string name="appsettings_fps_note">FPS・メモリ・温度。FPS は正常に表示できたレートです。</string>
+    <string name="appsettings_fps_position_note">上中央または四隅。</string>
+    <string name="appsettings_quality">全体画質</string>
+    <string name="appsettings_controllers">コントローラー</string>
+    <string name="appsettings_controllers_note">%1$d 個接続中</string>
+    <string name="appsettings_report">問題を報告</string>
+    <string name="appsettings_report_note">ログを送信して短いコードを受け取ります。</string>
+    <string name="appsettings_version">バージョン</string>
+    <string name="appsettings_group_interface">インターフェース</string>
+    <string name="appsettings_interface_language">表示言語</string>
+    <string name="appsettings_interface_system">システムに合わせる</string>
+    <string name="appsettings_interface_note">システム設定 → アプリ → S2Arm で変更します。</string>
+    <string name="appsettings_data_folder">データフォルダー</string>
+    <string name="appsettings_data_note">本機の固定フォルダー。「ゲームをインポート」に 2 つのファイルを置きます。</string>
+    <string name="appsettings_data_value">この端末</string>
+    <string name="appsettings_face_layout">フェイスボタン</string>
+    <string name="appsettings_face_note">すべてのコントローラーで共通。カスタムはゲーム内で変更。次回起動時に反映。</string>
+    <string name="appsettings_gyro">スマートフォンのジャイロ</string>
+    <string name="appsettings_gyro_note">スマートフォンを携帯モードで使うときに有効。次回起動時に反映。</string>
     <string name="settings_game_section">ゲーム設定</string>
     <string name="controllers_title">コントローラー</string>
     <string name="controllers_none">コントローラーが接続されていません</string>
@@ -374,12 +514,12 @@
     <string name="guide_title_report">困ったら問題を報告</string>
     <string name="guide_settings_app">**右上の歯車**：アプリ全体の設定。画質、ローカル通信、問題報告など。</string>
     <string name="guide_settings_game">**ゲームを選択 → 上部のスライダーボタン（ゲーム設定）**：このゲームのセーブデータ、コミュニティパッチ、言語、Mod。</string>
-    <string name="guide_settings_ingame">**ゲーム中、左上の歯車**でいつでもゲーム内メニューを開けます。ボタン位置、チートなど。</string>
+    <string name="guide_settings_ingame">**ゲーム中、右上の歯車**でいつでもゲーム内メニューを開けます。ボタン位置、チートなど。</string>
     <string name="guide_cheats_import">チート画面の**「txt をインポート」**でチートファイルを追加します。デフォルトでは**オフ**です。</string>
-    <string name="guide_cheats_ingame">ゲーム中：**左上の歯車 → チート**で、使いたいものをオンに。各チートは約 1 秒で有効になります。</string>
+    <string name="guide_cheats_ingame">ゲーム中：**右上の歯車 → チート**で、使いたいものをオンに。各チートは約 1 秒で有効になります。</string>
     <string name="guide_report_where">**右上の歯車 → 一番下の「問題を報告」**。</string>
     <string name="guide_report_code">何が起きたかを一言書いて（必須）アップロード。**D-** で始まる短いコードが発行されるので、グループチャットや GitHub の Issue に貼り付けてください。</string>
-    <string name="guide_report_ingame">ゲーム中：**左上の歯車の右にある報告ボタン**。</string>
+    <string name="guide_report_ingame">ゲーム中：**右上の歯車の左にある報告ボタン**。</string>
     <string name="guide_skip">スキップ</string>
     <string name="guide_back">戻る</string>
     <string name="guide_next">次へ</string>
@@ -414,4 +554,7 @@
     <string name="odpack_channel">パック作成</string>
     <string name="game_session_channel">ゲームセッション</string>
     <string name="game_session_active">ゲーム実行中・バックグラウンドでも維持</string>
+    <!-- #2921 游戏库这款的「满屏」开关：逐字同 iOS settings.toggle.fullscreen / settings.fullscreen.patchNote -->
+    <string name="settings_toggle_fullscreen">全画面</string>
+    <string name="settings_fullscreen_patch_note">コミュニティ全画面パッチ</string>
 </resources>

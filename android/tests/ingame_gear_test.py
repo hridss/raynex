@@ -70,11 +70,11 @@ def problems(src):
          'buttons: built only in game mode with the runtime loaded, gear -> showTouchMenu, report -> showReport')
     pad_at, add_at, load_at = create.find('root.addView(touchPad,'), create.find('root.addView(ingameButtons,'), create.find('root.addView(loadPage,')
     need(-1 < pad_at < add_at < load_at, 'buttons: above the touch pad, below the load page')
-    need('android.view.Gravity.TOP | android.view.Gravity.START' in create[add_at:add_at + 300], 'buttons: top-left corner')
-    need(re.search(r'addView\(button\(context, Glyph\.GEAR, R\.string\.\w+, openMenu\)\);', btn) is not None
-         and re.search(r'View report = button\(context, Glyph\.REPORT, R\.string\.\w+, openReport\);', btn) is not None
-         and re.search(r'addView\(report, gap\);', btn) is not None,
-         'buttons: the gear first, the report button right of it, each opening its own action')
+    need('android.view.Gravity.TOP | android.view.Gravity.END' in create[add_at:add_at + 300], 'buttons: top-right corner')
+    need(re.search(r'addView\(button\(context, Glyph\.REPORT, R\.string\.\w+, openReport\)\);', btn) is not None
+         and re.search(r'View gear = button\(context, Glyph\.GEAR, R\.string\.\w+, openMenu\);', btn) is not None
+         and re.search(r'addView\(gear, gap\);', btn) is not None,
+         'buttons: the report button left, the gear at the right edge, each opening its own action')
     need('b.setOnClickListener(v -> { wake(); open.run(); });' in body(btn, 'private View button('), 'buttons: a tap wakes and opens')
     report = body(main, 'private void showReport()')
     need('ReportDialog.show(this, () -> exportDiagnostics(false), () -> exportDiagnostics(true));' in report,
@@ -95,10 +95,10 @@ def problems(src):
          and 'bg.setCornerRadius(CORNER_DP * dp);' in make, 'style: both buttons from one button() with the same background')
     # 安全区
     insets = create[create.index('root.setOnApplyWindowInsetsListener('):]
-    need('android.view.WindowInsets.Type.displayCutout()' in insets and 'ingameButtons.setInsets(windowInsets[0], windowInsets[1]);' in insets,
+    need('android.view.WindowInsets.Type.displayCutout()' in insets and 'ingameButtons.setInsets(windowInsets[2], windowInsets[1]);' in insets,
          'safe area: the buttons follow system bars and cutouts')
-    place = body(btn, 'void setInsets(int left, int top)')
-    need('lp.leftMargin = left + inset;' in place and 'lp.topMargin = top + inset;' in place, 'safe area: margins = inset + system inset')
+    place = body(btn, 'void setInsets(int right, int top)')
+    need('lp.rightMargin = right + inset;' in place and 'lp.topMargin = top + inset;' in place, 'safe area: margins = inset + system inset')
 
     # —— 2. 淡出 0.9 → 3 s → 0.4 s → 0.35 ——
     need(num(btn, 'SHOWN_ALPHA') == SHOWN and num(btn, 'IDLE_ALPHA') == IDLE, 'fade: 0.9 shown, 0.35 idle')
@@ -164,7 +164,7 @@ class InGameGearTest(unittest.TestCase):
              'buttons: export / save shared with the library'),
             ('buttons', 'BACKGROUND = 0x73000000', 'BACKGROUND = 0x80000000', 'style: black 45% background'),
             ('buttons', 'CORNER_DP = 18', 'CORNER_DP = 8', 'style: corner 18'),
-            ('main', '            if (ingameButtons != null) ingameButtons.setInsets(windowInsets[0], windowInsets[1]);\n', '',
+            ('main', '            if (ingameButtons != null) ingameButtons.setInsets(windowInsets[2], windowInsets[1]);\n', '',
              'safe area: the buttons follow system bars and cutouts'),
             # 2. 淡出
             ('buttons', 'IDLE_ALPHA = 0.35f', 'IDLE_ALPHA = 0.5f', 'fade: 0.9 shown, 0.35 idle'),

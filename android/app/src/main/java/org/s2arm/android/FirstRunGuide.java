@@ -43,7 +43,7 @@ import android.widget.TextView;
  * 每页上面示意图（Canvas 现画，不带图片资源，字跟 App 语言走）、下面文字：金色页眉小字、标题、几条带金点的说明（「**…**」加粗）。
  * 手机横屏（高度不到 520 dp）左图右文。底栏：页码点、第一页「跳过」其余「返回」、「下一步」，最后一页变「开始玩」。
  * 看过一次就不再弹（SharedPreferences guide / guide_seen_v1）：跳过、开始玩、返回键、手柄 B 都算看过。
- * 手柄（同 iOS guideInput）：左右翻页、A 下一页 / 最后一页完成、B 关。说明文字按安卓真实界面写：库页右上三颗圆钮、游戏内左上角齿轮与报修钮。
+ * 手柄（同 iOS guideInput）：左右翻页、A 下一页 / 最后一页完成、B 关。说明文字按安卓真实界面写：库页右上三颗圆钮、游戏内右上角齿轮与报修钮。
  */
 final class FirstRunGuide {
     static final String PREFS = "guide", SEEN = "guide_seen_v1";
@@ -398,11 +398,12 @@ final class FirstRunGuide {
             r.set(120, 111, 180, 116); k.drawRoundRect(r, 2.5f, 2.5f, p);
         }
 
-        /** 第 2 页：游戏里——左上角齿轮（圈出）和右边的报修钮；齿轮开的游戏内菜单里「金手指」→ 金手指面板逐条开关。 */
+        /** 第 2 页：游戏里——右上角齿轮（圈出）和左边的报修钮；齿轮开的游戏内菜单里「金手指」→ 金手指面板逐条开关。 */
         private void inGame(Canvas k) {
             scene(k);
-            button(k, 9, 8, true); button(k, 33, 8, false);
-            ring(k, 9, 8, 29, 28, 10);
+            float gearX = W - 10 - 20, reportX = gearX - 4 - 20;   // 同 InGameButtons：报修在左、齿轮贴右边缘
+            button(k, reportX, 8, false); button(k, gearX, 8, true);
+            ring(k, gearX, 8, gearX + 20, 28, 10);
             panel(k, 9, 34, 124, 4 * 18 + 4, 0xF5292929, false);
             label(k, activity.getString(R.string.touch_menu_title), 17, 47, 108, 8.5f, 0xFFFFFFFF, true);
             label(k, activity.getString(R.string.touch_menu_edit_positions), 17, 65, 108, 8.5f, 0xFFFFFFFF, false);
@@ -516,7 +517,7 @@ final class FirstRunGuide {
             p.setColor(0xFF3B2954); k.drawPath(hills, p);
         }
 
-        /** 游戏内左上角的钮（同 InGameButtons：黑 45% 圆底，白色线条图标）：齿轮或报修气泡。 */
+        /** 游戏内右上角的钮（同 InGameButtons：黑 45% 圆底，白色线条图标）：齿轮或报修气泡。 */
         private void button(Canvas k, float x, float y, boolean isGear) {
             p.setStyle(Paint.Style.FILL); p.setColor(0x73000000); k.drawCircle(x + 10, y + 10, 10, p);
             float cx = x + 10, cy = y + 10, s = 11;
