@@ -88,7 +88,7 @@ final class WorkerOutput: @unchecked Sendable {
         guard let waiting = waitingForAccess else { return nil }
         let name = URL(fileURLWithPath:waiting).lastPathComponent
         let wait = L("正在等系统允许读取「\(name)」：请在屏幕上的系统框里点「允许」。")
-            + "\n" + L("S2Arm 只读游戏原件、不改不删；同一块盘或文件夹在这台 Mac 上只需允许一次，以后升级 S2Arm 也不用再点。")
+            + "\n" + L("Raynex 只读游戏原件、不改不删；同一块盘或文件夹在这台 Mac 上只需允许一次，以后升级 Raynex 也不用再点。")
         return pendingAccess.isEmpty ? wait : wait + "\n" + L("这期间放进来的 \(pendingAccess.count) 批会在它之后接着导入。")
     }
     var refreshTimer: Timer?
@@ -353,7 +353,7 @@ final class WorkerOutput: @unchecked Sendable {
         let bundled=resources.appendingPathComponent("Engine/pack/jobs/main.py")
         if FileManager.default.fileExists(atPath:bundled.path) { return bundled }
         let checkout=URL(fileURLWithPath:preferences.engineDir ?? "").appendingPathComponent("pack/jobs/main.py")
-        guard FileManager.default.fileExists(atPath:checkout.path) else { throw NSError(domain:"S2Arm",code:2,userInfo:[NSLocalizedDescriptionKey:L("请选择包含 pack/jobs 的 S2Arm 源码目录。")]) }
+        guard FileManager.default.fileExists(atPath:checkout.path) else { throw NSError(domain:"S2Arm",code:2,userInfo:[NSLocalizedDescriptionKey:L("请选择包含 pack/jobs 的 Raynex 源码目录。")]) }
         return checkout
     }
     func failEnvironmentBootstrap(_ detail:String) {
@@ -394,7 +394,7 @@ final class WorkerOutput: @unchecked Sendable {
     func prepareEngine() {
         guard canManageToolchain,!(preferences.engineDir ?? "").isEmpty else {return}
         savePreferences()
-        executionTask=worker("prepareEngine") { _ in self.notice="S2Arm 开发工具已就绪。" }
+        executionTask=worker("prepareEngine") { _ in self.notice="Raynex 开发工具已就绪。" }
     }
     // Xcode 自动找（维护者 10-23：不让玩家选）：记的那份不完整时，先看系统当前选中的开发目录，再扫 /Applications 与 ~/Applications 里的 Xcode，取版本最高的完整一份
     static func detectXcode() -> String? {
@@ -570,7 +570,7 @@ final class WorkerOutput: @unchecked Sendable {
             let bad = Self.unreadable(urls)
             DispatchQueue.main.async {
                 self.waitingForAccess = nil
-                if let bad { self.error = L("读不了「\(bad.lastPathComponent)」：S2Arm 没有读取这个文件夹的权限。到「系统设置 → 隐私与安全性 → 文件与文件夹」里给 S2Arm 打开，再放一次。") }
+                if let bad { self.error = L("读不了「\(bad.lastPathComponent)」：Raynex 没有读取这个文件夹的权限。到「系统设置 → 隐私与安全性 → 文件与文件夹」里给 Raynex 打开，再放一次。") }
                 else { self.importGames(urls, prepare:prepareOverride) }
                 if !self.pendingAccess.isEmpty { let (next, prepare) = self.pendingAccess.removeFirst(); self.readThenImport(next, prepare:prepare) }
             }
@@ -587,7 +587,7 @@ final class WorkerOutput: @unchecked Sendable {
                 guard libraryId == self.preferences.libraryId else { return }
                 let imported = self.games.filter { ids.contains($0.id) }
                 if let first = imported.first { self.selectedGame = first.id }
-                self.notice = "导入完成：游戏原件留在原处，S2Arm 只读、不复制。"
+                self.notice = "导入完成：游戏原件留在原处，Raynex 只读、不复制。"
                 let candidates = imported.filter { $0.buildable && ($0.ready != true || $0.needsPreparation == true) }
                 guard prepare, !candidates.isEmpty else { return }
                 self.checkEnvironment {
@@ -973,7 +973,7 @@ final class WorkerOutput: @unchecked Sendable {
         executionTask = worker("install",extra:["gameId":game.id].merging(downstreamScheme(game).map { ["scheme":$0] } ?? [:]) { a, _ in a }) { r in
             let device = (r["device"] as? String).map { "「\($0)」" } ?? ""   // 设备名夹在句中：按片段先翻译再拼（提示显示时 L() 整句查不到）
             // 资源传完但没拉起 App 解开（作业结果 unpackPending，11-09 #336）：不说「已推到 iPhone」，说还差的一步和原因 / 办法（后端原话）
-            let done = (r["unpackPending"] as? String) ?? L("已推到 iPhone") + device + Store.packPushedClause(r["packFiles"] as? Int) + L("。打开游戏：第一次会先导入游戏资源（几分钟），保持在前台、别锁屏，导入完会自动进入游戏。免费 Apple ID 签的 App 7 天过期，到时连上手机点游戏库第一格「S2Arm」里的「续签 S2Arm」。")
+            let done = (r["unpackPending"] as? String) ?? L("已推到 iPhone") + device + Store.packPushedClause(r["packFiles"] as? Int) + L("。打开游戏：第一次会先导入游戏资源（几分钟），保持在前台、别锁屏，导入完会自动进入游戏。免费 Apple ID 签的 App 7 天过期，到时连上手机点游戏库第一格「Raynex」里的「续签 Raynex」。")
             self.stickyNotice = done; self.notice = done
         }
     }
@@ -1029,7 +1029,7 @@ final class WorkerOutput: @unchecked Sendable {
     func copyAIPrompt() {
         if !aiControl { aiControl = true }
         NSPasteboard.general.clearContents(); NSPasteboard.general.setString(aiHandoffText, forType:.string)
-        notice = L("已复制。粘贴给你常用的 AI（Claude、ChatGPT、Codex 等）就行：它会一步步替你操作 S2Arm，遇到只能你本人做的事会停下来告诉你。")
+        notice = L("已复制。粘贴给你常用的 AI（Claude、ChatGPT、Codex 等）就行：它会一步步替你操作 Raynex，遇到只能你本人做的事会停下来告诉你。")
     }
     func chooseTarget(_ t: IPhoneTarget) { preferences.iphoneTarget = t; savePreferences(); objectWillChange.send() }
     // 两步：先 quick（只给机型 / 系统静态表，不读设备，出包页立刻能选机型），完了再完整探测（devicectl 读连着的设备，探到再标出来、默认选上）。

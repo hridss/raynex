@@ -6,7 +6,7 @@
      分发描述文件（没有 get-task-allow）照常导入（0.6.3 维护者定；是不是分发按存着的描述文件现算，见 distribution）：通用壳的游戏程序在 App 外映射，iOS 只对带它的 App 放行；
      「独立 App」出法（一 App 一游戏）程序在 App 包里、随安装验签，照样能玩——默认出法据此改成独立 App（install.chosen_layout）。
      缺哪几项权限逐条列「中文名（技术名）——后果」，并给一段可一键复制、直接发给证书发放人的话（requestText）。
-  ② 包名取描述文件的；通配（TEAM.*）→ io.s2arm.games.<小写团队号>（同 Apple ID 模式的算法）；权限 = 描述文件允许的 ∩ S2Arm 要的。
+  ② 包名取描述文件的；通配（TEAM.*）→ io.s2arm.games.<小写团队号>（同 Apple ID 模式的算法）；权限 = 描述文件允许的 ∩ Raynex 要的。
      独立 App 按款另起包名（bundle_id(profile, gid)）：通配 → io.s2arm.games.<团队>.<程序号 16 位小写>，前缀通配 com.x.* → com.x.s2arm.<程序号>，显式 → 只有它那一个
   ③ 两端都用 rcodesign（apple-codesign，MPL-2.0，官方发布件、SHA-256 钉在下面）直接读 p12 签名：不进钥匙串、不要 Xcode。
      rcodesign 读不了新式（PBES2 / AES）加密的 p12，导入时规整成老式（3DES）再存：Mac 用系统自带 openssl（LibreSSL），Windows 用 .NET；
@@ -14,7 +14,7 @@
   ④ 证书只存本机数据目录（<私有目录>/devcert/）；密码 Mac 存钥匙串（通用密码项），Windows 用 DPAPI（当前用户）加密存文件；可删。
   ⑤ 密码从不进请求文件（请求会留在 logs/jobs/ 里）：启动器用环境变量 S2A_DEVCERT_PASSWORD 只交给导入那一次作业，
      main.run_request 一开始就从环境里摘掉（Context.env() 也不往下传 S2A_*）。
-S2Arm 的云存档走 iCloud 云盘里玩家选的文件夹（书签授权），不用 iCloud 容器权限：换开发者证书签不影响云存档，不提示「云存档不可用」。
+Raynex 的云存档走 iCloud 云盘里玩家选的文件夹（书签授权），不用 iCloud 容器权限：换开发者证书签不影响云存档，不提示「云存档不可用」。
 """
 from __future__ import annotations
 
@@ -43,16 +43,16 @@ WANT = ("com.apple.developer.kernel.increased-memory-limit", "com.apple.develope
 REQUIRED = ("get-task-allow",) + WANT
 # 缺项每条一句「中文名（技术名）——后果」：整句进翻译表，界面按行翻
 MISSING_LINES = {
-    "get-task-allow": "调试权限（get-task-allow）——没有它，通用 S2Arm 里的游戏打不开（「独立 App」不受影响）",
+    "get-task-allow": "调试权限（get-task-allow）——没有它，通用 Raynex 里的游戏打不开（「独立 App」不受影响）",
     WANT[0]: "提高内存上限（com.apple.developer.kernel.increased-memory-limit）——没有它大游戏可能内存不够、起不来",
     WANT[1]: "扩展寻址（com.apple.developer.kernel.extended-virtual-addressing）——没有它大游戏可能地址不够、起不来",
 }
-DISTRIBUTION_HEAD = "这是分发（发布）证书的描述文件，缺下面的权限：可以照常用它装「独立 App」（一个 App 一款游戏），通用 S2Arm 里的游戏用它签了打不开。"
-DISTRIBUTION_TAIL = "要用通用 S2Arm：改用 Apple ID 登录签名，或复制下面这段话发给证书发放人，换成开发证书和开发描述文件后再导入。"
+DISTRIBUTION_HEAD = "这是分发（发布）证书的描述文件，缺下面的权限：可以照常用它装「独立 App」（一个 App 一款游戏），通用 Raynex 里的游戏用它签了打不开。"
+DISTRIBUTION_TAIL = "要用通用 Raynex：改用 Apple ID 登录签名，或复制下面这段话发给证书发放人，换成开发证书和开发描述文件后再导入。"
 ENTITLEMENTS_HEAD = "描述文件缺下面的权限，小游戏照常，大游戏可能起不来："
 ENTITLEMENTS_TAIL = "可以复制下面这段话发给证书发放人，补开后重新下载描述文件再导入。"
 # 交身份时读不出 p12 私钥（_read_p12 / identity）：「{0}」填这次认出的设备类型（#1962，errors.on_device）
-PRIVATE_KEY_UNREADABLE = "证书里的私钥读不出来，没能交给 {0} 上的 S2Arm：在设置里重新导入一次证书。"
+PRIVATE_KEY_UNREADABLE = "证书里的私钥读不出来，没能交给 {0} 上的 Raynex：在设置里重新导入一次证书。"
 NO_UDID_HINT = "没连着 iPhone：复制后把「<你的设备 UDID>」换成你手机的 UDID。"
 # 给证书发放人的话：权限清单写全部三项（不只写缺的，照单开最省事）；按能力开的权限只能开在显式 App ID 上（苹果 QA1713），通配描述文件不带后两项
 REQUEST_TEXT = ("请提供 Apple Development 开发证书（.p12，附密码）和对应的 iOS App Development 开发描述文件。描述文件要求：用显式 App ID（不要通配 *），"
@@ -119,7 +119,7 @@ def rcodesign_path(c):
     for p in (os.environ.get("S2A_RCODESIGN"), c.engine / "Binaries/Prepare/rcodesign" / exe, shutil.which("rcodesign")):
         if p and Path(p).is_file():
             return str(p)
-    raise Failure("找不到签名工具 rcodesign：请重新安装完整的 S2Arm。", code="tool_missing")
+    raise Failure("找不到签名工具 rcodesign：请重新安装完整的 Raynex。", code="tool_missing")
 
 
 def rcodesign_ents(ents):
@@ -402,7 +402,7 @@ LOCK_WAIT_S = 30
 ROOT_FILES = ("cert.p12", "profile.mobileprovision", "password.dpapi")
 
 
-RECLAIMED = "开发者证书设置文件夹被系统锁住、S2Arm 进不去（多半是以前用管理员身份运行过 S2Arm），已把它挪到一边、建了新的：如果你用过自己的开发者证书，请在设置里重新导入一次。"
+RECLAIMED = "开发者证书设置文件夹被系统锁住、Raynex 进不去（多半是以前用管理员身份运行过 Raynex），已把它挪到一边、建了新的：如果你用过自己的开发者证书，请在设置里重新导入一次。"
 
 
 def folder(c):
@@ -488,13 +488,13 @@ def _locked(c):
         raise Failure("开发者证书正被另一个任务读写，稍后再试。") from e  # 非玩家句
 
 
-UNREADABLE = "这次没能读到开发者证书设置（这台电脑拒绝 S2Arm 读它自己的证书设置文件夹），按 Apple ID 签名。如果你启用过自己的开发者证书，这次没有用它。"
+UNREADABLE = "这次没能读到开发者证书设置（这台电脑拒绝 Raynex 读它自己的证书设置文件夹），按 Apple ID 签名。如果你启用过自己的开发者证书，这次没有用它。"
 
 
 def _raw(c):
     """证书库原样（entries.json + 根下 state.json）。读不了（Windows 拒绝访问，D-BW75 / #3c209a：整个 devcert 目录进不去、连属性都取不到）
     = 当作没导入、没启用证书：只是「用不用开发者证书」这个开关，Apple ID 那条路照样走得通，不为它挡装机（原先抛到 update_phone，
-    「S2Arm 自己的文件读写不了」×14）。原因每个作业记一次进作业日志"""
+    「Raynex 自己的文件读写不了」×14）。原因每个作业记一次进作业日志"""
     try:
         d = folder(c)
         e, root = read(d / "entries.json") or {}, read(d / "state.json") or {}
@@ -879,13 +879,13 @@ def _renewal(c, s, sha, prof):
 
 
 # 只选了 .p12（#2015：免费 Apple ID 拿不到描述文件，例如从 SideStore 导出的证书）：交给 Apple ID 签名当这个团队的证书，描述文件由 plumesign 用账号自己申请
-ADOPT_NO_LOGIN = ("只选了 .p12 证书时，S2Arm 用你登录的 Apple ID 自己申请描述文件：先用 Apple ID 登录再导入；"
+ADOPT_NO_LOGIN = ("只选了 .p12 证书时，Raynex 用你登录的 Apple ID 自己申请描述文件：先用 Apple ID 登录再导入；"
                   "不用 Apple ID 的话，请再选上这张证书配套的描述文件（.mobileprovision）。")
-ADOPT_OLD_TOOL = "这个版本的签名工具还不能沿用导入的证书：更新 S2Arm 后再导入，或者再选上这张证书配套的描述文件（.mobileprovision）。"
+ADOPT_OLD_TOOL = "这个版本的签名工具还不能沿用导入的证书：更新 Raynex 后再导入，或者再选上这张证书配套的描述文件（.mobileprovision）。"
 ADOPT_ABSENT = ("这张证书不在当前登录的 Apple ID（团队 {0}）的证书列表里：它可能属于别的 Apple ID，或已被撤销。"
                 "改用这张证书所属的 Apple ID 登录后再导入，或者再选上这张证书配套的描述文件（.mobileprovision）。")
 ADOPT_UNLISTED = "没能列出这个 Apple ID 的证书（网络不通或登录已过期），这次什么都没改：检查网络、必要时重新登录 Apple ID，再导入一次。"
-ADOPT_DONE = ("已改用这张证书：之后用 Apple ID 签名时，S2Arm 用它签名、用你的 Apple ID 自己申请描述文件，不新建证书，"
+ADOPT_DONE = ("已改用这张证书：之后用 Apple ID 签名时，Raynex 用它签名、用你的 Apple ID 自己申请描述文件，不新建证书，"
               "也不会撤销 SideStore / AltStore 正在用的证书。回到装机页再装一次即可。")
 
 

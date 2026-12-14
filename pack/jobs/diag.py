@@ -1,10 +1,10 @@
 """拉回 iPhone / iPad 上的诊断（Mac 前端「拉回 iPhone 诊断…」，用户体验线 10-23）。
 
-用系统已装 CoreDevice 框架里的 devicectl（不经 Xcode 的包装脚本，见 COREDEVICE）：列出已连接的 iOS 设备 → 找 S2Arm 打的 App（包名 io.s2arm.* / io.s2arm-exp.* / local.s2arm.*，
+用系统已装 CoreDevice 框架里的 devicectl（不经 Xcode 的包装脚本，见 COREDEVICE）：列出已连接的 iOS 设备 → 找 Raynex 打的 App（包名 io.s2arm.* / io.s2arm-exp.* / local.s2arm.*，
 AltStore 重签后会在后面加团队号，按前缀认）→ 从 App 数据目录只拉诊断要的文件（Documents/diag 里 App 导出的诊断包、最近 3 次
 会话的 host.log、frames.tsv、threads.txt、unpack.log、metrickit/），不拉存档和资源包 → 放进 <私有目录>/diagnostics/<时间-随机>/<设备>_<包名>-随机/。
 请求里给 device（设备号或名字）就只拉那一台。
-Apple TV（11-15 tvOS 版）同一条路：同网配对过的 Apple TV 一起列进来，按 TV_ITEMS（文档根 Library/Caches/S2Arm）拉，之后照旧走诊断包导出 / 上传。
+Apple TV（11-15 tvOS 版）同一条路：同网配对过的 Apple TV 一起列进来，按 TV_ITEMS（文档根 Library/Caches/Raynex）拉，之后照旧走诊断包导出 / 上传。
 """
 from __future__ import annotations
 import errno
@@ -114,7 +114,7 @@ def is_vision(d):
 
 
 def is_mobile(d):
-    """能装 iPhone / iPad 版 S2Arm 的设备：iPhone、iPad，以及按 iPad 兼容装的 Apple Vision Pro"""
+    """能装 iPhone / iPad 版 Raynex 的设备：iPhone、iPad，以及按 iPad 兼容装的 Apple Vision Pro"""
     return _hw(d).get("platform") in ("iOS", "iPadOS") or is_vision(d)
 
 
@@ -187,7 +187,7 @@ def pull(c):
     make_dirs(parent)
     root = Path(tempfile.mkdtemp(prefix=stamp + "-", dir=parent))
     pulled, sources = [], []
-    c.begin("找 S2Arm 打的游戏 App", 2, 3)
+    c.begin("找 Raynex 打的游戏 App", 2, 3)
     for d in devices:
         dev = d["identifier"]
         hw = d.get("hardwareProperties", {})
@@ -235,7 +235,7 @@ def pull(c):
                 pulled.append(dict(app=app.get("name") or bid, bundle=bid, files=got, path=str(dest)))
                 iml_hint(c, dest / "diag" / "iml_probe.json", app.get("name") or bid)
     if not pulled:
-        raise Failure("连着的设备上没找到 S2Arm 打的游戏 App，或者这些 App 还没运行过、没有日志。")
+        raise Failure("连着的设备上没找到 Raynex 打的游戏 App，或者这些 App 还没运行过、没有日志。")
     # 这次拉回的来源与时刻：诊断包导出（library.diagnostics）收最近一次拉回的内容时写进 manifest
     (root / PULL_RECORD).write_text(json.dumps(dict(pulledAt=time.strftime("%Y-%m-%d %H:%M:%S %z"), devices=sources,
                                                     apps=[dict(app=p["app"], files=p["files"]) for p in pulled]), ensure_ascii=False), encoding="utf-8")

@@ -149,7 +149,7 @@ def import_paths(c, game, paths):
                 if why:
                     raise Failure("；".join(why), code="job_failed")
                 if _whole_program(root):   # exefs/ 里只有整份游戏程序（main / subsdk / main.npdm 等）、没有补丁：直说不支持（D-P4F5）
-                    raise Failure("「%s」是整份替换游戏程序的 mod，S2Arm 不支持：S2Arm 出包时要改写游戏程序，只能把 exefs/ 里的 pchtxt / IPS 补丁编进去；资源替换类（romfs/）照常能用。" % src.name, code="job_failed")
+                    raise Failure("「%s」是整份替换游戏程序的 mod，Raynex 不支持：Raynex 出包时要改写游戏程序，只能把 exefs/ 里的 pchtxt / IPS 补丁编进去；资源替换类（romfs/）照常能用。" % src.name, code="job_failed")
                 raise Failure("「%s」里没找到 mod：资源替换要带 romfs/（如 atmosphere/contents/%s/romfs），代码补丁要带 exefs/ 里的 pchtxt / IPS（或 atmosphere/exefs_patches/<名字>/）。" % (src.name, gid), code="job_failed")
             for label, rd, cd, target in found:
                 name = _safe_name(base if len(found) == 1 or not label else "%s - %s" % (base, label.replace("/", " - ")))

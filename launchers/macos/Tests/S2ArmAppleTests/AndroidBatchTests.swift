@@ -129,7 +129,7 @@ import XCTest
         let only = await model(AndroidEntryShotTests.appleToolsMissing)
         XCTAssertEqual(only.environmentState, .missing, "夹具：Xcode / Metal 是「准备」项，旧判据算没准备好")
         XCTAssertTrue(only.welcomeEnvironmentReady, "只差 Xcode / Metal：欢迎页第 1 步往下走")
-        let more = await model(AndroidEntryShotTests.appleToolsMissing + [["id": "engine", "name": "S2Arm 内置引擎", "ok": false, "requiredFor": ["prepare", "launch"]]])
+        let more = await model(AndroidEntryShotTests.appleToolsMissing + [["id": "engine", "name": "Raynex 内置引擎", "ok": false, "requiredFor": ["prepare", "launch"]]])
         XCTAssertFalse(more.welcomeEnvironmentReady, "别的准备项真缺：照旧挡")
         let none = await model([])
         XCTAssertFalse(none.welcomeEnvironmentReady, "还没查到任何项：不算准备好")

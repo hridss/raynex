@@ -584,7 +584,7 @@ def seal_snapshot(destination, fingerprint):
 #   出包时就把包里所有 .py 用内置 Python 编成 checked-hash 的 .pyc 一起签进去：导入时按源码哈希核对、对得上直接用，没有可写的；
 #   再在内置 Python 的 site-packages 放 sitecustomize 关掉写字节码，兜住没预编到的（如运行时现生成的模块）
 RUNTIME_PYTHON = "Runtime/python/bin/python3"
-SITECUSTOMIZE = "# S2Arm：App 包签名封存，运行时不写 .pyc（launchers/macos/bundle_engine.py seal_runtime）\nimport sys\nsys.dont_write_bytecode = True\n"
+SITECUSTOMIZE = "# Raynex：App 包签名封存，运行时不写 .pyc（launchers/macos/bundle_engine.py seal_runtime）\nimport sys\nsys.dont_write_bytecode = True\n"
 
 
 def precompile(root, python):

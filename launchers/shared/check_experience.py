@@ -93,7 +93,7 @@ IOS_STRINGS = {lang: ROOT / "ios" / "l10n" / f"{lang}.lproj" / "S2ArmHost.string
 
 
 def ios_strings(lang: str) -> dict:
-    """iOS 宿主字符串表（ios/l10n/<语言>.lproj/S2ArmHost.strings，#316）：键 → 值"""
+    """iOS 宿主字符串表（ios/l10n/<语言>.lproj/RaynexHost.strings，#316）：键 → 值"""
     text = IOS_STRINGS[lang].read_text(encoding="utf-8")
     return {k: v.replace('\\"', '"') for k, v in re.findall(r'^"([^"]+)"\s*=\s*"((?:[^"\\]|\\.)*)";', text, re.M)}
 
@@ -283,7 +283,7 @@ def main() -> int:
         for lang in ("zh-Hans", "en"):   # iOS 取自字符串表（#316）：中英两种都要和规格逐字一致
             got = (ios_labels.get(lid) or {}).get(lang)
             ok(got == label[lang],
-               f"pack_graphics_mode.{lid}（{lang}）与 iOS 字符串表不一致\n  S2ArmHost.strings: {got}\n  规格:              {label[lang]}")
+               f"pack_graphics_mode.{lid}（{lang}）与 iOS 字符串表不一致\n  RaynexHost.strings: {got}\n  规格:              {label[lang]}")
 
     # ---------- 横幅文案：C 头文件逐字 ----------
     header = HEADER.read_text(encoding="utf-8")
@@ -309,7 +309,7 @@ def main() -> int:
     tables = {}
     for t in sorted((ROOT / "ios" / "l10n").glob("*.lproj/S2ArmHost.strings")):
         tables[t.parent.name[:-len(".lproj")]] = dict(re.findall(r'^"([^"]+)"\s*=\s*"((?:[^"\\]|\\.)*)";', t.read_text(encoding="utf-8"), re.M))
-    ok(len(tables) >= 6, f"ios/l10n 下应有六种语言的 S2ArmHost.strings（实得 {sorted(tables)}）")
+    ok(len(tables) >= 6, f"ios/l10n 下应有六种语言的 RaynexHost.strings（实得 {sorted(tables)}）")
     appm = (ROOT / "ios" / "app.m").read_text(encoding="utf-8")
     by_id = {}
     for item in ifp["items"]:

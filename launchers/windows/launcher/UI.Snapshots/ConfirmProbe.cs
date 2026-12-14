@@ -29,7 +29,7 @@ static class ConfirmProbe
             var codes = (IReadOnlyDictionary<string, string>)Prop(w, "ConfirmCodes")!;
             Check("phone_app_outdated 是确认码、参数 acceptOldApp", codes.TryGetValue("phone_app_outdated", out var flag) && flag == "acceptOldApp", flag ?? "无");
             Check("phone_app_incompatible 不是确认码（拦下）", !codes.ContainsKey("phone_app_incompatible"));
-            const string body = "这台 iPhone 上的 S2Arm 是 0.6.2，比电脑上的 0.6.7 旧，部分修复要更新 App 才生效：在这台电脑的游戏库最前面「S2Arm」卡点「更新 S2Arm」装成 0.6.7（之后这台电脑就认它），或回到当初装它的那台电脑更新。也可以先照旧推。";
+            const string body = "这台 iPhone 上的 Raynex 是 0.6.2，比电脑上的 0.6.7 旧，部分修复要更新 App 才生效：在这台电脑的游戏库最前面「Raynex」卡点「更新 Raynex」装成 0.6.7（之后这台电脑就认它），或回到当初装它的那台电脑更新。也可以先照旧推。";
             var title = (string)Call(w, "ConfirmTitle", "phone_app_outdated")!;
             const string next = "在 Xcode 的「设置 › 账户」里重新登录这个 Apple ID，再点一次。";   // 对照表没有的句子照原样显示，只验办法画出来了
             Check($"[{lang}] 标题取体验表、填设备", title.Contains("S2Arm") && title.Contains(zh ? "旧版" : "older version") && !title.Contains("{0}"), title);

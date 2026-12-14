@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""S2Arm 启动器打开时要给玩家看什么（Mac / Windows 共用，只用标准库）。
+"""Raynex 启动器打开时要给玩家看什么（Mac / Windows 共用，只用标准库）。
 
 v0.3.10 起，下载、验签、替换、回滚、重启都交给业界标准组件：Mac 用 Sparkle 2，Windows 用 NetSparkle（appcast 在 dl.s2arm.com/appcast/，
 发版用 Ed25519 私钥签）。这里不再有任何换版代码，只剩：
@@ -729,7 +729,7 @@ def in_use_by(executables):
 
 
 def sweep_install_leftovers(private_root, install=None, *, in_use=None):
-    """旧自写换版留在安装目录旁的残骸（11-14 Windows 实测：0.3.9 → 0.3.10 回滚没成，旁边留下完整的 S2Arm.s2arm-old 约 680 MB 和空的 .s2arm-bad；
+    """旧自写换版留在安装目录旁的残骸（11-14 Windows 实测：0.3.9 → 0.3.10 回滚没成，旁边留下完整的 Raynex.s2arm-old 约 680 MB 和空的 .s2arm-bad；
     Mac 半途换版也会留 .s2arm-new / .s2arm-old）启动时清掉。只认「安装目录名 + 这三个后缀」，不碰别的；旧替换进程还持着更新锁（还在换版）就不动；
     有进程在用的不删——Mac 看进程表；Windows 先整目录改名到临时名，文件被占用改名就失败、照样跳过。清掉的每一个记进 update.log。返回清掉的目录名"""
     install = Path(install) if install else install_dir()

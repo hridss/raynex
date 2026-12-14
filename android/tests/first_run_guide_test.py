@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 S2Arm contributors
-"""首次进入游戏库的引导（FirstRunGuide，照 iOS shell/Sources/S2ArmShellHost/S2ArmGuideView.swift；读源码与资源核，不跑真机、不渲染）：
+"""首次进入游戏库的引导（FirstRunGuide，照 iOS shell/Sources/RaynexShellHost/RaynexGuideView.swift；读源码与资源核，不跑真机、不渲染）：
 - 三页：页眉 / 标题 / 说明的键按页排好，六种语言（values / zh / es / fr / ja / zh-Hant）都有、不空；
   页眉、标题、底栏按钮、示意图短码提示照 iOS 字符串表的译文逐字搬（期望值从 iOS Localizable.xcstrings 手抄，不从被测资源推）；
   改成安卓说法的说明里，提到的按钮名就是安卓界面上那颗按钮的字（游戏设置 / 金手指 / 导入 txt）。

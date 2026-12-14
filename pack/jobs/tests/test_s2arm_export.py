@@ -60,7 +60,7 @@ class S2armExport(unittest.TestCase):
     def test_s2arm_contents(self):
         self.fixture()
         r = self.export()
-        out = Path(self.c.library) / "S2Arm 游戏包" / "测试游戏.s2arm"
+        out = Path(self.c.library) / "Raynex 游戏包" / "测试游戏.s2arm"
         raw = out.read_bytes()
         self.assertEqual(raw[:4], b"\x28\xb5\x2f\xfd", "zstd 帧")
         self.assertTrue(raw[4] & 0x04, "zstd 帧头带内容校验标记（Content_Checksum_flag）")
@@ -101,7 +101,7 @@ class S2armExport(unittest.TestCase):
     def test_resource_link_refresh_and_fallback(self):
         # 同名的是上次链的旧 game.img（后来换过）→ 换成现在这份；建不了硬链接（exFAT：os.link 报 EPERM / ENOTSUP）→ 给原位置、文件夹里不留东西
         self.fixture()
-        link = Path(self.c.library) / "S2Arm 游戏包" / "测试游戏.img"
+        link = Path(self.c.library) / "Raynex 游戏包" / "测试游戏.img"
         link.parent.mkdir(parents=True); link.write_bytes(b"old")
         r = self.export()
         self.assertTrue(os.path.samefile(link, self.pack / "game.img")); self.assertTrue(r["resourceLinked"])
@@ -174,7 +174,7 @@ class S2armExport(unittest.TestCase):
                 patch.object(rewrite_refresh, "refresh_ios", lambda c, games, **k: []), patch.object(install, "export_signer", no_login):
             install.export_s2arm(self.c, self.A)
         self.assertEqual([d["summary"] for d in self.c.job["diagnostics"] if d.get("code") == "apple_not_signed_in"], [install.EXPORT_UNSIGNED],
-                         "交过身份的手机：未签名，导入后由手机上的 S2Arm 签名")
+                         "交过身份的手机：未签名，导入后由手机上的 Raynex 签名")
         # 别的签不成（证书缺件等）照旧报
         def broken(c, mode):
             raise install.Failure("证书缺件", code="devcert_missing")
@@ -243,7 +243,7 @@ class S2armExport(unittest.TestCase):
     def test_folder_shared_and_recreated(self):
         # 只换这一款的 .s2arm，同文件夹别的东西不动；玩家删了整个文件夹，下次导出重新建
         self.fixture()
-        folder = Path(self.c.library) / "S2Arm 游戏包"
+        folder = Path(self.c.library) / "Raynex 游戏包"
         folder.mkdir(); (folder / "别的东西.txt").write_text("留着")
         self.export()
         self.assertTrue((folder / "别的东西.txt").is_file())
@@ -257,7 +257,7 @@ class S2armExport(unittest.TestCase):
         # 「S2Arm 游戏包」里的说明只讲三件事（维护者 11-17 定稿），中文界面中文、别的界面英文；删了下次导出写回
         self.fixture()
         self.export()
-        zh = Path(self.c.library) / "S2Arm 游戏包" / "怎么导入.txt"
+        zh = Path(self.c.library) / "Raynex 游戏包" / "怎么导入.txt"
         self.assertEqual(zh.read_text(encoding="utf-8"), install.S2ARM_README_TEXT["zh"])
         self.assertIn(".s2arm 删了，在启动器里再导出一次就有。", zh.read_text(encoding="utf-8"))
         zh.unlink()
@@ -276,7 +276,7 @@ class S2armExport(unittest.TestCase):
         en = Path(self.c.library) / "S2Arm Game Packs"; en.mkdir()
         self.c.r["uiLanguage"] = "zh-Hans"
         self.assertEqual(Path(self.export()["s2armPath"]).parent, en)
-        self.assertFalse((Path(self.c.library) / "S2Arm 游戏包").exists())
+        self.assertFalse((Path(self.c.library) / "Raynex 游戏包").exists())
 
     def test_english_ui_first_time_uses_english_name(self):
         self.fixture()
@@ -301,7 +301,7 @@ class S2armExport(unittest.TestCase):
                 patch.object(install, "ensure_shell_ipa", lambda c: calls.append(("ipa",)) or Path("Raynex.ipa")), \
                 patch.object(install, "ios_pack", lambda c, g: self.pack), patch("downstream.requested", lambda c, g: None, create=True):
             install._install(self.c)
-        self.assertEqual(calls, [("ipa",), ("s2arm", self.A)], "通用 S2Arm 导出到文件夹：先放本版 Raynex.ipa，再出这款的 .s2arm（#502）")
+        self.assertEqual(calls, [("ipa",), ("s2arm", self.A)], "通用 Raynex 导出到文件夹：先放本版 Raynex.ipa，再出这款的 .s2arm（#502）")
 
 
 if __name__ == "__main__":

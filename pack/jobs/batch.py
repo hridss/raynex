@@ -237,7 +237,7 @@ def run(a):
         data = json.loads(a.json or sys.stdin.read())
         old = load(a.private_root)
         if old and not summary(old)["done"]:
-            raise ValueError("上一批还没出完：在 S2Arm 的批量出包页「重试」/「继续」，或点「完成」清掉再建")
+            raise ValueError("上一批还没出完：在 Raynex 的批量出包页「重试」/「继续」，或点「完成」清掉再建")
         batch = create(data.get("items") or [], data.get("location"))
     else:
         batch = load(a.private_root)

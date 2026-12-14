@@ -158,7 +158,7 @@ final class NS2LauncherControllerTests: XCTestCase {
         XCTAssertEqual(NS2LauncherController.mainButton(asking.status, lang: "en", bluetoothDenied: asking.bluetoothDenied), "Allow Bluetooth")
         let relaunch = NS2LauncherController(socketURL: URL(fileURLWithPath: "/tmp/s2arm-controller-test.sock"),
                                             systemControllers: { [] }, notifications: NotificationCenter(), bluetoothAuthorization: { auth })
-        XCTAssertFalse(relaunch.bluetoothDenied, "下次打开 S2Arm 不当成拒绝")
+        XCTAssertFalse(relaunch.bluetoothDenied, "下次打开 Raynex 不当成拒绝")
         relaunch.panelDidOpen()
         XCTAssertEqual(relaunch.status, .notConnected)
     }

@@ -127,7 +127,7 @@ class Inspect(unittest.TestCase):
         self.assertEqual(self.codes(r), (["devcert_mismatch"], []))
 
     # 三项权限各自的「中文名（技术名）——后果」与给证书发放人的话：手写期望，不从 devcert 里取
-    GTA_LINE = "调试权限（get-task-allow）——没有它，通用 S2Arm 里的游戏打不开（「独立 App」不受影响）"
+    GTA_LINE = "调试权限（get-task-allow）——没有它，通用 Raynex 里的游戏打不开（「独立 App」不受影响）"
     IML_LINE = "提高内存上限（com.apple.developer.kernel.increased-memory-limit）——没有它大游戏可能内存不够、起不来"
     EVA_LINE = "扩展寻址（com.apple.developer.kernel.extended-virtual-addressing）——没有它大游戏可能地址不够、起不来"
     UDID = "00000000-000A1B2C3D4E5F60"
@@ -147,9 +147,9 @@ class Inspect(unittest.TestCase):
                 self.assertEqual((self.codes(r), r["distribution"]), (([], ["devcert_distribution"]), True))
                 self.assertEqual(r["missingEntitlements"], ["get-task-allow", IML, EVA])
                 self.assertEqual(r["warnings"][0]["text"].split("\n"), [
-                    "这是分发（发布）证书的描述文件，缺下面的权限：可以照常用它装「独立 App」（一个 App 一款游戏），通用 S2Arm 里的游戏用它签了打不开。",
+                    "这是分发（发布）证书的描述文件，缺下面的权限：可以照常用它装「独立 App」（一个 App 一款游戏），通用 Raynex 里的游戏用它签了打不开。",
                     self.GTA_LINE, self.IML_LINE, self.EVA_LINE,
-                    "要用通用 S2Arm：改用 Apple ID 登录签名，或复制下面这段话发给证书发放人，换成开发证书和开发描述文件后再导入。"])
+                    "要用通用 Raynex：改用 Apple ID 登录签名，或复制下面这段话发给证书发放人，换成开发证书和开发描述文件后再导入。"])
                 self.assertEqual(r["requestText"], self.request(self.UDID))
         # 和不配套一起出现：只有不配套挡导入
         self.assertEqual(self.codes(self.check(profile(certs=(b"other",), ents={"get-task-allow": False}))), (["devcert_mismatch"], ["devcert_distribution"]))

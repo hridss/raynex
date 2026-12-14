@@ -106,7 +106,7 @@ class PhoneOverview(unittest.TestCase):
         self.assertEqual(on, {"PHONE-1": "usb", "PHONE-2": None})
 
     def test_online_lists_only_installable_devices(self):
-        """Mac 现查连着的设备：只收真 iPhone / iPad 这类装得上 S2Arm 的；模拟器（手表 / 手机 / 电视）、Mac、真手表不进总控台。
+        """Mac 现查连着的设备：只收真 iPhone / iPad 这类装得上 Raynex 的；模拟器（手表 / 手机 / 电视）、Mac、真手表不进总控台。
         设备字段照 devicectl list devices 的形状手写；期望按 diag.is_candidate 的规则手算"""
         def dev(udid, platform, reality="physical", name="", transport="wired"):
             return {"hardwareProperties": {"udid": udid, "platform": platform, "reality": reality},
@@ -199,7 +199,7 @@ class PhoneOverview(unittest.TestCase):
         self.assertEqual(got, {"P-ID": True, "P-NO": False, "P-UNK": None})
 
     def test_external_phone_from_live_probe(self):
-        """结构 5（11-19 走查）：连着、没有设备记录、装的是 AltStore 装的 S2Arm 的手机也列出来，给它自己的四个按钮、不出「安装 S2Arm」（期望手写）"""
+        """结构 5（11-19 走查）：连着、没有设备记录、装的是 AltStore 装的 Raynex 的手机也列出来，给它自己的四个按钮、不出「安装 Raynex」（期望手写）"""
         self.fixture()
         alt = "io.s2arm.games.example01"
         r = self.overview(probe=True, online={"PHONE-1": "usb", "ALT-1": "usb"},
@@ -216,7 +216,7 @@ class PhoneOverview(unittest.TestCase):
         self.assertEqual(got["PHONE-2"]["installedBy"], "launcher", "没连着：按设备记录（有壳号 = 启动器装的）")
 
     def test_external_cert_imported(self):
-        """11-21 导出确认页「自签」设备行：别的工具装的 S2Arm 只有一个时也报导没导入签名证书（certImported）；
+        """11-21 导出确认页「自签」设备行：别的工具装的 Raynex 只有一个时也报导没导入签名证书（certImported）；
         同候选的判法：导入的证书团队 = 这个 App 的团队。没现查（不知道）不带这个键。期望手写"""
         alt = "io.s2arm.games.0123456789abcdef"
         owners = {"A": ("external", alt), "B": ("external", alt), "C": ("external", alt)}
@@ -231,7 +231,7 @@ class PhoneOverview(unittest.TestCase):
 
     def test_same_apple_id_other_computer_gets_update(self):
         """#2461（12-07 维护者「放开」）：手机上那份是同一个 Apple ID 在另一台电脑上用启动器装的（包名正好是这台会装的 io.s2arm.games.<登录团队小写>）
-        → 照给「更新 S2Arm」、标 sameAccount、签名方式写 Apple ID；AltStore 接大写团队号的、别的团队的、这台没登录 / 用证书的照旧没有。期望手写"""
+        → 照给「更新 Raynex」、标 sameAccount、签名方式写 Apple ID；AltStore 接大写团队号的、别的团队的、这台没登录 / 用证书的照旧没有。期望手写"""
         import install
         mine, alt_upper, other = "io.s2arm.games.abcde12345", "io.s2arm.games.ABCDE12345", "io.s2arm.games.zzzzz99999"
         owners = {"SAME": ("external", mine), "ALT": ("external", alt_upper), "OTHER": ("external", other)}

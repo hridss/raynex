@@ -5,9 +5,9 @@
       image/mac/          Mac 镜像（不含宿主）          saves/  save-backups/  shader-cache/
       image/ios/          iPhone 镜像：kit/（组容器的文件）+ pack/（资源包）
       build/              出包缓存（原 cache/<号>：两平台共用的解包 + Mac 各产物根；ios/ = iPhone 一键出包工作目录）  seen/  save_backup/（iPhone 存档备份）
-  <库>/hosts/mac.noindex/<宿主摘要前 12 位>/S2ArmGame.app   Mac 宿主，多款共用（只换宿主见 host_update.py）；
-      目录名带 .noindex：聚焦不收录里面的 .app，菜单 / 启动台不再出一排「S2Arm Game」（#1126 / #2024）
-  <默认位置>/Raynex.ipa  S2Arm.previous.ipa  devices/<设备>.json   iPhone 装机产物与每台手机的记录（只放默认位置）
+  <库>/hosts/mac.noindex/<宿主摘要前 12 位>/RaynexGame.app   Mac 宿主，多款共用（只换宿主见 host_update.py）；
+      目录名带 .noindex：聚焦不收录里面的 .app，菜单 / 启动台不再出一排「Raynex Game」（#1126 / #2024）
+  <默认位置>/Raynex.ipa  Raynex.previous.ipa  devices/<设备>.json   iPhone 装机产物与每台手机的记录（只放默认位置）
 Windows 与 Mac 同一套（共用后端）。旧布局（按类型分：games/<号>/releases、cache/<号>、saves/<号>…）由 migrate() 一次性同盘改名过来，
 .s2arm-layout.json 记已迁完的款，中途被杀下次接着做。
 """
@@ -754,11 +754,11 @@ FREE_SIGN_LIFETIME = 7 * 86400   # 免费 Apple ID 签的描述文件 7 天（�
 
 
 def launcher_free_in_use(rec):
-    """这台手机现在用的 S2Arm 是不是「这台电脑的启动器用免费 Apple ID 签的那份」（游戏库「免费签名快到期」提醒只给这种）。
+    """这台手机现在用的 Raynex 是不是「这台电脑的启动器用免费 Apple ID 签的那份」（游戏库「免费签名快到期」提醒只给这种）。
     只看设备记录里已有的事实，不连手机（列游戏库要快）：
       · 启动器装过（有壳号 shellId + 包名 bundleId），且那次是免费签（signed.free）；
       · 玩家在总控台选用的不是启动器那份（chosenBundleId 与 bundleId 不同）→ 不是；
-      · 启动器装之后又往别的工具（AltStore / SideStore …）装的 S2Arm 推过游戏（externalBundleId，推送时刻 externalAt 晚于签名时刻；
+      · 启动器装之后又往别的工具（AltStore / SideStore …）装的 Raynex 推过游戏（externalBundleId，推送时刻 externalAt 晚于签名时刻；
         旧记录没有 externalAt 时按别的工具算）→ 不是；
     不看电脑这边的签名方式设置：设置只管下一次怎么签，手机上那份免费签的 App 没重装前照样 7 天到期，照旧提醒；
     玩家真用证书 / 付费账号重装后 signed.free 为假，提醒自然消失"""
@@ -1115,7 +1115,7 @@ def _upgrade_4(c):
 
 
 def _upgrade_5(c):
-    """hosts/mac → hosts/mac.noindex（#1126 / #2024：聚焦收录 hosts/mac 里的 S2ArmGame.app，系统随即登记，局后注销完一扫描又回来）。
+    """hosts/mac → hosts/mac.noindex（#1126 / #2024：聚焦收录 hosts/mac 里的 RaynexGame.app，系统随即登记，局后注销完一扫描又回来）。
     同一父目录逐个子项改名（宿主不一定能重建：不兼容本版的款还用旧宿主，game.json 的 hostMac 按摘要找它）；新位置已有同名的留新位置的，
     旧的那份删掉。中途被杀下次接着做"""
     from library import _discard

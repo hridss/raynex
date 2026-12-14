@@ -464,7 +464,7 @@ class ExportTvTest(TvCase):
             out = self.root / "asm"; app = out / "Raynex.app"; (app / f"Games/{gid}").mkdir(parents=True)
             (app / "Info.plist").write_bytes(plistlib.dumps(dict(CFBundleIdentifier="io.s2arm.games", CFBundleExecutable="S2Arm")))
             (app / "S2Arm").write_bytes(b"exe"); (app / f"Games/{gid}/main.npdm").write_bytes(npdm(switch2))
-            (app / f"Games/{gid}/launch.ctx").write_text(f"version\t1\ngame_id\t{gid}\ngame_data\t@home/Library/Caches/S2Arm/games/{gid}/资源包\ndocs\t@home/Library/Caches/S2Arm/games/{gid}\n", encoding="utf-8")
+            (app / f"Games/{gid}/launch.ctx").write_text(f"version\t1\ngame_id\t{gid}\ngame_data\t@home/Library/Caches/Raynex/games/{gid}/资源包\ndocs\t@home/Library/Caches/Raynex/games/{gid}\n", encoding="utf-8")
             seen["assemble"] = (gid, tuple(others))
             return out, app, [gid]
         def write_ipa(c, app, ipa, log):   # 同 pack/app_bundle.py write_ipa 的包内布局：Payload/Raynex.app/…
@@ -484,7 +484,7 @@ class ExportTvTest(TvCase):
         import zipfile
         res, seen = self.run_export()
         ipa = Path(res["ipa"])
-        self.assertEqual(ipa, self.c.library / "S2Arm Apple TV 导出" / "甲 Apple TV.ipa")
+        self.assertEqual(ipa, self.c.library / "Raynex Apple TV 导出" / "甲 Apple TV.ipa")
         self.assertEqual(seen["assemble"], (G, ()))   # 单款一个 App
         root = f"Payload/Raynex.app/Games/{G}/资源包/"
         with zipfile.ZipFile(ipa) as z:
@@ -498,12 +498,12 @@ class ExportTvTest(TvCase):
             self.assertNotIn(root + "game.imgmap", names)
             # 启动上下文的资源包指向包内（按 S2A_LAUNCH_CTX 直接起也读包内），文档根照旧在 Library/Caches
             self.assertEqual(z.read(f"Payload/Raynex.app/Games/{G}/launch.ctx").decode(),
-                             f"version\t1\ngame_id\t{G}\ngame_data\t@bundle/Games/{G}/资源包\ndocs\t@home/Library/Caches/S2Arm/games/{G}\n")
+                             f"version\t1\ngame_id\t{G}\ngame_data\t@bundle/Games/{G}/资源包\ndocs\t@home/Library/Caches/Raynex/games/{G}\n")
             self.assertTrue(all(i.compress_type == zipfile.ZIP_STORED for i in z.infolist() if i.filename.startswith(root)))
             self.assertEqual(plistlib.loads(z.read("Payload/Raynex.app/Info.plist"))["CFBundleIdentifier"], "io.s2arm.tv.0100abcd00010000")
         self.assertEqual((res["bundleId"], res["zip64"], res["eva"]), ("io.s2arm.tv.0100abcd00010000", False, False))
         self.assertNotIn("ents", seen)   # Switch 1 款：壳主程序自带「提高内存上限」，不重签
-        self.assertFalse(list((self.c.library / "S2Arm Apple TV 导出").glob(".partial-*")))
+        self.assertFalse(list((self.c.library / "Raynex Apple TV 导出").glob(".partial-*")))
 
     def test_switch2_adds_eva(self):
         res, seen = self.run_export(switch2=True)
@@ -520,7 +520,7 @@ class ExportTvTest(TvCase):
         with self.assertRaises(Failure) as e:
             self.run_export(broken="shaders/direct/lib.idx")
         self.assertEqual(e.exception.code, "pack_missing")
-        d = self.c.library / "S2Arm Apple TV 导出"
+        d = self.c.library / "Raynex Apple TV 导出"
         self.assertEqual(list(d.iterdir()) if d.exists() else [], [])
         self.assertFalse((self.root / "asm").exists())
 

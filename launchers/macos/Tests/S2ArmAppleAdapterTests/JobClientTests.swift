@@ -134,7 +134,7 @@ final class JobClientTests: XCTestCase {
         // 玩家装的 App 缺作业入口：同样说包不完整、给重装，不说「选源码目录」（那是开发用源码树的话）
         let noJobs = try Sandbox(bundledPython: true, jobs: false, engine: true); defer { noJobs.remove() }
         XCTAssertThrowsError(try client(noJobs, FakeRunner()).jobEntry()) {
-            XCTAssertEqual(($0 as? JobClientError)?.message, "应用不完整，请重新安装 S2Arm。")
+            XCTAssertEqual(($0 as? JobClientError)?.message, "应用不完整，请重新安装 Raynex。")
             XCTAssertEqual(($0 as? JobClientError)?.code, JobClientError.bundleIncomplete)
         }
         // 源码树：设置里指定的 Python；入口退到 <engineDir>/pack/jobs/main.py

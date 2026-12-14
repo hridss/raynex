@@ -86,19 +86,19 @@ static class WalkProbe
         Shot(w, "1_07_导出确认页", "exportgame");
         // 8 点「去 S2Arm 卡」：总控台这台手机
         Set(w, "consoleDevice", Phone); Set(w, "selectedGame", "s2arm.console");
-        Shot(w, "1_08_S2Arm卡_还没装", "library");
+        Shot(w, "1_08_Raynex卡_还没装", "library");
         // 9 点「安装 S2Arm」：没登录 Apple ID → 失败
         PhoneUpdate(w, "failed", "还没用 Apple ID 登录：签名前要先登录。", code: "apple_not_signed_in",
             suggestion: "Impactor 里还没登录 Apple ID：在装机页点「打开 Impactor」→「设置」→「添加账号」，用你的 Apple ID 登录（邮箱、密码、手机上的验证码，输入前切到英文输入法）。");
-        Shot(w, "1_09_安装S2Arm_没登录AppleID", "phoneupdate");
+        Shot(w, "1_09_安装Raynex_没登录AppleID", "phoneupdate");
         // 10 登录后重试：装好
         PhoneUpdate(w, "succeeded", "");
-        Shot(w, "1_10_安装S2Arm_装好", "phoneupdate");
+        Shot(w, "1_10_安装Raynex_装好", "phoneupdate");
         // 11 回导出确认页、勾上这台、开始 → 先在电脑上做好 iPhone 版（出包进度）
         var installed = PhoneJson(Phone, "我的 iPhone", "iPhone", installed: true, by: "launcher", current: true);
         Library(w, [game, other], phones: [installed]);
         OpenExport(w, game); Picked(w, Phone);
-        Shot(w, "1_11_导出确认页_装好S2Arm后勾上", "exportgame");
+        Shot(w, "1_11_导出确认页_装好Raynex后勾上", "exportgame");
         Packing(w, game, [Phone]);
         Shot(w, "1_12_开始_先做iPhone版_出包进度", "progress");
         Shot(w, "1_13_开始_先做iPhone版_导出页", "exportgame");
@@ -322,7 +322,7 @@ static class WalkProbe
         Set(w, "installExport", true); Set(w, "installGameId", g.Id); Set(w, "installGameName", g.Name); Set(w, "installState", state);
         if (state == "succeeded")
         {
-            T("Ended", (DateTime?)DateTime.UtcNow); T("ExportFolder", @"C:\Users\player\S2Arm\S2Arm 游戏包"); T("ExportGames", 1); T("ExportBytes", (long?)6_200_000_000L);
+            T("Ended", (DateTime?)DateTime.UtcNow); T("ExportFolder", @"C:\Users\player\Raynex\Raynex 游戏包"); T("ExportGames", 1); T("ExportBytes", (long?)6_200_000_000L);
             T("ExportFresh", new List<string> { "示例游戏.img" });
         }
     }

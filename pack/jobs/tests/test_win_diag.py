@@ -1,5 +1,5 @@
 """诊断包补采（pack/jobs/win_diag.py，D-K8NM）。期望手写：
-  ① wevtutil 文本按「Event[n]」分段，只留提到我们工具的（dsh_batch / dotnet / python / metal / S2Arm），别的程序的崩溃不收
+  ① wevtutil 文本按「Event[n]」分段，只留提到我们工具的（dsh_batch / dotnet / python / metal / Raynex），别的程序的崩溃不收
   ② 两份日志都查：应用程序日志正常、Defender 日志读不了 → 正文写明读不了的原因，摘要里 scanned / kept / error 对得上
   ③ 不是 Windows（且没换掉 run）→ 不采（None）
   ④ build.log：同款多次出库留下多个 work.stage.*，取改动时间最新的那份、末尾 80 行；没有 → None

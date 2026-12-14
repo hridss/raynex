@@ -7,7 +7,7 @@
 （game_apk.nacp_info 出 APK、stage_a0.read_nacp 装机布局）和 APK 版本文字（game_apk.apk_version）。
 真机上这两处是 Switch 2 款出包的硬停：
   - ctl/control.nacp has no application id（make_pack.write_artifact / game_apk / stage_a0 都按 0x3038 认游戏）
-  - aapt 把 versionName「? (S2Arm …)」当主题属性引用（?attr/…），整包出不来
+  - aapt 把 versionName「? (Raynex …)」当主题属性引用（?attr/…），整包出不来
 """
 import importlib.util
 import os

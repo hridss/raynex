@@ -342,17 +342,17 @@ import TestPixels
     func testSelfSignDeviceRowsThreeKinds() {
         let row = { (p: PhoneOverview.Phone) in S2ArmLauncherModel.exportDeviceRow(p, gameId: "0100a", sign: "none", layout: "shell") }
         let withCert = row(phone("A", by: .external, cert: true, state: .latest))
-        XCTAssertTrue(withCert.selectable); XCTAssertNil(withCert.note, "外部 S2Arm 已导入证书：可勾、不写说明")
+        XCTAssertTrue(withCert.selectable); XCTAssertNil(withCert.note, "外部 Raynex 已导入证书：可勾、不写说明")
         XCTAssertEqual(withCert.game, .latest)
         let noCert = row(phone("B", by: .external, cert: false, state: .suggested))
-        XCTAssertTrue(noCert.selectable); XCTAssertEqual(noCert.note, .needCert, "外部 S2Arm 没导入证书：可勾，写「先导入签名证书」")
+        XCTAssertTrue(noCert.selectable); XCTAssertEqual(noCert.note, .needCert, "外部 Raynex 没导入证书：可勾，写「先导入签名证书」")
         XCTAssertFalse(noCert.hasLink, "导入证书在手机上做：说明句写全步骤，不给跳到电脑别处的入口")
         XCTAssertEqual(noCert.game, .old)
         let launcher = row(phone("C", by: .launcher))
-        XCTAssertFalse(launcher.selectable); XCTAssertEqual(launcher.note, .launcherSigned, "启动器签的 S2Arm：置灰写原因")
+        XCTAssertFalse(launcher.selectable); XCTAssertEqual(launcher.note, .launcherSigned, "启动器签的 Raynex：置灰写原因")
         XCTAssertEqual(launcher.game, .none, "这台没有这款的记录 = 没装过")
         let none = row(phone("D", installed: false))
-        XCTAssertFalse(none.selectable); XCTAssertEqual(none.note, .noShell, "没装 S2Arm：置灰")
+        XCTAssertFalse(none.selectable); XCTAssertEqual(none.note, .noShell, "没装 Raynex：置灰")
         let offline = row(phone("E", by: .external, online: nil, cert: true))
         XCTAssertFalse(offline.selectable); XCTAssertEqual(offline.note, .offline, "没连着：置灰")
     }
@@ -364,7 +364,7 @@ import TestPixels
         ]])?.phones.first)
         let row = S2ArmLauncherModel.exportDeviceRow(failed, gameId: "0100A", sign: "none", layout: "shell")
         XCTAssertFalse(row.selectable)
-        XCTAssertEqual(row.note, .deviceAccess(error), "读取失败不应写成没装 S2Arm")
+        XCTAssertEqual(row.note, .deviceAccess(error), "读取失败不应写成没装 Raynex")
         XCTAssertFalse(row.hasLink, "解锁问题不应该引导玩家重新安装")
         let ready = try XCTUnwrap(PhoneOverview(result: ["phones": [
             ["device": "PHONE", "online": "network", "installed": true,
@@ -378,19 +378,19 @@ import TestPixels
         var native = phone("NATIVE", by: .external, cert: true)
         native.liveContainerProbeError = error
         XCTAssertTrue(S2ArmLauncherModel.exportDeviceRow(native, gameId: "0100A", sign: "none", layout: "shell").selectable,
-                      "另一个宿主读不到，不阻止已识别的原生 S2Arm")
+                      "另一个宿主读不到，不阻止已识别的原生 Raynex")
     }
 
     func testSignedDeviceRowsAllSelectable() {
         let row = { (p: PhoneOverview.Phone) in S2ArmLauncherModel.exportDeviceRow(p, gameId: "0100A", sign: "appleId", layout: "shell") }
         XCTAssertEqual(row(phone("A", by: .launcher)).note, nil)
         XCTAssertTrue(row(phone("A", by: .launcher)).selectable)
-        XCTAssertEqual(row(phone("B", installed: false)).note, .noShell, "没装 S2Arm 也能勾，写「还没装 S2Arm」")
+        XCTAssertEqual(row(phone("B", installed: false)).note, .noShell, "没装 Raynex 也能勾，写「还没装 Raynex」")
         XCTAssertTrue(row(phone("B", installed: false)).selectable)
         XCTAssertEqual(row(phone("C", by: .launcher, shellCurrent: false)).note, .shellOld)
         XCTAssertTrue(row(phone("D", by: .external, cert: false)).selectable, "别的工具装的：作业层自动走不签那条路")
         XCTAssertNil(row(phone("D", by: .external, cert: false)).note)
-        XCTAssertEqual(S2ArmLauncherModel.exportDeviceRow(phone("E", installed: false), gameId: "0100A", sign: "devCert", layout: "standalone").note, nil, "独立 App 不需要 S2Arm")
+        XCTAssertEqual(S2ArmLauncherModel.exportDeviceRow(phone("E", installed: false), gameId: "0100A", sign: "devCert", layout: "standalone").note, nil, "独立 App 不需要 Raynex")
     }
 
     /// 11-21 玩家反馈「独立 App 装一个顶掉前一款」：确认页 ② 选独立 App 时按 ① 这次选的签名方式给提示（作业 standaloneHints），不按设置。期望手写
@@ -406,7 +406,7 @@ import TestPixels
         XCTAssertEqual(apple?.0, "install.layout.hint.appleId", "改选 Apple ID → 换成免费 Apple ID 那句")
         XCTAssertEqual(apple?.1, "orange")
         XCTAssertEqual(InstallLayoutRow.exportNote(now: "standalone", sign: "none", hints: hints, why: "appleId")?.0, "install.layout.hint.external")
-        XCTAssertNil(InstallLayoutRow.exportNote(now: "shell", sign: "devCert", hints: hints, why: "appleId"), "选通用 S2Arm → 不出")
+        XCTAssertNil(InstallLayoutRow.exportNote(now: "shell", sign: "devCert", hints: hints, why: "appleId"), "选通用 Raynex → 不出")
         let unread = InstallModeInfo(result: ["standaloneHints": ["appleId": "appleId", "devCert": NSNull(), "none": "external"]])
         XCTAssertNil(InstallLayoutRow.exportNote(now: "standalone", sign: "devCert", hints: unread.standaloneHints, why: "unknown"), "描述文件读不到（null）→ 不出，也不退回设置那句")
         XCTAssertFalse(BackendText.launcherText("install.layout.hint.explicit", language: "zh-Hans").hasPrefix("["))
@@ -417,7 +417,7 @@ import TestPixels
         var done = ExportFlow(gameID: "0100A", sign: "devCert", rows: [ExportFlow.Row(device: "P1", kind: "iPhone", name: "甲", state: .done)], layout: "standalone")
         XCTAssertTrue(ExportSheetView.showsSaveCarry(done, folderDone: false), "独立 App 装好一台 → 出")
         done.layout = "shell"
-        XCTAssertFalse(ExportSheetView.showsSaveCarry(done, folderDone: false), "通用 S2Arm → 不出")
+        XCTAssertFalse(ExportSheetView.showsSaveCarry(done, folderDone: false), "通用 Raynex → 不出")
         let failed = ExportFlow(gameID: "0100A", sign: "appleId", rows: [ExportFlow.Row(device: "P1", kind: "iPhone", name: "甲", state: .failed)], layout: "standalone")
         XCTAssertFalse(ExportSheetView.showsSaveCarry(failed, folderDone: false), "一台都没装好不是成功页 → 不出")
         let folder = ExportFlow(gameID: "0100A", sign: "none", rows: [], layout: "standalone")
@@ -431,8 +431,8 @@ import TestPixels
     }
 
     func testFailedRowShellButtonFollowsCode() {
-        XCTAssertEqual(ExportSheetView.shellLinkKey("shell_install_required"), "exportsheet.link.installShell", "没装 →「先装 S2Arm」")
-        XCTAssertEqual(ExportSheetView.shellLinkKey("shell_update_required"), "exportsheet.link.updateShell", "不是本版 →「先更新 S2Arm」")
+        XCTAssertEqual(ExportSheetView.shellLinkKey("shell_install_required"), "exportsheet.link.installShell", "没装 →「先装 Raynex」")
+        XCTAssertEqual(ExportSheetView.shellLinkKey("shell_update_required"), "exportsheet.link.updateShell", "不是本版 →「先更新 Raynex」")
         XCTAssertNil(ExportSheetView.shellLinkKey("device_not_connected"), "别的失败码不给这个按钮")
         XCTAssertEqual(BackendText.launcherText("exportsheet.row.installed", language: "zh-Hans"), "已装到这台")
         for lang in ["zh-Hant", "en", "ja", "es", "fr"] {
@@ -673,12 +673,12 @@ import TestPixels
                                                                        ExportFlow.Row(device: "P3", kind: "iPhone", name: "备用机")])
         flow.rows[0].state = .done
         flow.rows[1].state = .failed; flow.rows[1].code = "shell_install_required"   // 码与原因句取作业层同一对（pack/jobs/install.py SHELL_INSTALL_FIRST / SHELL_UPDATE_FIRST）
-        flow.rows[1].message = "手机上还没装 S2Arm：先点「安装 S2Arm」，装好后再把这款推到 iPhone。"
+        flow.rows[1].message = "手机上还没装 Raynex：先点「安装 Raynex」，装好后再把这款推到 iPhone。"
         flow.rows[2].state = .failed; flow.rows[2].code = "shell_update_required"
-        flow.rows[2].message = "手机上的 S2Arm 不是这一版：先点「更新 S2Arm」，再把这款推到 iPhone。"
+        flow.rows[2].message = "手机上的 Raynex 不是这一版：先点「更新 Raynex」，再把这款推到 iPhone。"
         model.exportFlows["0100A"] = flow
         try shot(ExportSheetView(model: model, request: ExportSheetRequest(gameID: "0100A", results: true), refreshOnAppear: false, sign: "appleId", layout: "shell"),
-                 "3_逐台结果页_一台装好_没装S2Arm_S2Arm旧", width: 820, height: 700)
+                 "3_逐台结果页_一台装好_没装Raynex_Raynex旧", width: 820, height: 700)
     }
 }
 
@@ -725,13 +725,13 @@ private final class RecordingRunner: JobProcessRunner {
         case "phoneChooseApp":
             choiceDevice = nil
         case "install" where request["device"] as? String == choiceDevice && choiceDevice != nil:
-            event["state"] = "failed"; event["message"] = "这台 iPad 上装着不止一个 S2Arm"
-            event["diagnostics"] = [["severity": "error", "code": "phone_app_choice_required", "message": "这台 iPad 上装着不止一个 S2Arm",
+            event["state"] = "failed"; event["message"] = "这台 iPad 上装着不止一个 Raynex"
+            event["diagnostics"] = [["severity": "error", "code": "phone_app_choice_required", "message": "这台 iPad 上装着不止一个 Raynex",
                                      "facts": ["device": choiceDevice!, "candidates": [["bundleId": "com.altstore.s2arm.TEAMB", "team": "TEAMB", "byThisLauncher": false],
                                                                                     ["bundleId": "io.s2arm.games.teama", "team": "TEAMA", "byThisLauncher": true]]]]]
         case "install" where request["device"] as? String == failDevice && failDevice != nil:
-            event["state"] = "failed"; event["message"] = "手机上还没装 S2Arm"
-            event["diagnostics"] = [["severity": "error", "code": "shell_install_required", "message": "手机上还没装 S2Arm"]]
+            event["state"] = "failed"; event["message"] = "手机上还没装 Raynex"
+            event["diagnostics"] = [["severity": "error", "code": "shell_install_required", "message": "手机上还没装 Raynex"]]
         default: break
         }
         DispatchQueue.main.async { onLine(try! JSONSerialization.data(withJSONObject: event)); onExit(0) }

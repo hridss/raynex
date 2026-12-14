@@ -79,10 +79,10 @@ extension S2ArmLauncherModel {
                                     loadBase: { UserDefaults.standard.string(forKey: key) }, storeBase: { UserDefaults.standard.set($0, forKey: key) })
         do {
             let outcome = try await engine.sync { choices in await MainActor.run { self.askCloudConflict(choices) } }
-            NSLog("S2Arm 云存档：%@ %@", gameID, String(describing: outcome))
+            NSLog("Raynex 云存档：%@ %@", gameID, String(describing: outcome))
             return nil
         } catch {
-            NSLog("S2Arm 云存档：【红】%@ 同步失败：%@", gameID, error.localizedDescription)
+            NSLog("Raynex 云存档：【红】%@ 同步失败：%@", gameID, error.localizedDescription)
             return Self.cloudErrorText(error)
         }
     }

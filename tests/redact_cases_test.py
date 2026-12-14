@@ -33,9 +33,9 @@ class PathReasonTests(unittest.TestCase):
     期望手写：路径换成占位，末尾「: <系统错误原文>」原样保留；不在原文表里的冒号尾巴照旧算路径的一部分（免得漏出名字）"""
     def test_keeps_errno_reason(self):
         cases = [
-            ("cp: /private/var/Game Disk/S2Arm 库/systemdata/fonts/a.bfttf: Operation not permitted", "cp: [PRIVATE_PATH]: Operation not permitted"),
+            ("cp: /private/var/Game Disk/Raynex 库/systemdata/fonts/a.bfttf: Operation not permitted", "cp: [PRIVATE_PATH]: Operation not permitted"),
             ("cp: /private/var/joe/Downloads/字体/a.bfttf: Permission denied", "cp: [PRIVATE_PATH]: Permission denied"),
-            ("cp: /private/var/joe/S2Arm/游戏库/cache/x/systemdata/fonts/nintendo_ext2_003.bfttf: clonefile failed: Cross-device link",
+            ("cp: /private/var/joe/Raynex/游戏库/cache/x/systemdata/fonts/nintendo_ext2_003.bfttf: clonefile failed: Cross-device link",
              "cp: [PRIVATE_PATH]: clonefile failed: Cross-device link"),   # #290 原文形态（旧 macOS cp -c 跨卷不退回普通复制）
             ("cp: /private/var/joe/a.bfttf: /private/var/X/b.bfttf: No space left on device", "cp: [PRIVATE_PATH]: No space left on device"),
             ("cp: /private/var/joe/Library/x: No such file or directory", "cp: [PRIVATE_PATH]: No such file or directory"),
@@ -54,14 +54,14 @@ class PathReasonTests(unittest.TestCase):
         cases = [
             (f"00:00:00.110 |I| ServiceFs CommitLocked: 存档提交 #1：{ios} 克隆 + 原子交换 25.5 ms",
              "00:00:00.110 |I| ServiceFs CommitLocked: 存档提交 #1：[PRIVATE_PATH] 克隆 + 原子交换 25.5 ms"),
-            ("存档提交 #12：/private/var/Game Disk/S2Arm/games/0100A/SaveData 克隆 + 原子交换 3.0 ms",
+            ("存档提交 #12：/private/var/Game Disk/Raynex/games/0100A/SaveData 克隆 + 原子交换 3.0 ms",
              "存档提交 #12：[PRIVATE_PATH] 克隆 + 原子交换 3.0 ms"),
-            ("写盘 /private/var/Game Disk/S2Arm 库/x.img 1,024 MB", "写盘 [PRIVATE_PATH] 1,024 MB"),
+            ("写盘 /private/var/Game Disk/Raynex 库/x.img 1,024 MB", "写盘 [PRIVATE_PATH] 1,024 MB"),
             ("/private/var/joe/My Game 2/a.xci", "[PRIVATE_PATH]"),
             ("/private/var/joe smith/Movie Night 12 ms", "[PRIVATE_PATH] 12 ms"),   # 只有数字 + 单位能留在外面：英文单词「Night」照旧在占位里
             ("/private/var/joe/a.img 用时 1.5 秒", "[PRIVATE_PATH] 用时 1.5 秒"),
             ("pipeline prewarm list /var/mobile/x/pso.tsv: 1834 lines", "pipeline prewarm list [PRIVATE_PATH] 1834 lines"),   # nvn_mtl.m 的形态
-            ("写入 /private/var/X/S2Arm/a.img（12.5 MB）", "写入 [PRIVATE_PATH]（12.5 MB）"),
+            ("写入 /private/var/X/Raynex/a.img（12.5 MB）", "写入 [PRIVATE_PATH]（12.5 MB）"),
         ]
         for original, expected in cases:
             with self.subTest(original=original):

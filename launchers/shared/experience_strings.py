@@ -11,7 +11,7 @@
     "error.<码>.nextAlert" = "…";
 标题取规格 errors.items[].title；下一步按规格约定取 pack/jobs/errors.py RECOVERY（中文），英文取 Mac 端 Localizable.json 里同一句的译文；
 繁中（iOS 宿主 zh-Hant 界面，11-13）按简中原句查 launchers/shared/experience_zh_hant.json（台港用语，手写，不是简繁直转）。
-iOS 出包时（runtime/build.mk 拷 ios/l10n/*.lproj 之后）把输出追加进包里的 S2ArmHost.strings；仓库里的 .strings 不放生成内容。
+iOS 出包时（runtime/build.mk 拷 ios/l10n/*.lproj 之后）把输出追加进包里的 RaynexHost.strings；仓库里的 .strings 不放生成内容。
 缺英文译文、缺标题即退出 1 并点名，不出半套。"""
 import argparse
 import importlib.util

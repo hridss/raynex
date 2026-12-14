@@ -29,11 +29,11 @@ CAN_SMS = re.compile(r"type 'sms'", re.I)          # 设备方式、账号有受
 VIA_SMS = re.compile(r"code sent via sms", re.I)   # 已是短信方式
 SMS = "sms"
 NO_TERMINAL = re.compile(r"not a terminal", re.I)  # 多个受信任手机号：dialoguer 选号菜单要终端（Select::interact → NotConnected）
-SAY_SMS_PICK = "这个 Apple ID 绑了不止一个受信任手机号，S2Arm 选不了发到哪一个：重新登录，改用苹果设备上弹出的验证码。"
+SAY_SMS_PICK = "这个 Apple ID 绑了不止一个受信任手机号，Raynex 选不了发到哪一个：重新登录，改用苹果设备上弹出的验证码。"
 # 验证码已被苹果接受、它又来要码（玩家报「输入验证码后无限循环」）：再输也一样，停下说清。plumesign 自己最多重登一次、又要码就以
 # S2A_2FA_REPEAT 退出（补丁 0002）；这里是兜底：同一次登录里交过一次 6 位码后又看到要码提示，就不再转给界面
 REPEAT = "S2A_2FA_REPEAT"
-SAY_2FA_REPEAT = ("苹果已经接受了验证码，但随后又要求再验证一次，再输也会一直这样，所以 S2Arm 先停下了。"
+SAY_2FA_REPEAT = ("苹果已经接受了验证码，但随后又要求再验证一次，再输也会一直这样，所以 Raynex 先停下了。"
                   "请改用在你自己的 iPhone 或 iPad 上登录着的那个 Apple ID 来登录（验证码会弹在那台设备上）；还不行请把诊断发给我们。")
 # 苹果回 5xx（apple_login_refused）后的冷却（#1864：失败后登录键立刻又能点，28 分钟连发 74 次、间隔 0.24～1.2 秒，连发只会让苹果限流更久）：
 # 下一次登录先等够冷却再连苹果。连续第 n 次拒收冷却 COOL_BASE·2^(n-1) 秒、封顶 COOL_MAX；登录成功或别的结果清零。
@@ -133,7 +133,7 @@ def login(c):
     W = install.win_install_mod(c)
     exe = install.plumesign_exe(c, W)
     if not exe:
-        raise Failure("这个 S2Arm 安装包里缺登录要用的组件，请重新下载安装 S2Arm。", code="job_failed", internal="plumesign 不在随包目录 / S2A_PLUMESIGN / PATH")  # 非玩家句（internal 只进诊断）
+        raise Failure("这个 Raynex 安装包里缺登录要用的组件，请重新下载安装 Raynex。", code="job_failed", internal="plumesign 不在随包目录 / S2A_PLUMESIGN / PATH")  # 非玩家句（internal 只进诊断）
     _cool_wait(c)
     c.check()   # 等冷却时取消了：照作业取消收尾，不连苹果
     c.begin(SAY_SIGN_IN, 1, 1, key="appleLogin")

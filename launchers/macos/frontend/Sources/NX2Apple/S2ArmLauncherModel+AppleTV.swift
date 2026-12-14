@@ -58,6 +58,6 @@ extension S2ArmLauncherModel {
     @discardableResult func appleTVBackupTick() async -> [String: Any]? {
         if busy { return nil }
         do { return try await provider.appleTVSaveBackup() }
-        catch { NSLog("S2Arm：Apple TV 存档自动备份这一轮没成：%@", error.localizedDescription); return nil }
+        catch { NSLog("Raynex：Apple TV 存档自动备份这一轮没成：%@", error.localizedDescription); return nil }
     }
 }

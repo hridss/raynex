@@ -111,7 +111,7 @@ import XCTest
         XCTAssertEqual(S.family(category: "Nintendo Switch Joy-Con (L/R)", vendor: "Joy-Con (L/R)", xbox: false, playstation: false), .gen1Pair)
         XCTAssertEqual(S.family(category: "Switch Pro Controller", vendor: "Pro Controller", xbox: false, playstation: false), .nintendoPro)
         XCTAssertEqual(S.family(category: "MFi", vendor: "8BitDo", xbox: false, playstation: false), .other, "认不出照列「其他手柄」")
-        XCTAssertNil(S.family(category: "Nintendo Switch 2 Pro Controller", vendor: nil, xbox: false, playstation: false), "Switch 2 手柄 S2Arm 自己读，不重复列")
+        XCTAssertNil(S.family(category: "Nintendo Switch 2 Pro Controller", vendor: nil, xbox: false, playstation: false), "Switch 2 手柄 Raynex 自己读，不重复列")
 
         let c = Self.isolated()
         c.apply(status: 4, ["status": 4, "kind": 3, "players": 1, "kinds": [3], "devices": [["kind": 3, "id": "R0"]]])

@@ -105,16 +105,16 @@ final class LibraryChangeTests: XCTestCase {
         let runner = FakeRunner()
         runner.script = { _ in ([result(#"{"library":"/Users/player/Games/S2Arm 游戏库","libraryId":"new-id"}"#)], 0, false) }
         let c = client(box, runner)
-        let library = try await LibraryProvider(client: c).change(to: URL(fileURLWithPath: "/Users/player/Games/S2Arm 游戏库"))
+        let library = try await LibraryProvider(client: c).change(to: URL(fileURLWithPath: "/Users/player/Games/Raynex 游戏库"))
         let req = runner.starts.first?.request ?? [:]
         XCTAssertEqual(req["operation"] as? String, "setup")
-        XCTAssertEqual(req["library"] as? String, "/Users/player/Games/S2Arm 游戏库")
+        XCTAssertEqual(req["library"] as? String, "/Users/player/Games/Raynex 游戏库")
         XCTAssertEqual(req["libraryId"] as? String, "")   // 新库还没有标识，作业层认出 / 新建
-        XCTAssertEqual(library, "/Users/player/Games/S2Arm 游戏库")
-        XCTAssertEqual(c.environment.library, "/Users/player/Games/S2Arm 游戏库")
+        XCTAssertEqual(library, "/Users/player/Games/Raynex 游戏库")
+        XCTAssertEqual(c.environment.library, "/Users/player/Games/Raynex 游戏库")
         XCTAssertEqual(c.environment.libraryId, "new-id")
         let saved = try JSONSerialization.jsonObject(with: Data(contentsOf: prefs)) as? [String: Any] ?? [:]
-        XCTAssertEqual(saved["library"] as? String, "/Users/player/Games/S2Arm 游戏库")
+        XCTAssertEqual(saved["library"] as? String, "/Users/player/Games/Raynex 游戏库")
         XCTAssertEqual(saved["libraryId"] as? String, "new-id")
         XCTAssertEqual(saved["developerDir"] as? String, "/X")   // 别的字段原样
         XCTAssertEqual(saved["docked"] as? Bool, true)

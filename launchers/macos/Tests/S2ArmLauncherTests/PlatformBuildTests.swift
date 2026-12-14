@@ -74,7 +74,7 @@ import Darwin
         defer {try? FileManager.default.removeItem(at:root)}
         let store=Store(privateRoot:root)
         store.language = .english
-        let summary="S2Arm 工具退出，当前阶段未完成。"
+        let summary="Raynex 工具退出，当前阶段未完成。"
         let suggestion="检查环境和输入文件，查看对应日志后重试。"
         store.error=summary
         store.errorDiagnostic = .init(code:"tool_exit",severity:"error",summary:summary,suggestion:suggestion,detail:"")

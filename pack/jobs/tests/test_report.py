@@ -34,7 +34,7 @@ class ReportTests(unittest.TestCase):
         self.job("t1", gameId="0100", milestone="unpack", milestones=[{"id": "unpack"}, {"id": "ipa"}], milestoneStarted={"unpack": 100.0, "ipa": 130.0},
                  diagnostics=[{"code": "content_invalid", "component": "S2Arm", "stage": "解包", "summary": "文件结构校验没通过", "suggestion": "重新导入", "logPath": str(log), "exitCode": 3}])
         text = report.build(self.private, "t1", {"platform": "iPhone / iPad", "app": "0.1.0", "build": "abc", "device": "iPhone17,1", "checks": [{"name": "Metal", "message": "缺"}]})
-        for expected in ("平台：iPhone / iPad", "任务号：t1", "出错阶段：unpack", "错误码：content_invalid（S2Arm，阶段 解包，退出码 3）", "文件结构校验没通过", "建议：重新导入",
+        for expected in ("平台：iPhone / iPad", "任务号：t1", "出错阶段：unpack", "错误码：content_invalid（Raynex，阶段 解包，退出码 3）", "文件结构校验没通过", "建议：重新导入",
                          "unpack 30 秒；ipa 30 秒", "名称：Game", "程序号：0100", "包：update v65536 NSP/XCI 1.00 KB", "原包合计：3.00 KB", "S2Arm：0.1.0（abc）", "目标设备：iPhone17,1",
                          "Metal：缺", "fatal: bad nca", "密钥：没有", "反馈："):
             self.assertIn(expected, text)
@@ -46,7 +46,7 @@ class ReportTests(unittest.TestCase):
             {"code": "disk_full", "severity": "warning", "component": "S2Arm", "stage": "检查游戏输入", "summary": "磁盘空间不够：这是预估，照常开工"},
             {"code": "graphics_api_unsupported", "severity": "error", "component": "S2Arm", "stage": "分析画面", "summary": "没认出它用的图形接口"}])
         text = report.build(self.private, "t9")
-        a, b = text.find("错误码：graphics_api_unsupported（S2Arm，阶段 分析画面）"), text.find("提醒：disk_full（S2Arm，阶段 检查游戏输入）")
+        a, b = text.find("错误码：graphics_api_unsupported（Raynex，阶段 分析画面）"), text.find("提醒：disk_full（Raynex，阶段 检查游戏输入）")
         self.assertTrue(0 <= a < b, text)
         self.assertNotIn("错误码：disk_full", text)
 

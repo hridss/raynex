@@ -23,7 +23,7 @@ typealias Request = ControlRequest
     }
     // 起不来或 control.json 写不上（审计 18:00 P2-35）：不算已开，开关退回关，原因报给玩家
     private static func failed(store: Store, _ why: String) {
-        NSLog("S2Arm 控制口起不来：\(why)")
+        NSLog("Raynex 控制口起不来：\(why)")
         if !forced { store.preferences.aiControl = false; store.savePreferences(); store.objectWillChange.send() }
         store.error = L("AI 操作没有打开：") + why
     }

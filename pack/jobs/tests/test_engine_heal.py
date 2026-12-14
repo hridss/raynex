@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 S2Arm contributors
-"""#304：已装的内置引擎副本被外部改过（玩家机上宿主 S2ArmGame.app 的 Info.plist 大小和清单对不上，出包一直报 runtime_invalid）→
+"""#304：已装的内置引擎副本被外部改过（玩家机上宿主 RaynexGame.app 的 Info.plist 大小和清单对不上，出包一直报 runtime_invalid）→
 用前复核、对不上就从 App 包重解；App 包本身坏了才让玩家重装。期望按规则手写，夹具是合成的引擎包（同发布快照，不带 .git）。"""
 import hashlib
 import json
@@ -156,7 +156,7 @@ class EngineHealTests(JobCase):
 
 
 class SharedHostHealTests(JobCase):
-    """新布局的公共宿主 hosts/mac/<摘要>/S2ArmGame.app：已有的一份被改过（文件大小变了 / 少了文件）就从内置宿主重放，没变不动"""
+    """新布局的公共宿主 hosts/mac/<摘要>/RaynexGame.app：已有的一份被改过（文件大小变了 / 少了文件）就从内置宿主重放，没变不动"""
 
     def setUp(self):
         super().setUp()

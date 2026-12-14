@@ -272,7 +272,7 @@ raise SystemExit(main.main())
                 self.assertIn({4551: "智能应用控制", 1260: "组策略"}.get(code_w, "杀毒软件"), str(got))
                 self.assertIn(f"WinError {code_w}", got.internal)
         e = OSError(errno.EINVAL, "x"); e.winerror = 4551
-        self.assertIn("「S2Arm 自带的工具」", str(explain(e)), "不带文件名照样认")
+        self.assertIn("「Raynex 自带的工具」", str(explain(e)), "不带文件名照样认")
         self.assertIn("app_control_blocked", RECOVERY)
 
     def test_orch_spawn_or_link_denied_is_app_control(self):
@@ -287,7 +287,7 @@ raise SystemExit(main.main())
             with self.subTest(label):
                 code, why = errors.classify_failure("ipa", None, [text])
                 self.assertEqual(code, "app_control_blocked", why)
-                self.assertEqual(errors.player_reason(code), "被 Windows 拦下：Windows 的应用控制或杀毒软件没让 S2Arm 自带的工具运行。")
+                self.assertEqual(errors.player_reason(code), "被 Windows 拦下：Windows 的应用控制或杀毒软件没让 Raynex 自带的工具运行。")
         for w in (4551, 225):   # 编排层里应用控制原号同样认
             self.assertEqual(errors.classify_failure("ipa", None, [f'line 1538, in _execute_child / PermissionError: [WinError {w}] x'])[0], "app_control_blocked")
         # 反证：别处的拒绝访问（改名 / 删文件）不算拦工具，照旧不归 app_control_blocked

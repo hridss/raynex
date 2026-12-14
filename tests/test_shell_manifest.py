@@ -48,7 +48,7 @@ class ShellManifest(unittest.TestCase):
         self.assertEqual(run("verify", "--root", str(self.shell), "--manifest", str(self.man)).returncode, 0)
         p = self.shell / "Raynex.app/S2Arm"; b = bytearray(p.read_bytes()); b[10] ^= 1; p.write_bytes(bytes(b))
         r = run("verify", "--root", str(self.shell), "--manifest", str(self.man))
-        self.assertEqual(r.returncode, 1); self.assertIn("被改：Raynex.app/S2Arm", r.stderr)
+        self.assertEqual(r.returncode, 1); self.assertIn("被改：Raynex.app/Raynex", r.stderr)
 
     def test_missing_extra(self):
         self.assertEqual(self.seal().returncode, 0)

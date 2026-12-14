@@ -233,7 +233,7 @@ def is_ns2_dump(c, path):
 
 
 def is_extracted_game(d):
-    """这个目录本身是不是一款解包好的游戏：Switch 2 导出（base/exefs/main.npdm）、S2Arm 解包（exefs/main + unpack.tsv）、通用解包（exefs/main + main.npdm + romfs/）"""
+    """这个目录本身是不是一款解包好的游戏：Switch 2 导出（base/exefs/main.npdm）、Raynex 解包（exefs/main + unpack.tsv）、通用解包（exefs/main + main.npdm + romfs/）"""
     return ((d / "base" / "exefs" / "main.npdm").is_file()
             or ((d / "exefs" / "main").is_file() and (d / "unpack.tsv").is_file())
             or ((d / "exefs" / "main").is_file() and (d / "exefs" / "main.npdm").is_file() and (d / "romfs").is_dir()))
@@ -364,7 +364,7 @@ def store_meta(c, ids=None, budget=STORE_BUDGET):
 def extract_inspect(c, source, icon_dir):
     """解包目录 → 与 inspect / nup_inspect 同形的包元数据。三种 format（已在 import_games 按判据分开）：
     a. dump（Switch 2 导出）: 有 base/exefs/main.npdm
-    b. extract（S2Arm 解包）: 有 exefs/main 与 unpack.tsv
+    b. extract（Raynex 解包）: 有 exefs/main 与 unpack.tsv
     c. loose（通用解包）: 有 exefs/main、exefs/main.npdm 和 romfs/ 目录
     程序号：dump / loose 从 main.npdm 的 ACI0 读（复用 ns2_dump.read_tid），extract 取 unpack.tsv。
     名称：extract 取 unpack.tsv，其余有 control.nacp 用它（dump 取 ctl/，loose 取 exefs/），没有用目录名。
@@ -649,13 +649,13 @@ def require_local(path):
         raise Failure(libloc.CLOUD_MESSAGE.format(cloud=cloud), code="library_in_cloud")
 
 
-FOREIGN_MESSAGE = ("这个文件夹里已有别的文件。S2Arm 只在自己建的文件和子文件夹里读写，不改也不删它们；"
+FOREIGN_MESSAGE = ("这个文件夹里已有别的文件。Raynex 只在自己建的文件和子文件夹里读写，不改也不删它们；"
                    "以后「搬游戏库」时它们会跟着一起搬到新位置。仍要用这个文件夹吗？不想这样就选一个空文件夹。")
 MOVE_SKIP = {".DS_Store", ".catalog.lock", ".execution.lock", ".store-meta.lock", ".s2arm-moving"}   # 锁文件要留到搬完；.DS_Store 系统会再生成
 
 
 def _looks_like_library(root):
-    """没有 marker 但装着 S2Arm 旧产物的文件夹：玩家手工拷过来的，或标识丢了的旧游戏库"""
+    """没有 marker 但装着 Raynex 旧产物的文件夹：玩家手工拷过来的，或标识丢了的旧游戏库"""
     phones = root / "iPhone"
     return (root / "catalog.json").is_file() or (phones.is_dir() and any(_is_game_dir(p) for p in phones.iterdir()))
 
@@ -1054,14 +1054,14 @@ def _setup(c):
     """选游戏库：已有游戏库直接打开；装着旧产物的文件夹认领下来；空文件夹按 moveFrom 把现有游戏库搬过来，没给就新建。
     库路径规则只在这里（剃刀 W19，两端前端只把玩家输入转成绝对路径）：
       盘根 / 用户主目录 / 引擎目录不行；请求带 installDir（启动器安装目录，升级时整个替换）时，库在它里面或包含它都不行；
-      请求带 freeDefault（玩家没选过位置，用的是缺省库）而缺省位置被别的文件占着（多半是把 S2Arm 解压到了同名文件夹）：
+      请求带 freeDefault（玩家没选过位置，用的是缺省库）而缺省位置被别的文件占着（多半是把 Raynex 解压到了同名文件夹）：
       换到旁边的「<名字> Library」「<名字> Library 2」…，结果里的 library 是实际用的位置，前端照它记住"""
     c.begin("创建游戏库")
     if c.library == Path(c.library.anchor) or c.library == Path.home() or c.library == c.engine:
         raise Failure("请选择独立的游戏库文件夹，不能直接用整个盘或用户文件夹。")
     install = c.r.get("installDir")
     if install and (_within(resolve_path(c.library), resolve_path(install)) or _within(resolve_path(install), resolve_path(c.library))):
-        raise Failure("游戏库不能放在 S2Arm 启动器自己的文件夹里，也不能包含它（升级时这个文件夹会整个替换，库会被一起删掉）：换一个文件夹。")
+        raise Failure("游戏库不能放在 Raynex 启动器自己的文件夹里，也不能包含它（升级时这个文件夹会整个替换，库会被一起删掉）：换一个文件夹。")
     if c.r.get("freeDefault") and _occupied(c.library):
         c.library = next((n for n in (c.library.with_name(f"{c.library.name} Library" + (f" {i}" if i > 1 else "")) for i in range(1, 10))
                           if not _occupied(n)), c.library)   # 都被占就原样往下走，由下面报「已有别的文件」
@@ -1720,15 +1720,15 @@ def wait_writable(c, path, poll=5.0):
     e = _wait_probe(c, f"写 {path.name}", probe, poll)
     if isinstance(e, PermissionError):
         if os.name == "nt":   # D-4MAH：Windows 没有「系统设置 › 隐私与安全性」，下一步见 errors.WINDOWS_RECOVERY
-            raise Failure(f"系统不让 S2Arm 往游戏库所在的磁盘写（{path}）", code="permission_denied")
-        raise Failure(f"系统不让 S2Arm 往游戏库所在的磁盘写（{path}）：到「系统设置 › 隐私与安全性 › 文件与文件夹」"  # 非玩家句
-                      "（外接盘看「可移除的宗卷」）里打开 S2Arm，再点一次", code="permission_denied")
+            raise Failure(f"系统不让 Raynex 往游戏库所在的磁盘写（{path}）", code="permission_denied")
+        raise Failure(f"系统不让 Raynex 往游戏库所在的磁盘写（{path}）：到「系统设置 › 隐私与安全性 › 文件与文件夹」"  # 非玩家句
+                      "（外接盘看「可移除的宗卷」）里打开 Raynex，再点一次", code="permission_denied")
     if e is not None:
         raise e
 
 
 def wait_readable(c, paths, poll=5.0):
-    """开工前把每个原件读一下（S2Arm 10-31 出包管线深修 4.5：游戏库在「下载」/ 外接盘时，第一次读会弹系统的文件访问授权框，
+    """开工前把每个原件读一下（Raynex 10-31 出包管线深修 4.5：游戏库在「下载」/ 外接盘时，第一次读会弹系统的文件访问授权框，
     框被别的窗口挡住，读就一直停在系统调用里——零 CPU、零磁盘，界面停在某一步不动；10-31 一位开发者冷出勇者斗恶龙 XI S 停了 15 分钟以上）。
     每个原件在后台线程试读开头 4 KB；每 poll 秒没读到就在界面上说「在等什么、等了多久」；系统拒绝（权限错误）直接报出去哪里打开。
     解包目录（format=dump/extract/loose）：dump 读 base/exefs/main，其余读 exefs/main"""
@@ -1749,9 +1749,9 @@ def wait_readable(c, paths, poll=5.0):
         if e is not None:
             if isinstance(e, PermissionError):
                 if os.name == "nt":   # D-4MAH：同上，Windows 的下一步见 errors.WINDOWS_RECOVERY
-                    raise Failure(f"系统不让 S2Arm 读 {path.name}（{path.parent}）", code="input_permission")
-                raise Failure(f"系统不让 S2Arm 读 {path.name}（{path.parent}）：到「系统设置 › 隐私与安全性 › 文件与文件夹」"  # 非玩家句
-                              "或「完全磁盘访问权限」里打开 S2Arm，再点一次", code="input_permission")
+                    raise Failure(f"系统不让 Raynex 读 {path.name}（{path.parent}）", code="input_permission")
+                raise Failure(f"系统不让 Raynex 读 {path.name}（{path.parent}）：到「系统设置 › 隐私与安全性 › 文件与文件夹」"  # 非玩家句
+                              "或「完全磁盘访问权限」里打开 Raynex，再点一次", code="input_permission")
             raise Failure(f"读不了游戏文件 {path.name}：{e}", code="input_unreadable")
 
 
@@ -1766,7 +1766,7 @@ def requirement_errors(c, game):
     if lacks_base(game):
         missing.append(Failure("缺游戏本体：只放了更新或 DLC，把本体的 NSP / XCI 也放进来", code="input_base_missing"))
     if guest_isa(selected) == "aarch32":
-        missing.append(Failure("这款游戏是 32 位程序，S2Arm 暂时只支持 64 位游戏，打不了包", code="guest_isa_unsupported"))
+        missing.append(Failure("这款游戏是 32 位程序，Raynex 暂时只支持 64 位游戏，打不了包", code="guest_isa_unsupported"))
     for p in selected:
         source = source_path(c, p)
         # 解包目录（format=dump/extract/loose）是目录，其余原件是文件
@@ -2063,7 +2063,7 @@ _CUSTOM_COVER = re.compile(r"cover\.custom\.[0-9a-f]{8}\.jpg")
 
 def game_cover(c, gid, custom=None):
     """这款用哪张封面（游戏库列表与起局给宿主的 Dock 图标同一份定义）→ 路径字符串，没有 → ""。
-    三级：玩家换的 → 游戏包自带图标（导入时从控制分区 icon_*.dat 取，cover.jpg）→ 商店横图（store_meta，banner.jpg）→ 空（界面用 S2Arm 标志）。
+    三级：玩家换的 → 游戏包自带图标（导入时从控制分区 icon_*.dat 取，cover.jpg）→ 商店横图（store_meta，banner.jpg）→ 空（界面用 Raynex 标志）。
     #994：起局拿的是 catalog.json 里的原始记录（没有 cover 字段），原先只在列表这边现算，Dock 图标永远拿不到封面"""
     custom = custom if custom is not None else game_custom(c, gid)
     if custom["cover"]:
@@ -2946,7 +2946,7 @@ def delete(c):
             if p.exists() or p.is_symlink():   # 删的过程中被别处（启动时的 sweep_trash）删完了，不算没删掉
                 left.append(f"{p.name}（{e}）")
     if left:
-        c.diagnostic("这款已从游戏库删掉；有几个文件当时删不掉（可能正被别的程序打开），S2Arm 空闲时会再删：" + "；".join(left)[:400],  # 非玩家句
+        c.diagnostic("这款已从游戏库删掉；有几个文件当时删不掉（可能正被别的程序打开），Raynex 空闲时会再删：" + "；".join(left)[:400],  # 非玩家句
                      code="job_failed", severity="warning")
     return {}
 
@@ -3071,8 +3071,8 @@ SPACE_PARTS = (
     ("legacy", "旧版残留", "旧版本留下的解包和中间文件，出包成功后不再保留；删了不影响已出好的包和 Mac 版本"),
     ("shaders", "着色器与出包缓存", "下次出包会重新翻译着色器（大游戏要多花较长时间）"),
     ("mac", "Mac 运行版本", "下次在 Mac 上玩之前会重新准备"),
-    ("ipa", "已出好的 iPhone 包", "只删资源包：手机上已装的不受影响，以后更新 S2Arm 也照样带上这款；要装到别的手机或重新推资源时再出一次包"),
-    ("selfsign", "自签导出的游戏文件", "「S2Arm 自签导出」文件夹里这款的 .img：手机上已导入的不受影响；要再装到手机时重新「导出自签包」"),
+    ("ipa", "已出好的 iPhone 包", "只删资源包：手机上已装的不受影响，以后更新 Raynex 也照样带上这款；要装到别的手机或重新推资源时再出一次包"),
+    ("selfsign", "自签导出的游戏文件", "「Raynex 自签导出」文件夹里这款的 .img：手机上已导入的不受影响；要再装到手机时重新「导出自签包」"),
     ("android", "已出好的安卓包", "游戏库 Android 文件夹里这款的两个文件：手机上已导入的不受影响；要再装到手机时重新出安卓包"),
 )
 SPACE_KEPT = ("saves", "logs")
@@ -3125,7 +3125,7 @@ def space_parts(c, gid):
 
 
 def selfsign_imgs(c, gid):
-    """「S2Arm 自签导出」文件夹（中 / 英两个定名都看）里这款的 .img（完整的和着色器更新包）：单独写出、不和 games/ 共用磁盘块，
+    """「Raynex 自签导出」文件夹（中 / 英两个定名都看）里这款的 .img（完整的和着色器更新包）：单独写出、不和 games/ 共用磁盘块，
     每款等于再占一份（#1471）。按文件头里的游戏号认，不按文件名"""
     import install
     out = []
@@ -3460,10 +3460,10 @@ PHONE_APP_FIELDS = ("appVersion", "shellId", "bundleId", "externalBundleId", "ex
 
 
 def phone_apps(c, adb_timeout=5):
-    """诊断包 manifest.json 的 phone_apps：每台手机上 S2Arm App 的版本（12-05 D-TK48：Windows 推完马力欧惊奇黑屏，包里只有电脑这一侧，
+    """诊断包 manifest.json 的 phone_apps：每台手机上 Raynex App 的版本（12-05 D-TK48：Windows 推完马力欧惊奇黑屏，包里只有电脑这一侧，
     看不出手机上 App 是 0.7.0 还是 0.7.1，定不了因）。
       ios：这台电脑的设备记录（layout.devices，装 App / 推游戏时写），按序号列，不写设备键（UDID）、不写手机名：
-           appVersion = 这台电脑装上的 S2Arm 版本（install_shell 记）；别的工具装的记 externalBundleId / externalAppVersion（推送时列出的）；
+           appVersion = 这台电脑装上的 Raynex 版本（install_shell 记）；别的工具装的记 externalBundleId / externalAppVersion（推送时列出的）；
            installedAt = 签名装机时刻、kind = iPhone / iPad。旧记录没有 appVersion 就没有这一项，只剩壳号
       android：现查连着的手机（只用已有的 adb，不下载；安卓出包关着就不查）：机型、状态，已授权的读通用 App 的 versionName / versionCode 原值
                （android_export.app_version）。列设备、每台读版本各限 adb_timeout 秒（诊断上传总时限 90 秒）。没有 adb / 列不出 → {"error": …}，不挡诊断包"""
@@ -3999,7 +3999,7 @@ def diagnostics(c):
                     if fits(member, len(data.encode()) // 3 + 64):
                         archive.writestr(member, data)
                 manifest["windows_diag"] = extra["summary"]
-                step = "读手机上 S2Arm 的版本"  # 非玩家句
+                step = "读手机上 Raynex 的版本"  # 非玩家句
                 manifest["phone_apps"] = phone_apps(c)
                 manifest = redact_fields(manifest)
                 # 玩家在「故障报修」里写的一句「发生了什么」（选填，11-13 维护者）：原样放进 manifest.json 的 note（iOS ios/diag.m 同字段）；

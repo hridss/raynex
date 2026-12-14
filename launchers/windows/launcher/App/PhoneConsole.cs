@@ -322,7 +322,7 @@ public sealed partial class EnvironmentWindow
     {
         var line = new Grid { ColumnDefinitions = new ColumnDefinitions("72,*,Auto"), ColumnSpacing = 18 };
         line.Children.Add(new Border { Width = 72, Height = 72, CornerRadius = new CornerRadius(12), Background = Brush.Parse("#202024"),
-            Child = new TextBlock { Text = "📱 S2Arm", FontWeight = FontWeight.Bold, FontSize = 13, Foreground = Ink, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } });
+            Child = new TextBlock { Text = "📱 Raynex", FontWeight = FontWeight.Bold, FontSize = 13, Foreground = Ink, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } });
         var detail = new StackPanel { Spacing = 5, VerticalAlignment = VerticalAlignment.Center };
         if (ConsoleAndroidOnly && ConsoleAndroidPhone is { } android)   // 没有 iPhone、只有安卓手机：写连着的那台安卓手机
         {

@@ -364,8 +364,8 @@ class FakeW:
 
 
 class KeepInstalledTeam(unittest.TestCase):
-    """手机上已装的 S2Arm 是哪个团队的就接着用哪个（A11 之后的数据风险：多团队账号的存档团队 = 登录那刻列表第一个，重新登录会变 → 换包名 → 手机上多出一个
-    S2Arm、旧存档看不见）。期望手写自上面那条规则，不跑被测实现能得出"""
+    """手机上已装的 Raynex 是哪个团队的就接着用哪个（A11 之后的数据风险：多团队账号的存档团队 = 登录那刻列表第一个，重新登录会变 → 换包名 → 手机上多出一个
+    Raynex、旧存档看不见）。期望手写自上面那条规则，不跑被测实现能得出"""
     T, S = "ABCDE12345", "FGHIJ67890"
 
     def setUp(self):
@@ -531,7 +531,7 @@ class WinInstall(unittest.TestCase):
         self.m = install
         self.t = Path(tempfile.mkdtemp()); self.addCleanup(lambda: __import__("shutil").rmtree(self.t, ignore_errors=True))
         p = patch.object(install, "phone_games", lambda c, ph: set()); p.start(); self.addCleanup(p.stop)   # 读手机游戏清单另有用例
-        p = patch.object(install, "pick_pack_root", lambda c, ph, g: f"Library/Application Support/S2Arm/games/{g}/资源包"); p.start(); self.addCleanup(p.stop)   # 选哪处另有用例（test_install）
+        p = patch.object(install, "pick_pack_root", lambda c, ph, g: f"Library/Application Support/Raynex/games/{g}/资源包"); p.start(); self.addCleanup(p.stop)   # 选哪处另有用例（test_install）
         (self.t / "lib").mkdir(); (self.t / "logs").mkdir()
         self.gid = "0100000000000047"
         self.progress_events = []   # 作业计数事件 (done, total, unit)
@@ -542,7 +542,7 @@ class WinInstall(unittest.TestCase):
         ios_fixture(self.c, self.gid)   # 出好的 iPhone 版：image/ios/kit + image/ios/pack
 
     def go(self, w, **r):
-        """「安装 S2Arm」的 Windows 分支（update_phone → phone_for → WinPhone + assemble_shell + install_shell：plumesign 签名装壳）"""
+        """「安装 Raynex」的 Windows 分支（update_phone → phone_for → WinPhone + assemble_shell + install_shell：plumesign 签名装壳）"""
         import ipa as packer
         r = {"device": "U1", **r}   # 装机一律带玩家选的那台；device=None 测「没带设备号」
         self.c.r.update({k: v for k, v in r.items() if v is not None})
@@ -744,7 +744,7 @@ class WinInstall(unittest.TestCase):
         self.assertEqual(cmd[:-1], ["C:/Impactor/plumesign.exe", "sign", "--package", str(self.assembled),
                                     "--apple-id", "--register-and-install", "--udid", "7", "-o"])
         self.assertIn("signed.ipa", cmd[-1])   # 签名输出文件名含 signed.ipa
-        self.assertNotIn("push", seen, "安装 S2Arm 只装壳，不推资源包")
+        self.assertNotIn("push", seen, "安装 Raynex 只装壳，不推资源包")
         self.assertEqual((res["bundleId"], res["device"]), ("s2arm.t.0100.ABCDE12345", "U1"))
 
     def test_bundled_impactor_zero_jump(self):

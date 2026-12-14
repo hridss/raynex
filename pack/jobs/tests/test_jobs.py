@@ -508,7 +508,7 @@ class JobsTests(unittest.TestCase):
         keys = self.root / "prod.keys"; keys.write_text("header_key = " + "0" * 64 + "\n")
         def fake(msg):
             def run(args, log=None, env=None, cwd=None, on_line=None):
-                on_line(msg); raise Failure("S2Arm 工具退出，当前阶段未完成。")
+                on_line(msg); raise Failure("Raynex 工具退出，当前阶段未完成。")
             return run
         with um.patch.object(library.toolchain, "reader", return_value="nx_unpack.dll"):
             with um.patch.object(self.c, "run", fake("Container metadata could not be decrypted or verified. Check keys, tickets and file integrity.")):
@@ -519,14 +519,14 @@ class JobsTests(unittest.TestCase):
             def fake2(*msgs):
                 def run(args, log=None, env=None, cwd=None, on_line=None):
                     for m in msgs: on_line(m)
-                    raise Failure("S2Arm 工具退出，当前阶段未完成。")
+                    raise Failure("Raynex 工具退出，当前阶段未完成。")
                 return run
             with um.patch.object(self.c, "run", fake2("Container metadata could not be decrypted or verified. Check keys, tickets and file integrity.", hash_line)):
                 with self.assertRaises(Failure) as e: library.inspect(self.c, self.root / "a.xci", self.root, keys)
                 self.assertEqual((str(e.exception), e.exception.code), ("无法读取游戏内容：" + hash_line.split("】", 1)[1], "content_unreadable"))
             with um.patch.object(self.c, "run", fake("Unhandled exception: disk full")):
                 with self.assertRaises(Failure) as e: library.inspect(self.c, self.root / "a.xci", self.root, keys)
-                self.assertEqual(str(e.exception), "S2Arm 工具退出，当前阶段未完成。")
+                self.assertEqual(str(e.exception), "Raynex 工具退出，当前阶段未完成。")
 
     def test_inspect_success_after_integrity_skip_warns_not_fails(self):
         # 维护者 11-17：校验不过不再整单拒收（#1467）。读取器哈希不符后跳过完整性校验照常读出、退出 0，输出里带「🟡 原件有数据和原版对不上…」→
@@ -2005,7 +2005,7 @@ class JobsTests(unittest.TestCase):
             run.assert_not_called()
 
     def fake_host(self, gid):
-        """公共宿主夹具：hosts/mac/<摘要>/S2ArmGame.app，game.json 记这款在用它（host_update.choose 开发模式下按 hostMac 取）"""
+        """公共宿主夹具：hosts/mac/<摘要>/RaynexGame.app，game.json 记这款在用它（host_update.choose 开发模式下按 hostMac 取）"""
         exe = layout.hosts_mac(self.c) / "aaaaaaaaaaaa" / "S2ArmGame.app/Contents/MacOS/s2arm-host"
         exe.parent.mkdir(parents=True, exist_ok=True); exe.write_bytes(b"#!/bin/sh\n"); exe.chmod(0o755)
         layout.update_info(self.c, gid, hostMac="aaaaaaaaaaaa")
@@ -2728,7 +2728,7 @@ class JobsTests(unittest.TestCase):
         self.c.overall.plan([{"id": i, "expected": None, "source": "none", "samples": 0} for i in ("unpack", "refresh", "direct", "android")])
         self.c.milestone = "direct"
         progress = self.root / "progress.tsv"
-        progress.write_text("1\t直连库·直连抽取\t5961\t5961\n2\t抽取·S2Arm\t1000\t5963\n", encoding="utf-8")
+        progress.write_text("1\t直连库·直连抽取\t5961\t5961\n2\t抽取·Raynex\t1000\t5963\n", encoding="utf-8")
         self.c.stage_progress(progress, 0)
         self.assertEqual(self.c.job["overall"], round((2 + (1 + 1000 / 5963) / 2) / 4, 4))
         last = json.loads(self.c.events.read_text(encoding="utf-8").splitlines()[-1])
@@ -2738,7 +2738,7 @@ class JobsTests(unittest.TestCase):
     def test_byte_counter_is_shown_in_bytes(self):
         # 名字以（字节）结尾的计数（解包时提前下载社区补丁，patches.PREFETCH）按字节显示：事件 unit = B（前端按字节格式化）；（MB）照旧 MB、其余「项」
         progress = self.root / "progress.tsv"
-        for name, unit in (("下载社区补丁（字节）", "B"), ("解包·资源镜像（MB）", "MB"), ("抽取·S2Arm", "项")):
+        for name, unit in (("下载社区补丁（字节）", "B"), ("解包·资源镜像（MB）", "MB"), ("抽取·Raynex", "项")):
             progress.write_text(f"1\t{name}\t300\t900\n", encoding="utf-8")
             with patch.object(self.c, "emit") as emit:
                 self.c.stage_progress(progress, 0)
@@ -3090,7 +3090,7 @@ class JobsTests(unittest.TestCase):
 
     def test_diagnostics_collect_recent_mac_crash_reports(self):
         """诊断#43f7d3：宿主起局 1 秒内 SIGTRAP、没走到写日志，包里没现场。导出时收本机 ~/Library/Logs/DiagnosticReports 里我们进程的 .ips。
-        期望手写：收 s2arm-host / S2ArmApple 近 7 天的两份（脱敏）；8 天前的、别的 App 的不收；超 4 MB 的跳过并写名字；manifest 计数对"""
+        期望手写：收 s2arm-host / RaynexApple 近 7 天的两份（脱敏）；8 天前的、别的 App 的不收；超 4 MB 的跳过并写名字；manifest 计数对"""
         import unittest.mock as um, os, sys, time as t
         rep = self.root / "DiagnosticReports"; rep.mkdir()
         (rep / "s2arm-host-2026-11-14-101500.ips").write_text('{"exception": "EXC_BREAKPOINT", "path": "/Users/Synthetic/x", "mail": "synth@example.invalid"}')
@@ -3145,8 +3145,8 @@ class JobsTests(unittest.TestCase):
         """D-4688：Windows 写的任务记录是 CRLF、路径是转义的反斜杠。原先整段按文本脱敏，\\r 换成 U+FFFD，包里的记录不再是 JSON（一份诊断 86 份读不出）。
         期望手写：包里这份仍能按 JSON 读回、字段齐全；路径、序列号照旧脱敏；记录里没有 U+FFFD"""
         task = "win-0123456789abcdef0123456789abcdef"
-        record = {"schema": 1, "id": task, "state": "failed", "logPath": "C:\\Users\\合成甲\\AppData\\Local\\S2Arm\\logs\\x.log",
-                  "detail": 'File "C:\\Users\\合成甲\\S2Arm\\Engine\\pack\\orch\\oneclick_win.py", line 679', "serial": "synth-serial-7q"}
+        record = {"schema": 1, "id": task, "state": "failed", "logPath": "C:\\Users\\合成甲\\AppData\\Local\\Raynex\\logs\\x.log",
+                  "detail": 'File "C:\\Users\\合成甲\\Raynex\\Engine\\pack\\orch\\oneclick_win.py", line 679', "serial": "synth-serial-7q"}
         (self.c.logs / "jobs" / (task + ".json")).write_bytes(json.dumps(record, ensure_ascii=False, indent=2).replace("\n", "\r\n").encode())
         destination = self.root / "diag-crlf.zip"; self.c.r["path"] = str(destination)
         with patch.object(subprocess, "run", return_value=subprocess.CompletedProcess([], 0, "synthetic", "")):
@@ -3774,7 +3774,7 @@ class JobsTests(unittest.TestCase):
 
     def test_standard_input_matches_launcher_standard(self):
         # 作业层的标准键位与 Mac 启动器 InputConfig.standard 是同一套：读 Swift 原文的键码表、鼠标表、手柄键序与 MouseOptions 缺省逐项比
-        swift = (ROOT / "launchers/macos/frontend/Sources/NX2Apple/S2ArmLauncherModel+Input.swift").read_text(encoding="utf-8")
+        swift = (ROOT / "launchers/macos/frontend/Sources/NX2Apple/RaynexLauncherModel+Input.swift").read_text(encoding="utf-8")
         body = swift[swift.index("static var standard: InputConfig"):swift.index("enum Preset")]
         keys = {k: int(v) for k, v in re.findall(r'"(\w+)":(\d+)', re.search(r"let keys = \[(.*?)\]", body).group(1))}
         mouse = {k: int(v) for k, v in re.findall(r'"(\w+)":(\d+)', re.search(r"mouse: \[(.*?)\]", body).group(1))}

@@ -98,7 +98,7 @@ class EarlyInstall:
         from core import Failure
         rec = layout.load_device(self.c, self.udid or self.dev["id"])
         if rec.get("shellId") != packer.current_shell_id(self.c):   # 手机上不是本版通用壳（或没装）：推了也进不了对的 App，等出包结束按推游戏走（会提示先安装 / 更新 S2Arm）
-            raise Failure("手机上的 S2Arm 不是本版，不早推资源", code="job_failed")  # 非玩家句
+            raise Failure("手机上的 Raynex 不是本版，不早推资源", code="job_failed")  # 非玩家句
         with packer.phone_lock(self.c):   # 推资源也是装机类：和别的装机类作业一次一个（ipa.phone_lock）
             ph = self.inst.mac_phone(self.c, self.team, self.dev, self.udid)
             files, size = ph.push(self.gid.upper(), pack)

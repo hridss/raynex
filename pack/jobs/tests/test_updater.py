@@ -377,7 +377,7 @@ class NoticeTests(unittest.TestCase):
 
 class NotesTests(unittest.TestCase):
     """发版说明 → 清单 notes（tools/sign_update_manifest.py --notes）。期望按发版说明的写法手写"""
-    MD = """# S2Arm v9.9.9
+    MD = """# Raynex v9.9.9
 
 开头一段不进清单。
 
@@ -688,7 +688,7 @@ class MirrorTests(Base):
         err = io.StringIO()
         with patch.object(sys, "stderr", err):
             self.assertEqual(updater.query_latest("windows", "0.2.9"), {"available": False})
-        self.assertIn("签名清单里没有 S2Arm-windows-x64.zip", err.getvalue())
+        self.assertIn("签名清单里没有 Raynex-windows-x64.zip", err.getvalue())
         self.assertNotIn("/latest", ScriptedHandler.hits)
         ScriptedHandler.scripts["/update/latest.json"] = [(200, {}, raw)]; ScriptedHandler.scripts["/update/latest.json.sig"] = [(200, {}, sig)]
         self.assertEqual(updater.query_latest("mac", "0.2.9")["version"], "0.3.0")
@@ -863,7 +863,7 @@ class LegacyCleanupTests(unittest.TestCase):
             self.assertFalse((Path(d) / "updates/engine-strays").exists())
 
     def test_engine_strays_without_readable_manifest_touch_nothing_and_log(self):
-        """期望手写：没有 S2Arm.exe（Mac .app / 源码树）一个不动、不记；Windows 安装目录里 engine.json 没有 / 坏了 / 没有文件表 / 文件表空 /
+        """期望手写：没有 Raynex.exe（Mac .app / 源码树）一个不动、不记；Windows 安装目录里 engine.json 没有 / 坏了 / 没有文件表 / 文件表空 /
         没有引擎号 / 不是对象 / removed 不是对象，一个不动、update.log 各记一行 engine_manifest_unreadable、不写「做过了」标记；
         没有 removed 表的旧清单（0.7.3 及以前）不删任何文件；清单修好后照常按表删（证明上面一个不动是因为清单，不是别的原因）"""
         with tempfile.TemporaryDirectory() as d:
@@ -902,7 +902,7 @@ class LegacyCleanupTests(unittest.TestCase):
 
     def test_sweeps_only_our_three_leftovers_and_logs_each(self):
         """Windows 实测的现场：完整 .s2arm-old（这里 2 MB）+ 空 .s2arm-bad + 半份 .s2arm-new。期望手写：三个都删、返回三个名字、update.log 三行带大小；
-        安装目录本身、名字不合规则的（S2Arm.backup、Other.s2arm-old、S2Arm.s2arm-old.txt）都不动"""
+        安装目录本身、名字不合规则的（Raynex.backup、Other.s2arm-old、Raynex.s2arm-old.txt）都不动"""
         with tempfile.TemporaryDirectory() as d:
             inst = self._leftovers(d)
             gone = updater.sweep_install_leftovers(d, inst, in_use=lambda f: False)

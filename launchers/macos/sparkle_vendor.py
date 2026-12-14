@@ -3,7 +3,7 @@
 
 11-14：这个 zip 原先直接提交进公开仓（v0.3.10 为了构建不连网），可公开仓全量扫描按规矩不收二进制包，
 main 的 linux CI 和所有外部 PR 的 CI 跟着红。现在仓库里不放 zip，构建前由本脚本备好：
-  已在 Vendor/ 且校验值对 → 不动；本机共用缓存（~/Library/Caches/S2Arm/）有 → 拷过来；
+  已在 Vendor/ 且校验值对 → 不动；本机共用缓存（~/Library/Caches/Raynex/）有 → 拷过来；
   都没有 → 从上游 GitHub 发布页下载一次（限时、重试），校验值对上才落缓存与 Vendor/。
 同一台机器只下一次，之后每个新的出包工作目录都从缓存拷，不再每次连网（v0.3.10 候选卡下载 14 分钟的原因）。
 S2A_SPARKLE_ZIP=<本地文件> 可直接指定来源（离线机器）。用法：python3 launchers/macos/sparkle_vendor.py

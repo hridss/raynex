@@ -3,7 +3,7 @@
 """程序包（通用壳，11-16）：每款游戏的程序挪出 App，单独签名、放进手机数据容器，App 更新不用重新打包游戏。
 
 手机上的位置与清单（和 iOS 加载侧的约定，改要两边一起改）：
-  Library/Application Support/S2Arm/games/<游戏号>/program/   （与 资源包/ 同级）
+  Library/Application Support/Raynex/games/<游戏号>/program/   （与 资源包/ 同级）
     S2AImages-<游戏号>.dylib    团队签名（同一团队才过宿主的库校验 F_CHECK_LV）
     Games/<游戏号>/             随行表 + main.npdm + icon.jpg（同容器里的 Games/<游戏号>/）
     catalogue.json              {schema, title_id, name, display_version, icon, banner, host_abi, chain, rewriter_id, image, image_sha256, team, dir, packed_by_version, packed_by_build}
@@ -13,7 +13,7 @@
   sign(c, gid, team, bundle, signer)  未签名包 → 按团队签好的包 + catalogue.json，缓存在 …/signed/<团队>/
   need(c, gid, phone, team, cert)     这台手机上这款要不要推、为什么（空集 = 不用动）
 签名不自己做：Mac 走 pack/dev_sign.py --dylib（钥匙串开发身份），Windows 走 pack/orch/install_win.py sign_dylibs（官方 plumesign，带 --custom-identifier
-  = 这台手机已装 S2Arm 的包名，不新建 App ID）。"""
+  = 这台手机已装 Raynex 的包名，不新建 App ID）。"""
 from __future__ import annotations
 
 import hashlib
