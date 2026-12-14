@@ -65,7 +65,7 @@ printf '#!/bin/bash\nr=$S2A_ROOTS/$1@$2; mkdir -p "$r" && cp -R "$3/exefs" "$r/"
 printf '#!/bin/bash\necho "🟢 刷新桩"\n' > "$R/pack/refresh.sh"
 cat > "$R/pack/ipa.sh" <<'EOF'
 #!/bin/bash
-c=$(cd -P "$S2A_ROOTS/$(cat "$S2A_ROOTS/$1@现行")" && pwd); mkdir -p "$c/pkg/pack"; python3 -c "import plistlib,sys,zipfile; z=zipfile.ZipFile(sys.argv[1],'w'); z.writestr('Payload/S2Arm.app/Info.plist', plistlib.dumps({'S2AGraphicsMode': 'direct', 'S2AGraphicsModeReason': ''})); z.close()" "$c/pkg/$1.ipa"; echo "{}" > "$c/pkg/pack/manifest.json"; : > "$c/pkg/pack/index.tsv"; echo "🟢 出包桩"
+c=$(cd -P "$S2A_ROOTS/$(cat "$S2A_ROOTS/$1@现行")" && pwd); mkdir -p "$c/pkg/pack"; python3 -c "import plistlib,sys,zipfile; z=zipfile.ZipFile(sys.argv[1],'w'); z.writestr('Payload/Raynex.app/Info.plist', plistlib.dumps({'S2AGraphicsMode': 'direct', 'S2AGraphicsModeReason': ''})); z.close()" "$c/pkg/$1.ipa"; echo "{}" > "$c/pkg/pack/manifest.json"; : > "$c/pkg/pack/index.tsv"; echo "🟢 出包桩"
 EOF
 chmod +x "$R"/pack/*.sh
 { head -c 64 /dev/zero; printf 'BUILDIDBUILDID01'; head -c 32 /dev/zero; } > "$R/x/exefs/main"

@@ -30,7 +30,7 @@ if [ -n "$TZ_ID" ] && ! bash "$R/services/systemdata/make_tzdata.sh" --check-sou
 fi
 [ -z "$TZ_ID" ] || bash "$R/services/systemdata/make_tzdata.sh" --check-sources || exit 1
 # 共享字体（维护者 10-30 拍板：缺省用开源替代字体，任天堂原版只在显式给 S2A_FONTS / 一键出包 --fonts 时用）：
-#   S2A_FONTS → 装着的 S2Arm.app 自带 Contents/Resources/Fonts（S2A_APP_FONTS_DIRS 可换，单测用）→ 开源字体产物目录 S2A_OPENFONTS_DIR（缺省 <运行根>/s2arm/openfonts，运行根 = S2A_RUN_ROOT，缺省 ~/.s2arm/run）；
+#   S2A_FONTS → 装着的 Raynex.app 自带 Contents/Resources/Fonts（S2A_APP_FONTS_DIRS 可换，单测用）→ 开源字体产物目录 S2A_OPENFONTS_DIR（缺省 <运行根>/s2arm/openfonts，运行根 = S2A_RUN_ROOT，缺省 ~/.s2arm/run）；
 #   产物目录的生成器戳（.generator.sha256，同 launchers/macos/build_app.py）与 pack/fonts/make_open_fonts.py 不符或不满 7 个就现做：临时目录做完再换进位，并发出包不撞
 open_fonts() {
   local d=${S2A_OPENFONTS_DIR:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/openfonts} gen=$R/pack/fonts/make_open_fonts.py h t
@@ -43,7 +43,7 @@ open_fonts() {
   ok && { rm -rf "$t"; echo "$d"; return 0; }   # 并发的另一份出包先做好了
   rm -rf "$d" && mv "$t" "$d" || { rm -rf "$t"; return 1; }; echo "$d"; }
 if [ -n "${S2A_FONTS:-}" ]; then FS=$S2A_FONTS
-else FS=$(for f in ${S2A_APP_FONTS_DIRS:-/Applications/S2Arm.app/Contents/Resources/Fonts "$HOME/Applications/S2Arm.app/Contents/Resources/Fonts"}; do ls "$f"/*.bfttf > /dev/null 2>&1 && { echo "$f"; break; }; done)
+else FS=$(for f in ${S2A_APP_FONTS_DIRS:-/Applications/Raynex.app/Contents/Resources/Fonts "$HOME/Applications/Raynex.app/Contents/Resources/Fonts"}; do ls "$f"/*.bfttf > /dev/null 2>&1 && { echo "$f"; break; }; done)
   [ -n "$FS" ] || FS=$(open_fonts) || { echo "【红】$G 开源替代字体做不出来：生成器依赖装好再出（${S2A_PYTHON:-python3} -m pip install -r pack/fonts/requirements.txt），或一键出包给 --fonts <目录>"; exit 1; }
 fi
 F=$(cd "$FS" && pwd -P) || { echo "【红】没有共享字体目录（${FS}）"; exit 1; }

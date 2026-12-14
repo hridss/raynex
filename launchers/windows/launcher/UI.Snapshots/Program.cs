@@ -425,12 +425,12 @@ SetW(pack, "batchState", BatchClient.Read(JsonDocument.Parse("""
 """).RootElement.Clone()).State);
 SaveP("win_13_batch_done_mixed", () => Navigate(pack, "batch"));
 
-// 入口整理对照：已连库的游戏库页（一款在默认位置、一款在外接盘，后者卡片写「存放在 …」）、设置页（库根有 S2Arm.ipa），窗口拉高看全
+// 入口整理对照：已连库的游戏库页（一款在默认位置、一款在外接盘，后者卡片写「存放在 …」）、设置页（库根有 Raynex.ipa），窗口拉高看全
 SetW(pack, "batchState", null);
 pack.Height = 1500;
 var tidyLib = Path.Combine(Path.GetTempPath(), "s2a-snap-" + Guid.NewGuid().ToString("N"), "S2Arm");
 Directory.CreateDirectory(tidyLib);
-File.WriteAllBytes(Path.Combine(tidyLib, "S2Arm.ipa"), []);
+File.WriteAllBytes(Path.Combine(tidyLib, "Raynex.ipa"), []);
 var atDefault = MockGame(true) with { Location = new GameLocation("ok", tidyLib, Path.Combine(tidyLib, "games", "Fortune's Weave"), "", true) };
 var elsewhere = MockGame(true) with { Id = "010024B00F9D0000", Name = "泰拉瑞亚", IphoneInstalledAt = null,
     Location = new GameLocation("ok", "D:\\S2Arm Games", "D:\\S2Arm Games\\games\\Terraria", "移动硬盘 (D:)", false) };
@@ -628,7 +628,7 @@ static void InjectMockProgress(EnvironmentWindow w, double fraction, int stepInd
 """;
     // 装法「导出，自己签名安装」：作业层把最后一步换成自签路的名称与说明（pack/jobs/milestones.py EXPORT_LABELS）
     if (exportMode) planJson = planJson.Replace("编 App 与签名", "整理 iPhone 版程序与资源包")
-        .Replace("编出 iPhone / iPad 版程序、签名，并打好要推进手机的资源包。", "编出 iPhone / iPad 版程序、打好资源包；出完接着导出成未签名的 S2Arm.ipa 和这款的 .img，你用自签工具安装。");
+        .Replace("编出 iPhone / iPad 版程序、签名，并打好要推进手机的资源包。", "编出 iPhone / iPad 版程序、打好资源包；出完接着导出成未签名的 Raynex.ipa 和这款的 .img，你用自签工具安装。");
     var planEvent = JsonDocument.Parse($$"""{"type":"plan","milestone":null,"milestones":{{planJson}}}""");
     track.Ingest(planEvent.RootElement, 0);
     // 用真实 Clock 基准注入步骤开始时间，避免 StepElapsed 溢出

@@ -1164,7 +1164,7 @@
   "en": "Choose the original BreathOfTheWild build folder"
  },
  {
-  "source": "S2Arm-诊断.zip",
+  "source": "Raynex-诊断.zip",
   "en": "S2Arm-Diagnostics.zip"
  },
  {
@@ -7252,8 +7252,8 @@
   "en": "Prepare the iPhone app and resources"
  },
  {
-  "source": "编出 iPhone / iPad 版程序、打好资源包；出完接着导出成未签名的 S2Arm.ipa 和这款的 .img，你用自签工具安装。",
-  "en": "Builds the iPhone / iPad app and packs the resources, then exports an unsigned S2Arm.ipa and this game's .img for you to install with your signing tool."
+  "source": "编出 iPhone / iPad 版程序、打好资源包；出完接着导出成未签名的 Raynex.ipa 和这款的 .img，你用自签工具安装。",
+  "en": "Builds the iPhone / iPad app and packs the resources, then exports an unsigned Raynex.ipa and this game's .img for you to install with your signing tool."
  },
  {
   "source": "把游戏资源推进 iPhone（只推变了的文件；第一次要几分钟）",
@@ -7332,8 +7332,8 @@
   "en": "The old export folder is in use by another program, so this export went to a new folder: {0}"
  },
  {
-  "source": "用新文件夹里的 S2Arm.ipa 和 .img 自签安装；关掉占用旧文件夹的程序后，可以把旧的那个删掉。",
-  "en": "Sideload with the S2Arm.ipa and .img files in the new folder. After closing the program using the old folder, you can delete the old one."
+  "source": "用新文件夹里的 Raynex.ipa 和 .img 自签安装；关掉占用旧文件夹的程序后，可以把旧的那个删掉。",
+  "en": "Sideload with the Raynex.ipa and .img files in the new folder. After closing the program using the old folder, you can delete the old one."
  },
  {
   "source": "系统不让 S2Arm 往游戏库所在的磁盘写（{0}）",
@@ -8116,8 +8116,8 @@
   "en": "Checking the games to export"
  },
  {
-  "source": "组装 S2Arm.ipa（未签名）",
-  "en": "Assembling S2Arm.ipa (unsigned)"
+  "source": "组装 Raynex.ipa（未签名）",
+  "en": "Assembling Raynex.ipa (unsigned)"
  },
  {
   "source": "写各款游戏的 .img（含着色器库）与着色器更新包",
@@ -8216,8 +8216,8 @@
   "en": "Installing to iPhone and pushing the rest of the resource pack ({0} files were already pushed during the build)"
  },
  {
-  "source": "组装可直接侧载的 S2Arm.ipa（含 {0} 款）",
-  "en": "Assembling a sideloadable S2Arm.ipa ({0} games)"
+  "source": "组装可直接侧载的 Raynex.ipa（含 {0} 款）",
+  "en": "Assembling a sideloadable Raynex.ipa ({0} games)"
  },
  {
   "source": "一键出包结束了，但产物根里没有组装 iPhone 版要用的文件（main.npdm），请查看日志。",
@@ -8720,8 +8720,8 @@
   "en": "iOS SDK major version"
  },
  {
-  "source": "S2Arm.app 要 macOS 15 或更新；命令行给 iPhone 出包（pack/oneclick/oneclick.sh）不受影响",
-  "en": "S2Arm.app needs macOS 15 or later. Building for iPhone from the command line (pack/oneclick/oneclick.sh) isn't affected."
+  "source": "Raynex.app 要 macOS 15 或更新；命令行给 iPhone 出包（pack/oneclick/oneclick.sh）不受影响",
+  "en": "Raynex.app needs macOS 15 or later. Building for iPhone from the command line (pack/oneclick/oneclick.sh) isn't affected."
  },
  {
   "source": "这台是 Intel Mac：在 Mac 上玩（原生执行要 arm64）需要 Apple 芯片；给 iPhone 出包不受影响，用 pack/oneclick/oneclick.sh",
@@ -8952,8 +8952,8 @@
   "en": "Can't read which apps are on this iPhone. Unlock the phone, make sure you tapped \"Trust\", then click \"Push to phone\" again."
  },
  {
-  "source": "这台 iPhone{0}上还没装 S2Arm：先用你的签名工具装导出文件夹里的 S2Arm.ipa，在手机上打开一次，再点「推到手机」。",
-  "en": "S2Arm isn't installed on this iPhone{0} yet. Install S2Arm.ipa from the export folder with your signing tool, open it once on the phone, then click \"Push to phone\"."
+  "source": "这台 iPhone{0}上还没装 S2Arm：先用你的签名工具装导出文件夹里的 Raynex.ipa，在手机上打开一次，再点「推到手机」。",
+  "en": "S2Arm isn't installed on this iPhone{0} yet. Install Raynex.ipa from the export folder with your signing tool, open it once on the phone, then click \"Push to phone\"."
  },
  {
   "source": "推完：在手机上打开 S2Arm",
@@ -10548,8 +10548,8 @@
   "en": "All games on the phone need to be built again for the new version, so S2Arm can't be updated on its own this time (none would open afterwards). Build the iPhone package for each, then click \"Push to iPhone\"; the games and S2Arm will be updated together, and saves and resources stay on the phone. \"Update only S2Arm without games\" comes in the next version."
  },
  {
-  "source": "游戏库根目录的 S2Arm.ipa 这次没更新（{0}）：这款的 iPhone 版已出好，「推到 iPhone」时会照常组装。",
-  "en": "S2Arm.ipa in the library folder wasn't updated this time ({0}). This game's iPhone version is ready and will be assembled as usual when you install to iPhone."
+  "source": "游戏库根目录的 Raynex.ipa 这次没更新（{0}）：这款的 iPhone 版已出好，「推到 iPhone」时会照常组装。",
+  "en": "Raynex.ipa in the library folder wasn't updated this time ({0}). This game's iPhone version is ready and will be assembled as usual when you install to iPhone."
  },
  {
   "source": "Impactor 里还没登录 Apple ID：在导出页点「打开 Impactor」→「设置」→「添加账号」，用你的 Apple ID 登录（邮箱、密码、手机上的验证码，输入前切到英文输入法）；已经存了几个账号的，选中要用的那个（或移除后重新添加）。然后回来点这台的「重试」。密码只在 Impactor 里输，S2Arm 不经手。",
@@ -11128,16 +11128,16 @@
   "en": "S2Arm on this {0} is {1}, too old to read game programs prepared by this launcher ({2}); they would not open. First, in the S2Arm card at the front of the library on this computer, click Update S2Arm to install {3}, or update it on the computer that installed it, then push the game."
  },
  {
-  "source": "这台 {0} 上的 S2Arm 是 {1}，太旧了，读不了这个启动器（{2}）出的游戏程序，推进去也打不开：先在游戏库最前面「S2Arm」卡导出 {3} 的 S2Arm.ipa，用你当初装它的工具（LiveContainer / SideStore 等）重新装一次，再推游戏。",
-  "en": "S2Arm on this {0} is {1}, too old to read game programs prepared by this launcher ({2}); they would not open. First export the {3} S2Arm.ipa from the S2Arm card at the front of the library and reinstall it with the tool you used before (LiveContainer, SideStore and so on), then push the game."
+  "source": "这台 {0} 上的 S2Arm 是 {1}，太旧了，读不了这个启动器（{2}）出的游戏程序，推进去也打不开：先在游戏库最前面「S2Arm」卡导出 {3} 的 Raynex.ipa，用你当初装它的工具（LiveContainer / SideStore 等）重新装一次，再推游戏。",
+  "en": "S2Arm on this {0} is {1}, too old to read game programs prepared by this launcher ({2}); they would not open. First export the {3} Raynex.ipa from the S2Arm card at the front of the library and reinstall it with the tool you used before (LiveContainer, SideStore and so on), then push the game."
  },
  {
   "source": "这台 {0} 上的 S2Arm 是 {1}，比电脑上的 {2} 旧，部分修复要更新 App 才生效：在这台电脑的游戏库最前面「S2Arm」卡点「更新 S2Arm」装成 {3}（之后这台电脑就认它），或回到当初装它的那台电脑更新。也可以先照旧推。",
   "en": "S2Arm on this {0} is {1}, older than {2} on this computer, and some fixes only take effect after updating the app: in the S2Arm card at the front of the library on this computer, click Update S2Arm to install {3} (this computer then recognizes it), or update it on the computer that installed it. You can also push anyway."
  },
  {
-  "source": "这台 {0} 上的 S2Arm 是 {1}，比电脑上的 {2} 旧，部分修复要更新 App 才生效：在游戏库最前面「S2Arm」卡导出 {3} 的 S2Arm.ipa，用你当初装它的工具（LiveContainer / SideStore 等）重新装一次。也可以先照旧推。",
-  "en": "S2Arm on this {0} is {1}, older than {2} on this computer, and some fixes only take effect after updating the app: export the {3} S2Arm.ipa from the S2Arm card at the front of the library and reinstall it with the tool you used before (LiveContainer, SideStore and so on). You can also push anyway."
+  "source": "这台 {0} 上的 S2Arm 是 {1}，比电脑上的 {2} 旧，部分修复要更新 App 才生效：在游戏库最前面「S2Arm」卡导出 {3} 的 Raynex.ipa，用你当初装它的工具（LiveContainer / SideStore 等）重新装一次。也可以先照旧推。",
+  "en": "S2Arm on this {0} is {1}, older than {2} on this computer, and some fixes only take effect after updating the app: export the {3} Raynex.ipa from the S2Arm card at the front of the library and reinstall it with the tool you used before (LiveContainer, SideStore and so on). You can also push anyway."
  },
  {
   "source": "想马上用上新版修复就照上面说的先更新这台 {0} 上的 S2Arm；不急的话点「仍然继续」照旧推。",
@@ -11200,12 +11200,12 @@
   "en": "Unsupported diagnostic code action."
  },
  {
-  "source": "这台 {0} 上要推进去的「{1}」看起来是一款游戏的独立 App：它只玩自己带的那一款，推别的游戏进去不会出现，这次就不推了。请装一个通用 S2Arm（游戏库最前面「S2Arm」卡）再推；如果它其实就是通用 S2Arm，用当初装它的工具装一次这一版的 S2Arm.ipa 再推。",
-  "en": "The \"{1}\" you're pushing to on this {0} looks like a standalone App for one game: it only plays the game it came with, so other games pushed into it would not show up. Nothing was pushed. Install a general S2Arm (the \"S2Arm\" card at the front of the game library) and push again; if it really is a general S2Arm, reinstall this version's S2Arm.ipa with the tool you originally used, then push again."
+  "source": "这台 {0} 上要推进去的「{1}」看起来是一款游戏的独立 App：它只玩自己带的那一款，推别的游戏进去不会出现，这次就不推了。请装一个通用 S2Arm（游戏库最前面「S2Arm」卡）再推；如果它其实就是通用 S2Arm，用当初装它的工具装一次这一版的 Raynex.ipa 再推。",
+  "en": "The \"{1}\" you're pushing to on this {0} looks like a standalone App for one game: it only plays the game it came with, so other games pushed into it would not show up. Nothing was pushed. Install a general S2Arm (the \"S2Arm\" card at the front of the game library) and push again; if it really is a general S2Arm, reinstall this version's Raynex.ipa with the tool you originally used, then push again."
  },
  {
-  "source": "装一个通用 S2Arm（游戏库最前面「S2Arm」卡）后再推；如果它其实就是通用 S2Arm，用当初装它的工具装一次这一版的 S2Arm.ipa，再点这台的「重试」。",
-  "en": "Install a general S2Arm (the \"S2Arm\" card at the front of the game library) and push again; if it really is a general S2Arm, reinstall this version's S2Arm.ipa with the tool you originally used, then click Retry for this device."
+  "source": "装一个通用 S2Arm（游戏库最前面「S2Arm」卡）后再推；如果它其实就是通用 S2Arm，用当初装它的工具装一次这一版的 Raynex.ipa，再点这台的「重试」。",
+  "en": "Install a general S2Arm (the \"S2Arm\" card at the front of the game library) and push again; if it really is a general S2Arm, reinstall this version's Raynex.ipa with the tool you originally used, then click Retry for this device."
  },
  {
   "source": "你的 Apple ID 在多个团队里，签名时没能定下用哪一个，所以没签。重新登录没有用。先把 S2Arm 更新到最新版再试；最新版仍这样，点「复制错误摘要」发给我们，或者换一个只在一个团队里的 Apple ID。手机、已装的 App 和存档都没动。",
@@ -11296,8 +11296,8 @@
   "en": "This is an internal device-test check: the S-grade optimization patches did not go into the program, so this run was not started. Fix the patch or the rewriter and run it again."
  },
  {
-  "source": "推到手机没成功：按原因处理后点「重新推到手机」（没允许调试 → 在手机上允许这台电脑的 USB 调试；断开或没找到 → 检查数据线、重新连上；空间不足 → 在手机上腾出空间，游戏有几 GB；没装 S2Arm → 先在手机上装一次 S2Arm-Android 安装包（.apk）；其他 → 也可以手动把两个文件拷进手机的「放这里导入」文件夹，或复制错误摘要发给我们）。",
-  "en": "Sending to the phone failed. Fix the cause, then click Send to phone again (USB debugging not allowed → allow USB debugging from this computer on the phone; disconnected or not found → check the cable and reconnect; out of space → free up space on the phone, a game takes several GB; S2Arm not installed → install the S2Arm-Android .apk on the phone once; anything else → copy the two files into the phone's 放这里导入 folder yourself, or copy the error summary and send it to us)."
+  "source": "推到手机没成功：按原因处理后点「重新推到手机」（没允许调试 → 在手机上允许这台电脑的 USB 调试；断开或没找到 → 检查数据线、重新连上；空间不足 → 在手机上腾出空间，游戏有几 GB；没装 S2Arm → 先在手机上装一次 Raynex-Android 安装包（.apk）；其他 → 也可以手动把两个文件拷进手机的「放这里导入」文件夹，或复制错误摘要发给我们）。",
+  "en": "Sending to the phone failed. Fix the cause, then click Send to phone again (USB debugging not allowed → allow USB debugging from this computer on the phone; disconnected or not found → check the cable and reconnect; out of space → free up space on the phone, a game takes several GB; S2Arm not installed → install the Raynex-Android .apk on the phone once; anything else → copy the two files into the phone's 放这里导入 folder yourself, or copy the error summary and send it to us)."
  },
  {
   "source": "adb 出错：{0}: {0}",

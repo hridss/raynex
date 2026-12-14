@@ -116,23 +116,23 @@ export S2A_KEYS=$KEYS S2A_GAME_SRC=${SRC:-${FX%/*}/.s2a-no-source}   # 从解包
 # 出包环境自检（10-23 维护者：不依赖开发机的私人路径，全新账号 / 别人的 Mac 也能跑；判据同 pack/jobs/applenv.py 与 Mac 前端的环境检查）：缺什么解包前就停、给一句怎么补
 #   timeout：系统没有（没装 coreutils）就用仓库自带的 perl 版 tools/bin/timeout
 command -v timeout > /dev/null || export PATH="$P/../tools/bin:$PATH"
-#   zstd（解社区着色器参考库 .zst）：macOS 不自带；PATH 上没有就借装着的 S2Arm.app 自带的那份
-for a in /Applications/S2Arm.app "$HOME/Applications/S2Arm.app"; do command -v zstd > /dev/null || { [ -x "$a/Contents/Resources/Runtime/bin/zstd" ] && export PATH="$PATH:$a/Contents/Resources/Runtime/bin"; }; done
+#   zstd（解社区着色器参考库 .zst）：macOS 不自带；PATH 上没有就借装着的 Raynex.app 自带的那份
+for a in /Applications/Raynex.app "$HOME/Applications/Raynex.app"; do command -v zstd > /dev/null || { [ -x "$a/Contents/Resources/Runtime/bin/zstd" ] && export PATH="$PATH:$a/Contents/Resources/Runtime/bin"; }; done
 if ! command -v zstd > /dev/null; then
   if [ "$(uname -s)" = Linux ]; then die "没有 zstd：请用系统包管理器安装 zstd（例如 apt install zstd）"
-  else die "没有 zstd（解社区着色器参考库要用）：brew install zstd，或装 S2Arm.app（自带一份）"; fi
+  else die "没有 zstd（解社区着色器参考库要用）：brew install zstd，或装 Raynex.app（自带一份）"; fi
 fi
-#   Python：S2A_PYTHON → S2A_PY（环境 → tools/machine.local：开发机在那里声明钉版 venv，代码里不探私人路径）→ 装着的 S2Arm.app 内置 Python（钉版、包齐）→ PATH 上的 python3；
+#   Python：S2A_PYTHON → S2A_PY（环境 → tools/machine.local：开发机在那里声明钉版 venv，代码里不探私人路径）→ 装着的 Raynex.app 内置 Python（钉版、包齐）→ PATH 上的 python3；
 #   出包要的包与 App 内置 Python 同一份钉版清单
 PY=${S2A_PYTHON:-${S2A_PY:-$(bash "$P/../tools/machine.sh" get S2A_PY 2> /dev/null)}}
-for c in /Applications/S2Arm.app/Contents/Resources/Runtime/python/bin/python3 "$HOME/Applications/S2Arm.app/Contents/Resources/Runtime/python/bin/python3"; do
+for c in /Applications/Raynex.app/Contents/Resources/Runtime/python/bin/python3 "$HOME/Applications/Raynex.app/Contents/Resources/Runtime/python/bin/python3"; do
   [ -n "$PY" ] || { [ -x "$c" ] && PY=$c; }; done
 [ -n "$PY" ] || PY=$(command -v python3 || true)
 PYMIN=$(sed -n 's/^PYTHON_MINIMUM = (\([0-9]*\), \([0-9]*\)).*/\1.\2/p' "$P/jobs/toolchain.py")   # 作业层最低版本的唯一出处（toolchain.PYTHON_MINIMUM）
 [ -n "$PYMIN" ] || die "读不到 pack/jobs/toolchain.py 的 PYTHON_MINIMUM"
-[ -n "$PY" ] || die "没有 Python 3：装 Python ${PYMIN}+，或用 S2A_PYTHON=<解释器> 指定（S2Arm.app 里的 Contents/Resources/Runtime/python/bin/python3 也行）"
-"$PY" -c "import sys; assert sys.version_info >= tuple(map(int, '${PYMIN}'.split('.')))" 2> /dev/null || die "${PY} 版本低于 ${PYMIN}：装 Python ${PYMIN}+ 或装 S2Arm.app（自带钉版 Python），或用 S2A_PYTHON=<解释器> 指定。装不进包（externally-managed / uv 托管）就建虚拟环境：python3 -m venv ~/s2a-venv && ~/s2a-venv/bin/python3 -m pip install -r launchers/macos/requirements-runtime.txt -r pack/fonts/requirements.txt，再 export S2A_PYTHON=~/s2a-venv/bin/python3"
-"$PY" -c "import capstone, lz4, numpy, PIL" 2> /dev/null || die "${PY} 缺出包要的 Python 包：${PY} -m pip install -r launchers/macos/requirements-runtime.txt（与 S2Arm.app 内置 Python 同一份钉版清单）。装不进包（externally-managed / uv 托管）就建虚拟环境：python3 -m venv ~/s2a-venv && ~/s2a-venv/bin/python3 -m pip install -r launchers/macos/requirements-runtime.txt -r pack/fonts/requirements.txt，再 export S2A_PYTHON=~/s2a-venv/bin/python3"
+[ -n "$PY" ] || die "没有 Python 3：装 Python ${PYMIN}+，或用 S2A_PYTHON=<解释器> 指定（Raynex.app 里的 Contents/Resources/Runtime/python/bin/python3 也行）"
+"$PY" -c "import sys; assert sys.version_info >= tuple(map(int, '${PYMIN}'.split('.')))" 2> /dev/null || die "${PY} 版本低于 ${PYMIN}：装 Python ${PYMIN}+ 或装 Raynex.app（自带钉版 Python），或用 S2A_PYTHON=<解释器> 指定。装不进包（externally-managed / uv 托管）就建虚拟环境：python3 -m venv ~/s2a-venv && ~/s2a-venv/bin/python3 -m pip install -r launchers/macos/requirements-runtime.txt -r pack/fonts/requirements.txt，再 export S2A_PYTHON=~/s2a-venv/bin/python3"
+"$PY" -c "import capstone, lz4, numpy, PIL" 2> /dev/null || die "${PY} 缺出包要的 Python 包：${PY} -m pip install -r launchers/macos/requirements-runtime.txt（与 Raynex.app 内置 Python 同一份钉版清单）。装不进包（externally-managed / uv 托管）就建虚拟环境：python3 -m venv ~/s2a-venv && ~/s2a-venv/bin/python3 -m pip install -r launchers/macos/requirements-runtime.txt -r pack/fonts/requirements.txt，再 export S2A_PYTHON=~/s2a-venv/bin/python3"
 #   选定的解释器所在目录放到 PATH 最前（#447 评审，照启动器 pack/jobs/core.py 的 env() 做）：出包链各 .sh 里的裸 python3 都落到这一个解释器，
 #   不会在装了 anaconda 的机器上拿到 PATH 最前面那个 3.9（缺包 / 版本不对，在后面某个阶段再停）
 export S2A_PYTHON=$PY S2A_PY=$PY PATH="$(dirname "$PY"):$PATH"
@@ -385,6 +385,6 @@ PKF=$(root_cur "$G")/.stage_pkg; PKID=; . "$P/build_id.sh"; [ -s "$PKF" ] && PKI
 t "🟢 完成：${GNAME}（${GVER}）→ $OUT/$G.ipa（$(du -h "$OUT/$G.ipa" | cut -f1)，${SIGN} 签名）+ ${D}（$NF 个文件，${SZ}）$(root_aoc_note "$(root_cur "$G")")"
 t "   包号 ${PKID:-未知}（回报问题时请填）"
 # 画面模式取交付 IPA 里写进去的那份（pack/ipa_tail.py 写 S2AGraphicsMode，iOS「关于本包」与 Mac 启动器读的同一份；pack/oneclick/ipa_mode.py）。
-#   11-01 #1104：原先读产物根中间目录 build/ios/S2Arm.app/Info.plist，那份不在就落 unknown，作业记录两单都是 unknown；读不到就报红，不猜
+#   11-01 #1104：原先读产物根中间目录 build/ios/Raynex.app/Info.plist，那份不在就落 unknown，作业记录两单都是 unknown；读不到就报红，不猜
 GM=$("$PY" "$P/oneclick/ipa_mode.py" "$OUT/$G.ipa") || die "交付的 IPA 读不出画面模式（$OUT/$G.ipa）"
 ev result ",\"ok\":true,\"ipa\":\"$(jesc "$OUT/$G.ipa")\",\"pack\":\"$(jesc "$D")\",\"files\":${NF:-0},\"size\":\"$(jesc "$SZ")\",\"build_id\":\"$(jesc "${PKID:-}")\",\"graphics_mode\":\"$(jesc "$GM")\",$(aocj)\"elapsed\":$((SECONDS - T0))"; EVDONE=1

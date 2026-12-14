@@ -301,7 +301,7 @@ if __name__ == "__main__":
             stream.reconfigure(encoding="utf-8")
     args = sys.argv[1:]
     if not args:
-        print("用法：pack/iml_check.py check_app <S2Arm.app>\n"
+        print("用法：pack/iml_check.py check_app <Raynex.app>\n"
               "      pack/iml_check.py hint_device <ios_ver> [addr_need.tsv]", file=sys.stderr)
         sys.exit(2)
     cmd, rest = args[0], args[1:]

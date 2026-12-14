@@ -1054,7 +1054,7 @@ final class WorkerOutput: @unchecked Sendable {
         }
     }
     func exportDiagnostics() {
-        let p = NSSavePanel(); p.prompt = L("保存"); p.nameFieldStringValue = L("S2Arm-诊断.zip"); guard p.runModal() == .OK, let url = p.url else { return }
+        let p = NSSavePanel(); p.prompt = L("保存"); p.nameFieldStringValue = L("Raynex-诊断.zip"); guard p.runModal() == .OK, let url = p.url else { return }
         worker("diagnostics",extra:["path":url.path]) { _ in self.reveal(url) }
     }
     func input(for game: Game?) -> InputConfig {

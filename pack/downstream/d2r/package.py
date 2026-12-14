@@ -105,7 +105,7 @@ def package(args):
         dm = source_tree(args.d2r_source, work)
         framework = build(dm, args.romfs, work, chain)
         payload = work / "Payload"
-        app = payload / "S2Arm.app"
+        app = payload / "Raynex.app"
         shutil.copytree(args.app, app, symlinks=True)
         copy_assets(args.d2r_ipa, app)
         shutil.copytree(framework, app / "Frameworks" / FRAMEWORK)
@@ -117,14 +117,14 @@ def package(args):
         run(["codesign", "--verify", "--deep", "--strict", str(app)])
         # Build the archive next to its destination and publish without replacing an existing IPA.
         with tempfile.TemporaryDirectory(prefix=".s2arm-d2r-", dir=args.output.parent) as name:
-            ipa = Path(name) / "S2Arm.ipa"
+            ipa = Path(name) / "Raynex.ipa"
             run(["ditto", "-c", "-k", "--norsrc", "--keepParent", str(payload), str(ipa)])
             os.link(ipa, args.output)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--app", type=Path, required=True, help="S2Arm.app built from this branch")
+    parser.add_argument("--app", type=Path, required=True, help="Raynex.app built from this branch")
     parser.add_argument("--d2r-source", type=Path, required=True, help="Git checkout of d2r-mobile v2.3.5")
     parser.add_argument("--d2r-ipa", type=Path, required=True, help="locally generated D2R-Mobile iOS IPA")
     parser.add_argument("--romfs", type=Path, required=True, help="RomFS used to generate that IPA")

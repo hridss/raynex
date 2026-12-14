@@ -264,7 +264,7 @@ public sealed partial class EnvironmentWindow
                 _ = UpdatePhoneAsync(false, [], device: device, firstInstall: true); break;
             case PhoneOverview.Act.UpdateShell or PhoneOverview.Act.RenewShell:
                 _ = UpdatePhoneAsync(false, [], device: device); break;
-            case PhoneOverview.Act.ExportShellIpa:   // 导出通用 S2Arm.ipa（作业 installUpdate + mode export → export_shell_ipa）：不连手机
+            case PhoneOverview.Act.ExportShellIpa:   // 导出通用 Raynex.ipa（作业 installUpdate + mode export → export_shell_ipa）：不连手机
                 _ = UpdatePhoneAsync(false, [], mode: "export"); break;
             case PhoneOverview.Act.HandOverIdentity:
                 _ = PhoneIdentityAsync(device); break;
@@ -473,7 +473,7 @@ public sealed partial class EnvironmentWindow
             head.Children.Add(new TextBlock { Text = "✓ " + T("console.allLatest"), Foreground = Brush.Parse("#30D158"), FontWeight = FontWeight.Bold });
         page.Children.Add(head);
 
-        // ① 手机与 App：按钮集合与控制口 phoneConsole 同一个来源 PhoneOverview.Actions（启动器装的：安装 / 更新 / 续签 一颗；别的工具装的：导出 S2Arm.ipa）
+        // ① 手机与 App：按钮集合与控制口 phoneConsole 同一个来源 PhoneOverview.Actions（启动器装的：安装 / 更新 / 续签 一颗；别的工具装的：导出 Raynex.ipa）
         var actions = PhoneOverview.Actions(phone);
         var app = new StackPanel { Spacing = 8 };
         app.Children.Add(Label(ConsoleStatusText() + (phone.SignMode is { } m ? " · " + T("console.sign." + m) : "")));
@@ -491,7 +491,7 @@ public sealed partial class EnvironmentWindow
         if (actions.FirstOrDefault(a => a is PhoneOverview.Act.InstallShell or PhoneOverview.Act.UpdateShell or PhoneOverview.Act.RenewShell or PhoneOverview.Act.ExportShellIpa) is { } appAction)
         {
             var appRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
-            var needsPhone = appAction != PhoneOverview.Act.ExportShellIpa;   // 导出 S2Arm.ipa 不连手机，没连也能点
+            var needsPhone = appAction != PhoneOverview.Act.ExportShellIpa;   // 导出 Raynex.ipa 不连手机，没连也能点
             appRow.Children.Add(ConsoleButton(appAction, phone.Device, !(offline && needsPhone), primary: false));
             if (offline && needsPhone) appRow.Children.Add(Offline());
             app.Children.Add(appRow);

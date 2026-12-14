@@ -7,7 +7,7 @@
 Windows 导出 Apple TV 包也一样）。actool 编 tvOS 资源要装 Apple TV 模拟器运行时（xcodebuild -downloadPlatform tvOS），没装时它只出 partial plist、
 不出 Assets.car——这时照出壳、打一行黄字说清缺图标的原因（不拦出壳）。
 
-  tv_icon.py <品牌图标 PNG> <S2Arm.app>   → app 里写 Assets.car，Info.plist 并进 actool 给的 CFBundleIcons / TVTopShelfImage"""
+  tv_icon.py <品牌图标 PNG> <Raynex.app>   → app 里写 Assets.car，Info.plist 并进 actool 给的 CFBundleIcons / TVTopShelfImage"""
 import json
 import plistlib
 import shutil
@@ -86,5 +86,5 @@ def build(icon_png, app):
 
 if __name__ == "__main__":
     if len(sys.argv) != 3:
-        sys.exit("用法：tv_icon.py <品牌图标 PNG> <S2Arm.app>")
+        sys.exit("用法：tv_icon.py <品牌图标 PNG> <Raynex.app>")
     build(sys.argv[1], sys.argv[2])

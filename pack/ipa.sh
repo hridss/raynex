@@ -1,9 +1,9 @@
 #!/bin/bash
 # 出包·收尾阶段：pack/ipa.sh <款> [--register] [--all-caps | --native]
 # 在新版本产物根 <款>@pkg-<本树提交> 里出可上机的包目录 pkg/：
-#   ① 预编壳（与游戏无关，按提交出一次缓存，pack/shell_build.sh）+ 本款组装（pack/ship_ext.py build：游戏镜像写进 Frameworks/S2AImages.dylib、随行表进包）→ S2Arm.app（构建目录放在产物根里，不和别的构建共用 build/）
+#   ① 预编壳（与游戏无关，按提交出一次缓存，pack/shell_build.sh）+ 本款组装（pack/ship_ext.py build：游戏镜像写进 Frameworks/S2AImages.dylib、随行表进包）→ Raynex.app（构建目录放在产物根里，不和别的构建共用 build/）
 #   ② pack/dev_sign.py 开发直签（包名 io.s2arm.<款>，基础权限 pack/app.entitlements：只有「提高内存上限」）
-#   ③ 打 pkg/<款>.ipa（Payload/S2Arm.app）
+#   ③ 打 pkg/<款>.ipa（Payload/Raynex.app）
 #   ④ 资源包 v2：pkg/pack ← exefs/main.npdm + romfs/ + ctl/control.nacp + systemdata/（字体、时区，pack/stage_sysdata.sh 放），pack/verify.py 逐字节核对
 # 全绿才提交新版本并切现行；--register 再经维护方调度 维护方工具 pkg 登记（调度补位即用；没设 S2A_PRIVATE_TOOLS 报红）。任一步红：中止新版本、现行不动。
 # --all-caps（10-28 全能力出包）：包内能力清单换成产物根里的 s2a_caps.all.tsv（有来源即开，改写阶段出），组装时拷进包、运行时设环境变量（未设时）。

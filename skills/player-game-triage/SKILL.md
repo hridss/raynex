@@ -9,7 +9,7 @@ description: 玩家的 AI 自查自修 S2Arm 游戏内问题的入口：游戏�
 
 底线同 s2arm-operator：只在玩家这台电脑上操作；不上传、不打印密钥、游戏文件（NSP / XCI / NCA）、资源包和存档；Issue、PR、提交信息里**不写游戏名，用程序号**（16 位十六进制，例如 `0100XXXXXXXXX000`），不放游戏截图。
 
-下文 `s2armctl` 指 Mac 的 `/Applications/S2Arm.app/Contents/Resources/s2armctl`，Windows 是启动器目录里的 `s2armctl.cmd`。玩家的提示词里带 `--data-root` 时每条都带上。
+下文 `s2armctl` 指 Mac 的 `/Applications/Raynex.app/Contents/Resources/s2armctl`，Windows 是启动器目录里的 `s2armctl.cmd`。玩家的提示词里带 `--data-root` 时每条都带上。
 
 ## 第一步：不碰源码的自查（按顺序，命中一条就先改它再复测）
 
@@ -51,7 +51,7 @@ description: 玩家的 AI 自查自修 S2Arm 游戏内问题的入口：游戏�
 
 | 平台 | 怎么收 | 里面有什么 |
 |---|---|---|
-| Mac 上玩 | `s2armctl diag export ~/Desktop/S2Arm-诊断.zip` | `manifest.json`（启动器版本、系统、机型、签名状态）、`jobs/*.txt`（每个任务的记录）、`logs/` 下全部日志，其中 `logs/<任务号>-game.log` 是每一局游戏的日志、`diagrun/*.png`（诊断局截图）。已脱敏 |
+| Mac 上玩 | `s2armctl diag export ~/Desktop/Raynex-诊断.zip` | `manifest.json`（启动器版本、系统、机型、签名状态）、`jobs/*.txt`（每个任务的记录）、`logs/` 下全部日志，其中 `logs/<任务号>-game.log` 是每一局游戏的日志、`diagrun/*.png`（诊断局截图）。已脱敏 |
 | iPhone / iPad（Mac 或 Windows 都适用） | 在游戏画面上**四指同时长按 1.5 秒** →「导出诊断包」，用分享面板存到文件 / AirDrop 到电脑；进不了游戏时，提示页上也有「导出诊断包」按钮 | `manifest.json`、`logs/host.log`（本局）+ 最近 9 局的 `logs/host-<起局时刻>.log`、`logs/frames.tsv`（逐帧耗时）、`logs/threads.txt`、`logs/unpack.log`（资源导入）、`metrickit/*.json`（系统记的崩溃 / 卡顿）、`diagrun/*.png`。已脱敏 |
 | iPhone，数据线连着 Mac | `s2armctl diag pull`：拉回手机上的诊断到数据目录的 `diagnostics/` 下，命令输出里有位置 | 同上的原始文件（未打包）。**注意**：`diag export` 只打包 `logs/` 和任务记录，不含 `diag pull` 拉回的这些；回报时附手机上导出的那个包 |
 

@@ -20,7 +20,7 @@ Plataformas: iPhone / iPad (iOS / iPadOS 18 o posterior) · Mac (Apple silicon, 
 
 ### Android (Beta)
 
-Android se abre por primera vez, como Beta; invitamos a los desarrolladores a probarlo y mejorarlo con nosotros. El modelo es el mismo que en iPhone: instala una sola vez la App universal Raynex para Android (`S2Arm-Android.apk`, en la página de la versión); para cada juego, elige Android al exportar en el lanzador de Mac o Windows y obtendrás un `.s2arm` y un `.img` de la misma exportación. Ponlos en la carpeta de importación de la App y a jugar; con el teléfono conectado por cable, el lanzador los envía por ti.
+Android se abre por primera vez, como Beta; invitamos a los desarrolladores a probarlo y mejorarlo con nosotros. El modelo es el mismo que en iPhone: instala una sola vez la App universal Raynex para Android (`Raynex-Android.apk`, en la página de la versión); para cada juego, elige Android al exportar en el lanzador de Mac o Windows y obtendrás un `.s2arm` y un `.img` de la misma exportación. Ponlos en la carpeta de importación de la App y a jugar; con el teléfono conectado por cable, el lanzador los envía por ti.
 
 Dispositivos compatibles: Snapdragon 8+ Gen 1 o superior, Dimensity 9000 o superior; Android 11 como mínimo, garantizado en Android 14+. Los detalles de instalación y los juegos probados hasta ahora están en las [notas de la 0.7.0](https://github.com/hridss/raynex/releases/tag/v0.7.0).
 
@@ -92,7 +92,7 @@ Nota: gestiona cada Apple ID desde AltServer en un solo ordenador. Si usas dos, 
 
 ### Android (Beta)
 
-1. Descarga `S2Arm-Android.apk` desde la [página de la versión](https://github.com/hridss/raynex/releases/tag/v0.7.0) e instálalo en el teléfono. Si tu teléfono (vivo, por ejemplo) muestra una página que dice que la App no ha sido verificada, marca la casilla de abajo y toca Continuar con la instalación. Si antes instalaste una App Raynex para Android autofirmada o los antiguos paquetes de una App por juego, desinstálalos primero.
+1. Descarga `Raynex-Android.apk` desde la [página de la versión](https://github.com/hridss/raynex/releases/tag/v0.7.0) e instálalo en el teléfono. Si tu teléfono (vivo, por ejemplo) muestra una página que dice que la App no ha sido verificada, marca la casilla de abajo y toca Continuar con la instalación. Si antes instalaste una App Raynex para Android autofirmada o los antiguos paquetes de una App por juego, desinstálalos primero.
 2. En el lanzador de Mac o Windows, elige un juego y selecciona Android al exportar.
 3. Con el teléfono conectado por cable, el lanzador envía los dos archivos y abre la App. Si no, copia el `.s2arm` y el `.img` a `Android/media/org.s2arm.android/放这里导入/` en el teléfono (la carpeta tiene este nombre en chino en todos los teléfonos) y abre la App; los importa automáticamente. Los dos archivos deben ser de la misma exportación.
 
@@ -106,7 +106,7 @@ Los juegos, las partidas guardadas y los datos de juego que ya tienes en el tel�
 
 Hasta que termines el paso 3, esos juegos aparecen en el teléfono como «Actualízalo una vez en tu ordenador» y no se abren, pero no se han perdido. Los juegos instalados desde otro ordenador aparecen en otra línea de la misma página; actualízalos en ese ordenador. Si borraste el paquete de recursos de iPhone de un juego con «Liberar espacio», vuelve a generar el paquete de iPhone de ese juego.
 
-Si firmas la App tú mismo con AltStore u otra herramienta similar: conecta el iPhone, pulsa «Instalar Raynex» en la ficha «Raynex» (la primera de la biblioteca) y, en la página que indica que no has iniciado sesión con un Apple ID, pulsa «Exportar para autofirma en su lugar (sin iPhone)» para obtener el nuevo S2Arm.ipa; instálalo encima del anterior con AltStore; importa tu certificado de firma (SideStore: engranaje → Certificado de firma → Obtener de SideStore en Raynex; AltStore: expórtalo en sus ajustes y luego Importar .p12…); por último, pulsa «Enviar la selección al iPhone» en la consola, o «Exportar para firmar uno mismo» en cada juego y pon su .s2arm y su .img en Import Here.
+Si firmas la App tú mismo con AltStore u otra herramienta similar: conecta el iPhone, pulsa «Instalar Raynex» en la ficha «Raynex» (la primera de la biblioteca) y, en la página que indica que no has iniciado sesión con un Apple ID, pulsa «Exportar para autofirma en su lugar (sin iPhone)» para obtener el nuevo Raynex.ipa; instálalo encima del anterior con AltStore; importa tu certificado de firma (SideStore: engranaje → Certificado de firma → Obtener de SideStore en Raynex; AltStore: expórtalo en sus ajustes y luego Importar .p12…); por último, pulsa «Enviar la selección al iPhone» en la consola, o «Exportar para firmar uno mismo» en cada juego y pon su .s2arm y su .img en Import Here.
 
 ## Una IA puede manejarlo
 
@@ -121,9 +121,9 @@ Envía esto a tu asistente de IA (tiene que poder ejecutar comandos en tu ordena
 Avanzará paso a paso con estos comandos, y verás cada paso en la ventana del lanzador:
 
 ```bash
-/Applications/S2Arm.app/Contents/Resources/s2armctl start        # abre el lanzador y se conecta a él
-/Applications/S2Arm.app/Contents/Resources/s2armctl next         # qué toca hacer ahora, quién lo hace y por qué
-/Applications/S2Arm.app/Contents/Resources/s2armctl diag export ~/Desktop/S2Arm-diagnostics.zip   # exporta un paquete de diagnóstico si no consigue arreglarlo
+/Applications/Raynex.app/Contents/Resources/s2armctl start        # abre el lanzador y se conecta a él
+/Applications/Raynex.app/Contents/Resources/s2armctl next         # qué toca hacer ahora, quién lo hace y por qué
+/Applications/Raynex.app/Contents/Resources/s2armctl diag export ~/Desktop/Raynex-diagnostics.zip   # exporta un paquete de diagnóstico si no consigue arreglarlo
 ```
 
 Lo que solo puedes hacer tú (permisos del sistema, iniciar sesión con tu Apple ID, tocar «Confiar» en el teléfono), la IA se detiene y te lo dice. En Windows, usa `s2armctl.cmd` de la carpeta del lanzador, con los mismos comandos. Windows solo crea paquetes para iPhone / iPad, así que los problemas dentro de un juego se notifican desde el teléfono: toca el botón de informe a la derecha del engranaje, arriba a la izquierda en el juego, y cuenta qué juego, qué hiciste y qué viste. El diagnóstico se envía con el informe.

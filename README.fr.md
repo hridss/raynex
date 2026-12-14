@@ -20,7 +20,7 @@ Plateformes : iPhone / iPad (iOS / iPadOS 18 et plus) · Mac (puce Apple, macOS 
 
 ### Android (bêta)
 
-Android ouvre pour la première fois, en bêta ; les développeurs sont invités à le tester et à l'améliorer avec nous. Même principe que sur iPhone : installez une seule fois l'App Raynex universelle pour Android (`S2Arm-Android.apk`, sur la page de la version) ; pour chaque jeu, choisissez Android à l'export dans le lanceur Mac ou Windows et vous obtenez un `.s2arm` et un `.img` issus du même export. Placez-les dans le dossier d'import de l'App et jouez ; avec le téléphone branché par câble, le lanceur les envoie pour vous.
+Android ouvre pour la première fois, en bêta ; les développeurs sont invités à le tester et à l'améliorer avec nous. Même principe que sur iPhone : installez une seule fois l'App Raynex universelle pour Android (`Raynex-Android.apk`, sur la page de la version) ; pour chaque jeu, choisissez Android à l'export dans le lanceur Mac ou Windows et vous obtenez un `.s2arm` et un `.img` issus du même export. Placez-les dans le dossier d'import de l'App et jouez ; avec le téléphone branché par câble, le lanceur les envoie pour vous.
 
 Appareils pris en charge : Snapdragon 8+ Gen 1 et plus, Dimensity 9000 et plus ; Android 11 au minimum, garanti sur Android 14+. Les détails d'installation et les jeux testés jusqu'ici sont dans les [notes de la 0.7.0](https://github.com/hridss/raynex/releases/tag/v0.7.0).
 
@@ -92,7 +92,7 @@ Attention : gérez chaque identifiant Apple depuis AltServer sur un seul ordinat
 
 ### Android (bêta)
 
-1. Téléchargez `S2Arm-Android.apk` depuis la [page de la version](https://github.com/hridss/raynex/releases/tag/v0.7.0) et installez-le sur le téléphone. Si votre téléphone (vivo par exemple) affiche une page indiquant que l'App n'a pas été vérifiée, cochez la case en bas puis touchez Continuer l'installation. Si vous aviez installé une App Raynex Android autosignée ou les anciens paquets d'une App par jeu, désinstallez-les d'abord.
+1. Téléchargez `Raynex-Android.apk` depuis la [page de la version](https://github.com/hridss/raynex/releases/tag/v0.7.0) et installez-le sur le téléphone. Si votre téléphone (vivo par exemple) affiche une page indiquant que l'App n'a pas été vérifiée, cochez la case en bas puis touchez Continuer l'installation. Si vous aviez installé une App Raynex Android autosignée ou les anciens paquets d'une App par jeu, désinstallez-les d'abord.
 2. Dans le lanceur Mac ou Windows, choisissez un jeu et sélectionnez Android à l'export.
 3. Téléphone branché par câble, le lanceur envoie les deux fichiers et ouvre l'App. Sinon, copiez le `.s2arm` et le `.img` dans `Android/media/org.s2arm.android/放这里导入/` sur le téléphone (ce dossier porte ce nom chinois sur tous les téléphones) et ouvrez l'App ; elle les importe automatiquement. Les deux fichiers doivent provenir du même export.
 
@@ -106,7 +106,7 @@ Les jeux, sauvegardes et données de jeu déjà présents sur votre téléphone 
 
 Tant que l'étape 3 n'est pas faite, ces jeux s'affichent sur le téléphone avec « À mettre à jour une fois sur l'ordinateur » et ne s'ouvrent pas, mais ils ne sont pas perdus. Les jeux installés depuis un autre ordinateur apparaissent sur une ligne à part de la même page ; mettez-les à jour sur cet ordinateur. Si vous avez supprimé le pack de ressources iPhone d'un jeu avec « Libérer de l'espace », refaites le paquet iPhone de ce jeu.
 
-Si vous signez vous-même avec AltStore ou un outil semblable : connectez l’iPhone, cliquez sur « Installer Raynex » dans la vignette « Raynex » (la première de la bibliothèque) et, sur la page indiquant que vous n’êtes pas connecté avec un identifiant Apple, cliquez sur « Exporter pour l’auto-signature à la place (sans iPhone) » pour obtenir le nouveau S2Arm.ipa ; installez-le par-dessus l’ancien avec AltStore ; importez votre certificat de signature (SideStore : roue dentée → Certificat de signature → Récupérer depuis SideStore dans Raynex ; AltStore : exportez-le dans ses réglages, puis Importer un .p12…) ; enfin cliquez sur « Envoyer la sélection sur l’iPhone » dans la console, ou sur « Exporter pour signer soi-même » pour chaque jeu et placez son .s2arm et son .img dans Import Here.
+Si vous signez vous-même avec AltStore ou un outil semblable : connectez l’iPhone, cliquez sur « Installer Raynex » dans la vignette « Raynex » (la première de la bibliothèque) et, sur la page indiquant que vous n’êtes pas connecté avec un identifiant Apple, cliquez sur « Exporter pour l’auto-signature à la place (sans iPhone) » pour obtenir le nouveau Raynex.ipa ; installez-le par-dessus l’ancien avec AltStore ; importez votre certificat de signature (SideStore : roue dentée → Certificat de signature → Récupérer depuis SideStore dans Raynex ; AltStore : exportez-le dans ses réglages, puis Importer un .p12…) ; enfin cliquez sur « Envoyer la sélection sur l’iPhone » dans la console, ou sur « Exporter pour signer soi-même » pour chaque jeu et placez son .s2arm et son .img dans Import Here.
 
 ## Une IA peut piloter
 
@@ -121,9 +121,9 @@ Envoyez ceci à votre assistant IA (il doit pouvoir exécuter des commandes sur 
 Il avancera pas à pas avec ces commandes, et vous verrez chaque étape dans la fenêtre du lanceur :
 
 ```bash
-/Applications/S2Arm.app/Contents/Resources/s2armctl start        # ouvre le lanceur et s'y connecte
-/Applications/S2Arm.app/Contents/Resources/s2armctl next         # quoi faire maintenant, qui le fait, et pourquoi
-/Applications/S2Arm.app/Contents/Resources/s2armctl diag export ~/Desktop/S2Arm-diagnostics.zip   # exporte un paquet de diagnostic s'il n'arrive pas à corriger
+/Applications/Raynex.app/Contents/Resources/s2armctl start        # ouvre le lanceur et s'y connecte
+/Applications/Raynex.app/Contents/Resources/s2armctl next         # quoi faire maintenant, qui le fait, et pourquoi
+/Applications/Raynex.app/Contents/Resources/s2armctl diag export ~/Desktop/Raynex-diagnostics.zip   # exporte un paquet de diagnostic s'il n'arrive pas à corriger
 ```
 
 Pour ce que vous seul pouvez faire (autorisations du système, connexion avec votre identifiant Apple, toucher « Se fier » sur le téléphone), l'IA s'arrête et vous le dit. Sous Windows, utilisez `s2armctl.cmd` dans le dossier du lanceur, avec les mêmes commandes. Windows ne produit que des paquets iPhone / iPad ; pour un problème en jeu, signalez-le depuis le téléphone : touchez le bouton de signalement à droite de la roue dentée, en haut à gauche en jeu, et indiquez quel jeu, ce que vous avez fait et ce que vous avez vu. Le diagnostic est envoyé avec le signalement.

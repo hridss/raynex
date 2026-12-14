@@ -260,7 +260,7 @@ with zipfile.ZipFile(src) as zi, zipfile.ZipFile(out, "w") as zo:
             self.assertIn("--custom-identifier", a); self.assertEqual(a[a.index("--custom-identifier") + 1], "io.example.games.team")
             self.assertNotIn("--register-and-install", a)
             names = json.loads(seen.read_text())
-            self.assertIn(f"Payload/S2Arm.app/Frameworks/S2AImages-{GID}.dylib", names)
+            self.assertIn(f"Payload/Raynex.app/Frameworks/S2AImages-{GID}.dylib", names)
             self.assertFalse(any("/PlugIns/" in n for n in names), "小 IPA 不带小组件扩展")
             self.assertEqual(dy.read_bytes(), b"UNSIGNED+SIGNED")
 

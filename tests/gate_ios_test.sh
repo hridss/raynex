@@ -18,7 +18,7 @@ for a in "$@"; do case $a in BUILD=*) B=${a#*=};; esac; done
 [ -z "${TRACE:-}" ] || printf '%s\n' "$*" >> "$TRACE"
 rm -rf "$DEL_ROOT"; sleep 0.2
 if [ "${FAIL:-0}" = 1 ]; then for i in $(seq 1 40); do echo "配方行 $i"; done; echo "cp: build/x.o: No such file or directory"; echo "🔴 make ios 失败"; exit 2; fi
-mkdir -p "$B/ios/S2Arm.app" && printf '#!/bin/sh\n' > "$B/ios/S2Arm.app/S2Arm" && chmod +x "$B/ios/S2Arm.app/S2Arm"
+mkdir -p "$B/ios/Raynex.app" && printf '#!/bin/sh\n' > "$B/ios/Raynex.app/S2Arm" && chmod +x "$B/ios/Raynex.app/S2Arm"
 MK
 chmod +x $T/bin/make
 run() { (cd $T/repo && env -u GATE_IOS_MODS PATH=$T/bin:$PATH DEL_ROOT=$T/roots/acnh@pkg-old S2A_ROOTS_SHARED=$T/roots GATE_IOS_DIR=$T/gi "$@" bash tools/gate_ios.sh); }
@@ -69,7 +69,7 @@ cat > $T/bin/make <<'MK'
 #!/bin/bash
 for a in "$@"; do case $a in BUILD=*) B=${a#*=};; esac; done; S=; prev=; for a in "$@"; do [ "$prev" = -C ] && S=$a; prev=$a; done
 [ -n "${READ:-}" ] && cat "$S/$READ" > /dev/null
-mkdir -p "$B/ios/S2Arm.app" && printf '#!/bin/sh\n' > "$B/ios/S2Arm.app/S2Arm" && chmod +x "$B/ios/S2Arm.app/S2Arm"
+mkdir -p "$B/ios/Raynex.app" && printf '#!/bin/sh\n' > "$B/ios/Raynex.app/S2Arm" && chmod +x "$B/ios/Raynex.app/S2Arm"
 MK
 chmod +x $T/bin/make; mods $T/roots/acnh@pkg-old
 o=$(run env READ=ios/a.txt 2>&1); rc=$?

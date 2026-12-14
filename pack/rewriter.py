@@ -39,7 +39,7 @@ def source_digest():
 
 
 def app_runtime():
-    """Recognize only the Python shipped in the fixed S2Arm.app Runtime layout."""
+    """Recognize only the Python shipped in the fixed Raynex.app Runtime layout."""
     exe = Path(sys.executable).absolute()
     bindir = exe.parent
     python = bindir.parent
@@ -102,7 +102,7 @@ def c_path():
     if path:
         return path
     if app_runtime():
-        raise ValueError("App 自带 C 改写器缺失或源码指纹不符；请更新或修复 S2Arm.app。")
+        raise ValueError("App 自带 C 改写器缺失或源码指纹不符；请更新或修复 Raynex.app。")
     stale = ("App 自带 C 改写器与本引擎源码指纹不符（引擎比 App 新），不用旧二进制；"
              if os.environ.get("S2A_REWRITER_BUNDLED") else "")
     source = ROOT / "runtime/rewriter"

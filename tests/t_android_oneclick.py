@@ -113,7 +113,7 @@ class AndroidDeliveryTest(unittest.TestCase):
     def test_gui_bundled_rewriter_is_derived_from_python_runtime_not_environment(self):
         spec = importlib.util.spec_from_file_location('local_rewriter', ROOT / 'pack/rewriter.py')
         rewriter = importlib.util.module_from_spec(spec); spec.loader.exec_module(rewriter)
-        runtime = self.base / 'S2Arm.app/Contents/Resources/Runtime'
+        runtime = self.base / 'Raynex.app/Contents/Resources/Runtime'
         py = runtime / 'python/bin/python3'; py.parent.mkdir(parents=True); py.touch()
         binary = runtime / 'bin/s2a-rewrite'; binary.parent.mkdir(parents=True)
         binary.write_text('#!/bin/sh\nexit 0\n'); binary.chmod(0o755)

@@ -128,7 +128,7 @@ public final class DiagnosticBundleWriterTest {
 
         Path out = root.resolve("cache/diag");
         DiagnosticBundleWriter.Result r = DiagnosticBundleWriter.write(saves, out, redactor::redact, info(), "diag", NOW, UTC);
-        expect("包名", "S2Arm-diag-1112-0123.zip", r.bundle.getFileName().toString());
+        expect("包名", "Raynex-diag-1112-0123.zip", r.bundle.getFileName().toString());
         expect("日志份数 / 略去", "3/0", r.logs + "/" + r.omitted);
         Map<String, String> z = zip(r.bundle);
         expect("包内条目与顺序", Arrays.asList("manifest.json", "logs/host.log", "logs/host-20261111-093015.log", "logs/host-20261110-080000.log"),
@@ -172,7 +172,7 @@ public final class DiagnosticBundleWriterTest {
             + "  }\n"
             + "}\n";
         expect("manifest.json 全文", manifest, z.get("manifest.json"));
-        expect("输出目录只有这个包", Collections.singletonList("S2Arm-diag-1112-0123.zip"), names(out));
+        expect("输出目录只有这个包", Collections.singletonList("Raynex-diag-1112-0123.zip"), names(out));
 
         // ---- 1b. 手机出包日志（<media>/出包日志.txt）→ logs/unpack.log：脱敏、进 files 表、过白名单；不给 / 不存在 = 没有这一条
         Path packLog = write(root.resolve("files/pack.log"), "出包 /data/user/0/org.s2arm.android/files/pack-env\n🔴 key 00112233445566778899aabbccddeeff\n", T2);
@@ -189,32 +189,33 @@ public final class DiagnosticBundleWriterTest {
         expect("出包日志不存在：没有这一条", false, z3.containsKey("logs/unpack.log"));
 
         // ---- 2. Same minute again: -2; older bundles beyond three go, leftovers from a killed export go.
-        write(out.resolve("S2Arm-diag-1101-0000.zip"), "old1", T0 - 3000);
-        write(out.resolve("S2Arm-诊断-1102-0000.zip"), "old2", T0 - 2000);
+        write(out.resolve("Raynex-diag-1101-0000.zip"), "old1", T0 - 3000);
+        write(out.resolve("Raynex-诊断-1102-0000.zip"), "old2", T0 - 2000);
+        write(out.resolve("S2Arm-diag-1099-0000.zip"), "legacy", T0 - 4000);   // 旧品牌名：清理照样认
         write(out.resolve(".partial-123.zip"), "half", T0);
         write(out.resolve("keep-me.txt"), "not a bundle", T0 - 9000);
-        Files.setLastModifiedTime(out.resolve("S2Arm-diag-1112-0123.zip"), FileTime.fromMillis(T0 - 1000));
+        Files.setLastModifiedTime(out.resolve("Raynex-diag-1112-0123.zip"), FileTime.fromMillis(T0 - 1000));
         r = DiagnosticBundleWriter.write(saves, out, redactor::redact, info(), "diag", NOW, UTC);
-        expect("同一分钟第二个包", "S2Arm-diag-1112-0123-2.zip", r.bundle.getFileName().toString());
+        expect("同一分钟第二个包", "Raynex-diag-1112-0123-2.zip", r.bundle.getFileName().toString());
         expect("只留最新 3 个、清掉残片、不碰别的文件",
-               Arrays.asList("S2Arm-diag-1112-0123-2.zip", "S2Arm-diag-1112-0123.zip", "S2Arm-诊断-1102-0000.zip", "keep-me.txt"),
+               Arrays.asList("Raynex-diag-1112-0123-2.zip", "Raynex-diag-1112-0123.zip", "Raynex-诊断-1102-0000.zip", "keep-me.txt"),
                names(out));
 
         // ---- 2b. What the share provider may hand out: our bundle names in that directory, nothing else.
-        expect("可分享：刚写的包", out.resolve("S2Arm-diag-1112-0123-2.zip"), DiagnosticBundleWriter.shareable(out, "S2Arm-diag-1112-0123-2.zip"));
-        expect("可分享：中文名的包", out.resolve("S2Arm-诊断-1102-0000.zip"), DiagnosticBundleWriter.shareable(out, "S2Arm-诊断-1102-0000.zip"));
-        Files.createSymbolicLink(out.resolve("S2Arm-diag-0101-0000.zip"), outside);
-        write(root.resolve("cache/S2Arm-diag-0101-0001.zip"), "one level up", T0);
-        for (String bad : new String[] {"S2Arm-diag-0101-0000.zip", "../S2Arm-diag-0101-0001.zip", "S2Arm-diag-1112-0123.zip/..",
-                                        "keep-me.txt", ".partial-1.zip", "S2Arm-diag-9999-9999.zip", "S2Arm-../x-0101-0000.zip", null})
+        expect("可分享：刚写的包", out.resolve("Raynex-diag-1112-0123-2.zip"), DiagnosticBundleWriter.shareable(out, "Raynex-diag-1112-0123-2.zip"));
+        expect("可分享：中文名的包", out.resolve("Raynex-诊断-1102-0000.zip"), DiagnosticBundleWriter.shareable(out, "Raynex-诊断-1102-0000.zip"));
+        Files.createSymbolicLink(out.resolve("Raynex-diag-0101-0000.zip"), outside);
+        write(root.resolve("cache/Raynex-diag-0101-0001.zip"), "one level up", T0);
+        for (String bad : new String[] {"Raynex-diag-0101-0000.zip", "../Raynex-diag-0101-0001.zip", "Raynex-diag-1112-0123.zip/..",
+                                        "keep-me.txt", ".partial-1.zip", "Raynex-diag-9999-9999.zip", "S2Arm-../x-0101-0000.zip", null})
             expect("不可分享：" + bad, null, DiagnosticBundleWriter.shareable(out, bad));
         // 2c. Saving to a file the player picked: the exact bytes of our bundle, nothing else, never through a link.
         java.io.ByteArrayOutputStream copy = new java.io.ByteArrayOutputStream();
-        long copied = DiagnosticBundleWriter.copyBundle(out, "S2Arm-diag-1112-0123-2.zip", copy);
-        byte[] original = Files.readAllBytes(out.resolve("S2Arm-diag-1112-0123-2.zip"));
+        long copied = DiagnosticBundleWriter.copyBundle(out, "Raynex-diag-1112-0123-2.zip", copy);
+        byte[] original = Files.readAllBytes(out.resolve("Raynex-diag-1112-0123-2.zip"));
         expect("保存：字节数", (long) original.length, copied);
         expect("保存：逐字节相同", true, java.util.Arrays.equals(original, copy.toByteArray()));
-        for (String bad : new String[] {"S2Arm-diag-0101-0000.zip", "../S2Arm-diag-0101-0001.zip", "keep-me.txt", "S2Arm-diag-9999-9999.zip", null}) {
+        for (String bad : new String[] {"Raynex-diag-0101-0000.zip", "../Raynex-diag-0101-0001.zip", "keep-me.txt", "Raynex-diag-9999-9999.zip", null}) {
             java.io.ByteArrayOutputStream none = new java.io.ByteArrayOutputStream();
             try {
                 DiagnosticBundleWriter.copyBundle(out, bad, none);
@@ -225,7 +226,7 @@ public final class DiagnosticBundleWriterTest {
             expect("保存拒收时一个字节都不写：" + bad, 0, none.size());
         }
         try {
-            DiagnosticBundleWriter.copyBundle(out, "S2Arm-diag-1112-0123-2.zip", new java.io.OutputStream() {
+            DiagnosticBundleWriter.copyBundle(out, "Raynex-diag-1112-0123-2.zip", new java.io.OutputStream() {
                 @Override public void write(int b) throws IOException { throw new IOException("disk full"); }
                 @Override public void write(byte[] b, int off, int len) throws IOException { throw new IOException("disk full"); }
             });
@@ -237,7 +238,7 @@ public final class DiagnosticBundleWriterTest {
         //     provider since Android 10, does not truncate on "w" (writes over the start, keeps the old tail) and truncates on "wt".
         final byte[][] document = {new byte[original.length + 4096]};
         java.util.Arrays.fill(document[0], (byte) 'x');
-        long saved = DiagnosticBundleWriter.saveBundle(out, "S2Arm-diag-1112-0123-2.zip", mode -> new java.io.ByteArrayOutputStream() {
+        long saved = DiagnosticBundleWriter.saveBundle(out, "Raynex-diag-1112-0123-2.zip", mode -> new java.io.ByteArrayOutputStream() {
             @Override public void close() {
                 byte[] written = toByteArray();
                 if (mode.contains("t")) document[0] = written;
@@ -249,12 +250,12 @@ public final class DiagnosticBundleWriterTest {
         expect("覆盖更长的旧文件：长度等于新包（不留旧尾巴）", original.length, document[0].length);
         expect("覆盖更长的旧文件：内容就是新包", true, java.util.Arrays.equals(original, document[0]));
         try {
-            DiagnosticBundleWriter.saveBundle(out, "S2Arm-diag-1112-0123-2.zip", mode -> null);
+            DiagnosticBundleWriter.saveBundle(out, "Raynex-diag-1112-0123-2.zip", mode -> null);
             expect("目标打不开要报错", "IOException", "returned");
         } catch (IOException e) {
             expect("目标打不开的报错", "destination cannot be written", e.getMessage());
         }
-        Files.delete(out.resolve("S2Arm-diag-0101-0000.zip"));
+        Files.delete(out.resolve("Raynex-diag-0101-0000.zip"));
 
         // ---- 3. No logs at all (nothing played yet): a manifest-only bundle.
         Path empty = root.resolve("empty");

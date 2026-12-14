@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 S2Arm contributors
-"""0.6.0 通用壳「导出通用 S2Arm.ipa」（pack/jobs/install.py export_shell_ipa，「导出新版 S2Arm」= installUpdate mode=export）：只有壳、不带游戏，
+"""0.6.0 通用壳「导出通用 Raynex.ipa」（pack/jobs/install.py export_shell_ipa，「导出新版 S2Arm」= installUpdate mode=export）：只有壳、不带游戏，
 写进「S2Arm 游戏包」文件夹。游戏库是真的（library.setup），组壳用替身（写一个带小组件扩展的假 ipa），期望按替身写的内容手写。"""
 import sys
 import unittest
@@ -14,8 +14,8 @@ import ipa as packer  # noqa: E402
 import program_pack  # noqa: E402
 import tests.test_jobs as tj  # noqa: E402
 
-APP = "Payload/S2Arm.app/S2Arm"
-WIDGET = "Payload/S2Arm.app/PlugIns/Widget.appex/Widget"
+APP = "Payload/Raynex.app/S2Arm"
+WIDGET = "Payload/Raynex.app/PlugIns/Widget.appex/Widget"
 
 
 class ShellIpaExport(unittest.TestCase):
@@ -23,7 +23,7 @@ class ShellIpaExport(unittest.TestCase):
 
     def fake_shell(self, c, *, dest=None):
         Path(dest).mkdir(parents=True, exist_ok=True)
-        ipa = Path(dest) / "S2Arm.ipa"
+        ipa = Path(dest) / "Raynex.ipa"
         with zipfile.ZipFile(ipa, "w") as z:
             z.writestr(APP, b"shell")
             z.writestr(WIDGET, b"widget")
@@ -46,27 +46,27 @@ class ShellIpaExport(unittest.TestCase):
 
     def test_shell_only_ipa_into_game_packs_folder(self):
         old = Path(self.c.library) / "S2Arm 自签导出"
-        old.mkdir(); (old / "S2Arm.ipa").write_bytes(b"0.5.x")
+        old.mkdir(); (old / "Raynex.ipa").write_bytes(b"0.5.x")
         r = self.export()
         folder = Path(self.c.library) / "S2Arm 游戏包"
-        self.assertEqual(r["ipa"], str(folder / "S2Arm.ipa"))
+        self.assertEqual(r["ipa"], str(folder / "Raynex.ipa"))
         self.assertEqual(self.names(r["ipa"]), sorted([APP, WIDGET]))
         self.assertEqual((r["games"], r["files"], r["shellId"], r["exported"]), ([], [], "SHELL1", True))
         text = (folder / "怎么导入.txt").read_text(encoding="utf-8")
-        self.assertTrue(text.startswith("S2Arm.ipa：S2Arm App 本体（不带游戏、未签名），给自签工具用：在 LiveContainer 里直接导入它，或用 SideStore、AltStore 等签好装到手机。"), "导出了 ipa：说明最前面是 ipa 那句，写清用途")
+        self.assertTrue(text.startswith("Raynex.ipa：S2Arm App 本体（不带游戏、未签名），给自签工具用：在 LiveContainer 里直接导入它，或用 SideStore、AltStore 等签好装到手机。"), "导出了 ipa：说明最前面是 ipa 那句，写清用途")
         self.assertIn("点开 .s2arm 文件", text)
-        self.assertEqual((old / "S2Arm.ipa").read_bytes(), b"0.5.x", "0.5.x 的自签导出文件夹不碰")
+        self.assertEqual((old / "Raynex.ipa").read_bytes(), b"0.5.x", "0.5.x 的自签导出文件夹不碰")
         self.assertEqual(sorted(p.name for p in Path(self.c.library).iterdir() if p.name.startswith(".export-")), [], "不留临时目录")
 
     def test_readme_ipa_sentence_only_when_ipa_exported(self):
-        # 只导出过 .s2arm 的文件夹（没 S2Arm.ipa）：说明里没有 ipa 那句；之后导出 ipa 再写 .s2arm，ipa 那句留着
+        # 只导出过 .s2arm 的文件夹（没 Raynex.ipa）：说明里没有 ipa 那句；之后导出 ipa 再写 .s2arm，ipa 那句留着
         import install as ins
         folder = Path(self.c.library) / "S2Arm 游戏包"; folder.mkdir()
         ins.write_s2arm_readme(folder, "zh")
-        self.assertNotIn("S2Arm.ipa", (folder / "怎么导入.txt").read_text(encoding="utf-8"))
+        self.assertNotIn("Raynex.ipa", (folder / "怎么导入.txt").read_text(encoding="utf-8"))
         self.export()
         ins.write_s2arm_readme(folder, "en")
-        self.assertTrue((folder / "How to import.txt").read_text(encoding="utf-8").startswith("S2Arm.ipa: the S2Arm app itself (no games, unsigned), for self-signing tools: import it directly in LiveContainer"))
+        self.assertTrue((folder / "How to import.txt").read_text(encoding="utf-8").startswith("Raynex.ipa: the S2Arm app itself (no games, unsigned), for self-signing tools: import it directly in LiveContainer"))
 
     def test_widget_off_strips_extension(self):
         self.c.r["widget"] = False
@@ -75,7 +75,7 @@ class ShellIpaExport(unittest.TestCase):
 
     def test_replaces_in_place_keeps_others_and_existing_folder(self):
         en = Path(self.c.library) / "S2Arm Game Packs"; en.mkdir()
-        (en / "S2Arm.ipa").write_bytes(b"old"); (en / "Game.s2arm").write_bytes(b"pack")
+        (en / "Raynex.ipa").write_bytes(b"old"); (en / "Game.s2arm").write_bytes(b"pack")
         self.c.r["uiLanguage"] = "zh-Hans"
         r = self.export()
         self.assertEqual(Path(r["ipa"]).parent, en, "库根已有英文那个文件夹：换中文界面也写进它")
@@ -85,30 +85,30 @@ class ShellIpaExport(unittest.TestCase):
 
     def test_failure_keeps_previous_ipa(self):
         folder = Path(self.c.library) / "S2Arm 游戏包"; folder.mkdir()
-        (folder / "S2Arm.ipa").write_bytes(b"previous")
+        (folder / "Raynex.ipa").write_bytes(b"previous")
         def broken(c, *, dest=None):
             raise RuntimeError("组壳失败")
         with self.assertRaises(RuntimeError):
             self.export(shell=broken)
-        self.assertEqual((folder / "S2Arm.ipa").read_bytes(), b"previous")
-        self.assertEqual(sorted(p.name for p in folder.iterdir()), ["S2Arm.ipa"])
+        self.assertEqual((folder / "Raynex.ipa").read_bytes(), b"previous")
+        self.assertEqual(sorted(p.name for p in folder.iterdir()), ["Raynex.ipa"])
         # 已经往文件夹里写了一半（去小组件另存时出错）：半个临时文件也清掉，上一份照旧
         def half(src, dst):
             Path(dst).write_bytes(b"half"); raise OSError("盘满")
         self.c.r["widget"] = False
         with patch.object(install, "ipa_strip_widget", half), self.assertRaises(OSError):
             self.export()
-        self.assertEqual(sorted(p.name for p in folder.iterdir()), ["S2Arm.ipa"])
-        self.assertEqual((folder / "S2Arm.ipa").read_bytes(), b"previous")
+        self.assertEqual(sorted(p.name for p in folder.iterdir()), ["Raynex.ipa"])
+        self.assertEqual((folder / "Raynex.ipa").read_bytes(), b"previous")
 
     def test_windows_held_previous_ipa_is_replaced_not_refused(self):
-        # #2648：Windows 上旧 S2Arm.ipa 被别的程序开着时，不带 POSIX 语义的 os.replace（MoveFileEx）换它报 WinError 5、次次都败。
+        # #2648：Windows 上旧 Raynex.ipa 被别的程序开着时，不带 POSIX 语义的 os.replace（MoveFileEx）换它报 WinError 5、次次都败。
         #   在 Mac 上按 Windows 语义模拟：os.replace 目标已存在就抛 PermissionError(winerror=5)；POSIX 语义替换（winproc.replace_file）能换，
         #   不带共享删除的占用方前两次也拒、第三次放开。期望（手写）：换成新 ipa、不留 .partial；占用一直不放 → 抛原错、上一份照旧
         import core
         import os
         folder = Path(self.c.library) / "S2Arm 游戏包"; folder.mkdir()
-        (folder / "S2Arm.ipa").write_bytes(b"previous")
+        (folder / "Raynex.ipa").write_bytes(b"previous")
         real_replace = os.replace
 
         def refused():
@@ -143,12 +143,12 @@ class ShellIpaExport(unittest.TestCase):
             # 负对照：占用一直不放 → 有界重试后照抛原错，不吞；上一份不动、半个临时文件清掉
             print('【负对照开始】', flush=True)
             self.addCleanup(print, '【负对照结束】', flush=True)
-            before = (folder / "S2Arm.ipa").read_bytes()
+            before = (folder / "Raynex.ipa").read_bytes()
             holds[0] = 10 ** 6
             with patch.object(packer, "assemble_shell", lambda c, dest=None: (self.fake_shell(c, dest=dest)[0], [], "SHELL2")):
                 with self.assertRaises(PermissionError):
                     install._write_shell_ipa(self.c)
-            self.assertEqual((folder / "S2Arm.ipa").read_bytes(), before)
+            self.assertEqual((folder / "Raynex.ipa").read_bytes(), before)
             self.assertEqual(sorted(p.name for p in folder.iterdir() if p.name.endswith(".partial")), [])
 
     def test_update_phone_export_routes_here(self):
@@ -165,14 +165,14 @@ class ShellIpaExport(unittest.TestCase):
 
 
     def test_folder_export_brings_current_shell_ipa_once(self):
-        # #502：「导出…」通用 S2Arm、一台都不勾 = 导出到文件夹，原先只出 .s2arm；单独导出 S2Arm.ipa 只在总控台登记过的手机下面，
-        #   LiveContainer / 没连过电脑的玩家拿不到新版 S2Arm.ipa。期望（手写）：同文件夹放上本版壳号的 S2Arm.ipa；已是本版就不重组；壳号变了才换
+        # #502：「导出…」通用 S2Arm、一台都不勾 = 导出到文件夹，原先只出 .s2arm；单独导出 Raynex.ipa 只在总控台登记过的手机下面，
+        #   LiveContainer / 没连过电脑的玩家拿不到新版 Raynex.ipa。期望（手写）：同文件夹放上本版壳号的 Raynex.ipa；已是本版就不重组；壳号变了才换
         self.assembled = 0
         with patch.object(packer, "assemble_shell", self.fake_shell), patch.object(packer, "current_shell_id", lambda c: "SHELL1"):
             out = install.ensure_shell_ipa(self.c)
             again = install.ensure_shell_ipa(self.c)
         folder = Path(self.c.library) / "S2Arm 游戏包"
-        self.assertEqual((out, again), (folder / "S2Arm.ipa", folder / "S2Arm.ipa"))
+        self.assertEqual((out, again), (folder / "Raynex.ipa", folder / "Raynex.ipa"))
         self.assertEqual(self.assembled, 1, "第二次已是本版壳号，不重组")
         self.assertEqual((folder / install.SHELL_IPA_MARK).read_text(encoding="utf-8").strip(), "SHELL1")
         with patch.object(packer, "assemble_shell", lambda c, dest=None: (self.fake_shell(c, dest=dest)[0], [], "SHELL2")), \
@@ -187,14 +187,14 @@ class ShellIpaExport(unittest.TestCase):
         import downstream
         with patch.object(downstream, "requested", lambda c, g: None), patch.object(install, "ios_pack", lambda c, g: None), \
                 patch.object(install, "chosen_layout", lambda c, g=None: "shell"), \
-                patch.object(install, "ensure_shell_ipa", lambda c: order.append("ipa") or Path("/x/S2Arm.ipa")), \
+                patch.object(install, "ensure_shell_ipa", lambda c: order.append("ipa") or Path("/x/Raynex.ipa")), \
                 patch.object(install, "export_s2arm", lambda c, g: order.append("s2arm") or dict(exported=True)):
             r = install._install(self.c)
         self.assertEqual(order, ["ipa", "s2arm"])
-        self.assertEqual(r["shellIpa"], "/x/S2Arm.ipa")
+        self.assertEqual(r["shellIpa"], "/x/Raynex.ipa")
 
     def device_push(self, ensure=None):
-        """「导出…」勾了设备 = 通用 S2Arm 推到这台（不带 mode）：推完照样在「S2Arm 游戏包」放本版 S2Arm.ipa + 说明"""
+        """「导出…」勾了设备 = 通用 S2Arm 推到这台（不带 mode）：推完照样在「S2Arm 游戏包」放本版 Raynex.ipa + 说明"""
         self.assembled = 0
         self.c.r.update(gameId="0100000000010000")
         self.c.r.pop("mode", None)
@@ -207,13 +207,13 @@ class ShellIpaExport(unittest.TestCase):
             return install._install(self.c)
 
     def test_device_push_also_brings_shell_ipa(self):
-        # 11-21 维护者：「导出…」不论勾不勾设备，导出文件夹里都带上本版 S2Arm.ipa。期望（手写）：推完的结果原样 + shellIpa 指向
-        #   「S2Arm 游戏包/S2Arm.ipa」（替身组的壳），说明文件开头是写清用途的 ipa 那句；同一版再推不重组
+        # 11-21 维护者：「导出…」不论勾不勾设备，导出文件夹里都带上本版 Raynex.ipa。期望（手写）：推完的结果原样 + shellIpa 指向
+        #   「S2Arm 游戏包/Raynex.ipa」（替身组的壳），说明文件开头是写清用途的 ipa 那句；同一版再推不重组
         r = self.device_push()
         folder = Path(self.c.library) / "S2Arm 游戏包"
-        self.assertEqual((r["games"], r["bundleId"], r["shellIpa"]), (["0100000000010000"], "io.s2arm.games.x", str(folder / "S2Arm.ipa")))
-        self.assertEqual(self.names(folder / "S2Arm.ipa"), sorted([APP, WIDGET]))
-        self.assertTrue((folder / "怎么导入.txt").read_text(encoding="utf-8").startswith("S2Arm.ipa：S2Arm App 本体"))
+        self.assertEqual((r["games"], r["bundleId"], r["shellIpa"]), (["0100000000010000"], "io.s2arm.games.x", str(folder / "Raynex.ipa")))
+        self.assertEqual(self.names(folder / "Raynex.ipa"), sorted([APP, WIDGET]))
+        self.assertTrue((folder / "怎么导入.txt").read_text(encoding="utf-8").startswith("Raynex.ipa：S2Arm App 本体"))
         self.assertEqual(self.assembled, 1)
         self.device_push()
         self.assertEqual(self.assembled, 0, "本版已在文件夹里：第二次推不重组")

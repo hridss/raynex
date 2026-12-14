@@ -88,7 +88,7 @@ sed_edit 's/00aa00aa00aa0001）/00aa00aa00aa0002）/' $T/v3/host.log; ck "程序
 # 帧率表优先于真值表（10-26 维护者定，异度3 形态）：真值表 30 + 包里带 60 帧表放开出图间隔 → 按 60 判（不放过「表开了却只跑 30」）；
 #   旧代码反证：先查真值表那版按 30 判、帧率 绿，本条红
 mkdir -p $T/v4; cp $T/v3/* $T/v4/; sed_edit 's/00aa00aa00aa0002）/00aa00aa00aa0001）/' $T/v4/host.log
-echo '[s2a] 帧率表 /x/S2Arm.app/fps.tsv：60 帧开；出图间隔放开（每个显示节拍一帧），数据写入 1 处' >> $T/v4/host.log   # 宿主现行格式（runtime/src/fps.c）
+echo '[s2a] 帧率表 /x/Raynex.app/fps.tsv：60 帧开；出图间隔放开（每个显示节拍一帧），数据写入 1 处' >> $T/v4/host.log   # 宿主现行格式（runtime/src/fps.c）
 R=$(sc $T/v4 --diag=1); IFS=$'\t' read -r _ _ _ _ _ fps _ <<< "$R"; ck "真值表 30 + 包带 60 帧表 → 要 60（表优先）、实际 30 帧 → 帧率 红" '[ "$(python3 $H/tools/game_fps.py $T/v4 | cut -f1)" = 60 ] && python3 $H/tools/game_fps.py $T/v4 | grep -q "帧率表 fps.tsv" && [ "$fps" = 红 ]'
 unset S2A_FPS_TRUTH_TSV
 # fps_truth.py 判法（期望手算：丢前 2 行后取 fifo < 50 的样本中位）：异度3 形态 30 帧 / 队列 0% → 30；马车8 形态 177 帧 → 60；

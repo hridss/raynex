@@ -794,7 +794,7 @@
     },
     {
       "name": "diagnostics_file_name",
-      "value": "S2Arm-诊断-%s.txt"
+      "value": "Raynex-诊断-%s.txt"
     }
   ]
 }

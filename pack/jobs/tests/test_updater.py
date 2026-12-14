@@ -563,7 +563,7 @@ class FeatureTests(unittest.TestCase):
 
     def test_site_dir_finds_mac_app_engine_snapshot(self):
         # 两端作业层都在引擎快照 Engine/pack/jobs 里：随包 docs/site 往上两级
-        mac = self.root / "S2Arm.app/Contents/Resources"
+        mac = self.root / "Raynex.app/Contents/Resources"
         (mac / "Engine/pack/jobs").mkdir(parents=True); (mac / "Engine/docs/site").mkdir(parents=True)
         self.assertEqual(updater.site_dir(mac / "Engine/pack/jobs"), mac / "Engine/docs/site")
         win = self.root / "win/Engine"
@@ -762,7 +762,7 @@ class LegacyCleanupTests(unittest.TestCase):
             u = Path(d) / "updates"
             for name in ("pending.json", "health.ok", "last_failure.json", "apply.log", ".update.lock", "seen.json"):
                 (u / name).parent.mkdir(parents=True, exist_ok=True); (u / name).write_text("x")
-            for folder in ("runner/python", "0.3.9/unpack/S2Arm.app", "notes"):
+            for folder in ("runner/python", "0.3.9/unpack/Raynex.app", "notes"):
                 (u / folder).mkdir(parents=True, exist_ok=True)
             (u / "notes" / "0.3.10.json").write_text("{}")
             self.assertTrue(updater.clear_stale_pending(d, "0.3.10"))
@@ -777,7 +777,7 @@ class LegacyCleanupTests(unittest.TestCase):
             u = Path(d) / "updates"
             for name in ("pending.json", ".update.lock", "seen.json"):
                 (u / name).parent.mkdir(parents=True, exist_ok=True); (u / name).write_text("x")
-            for folder in ("runner/python", "0.3.10/unpack/S2Arm.app", "notes"):
+            for folder in ("runner/python", "0.3.10/unpack/Raynex.app", "notes"):
                 (u / folder).mkdir(parents=True, exist_ok=True)
             holder = subprocess.Popen([sys.executable, "-c", "import fcntl, sys, time; f = open(sys.argv[1], 'r+'); fcntl.flock(f, fcntl.LOCK_EX); print('locked', flush=True); time.sleep(60)",
                                        str(u / ".update.lock")], stdout=subprocess.PIPE, text=True)
@@ -794,9 +794,9 @@ class LegacyCleanupTests(unittest.TestCase):
             self.assertEqual(sorted(p.name for p in u.iterdir()), ["notes", "seen.json"])
 
     def test_install_dir_mac_windows_and_source_tree(self):
-        """期望手写：Mac S2Arm.app/Contents/Resources/Engine/pack/jobs/updater.py → S2Arm.app；Windows <装>/Engine/pack/jobs/updater.py → <装>；源码树 → None"""
+        """期望手写：Mac Raynex.app/Contents/Resources/Engine/pack/jobs/updater.py → Raynex.app；Windows <装>/Engine/pack/jobs/updater.py → <装>；源码树 → None"""
         with tempfile.TemporaryDirectory() as d:
-            mac = Path(d) / "Applications/S2Arm.app"; (mac / "Contents/Resources/Engine/pack/jobs").mkdir(parents=True); (mac / "Contents/Info.plist").write_text("x")
+            mac = Path(d) / "Applications/Raynex.app"; (mac / "Contents/Resources/Engine/pack/jobs").mkdir(parents=True); (mac / "Contents/Info.plist").write_text("x")
             win = Path(d) / "Programs/S2Arm"; (win / "Engine/pack/jobs").mkdir(parents=True); (win / "S2Arm.exe").write_text("x")
             self.assertEqual(updater.install_dir(mac / "Contents/Resources/Engine/pack/jobs/updater.py"), mac.resolve())
             self.assertEqual(updater.install_dir(win / "Engine/pack/jobs/updater.py"), win.resolve())
@@ -947,12 +947,12 @@ class LegacyCleanupTests(unittest.TestCase):
             self.assertFalse((Path(d) / "Programs/S2Arm.s2arm-old.deleting").exists())
 
     def test_in_use_reads_process_table(self):
-        """期望手写：进程表里有可执行文件在这个目录下的 → 在用；只是名字前缀相同的另一个目录（S2Arm.app.s2arm-old2）不算；进程表拿不到（None）→ 一律算在用"""
-        exes = ["/Applications/S2Arm.app.s2arm-old/Contents/MacOS/S2ArmApple --control", "/Applications/S2Arm.app.s2arm-old2/x"]
+        """期望手写：进程表里有可执行文件在这个目录下的 → 在用；只是名字前缀相同的另一个目录（Raynex.app.s2arm-old2）不算；进程表拿不到（None）→ 一律算在用"""
+        exes = ["/Applications/Raynex.app.s2arm-old/Contents/MacOS/S2ArmApple --control", "/Applications/Raynex.app.s2arm-old2/x"]
         check = updater.in_use_by(exes)
-        self.assertTrue(check(Path("/Applications/S2Arm.app.s2arm-old")))
-        self.assertFalse(check(Path("/Applications/S2Arm.app.s2arm-new")))
-        self.assertTrue(updater.in_use_by(None)(Path("/Applications/S2Arm.app.s2arm-new")))
+        self.assertTrue(check(Path("/Applications/Raynex.app.s2arm-old")))
+        self.assertFalse(check(Path("/Applications/Raynex.app.s2arm-new")))
+        self.assertTrue(updater.in_use_by(None)(Path("/Applications/Raynex.app.s2arm-new")))
 
     def test_half_deleted_in_use_kept_and_resumed_one_logged(self):
         """期望手写：上次删到一半的 .deleting 有进程在用 → 不动；没人用 → 删掉并记一行「上次没删完」"""

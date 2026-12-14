@@ -143,8 +143,8 @@ class BatchCli(unittest.TestCase):
         self.assertEqual(Path(self.root, "batch.json").read_text(encoding="utf-8"), before)
         rc, got = self.run_cli("recover")
         self.assertEqual(got["next"], {"gameId": A, "platform": "iphone"})
-        rc, got = self.run_cli("mark", "--game", A, "--platform", "iphone", "--state", "completed", "--output", "/x/S2Arm.ipa")
-        self.assertEqual((got["summary"]["done"], got["batch"]["items"][0]["results"]["iphone"]["output"]), (True, "/x/S2Arm.ipa"))
+        rc, got = self.run_cli("mark", "--game", A, "--platform", "iphone", "--state", "completed", "--output", "/x/Raynex.ipa")
+        self.assertEqual((got["summary"]["done"], got["batch"]["items"][0]["results"]["iphone"]["output"]), (True, "/x/Raynex.ipa"))
         self.assertEqual(self.run_cli("clear"), (0, {}))
         self.assertFalse(Path(self.root, "batch.json").exists())
 

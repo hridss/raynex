@@ -36,8 +36,8 @@ MILESTONES = [
     ("push", "推到手机", "把这两个文件传进连着的安卓手机，并打开 S2Arm 导入。", True),
 ]
 # 这次出包是为了导出自签包时（请求带 mode = export：游戏库「导出自签包」点在没出过包的款上，出完接着导出）：最后一步不叫「编 App 与签名」——
-#   这一路不签名、不连手机，出完接着导出成未签名 S2Arm.ipa + 每款 .img（install.export_phone）。作用说明照实写
-EXPORT_LABELS = {"ipa": ("整理 iPhone 版程序与资源包", "编出 iPhone / iPad 版程序、打好资源包；出完接着导出成未签名的 S2Arm.ipa 和这款的 .img，你用自签工具安装。")}
+#   这一路不签名、不连手机，出完接着导出成未签名 Raynex.ipa + 每款 .img（install.export_phone）。作用说明照实写
+EXPORT_LABELS = {"ipa": ("整理 iPhone 版程序与资源包", "编出 iPhone / iPad 版程序、打好资源包；出完接着导出成未签名的 Raynex.ipa 和这款的 .img，你用自签工具安装。")}
 
 
 # 出安卓包时这两步的作用说明（原句写的是苹果设备 / 苹果显卡）

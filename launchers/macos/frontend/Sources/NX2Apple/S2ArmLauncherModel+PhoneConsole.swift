@@ -39,7 +39,7 @@ extension S2ArmLauncherModel {
     /// 总控台一台手机上的按钮（界面和控制口 GET /state 的 phoneConsole 同一个来源；动作名同控制口 POST /console-action）
     enum ConsoleAction: String, CaseIterable {
         case installShell, updateShell, renewShell   // ① 启动器装的：安装 / 更新 / 续签 S2Arm（同一颗按钮随状态变）
-        case exportShellIpa                          // ① 别的工具装的：导出通用 S2Arm.ipa（玩家拿去用原来的工具签、覆盖装新版）
+        case exportShellIpa                          // ① 别的工具装的：导出通用 Raynex.ipa（玩家拿去用原来的工具签、覆盖装新版）
         case handOverIdentity                        // ① 把签名身份交给手机（作业 phoneIdentity）
         case updateSelected                          // ② 启动器装的：更新所选（作业 pushSelected）
         case pushS2arm                               // ② 别的工具装的：把所选推到 iPhone（同一单 pushSelected，作业层推未签名 .s2arm、手机自己签）

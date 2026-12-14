@@ -48,7 +48,7 @@ final class DiagnosticBundleWriter {
     static final int MAX_LOGS = 1 + DiagnosticBundlePolicy.MAX_ARCHIVED_LOGS;
     private static final Pattern TITLE_ID = Pattern.compile("[0-9A-Fa-f]{16}");
     private static final Pattern SESSION_LOG = Pattern.compile("host-[0-9]{1,20}-[0-9]{1,10}-[A-Za-z0-9]{6}\\.log");
-    private static final Pattern BUNDLE = Pattern.compile("S2Arm-[^/]+\\.zip");
+    private static final Pattern BUNDLE = Pattern.compile("(?:Raynex|S2Arm)-[^/]+\\.zip");   // 旧版本留下的 S2Arm-* 也照常清理
     private static final Pattern PROFILE = Pattern.compile("[0-9a-f]{16}\\.json");   // files/devprofile/<事实摘要前 16 位>.json（dev_facts.c）
     private static final Pattern WORD = Pattern.compile("[A-Za-z]{1,16}|诊断");
     private static final String STATE_DIR = "ryujinx-android";
@@ -106,7 +106,7 @@ final class DiagnosticBundleWriter {
     }
 
     /**
-     * Writes outDir/S2Arm-&lt;word&gt;-MMdd-HHmm[-n].zip. {@code info} holds the manifest's app / device /
+     * Writes outDir/Raynex-&lt;word&gt;-MMdd-HHmm[-n].zip. {@code info} holds the manifest's app / device /
      * settings objects (string values, redacted here too). {@code redactor} is DiagnosticRedactor::redact
      * in production; it signals failure with DiagnosticRedactor.RedactionException. Throws without
      * leaving a partial file.
@@ -382,13 +382,13 @@ final class DiagnosticBundleWriter {
     private static Path uniqueName(Path outDir, String word, long now, TimeZone zone) {
         SimpleDateFormat f = new SimpleDateFormat("MMdd-HHmm", Locale.ROOT);
         f.setTimeZone(zone);
-        String base = "S2Arm-" + word + "-" + f.format(new Date(now));
+        String base = "Raynex-" + word + "-" + f.format(new Date(now));
         Path candidate = outDir.resolve(base + ".zip");
         for (int n = 2; Files.exists(candidate, LinkOption.NOFOLLOW_LINKS); n++) candidate = outDir.resolve(base + "-" + n + ".zip");
         return candidate;
     }
 
-    private static final Pattern SHAREABLE = Pattern.compile("S2Arm-(?:[A-Za-z]{1,16}|诊断)-[0-9]{4}-[0-9]{4}(?:-[0-9]{1,4})?\\.zip");
+    private static final Pattern SHAREABLE = Pattern.compile("(?:Raynex|S2Arm)-(?:[A-Za-z]{1,16}|诊断)-[0-9]{4}-[0-9]{4}(?:-[0-9]{1,4})?\\.zip");
 
     /**
      * The bundle a share URI may name: only a file this class wrote (its exact name shape), directly

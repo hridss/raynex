@@ -326,7 +326,7 @@ S_DROPPED = "{0}这次没放进 Apple TV 上的 S2Arm（要按新版重新出 Ap
 
 
 def assemble(c, gid, others, shell, sid):
-    """现组电视上的容器 App（这款 + others）→ (临时目录, S2Arm.app, 全部款)。别的款放不进本壳（旧版出的 / 游戏库删了）就这次不带、记黄字：
+    """现组电视上的容器 App（这款 + others）→ (临时目录, Raynex.app, 全部款)。别的款放不进本壳（旧版出的 / 游戏库删了）就这次不带、记黄字：
     它们的存档和资源包还在电视上，重新出 Apple TV 包再装就回来。这款自己放不进 → 停"""
     import host_update
     import ipa as packer
@@ -349,7 +349,7 @@ def assemble(c, gid, others, shell, sid):
     if not icon.is_file():
         raise Failure("这个 S2Arm 安装包不完整（缺应用图标），请重新下载 S2Arm。", code="engine_incomplete")
     out = Path(tempfile.mkdtemp(prefix=".tv-container-", dir=c.library))
-    app, log = out / "S2Arm.app", c.logs / (c.task + "-container.log")
+    app, log = out / "Raynex.app", c.logs / (c.task + "-container.log")
     (out / "custom.json").write_text(json.dumps(packer.container_custom(c), ensure_ascii=False), encoding="utf-8")
     banners = [x for g in roots for b in [layout.path(c, g, "banner.jpg", create=False)] if b.is_file() for x in ("--banner", f"{g}={b}")]
     try:
@@ -686,7 +686,7 @@ def require_pack(c, gid):
 
 
 # ---- 导出 Apple TV 安装包（.ipa，11-16 维护者：玩家用自己的工具签名、自己装，Mac / Windows 同一套；没上电视验过）----
-#   电视没有「文件」App、没有文件共享，资源推不进去 → 这款的资源包整份打进 App 本体 S2Arm.app/Games/<号>/资源包/（同电视上推好、解好的样子：
+#   电视没有「文件」App、没有文件共享，资源推不进去 → 这款的资源包整份打进 App 本体 Raynex.app/Games/<号>/资源包/（同电视上推好、解好的样子：
 #   index.tsv 列的文件 + index.tsv / manifest.json + index.applied.tsv + .applied = 清单 index_sha256），电视宿主先找包内、没有再找 Library/Caches
 #   （runtime/include/s2a_docs.h s2a_pack_root）。资源包不先拷进 App：组好不带资源的容器 → 打成 ipa → 资源文件从游戏库原地流式追加进 zip，
 #   盘上只多出 ipa 本身（不复制 2–3 倍）。单款一个 App，包名 io.s2arm.tv.<程序号小写>（几款能同时装在电视上；玩家的签名工具一般会自己改包名）。
@@ -726,7 +726,7 @@ def adhoc_entitle(c, app, ents, log):
 
 
 def write_tv_ipa(c, app, gid, pack, ipa, log):
-    """容器 App（不带资源）→ ipa（pack/app_bundle.py write_ipa，同 iPhone 口径）→ 追加这款资源包（流式、不压缩、包内路径 Payload/S2Arm.app/Games/<号>/资源包/）
+    """容器 App（不带资源）→ ipa（pack/app_bundle.py write_ipa，同 iPhone 口径）→ 追加这款资源包（流式、不压缩、包内路径 Payload/Raynex.app/Games/<号>/资源包/）
     → (总字节, 是不是 zip64)"""
     import zipfile
     import ipa as packer
@@ -735,7 +735,7 @@ def write_tv_ipa(c, app, gid, pack, ipa, log):
     sha = (read(pack / "manifest.json", {}) or {}).get("index_sha256") or ""
     if not sha:
         raise Failure("这款的 Apple TV 资源包清单没写资源包号：请重新出 Apple TV 包后再导出。", code="pack_missing")
-    root = f"Payload/S2Arm.app/Games/{gid}/资源包/"  # 非玩家句
+    root = f"Payload/Raynex.app/Games/{gid}/资源包/"  # 非玩家句
     total = sum(f.stat().st_size for _, f in entries)
     done = 0
     with zipfile.ZipFile(ipa, "a", compression=zipfile.ZIP_STORED, allowZip64=True) as z:
@@ -837,14 +837,14 @@ def profile_usable(c, bid, team_id):
 
 
 def assemble_shell(c, shell):
-    """通用壳（11-19 Apple TV 也走它）：只有壳的 tvOS 容器（s2a_catalogue.json 的 games 为空），各款程序包另推进电视 program/。→ (临时目录, S2Arm.app)"""
+    """通用壳（11-19 Apple TV 也走它）：只有壳的 tvOS 容器（s2a_catalogue.json 的 games 为空），各款程序包另推进电视 program/。→ (临时目录, Raynex.app)"""
     import host_update
     import ipa as packer
     icon = c.engine / "launchers/macos/Branding/AppIcon-iOS.png"
     if not icon.is_file():
         raise Failure("这个 S2Arm 安装包不完整（缺应用图标），请重新下载 S2Arm。", code="engine_incomplete")
     out = Path(tempfile.mkdtemp(prefix=".tv-shell-", dir=c.library))
-    app, log = out / "S2Arm.app", c.logs / (c.task + "-container.log")
+    app, log = out / "Raynex.app", c.logs / (c.task + "-container.log")
     try:
         c.run([sys.executable, "-X", "utf8", "-B", c.engine / "pack/ship_ext.py", "container", "--shell-only", "--shell", shell, "--out", app,
                "--bundle-id", packer.CONTAINER_BUNDLE, "--icon", icon, "--sign", "none", "--host-abi", str(host_update.HOST_ABI),

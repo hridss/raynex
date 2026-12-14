@@ -11,7 +11,7 @@ import ShellUI
     let fm = FileManager.default
     let tmp = fm.temporaryDirectory.appendingPathComponent("s2a-progcat-\(UUID().uuidString)")
     defer { try? fm.removeItem(at: tmp) }
-    let app = tmp.appendingPathComponent("S2Arm.app"), root = tmp.appendingPathComponent("games")
+    let app = tmp.appendingPathComponent("Raynex.app"), root = tmp.appendingPathComponent("games")
     try fm.createDirectory(at: app, withIntermediateDirectories: true)
     try Data(#"{"schema":1,"shell_id":"x","games":[{"title_id":"0100000000010000","name":"A 旧名"}]}"#.utf8).write(to: app.appendingPathComponent("s2a_catalogue.json"))
     func program(_ id: String, _ json: String, dir: String? = nil, icon: Bool = false) throws {

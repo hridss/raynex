@@ -291,10 +291,10 @@ def cmd_build(a):
 
 # ---------- 多款容器（启动器线 11-07：一个 App 装多款游戏 = 公共宿主 + 每款镜像包 + 启动上下文，一进程一款） ----------
 # 共用布局约定 v1（宿主侧 runtime/src/launchctx.c、vawin.c s2a_window_container_need 与 frontend-ios S2ArmShellHost Catalogue 按同一份读）：
-#   S2Arm.app/<主程序>                              壳主程序（公共宿主）
-#   S2Arm.app/s2a_catalogue.json                    {"schema":1,"shell_id":…,"games":[{title_id,name,display_version,icon,state}]}（不认识的键宿主忽略）
-#   S2Arm.app/Games/<游戏号>/                       每款随行表（单款放 App 根的那些，含 main.npdm）+ icon.jpg + launch.ctx（启动上下文 v1）
-#   S2Arm.app/Frameworks/S2AImages-<游戏号>.dylib   每款镜像包
+#   Raynex.app/<主程序>                              壳主程序（公共宿主）
+#   Raynex.app/s2a_catalogue.json                    {"schema":1,"shell_id":…,"games":[{title_id,name,display_version,icon,state}]}（不认识的键宿主忽略）
+#   Raynex.app/Games/<游戏号>/                       每款随行表（单款放 App 根的那些，含 main.npdm）+ icon.jpg + launch.ctx（启动上下文 v1）
+#   Raynex.app/Frameworks/S2AImages-<游戏号>.dylib   每款镜像包
 #   设备 Documents/games/<游戏号>/                  本款文档根 docs：S2A/ryujinx/ = ryu_data、unpack.log（pack/jobs/install.py game_docs 同口径）
 #   设备 Library/Application Support/S2Arm/games/<游戏号>/资源包/   本款资源包 = game_data（install.py game_pack 同口径；11-11 挪出 Documents：
 #                                                   几万个文件让「文件」App 与文件选择器「最近项目」一直「正在加载」）
@@ -507,7 +507,7 @@ def cmd_container(a):
                 red(f"取不到游戏名：{e}")
             if (r / "icon.jpg").is_file():
                 icon = r / "icon.jpg"
-        app = app_bundle.assemble(shell, work / "S2Arm.app", bundle_id=a.bundle_id, display_name=name, icon=icon, localized_names=loc,
+        app = app_bundle.assemble(shell, work / "Raynex.app", bundle_id=a.bundle_id, display_name=name, icon=icon, localized_names=loc,
                                   metadata={**({"CFBundleShortVersionString": a.version} if a.version else {}),
                                             **({"S2ADisplayVersion": a.display_version} if a.display_version else {}), "S2AShellId": sid,
                                             "S2AKind": "standalone" if a.standalone else "container"})
@@ -559,7 +559,7 @@ def cmd_container_drop(a):
     # 摘到 0 款也行（#227）：空容器只作游戏库里下次加款的底子，装机端不装它（pack/jobs/install.py remove_from_phone）
     work = Path(tempfile.mkdtemp(prefix=".container-", dir=out.parent))
     try:
-        app = work / "S2Arm.app"
+        app = work / "Raynex.app"
         shutil.copytree(base, app, symlinks=True)
         shutil.rmtree(app / GAMES / a.game)
         (app / game_images(a.game)).unlink()

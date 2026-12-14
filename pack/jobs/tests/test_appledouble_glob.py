@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 S2Arm contributors
 """exFAT / FAT 盘上 macOS 把扩展属性存成同目录的 AppleDouble 附属文件 ._<名>（#1529 同类）：按后缀收文件的地方不能把它算进去。
-期望手写：金手指摘要有没有旁边的 ._x.txt 都一样；ipa 解开后 Payload 里同时有 S2Arm.app 目录与 ._S2Arm.app 文件时取到的是目录。"""
+期望手写：金手指摘要有没有旁边的 ._x.txt 都一样；ipa 解开后 Payload 里同时有 Raynex.app 目录与 ._Raynex.app 文件时取到的是目录。"""
 import sys
 import tempfile
 import unittest
@@ -32,9 +32,9 @@ class AppleDouble(unittest.TestCase):
 
     def test_payload_app_pick_skips_appledouble(self):
         pay = self.t / "Payload"; pay.mkdir()
-        (pay / "._S2Arm.app").write_bytes(b"\x00\x05\x16\x07")
-        (pay / "S2Arm.app").mkdir()
-        self.assertEqual(next(iter(layout.entries(pay, "*.app")), None), pay / "S2Arm.app")
+        (pay / "._Raynex.app").write_bytes(b"\x00\x05\x16\x07")
+        (pay / "Raynex.app").mkdir()
+        self.assertEqual(next(iter(layout.entries(pay, "*.app")), None), pay / "Raynex.app")
 
 
 if __name__ == "__main__":

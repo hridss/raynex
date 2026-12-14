@@ -52,7 +52,7 @@ python3 launchers/macos/prepare_build.py
 build/venv/bin/python3 launchers/macos/build_app.py
 ```
 
-产物为 `build/macos/S2Arm.app`，`build_app.py` 缺运行环境时自己调 `bundle_runtime.py`。命令行出包与跑测试前把 `S2A_PY` 指向同一个解释器（环境变量，或写进 `tools/machine.local`，见 `tools/machine.local.example`）。依赖表、组件审计和调试方法见 [Mac 构建指南](launchers/macos/README.md#building-from-source)。
+产物为 `build/macos/Raynex.app`，`build_app.py` 缺运行环境时自己调 `bundle_runtime.py`。命令行出包与跑测试前把 `S2A_PY` 指向同一个解释器（环境变量，或写进 `tools/machine.local`，见 `tools/machine.local.example`）。依赖表、组件审计和调试方法见 [Mac 构建指南](launchers/macos/README.md#building-from-source)。
 
 ### 为自己的游戏出包
 

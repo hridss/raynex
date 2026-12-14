@@ -181,7 +181,7 @@ class MigrateTests(JobCase):
 
 
 class Upgrade3Tests(JobCase):
-    """2 → 3（_upgrade_3）：旧 iPhone/<号>/ 与 iPhone/container/ 迁进每款 image/ios、默认位置根 S2Arm.ipa、devices/legacy.json；中途被杀能续。期望按 layout 头注与迁移说明手写"""
+    """2 → 3（_upgrade_3）：旧 iPhone/<号>/ 与 iPhone/container/ 迁进每款 image/ios、默认位置根 Raynex.ipa、devices/legacy.json；中途被杀能续。期望按 layout 头注与迁移说明手写"""
 
     def v2_library(self):
         """v2 库：A 有容器件 + 资源包 + 壳号 + 单款 ipa；B 只有 ipa + 现行产物根 + 资源包（老玩家，没存过容器件）；
@@ -203,9 +203,9 @@ class Upgrade3Tests(JobCase):
         (b / "tb资源包").mkdir(); (b / "tb资源包/manifest.json").write_text('{"index_sha256": "pb"}')
         (b / "shell.id").write_text("SIDB"); (b / "tb.ipa").write_bytes(b"ipa")
         (L / "iPhone" / C / "tc资源包").mkdir(parents=True); (L / "iPhone" / C / "tc.ipa").write_bytes(b"ipa")
-        box = L / "iPhone/container"; (box / "S2Arm.app").mkdir(parents=True)
-        (box / "S2Arm.app/s2a_catalogue.json").write_text(json.dumps({"schema": 1, "shell_id": "SIDA", "games": [{"title_id": A}, {"title_id": B}]}))
-        (box / "S2Arm.ipa").write_bytes(b"phone ipa"); (box / "bundle.txt").write_text("io.s2arm.games.team1\n")
+        box = L / "iPhone/container"; (box / "Raynex.app").mkdir(parents=True)
+        (box / "Raynex.app/s2a_catalogue.json").write_text(json.dumps({"schema": 1, "shell_id": "SIDA", "games": [{"title_id": A}, {"title_id": B}]}))
+        (box / "Raynex.ipa").write_bytes(b"phone ipa"); (box / "bundle.txt").write_text("io.s2arm.games.team1\n")
         atomic(layout.path(self.c, A, "ios-install.json"), dict(at=100, free=True, device="甲机"))
         atomic(layout.path(self.c, B, "ios-install.json"), dict(at=200, free=False, device="乙机"))
         return L
@@ -223,7 +223,7 @@ class Upgrade3Tests(JobCase):
         self.assertEqual(json.loads((gb / "game.json").read_text())["ios"], dict(shellId="SIDB", pack="pb"))
         self.assertTrue(library.iphone_ready(self.c, A)); self.assertTrue(library.iphone_ready(self.c, B))
         self.assertIsNone(layout.find_game(self.c, C)); self.assertFalse(any((L / "games").glob("*" + C + "*")))   # 已删的款不新建文件夹
-        self.assertEqual((L / "S2Arm.ipa").read_bytes(), b"phone ipa")
+        self.assertEqual((L / "Raynex.ipa").read_bytes(), b"phone ipa")
         self.assertEqual(json.loads((L / "devices/legacy.json").read_text()),
                          dict(schema=1, games={A: {}, B: {}}, shellId="SIDA", bundleId="io.s2arm.games.team1", failedShells=[],
                               signed=dict(at=200, free=False, device="乙机")))   # 各款已装记录取最新一次并进来
@@ -253,7 +253,7 @@ class Upgrade3Tests(JobCase):
         with patch.object(layout, "update_info", side_effect=boom), self.assertRaises(OSError):
             layout.migrate(self.c)
         self.assertEqual(json.loads((L / ".s2arm-layout.json").read_text()), dict(version=2, games=[A, B], iphone=[A]))
-        self.assertTrue((L / "iPhone/container/S2Arm.ipa").is_file()); self.assertFalse((L / "devices").exists())
+        self.assertTrue((L / "iPhone/container/Raynex.ipa").is_file()); self.assertFalse((L / "devices").exists())
         self.c._layout_idx = None
         self.assertTrue(layout.migrate(self.c))
         self.check_migrated(L)

@@ -14,7 +14,7 @@ import XCTest
         let ids = ["0100C2500FC20000", "0100F2C0115B6000", "01006F8002326000"]
         store.games = zip(ids, ["Splatoon 3（斯普拉遁 3）", "塞尔达传说 王国之泪", "集合啦！动物森友会"]).map { Game(id:$0, name:$1, display:"1.0.0", packages:[], hidden:false) }
         func ipa(_ gid:String, _ name:String, _ mode:String, _ time:String) throws -> URL {
-            let d = lib.appendingPathComponent("iPhone/\(gid)"), w = temp.appendingPathComponent("w-\(name)"), app = w.appendingPathComponent("Payload/S2Arm.app")
+            let d = lib.appendingPathComponent("iPhone/\(gid)"), w = temp.appendingPathComponent("w-\(name)"), app = w.appendingPathComponent("Payload/Raynex.app")
             try FileManager.default.createDirectory(at:app, withIntermediateDirectories:true); try FileManager.default.createDirectory(at:d, withIntermediateDirectories:true)
             try PropertyListSerialization.data(fromPropertyList:["S2AGraphicsMode":mode, "S2APackTime":time, "S2ABuildID":"5b25523-\(name)"], format:.xml, options:0).write(to:app.appendingPathComponent("Info.plist"))
             let z = Process(); z.executableURL = URL(fileURLWithPath:"/usr/bin/zip"); z.currentDirectoryURL = w; z.arguments = ["-qr", d.appendingPathComponent(name).path, "Payload"]; try z.run(); z.waitUntilExit()

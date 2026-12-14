@@ -40,7 +40,7 @@ echo "CP=\${S2A_CPATCH_DIRS:-无}" >> $T/cpatch.log; echo "PLAT=\${S2A_PACK_PLAT
 EOF
 cat > $R/pack/ipa.sh <<EOF
 #!/bin/bash
-echo ipa >> $T/ipa.log; c=\$(cd -P "\$S2A_ROOTS/\$(cat "\$S2A_ROOTS/\$1@现行")" && pwd); mkdir -p "\$c/pkg/pack"; python3 -c "import os,plistlib,sys,zipfile; m=os.environ.get('FAKE_GM','direct'); z=zipfile.ZipFile(sys.argv[1],'w'); z.writestr('Payload/S2Arm.app/Info.plist', plistlib.dumps(dict(S2AGraphicsMode=m, S2AGraphicsModeReason=os.environ.get('FAKE_GR','')) if m else {})); z.close()" "\$c/pkg/\$1.ipa"; echo '{}' > "\$c/pkg/pack/manifest.json"; : > "\$c/pkg/pack/index.tsv"; echo "🟢 出包桩"
+echo ipa >> $T/ipa.log; c=\$(cd -P "\$S2A_ROOTS/\$(cat "\$S2A_ROOTS/\$1@现行")" && pwd); mkdir -p "\$c/pkg/pack"; python3 -c "import os,plistlib,sys,zipfile; m=os.environ.get('FAKE_GM','direct'); z=zipfile.ZipFile(sys.argv[1],'w'); z.writestr('Payload/Raynex.app/Info.plist', plistlib.dumps(dict(S2AGraphicsMode=m, S2AGraphicsModeReason=os.environ.get('FAKE_GR','')) if m else {})); z.close()" "\$c/pkg/\$1.ipa"; echo '{}' > "\$c/pkg/pack/manifest.json"; : > "\$c/pkg/pack/index.tsv"; echo "🟢 出包桩"
 EOF
 chmod +x $R/pack/*.sh
 { head -c 64 /dev/zero; printf 'BUILDIDBUILDID01'; head -c 32 /dev/zero; } > $R/x/exefs/main

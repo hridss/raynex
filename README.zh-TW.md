@@ -20,7 +20,7 @@
 
 ### Android（Beta）
 
-Android 版首次開放，標 Beta，歡迎開發者一起測試、一起完善。形態和 iPhone 一樣：手機上只裝一次通用 Raynex Android App（發布頁附件 `S2Arm-Android.apk`）；每款遊戲在 Mac 或 Windows 啟動器裡匯出時選「Android」，得到同一次出包的 `.s2arm` 和 `.img` 兩個檔案，放進 App 的匯入資料夾就能玩；手機用傳輸線連著時，啟動器會直接推過去。
+Android 版首次開放，標 Beta，歡迎開發者一起測試、一起完善。形態和 iPhone 一樣：手機上只裝一次通用 Raynex Android App（發布頁附件 `Raynex-Android.apk`）；每款遊戲在 Mac 或 Windows 啟動器裡匯出時選「Android」，得到同一次出包的 `.s2arm` 和 `.img` 兩個檔案，放進 App 的匯入資料夾就能玩；手機用傳輸線連著時，啟動器會直接推過去。
 
 支援範圍：Snapdragon 8+ Gen 1 及以上、天璣 9000 及以上；最低支援 Android 11，保證支援 Android 14+。安裝細節和已實測能進遊戲的款，見 [0.7.0 發版說明](https://github.com/hridss/raynex/releases/tag/v0.7.0)。
 
@@ -92,7 +92,7 @@ Android 版首次開放，標 Beta，歡迎開發者一起測試、一起完善�
 
 ### Android（Beta）
 
-1. 從[發布頁](https://github.com/hridss/raynex/releases/tag/v0.7.0)下載 `S2Arm-Android.apk` 裝到手機上。有的手機（例如 vivo）會跳出一頁說這個 App「未經安全檢測」：勾選頁面下方的確認框，再點「繼續安裝」。以前裝過自簽的 Raynex Android App、或每款一個 App 的舊包，請先解除安裝。
+1. 從[發布頁](https://github.com/hridss/raynex/releases/tag/v0.7.0)下載 `Raynex-Android.apk` 裝到手機上。有的手機（例如 vivo）會跳出一頁說這個 App「未經安全檢測」：勾選頁面下方的確認框，再點「繼續安裝」。以前裝過自簽的 Raynex Android App、或每款一個 App 的舊包，請先解除安裝。
 2. 在 Mac 或 Windows 啟動器裡選遊戲，匯出時選「Android」。
 3. 手機用傳輸線連著時，啟動器會直接推過去並打開 App；沒連時，把 `.s2arm` 和 `.img` 拷到手機的 `Android/media/org.s2arm.android/放这里导入/`（每台手機上這個資料夾都叫這個簡體中文名），打開 App 自動匯入。兩個檔案必須來自同一次出包。
 
@@ -106,7 +106,7 @@ Android 版首次開放，標 Beta，歡迎開發者一起測試、一起完善�
 
 第 3 步做完之前，這些遊戲在手機上會顯示「在電腦上更新一次」，點不進去，但沒丟。別的電腦裝的遊戲，同一頁會另起一行列出，到裝它們的那台電腦上更新。用「釋放空間」刪過 iPhone 資源包的遊戲，要重新打這款的 iPhone 包。
 
-用 AltStore 等自己簽名的玩家：連上手機，在遊戲庫第一格「Raynex」裡點「安裝 Raynex」，在提示還沒登入 Apple ID 的那一頁點「改為匯出自簽包（不用連手機）」，得到新版 S2Arm.ipa，用 AltStore 裝上覆蓋舊的；再匯入簽名憑證（SideStore 在 Raynex 齒輪 →「簽名憑證」裡點「從 SideStore 取得」；AltStore 在它的設定裡匯出憑證後點「匯入 .p12…」）；最後在總控台點「推所選到 iPhone」，或對每款點「匯出自簽包」，把 .s2arm 和 .img 放進「放这里导入」。
+用 AltStore 等自己簽名的玩家：連上手機，在遊戲庫第一格「Raynex」裡點「安裝 Raynex」，在提示還沒登入 Apple ID 的那一頁點「改為匯出自簽包（不用連手機）」，得到新版 Raynex.ipa，用 AltStore 裝上覆蓋舊的；再匯入簽名憑證（SideStore 在 Raynex 齒輪 →「簽名憑證」裡點「從 SideStore 取得」；AltStore 在它的設定裡匯出憑證後點「匯入 .p12…」）；最後在總控台點「推所選到 iPhone」，或對每款點「匯出自簽包」，把 .s2arm 和 .img 放進「放这里导入」。
 
 ## AI 可以直接駕駛
 
@@ -121,9 +121,9 @@ Mac 和 Windows 啟動器都開放了控制介面 `s2armctl`：AI 助手可以�
 它會用這幾條指令一步步推進，你在啟動器視窗裡看得到每一步：
 
 ```bash
-/Applications/S2Arm.app/Contents/Resources/s2armctl start        # 打開並連上啟動器
-/Applications/S2Arm.app/Contents/Resources/s2armctl next         # 現在該做什麼、誰來做、為什麼
-/Applications/S2Arm.app/Contents/Resources/s2armctl diag export ~/Desktop/S2Arm-诊断.zip   # 修不好時匯出診斷包
+/Applications/Raynex.app/Contents/Resources/s2armctl start        # 打開並連上啟動器
+/Applications/Raynex.app/Contents/Resources/s2armctl next         # 現在該做什麼、誰來做、為什麼
+/Applications/Raynex.app/Contents/Resources/s2armctl diag export ~/Desktop/Raynex-诊断.zip   # 修不好時匯出診斷包
 ```
 
 需要你本人做的事（系統授權、登入 Apple ID、在手機上點「信任」），AI 會停下來告訴你。Windows 上用啟動器資料夾裡的 `s2armctl.cmd`，指令相同。Windows 只出 iPhone / iPad 包，遊戲裡的問題請在手機上回報：點遊戲裡左上角齒輪右邊的回報按鈕，寫清楚哪款遊戲、做了什麼、看到了什麼，診斷包會一起上傳。
