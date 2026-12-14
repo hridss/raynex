@@ -65,7 +65,7 @@ enum CloudSaves {
             return try resolve(data, &stale)
         }
     }
-    static var lostReason: String { shellText("The system no longer lets S2Arm open the iCloud folder you chose before (this happens after the app is signed again with a different certificate). Choose the same folder again to keep syncing.") }
+    static var lostReason: String { shellText("The system no longer lets Raynex open the iCloud folder you chose before (this happens after the app is signed again with a different certificate). Choose the same folder again to keep syncing.") }
 
     /// 收下玩家选的文件夹：选了就能用（本进程内一直访问它、设置里显示它的名字），再尽量存书签留给下次打开 App。
     ///   书签存不上（11-13 玩家反馈：自签后选之前用的 iCloud 文件夹，点「打开」没反应）只记日志、不拦：这次照常同步，下次授权没了时同步页让他点一下重新选同一个。返回书签存没存上
@@ -191,7 +191,7 @@ import UniformTypeIdentifiers
         guard let appID = SigningIdentity.current, let bundle = Bundle.main.bundleIdentifier else { show(); return }
         NSLog("S2Arm 云存档：【黄】签名的 App ID %@ 与包名 %@ 不一致，系统可能不肯交出选的文件夹", appID, bundle)
         let alert = UIAlertController(title: shellText("Signing doesn’t match the bundle ID"),
-                                      message: shellText("This copy of S2Arm was signed with the App ID “\(appID)”, but its bundle ID is “\(bundle)”. iOS may refuse to hand the folder you pick to S2Arm, so tapping Open may do nothing. If that happens, change the bundle ID to “\(appID)” in your signing tool and sign again."),
+                                      message: shellText("This copy of Raynex was signed with the App ID “\(appID)”, but its bundle ID is “\(bundle)”. iOS may refuse to hand the folder you pick to Raynex, so tapping Open may do nothing. If that happens, change the bundle ID to “\(appID)” in your signing tool and sign again."),
                                       preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: shellText("Continue to Choose"), style: .default) { _ in show() })
         (host ?? topController())?.present(alert, animated: true)

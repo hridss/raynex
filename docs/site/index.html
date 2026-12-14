@@ -1,17 +1,17 @@
 <!doctype html>
 <!--
 SPDX-License-Identifier: Apache-2.0
-Copyright 2026 S2Arm contributors
+Copyright 2026 Raynex contributors
 
-S2Arm 下载页（GitHub Pages）。由 .github/workflows/pages.yml 发布，说明见同目录 README.md。
+Raynex 下载页（GitHub Pages）。由 .github/workflows/pages.yml 发布，说明见同目录 README.md。
 下载按钮直接指向 releases/latest/download/<产物名>，不依赖脚本；脚本只补版本号、大小和校验值。
 -->
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>下载 S2Arm</title>
-<meta name="description" content="下载 S2Arm 启动器（Mac / Windows），把你自己的 Switch 游戏原生带到 iPhone、iPad 和 Mac。">
+<title>下载 Raynex</title>
+<meta name="description" content="下载 Raynex 启动器（Mac / Windows），把你自己的 Switch 游戏原生带到 iPhone、iPad 和 Mac。">
 <link rel="icon" href="images/icon.png">
 <style>
 :root {
@@ -126,27 +126,27 @@ footer p { margin: 6px 0; }
 <div class="wrap">
 
 <header class="top">
-  <a href="https://github.com/jhaizhou-ops/S2Arm" aria-label="S2Arm"><img src="images/s2arm-wordmark-transparent.png" alt="S2Arm" width="116" height="30"></a>
+  <a href="https://github.com/hridss/raynex" aria-label="Raynex"><img src="images/raynex-wordmark-transparent.png" alt="Raynex" width="116" height="30"></a>
   <nav class="top-links">
-    <a class="chip star" href="https://github.com/jhaizhou-ops/S2Arm">
+    <a class="chip star" href="https://github.com/hridss/raynex">
       <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.95-4.7 4.58 1.11 6.47L12 17.45l-5.81 3.05 1.11-6.47-4.7-4.58 6.5-.95z"/></svg>
       <span class="zh">点个星</span><span class="en">Star</span>
       <span class="star-count" id="star-count" hidden></span>
     </a>
-    <a class="chip chip-repo" href="https://github.com/jhaizhou-ops/S2Arm"><span class="zh">GitHub 仓库</span><span class="en">GitHub</span></a>
+    <a class="chip chip-repo" href="https://github.com/hridss/raynex"><span class="zh">GitHub 仓库</span><span class="en">GitHub</span></a>
     <button class="chip" id="lang-toggle" type="button"><span class="zh">English</span><span class="en">中文</span></button>
   </nav>
 </header>
 
 <main>
 <aside class="notice" role="note" style="margin:0 0 24px;padding:14px 16px;border:1px solid #16a34a;border-radius:10px;background:rgba(22,163,74,.10);line-height:1.6">
-  <p class="zh" style="margin:0"><strong>好消息：s2arm.com 已正式成为 S2Arm 官方网站。</strong>S2Arm 免费开源，从不接受捐赠；请只从 s2arm.com 或 <a href="https://github.com/jhaizhou-ops/S2Arm">GitHub 仓库</a>获取 S2Arm。</p>
-  <p class="en" style="margin:0"><strong>Good news: s2arm.com is now the official S2Arm website.</strong> S2Arm is free and open source and never accepts donations; get S2Arm only from s2arm.com or the <a href="https://github.com/jhaizhou-ops/S2Arm">GitHub repository</a>.</p>
+  <p class="zh" style="margin:0"><strong>Raynex 是本分支对外发布所用的名字。</strong>Raynex 免费开源，从不接受捐赠；请只从 <a href="https://github.com/hridss/raynex">GitHub 仓库</a>或其 Releases 获取 Raynex。</p>
+  <p class="en" style="margin:0"><strong>Raynex is the name this fork publishes under.</strong> Raynex is free and open source and never accepts donations; get it only from the <a href="https://github.com/hridss/raynex">GitHub repository</a> or its releases.</p>
 </aside>
 <section class="hero">
   <h1>
-    <span class="zh">下载 S2Arm 启动器</span>
-    <span class="en">Download the S2Arm launcher</span>
+    <span class="zh">下载 Raynex 启动器</span>
+    <span class="en">Download the Raynex launcher</span>
   </h1>
   <p class="lead">
     <span class="zh">把你自己的 Switch 游戏，原生带到 iPhone、iPad 和 Mac。在电脑上装好启动器，按欢迎页的三步就能出包、装机、开玩。不需要 GitHub 账号。</span>
@@ -172,13 +172,13 @@ footer p { margin: 6px 0; }
       <span class="zh">Apple 芯片（M1 及更新），macOS 15 或更新。经过苹果公证。</span>
       <span class="en">Apple silicon (M1 or later), macOS 15 or later. Notarized by Apple.</span>
     </p>
-    <a class="btn" id="dl-mac" href="https://github.com/jhaizhou-ops/S2Arm/releases/latest/download/S2Arm-mac-arm64.dmg">
+    <a class="btn" id="dl-mac" href="https://github.com/hridss/raynex/releases/latest/download/S2Arm-mac-arm64.dmg">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
       <span class="zh">下载 Mac 版</span><span class="en">Download for Mac</span>
     </a>
     <div class="meta" id="meta-mac">S2Arm-mac-arm64.dmg</div>
     <ol>
-      <li><span class="zh">打开下载的 dmg，把 S2Arm 拖进「应用程序」。</span><span class="en">Open the dmg and drag S2Arm into Applications.</span></li>
+      <li><span class="zh">打开下载的 dmg，把 Raynex 拖进「应用程序」。</span><span class="en">Open the dmg and drag Raynex into Applications.</span></li>
       <li><span class="zh">已装旧版直接替换，游戏库、密钥、存档不受影响。</span><span class="en">Replacing an older version keeps your library, keys and saves.</span></li>
       <li><span class="zh">v0.1.3 起启动器会在应用内提示更新。</span><span class="en">From v0.1.3 the launcher offers updates in-app.</span></li>
     </ol>
@@ -194,7 +194,7 @@ footer p { margin: 6px 0; }
       <span class="zh">64 位 Windows。用来为 iPhone / iPad 出包并装机。</span>
       <span class="en">64-bit Windows. Builds and installs packages for iPhone / iPad.</span>
     </p>
-    <a class="btn" id="dl-win" href="https://github.com/jhaizhou-ops/S2Arm/releases/latest/download/S2Arm-windows-x64.zip">
+    <a class="btn" id="dl-win" href="https://github.com/hridss/raynex/releases/latest/download/S2Arm-windows-x64.zip">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
       <span class="zh">下载 Windows 版</span><span class="en">Download for Windows</span>
     </a>
@@ -204,12 +204,12 @@ footer p { margin: 6px 0; }
       <li><span class="zh">双击 <code>S2Arm.exe</code> 启动。</span><span class="en">Double-click <code>S2Arm.exe</code>.</span></li>
     </ol>
     <ol id="win-steps-setup" hidden>
-      <li><span class="zh">双击下载的安装程序，点「安装」。不需要管理员权限，装好后开始菜单和桌面都有 S2Arm。</span><span class="en">Run the downloaded installer and click Install. No admin rights needed; S2Arm appears in the Start menu and on the desktop.</span></li>
+      <li><span class="zh">双击下载的安装程序，点「安装」。不需要管理员权限，装好后开始菜单和桌面都有 Raynex。</span><span class="en">Run the downloaded installer and click Install. No admin rights needed; Raynex appears in the Start menu and on the desktop.</span></li>
       <li><span class="zh">以后在「设置 → 应用」里能卸载；卸载只删程序，游戏库和存档都保留。</span><span class="en">Uninstall from Settings → Apps; it removes only the program, your library and saves stay.</span></li>
     </ol>
     <p class="note" id="win-portable" hidden>
       <span class="zh">不想安装？下载便携版：</span><span class="en">Prefer no installer? Get the portable version:</span>
-      <a id="dl-win-zip" href="https://github.com/jhaizhou-ops/S2Arm/releases/latest/download/S2Arm-windows-x64.zip">S2Arm-windows-x64.zip</a>
+      <a id="dl-win-zip" href="https://github.com/hridss/raynex/releases/latest/download/S2Arm-windows-x64.zip">S2Arm-windows-x64.zip</a>
     </p>
     <p class="note">
       <span class="zh">程序暂未代码签名，首次打开若弹出「Windows 已保护你的电脑」，点「更多信息 → 仍要运行」。</span>
@@ -219,19 +219,19 @@ footer p { margin: 6px 0; }
 </div>
 
 <p class="req" style="margin-top:12px">
-  <span class="zh">下载文件来自 GitHub 的服务器；国内网络若下载缓慢，可稍后重试或换个网络。下载后可用 <a id="sha-link" href="https://github.com/jhaizhou-ops/S2Arm/releases/latest/download/SHA256SUMS.txt">SHA256SUMS.txt</a> 核对文件完整性。</span>
-  <span class="en">Files are served from GitHub. If downloads are slow, retry later or switch networks. Verify the files with <a href="https://github.com/jhaizhou-ops/S2Arm/releases/latest/download/SHA256SUMS.txt">SHA256SUMS.txt</a>.</span>
+  <span class="zh">下载文件来自 GitHub 的服务器；国内网络若下载缓慢，可稍后重试或换个网络。下载后可用 <a id="sha-link" href="https://github.com/hridss/raynex/releases/latest/download/SHA256SUMS.txt">SHA256SUMS.txt</a> 核对文件完整性。</span>
+  <span class="en">Files are served from GitHub. If downloads are slow, retry later or switch networks. Verify the files with <a href="https://github.com/hridss/raynex/releases/latest/download/SHA256SUMS.txt">SHA256SUMS.txt</a>.</span>
 </p>
 
 <section class="block">
   <h3><span class="zh">装好之后</span><span class="en">After installing</span></h3>
   <div class="shots">
     <figure>
-      <img src="images/launcher-welcome.png" alt="S2Arm 启动器欢迎页" loading="lazy" width="1600" height="1125">
+      <img src="images/launcher-welcome.png" alt="Raynex 启动器欢迎页" loading="lazy" width="1600" height="1125">
       <figcaption><span class="zh">Mac 启动器：准备电脑、添加游戏、放入密钥，三步开始出包。</span><span class="en">Mac launcher: prepare the Mac, add a game, add keys.</span></figcaption>
     </figure>
     <figure>
-      <img src="images/launcher-windows.png" alt="S2Arm Windows 启动器" loading="lazy" width="1600" height="1125">
+      <img src="images/launcher-windows.png" alt="Raynex Windows 启动器" loading="lazy" width="1600" height="1125">
       <figcaption><span class="zh">Windows 启动器：同样的流程，为 iPhone / iPad 出包。</span><span class="en">Windows launcher: the same flow, building for iPhone / iPad.</span></figcaption>
     </figure>
   </div>
@@ -242,7 +242,7 @@ footer p { margin: 6px 0; }
   <div class="facts">
     <div class="fact">
       <b><span class="zh">游戏原件自备</span><span class="en">Bring your own games</span></b>
-      <span><span class="zh">S2Arm 不提供游戏、密钥、固件，也不提供打好的 IPA / APK。</span><span class="en">S2Arm ships no games, keys, firmware or prebuilt IPA / APK.</span></span>
+      <span><span class="zh">Raynex 不提供游戏、密钥、固件，也不提供打好的 IPA / APK。</span><span class="en">Raynex ships no games, keys, firmware or prebuilt IPA / APK.</span></span>
     </div>
     <div class="fact">
       <b><span class="zh">iPhone / iPad</span><span class="en">iPhone / iPad</span></b>
@@ -258,25 +258,25 @@ footer p { margin: 6px 0; }
 <section class="block">
   <h3><span class="zh">更多</span><span class="en">More</span></h3>
   <div class="links">
-    <a id="notes-link" href="https://github.com/jhaizhou-ops/S2Arm/releases/latest"><span class="zh">本版更新说明</span><span class="en">Release notes</span></a>
-    <a href="https://github.com/jhaizhou-ops/S2Arm/releases"><span class="zh">全部历史版本</span><span class="en">All releases</span></a>
-    <a class="zh" href="https://github.com/jhaizhou-ops/S2Arm/blob/main/README.zh-CN.md#开始使用">使用说明</a>
-    <a class="en" href="https://github.com/jhaizhou-ops/S2Arm/blob/main/README.md#getting-started">Getting started</a>
-    <a href="https://github.com/jhaizhou-ops/S2Arm/issues/new/choose"><span class="zh">反馈问题</span><span class="en">Report a problem</span></a>
+    <a id="notes-link" href="https://github.com/hridss/raynex/releases/latest"><span class="zh">本版更新说明</span><span class="en">Release notes</span></a>
+    <a href="https://github.com/hridss/raynex/releases"><span class="zh">全部历史版本</span><span class="en">All releases</span></a>
+    <a class="zh" href="https://github.com/hridss/raynex/blob/main/README.zh-CN.md#开始使用">使用说明</a>
+    <a class="en" href="https://github.com/hridss/raynex/blob/main/README.md#getting-started">Getting started</a>
+    <a href="https://github.com/hridss/raynex/issues/new/choose"><span class="zh">反馈问题</span><span class="en">Report a problem</span></a>
   </div>
 </section>
 </main>
 
 <footer>
-  <p><span class="zh">S2Arm 以 Apache-2.0 许可开源。本页只链接 GitHub 发布页上的官方文件。</span><span class="en">S2Arm is open source under Apache-2.0. This page links only to official files on the GitHub releases page.</span></p>
-  <p><span class="zh">Switch 是任天堂的商标，S2Arm 与任天堂无关。</span><span class="en">Switch is a trademark of Nintendo. S2Arm is not affiliated with Nintendo.</span></p>
+  <p><span class="zh">Raynex 以 Apache-2.0 许可开源。本页只链接 GitHub 发布页上的官方文件。</span><span class="en">Raynex is open source under Apache-2.0. This page links only to official files on the GitHub releases page.</span></p>
+  <p><span class="zh">Switch 是任天堂的商标，Raynex 与任天堂无关。</span><span class="en">Switch is a trademark of Nintendo. Raynex is not affiliated with Nintendo.</span></p>
 </footer>
 
 </div>
 <script>
 (function () {
   'use strict';
-  var REPO = 'jhaizhou-ops/S2Arm';
+  var REPO = 'hridss/raynex';
   var ASSETS = { mac: 'S2Arm-mac-arm64.dmg', win: 'S2Arm-windows-x64.zip' };
   // Windows 安装程序（v0.3.0 起）：最新正式版里有它就把主按钮换成它、压缩包降为「便携版」链接；没有（老版本）就照旧给压缩包，按钮不会指向不存在的文件
   var WIN_SETUP = 'S2Arm-windows-x64-setup.exe';
@@ -292,7 +292,7 @@ footer p { margin: 6px 0; }
   function setLang(l) {
     body.setAttribute('data-lang', l);
     document.documentElement.lang = l === 'zh' ? 'zh-CN' : 'en';
-    document.title = l === 'zh' ? '下载 S2Arm' : 'Download S2Arm';
+    document.title = l === 'zh' ? '下载 Raynex' : 'Download Raynex';
   }
   setLang(pickLang());
   document.getElementById('lang-toggle').addEventListener('click', function () {

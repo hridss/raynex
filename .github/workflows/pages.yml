@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
-# Copyright 2026 S2Arm contributors
+# Copyright 2026 Raynex contributors
 #
-# 把 docs/site/ 下载页发布到 GitHub Pages（https://jhaizhou-ops.github.io/S2Arm/）。
+# 把 docs/site/ 下载页发布到 GitHub Pages（https://hridss.github.io/raynex/）。
 # 只拷静态文件，不构建、不下载依赖。启用方法见 docs/site/README.md。
 name: Pages
 
@@ -10,7 +10,7 @@ on:
     branches: [main]
     paths:
       - docs/site/**
-      - docs/images/s2arm-wordmark-transparent.png
+      - docs/images/raynex-wordmark-transparent.png
       - docs/images/launcher-welcome.png
       - docs/images/launcher-windows.png
       - launchers/macos/Branding/AppIcon-1024.png
@@ -45,7 +45,7 @@ jobs:
           set -eu
           mkdir -p _site/images
           cp docs/site/index.html docs/site/notice.json _site/
-          cp docs/images/s2arm-wordmark-transparent.png docs/images/launcher-welcome.png \
+          cp docs/images/raynex-wordmark-transparent.png docs/images/launcher-welcome.png \
              docs/images/launcher-windows.png _site/images/
           cp launchers/macos/Branding/AppIcon-1024.png _site/images/icon.png
           touch _site/.nojekyll

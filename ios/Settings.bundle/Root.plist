@@ -8,7 +8,7 @@
             <key>Type</key>
             <string>PSGroupSpecifier</string>
             <key>FooterText</key>
-            <string>Other settings are inside S2Arm: the gear at the top right of the library, or the gear at the top left in a game. Only what you may need when the app won’t open is kept here.</string>
+            <string>Other settings are inside Raynex: the gear at the top right of the library, or the gear at the top left in a game. Only what you may need when the app won’t open is kept here.</string>
         </dict>
         <dict>
             <key>Type</key>
@@ -134,7 +134,7 @@
             <key>Title</key>
             <string>Diagnostics</string>
             <key>FooterText</key>
-            <string>Turn this on and switch back to the game: S2Arm packs the logs from the last few runs into a diagnostics bundle and opens the share sheet (AirDrop, Save to Files, WeChat). The bundle contains no saves, keys or game files. The switch turns off after export. You can also export in game by holding four fingers on the screen for 1.5 seconds.</string>
+            <string>Turn this on and switch back to the game: Raynex packs the logs from the last few runs into a diagnostics bundle and opens the share sheet (AirDrop, Save to Files, WeChat). The bundle contains no saves, keys or game files. The switch turns off after export. You can also export in game by holding four fingers on the screen for 1.5 seconds.</string>
         </dict>
         <dict>
             <key>Type</key>

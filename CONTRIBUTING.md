@@ -1,12 +1,12 @@
-# 参与 S2Arm
+# 参与 Raynex
 
 欢迎提交可复现的问题、补充设备测试、修正文档，或改进代码。开始前先搜索已有 Issue 和 PR，避免重复工作。
 
 ## 选择改动范围
 
-问题反馈使用[问题模板](https://github.com/jhaizhou-ops/S2Arm/issues/new/choose)，写清游戏名与版本、设备与系统、包号、复现步骤和实际现象。诊断导出方法见[使用教程](docs/内测教程.md#遇到问题怎么回报)。
+问题反馈使用[问题模板](https://github.com/hridss/raynex/issues/new/choose)，写清游戏名与版本、设备与系统、包号、复现步骤和实际现象。诊断导出方法见[使用教程](docs/内测教程.md#遇到问题怎么回报)。
 
-准备修复代码或实现功能时，先查看[可领取任务](https://github.com/jhaizhou-ops/S2Arm/issues?q=is%3Aissue%20is%3Aopen%20label%3A%E5%8F%AF%E9%A2%86%E5%8F%96)，在对应 Issue 说明范围并按协作循环认领。不对应任务卡的新功能先开 Issue 写一句方案，维护方 1 小时内回「做 / 不做 / 换做法」后再动手；错字、失效链接等文档小修可以直接提 PR。可领取任务开出 24 小时没人认领，维护方会收回自己做。
+准备修复代码或实现功能时，先查看[可领取任务](https://github.com/hridss/raynex/issues?q=is%3Aissue%20is%3Aopen%20label%3A%E5%8F%AF%E9%A2%86%E5%8F%96)，在对应 Issue 说明范围并按协作循环认领。不对应任务卡的新功能先开 Issue 写一句方案，维护方 1 小时内回「做 / 不做 / 换做法」后再动手；错字、失效链接等文档小修可以直接提 PR。可领取任务开出 24 小时没人认领，维护方会收回自己做。
 
 从最新 `origin/main` 创建自己的分支，名称可用 `docs/<主题>`、`runtime/<主题>` 等。Android 也从最新 `origin/main` 开始；旧 `android/integration` 已于 10-27 冻结。不要直接推送 `main`，也不要修改他人的分支。
 

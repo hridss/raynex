@@ -1,6 +1,6 @@
-# 给 AI 代理的说明（S2Arm）
+# 给 AI 代理的说明（Raynex）
 
-你在为 S2Arm 开发：把 Switch 游戏零配置移植到 iPhone / Mac / 安卓 / 鸿蒙。动手前按顺序读：
+你在为 Raynex 开发：把 Switch 游戏零配置移植到 iPhone / Mac / 安卓 / 鸿蒙。动手前按顺序读：
 
 1. [CONTRIBUTING.md](CONTRIBUTING.md)：如何贡献、分支、提交、安全规矩。
 2. [docs/贡献指南.md](docs/贡献指南.md)：开发流程、代码风格、测试要求。

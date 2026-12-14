@@ -6,7 +6,7 @@
   "mac",
   "windows"
  ],
- "url": "https://jhaizhou-ops.github.io/S2Arm/",
+ "url": "https://hridss.github.io/raynex/",
  "badge": {
   "zh-Hans": "v0.6.0 新功能",
   "en": "New in v0.6.0"
@@ -33,20 +33,20 @@
     "en": "One app · All your games"
    },
    "title": {
-    "zh-Hans": "装一次 S2Arm，游戏一款一款加进去",
-    "en": "Install S2Arm once, then add games one by one"
+    "zh-Hans": "装一次 Raynex，游戏一款一款加进去",
+    "en": "Install Raynex once, then add games one by one"
    },
    "what": {
-    "zh-Hans": "以前每款游戏是一个单独的 App；现在手机上**只有一个 S2Arm**，所有游戏都在它的游戏库里。",
-    "en": "Games used to be separate apps; now there is **one S2Arm** on your phone and every game is in its library."
+    "zh-Hans": "以前每款游戏是一个单独的 App；现在手机上**只有一个 Raynex**，所有游戏都在它的游戏库里。",
+    "en": "Games used to be separate apps; now there is **one Raynex** on your phone and every game is in its library."
    },
    "how": {
-    "zh-Hans": "先在电脑上把 S2Arm 装到手机，以后哪款想玩就把哪款「**推到 iPhone**」。S2Arm 更新时**不用重新推游戏**，存档也都在。",
-    "en": "Install S2Arm on your phone from the computer, then **Push to iPhone** whichever game you want to play. Updating S2Arm **doesn't mean sending games again**, and your saves stay."
+    "zh-Hans": "先在电脑上把 Raynex 装到手机，以后哪款想玩就把哪款「**推到 iPhone**」。Raynex 更新时**不用重新推游戏**，存档也都在。",
+    "en": "Install Raynex on your phone from the computer, then **Push to iPhone** whichever game you want to play. Updating Raynex **doesn't mean sending games again**, and your saves stay."
    },
    "where": {
-    "zh-Hans": "iPhone 主屏上的 S2Arm 图标，打开就是游戏库。",
-    "en": "The S2Arm icon on your iPhone Home Screen opens the library."
+    "zh-Hans": "iPhone 主屏上的 Raynex 图标，打开就是游戏库。",
+    "en": "The Raynex icon on your iPhone Home Screen opens the library."
    }
   },
   {
@@ -63,16 +63,16 @@
     "en": "App and games now install separately"
    },
    "what": {
-    "zh-Hans": "以前出包会把游戏和 App 打成一个包；现在 **S2Arm 这个 App 只装一次**，每款游戏单独「**推到 iPhone**」，只推这一款。",
-    "en": "Export used to build the game and the app into one package. Now **the S2Arm app is installed once** and each game is sent on its own with **Push to iPhone**."
+    "zh-Hans": "以前出包会把游戏和 App 打成一个包；现在 **Raynex 这个 App 只装一次**，每款游戏单独「**推到 iPhone**」，只推这一款。",
+    "en": "Export used to build the game and the app into one package. Now **the Raynex app is installed once** and each game is sent on its own with **Push to iPhone**."
    },
    "how": {
-    "zh-Hans": "第一次：连上手机，在游戏库第一格「S2Arm」里点「**安装 S2Arm**」。之后选一款点「**推到 iPhone**」。装好后同一处就是「**续签 S2Arm**」，7 天内点一下，游戏不用重推。",
-    "en": "First time: connect your phone and click **Install S2Arm** on the S2Arm card. Then pick a game and click **Push to iPhone**. The same button then reads **Renew S2Arm**; click it within 7 days."
+    "zh-Hans": "第一次：连上手机，在游戏库第一格「Raynex」里点「**安装 Raynex**」。之后选一款点「**推到 iPhone**」。装好后同一处就是「**续签 Raynex**」，7 天内点一下，游戏不用重推。",
+    "en": "First time: connect your phone and click **Install Raynex** on the Raynex card. Then pick a game and click **Push to iPhone**. The same button then reads **Renew Raynex**; click it within 7 days."
    },
    "where": {
-    "zh-Hans": "装 App、续签：游戏库**第一格「S2Arm」**。推游戏：每款下面的「**推到 iPhone**」。AltStore / SideStore 装的 S2Arm，这里改给「**推所选到 iPhone**」「**导出 S2Arm.ipa**」等按钮。",
-    "en": "App: **the S2Arm card first in the library**. Games: **Push to iPhone** under each one. AltStore / SideStore installs get **Send selected to iPhone** and **Export S2Arm.ipa** here."
+    "zh-Hans": "装 App、续签：游戏库**第一格「Raynex」**。推游戏：每款下面的「**推到 iPhone**」。AltStore / SideStore 装的 Raynex，这里改给「**推所选到 iPhone**」「**导出 Raynex.ipa**」等按钮。",
+    "en": "App: **the Raynex card first in the library**. Games: **Push to iPhone** under each one. AltStore / SideStore installs get **Send selected to iPhone** and **Export Raynex.ipa** here."
    }
   },
   {
@@ -93,11 +93,11 @@
     "en": "Self-signing? Import games on your phone"
    },
    "what": {
-    "zh-Hans": "把 AltStore / SideStore 的签名证书导进 S2Arm，之后电脑导出的或朋友分享的游戏，放进手机就能玩。**不用电脑登录 Apple ID，也不用新建证书。**",
-    "en": "Bring your AltStore / SideStore certificate into S2Arm, and games from your computer or a friend play right on the phone. **No Apple ID sign-in, no new certificate.**"
+    "zh-Hans": "把 AltStore / SideStore 的签名证书导进 Raynex，之后电脑导出的或朋友分享的游戏，放进手机就能玩。**不用电脑登录 Apple ID，也不用新建证书。**",
+    "en": "Bring your AltStore / SideStore certificate into Raynex, and games from your computer or a friend play right on the phone. **No Apple ID sign-in, no new certificate.**"
    },
    "how": {
-    "zh-Hans": "SideStore：S2Arm 齿轮 →「**签名证书**」→「**从 SideStore 获取**」。AltStore：在它的设置里导出签名证书、设密码，再点「**导入 .p12…**」。然后把 .s2arm 和 .img 放进「**放这里导入**」，或在电脑上点「**推所选到 iPhone**」。",
+    "zh-Hans": "SideStore：Raynex 齿轮 →「**签名证书**」→「**从 SideStore 获取**」。AltStore：在它的设置里导出签名证书、设密码，再点「**导入 .p12…**」。然后把 .s2arm 和 .img 放进「**放这里导入**」，或在电脑上点「**推所选到 iPhone**」。",
     "en": "SideStore: gear → **Signing certificate** → **Get from SideStore**. AltStore: export the certificate with a password, then **Import .p12…**. Then drop .s2arm + .img into **Import Here**."
    },
    "where": {
@@ -132,16 +132,16 @@
     "en": "Your games and saves stay"
    },
    "what": {
-    "zh-Hans": "0.6.0 起手机上统一用一个 S2Arm 装所有游戏。你手机上原来的游戏、存档、游戏数据**都会留着**，不用重新出包，也不用重传游戏数据。",
-    "en": "From 0.6.0 there is one S2Arm app for all your games. The games, saves and game data already on your phone **all stay**; no exporting again, no sending game data again."
+    "zh-Hans": "0.6.0 起手机上统一用一个 Raynex 装所有游戏。你手机上原来的游戏、存档、游戏数据**都会留着**，不用重新出包，也不用重传游戏数据。",
+    "en": "From 0.6.0 there is one Raynex app for all your games. The games, saves and game data already on your phone **all stay**; no exporting again, no sending game data again."
    },
    "how": {
-    "zh-Hans": "① Mac：设置「签名身份」下点「**登录 Apple ID**」。② 连上手机，在第一格「S2Arm」点「**更新 S2Arm**」，先备份存档再换新 App。③ 同一页列出旧游戏，点「**更新这 N 款**」，每款约 1–2 分钟。不用点 S 级优化。",
-    "en": "① Mac: Settings → Signing identity → **Sign In with Apple ID**. ② Connect the phone, click **Update S2Arm** (saves back up first). ③ Click **Update these N games**, 1–2 min each."
+    "zh-Hans": "① Mac：设置「签名身份」下点「**登录 Apple ID**」。② 连上手机，在第一格「Raynex」点「**更新 Raynex**」，先备份存档再换新 App。③ 同一页列出旧游戏，点「**更新这 N 款**」，每款约 1–2 分钟。不用点 S 级优化。",
+    "en": "① Mac: Settings → Signing identity → **Sign In with Apple ID**. ② Connect the phone, click **Update Raynex** (saves back up first). ③ Click **Update these N games**, 1–2 min each."
    },
    "where": {
-    "zh-Hans": "第 ③ 步前这些游戏显示「**需要导入一次 .s2arm**」，存档都在。自签玩家：点「安装 S2Arm」，在未登录那页点「**改为导出自签包（不用连手机）**」得到 S2Arm.ipa，用 AltStore 装上。",
-    "en": "Until ③, these games show **Needs its .s2arm once**; saves are safe. Self-signers: Install S2Arm → **Export for self-signing instead (no iPhone needed)** → install S2Arm.ipa with AltStore."
+    "zh-Hans": "第 ③ 步前这些游戏显示「**需要导入一次 .s2arm**」，存档都在。自签玩家：点「安装 Raynex」，在未登录那页点「**改为导出自签包（不用连手机）**」得到 Raynex.ipa，用 AltStore 装上。",
+    "en": "Until ③, these games show **Needs its .s2arm once**; saves are safe. Self-signers: Install Raynex → **Export for self-signing instead (no iPhone needed)** → install Raynex.ipa with AltStore."
    }
   },
   {

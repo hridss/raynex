@@ -1,4 +1,4 @@
-/* iOS「設定」App 裡 S2Arm 頁（Root.plist）的繁體中文：鍵是 Root.plist 裡的英文原文（#316），與 zh-Hans.lproj/Root.strings 一一對應 */
+/* iOS「設定」App 裡 Raynex 頁（Root.plist）的繁體中文：鍵是 Root.plist 裡的英文原文（#316），與 zh-Hans.lproj/Root.strings 一一對應 */
 "Switch Mode (Restart the Game to Apply)" = "Switch 模式（變更後需重新啟動遊戲）";
 "Docked mode is how the Switch runs in its dock; when off, Handheld mode is used. The actual resolution and quality are up to the game; this is set separately from the compatible / high-performance run mode. Takes effect on next launch." = "TV 模式對應 Switch 接上底座時的模式，關閉時使用手提模式。實際解析度和畫質由遊戲決定；與相容 / 高效能執行模式分開設定。下次啟動時生效。";
 "Docked Mode" = "TV 模式";
@@ -27,7 +27,7 @@
 "Save in the game first, then close and reopen the app. Save management opens before the game starts, where you can export a backup or import a .s2asave file from a Mac. Your current save is kept before restoring. The switch turns off once the game starts." = "請先在遊戲內儲存，再關閉並重新開啟 App。存檔管理會在遊戲啟動前開啟，可匯出備份或匯入 Mac 的 .s2asave 檔案。回復前會保留原本的存檔。開始遊戲後開關會自動關閉。";
 "Manage Saves on Next Open" = "下次開啟時管理存檔";
 "Diagnostics" = "診斷";
-"Turn this on and switch back to the game: S2Arm packs the logs from the last few runs into a diagnostics bundle and opens the share sheet (AirDrop, Save to Files, WeChat). The bundle contains no saves, keys or game files. The switch turns off after export. You can also export in game by holding four fingers on the screen for 1.5 seconds." = "開啟這個開關後切回遊戲，S2Arm 會把最近幾次執行的紀錄打包成診斷包，並開啟分享面板（AirDrop、儲存到「檔案」、微信）。診斷包不含存檔、金鑰和遊戲檔案。匯出後開關會自動關閉。在遊戲中用四指同時長按螢幕 1.5 秒也能匯出。";
+"Turn this on and switch back to the game: Raynex packs the logs from the last few runs into a diagnostics bundle and opens the share sheet (AirDrop, Save to Files, WeChat). The bundle contains no saves, keys or game files. The switch turns off after export. You can also export in game by holding four fingers on the screen for 1.5 seconds." = "開啟這個開關後切回遊戲，Raynex 會把最近幾次執行的紀錄打包成診斷包，並開啟分享面板（AirDrop、儲存到「檔案」、微信）。診斷包不含存檔、金鑰和遊戲檔案。匯出後開關會自動關閉。在遊戲中用四指同時長按螢幕 1.5 秒也能匯出。";
 "Export Diagnostics When the App Opens" = "開啟 App 時匯出診斷包";
 "About This Build (Read-Only)" = "關於本包（唯讀）";
 "Fixed when the package was built and can’t be changed: graphics mode, direct library version and build time." = "出包時就已決定，無法更改：畫面模式、直連庫版本、出包時間。";
@@ -36,4 +36,4 @@
 "Build Time (UTC)" = "出包時間（UTC）";
 "Build ID" = "包號";
 "Unknown (shown after opening a game once)" = "未知（開啟一次遊戲後顯示）";
-"Other settings are inside S2Arm: the gear at the top right of the library, or the gear at the top left in a game. Only what you may need when the app won’t open is kept here." = "其餘設定都在 S2Arm 裡：遊戲庫右上角的齒輪，或遊戲裡左上角的齒輪。這裡只留 App 打不開時可能要改的幾項。";
+"Other settings are inside Raynex: the gear at the top right of the library, or the gear at the top left in a game. Only what you may need when the app won’t open is kept here." = "其餘設定都在 Raynex 裡：遊戲庫右上角的齒輪，或遊戲裡左上角的齒輪。這裡只留 App 打不開時可能要改的幾項。";

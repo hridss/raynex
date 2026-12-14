@@ -17,25 +17,25 @@ struct IMLGuideView: View {
     struct Way: Identifiable { let id: String; let name: String; let verdict: Verdict; let steps: String }
 
     static var ways: [Way] {
-        [Way(id: "launcher", name: shellText("S2Arm launcher (recommended)"), verdict: .keeps,
-             steps: shellText("In S2Arm on your Mac or Windows PC, click “Renew S2Arm” on the S2Arm card first in the library. It signs with your Apple ID and keeps this permission, even with a free Apple ID. If you still see the notice after reinstalling, add it with GetMoreRam below, then click “Renew S2Arm” again.")),
+        [Way(id: "launcher", name: shellText("Raynex launcher (recommended)"), verdict: .keeps,
+             steps: shellText("In Raynex on your Mac or Windows PC, click “Renew Raynex” on the Raynex card first in the library. It signs with your Apple ID and keeps this permission, even with a free Apple ID. If you still see the notice after reinstalling, add it with GetMoreRam below, then click “Renew Raynex” again.")),
          Way(id: "cert", name: shellText("Your own developer certificate"), verdict: .fixes,
-             steps: shellText("If you sign with your own .p12 certificate and provisioning profile: on the Apple Developer website, turn on “Increased Memory Limit” for S2Arm’s App ID, regenerate the provisioning profile, then sign and install S2Arm again with the new profile. A profile without it can’t carry this permission.")),
+             steps: shellText("If you sign with your own .p12 certificate and provisioning profile: on the Apple Developer website, turn on “Increased Memory Limit” for Raynex’s App ID, regenerate the provisioning profile, then sign and install Raynex again with the new profile. A profile without it can’t carry this permission.")),
          Way(id: "altstore", name: "AltStore Classic", verdict: .keeps,
-             steps: shellText("Use AltStore Classic 2.2 or later and install S2Arm again (a refresh is not enough). A free Apple ID works.")),
+             steps: shellText("Use AltStore Classic 2.2 or later and install Raynex again (a refresh is not enough). A free Apple ID works.")),
          Way(id: "sidestore", name: "SideStore", verdict: .drops,
-             steps: shellText("SideStore (0.7.0 and earlier) drops this permission when it signs. Add it with GetMoreRam below, then install S2Arm again in SideStore.")),
+             steps: shellText("SideStore (0.7.0 and earlier) drops this permission when it signs. Add it with GetMoreRam below, then install Raynex again in SideStore.")),
          Way(id: "sideloadly", name: "Sideloadly", verdict: .unsupported,
              steps: shellText("Not supported for now: Sideloadly doesn’t say it keeps this permission with a free Apple ID. Its custom entitlement option needs a paid Apple Developer account.")),
          Way(id: "getmoreram", name: "GetMoreRam", verdict: .fixes,
-             steps: shellText("Already installed? Sideload GetMoreRam with the same Apple ID you used for S2Arm (it takes one of a free account’s app slots; delete it afterwards), sign in, open App IDs and tap Refresh, choose S2Arm, tap “Add Increased Memory Limit”, then install S2Arm again with the same tool."))]
+             steps: shellText("Already installed? Sideload GetMoreRam with the same Apple ID you used for Raynex (it takes one of a free account’s app slots; delete it afterwards), sign in, open App IDs and tap Refresh, choose Raynex, tap “Add Increased Memory Limit”, then install Raynex again with the same tool."))]
     }
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    Text(shellText("S2Arm needs the “Increased Memory Limit” permission. Without it, large games can run out of memory and close. Whether your copy keeps it depends on how S2Arm was signed."))
+                    Text(shellText("Raynex needs the “Increased Memory Limit” permission. Without it, large games can run out of memory and close. Whether your copy keeps it depends on how Raynex was signed."))
                         .font(.system(size: 15)).foregroundStyle(.white.opacity(0.85)).fixedSize(horizontal: false, vertical: true)
                     ForEach(Self.ways) { way in row(way) }
                 }
