@@ -56,17 +56,17 @@ class DisplayName(unittest.TestCase):
 
     def test_ascii_display_name(self):
         """侧载工具建 App ID 用的 ASCII 显示名（11-04 S0-5）：美式英语 → 英式英语 → 其余语言里第一个整个用拉丁字母写的标题；
-        冒号、撇号等去掉、空白并一，重音字母去附加符；后缀里的中文去掉；没有拉丁标题 → 「S2Arm」（11-05：不拿中日韩标题删字凑名）"""
+        冒号、撇号等去掉、空白并一，重音字母去附加符；后缀里的中文去掉；没有拉丁标题 → 「Raynex」（11-05：不拿中日韩标题删字凑名）"""
         cases = [  # (夹具各语言名字, 后缀, 手写期望)
-            ({14: '集合啦！动物森友会', 0: 'Animal Crossing: New Horizons'}, '', 'Animal Crossing New Horizons S2Arm'),
-            ({14: '泰拉瑞亚', 1: "Terraria's World"}, '实验', 'Terraria s World S2Arm'),
-            ({14: '测试游戏'}, '', 'S2Arm'),
-            ({14: '测试游戏', 2: 'ゼルダ BOTW'}, 'Exp 2', 'S2Arm Exp 2'),   # 日文标题夹英文：删字只剩残片，不用
-            # 11-05 脑锻炼中文版真标题（只有韩 / 繁 / 简）：旧规则删字得「Nintendo Switch S2Arm」
+            ({14: '集合啦！动物森友会', 0: 'Animal Crossing: New Horizons'}, '', 'Animal Crossing New Horizons Raynex'),
+            ({14: '泰拉瑞亚', 1: "Terraria's World"}, '实验', 'Terraria s World Raynex'),
+            ({14: '测试游戏'}, '', 'Raynex'),
+            ({14: '测试游戏', 2: 'ゼルダ BOTW'}, 'Exp 2', 'Raynex Exp 2'),   # 日文标题夹英文：删字只剩残片，不用
+            # 11-05 脑锻炼中文版真标题（只有韩 / 繁 / 简）：旧规则删字得「Nintendo Switch Raynex」
             ({12: '매일매일 Nintendo Switch 두뇌 트레이닝', 13: '腦科學專家 川島隆太博士監修 大人的Nintendo Switch腦部鍛鍊',
-              14: '脑科学专家 川岛隆太博士监修 大人的Nintendo Switch脑部锻炼'}, '', 'S2Arm'),
-            ({14: '宝可梦', 3: 'Pokémon Épée'}, '', 'Pokemon Epee S2Arm'),   # 法语槽拉丁标题，重音去附加符
-            ({14: '宝可梦', 2: 'ポケモン', 6: 'Pokémon'}, '', 'Pokemon S2Arm'),   # 非拉丁槽跳过，取后面的拉丁槽
+              14: '脑科学专家 川岛隆太博士监修 大人的Nintendo Switch脑部锻炼'}, '', 'Raynex'),
+            ({14: '宝可梦', 3: 'Pokémon Épée'}, '', 'Pokemon Epee Raynex'),   # 法语槽拉丁标题，重音去附加符
+            ({14: '宝可梦', 2: 'ポケモン', 6: 'Pokémon'}, '', 'Pokemon Raynex'),   # 非拉丁槽跳过，取后面的拉丁槽
         ]
         for names, suf, want in cases:
             with self.subTest(names=names):
@@ -75,20 +75,20 @@ class DisplayName(unittest.TestCase):
                 self.assertEqual(got, want); self.assertTrue(got.isascii())
 
     def test_localized_names(self):
-        """各系统语言的桌面名（11-05 维护者「手机上 App 都叫游戏名 S2Arm」）：nacp 每个有标题的语言槽 → <lproj>：「<该语言标题> S2Arm[ 后缀]」；
+        """各系统语言的桌面名（11-05 维护者「手机上 App 都叫游戏名 Raynex」）：nacp 每个有标题的语言槽 → <lproj>：「<该语言标题> Raynex[ 后缀]」；
         简 / 繁中文槽空时用中文优先选出的名字"""
         cases = [  # (夹具各语言名字, 后缀, 手写期望)
             ({12: '매일매일 Nintendo Switch 두뇌 트레이닝', 13: '腦科學專家 大人的Nintendo Switch腦部鍛鍊', 14: '脑科学专家 大人的Nintendo Switch脑部锻炼'}, '',
-             {'ko': '매일매일 Nintendo Switch 두뇌 트레이닝 S2Arm', 'zh-Hant': '腦科學專家 大人的Nintendo Switch腦部鍛鍊 S2Arm',
-              'zh-Hans': '脑科学专家 大人的Nintendo Switch脑部锻炼 S2Arm', 'en': '脑科学专家 大人的Nintendo Switch脑部锻炼 S2Arm'}),
-            # DQ10（11-07）：只有日文标题 → 开发区域 en 也给日文名（英文系统桌面不再只显示「S2Arm」）
+             {'ko': '매일매일 Nintendo Switch 두뇌 트레이닝 Raynex', 'zh-Hant': '腦科學專家 大人的Nintendo Switch腦部鍛鍊 Raynex',
+              'zh-Hans': '脑科学专家 大人的Nintendo Switch脑部锻炼 Raynex', 'en': '脑科学专家 大人的Nintendo Switch脑部锻炼 Raynex'}),
+            # DQ10（11-07）：只有日文标题 → 开发区域 en 也给日文名（英文系统桌面不再只显示「Raynex」）
             ({2: 'ドラゴンクエストX　目覚めし五つの種族　オフライン'}, '',
-             {'ja': 'ドラゴンクエストX　目覚めし五つの種族　オフライン S2Arm', 'en': 'ドラゴンクエストX　目覚めし五つの種族　オフライン S2Arm',
-              'zh-Hans': 'ドラゴンクエストX　目覚めし五つの種族　オフライン S2Arm', 'zh-Hant': 'ドラゴンクエストX　目覚めし五つの種族　オフライン S2Arm'}),
+             {'ja': 'ドラゴンクエストX　目覚めし五つの種族　オフライン Raynex', 'en': 'ドラゴンクエストX　目覚めし五つの種族　オフライン Raynex',
+              'zh-Hans': 'ドラゴンクエストX　目覚めし五つの種族　オフライン Raynex', 'zh-Hant': 'ドラゴンクエストX　目覚めし五つの種族　オフライン Raynex'}),
             ({0: 'The Legend of Zelda', 2: 'ゼルダの伝説', 14: '塞尔达传说'}, '实验',
-             {'en': 'The Legend of Zelda S2Arm 实验', 'ja': 'ゼルダの伝説 S2Arm 实验', 'zh-Hans': '塞尔达传说 S2Arm 实验', 'zh-Hant': '塞尔达传说 S2Arm 实验'}),
+             {'en': 'The Legend of Zelda Raynex 实验', 'ja': 'ゼルダの伝説 Raynex 实验', 'zh-Hans': '塞尔达传说 Raynex 实验', 'zh-Hant': '塞尔达传说 Raynex 实验'}),
             ({0: 'Game', 1: 'Game UK', 15: 'Jogo'}, '',
-             {'en': 'Game S2Arm', 'en-GB': 'Game UK S2Arm', 'pt-BR': 'Jogo S2Arm', 'zh-Hans': 'Game S2Arm', 'zh-Hant': 'Game S2Arm'}),
+             {'en': 'Game Raynex', 'en-GB': 'Game UK Raynex', 'pt-BR': 'Jogo Raynex', 'zh-Hans': 'Game Raynex', 'zh-Hant': 'Game Raynex'}),
         ]
         for names, suf, want in cases:
             with self.subTest(names=names):
@@ -97,12 +97,12 @@ class DisplayName(unittest.TestCase):
 
     def test_language_priority(self):
         cases = [  # (夹具各语言名字, 手写期望)
-            ({14: '集合啦！动物森友会', 13: '集合啦！動物森友會', 0: 'Animal Crossing: New Horizons'}, '集合啦！动物森友会 S2Arm'),
-            ({13: '集合啦！動物森友會', 0: 'Animal Crossing: New Horizons'}, '集合啦！動物森友會 S2Arm'),
-            ({0: 'Slay the Spire', 2: 'スレイ・ザ・スパイア'}, 'Slay the Spire S2Arm'),
-            ({1: 'EA SPORTS FC 26'}, 'EA SPORTS FC 26 S2Arm'),
-            ({2: 'ドラゴンクエストX'}, 'ドラゴンクエストX S2Arm'),
-            ({12: '한국어', 3: 'Français'}, 'Français S2Arm'),   # 其余语言按序号：3 在 12 前
+            ({14: '集合啦！动物森友会', 13: '集合啦！動物森友會', 0: 'Animal Crossing: New Horizons'}, '集合啦！动物森友会 Raynex'),
+            ({13: '集合啦！動物森友會', 0: 'Animal Crossing: New Horizons'}, '集合啦！動物森友會 Raynex'),
+            ({0: 'Slay the Spire', 2: 'スレイ・ザ・スパイア'}, 'Slay the Spire Raynex'),
+            ({1: 'EA SPORTS FC 26'}, 'EA SPORTS FC 26 Raynex'),
+            ({2: 'ドラゴンクエストX'}, 'ドラゴンクエストX Raynex'),
+            ({12: '한국어', 3: 'Français'}, 'Français Raynex'),   # 其余语言按序号：3 在 12 前
         ]
         for names, want in cases:
             with self.subTest(names=names):
@@ -111,27 +111,27 @@ class DisplayName(unittest.TestCase):
 
     def test_dir_forms_and_suffix(self):
         self.put(nacp({14: '空洞骑士 丝之歌', 0: 'Hollow Knight: Silksong'}))
-        self.assertEqual(dn.display_name(self.base), '空洞骑士 丝之歌 S2Arm')                 # 解包目录 / 产物根：ctl/control.nacp
-        self.assertEqual(dn.display_name(self.base, '实验'), '空洞骑士 丝之歌 S2Arm 实验')     # 后缀在 S2Arm 之后，游戏名在最前
+        self.assertEqual(dn.display_name(self.base), '空洞骑士 丝之歌 Raynex')                 # 解包目录 / 产物根：ctl/control.nacp
+        self.assertEqual(dn.display_name(self.base, '实验'), '空洞骑士 丝之歌 Raynex 实验')     # 后缀在 Raynex 之后，游戏名在最前
         flat = self.base / 'flat'
         self.put(nacp({0: 'Raiders'}), 'flat/control.nacp')
-        self.assertEqual(dn.display_name(flat), 'Raiders S2Arm')                              # 目录里直接放 control.nacp
-        self.assertEqual(self.cli(self.base, '--suffix', '实验')[:2], (0, '空洞骑士 丝之歌 S2Arm 实验'))
+        self.assertEqual(dn.display_name(flat), 'Raiders Raynex')                              # 目录里直接放 control.nacp
+        self.assertEqual(self.cli(self.base, '--suffix', '实验')[:2], (0, '空洞骑士 丝之歌 Raynex 实验'))
         self.assertEqual(self.cli(self.base, '--title')[:2], (0, '空洞骑士 丝之歌'))
 
     def test_synth_nacp_from_ns2_dump(self):
         # ns2_dump 合成：16 项都写导出文件夹名（维护者 11-04「导不出来就用文件夹名」），照常读、不另判
         self.put(nacp({i: 'DonkeyKongBananza' for i in range(16)}))
         (self.base / 'ctl' / 'README.synth').write_text('合成', encoding='utf-8')
-        self.assertEqual(dn.display_name(self.base), 'DonkeyKongBananza S2Arm')
+        self.assertEqual(dn.display_name(self.base), 'DonkeyKongBananza Raynex')
 
     def test_compressed_32_languages(self):
-        self.assertEqual(dn.display_name(self.put(nacp({14: '马力欧赛车8 豪华版', 20: 'x'}, compressed=True))), '马力欧赛车8 豪华版 S2Arm')
-        self.assertEqual(dn.display_name(self.put(nacp({20: 'Only Late Slot'}, compressed=True))), 'Only Late Slot S2Arm')
+        self.assertEqual(dn.display_name(self.put(nacp({14: '马力欧赛车8 豪华版', 20: 'x'}, compressed=True))), '马力欧赛车8 豪华版 Raynex')
+        self.assertEqual(dn.display_name(self.put(nacp({20: 'Only Late Slot'}, compressed=True))), 'Only Late Slot Raynex')
 
     def test_bad_entry_skipped(self):
-        self.assertEqual(dn.display_name(self.put(nacp({14: b'\xff\xfe', 0: 'Good Name'}))), 'Good Name S2Arm')
-        self.assertEqual(dn.display_name(self.put(nacp({14: '  带空格  '}))), '带空格 S2Arm')
+        self.assertEqual(dn.display_name(self.put(nacp({14: b'\xff\xfe', 0: 'Good Name'}))), 'Good Name Raynex')
+        self.assertEqual(dn.display_name(self.put(nacp({14: '  带空格  '}))), '带空格 Raynex')
 
     def test_red_no_title(self):
         # 负对照：取不到 → 报红退出 1，不退回程序号 / 款名 / 对照表
