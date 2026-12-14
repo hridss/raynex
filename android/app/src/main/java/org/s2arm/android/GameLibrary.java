@@ -256,25 +256,42 @@ final class GameLibrary {
         });
     }
 
-    /** 两件套导入：扫「放这里导入」（getExternalMediaDirs()[0]/放这里导入/）。在 worker 线程上；文件夹空着时不碰原生库。 */
+    /** 两件套导入：扫「放这里导入」（getExternalMediaDirs()[0]/放这里导入/）与玩家指定的游戏目录。在 worker 线程上；没有导入目标时不碰原生库。 */
     private void importTwoFiles() {
         File[] media = context.getExternalMediaDirs();
-        if (media == null || media.length == 0 || media[0] == null) return;
-        try { importTwoFilesIn(media[0]); }
-        finally { dropScanned = TwoFileImport.settled(media[0]); }   // 扫完的样子（成功的已挪走、失败的留着）：没再变就不再扫
+        File media0 = media != null && media.length > 0 ? media[0] : null;
+        try {
+            if (media0 != null) importTwoFilesIn(media0);
+            importGameDirs();
+        } finally { if (media0 != null) dropScanned = TwoFileImport.settled(media0); }   // 扫完的样子（成功的已挪走、失败的留着）：没再变就不再扫
     }
 
     private void importTwoFilesIn(File media0) {
-        File[] media = {media0};
-        TwoFileImport.scan(media[0], context.getFilesDir(), this::stageNative, progress(), new TwoFileImport.Listener() {
+        TwoFileImport.scan(media0, context.getFilesDir(), this::stageNative, progress(), importListener(TwoFileImport.DROP, false));
+    }
+
+    /** 玩家在设置里指定的游戏目录：原地导入（.img 不挪、文件不删），导入过的按文件戳跳过。 */
+    private void importGameDirs() {
+        for (GameDirs.Dir dir : GameDirs.list(context)) {
+            if (!dir.readable()) continue;   // 认不出路径 / 权限被收回：设置页说明，扫描照常跳过
+            try {
+                TwoFileImport.scanLibrary(dir.path, context.getFilesDir(), this::stageNative, progress(), importListener(dir.name, true));
+            } catch (RuntimeException error) { tell("Game folder scan failed (" + dir.name + "): " + error); }
+        }
+    }
+
+    /** 两件套导入的回调：玩家看到的那句由界面按结果码出（ImportNotice），这里只写日志；玩家目录额外持久化「已导入」的戳。 */
+    private TwoFileImport.Listener importListener(String origin, boolean rememberPairs) {
+        return new TwoFileImport.Listener() {
             @Override public void result(TwoFileImport.Result result, GameInstall.Result installed) {
-                // 玩家看到的那句由界面按结果码出（ImportNotice），这里只写日志
-                if (installed != null) tell("Game " + outcome(installed) + " from " + TwoFileImport.DROP + "/" + result.file);
-                else tell(result.toString());
+                if (installed != null) tell("Game " + outcome(installed) + " from " + origin + "/" + result.file);
+                else tell(result.toString() + (rememberPairs ? " (" + origin + ")" : ""));
                 listener.onImportResult(result);
             }
             @Override public void onImportStart(String s2armName, String imgName, long bytes) { listener.onImportStart(s2armName, imgName, bytes); }
-        });
+            @Override public boolean alreadyImported(File pack, File img) { return rememberPairs && GameDirs.isImported(context, pack, img); }
+            @Override public void rememberImported(File pack, File img) { if (rememberPairs) GameDirs.rememberImported(context, pack, img); }
+        };
     }
 
     private String[] stageNative(File s2arm, File img, File stage) throws IOException {

@@ -109,7 +109,7 @@ def problems(src):
     need('ReportDialog.show(this, () -> exportDiagnostics(exportButton, false), () -> exportDiagnostics(exportButton, true))'
          in body(lib, 'private void showReport()'),
          'library: the entry opens ReportDialog with the existing export / save paths')
-    need('appSection.addView(buildAppCards());' in lib, 'library: Report a Problem sits in the App settings section')
+    need('appSection.addView(appCardsView);' in lib, 'library: Report a Problem sits in the App settings section')
     need('saveButton' not in lib and 'setText(R.string.save_diagnostics)' not in lib.split('notice = new LinearLayout', 1)[0],
          'library: no separate Save diagnostics button in the panel (the report page has it, as iOS has one entry)')
     need('noticeReport.setOnClickListener(v -> { hideNotice(); showReport(); });' in lib
@@ -207,7 +207,7 @@ class ReportDialogTest(unittest.TestCase):
             ('library', '        exportButton = new Button(this);   // 报修忙碌状态锚点（不上屏；进度走状态行）\n',
              '        exportButton = new Button(this);   // 报修忙碌状态锚点（不上屏；进度走状态行）\n'
              '        Button saveButton = new Button(this); saveButton.setText(R.string.save_diagnostics);\n', 'library: no separate Save diagnostics button in the panel'),
-            ('library', 'appSection.addView(buildAppCards());', 'gameSection.addView(buildAppCards());', 'library: Report a Problem sits in the App settings section'),
+            ('library', 'appSection.addView(appCardsView);', 'gameSection.addView(appCardsView);', 'library: Report a Problem sits in the App settings section'),
             ('dialog', 'case REJECTED: return activity.getString(R.string.report_fail_rejected);',
              'case REJECTED: return activity.getString(R.string.report_fail_rejected, o.error);',
              'dialog: rejected / server error show no error code'),

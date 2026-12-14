@@ -446,6 +446,15 @@ def _augment_ui_stubs():
         'android/graphics/Bitmap.java': 'package android.graphics; public class Bitmap {}',
         'android/widget/ImageView.java':
             'package android.widget; import android.content.Context; public class ImageView extends android.view.View { public ImageView(Context c){} public void setImageBitmap(android.graphics.Bitmap b){} public void setScaleType(ScaleType t){} public enum ScaleType {CENTER_CROP} }',
+        'org/s2arm/android/GameDirs.java':
+            'package org.s2arm.android; import java.io.File; import java.util.List;'
+            ' final class GameDirs { static final class Dir { final String uri,name; final File path;'
+            ' Dir(String u,String n,File p){uri=u;name=n;path=p;} boolean readable(){return false;} }'
+            ' static List<Dir> list(android.content.Context c){return java.util.List.of();}'
+            ' static boolean add(android.content.Context c, android.net.Uri u){return false;}'
+            ' static void remove(android.content.Context c, Dir d){}'
+            ' static boolean isImported(android.content.Context c, File pack, File img){return false;}'
+            ' static void rememberImported(android.content.Context c, File pack, File img){} }',
         'org/s2arm/android/AndroidNextendoSettings.java':
             'package org.s2arm.android; final class AndroidNextendoSettings { static void show(android.app.Activity a) {} static void apply(android.app.Activity a) {} }',
         'android/widget/Switch.java':
@@ -530,6 +539,11 @@ def _augment_ui_stubs():
     STUBS['android/widget/LinearLayout.java'] = STUBS['android/widget/LinearLayout.java'].replace(
         'public int marginEnd;',
         'public int marginEnd, topMargin, leftMargin, rightMargin, bottomMargin;')
+    STUBS['android/widget/LinearLayout.java'] = STUBS['android/widget/LinearLayout.java'].replace(
+        'public void removeAllViews(){children.clear();}',
+        'public void removeAllViews(){children.clear();} public int indexOfChild(android.view.View v){return children.indexOf(v);}'
+        ' public void removeView(android.view.View v){children.remove(v);}'
+        ' public void addView(android.view.View v,int index){children.add(index,v);}')
     STUBS['org/s2arm/android/CommunityPatchSettings.java'] = (
         'package org.s2arm.android; final class CommunityPatchSettings {'
         ' static String table(android.content.Context c, String t) throws java.io.IOException, BootContract.BadGame {return null;}'
