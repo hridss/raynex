@@ -92,6 +92,22 @@ final class GameDirs {
         } catch (SecurityException alreadyReleased) { /* 玩家在系统里先收回了：没有可释放的 */ }
     }
 
+    /** 配置目录顶层文件的样子（名字 / 大小 / 修改时间），前台轮询拿它和上次比；没有目录回空串。只列目录，不读文件内容。 */
+    static String signature(Context context) {
+        StringBuilder out = new StringBuilder();
+        for (Dir dir : list(context)) {
+            out.append(dir.uri).append('|');
+            if (dir.path == null || !dir.path.isDirectory()) { out.append("-\n"); continue; }
+            File[] files = dir.path.listFiles(f -> !f.getName().startsWith("."));
+            if (files == null) { out.append("?\n"); continue; }
+            java.util.Arrays.sort(files);
+            for (File file : files)
+                out.append(file.getName()).append(':').append(file.length()).append(':').append(file.lastModified()).append(';');
+            out.append('\n');
+        }
+        return out.toString();
+    }
+
     /** 这一对导入过而且两个文件都没变（大小 / 修改时间）：不再重导。 */
     static boolean isImported(Context context, File pack, File img) {
         String was = prefs(context).getString(IMPORTED + pack.getAbsolutePath(), null);

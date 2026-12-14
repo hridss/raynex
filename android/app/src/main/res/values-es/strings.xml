@@ -33,7 +33,7 @@
     <string name="import_refresh">Actualizar</string>
     <string name="import_how">Cómo copiarlos</string>
     <string name="import_how_title">Importar juegos</string>
-    <string name="import_how_text">Cada juego son dos archivos: NOMBRE.s2arm y NOMBRE.img. Pon los dos en esta carpeta del teléfono:\n%1$s\nVuelve a Raynex y se importarán automáticamente; después la carpeta se vacía.\n\n• Cable USB a un ordenador: en el teléfono elige \"Transferencia de archivos\", abre esta carpeta en el ordenador y arrastra los dos archivos.\n• Gestor de archivos del teléfono: mueve los dos archivos descargados a esta carpeta.\n• Raynex en tu ordenador: con el teléfono conectado por cable, Raynex puede enviar los dos archivos directamente a esta carpeta al terminar la exportación.\n• También puedes tocar un .s2arm en una app de chat o de descargas y elegir \"Abrir con Raynex\"; el .img tiene que ir igualmente a esta carpeta.</string>
+    <string name="import_how_text">Cada juego son dos archivos: NOMBRE.s2arm y NOMBRE.img. Primero añade una carpeta en Ajustes → Carpetas de juegos y luego pon los dos archivos en una de esas carpetas. Raynex escanea las carpetas añadidas al iniciar, al volver al primer plano o al pulsar Actualizar; los archivos importados se quedan donde están.\n\n• Cable USB a un ordenador: elige «Transferencia de archivos» en el teléfono, abre la carpeta de juegos en el ordenador y arrastra los dos archivos.\n• Gestor de archivos del teléfono: mueve los dos archivos descargados a la carpeta de juegos.\n• Raynex en tu ordenador: con el teléfono conectado por cable, Raynex puede enviar los dos archivos directamente a la app tras exportar.\n• También puedes tocar un .s2arm en un chat o app de descargas y elegir «Abrir con Raynex»; el .img sigue yendo a una carpeta de juegos.</string>
     <string name="import_dismiss">Entendido</string>
     <string name="import_running">Importando %1$s (%2$s)…</string>
     <string name="import_opening">Importando %1$s…</string>
@@ -288,7 +288,7 @@
     <string name="library_your_games">TUS JUEGOS</string>
     <string name="library_position">%1$d de %2$d</string>
     <string name="library_empty">Aún no hay juegos</string>
-    <string name="library_empty_hint">Pon los dos archivos de cada juego, NOMBRE.s2arm y NOMBRE.img, en la carpeta \"%1$s\" de este teléfono. Vuelve aquí y se importarán automáticamente.</string>
+    <string name="library_empty_hint">Añade una carpeta de juegos en Ajustes → Carpetas de juegos, pon dentro los dos archivos de cada juego (NOMBRE.s2arm y NOMBRE.img) y aparecerán aquí automáticamente.</string>
     <string name="library_playtime_minutes">{0} min de juego</string>
     <string name="library_playtime_hours">{0} h de juego</string>
     <string name="library_playtime_today">hoy</string>
@@ -491,7 +491,9 @@
     <string name="appsettings_data_note">Carpeta fija de la app; pon los dos archivos en Importar juegos.</string>
     <string name="appsettings_data_value">En este dispositivo</string>
     <string name="game_dirs_group">Carpeta de juegos</string>
-    <string name="game_dirs_note">Añade carpetas de este teléfono o de la tarjeta SD con pares .s2arm + .img. Los archivos permanecen donde están; los pares nuevos o modificados se importan al iniciar la app, al volver al primer plano o al pulsar Actualizar.</string>
+    <string name="game_dirs_note">Los juegos solo se importan desde estas carpetas. Los archivos permanecen donde están; los pares nuevos o modificados se importan al iniciar la app, al volver al primer plano o al pulsar Actualizar. Sin carpetas aquí, no se escanea nada automáticamente.</string>
+    <string name="game_dirs_none">Aún no hay carpetas de juegos</string>
+    <string name="game_dirs_none_note">Añade una para importar juegos</string>
     <string name="game_dirs_add">Añadir carpeta de juegos…</string>
     <string name="game_dirs_add_note">Elige una carpeta del almacenamiento interno o de la tarjeta SD.</string>
     <string name="game_dirs_unsupported">Esta carpeta no se puede leer como archivos. Elige una del almacenamiento interno o de la tarjeta SD.</string>
@@ -514,7 +516,7 @@
     <string name="import_game_running">%1$s se está ejecutando ahora. Sal del juego y vuelve aquí; se importará automáticamente.</string>
     <string name="import_version_mismatch">%1$s: el .s2arm y el .img se exportaron desde versiones distintas de este juego (juego base o actualización distintos). Usa un par exportado desde la misma versión.</string>
     <string name="library_image_missing_title">Faltan datos del juego</string>
-    <string name="library_image_missing_text">Los datos de %1$s (su .img) ya no están: puede que se hayan movido o borrado. Vuelve a poner %1$s.s2arm y %1$s.img de tu ordenador en la carpeta \"%2$s\"; se importarán de nuevo cuando vuelvas aquí.</string>
+    <string name="library_image_missing_text">Los datos de juego de %1$s (su .img) ya no están: puede que se hayan movido o borrado. Vuelve a poner %1$s.s2arm y %1$s.img en la carpeta de juegos desde la que se importó; se importará otra vez al volver aquí.</string>
     <string name="library_unusable_title">No se puede iniciar este juego</string>
     <string name="library_unusable_app_text">%1$s se exportó para otra versión de esta app, así que no puede iniciarse. En tu ordenador, vuelve a exportarlo con el lanzador más reciente y envíalo de nuevo al teléfono.</string>
     <string name="library_unusable_broken_text">No se puede leer %1$s: puede que no se terminara de copiar o que esté dañado. Vuelve a enviarlo al teléfono desde tu ordenador.</string>

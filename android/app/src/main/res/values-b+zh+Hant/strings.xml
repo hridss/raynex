@@ -33,7 +33,7 @@
     <string name="import_refresh">重新整理</string>
     <string name="import_how">如何複製進來</string>
     <string name="import_how_title">匯入遊戲</string>
-    <string name="import_how_text">每款遊戲有兩個檔案：名字.s2arm 和 名字.img。把兩個都放進手機上的這個資料夾：\n%1$s\n回到 Raynex 就會自動匯入，匯入完資料夾會清空。\n\n• 傳輸線連電腦：手機上選「傳輸檔案」，在電腦上打開這個資料夾，把兩個檔案拖進去。\n• 手機上的檔案管理員：把下載好的兩個檔案移到這個資料夾。\n• 電腦上的 Raynex：手機用傳輸線連著電腦時，Raynex 出完包可以把兩個檔案直接推進這個資料夾。\n• 在聊天、下載等 App 裡點 .s2arm，選「用 Raynex 開啟」也可以；.img 還是要放進這個資料夾。</string>
+    <string name="import_how_text">每款遊戲有兩個檔案：名字.s2arm 和 名字.img。先在「設定 → 遊戲目錄」新增一個資料夾，再把兩個檔案放進這些資料夾裡。Raynex 會在啟動、回到前景或點重新整理時掃描新增的目錄；匯入後檔案留在原處。\n\n• 傳輸線連電腦：手機上選「傳輸檔案」，在電腦上開啟遊戲目錄，把兩個檔案拖進去。\n• 手機上的檔案管理器：把下載好的兩個檔案移到遊戲目錄。\n• 電腦上的 Raynex：手機用傳輸線連著電腦時，Raynex 出完包可以把兩個檔案直接推進 App。\n• 在聊天、下載等 App 裡點 .s2arm，選「用 Raynex 開啟」也行；.img 仍要放進遊戲目錄。</string>
     <string name="import_dismiss">知道了</string>
     <string name="import_running">正在匯入 %1$s（%2$s）…</string>
     <string name="import_opening">正在匯入 %1$s…</string>
@@ -288,7 +288,7 @@
     <string name="library_your_games">你的遊戲</string>
     <string name="library_position">第 %1$d 個，共 %2$d</string>
     <string name="library_empty">還沒有遊戲</string>
-    <string name="library_empty_hint">把每款遊戲的 .s2arm 和 .img 兩個檔案複製到手機的「%1$s」資料夾，回到這裡就會自動匯入。</string>
+    <string name="library_empty_hint">先去「設定 → 遊戲目錄」新增一個資料夾，把每款遊戲的 .s2arm 和 .img 兩個檔案放進去，回到這裡就會自動出現。</string>
     <string name="library_playtime_minutes">玩了 {0} 分鐘</string>
     <string name="library_playtime_hours">玩了 {0} 小時</string>
     <string name="library_playtime_today">今天</string>
@@ -491,7 +491,9 @@
     <string name="appsettings_data_note">本機固定目錄；在「匯入遊戲」裡放兩件套。</string>
     <string name="appsettings_data_value">本機</string>
     <string name="game_dirs_group">遊戲目錄</string>
-    <string name="game_dirs_note">新增手機或 SD 卡上放著 .s2arm + .img 的資料夾。檔案原地不動；新放入或換過的兩件套會在 App 啟動、回到前景或點重新整理時匯入。</string>
+    <string name="game_dirs_note">遊戲只從這些目錄匯入。檔案原地不動；新放入或換過的兩件套會在 App 啟動、回到前景或點重新整理時匯入。沒有新增目錄時不會自動掃描其他位置。</string>
+    <string name="game_dirs_none">還沒有遊戲目錄</string>
+    <string name="game_dirs_none_note">新增一個才能匯入遊戲</string>
     <string name="game_dirs_add">新增遊戲目錄…</string>
     <string name="game_dirs_add_note">選一個本機儲存空間或 SD 卡上的資料夾。</string>
     <string name="game_dirs_unsupported">這個資料夾無法當成檔案讀取；請選本機儲存空間或 SD 卡上的資料夾。</string>
@@ -514,7 +516,7 @@
     <string name="import_game_running">%1$s 正在執行，結束遊戲回到這裡會自動匯入。</string>
     <string name="import_version_mismatch">%1$s：.s2arm 和 .img 是這款遊戲不同版本匯出的（本體或更新不同），請用同一版本匯出的一對。</string>
     <string name="library_image_missing_title">需要遊戲資料</string>
-    <string name="library_image_missing_text">%1$s 的遊戲資料（.img）不見了，可能被移走或刪掉了。把電腦上匯出的 %1$s.s2arm 和 %1$s.img 一起放回「%2$s」資料夾，回到這裡會重新匯入。</string>
+    <string name="library_image_missing_text">%1$s 的遊戲資料（.img）不見了，可能被移走或刪掉了。把 %1$s.s2arm 和 %1$s.img 一起放回匯入時用的遊戲目錄，回到這裡會重新匯入。</string>
     <string name="library_unusable_title">這款遊戲無法啟動</string>
     <string name="library_unusable_app_text">%1$s 是給別的 App 版本匯出的包，和目前的 App 不相符，無法啟動。請在電腦上用新版啟動器重新匯出，再傳到手機上一次。</string>
     <string name="library_unusable_broken_text">%1$s 的包讀不了，可能沒傳完或已損壞。請在電腦上重新傳到手機上一次。</string>

@@ -234,40 +234,45 @@ final class GameLibrary {
         });
     }
 
-    private String dropScanned;   // 只在 worker 线程读写：上次扫两件套之后导入文件夹的样子（TwoFileImport.settled）
+    /** 电脑推送在导入文件夹里留的标记：只有带标记的那一次才扫默认文件夹（玩家手动放的文件不再是「默认目录」）。 */
+    static final String PUSH_MARKER = ".raynex-push";
+    private String gameDirsScanned;   // 只在 worker 线程读写：上次扫完时配置目录的签名（GameDirs.signature）
     private final java.util.concurrent.atomic.AtomicBoolean pollQueued = new java.util.concurrent.atomic.AtomicBoolean();
 
     /**
-     * 前台轮询（LibraryActivity 在前台时每 2 秒调）：导入文件夹拷完了（没有还在拷的）、且和上次扫完时不一样，就扫一遍两件套并报库。
+     * 前台轮询（LibraryActivity 在前台时每 2 秒调）：玩家配置的游戏目录变了，就扫一遍两件套并报库。
      * 只列目录、读文件头，不碰原生库；worker 上已排着一次就不再排（长导入期间不堆积）。
      */
     void pollImports() {
         if (selectedTitle != null || !pollQueued.compareAndSet(false, true)) return;
         worker.execute(() -> {
             pollQueued.set(false);
-            File[] media = context.getExternalMediaDirs();
-            if (media == null || media.length == 0 || media[0] == null) return;
-            String now = TwoFileImport.settled(media[0]);
-            if (now == null || now.equals(dropScanned)) return;
-            tell("Import folder changed and nothing is still copying: scanning two-file imports");
+            if (GameDirs.list(context).isEmpty()) return;
+            String now = GameDirs.signature(context);
+            if (now.equals(gameDirsScanned)) return;
+            tell("Game folders changed: scanning two-file imports");
             try { importTwoFiles(); }
             catch (RuntimeException error) { tell("Two-file import scan failed: " + error); }
             logLibrary();
         });
     }
 
-    /** 两件套导入：扫「放这里导入」（getExternalMediaDirs()[0]/放这里导入/）与玩家指定的游戏目录。在 worker 线程上；没有导入目标时不碰原生库。 */
+    /** 两件套导入：只扫玩家在设置里配置的游戏目录；电脑推送的导入文件夹只在带推送标记时扫一次。在 worker 线程上；没有导入目标时不碰原生库。 */
     private void importTwoFiles() {
-        File[] media = context.getExternalMediaDirs();
-        File media0 = media != null && media.length > 0 ? media[0] : null;
         try {
-            if (media0 != null) importTwoFilesIn(media0);
             importGameDirs();
-        } finally { if (media0 != null) dropScanned = TwoFileImport.settled(media0); }   // 扫完的样子（成功的已挪走、失败的留着）：没再变就不再扫
+            importPushedInbox();
+        } finally { gameDirsScanned = GameDirs.signature(context); }
     }
 
-    private void importTwoFilesIn(File media0) {
-        TwoFileImport.scan(media0, context.getFilesDir(), this::stageNative, progress(), importListener(TwoFileImport.DROP, false));
+    /** 电脑推送：启动器先放 .raynex-push 标记再推文件；App 启动 / 回前台看到标记才扫默认导入文件夹，扫完删标记。 */
+    private void importPushedInbox() {
+        File[] media = context.getExternalMediaDirs();
+        if (media == null || media.length == 0 || media[0] == null) return;
+        File marker = new File(TwoFileImport.dropDir(media[0]), PUSH_MARKER);
+        if (!marker.isFile()) return;
+        TwoFileImport.scan(media[0], context.getFilesDir(), this::stageNative, progress(), importListener(TwoFileImport.DROP, false));
+        if (!marker.delete()) tell("Push marker not removed: " + marker);
     }
 
     /** 玩家在设置里指定的游戏目录：原地导入（.img 不挪、文件不删），导入过的按文件戳跳过。 */
@@ -331,9 +336,14 @@ final class GameLibrary {
                 failure("Opened .s2arm not received: " + error.getMessage(), R.string.player_err_import, error);
                 return;
             }
-            importTwoFiles();
+            importOpenedFolder(media[0]);
             logLibrary();
         });
+    }
+
+    /** 用 Raynex 打开的单文件：拷进导入文件夹后只扫这一次（不走配置目录的常规扫描）。 */
+    private void importOpenedFolder(File media0) {
+        TwoFileImport.scan(media0, context.getFilesDir(), this::stageNative, progress(), importListener(TwoFileImport.DROP, false));
     }
 
     /**

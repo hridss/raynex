@@ -37,12 +37,12 @@
     <string name="import_refresh">Refresh</string>
     <string name="import_how">How to copy them in</string>
     <string name="library_image_missing_title">Needs game data</string>
-    <string name="library_image_missing_text">%1$s\'s game data (its .img) is gone – it may have been moved or deleted. Put %1$s.s2arm and %1$s.img from your computer back into the \"%2$s\" folder; it imports again when you come back here.</string>
+    <string name="library_image_missing_text">%1$s's game data (its .img) is gone – it may have been moved or deleted. Put %1$s.s2arm and %1$s.img back into the game folder it was imported from; it imports again when you come back here.</string>
     <string name="library_unusable_title">Can\'t start this game</string>
     <string name="library_unusable_app_text">%1$s was made for a different version of this app, so it can\'t start. On your computer, export it again with the latest launcher and send it to your phone again.</string>
     <string name="library_unusable_broken_text">%1$s can\'t be read – it may not have finished copying, or it\'s damaged. On your computer, send it to your phone again.</string>
     <string name="import_how_title">Import games</string>
-    <string name="import_how_text">Each game is two files: NAME.s2arm and NAME.img. Put both into this folder on your phone:\n%1$s\nCome back to Raynex and they\'re imported automatically; the folder is emptied afterwards.\n\n• USB cable to a computer: on the phone choose \"File transfer\", open this folder on the computer and drag the two files in.\n• File manager on the phone: move the two downloaded files into this folder.\n• Raynex on your computer: with the phone connected by cable, Raynex can push the two files straight into this folder after exporting.\n• Tapping a .s2arm in a chat or download app and choosing \"Open with Raynex\" works too; the .img still goes into this folder.</string>
+    <string name="import_how_text">Each game is two files: NAME.s2arm and NAME.img. First add a folder in Settings → Game folders, then put both files into one of those folders. Raynex scans added folders when it starts, returns to the foreground, or you tap Refresh; imported files stay where they are.\n\n• USB cable to a computer: on the phone choose "File transfer", open the game folder on the computer and drag the two files in.\n• File manager on the phone: move the two downloaded files into the game folder.\n• Raynex on your computer: with the phone connected by cable, Raynex can push the two files straight into the app after exporting.\n• Tapping a .s2arm in a chat or download app and choosing "Open with Raynex" also works; the .img still goes into a game folder.</string>
     <string name="import_dismiss">OK</string>
     <string name="import_running">Importing %1$s (%2$s)…</string>
     <string name="import_opening">Importing %1$s…</string>
@@ -310,7 +310,7 @@
     <string name="library_your_games">YOUR GAMES</string>
     <string name="library_position">%1$d of %2$d</string>
     <string name="library_empty">No games yet</string>
-    <string name="library_empty_hint">Put each game\'s two files, NAME.s2arm and NAME.img, into the \"%1$s\" folder on this phone. Come back here and they\'re imported automatically.</string>
+    <string name="library_empty_hint">Add a game folder in Settings → Game folders, put each game's two files (NAME.s2arm and NAME.img) in it, and they show up here automatically.</string>
     <!-- Playtime line under the library card (Playtime.java): verbatim from launchers/shared/experience.v1.json library.playtime.*; {0} is the placeholder -->
     <string name="library_playtime_minutes">Played {0} min</string>
     <string name="library_playtime_hours">Played {0} h</string>
@@ -522,7 +522,9 @@
     <string name="appsettings_data_note">Fixed app folder; put the two files in Import games.</string>
     <string name="appsettings_data_value">On this device</string>
     <string name="game_dirs_group">Game folders</string>
-    <string name="game_dirs_note">Add folders on this phone or SD card that contain .s2arm + .img pairs. Files stay where they are; new or changed pairs import when the app starts, returns to the foreground, or you tap Refresh.</string>
+    <string name="game_dirs_note">Games import only from these folders. Files stay where they are; new or changed pairs import when the app starts, returns to the foreground, or you tap Refresh. Without a folder here, nothing is scanned automatically.</string>
+    <string name="game_dirs_none">No game folders yet</string>
+    <string name="game_dirs_none_note">Add one to import games</string>
     <string name="game_dirs_add">Add game folder…</string>
     <string name="game_dirs_add_note">Pick a folder in internal storage or on an SD card.</string>
     <string name="game_dirs_unsupported">This folder cannot be read as files. Pick one in internal storage or on an SD card.</string>

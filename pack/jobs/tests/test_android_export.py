@@ -536,6 +536,7 @@ class PushTests(unittest.TestCase):
             ["shell", "mkdir", "-p", inbox],
             ["push", "/lib/G/名字.img", inbox + "/名字.img"],
             ["push", "/lib/G/名字.s2arm", inbox + "/名字.s2arm"],
+            ["shell", "touch", inbox + "/.raynex-push"],
             ["shell", "monkey", "-p", "org.s2arm.android", "-c", "android.intent.category.LAUNCHER", "1"]])
         self.assertFalse(any(c[0] == "install" for c in self.calls))   # 不再 adb install 每款 APK
 
