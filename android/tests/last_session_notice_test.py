@@ -39,10 +39,10 @@ def _replace(text, old, new):
 def stubs():
     # 只借替身：game_library_import_test 的 *Probe.java 是它自己的测试驱动（ImportProbe / W2ImportProbe / ReportProbe，后者引用 ImportProbe），一律不带
     out = {k: v for k, v in _imports.STUBS.items() if not k.endswith('Probe.java')}
-    out['android/view/View.java'] = _replace(out['android/view/View.java'],
-        'public void setEnabled(boolean enabled){throw new AssertionError("diagnostic export unexpectedly called");}',
-        'public static final java.util.List<Object[]> enabledLog=new java.util.concurrent.CopyOnWriteArrayList<>();'
-        ' public void setEnabled(boolean enabled){enabledLog.add(new Object[]{this,enabled});}')
+    if 'setEnabled(boolean enabled){throw new AssertionError' in out['android/view/View.java']:
+        out['android/view/View.java'] = _replace(out['android/view/View.java'],
+            'public void setEnabled(boolean enabled){throw new AssertionError("diagnostic export unexpectedly called");}',
+            ' public void setEnabled(boolean enabled){enabledLog.add(new Object[]{this,enabled});}')
     # TextView 替身（text / textId）直接用 game_library_import_test 那一份
     out['android/widget/Button.java'] = '''package android.widget; import android.content.Context; import android.view.View;
  public class Button extends TextView { public static final java.util.List<Button> all=new java.util.ArrayList<>(); private View.OnClickListener listener; public void setAllCaps(boolean b){}
@@ -120,7 +120,7 @@ public class LastSessionProbe {
    demand(eventually(() -> shown(exporting)),"second fg marker must show the notice");
    boolean separate=false;for(android.widget.Button b:android.widget.Button.all)separate|=b.textId==R.string.export_diagnostics||b.textId==R.string.save_diagnostics;
    demand(!separate,"the notice must offer Report a Problem, not separate export / save buttons");
-   android.widget.Button panelReport=button(R.string.report_problem,0),noticeReport=button(R.string.report_problem,1);
+   android.widget.Button panelReport=(android.widget.Button)field(a,"exportButton"),noticeReport=button(R.string.report_problem,0);
    android.view.View.enabledLog.clear();noticeReport.performClick();
    demand(!shown(a),"choosing Report a Problem must hide the notice");
    demand(ReportDialog.calls==1,"the notice's Report a Problem must open the report page");
@@ -160,7 +160,7 @@ public class LastSessionProbe {
 '''
 
 CHECK_CALL = '        checkLastSession();\n'
-NOTICE_REPORT = '{ hideNotice(); exportButton.performClick(); }'
+NOTICE_REPORT = '{ hideNotice(); showReport(); }'
 NOTICE_ADD = '        noticeActions.addView(noticeReport); noticeActions.addView(noticeDismiss);\n'
 NOTICE_IN_COLUMN = '        column.addView(notice, noticeParams);\n'
 NOTICE_OVERLAY = '        root.addView(notice, new android.widget.FrameLayout.LayoutParams(-1, -2, android.view.Gravity.BOTTOM));\n'

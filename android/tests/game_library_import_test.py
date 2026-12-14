@@ -103,7 +103,7 @@ STUBS = {
  public void setClipData(ClipData value){throw new AssertionError("diagnostic share unexpectedly called");}
  public static Intent createChooser(Intent intent,CharSequence title){throw new AssertionError("diagnostic share unexpectedly called");}
  public Intent addCategory(String category){throw new AssertionError("diagnostic save unexpectedly called");} }''',
-'android/view/View.java': '''package android.view; public class View { public View(){} public View(android.content.Context c){} public void setOnClickListener(OnClickListener l){} public static final int VISIBLE=0, GONE=8; public void setBackgroundColor(int c){} public void setPadding(int a,int b,int c,int d){} private int vis; public void setVisibility(int v){vis=v;} public int getVisibility(){return vis;} public interface OnClickListener {void onClick(View v);} public void setEnabled(boolean enabled){throw new AssertionError("diagnostic export unexpectedly called");}
+'android/view/View.java': '''package android.view; public class View { public View(){} public View(android.content.Context c){} public void setOnClickListener(OnClickListener l){} public static final int VISIBLE=0, GONE=8; public void setBackgroundColor(int c){} public void setPadding(int a,int b,int c,int d){} private int vis; public void setVisibility(int v){vis=v;} public int getVisibility(){return vis;} public interface OnClickListener {void onClick(View v);} public static final java.util.List<Object[]> enabledLog=new java.util.concurrent.CopyOnWriteArrayList<>(); public void setEnabled(boolean enabled){enabledLog.add(new Object[]{this,enabled});}
  private static int nextId=1; private int id; public static int generateViewId(){return nextId++;} public void setId(int v){id=v;} public int getId(){return id;}
  public Object layoutParams; public void setLayoutParams(Object p){layoutParams=p;} }''',
 'android/widget/TextView.java': '''package android.widget; import android.view.View; import android.content.Context; import java.util.concurrent.*;
@@ -334,7 +334,7 @@ public class ImportProbe {
    try {
    activity.setIntent(intent);activity.onCreate(null);
    java.lang.reflect.Field fpsField=LibraryActivity.class.getDeclaredField("fpsOverlay");fpsField.setAccessible(true);
-   android.widget.CheckBox fps=(android.widget.CheckBox)fpsField.get(activity);
+   android.widget.CompoundButton fps=(android.widget.CompoundButton)fpsField.get(activity);
    demand(fps.isChecked(),"saved FPS preference did not populate checkbox");
    fps.setChecked(false); demand(!prefs.getBoolean("fps",true),"checkbox change did not publish FPS preference");
    prefs.edit().putBoolean("fps",true).apply(); android.util.Log.queue.clear(); activity.onResume();done(android.util.Log.queue);
