@@ -20,7 +20,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: S2Arm 版本
+      label: Raynex 版本
       description: 电脑上启动器「关于」里的版本号（例如 0.2.2）；只用一键出包命令的，填出包结束时打印的包号。
       placeholder: 0.2.2
     validations:

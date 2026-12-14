@@ -1,7 +1,7 @@
 {
   "app": {
     "bundleName": "io.s2arm.ohos.dev",
-    "vendor": "S2Arm",
+    "vendor": "Raynex",
     "versionCode": 36,
     "versionName": "0.5.0",
     "icon": "$media:app_icon",

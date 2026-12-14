@@ -121,42 +121,42 @@
         }
       }
     },
-    "Put games exported from the computer (their .s2arm and .img files) in a folder, for example on an external drive, and add it here. S2Arm plays them from that folder without copying the game data in. Saves stay in this app. Format the drive as APFS. After you update a game on the computer, export it again so this device gets the new version. When the drive isn’t connected, its games stay in the library, greyed out, and come back once it is.": {
+    "Put games exported from the computer (their .s2arm and .img files) in a folder, for example on an external drive, and add it here. Raynex plays them from that folder without copying the game data in. Saves stay in this app. Format the drive as APFS. After you update a game on the computer, export it again so this device gets the new version. When the drive isn’t connected, its games stay in the library, greyed out, and come back once it is.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Put games exported from the computer (their .s2arm and .img files) in a folder, for example on an external drive, and add it here. S2Arm plays them from that folder without copying the game data in. Saves stay in this app. Format the drive as APFS. After you update a game on the computer, export it again so this device gets the new version. When the drive isn’t connected, its games stay in the library, greyed out, and come back once it is."
+            "value": "Put games exported from the computer (their .s2arm and .img files) in a folder, for example on an external drive, and add it here. Raynex plays them from that folder without copying the game data in. Saves stay in this app. Format the drive as APFS. After you update a game on the computer, export it again so this device gets the new version. When the drive isn’t connected, its games stay in the library, greyed out, and come back once it is."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "把电脑导出的游戏（它的 .s2arm 和 .img 文件）放进一个文件夹，比如外接硬盘里的，再在这里添加它。S2Arm 直接从那个文件夹里玩，游戏数据不拷进来。存档留在本 App 里。硬盘要格式化成 APFS。在电脑上更新游戏后，再导出一次，这台设备才拿到新版。硬盘没接上时，它里面的游戏仍留在游戏库里、显示为灰色，接上后自己恢复。"
+            "value": "把电脑导出的游戏（它的 .s2arm 和 .img 文件）放进一个文件夹，比如外接硬盘里的，再在这里添加它。Raynex 直接从那个文件夹里玩，游戏数据不拷进来。存档留在本 App 里。硬盘要格式化成 APFS。在电脑上更新游戏后，再导出一次，这台设备才拿到新版。硬盘没接上时，它里面的游戏仍留在游戏库里、显示为灰色，接上后自己恢复。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "把電腦匯出的遊戲（它的 .s2arm 和 .img 檔案）放進一個資料夾，例如外接硬碟裡的，再在這裡新增它。S2Arm 直接從那個資料夾裡玩，遊戲資料不複製進來。存檔留在本 App 裡。硬碟要格式化成 APFS。在電腦上更新遊戲後，再匯出一次，這台裝置才拿到新版。硬碟沒接上時，它裡面的遊戲仍留在遊戲庫裡、顯示為灰色，接上後自己恢復。"
+            "value": "把電腦匯出的遊戲（它的 .s2arm 和 .img 檔案）放進一個資料夾，例如外接硬碟裡的，再在這裡新增它。Raynex 直接從那個資料夾裡玩，遊戲資料不複製進來。存檔留在本 App 裡。硬碟要格式化成 APFS。在電腦上更新遊戲後，再匯出一次，這台裝置才拿到新版。硬碟沒接上時，它裡面的遊戲仍留在遊戲庫裡、顯示為灰色，接上後自己恢復。"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "パソコンから書き出したゲーム（.s2arm と .img ファイル）をフォルダ（外付けドライブ内など）に入れ、ここで追加してください。S2Arm はゲームデータをコピーせずにそのフォルダから直接遊びます。セーブデータはこの App 内に残ります。ドライブは APFS でフォーマットしてください。パソコンでゲームを更新したら、もう一度書き出すとこのデバイスに新しいバージョンが届きます。ドライブがつながっていないときも、そのゲームはグレー表示でライブラリに残り、つなぐと元に戻ります。"
+            "value": "パソコンから書き出したゲーム（.s2arm と .img ファイル）をフォルダ（外付けドライブ内など）に入れ、ここで追加してください。Raynex はゲームデータをコピーせずにそのフォルダから直接遊びます。セーブデータはこの App 内に残ります。ドライブは APFS でフォーマットしてください。パソコンでゲームを更新したら、もう一度書き出すとこのデバイスに新しいバージョンが届きます。ドライブがつながっていないときも、そのゲームはグレー表示でライブラリに残り、つなぐと元に戻ります。"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pon los juegos exportados desde el ordenador (sus archivos .s2arm e .img) en una carpeta, por ejemplo en un disco externo, y añádela aquí. S2Arm los juega desde esa carpeta sin copiar los datos del juego. Las partidas guardadas se quedan en esta app. Formatea el disco como APFS. Después de actualizar un juego en el ordenador, vuelve a exportarlo para que este dispositivo reciba la nueva versión. Si el disco no está conectado, sus juegos siguen en la biblioteca, en gris, y vuelven cuando lo conectas."
+            "value": "Pon los juegos exportados desde el ordenador (sus archivos .s2arm e .img) en una carpeta, por ejemplo en un disco externo, y añádela aquí. Raynex los juega desde esa carpeta sin copiar los datos del juego. Las partidas guardadas se quedan en esta app. Formatea el disco como APFS. Después de actualizar un juego en el ordenador, vuelve a exportarlo para que este dispositivo reciba la nueva versión. Si el disco no está conectado, sus juegos siguen en la biblioteca, en gris, y vuelven cuando lo conectas."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Placez les jeux exportés depuis l’ordinateur (leurs fichiers .s2arm et .img) dans un dossier, par exemple sur un disque externe, puis ajoutez-le ici. S2Arm les lance depuis ce dossier sans copier les données du jeu. Les sauvegardes restent dans cette app. Formatez le disque en APFS. Après avoir mis à jour un jeu sur l’ordinateur, exportez-le à nouveau pour que cet appareil reçoive la nouvelle version. Si le disque n’est pas branché, ses jeux restent dans la bibliothèque, en gris, et reviennent une fois le disque branché."
+            "value": "Placez les jeux exportés depuis l’ordinateur (leurs fichiers .s2arm et .img) dans un dossier, par exemple sur un disque externe, puis ajoutez-le ici. Raynex les lance depuis ce dossier sans copier les données du jeu. Les sauvegardes restent dans cette app. Formatez le disque en APFS. Après avoir mis à jour un jeu sur l’ordinateur, exportez-le à nouveau pour que cet appareil reçoive la nouvelle version. Si le disque n’est pas branché, ses jeux restent dans la bibliothèque, en gris, et reviennent une fois le disque branché."
           }
         }
       }
@@ -201,42 +201,42 @@
         }
       }
     },
-    "This game is in a game source folder S2Arm can’t reach right now, such as an external drive that isn’t connected. Connect the drive or put the folder back, and the game is ready again by itself. Your saves are in this app and aren’t affected. To stop using that folder, remove it under Game sources in Settings.": {
+    "This game is in a game source folder Raynex can’t reach right now, such as an external drive that isn’t connected. Connect the drive or put the folder back, and the game is ready again by itself. Your saves are in this app and aren’t affected. To stop using that folder, remove it under Game sources in Settings.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This game is in a game source folder S2Arm can’t reach right now, such as an external drive that isn’t connected. Connect the drive or put the folder back, and the game is ready again by itself. Your saves are in this app and aren’t affected. To stop using that folder, remove it under Game sources in Settings."
+            "value": "This game is in a game source folder Raynex can’t reach right now, such as an external drive that isn’t connected. Connect the drive or put the folder back, and the game is ready again by itself. Your saves are in this app and aren’t affected. To stop using that folder, remove it under Game sources in Settings."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "这款游戏在某个游戏来源文件夹里，S2Arm 现在打不开它，比如外接硬盘没有接上。接好硬盘或把文件夹放回原处，游戏会自己恢复可玩。存档在本 App 里，不受影响。不想再用这个文件夹，在设置的「游戏来源」里移除它。"
+            "value": "这款游戏在某个游戏来源文件夹里，Raynex 现在打不开它，比如外接硬盘没有接上。接好硬盘或把文件夹放回原处，游戏会自己恢复可玩。存档在本 App 里，不受影响。不想再用这个文件夹，在设置的「游戏来源」里移除它。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "這款遊戲在某個遊戲來源資料夾裡，S2Arm 現在打不開它，例如外接硬碟沒有接上。接好硬碟或把資料夾放回原處，遊戲會自己恢復可玩。存檔在本 App 裡，不受影響。不想再用這個資料夾，在設定的「遊戲來源」裡移除它。"
+            "value": "這款遊戲在某個遊戲來源資料夾裡，Raynex 現在打不開它，例如外接硬碟沒有接上。接好硬碟或把資料夾放回原處，遊戲會自己恢復可玩。存檔在本 App 裡，不受影響。不想再用這個資料夾，在設定的「遊戲來源」裡移除它。"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "このゲームはゲームの取り込み元フォルダにありますが、S2Arm からいま開けません（外付けドライブがつながっていないなど）。ドライブをつなぐか、フォルダを元の場所に戻すと、自動でまた遊べるようになります。セーブデータはこの App 内にあり、影響はありません。このフォルダを使わない場合は、設定の「ゲームの取り込み元」から削除してください。"
+            "value": "このゲームはゲームの取り込み元フォルダにありますが、Raynex からいま開けません（外付けドライブがつながっていないなど）。ドライブをつなぐか、フォルダを元の場所に戻すと、自動でまた遊べるようになります。セーブデータはこの App 内にあり、影響はありません。このフォルダを使わない場合は、設定の「ゲームの取り込み元」から削除してください。"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Este juego está en una carpeta de origen de juegos a la que S2Arm no puede acceder ahora, por ejemplo un disco externo que no está conectado. Conecta el disco o vuelve a poner la carpeta en su sitio y el juego estará listo otra vez por sí solo. Tus partidas guardadas están en esta app y no se ven afectadas. Para dejar de usar esa carpeta, quítala en Orígenes de juegos, en Ajustes."
+            "value": "Este juego está en una carpeta de origen de juegos a la que Raynex no puede acceder ahora, por ejemplo un disco externo que no está conectado. Conecta el disco o vuelve a poner la carpeta en su sitio y el juego estará listo otra vez por sí solo. Tus partidas guardadas están en esta app y no se ven afectadas. Para dejar de usar esa carpeta, quítala en Orígenes de juegos, en Ajustes."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ce jeu se trouve dans un dossier source de jeux auquel S2Arm n’a pas accès pour l’instant, par exemple un disque externe non branché. Branchez le disque ou remettez le dossier à sa place : le jeu redevient jouable tout seul. Vos sauvegardes sont dans cette app et ne sont pas touchées. Pour ne plus utiliser ce dossier, supprimez-le dans Sources de jeux, dans Réglages."
+            "value": "Ce jeu se trouve dans un dossier source de jeux auquel Raynex n’a pas accès pour l’instant, par exemple un disque externe non branché. Branchez le disque ou remettez le dossier à sa place : le jeu redevient jouable tout seul. Vos sauvegardes sont dans cette app et ne sont pas touchées. Pour ne plus utiliser ce dossier, supprimez-le dans Sources de jeux, dans Réglages."
           }
         }
       }
@@ -441,42 +441,42 @@
         }
       }
     },
-    "Space used by S2Arm's data on this device, not counting the app itself. To free space, delete a game from its menu in the library.": {
+    "Space used by Raynex's data on this device, not counting the app itself. To free space, delete a game from its menu in the library.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Space used by S2Arm's data on this device, not counting the app itself. To free space, delete a game from its menu in the library."
+            "value": "Space used by Raynex's data on this device, not counting the app itself. To free space, delete a game from its menu in the library."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Espacio que ocupan los datos de S2Arm en este dispositivo, sin contar la propia app. Para liberar espacio, elimina un juego desde su menú en la biblioteca."
+            "value": "Espacio que ocupan los datos de Raynex en este dispositivo, sin contar la propia app. Para liberar espacio, elimina un juego desde su menú en la biblioteca."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Espace utilisé par les données de S2Arm sur cet appareil, sans compter l’app elle-même. Pour libérer de l’espace, supprimez un jeu depuis son menu dans la bibliothèque."
+            "value": "Espace utilisé par les données de Raynex sur cet appareil, sans compter l’app elle-même. Pour libérer de l’espace, supprimez un jeu depuis son menu dans la bibliothèque."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "このデバイスで S2Arm のデータが使っている容量です（App 本体は含みません）。空きを増やすには、ライブラリでゲームのメニューから削除してください。"
+            "value": "このデバイスで Raynex のデータが使っている容量です（App 本体は含みません）。空きを増やすには、ライブラリでゲームのメニューから削除してください。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "S2Arm 的数据在这台设备上占的空间，不含 App 本身。要腾空间，在游戏库里这款游戏的菜单中删除它。"
+            "value": "Raynex 的数据在这台设备上占的空间，不含 App 本身。要腾空间，在游戏库里这款游戏的菜单中删除它。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "S2Arm 的資料在這台裝置上佔的空間，不含 App 本身。要騰出空間，在遊戲庫裡這款遊戲的選單中刪除它。"
+            "value": "Raynex 的資料在這台裝置上佔的空間，不含 App 本身。要騰出空間，在遊戲庫裡這款遊戲的選單中刪除它。"
           }
         }
       }
@@ -14781,42 +14781,42 @@
         }
       }
     },
-    "Install a game from S2Arm on your computer and it will appear here.": {
+    "Install a game from Raynex on your computer and it will appear here.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "In S2Arm on your computer, click “Export…” for a game and tick this device, or put its .s2arm and .img into Files → On My iPhone → S2Arm → Import Here, and it will appear here."
+            "value": "In Raynex on your computer, click “Export…” for a game and tick this device, or put its .s2arm and .img into Files → On My iPhone → Raynex → Import Here, and it will appear here."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En S2Arm en tu ordenador, haz clic en «Exportar…» en un juego y marca este dispositivo, o pon su .s2arm y su .img en Archivos → En mi iPhone → S2Arm → Import Here, y aparecerá aquí."
+            "value": "En Raynex en tu ordenador, haz clic en «Exportar…» en un juego y marca este dispositivo, o pon su .s2arm y su .img en Archivos → En mi iPhone → Raynex → Import Here, y aparecerá aquí."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dans S2Arm sur votre ordinateur, cliquez sur « Exporter… » pour un jeu et cochez cet appareil, ou placez son .s2arm et son .img dans Fichiers → Sur mon iPhone → S2Arm → Import Here, et il apparaîtra ici."
+            "value": "Dans Raynex sur votre ordinateur, cliquez sur « Exporter… » pour un jeu et cochez cet appareil, ou placez son .s2arm et son .img dans Fichiers → Sur mon iPhone → Raynex → Import Here, et il apparaîtra ici."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "パソコンの S2Arm でゲームの「書き出す…」をクリックしてこのデバイスにチェックを入れるか、.s2arm と .img を「ファイル」→「このiPhone内」→「S2Arm」→「Import Here」に入れると、ここに表示されます。"
+            "value": "パソコンの Raynex でゲームの「書き出す…」をクリックしてこのデバイスにチェックを入れるか、.s2arm と .img を「ファイル」→「このiPhone内」→「Raynex」→「Import Here」に入れると、ここに表示されます。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在电脑上的 S2Arm 里对游戏点「导出…」并勾上这台设备，或者把 .s2arm 和 .img 放进「文件」→「我的 iPhone」→「S2Arm」→「放这里导入」，它就会出现在这里。"
+            "value": "在电脑上的 Raynex 里对游戏点「导出…」并勾上这台设备，或者把 .s2arm 和 .img 放进「文件」→「我的 iPhone」→「Raynex」→「放这里导入」，它就会出现在这里。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "在電腦上的 S2Arm 裡對遊戲點「匯出…」並勾上這臺裝置，或者把 .s2arm 和 .img 放進「檔案」→「我的 iPhone」→「S2Arm」→「放这里导入」，它就會出現在這裡。"
+            "value": "在電腦上的 Raynex 裡對遊戲點「匯出…」並勾上這臺裝置，或者把 .s2arm 和 .img 放進「檔案」→「我的 iPhone」→「Raynex」→「放这里导入」，它就會出現在這裡。"
           }
         }
       }
@@ -20411,30 +20411,30 @@
         }
       }
     },
-    "When on, game sound keeps playing while the device is in Silent Mode. When off, S2Arm follows Silent Mode like other games.": {
+    "When on, game sound keeps playing while the device is in Silent Mode. When off, Raynex follows Silent Mode like other games.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "When on, game sound keeps playing while the device is in Silent Mode. When off, S2Arm follows Silent Mode like other games."
+            "value": "When on, game sound keeps playing while the device is in Silent Mode. When off, Raynex follows Silent Mode like other games."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cuando está activado, el sonido del juego sigue reproduciéndose aunque el dispositivo esté en modo Silencio. Cuando está desactivado, S2Arm respeta el modo Silencio como otros juegos."
+            "value": "Cuando está activado, el sonido del juego sigue reproduciéndose aunque el dispositivo esté en modo Silencio. Cuando está desactivado, Raynex respeta el modo Silencio como otros juegos."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quand cette option est activée, le son du jeu continue même si l'appareil est en mode silencieux. Quand elle est désactivée, S2Arm suit le mode silencieux comme les autres jeux."
+            "value": "Quand cette option est activée, le son du jeu continue même si l'appareil est en mode silencieux. Quand elle est désactivée, Raynex suit le mode silencieux comme les autres jeux."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "オンにすると、デバイスがサイレントモードでもゲームサウンドが再生されます。オフの場合、S2Arm は他のゲームと同様にサイレントモードに従います。"
+            "value": "オンにすると、デバイスがサイレントモードでもゲームサウンドが再生されます。オフの場合、Raynex は他のゲームと同様にサイレントモードに従います。"
           }
         },
         "zh-Hans": {
@@ -20451,42 +20451,42 @@
         }
       }
     },
-    "The system no longer lets S2Arm open the iCloud folder you chose before (this happens after the app is signed again with a different certificate). Choose the same folder again to keep syncing.": {
+    "The system no longer lets Raynex open the iCloud folder you chose before (this happens after the app is signed again with a different certificate). Choose the same folder again to keep syncing.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The system no longer lets S2Arm open the iCloud folder you chose before (this happens after the app is signed again with a different certificate). Choose the same folder again to keep syncing."
+            "value": "The system no longer lets Raynex open the iCloud folder you chose before (this happens after the app is signed again with a different certificate). Choose the same folder again to keep syncing."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El sistema ya no permite que S2Arm abra la carpeta de iCloud que elegiste antes (esto ocurre cuando la app se firma de nuevo con un certificado diferente). Elige la misma carpeta otra vez para continuar la sincronización."
+            "value": "El sistema ya no permite que Raynex abra la carpeta de iCloud que elegiste antes (esto ocurre cuando la app se firma de nuevo con un certificado diferente). Elige la misma carpeta otra vez para continuar la sincronización."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le système n'autorise plus S2Arm à ouvrir le dossier iCloud choisi précédemment (cela survient lorsque l'app est resignée avec un certificat différent). Choisissez à nouveau le même dossier pour reprendre la synchronisation."
+            "value": "Le système n'autorise plus Raynex à ouvrir le dossier iCloud choisi précédemment (cela survient lorsque l'app est resignée avec un certificat différent). Choisissez à nouveau le même dossier pour reprendre la synchronisation."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "以前選択した iCloud フォルダを S2Arm が開けなくなりました（別の証明書で App が再署名された後に発生します）。同期を続けるには、同じフォルダをもう一度選択してください。"
+            "value": "以前選択した iCloud フォルダを Raynex が開けなくなりました（別の証明書で App が再署名された後に発生します）。同期を続けるには、同じフォルダをもう一度選択してください。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "系统不再允许 S2Arm 打开你之前选的 iCloud 文件夹（App 换了证书重新签名后会这样）。重新选一次同一个文件夹，就能接着同步。"
+            "value": "系统不再允许 Raynex 打开你之前选的 iCloud 文件夹（App 换了证书重新签名后会这样）。重新选一次同一个文件夹，就能接着同步。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "系統不再允許 S2Arm 開啟你之前選的 iCloud 資料夾（App 換了證書重新簽名後會這樣）。重新選一次同一個資料夾，就能接著同步。"
+            "value": "系統不再允許 Raynex 開啟你之前選的 iCloud 資料夾（App 換了證書重新簽名後會這樣）。重新選一次同一個資料夾，就能接著同步。"
           }
         }
       }
@@ -20731,42 +20731,42 @@
         }
       }
     },
-    "This copy of S2Arm was signed with the App ID “%@”, but its bundle ID is “%@”. iOS may refuse to hand the folder you pick to S2Arm, so tapping Open may do nothing. If that happens, change the bundle ID to “%@” in your signing tool and sign again.": {
+    "This copy of Raynex was signed with the App ID “%@”, but its bundle ID is “%@”. iOS may refuse to hand the folder you pick to Raynex, so tapping Open may do nothing. If that happens, change the bundle ID to “%@” in your signing tool and sign again.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This copy of S2Arm was signed with the App ID “%@”, but its bundle ID is “%@”. iOS may refuse to hand the folder you pick to S2Arm, so tapping Open may do nothing. If that happens, change the bundle ID to “%@” in your signing tool and sign again."
+            "value": "This copy of Raynex was signed with the App ID “%@”, but its bundle ID is “%@”. iOS may refuse to hand the folder you pick to Raynex, so tapping Open may do nothing. If that happens, change the bundle ID to “%@” in your signing tool and sign again."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta copia de S2Arm se firmó con el App ID «%@», pero su bundle ID es «%@». iOS puede negarse a entregar la carpeta que elijas a S2Arm, por lo que tocar Abrir puede no hacer nada. Si eso ocurre, cambia el bundle ID a «%@» en tu herramienta de firma y vuelve a firmar."
+            "value": "Esta copia de Raynex se firmó con el App ID «%@», pero su bundle ID es «%@». iOS puede negarse a entregar la carpeta que elijas a Raynex, por lo que tocar Abrir puede no hacer nada. Si eso ocurre, cambia el bundle ID a «%@» en tu herramienta de firma y vuelve a firmar."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cette copie de S2Arm a été signée avec l'App ID « %@ », mais son identifiant de bundle est « %@ ». iOS peut refuser de transmettre le dossier sélectionné à S2Arm, auquel cas appuyer sur Ouvrir ne fera rien. Si cela se produit, changez l'identifiant de bundle en « %@ » dans votre outil de Signature, puis resignez."
+            "value": "Cette copie de Raynex a été signée avec l'App ID « %@ », mais son identifiant de bundle est « %@ ». iOS peut refuser de transmettre le dossier sélectionné à Raynex, auquel cas appuyer sur Ouvrir ne fera rien. Si cela se produit, changez l'identifiant de bundle en « %@ » dans votre outil de Signature, puis resignez."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "この S2Arm は App ID「%@」で署名されていますが、バンドル ID は「%@」です。iOS が選択したフォルダを S2Arm に渡すことを拒否する可能性があり、「開く」をタップしても反応しない場合があります。その場合は、署名ツールでバンドル ID を「%@」に変更して再署名してください。"
+            "value": "この Raynex は App ID「%@」で署名されていますが、バンドル ID は「%@」です。iOS が選択したフォルダを Raynex に渡すことを拒否する可能性があり、「開く」をタップしても反応しない場合があります。その場合は、署名ツールでバンドル ID を「%@」に変更して再署名してください。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "这份 S2Arm 签名用的 App ID 是「%@」，包名却是「%@」。系统可能不肯把你选的文件夹交给 S2Arm，点「打开」会没反应。遇到这种情况，请在签名工具里把包名改成「%@」再签一次。"
+            "value": "这份 Raynex 签名用的 App ID 是「%@」，包名却是「%@」。系统可能不肯把你选的文件夹交给 Raynex，点「打开」会没反应。遇到这种情况，请在签名工具里把包名改成「%@」再签一次。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "這份 S2Arm 簽名用的 App ID 是「%@」，包名卻是「%@」。系統可能不肯把你選的資料夾交給 S2Arm，點「開啟」會沒反應。遇到這種情況，請在簽名工具裡把包名改成「%@」再籤一次。"
+            "value": "這份 Raynex 簽名用的 App ID 是「%@」，包名卻是「%@」。系統可能不肯把你選的資料夾交給 Raynex，點「開啟」會沒反應。遇到這種情況，請在簽名工具裡把包名改成「%@」再籤一次。"
           }
         }
       }
@@ -22373,42 +22373,42 @@
         }
       }
     },
-    "Close and reopen S2Arm to use the new language.": {
+    "Close and reopen Raynex to use the new language.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Close and reopen S2Arm to use the new language."
+            "value": "Close and reopen Raynex to use the new language."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cierra S2Arm y vuelve a abrirlo para usar el nuevo idioma."
+            "value": "Cierra Raynex y vuelve a abrirlo para usar el nuevo idioma."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fermez et rouvrez S2Arm pour utiliser la nouvelle langue."
+            "value": "Fermez et rouvrez Raynex pour utiliser la nouvelle langue."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "S2Arm を閉じて再度開くと、新しい言語が使用されます。"
+            "value": "Raynex を閉じて再度開くと、新しい言語が使用されます。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "关掉 S2Arm 再重新打开后生效。"
+            "value": "关掉 Raynex 再重新打开后生效。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "關閉 S2Arm 再重新開啟後生效。"
+            "value": "關閉 Raynex 再重新開啟後生效。"
           }
         }
       }
@@ -22533,162 +22533,162 @@
         }
       }
     },
-    "S2Arm needs the “Increased Memory Limit” permission. Without it, large games can run out of memory and close. Whether your copy keeps it depends on how S2Arm was signed.": {
+    "Raynex needs the “Increased Memory Limit” permission. Without it, large games can run out of memory and close. Whether your copy keeps it depends on how Raynex was signed.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "S2Arm needs the “Increased Memory Limit” permission. Without it, large games can run out of memory and close. Whether your copy keeps it depends on how S2Arm was signed."
+            "value": "Raynex needs the “Increased Memory Limit” permission. Without it, large games can run out of memory and close. Whether your copy keeps it depends on how Raynex was signed."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "S2Arm necesita el permiso «Límite de memoria aumentado». Sin él, los juegos grandes pueden quedarse sin memoria y cerrarse. Que tu copia lo conserve depende de cómo se firmó S2Arm."
+            "value": "Raynex necesita el permiso «Límite de memoria aumentado». Sin él, los juegos grandes pueden quedarse sin memoria y cerrarse. Que tu copia lo conserve depende de cómo se firmó Raynex."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "S2Arm a besoin du droit « Limite de mémoire augmentée ». Sans lui, les jeux volumineux peuvent manquer de mémoire et se fermer. Votre copie le conserve ou non selon la façon dont S2Arm a été signé."
+            "value": "Raynex a besoin du droit « Limite de mémoire augmentée ». Sans lui, les jeux volumineux peuvent manquer de mémoire et se fermer. Votre copie le conserve ou non selon la façon dont Raynex a été signé."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "S2Arm には「メモリ上限の引き上げ」の権限が必要です。ないと大容量ゲームがメモリ不足で終了することがあります。この権限が残るかどうかは、S2Arm をどう署名してインストールしたかで決まります。"
+            "value": "Raynex には「メモリ上限の引き上げ」の権限が必要です。ないと大容量ゲームがメモリ不足で終了することがあります。この権限が残るかどうかは、Raynex をどう署名してインストールしたかで決まります。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "S2Arm 需要「提高内存上限」权限，没有它大游戏可能内存不够闪退。这项权限在不在，取决于 S2Arm 是怎么签名安装的。"
+            "value": "Raynex 需要「提高内存上限」权限，没有它大游戏可能内存不够闪退。这项权限在不在，取决于 Raynex 是怎么签名安装的。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "S2Arm 需要「提高記憶體上限」權限，沒有它大型遊戲可能記憶體不足而閃退。這項權限在不在，取決於 S2Arm 是怎麼簽署安裝的。"
+            "value": "Raynex 需要「提高記憶體上限」權限，沒有它大型遊戲可能記憶體不足而閃退。這項權限在不在，取決於 Raynex 是怎麼簽署安裝的。"
           }
         }
       }
     },
-    "S2Arm launcher (recommended)": {
+    "Raynex launcher (recommended)": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "S2Arm launcher (recommended)"
+            "value": "Raynex launcher (recommended)"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lanzador de S2Arm (recomendado)"
+            "value": "Lanzador de Raynex (recomendado)"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lanceur S2Arm (recommandé)"
+            "value": "Lanceur Raynex (recommandé)"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "S2Arm ランチャー（おすすめ）"
+            "value": "Raynex ランチャー（おすすめ）"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "S2Arm 启动器（推荐）"
+            "value": "Raynex 启动器（推荐）"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "S2Arm 啟動器（推薦）"
+            "value": "Raynex 啟動器（推薦）"
           }
         }
       }
     },
-    "Use AltStore Classic 2.2 or later and install S2Arm again (a refresh is not enough). A free Apple ID works.": {
+    "Use AltStore Classic 2.2 or later and install Raynex again (a refresh is not enough). A free Apple ID works.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Use AltStore Classic 2.2 or later and install S2Arm again (a refresh is not enough). A free Apple ID works."
+            "value": "Use AltStore Classic 2.2 or later and install Raynex again (a refresh is not enough). A free Apple ID works."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Usa AltStore Classic 2.2 o posterior y vuelve a instalar S2Arm (no basta con renovar). Funciona con un Apple ID gratuito."
+            "value": "Usa AltStore Classic 2.2 o posterior y vuelve a instalar Raynex (no basta con renovar). Funciona con un Apple ID gratuito."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Utilisez AltStore Classic 2.2 ou ultérieur et réinstallez S2Arm (une simple actualisation ne suffit pas). Un identifiant Apple gratuit fonctionne."
+            "value": "Utilisez AltStore Classic 2.2 ou ultérieur et réinstallez Raynex (une simple actualisation ne suffit pas). Un identifiant Apple gratuit fonctionne."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "AltStore Classic 2.2 以降を使い、S2Arm をインストールし直してください（更新だけでは足りません）。無料の Apple ID でも使えます。"
+            "value": "AltStore Classic 2.2 以降を使い、Raynex をインストールし直してください（更新だけでは足りません）。無料の Apple ID でも使えます。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "用 AltStore Classic 2.2 或更新版，重新安装 S2Arm（只续签不够）。免费 Apple ID 也行。"
+            "value": "用 AltStore Classic 2.2 或更新版，重新安装 Raynex（只续签不够）。免费 Apple ID 也行。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "用 AltStore Classic 2.2 或更新版，重新安裝 S2Arm（只續簽不夠）。免費 Apple ID 也可以。"
+            "value": "用 AltStore Classic 2.2 或更新版，重新安裝 Raynex（只續簽不夠）。免費 Apple ID 也可以。"
           }
         }
       }
     },
-    "SideStore (0.7.0 and earlier) drops this permission when it signs. Add it with GetMoreRam below, then install S2Arm again in SideStore.": {
+    "SideStore (0.7.0 and earlier) drops this permission when it signs. Add it with GetMoreRam below, then install Raynex again in SideStore.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "SideStore (0.7.0 and earlier) drops this permission when it signs. Add it with GetMoreRam below, then install S2Arm again in SideStore."
+            "value": "SideStore (0.7.0 and earlier) drops this permission when it signs. Add it with GetMoreRam below, then install Raynex again in SideStore."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "SideStore (0.7.0 y anteriores) elimina este permiso al firmar. Añádelo con GetMoreRam (abajo) y vuelve a instalar S2Arm en SideStore."
+            "value": "SideStore (0.7.0 y anteriores) elimina este permiso al firmar. Añádelo con GetMoreRam (abajo) y vuelve a instalar Raynex en SideStore."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "SideStore (0.7.0 et versions antérieures) supprime ce droit en signant. Ajoutez-le avec GetMoreRam ci-dessous, puis réinstallez S2Arm dans SideStore."
+            "value": "SideStore (0.7.0 et versions antérieures) supprime ce droit en signant. Ajoutez-le avec GetMoreRam ci-dessous, puis réinstallez Raynex dans SideStore."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "SideStore（0.7.0 以前）は署名時にこの権限を外してしまいます。下の GetMoreRam で追加してから、SideStore で S2Arm をインストールし直してください。"
+            "value": "SideStore（0.7.0 以前）は署名時にこの権限を外してしまいます。下の GetMoreRam で追加してから、SideStore で Raynex をインストールし直してください。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "SideStore（0.7.0 及更早）签名时会丢掉这项权限。先用下面的 GetMoreRam 补上，再在 SideStore 里重新安装 S2Arm。"
+            "value": "SideStore（0.7.0 及更早）签名时会丢掉这项权限。先用下面的 GetMoreRam 补上，再在 SideStore 里重新安装 Raynex。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "SideStore（0.7.0 及更早）簽署時會遺失這項權限。先用下面的 GetMoreRam 補上，再在 SideStore 裡重新安裝 S2Arm。"
+            "value": "SideStore（0.7.0 及更早）簽署時會遺失這項權限。先用下面的 GetMoreRam 補上，再在 SideStore 裡重新安裝 Raynex。"
           }
         }
       }
@@ -22973,82 +22973,82 @@
         }
       }
     },
-    "If you sign with your own .p12 certificate and provisioning profile: on the Apple Developer website, turn on “Increased Memory Limit” for S2Arm’s App ID, regenerate the provisioning profile, then sign and install S2Arm again with the new profile. A profile without it can’t carry this permission.": {
+    "If you sign with your own .p12 certificate and provisioning profile: on the Apple Developer website, turn on “Increased Memory Limit” for Raynex’s App ID, regenerate the provisioning profile, then sign and install Raynex again with the new profile. A profile without it can’t carry this permission.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "If you sign with your own .p12 certificate and provisioning profile: on the Apple Developer website, turn on “Increased Memory Limit” for S2Arm’s App ID, regenerate the provisioning profile, then sign and install S2Arm again with the new profile. A profile without it can’t carry this permission."
+            "value": "If you sign with your own .p12 certificate and provisioning profile: on the Apple Developer website, turn on “Increased Memory Limit” for Raynex’s App ID, regenerate the provisioning profile, then sign and install Raynex again with the new profile. A profile without it can’t carry this permission."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Si firmas con tu propio certificado .p12 y perfil de aprovisionamiento: en el sitio web de Apple Developer, activa «Increased Memory Limit» para el App ID de S2Arm, vuelve a generar el perfil y firma e instala S2Arm de nuevo con el perfil nuevo. Un perfil sin esta opción no puede llevar este permiso."
+            "value": "Si firmas con tu propio certificado .p12 y perfil de aprovisionamiento: en el sitio web de Apple Developer, activa «Increased Memory Limit» para el App ID de Raynex, vuelve a generar el perfil y firma e instala Raynex de nuevo con el perfil nuevo. Un perfil sin esta opción no puede llevar este permiso."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Si vous signez avec votre propre certificat .p12 et profil d'approvisionnement : sur le site Apple Developer, activez « Increased Memory Limit » pour l'App ID de S2Arm, régénérez le profil, puis signez et installez à nouveau S2Arm avec le nouveau profil. Un profil sans cette option ne peut pas porter ce droit."
+            "value": "Si vous signez avec votre propre certificat .p12 et profil d'approvisionnement : sur le site Apple Developer, activez « Increased Memory Limit » pour l'App ID de Raynex, régénérez le profil, puis signez et installez à nouveau Raynex avec le nouveau profil. Un profil sans cette option ne peut pas porter ce droit."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "自分の .p12 証明書とプロビジョニングプロファイルで署名している場合：Apple Developer サイトで S2Arm の App ID の「Increased Memory Limit」をオンにし、プロファイルを作り直してから、新しいプロファイルで S2Arm を署名し直してインストールします。この項目がないプロファイルでは権限は付きません。"
+            "value": "自分の .p12 証明書とプロビジョニングプロファイルで署名している場合：Apple Developer サイトで Raynex の App ID の「Increased Memory Limit」をオンにし、プロファイルを作り直してから、新しいプロファイルで Raynex を署名し直してインストールします。この項目がないプロファイルでは権限は付きません。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "用自己的 .p12 证书和描述文件签名的：在苹果开发者网站给 S2Arm 的 App ID 打开「Increased Memory Limit」，重新生成描述文件，用新描述文件重签并安装 S2Arm。描述文件里没有这一项，就带不上这项权限。"
+            "value": "用自己的 .p12 证书和描述文件签名的：在苹果开发者网站给 Raynex 的 App ID 打开「Increased Memory Limit」，重新生成描述文件，用新描述文件重签并安装 Raynex。描述文件里没有这一项，就带不上这项权限。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "用自己的 .p12 憑證和描述檔簽署的：在蘋果開發者網站替 S2Arm 的 App ID 開啟「Increased Memory Limit」，重新產生描述檔，用新描述檔重新簽署並安裝 S2Arm。描述檔裡沒有這一項，就帶不上這項權限。"
+            "value": "用自己的 .p12 憑證和描述檔簽署的：在蘋果開發者網站替 Raynex 的 App ID 開啟「Increased Memory Limit」，重新產生描述檔，用新描述檔重新簽署並安裝 Raynex。描述檔裡沒有這一項，就帶不上這項權限。"
           }
         }
       }
     },
-    "Already installed? Sideload GetMoreRam with the same Apple ID you used for S2Arm (it takes one of a free account’s app slots; delete it afterwards), sign in, open App IDs and tap Refresh, choose S2Arm, tap “Add Increased Memory Limit”, then install S2Arm again with the same tool.": {
+    "Already installed? Sideload GetMoreRam with the same Apple ID you used for Raynex (it takes one of a free account’s app slots; delete it afterwards), sign in, open App IDs and tap Refresh, choose Raynex, tap “Add Increased Memory Limit”, then install Raynex again with the same tool.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Already installed? Sideload GetMoreRam with the same Apple ID you used for S2Arm (it takes one of a free account’s app slots; delete it afterwards), sign in, open App IDs and tap Refresh, choose S2Arm, tap “Add Increased Memory Limit”, then install S2Arm again with the same tool."
+            "value": "Already installed? Sideload GetMoreRam with the same Apple ID you used for Raynex (it takes one of a free account’s app slots; delete it afterwards), sign in, open App IDs and tap Refresh, choose Raynex, tap “Add Increased Memory Limit”, then install Raynex again with the same tool."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Ya lo tienes instalado? Instala GetMoreRam firmándolo con el mismo Apple ID que usaste para S2Arm (ocupa una de las plazas de apps de una cuenta gratuita; bórralo después), inicia sesión, abre App IDs y toca Actualizar, elige S2Arm, toca «Add Increased Memory Limit» y vuelve a instalar S2Arm con la misma herramienta."
+            "value": "¿Ya lo tienes instalado? Instala GetMoreRam firmándolo con el mismo Apple ID que usaste para Raynex (ocupa una de las plazas de apps de una cuenta gratuita; bórralo después), inicia sesión, abre App IDs y toca Actualizar, elige Raynex, toca «Add Increased Memory Limit» y vuelve a instalar Raynex con la misma herramienta."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Déjà installé ? Installez GetMoreRam en le signant avec le même identifiant Apple que pour S2Arm (il occupe l'une des places d'app d'un compte gratuit ; supprimez-le ensuite), connectez-vous, ouvrez App IDs et touchez Actualiser, choisissez S2Arm, touchez « Add Increased Memory Limit », puis réinstallez S2Arm avec le même outil."
+            "value": "Déjà installé ? Installez GetMoreRam en le signant avec le même identifiant Apple que pour Raynex (il occupe l'une des places d'app d'un compte gratuit ; supprimez-le ensuite), connectez-vous, ouvrez App IDs et touchez Actualiser, choisissez Raynex, touchez « Add Increased Memory Limit », puis réinstallez Raynex avec le même outil."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "インストール済みの場合：S2Arm と同じ Apple ID で GetMoreRam を自分で署名してインストールし（無料アカウントの App 枠を 1 つ使います。使い終わったら削除してかまいません）、サインインして App IDs を開いて更新をタップ、S2Arm を選んで「Add Increased Memory Limit」をタップし、同じツールで S2Arm を再インストールします。"
+            "value": "インストール済みの場合：Raynex と同じ Apple ID で GetMoreRam を自分で署名してインストールし（無料アカウントの App 枠を 1 つ使います。使い終わったら削除してかまいません）、サインインして App IDs を開いて更新をタップ、Raynex を選んで「Add Increased Memory Limit」をタップし、同じツールで Raynex を再インストールします。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "已经装好的：用装 S2Arm 的同一个 Apple ID 把 GetMoreRam 自签装到手机（占免费账号一个 App 名额，用完可删），登录后打开 App IDs 点刷新，选 S2Arm，点「Add Increased Memory Limit」，再用原来的工具重装 S2Arm。"
+            "value": "已经装好的：用装 Raynex 的同一个 Apple ID 把 GetMoreRam 自签装到手机（占免费账号一个 App 名额，用完可删），登录后打开 App IDs 点刷新，选 Raynex，点「Add Increased Memory Limit」，再用原来的工具重装 Raynex。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "已經裝好的：用安裝 S2Arm 的同一個 Apple ID 把 GetMoreRam 自簽裝到手機（佔免費帳號一個 App 名額，用完可刪），登入後開啟 App IDs 點重新整理，選 S2Arm，點「Add Increased Memory Limit」，再用原來的工具重裝 S2Arm。"
+            "value": "已經裝好的：用安裝 Raynex 的同一個 Apple ID 把 GetMoreRam 自簽裝到手機（佔免費帳號一個 App 名額，用完可刪），登入後開啟 App IDs 點重新整理，選 Raynex，點「Add Increased Memory Limit」，再用原來的工具重裝 Raynex。"
           }
         }
       }
@@ -23459,118 +23459,118 @@
         }
       }
     },
-    "The game outputs 5.1; S2Arm folds it back to the speakers with spatial audio.": {
+    "The game outputs 5.1; Raynex folds it back to the speakers with spatial audio.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das Spiel gibt 5.1 aus; S2Arm faltet es per Raumklang auf die zwei Lautsprecher zurück."
+            "value": "Das Spiel gibt 5.1 aus; Raynex faltet es per Raumklang auf die zwei Lautsprecher zurück."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The game outputs 5.1; S2Arm folds it back to the speakers with spatial audio."
+            "value": "The game outputs 5.1; Raynex folds it back to the speakers with spatial audio."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El juego emite en 5.1; S2Arm lo replega a los dos altavoces con audio espacial."
+            "value": "El juego emite en 5.1; Raynex lo replega a los dos altavoces con audio espacial."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le jeu sort en 5.1 ; S2Arm le rabat sur les deux haut-parleurs en audio spatial."
+            "value": "Le jeu sort en 5.1 ; Raynex le rabat sur les deux haut-parleurs en audio spatial."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il gioco emette in 5.1; S2Arm lo riporta ai due altoparlanti con audio spaziale."
+            "value": "Il gioco emette in 5.1; Raynex lo riporta ai due altoparlanti con audio spaziale."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ゲームは 5.1 で出力し、S2Arm が空間オーディオで 2 チャンネルのスピーカーに折り畳みます。"
+            "value": "ゲームは 5.1 で出力し、Raynex が空間オーディオで 2 チャンネルのスピーカーに折り畳みます。"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Spelet matar ut 5.1; S2Arm viker tillbaka det till de två högtalarna med rumsligt ljud."
+            "value": "Spelet matar ut 5.1; Raynex viker tillbaka det till de två högtalarna med rumsligt ljud."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "游戏按 5.1 输出，S2Arm 用空间音频把它折回两声道扬声器。"
+            "value": "游戏按 5.1 输出，Raynex 用空间音频把它折回两声道扬声器。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "遊戲以 5.1 輸出，S2Arm 用空間音訊把它折回兩聲道喇叭。"
+            "value": "遊戲以 5.1 輸出，Raynex 用空間音訊把它折回兩聲道喇叭。"
           }
         }
       }
     },
-    "The game outputs 5.1; S2Arm folds it back to the headphones with binaural rendering.": {
+    "The game outputs 5.1; Raynex folds it back to the headphones with binaural rendering.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das Spiel gibt 5.1 aus; S2Arm faltet es per binauraler Wiedergabe auf die zwei Kopfhörer zurück."
+            "value": "Das Spiel gibt 5.1 aus; Raynex faltet es per binauraler Wiedergabe auf die zwei Kopfhörer zurück."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The game outputs 5.1; S2Arm folds it back to the headphones with binaural rendering."
+            "value": "The game outputs 5.1; Raynex folds it back to the headphones with binaural rendering."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El juego emite en 5.1; S2Arm lo replega a los dos auriculares con renderizado binaural."
+            "value": "El juego emite en 5.1; Raynex lo replega a los dos auriculares con renderizado binaural."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le jeu sort en 5.1 ; S2Arm le rabat sur les deux écouteurs en rendu binaural."
+            "value": "Le jeu sort en 5.1 ; Raynex le rabat sur les deux écouteurs en rendu binaural."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il gioco emette in 5.1; S2Arm lo riporta alle due cuffie con resa binaurale."
+            "value": "Il gioco emette in 5.1; Raynex lo riporta alle due cuffie con resa binaurale."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ゲームは 5.1 で出力し、S2Arm がバイノーラル処理で 2 チャンネルのヘッドホンに折り畳みます。"
+            "value": "ゲームは 5.1 で出力し、Raynex がバイノーラル処理で 2 チャンネルのヘッドホンに折り畳みます。"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Spelet matar ut 5.1; S2Arm viker tillbaka det till de två hörlurarna med binaural rendering."
+            "value": "Spelet matar ut 5.1; Raynex viker tillbaka det till de två hörlurarna med binaural rendering."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "游戏按 5.1 输出，S2Arm 用双耳渲染把它折回两声道耳机。"
+            "value": "游戏按 5.1 输出，Raynex 用双耳渲染把它折回两声道耳机。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "遊戲以 5.1 輸出，S2Arm 用雙耳渲染把它折回兩聲道耳機。"
+            "value": "遊戲以 5.1 輸出，Raynex 用雙耳渲染把它折回兩聲道耳機。"
           }
         }
       }
@@ -24269,47 +24269,47 @@
         }
       }
     },
-    "This game was installed from another computer. Its saves and game data are still on this iPhone; in S2Arm on that computer, click “Export…” for this game, tick this iPhone and start to bring it back.": {
+    "This game was installed from another computer. Its saves and game data are still on this iPhone; in Raynex on that computer, click “Export…” for this game, tick this iPhone and start to bring it back.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This game was installed from another computer. Its saves and game data are still on this iPhone; in S2Arm on that computer, click “Export…” for this game, tick this iPhone and start to bring it back."
+            "value": "This game was installed from another computer. Its saves and game data are still on this iPhone; in Raynex on that computer, click “Export…” for this game, tick this iPhone and start to bring it back."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Este juego se instaló desde otro ordenador. Sus partidas guardadas y datos siguen en este iPhone; en S2Arm en ese ordenador, haz clic en «Exportar…» en este juego, marca este iPhone y empieza para recuperarlo."
+            "value": "Este juego se instaló desde otro ordenador. Sus partidas guardadas y datos siguen en este iPhone; en Raynex en ese ordenador, haz clic en «Exportar…» en este juego, marca este iPhone y empieza para recuperarlo."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ce jeu a été installé depuis un autre ordinateur. Les sauvegardes et les données du jeu sont toujours sur cet iPhone ; dans S2Arm sur cet ordinateur, cliquez sur « Exporter… » pour ce jeu, cochez cet iPhone et lancez pour le restaurer."
+            "value": "Ce jeu a été installé depuis un autre ordinateur. Les sauvegardes et les données du jeu sont toujours sur cet iPhone ; dans Raynex sur cet ordinateur, cliquez sur « Exporter… » pour ce jeu, cochez cet iPhone et lancez pour le restaurer."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "このゲームは別のコンピュータからインストールされました。セーブデータとゲームデータはこの iPhone に残っています。そのコンピュータの S2Arm でこのゲームの「書き出す…」をクリックし、この iPhone にチェックを入れて開始すると復元できます。"
+            "value": "このゲームは別のコンピュータからインストールされました。セーブデータとゲームデータはこの iPhone に残っています。そのコンピュータの Raynex でこのゲームの「書き出す…」をクリックし、この iPhone にチェックを入れて開始すると復元できます。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "这款是在另一台电脑上装的，存档和游戏资源都还在这台 iPhone 上；到那台电脑的 S2Arm 里对这款点「导出…」，勾上这台 iPhone 后开始，就能回来。"
+            "value": "这款是在另一台电脑上装的，存档和游戏资源都还在这台 iPhone 上；到那台电脑的 Raynex 里对这款点「导出…」，勾上这台 iPhone 后开始，就能回来。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "這款是在另一臺電腦上裝的，存檔和遊戲資源都還在這臺 iPhone 上；到那臺電腦的 S2Arm 裡對這款點「匯出…」，勾上這臺 iPhone 後開始，就能回來。"
+            "value": "這款是在另一臺電腦上裝的，存檔和遊戲資源都還在這臺 iPhone 上；到那臺電腦的 Raynex 裡對這款點「匯出…」，勾上這臺 iPhone 後開始，就能回來。"
           }
         }
       }
     },
-    "Choose this game's data to get ready to play. If it was installed from a computer, connect the iPhone and click “Push to iPhone” for this game in S2Arm: it picks up from what was already copied, so it won’t start over.": {
+    "Choose this game's data to get ready to play. If it was installed from a computer, connect the iPhone and click “Push to iPhone” for this game in Raynex: it picks up from what was already copied, so it won’t start over.": {
       "localizations": {
         "de": {
           "stringUnit": {
@@ -24320,19 +24320,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choose this game's data to get ready to play. If it was installed from a computer, connect the iPhone, click “Export…” for this game in S2Arm, tick this iPhone and start: it picks up from what was already copied, so it won’t start over."
+            "value": "Choose this game's data to get ready to play. If it was installed from a computer, connect the iPhone, click “Export…” for this game in Raynex, tick this iPhone and start: it picks up from what was already copied, so it won’t start over."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elige los datos de este juego para prepararte para jugar. Si se instaló desde un ordenador, conecta el iPhone y, en el lanzador de S2Arm, haz clic en «Exportar…» en este juego, marca este iPhone y empieza: continúa desde lo que ya se copió, sin empezar de cero."
+            "value": "Elige los datos de este juego para prepararte para jugar. Si se instaló desde un ordenador, conecta el iPhone y, en el lanzador de Raynex, haz clic en «Exportar…» en este juego, marca este iPhone y empieza: continúa desde lo que ya se copió, sin empezar de cero."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choisissez les données de ce jeu pour pouvoir y jouer. S'il a été installé depuis un ordinateur, connectez l'iPhone puis, dans le lanceur S2Arm, cliquez sur « Exporter… » pour ce jeu, cochez cet iPhone et lancez : la copie reprend là où elle s'était arrêtée, sans repartir de zéro."
+            "value": "Choisissez les données de ce jeu pour pouvoir y jouer. S'il a été installé depuis un ordinateur, connectez l'iPhone puis, dans le lanceur Raynex, cliquez sur « Exporter… » pour ce jeu, cochez cet iPhone et lancez : la copie reprend là où elle s'était arrêtée, sans repartir de zéro."
           }
         },
         "it": {
@@ -24344,7 +24344,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "プレイの準備のため、このゲームのデータを選んでください。コンピュータからインストールした場合は、iPhone をつないで S2Arm ランチャーでこのゲームの「書き出す…」をクリックし、この iPhone にチェックを入れて開始してください。転送済みの部分から続きを送るので、最初からやり直す必要はありません。"
+            "value": "プレイの準備のため、このゲームのデータを選んでください。コンピュータからインストールした場合は、iPhone をつないで Raynex ランチャーでこのゲームの「書き出す…」をクリックし、この iPhone にチェックを入れて開始してください。転送済みの部分から続きを送るので、最初からやり直す必要はありません。"
           }
         },
         "sv": {
@@ -24356,93 +24356,93 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "选择此游戏的数据以开始游戏。从电脑装的：连上电脑，在 S2Arm 启动器里对这款点「导出…」，勾上这台 iPhone 后开始，会从已传的部分接着继续，不用从头来。"
+            "value": "选择此游戏的数据以开始游戏。从电脑装的：连上电脑，在 Raynex 启动器里对这款点「导出…」，勾上这台 iPhone 后开始，会从已传的部分接着继续，不用从头来。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "選擇此遊戲的資料以開始遊戲。從電腦裝的：連上電腦，在 S2Arm 啟動器裡對這款點「匯出…」，勾上這台 iPhone 後開始，會從已傳的部分接著繼續，不用從頭來。"
+            "value": "選擇此遊戲的資料以開始遊戲。從電腦裝的：連上電腦，在 Raynex 啟動器裡對這款點「匯出…」，勾上這台 iPhone 後開始，會從已傳的部分接著繼續，不用從頭來。"
           }
         }
       }
     },
-    "Connect this iPhone to the computer, then click “Push to iPhone” for this game in S2Arm. It picks up from what was already copied, so it won’t start over.": {
+    "Connect this iPhone to the computer, then click “Push to iPhone” for this game in Raynex. It picks up from what was already copied, so it won’t start over.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connect this iPhone to the computer, then in S2Arm click “Export…” for this game, tick this iPhone and start. It picks up from what was already copied, so it won’t start over."
+            "value": "Connect this iPhone to the computer, then in Raynex click “Export…” for this game, tick this iPhone and start. It picks up from what was already copied, so it won’t start over."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "连上电脑，在 S2Arm 启动器里对这款点「导出…」，勾上这台 iPhone 后开始，会从已传的部分接着继续，不用从头来。"
+            "value": "连上电脑，在 Raynex 启动器里对这款点「导出…」，勾上这台 iPhone 后开始，会从已传的部分接着继续，不用从头来。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "連上電腦，在 S2Arm 啟動器裡對這款點「匯出…」，勾上這台 iPhone 後開始，會從已傳的部分接著繼續，不用從頭來。"
+            "value": "連上電腦，在 Raynex 啟動器裡對這款點「匯出…」，勾上這台 iPhone 後開始，會從已傳的部分接著繼續，不用從頭來。"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "コンピュータにつないで、S2Arm ランチャーでこのゲームの「書き出す…」をクリックし、この iPhone にチェックを入れて開始してください。転送済みの部分から続きを送るので、最初からやり直す必要はありません。"
+            "value": "コンピュータにつないで、Raynex ランチャーでこのゲームの「書き出す…」をクリックし、この iPhone にチェックを入れて開始してください。転送済みの部分から続きを送るので、最初からやり直す必要はありません。"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Conecta el iPhone al ordenador y, en el lanzador de S2Arm, haz clic en «Exportar…» en este juego, marca este iPhone y empieza. Continúa desde lo que ya se copió, sin empezar de cero."
+            "value": "Conecta el iPhone al ordenador y, en el lanzador de Raynex, haz clic en «Exportar…» en este juego, marca este iPhone y empieza. Continúa desde lo que ya se copió, sin empezar de cero."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connectez l'iPhone à l'ordinateur, puis dans le lanceur S2Arm, cliquez sur « Exporter… » pour ce jeu, cochez cet iPhone et lancez. La copie reprend là où elle s'était arrêtée, sans repartir de zéro."
+            "value": "Connectez l'iPhone à l'ordinateur, puis dans le lanceur Raynex, cliquez sur « Exporter… » pour ce jeu, cochez cet iPhone et lancez. La copie reprend là où elle s'était arrêtée, sans repartir de zéro."
           }
         }
       }
     },
-    "This game on your phone doesn't match S2Arm on this phone, so it can't open: it was built for another version, installed from another computer or Apple ID, or didn't finish installing. Connect your phone to your computer and click \"Push to iPhone\" for this game in S2Arm.": {
+    "This game on your phone doesn't match Raynex on this phone, so it can't open: it was built for another version, installed from another computer or Apple ID, or didn't finish installing. Connect your phone to your computer and click \"Push to iPhone\" for this game in Raynex.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This game on your phone doesn't match S2Arm on this phone, so it can't open: it was built for another version, installed from another computer or Apple ID, or didn't finish installing. Connect your phone to your computer, click “Export…” for this game in S2Arm, tick this phone and start."
+            "value": "This game on your phone doesn't match Raynex on this phone, so it can't open: it was built for another version, installed from another computer or Apple ID, or didn't finish installing. Connect your phone to your computer, click “Export…” for this game in Raynex, tick this phone and start."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Este juego del teléfono no coincide con S2Arm en este teléfono y no puede abrirse: se generó para otra versión, se instaló desde otro ordenador u otro Apple ID, o no terminó de instalarse. Conecta el teléfono al ordenador y, en S2Arm, haz clic en «Exportar…» en este juego, marca este teléfono y empieza."
+            "value": "Este juego del teléfono no coincide con Raynex en este teléfono y no puede abrirse: se generó para otra versión, se instaló desde otro ordenador u otro Apple ID, o no terminó de instalarse. Conecta el teléfono al ordenador y, en Raynex, haz clic en «Exportar…» en este juego, marca este teléfono y empieza."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ce jeu sur le téléphone ne correspond pas à S2Arm sur ce téléphone et ne peut pas s'ouvrir : il a été généré pour une autre version, installé depuis un autre ordinateur ou un autre identifiant Apple, ou son installation n'est pas allée au bout. Branchez le téléphone à l'ordinateur et, dans S2Arm, cliquez sur « Exporter… » pour ce jeu, cochez ce téléphone et lancez."
+            "value": "Ce jeu sur le téléphone ne correspond pas à Raynex sur ce téléphone et ne peut pas s'ouvrir : il a été généré pour une autre version, installé depuis un autre ordinateur ou un autre identifiant Apple, ou son installation n'est pas allée au bout. Branchez le téléphone à l'ordinateur et, dans Raynex, cliquez sur « Exporter… » pour ce jeu, cochez ce téléphone et lancez."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "スマホのこのゲームはこのスマホの S2Arm と合わないため開けません（別のバージョン向けに作られた、別のパソコンや別の Apple ID でインストールされた、またはインストールが最後まで終わっていない）。スマホをパソコンにつなぎ、S2Arm でこのゲームの「書き出す…」を押して、このスマホにチェックを入れて開始してください。"
+            "value": "スマホのこのゲームはこのスマホの Raynex と合わないため開けません（別のバージョン向けに作られた、別のパソコンや別の Apple ID でインストールされた、またはインストールが最後まで終わっていない）。スマホをパソコンにつなぎ、Raynex でこのゲームの「書き出す…」を押して、このスマホにチェックを入れて開始してください。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "手机上这款和这台手机上的 S2Arm 对不上，打不开：可能是按别的版本出的、用别的电脑或别的 Apple ID 装的，或者没装完整。连上电脑，在 S2Arm 里对这款点「导出…」，勾上这台手机后开始。"
+            "value": "手机上这款和这台手机上的 Raynex 对不上，打不开：可能是按别的版本出的、用别的电脑或别的 Apple ID 装的，或者没装完整。连上电脑，在 Raynex 里对这款点「导出…」，勾上这台手机后开始。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "手機上這款和這台手機上的 S2Arm 對不上，打不開：可能是按別的版本出的、用別的電腦或別的 Apple ID 裝的，或者沒裝完整。連接電腦，在 S2Arm 裡對這款點「匯出…」，勾上這台手機後開始。"
+            "value": "手機上這款和這台手機上的 Raynex 對不上，打不開：可能是按別的版本出的、用別的電腦或別的 Apple ID 裝的，或者沒裝完整。連接電腦，在 Raynex 裡對這款點「匯出…」，勾上這台手機後開始。"
           }
         }
       }
@@ -24527,42 +24527,42 @@
         }
       }
     },
-    "Games you import on this iPhone are signed with it. Use the certificate S2Arm was installed with.": {
+    "Games you import on this iPhone are signed with it. Use the certificate Raynex was installed with.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Games you import on this iPhone are signed with it. Use the certificate S2Arm was installed with."
+            "value": "Games you import on this iPhone are signed with it. Use the certificate Raynex was installed with."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在这台 iPhone 上导入的游戏用它签名。请用安装 S2Arm 时用的那张证书。"
+            "value": "在这台 iPhone 上导入的游戏用它签名。请用安装 Raynex 时用的那张证书。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "在這台 iPhone 上匯入的遊戲用它簽名。請用安裝 S2Arm 時用的那張憑證。"
+            "value": "在這台 iPhone 上匯入的遊戲用它簽名。請用安裝 Raynex 時用的那張憑證。"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "この iPhone で読み込んだゲームはこの証明書で署名されます。S2Arm のインストールに使った証明書を使ってください。"
+            "value": "この iPhone で読み込んだゲームはこの証明書で署名されます。Raynex のインストールに使った証明書を使ってください。"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los juegos que importas en este iPhone se firman con él. Usa el certificado con el que instalaste S2Arm."
+            "value": "Los juegos que importas en este iPhone se firman con él. Usa el certificado con el que instalaste Raynex."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les jeux importés sur cet iPhone sont signés avec lui. Utilisez le certificat qui a servi à installer S2Arm."
+            "value": "Les jeux importés sur cet iPhone sont signés avec lui. Utilisez le certificat qui a servi à installer Raynex."
           }
         }
       }
@@ -24716,13 +24716,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "证书和 S2Arm 不是同一个 Apple ID"
+            "value": "证书和 Raynex 不是同一个 Apple ID"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "憑證和 S2Arm 不是同一個 Apple ID"
+            "value": "憑證和 Raynex 不是同一個 Apple ID"
           }
         }
       }
@@ -24807,162 +24807,162 @@
         }
       }
     },
-    "This iPhone signs this game before it opens, and it has no signing certificate yet. Export the certificate from the app you installed S2Arm with (AltStore or SideStore) and import it here. The game is ready as soon as it's in.": {
+    "This iPhone signs this game before it opens, and it has no signing certificate yet. Export the certificate from the app you installed Raynex with (AltStore or SideStore) and import it here. The game is ready as soon as it's in.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This iPhone signs this game before it opens, and it has no signing certificate yet. Export the certificate from the app you installed S2Arm with (AltStore or SideStore) and import it here. The game is ready as soon as it's in."
+            "value": "This iPhone signs this game before it opens, and it has no signing certificate yet. Export the certificate from the app you installed Raynex with (AltStore or SideStore) and import it here. The game is ready as soon as it's in."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Este iPhone firma el juego antes de abrirlo y todavía no tiene un certificado de firma. Exporta el certificado desde la app con la que instalaste S2Arm (AltStore o SideStore) e impórtalo aquí. El juego estará listo en cuanto lo importes."
+            "value": "Este iPhone firma el juego antes de abrirlo y todavía no tiene un certificado de firma. Exporta el certificado desde la app con la que instalaste Raynex (AltStore o SideStore) e impórtalo aquí. El juego estará listo en cuanto lo importes."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cet iPhone signe ce jeu avant de l’ouvrir, et il n’a pas encore de certificat de signature. Exportez le certificat depuis l’app qui a installé S2Arm (AltStore ou SideStore) et importez-le ici. Le jeu est prêt dès qu’il est importé."
+            "value": "Cet iPhone signe ce jeu avant de l’ouvrir, et il n’a pas encore de certificat de signature. Exportez le certificat depuis l’app qui a installé Raynex (AltStore ou SideStore) et importez-le ici. Le jeu est prêt dès qu’il est importé."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "このゲームは開く前にこの iPhone で署名されますが、まだ署名証明書がありません。S2Arm をインストールしたアプリ（AltStore または SideStore）で証明書を書き出し、ここで読み込んでください。読み込めばすぐ遊べます。"
+            "value": "このゲームは開く前にこの iPhone で署名されますが、まだ署名証明書がありません。Raynex をインストールしたアプリ（AltStore または SideStore）で証明書を書き出し、ここで読み込んでください。読み込めばすぐ遊べます。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "这款游戏要先在这台 iPhone 上签名才能打开，可手机上还没有签名证书。请在装 S2Arm 的那个工具（AltStore 或 SideStore）里导出证书，再导进来。导好这款就能玩。"
+            "value": "这款游戏要先在这台 iPhone 上签名才能打开，可手机上还没有签名证书。请在装 Raynex 的那个工具（AltStore 或 SideStore）里导出证书，再导进来。导好这款就能玩。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "這款遊戲要先在這台 iPhone 上簽名才能開啟，可手機上還沒有簽名憑證。請在安裝 S2Arm 的那個工具（AltStore 或 SideStore）裡匯出憑證，再匯入進來。匯入好這款就能玩。"
+            "value": "這款遊戲要先在這台 iPhone 上簽名才能開啟，可手機上還沒有簽名憑證。請在安裝 Raynex 的那個工具（AltStore 或 SideStore）裡匯出憑證，再匯入進來。匯入好這款就能玩。"
           }
         }
       }
     },
-    "The signing certificate on this iPhone is from a different Apple ID than the one S2Arm was installed with, so games signed with it won't open. Import the certificate from the app you installed S2Arm with. The other certificate stays as it is.": {
+    "The signing certificate on this iPhone is from a different Apple ID than the one Raynex was installed with, so games signed with it won't open. Import the certificate from the app you installed Raynex with. The other certificate stays as it is.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The signing certificate on this iPhone is from a different Apple ID than the one S2Arm was installed with, so games signed with it won't open. Import the certificate from the app you installed S2Arm with. The other certificate stays as it is."
+            "value": "The signing certificate on this iPhone is from a different Apple ID than the one Raynex was installed with, so games signed with it won't open. Import the certificate from the app you installed Raynex with. The other certificate stays as it is."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El certificado de firma de este iPhone es de un Apple ID distinto del que usaste para instalar S2Arm, así que los juegos firmados con él no se abren. Importa el certificado de la app con la que instalaste S2Arm. El otro certificado se queda como está."
+            "value": "El certificado de firma de este iPhone es de un Apple ID distinto del que usaste para instalar Raynex, así que los juegos firmados con él no se abren. Importa el certificado de la app con la que instalaste Raynex. El otro certificado se queda como está."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le certificat de signature de cet iPhone vient d’un autre identifiant Apple que celui qui a installé S2Arm : les jeux signés avec lui ne s’ouvrent pas. Importez le certificat de l’app qui a installé S2Arm. L’autre certificat reste tel quel."
+            "value": "Le certificat de signature de cet iPhone vient d’un autre identifiant Apple que celui qui a installé Raynex : les jeux signés avec lui ne s’ouvrent pas. Importez le certificat de l’app qui a installé Raynex. L’autre certificat reste tel quel."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "この iPhone の署名証明書は S2Arm をインストールした Apple ID とは別のものなので、それで署名したゲームは開けません。S2Arm をインストールしたアプリの証明書を読み込んでください。もう一方の証明書はそのまま残ります。"
+            "value": "この iPhone の署名証明書は Raynex をインストールした Apple ID とは別のものなので、それで署名したゲームは開けません。Raynex をインストールしたアプリの証明書を読み込んでください。もう一方の証明書はそのまま残ります。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "这台 iPhone 上的签名证书和装 S2Arm 用的不是同一个 Apple ID，用它签的游戏打不开。请导入装 S2Arm 的那个工具里的证书，原来那张不受影响。"
+            "value": "这台 iPhone 上的签名证书和装 Raynex 用的不是同一个 Apple ID，用它签的游戏打不开。请导入装 Raynex 的那个工具里的证书，原来那张不受影响。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "這台 iPhone 上的簽名憑證和安裝 S2Arm 用的不是同一個 Apple ID，用它簽的遊戲打不開。請匯入安裝 S2Arm 的那個工具裡的憑證，原本那張不受影響。"
+            "value": "這台 iPhone 上的簽名憑證和安裝 Raynex 用的不是同一個 Apple ID，用它簽的遊戲打不開。請匯入安裝 Raynex 的那個工具裡的憑證，原本那張不受影響。"
           }
         }
       }
     },
-    "The certificate S2Arm was installed with has been replaced or revoked, for example when another computer refreshed it, so the one on this iPhone no longer works. Export the current certificate from the app you installed S2Arm with and import it again.": {
+    "The certificate Raynex was installed with has been replaced or revoked, for example when another computer refreshed it, so the one on this iPhone no longer works. Export the current certificate from the app you installed Raynex with and import it again.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The certificate S2Arm was installed with has been replaced or revoked, for example when another computer refreshed it, so the one on this iPhone no longer works. Export the current certificate from the app you installed S2Arm with and import it again."
+            "value": "The certificate Raynex was installed with has been replaced or revoked, for example when another computer refreshed it, so the one on this iPhone no longer works. Export the current certificate from the app you installed Raynex with and import it again."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El certificado con el que se instaló S2Arm se ha sustituido o revocado (por ejemplo, porque otro ordenador lo renovó), así que el de este iPhone ya no sirve. Exporta el certificado actual desde la app con la que instalaste S2Arm e impórtalo de nuevo."
+            "value": "El certificado con el que se instaló Raynex se ha sustituido o revocado (por ejemplo, porque otro ordenador lo renovó), así que el de este iPhone ya no sirve. Exporta el certificado actual desde la app con la que instalaste Raynex e impórtalo de nuevo."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le certificat qui a installé S2Arm a été remplacé ou révoqué (par exemple quand un autre ordinateur l’a actualisé) : celui de cet iPhone ne fonctionne plus. Exportez le certificat actuel depuis l’app qui a installé S2Arm et importez-le à nouveau."
+            "value": "Le certificat qui a installé Raynex a été remplacé ou révoqué (par exemple quand un autre ordinateur l’a actualisé) : celui de cet iPhone ne fonctionne plus. Exportez le certificat actuel depuis l’app qui a installé Raynex et importez-le à nouveau."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "S2Arm のインストールに使った証明書が置き換えられたか失効しました（別のパソコンで更新した場合など）。この iPhone の証明書はもう使えません。S2Arm をインストールしたアプリで今の証明書を書き出し、もう一度読み込んでください。"
+            "value": "Raynex のインストールに使った証明書が置き換えられたか失効しました（別のパソコンで更新した場合など）。この iPhone の証明書はもう使えません。Raynex をインストールしたアプリで今の証明書を書き出し、もう一度読み込んでください。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "装 S2Arm 用的证书已经换过或被吊销（比如另一台电脑刷新过），手机上这张已经不能用了。请在装 S2Arm 的那个工具里重新导出现在的证书，再导入一次。"
+            "value": "装 Raynex 用的证书已经换过或被吊销（比如另一台电脑刷新过），手机上这张已经不能用了。请在装 Raynex 的那个工具里重新导出现在的证书，再导入一次。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "安裝 S2Arm 用的憑證已經換過或被撤銷（例如另一台電腦重新整理過），手機上這張已經不能用了。請在安裝 S2Arm 的那個工具裡重新匯出現在的憑證，再匯入一次。"
+            "value": "安裝 Raynex 用的憑證已經換過或被撤銷（例如另一台電腦重新整理過），手機上這張已經不能用了。請在安裝 Raynex 的那個工具裡重新匯出現在的憑證，再匯入一次。"
           }
         }
       }
     },
-    "This game was signed in a way this iPhone doesn't accept. Import your signing certificate and S2Arm signs it again on this iPhone when you play.": {
+    "This game was signed in a way this iPhone doesn't accept. Import your signing certificate and Raynex signs it again on this iPhone when you play.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This game was signed in a way this iPhone doesn't accept. Import your signing certificate and S2Arm signs it again on this iPhone when you play."
+            "value": "This game was signed in a way this iPhone doesn't accept. Import your signing certificate and Raynex signs it again on this iPhone when you play."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Este juego se firmó de una forma que este iPhone no acepta. Importa tu certificado de firma y S2Arm lo volverá a firmar en este iPhone cuando juegues."
+            "value": "Este juego se firmó de una forma que este iPhone no acepta. Importa tu certificado de firma y Raynex lo volverá a firmar en este iPhone cuando juegues."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ce jeu a été signé d’une façon que cet iPhone n’accepte pas. Importez votre certificat de signature : S2Arm le signera à nouveau sur cet iPhone quand vous jouerez."
+            "value": "Ce jeu a été signé d’une façon que cet iPhone n’accepte pas. Importez votre certificat de signature : Raynex le signera à nouveau sur cet iPhone quand vous jouerez."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "このゲームの署名はこの iPhone では認められません。署名証明書を読み込めば、プレイ時に S2Arm がこの iPhone で署名し直します。"
+            "value": "このゲームの署名はこの iPhone では認められません。署名証明書を読み込めば、プレイ時に Raynex がこの iPhone で署名し直します。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "这款游戏的签名这台 iPhone 不认。导入你的签名证书，开始游戏时 S2Arm 会在手机上重新签好。"
+            "value": "这款游戏的签名这台 iPhone 不认。导入你的签名证书，开始游戏时 Raynex 会在手机上重新签好。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "這款遊戲的簽名這台 iPhone 不認。匯入你的簽名憑證，開始遊戲時 S2Arm 會在手機上重新簽好。"
+            "value": "這款遊戲的簽名這台 iPhone 不認。匯入你的簽名憑證，開始遊戲時 Raynex 會在手機上重新簽好。"
           }
         }
       }
@@ -25087,42 +25087,42 @@
         }
       }
     },
-    "This game was installed with an older S2Arm. Its saves and game data are still on this iPhone; it only needs its program once. Import this game's .s2arm file here (exported from S2Arm on a computer, or shared by a friend), or update your older games once in S2Arm on your computer.": {
+    "This game was installed with an older Raynex. Its saves and game data are still on this iPhone; it only needs its program once. Import this game's .s2arm file here (exported from Raynex on a computer, or shared by a friend), or update your older games once in Raynex on your computer.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This game was installed with an older S2Arm. Its saves and game data are still on this iPhone; it only needs its program once. Import this game's .s2arm file here (exported from S2Arm on a computer, or shared by a friend), or update your older games once in S2Arm on your computer."
+            "value": "This game was installed with an older Raynex. Its saves and game data are still on this iPhone; it only needs its program once. Import this game's .s2arm file here (exported from Raynex on a computer, or shared by a friend), or update your older games once in Raynex on your computer."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Este juego se instaló con una versión anterior de S2Arm. Sus partidas y datos siguen en este iPhone; solo necesita su programa una vez. Importa aquí el archivo .s2arm del juego (exportado desde S2Arm en un ordenador o compartido por un amigo), o actualiza tus juegos antiguos una vez en S2Arm en tu ordenador."
+            "value": "Este juego se instaló con una versión anterior de Raynex. Sus partidas y datos siguen en este iPhone; solo necesita su programa una vez. Importa aquí el archivo .s2arm del juego (exportado desde Raynex en un ordenador o compartido por un amigo), o actualiza tus juegos antiguos una vez en Raynex en tu ordenador."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ce jeu a été installé avec une version précédente de S2Arm. Ses sauvegardes et ses données sont toujours sur cet iPhone ; il ne lui manque que son programme, une seule fois. Importez ici le fichier .s2arm du jeu (exporté depuis S2Arm sur un ordinateur ou partagé par un ami), ou mettez à jour vos anciens jeux une fois dans S2Arm sur votre ordinateur."
+            "value": "Ce jeu a été installé avec une version précédente de Raynex. Ses sauvegardes et ses données sont toujours sur cet iPhone ; il ne lui manque que son programme, une seule fois. Importez ici le fichier .s2arm du jeu (exporté depuis Raynex sur un ordinateur ou partagé par un ami), ou mettez à jour vos anciens jeux une fois dans Raynex sur votre ordinateur."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "このゲームは以前の S2Arm でインストールされました。セーブとゲームデータはこの iPhone に残っていて、プログラムを一度入れるだけです。ここでこのゲームの .s2arm（パソコンの S2Arm で書き出したもの、または友だちから共有されたもの）を読み込むか、パソコンの S2Arm で古いゲームを一度更新してください。"
+            "value": "このゲームは以前の Raynex でインストールされました。セーブとゲームデータはこの iPhone に残っていて、プログラムを一度入れるだけです。ここでこのゲームの .s2arm（パソコンの Raynex で書き出したもの、または友だちから共有されたもの）を読み込むか、パソコンの Raynex で古いゲームを一度更新してください。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "这款是旧版 S2Arm 装的，存档和游戏数据都还在这台 iPhone 上，只差一次程序。在这里导入这款的 .s2arm（电脑上的 S2Arm 导出的，或朋友分享的）；也可以在电脑上的 S2Arm 里把旧游戏更新一次。"
+            "value": "这款是旧版 Raynex 装的，存档和游戏数据都还在这台 iPhone 上，只差一次程序。在这里导入这款的 .s2arm（电脑上的 Raynex 导出的，或朋友分享的）；也可以在电脑上的 Raynex 里把旧游戏更新一次。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "這款是舊版 S2Arm 安裝的，存檔和遊戲資料都還在這台 iPhone 上，只差一次程式。在這裡匯入這款的 .s2arm（電腦上的 S2Arm 匯出的，或朋友分享的）；也可以在電腦上的 S2Arm 裡把舊遊戲更新一次。"
+            "value": "這款是舊版 Raynex 安裝的，存檔和遊戲資料都還在這台 iPhone 上，只差一次程式。在這裡匯入這款的 .s2arm（電腦上的 Raynex 匯出的，或朋友分享的）；也可以在電腦上的 Raynex 裡把舊遊戲更新一次。"
           }
         }
       }
@@ -25399,42 +25399,42 @@
         }
       }
     },
-    "In S2Arm on your Mac or Windows PC, click “Renew S2Arm” on the S2Arm card first in the library. It signs with your Apple ID and keeps this permission, even with a free Apple ID. If you still see the notice after reinstalling, add it with GetMoreRam below, then click “Renew S2Arm” again.": {
+    "In Raynex on your Mac or Windows PC, click “Renew Raynex” on the Raynex card first in the library. It signs with your Apple ID and keeps this permission, even with a free Apple ID. If you still see the notice after reinstalling, add it with GetMoreRam below, then click “Renew Raynex” again.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "In S2Arm on your Mac or Windows PC, click “Renew S2Arm” on the S2Arm card first in the library. It signs with your Apple ID and keeps this permission, even with a free Apple ID. If you still see the notice after reinstalling, add it with GetMoreRam below, then click “Renew S2Arm” again."
+            "value": "In Raynex on your Mac or Windows PC, click “Renew Raynex” on the Raynex card first in the library. It signs with your Apple ID and keeps this permission, even with a free Apple ID. If you still see the notice after reinstalling, add it with GetMoreRam below, then click “Renew Raynex” again."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En S2Arm en tu Mac o PC con Windows, haz clic en «Renovar S2Arm» en la ficha «S2Arm» (la primera de la biblioteca). Firma con tu Apple ID y conserva este permiso, incluso con un Apple ID gratuito. Si sigues viendo el aviso después de reinstalar, añádelo con GetMoreRam (abajo) y vuelve a hacer clic en «Renovar S2Arm»."
+            "value": "En Raynex en tu Mac o PC con Windows, haz clic en «Renovar Raynex» en la ficha «Raynex» (la primera de la biblioteca). Firma con tu Apple ID y conserva este permiso, incluso con un Apple ID gratuito. Si sigues viendo el aviso después de reinstalar, añádelo con GetMoreRam (abajo) y vuelve a hacer clic en «Renovar Raynex»."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dans S2Arm sur votre Mac ou PC Windows, cliquez sur « Renouveler S2Arm » dans la vignette « S2Arm » (la première de la bibliothèque). La signature utilise votre identifiant Apple et conserve ce droit, même avec un identifiant gratuit. Si l'avis apparaît encore après la réinstallation, ajoutez-le avec GetMoreRam (ci-dessous), puis cliquez à nouveau sur « Renouveler S2Arm »."
+            "value": "Dans Raynex sur votre Mac ou PC Windows, cliquez sur « Renouveler Raynex » dans la vignette « Raynex » (la première de la bibliothèque). La signature utilise votre identifiant Apple et conserve ce droit, même avec un identifiant gratuit. Si l'avis apparaît encore après la réinstallation, ajoutez-le avec GetMoreRam (ci-dessous), puis cliquez à nouveau sur « Renouveler Raynex »."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "パソコン（Mac または Windows）の S2Arm で、ライブラリ先頭の「S2Arm」タイルの「S2Arm を再署名」をクリックします。あなたの Apple ID で署名され、無料の Apple ID でもこの権限が付きます。再インストール後もこの案内が出る場合は、下の GetMoreRam で追加してから、もう一度「S2Arm を再署名」をクリックしてください。"
+            "value": "パソコン（Mac または Windows）の Raynex で、ライブラリ先頭の「Raynex」タイルの「Raynex を再署名」をクリックします。あなたの Apple ID で署名され、無料の Apple ID でもこの権限が付きます。再インストール後もこの案内が出る場合は、下の GetMoreRam で追加してから、もう一度「Raynex を再署名」をクリックしてください。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在电脑上的 S2Arm（Mac 或 Windows）里点游戏库第一格「S2Arm」里的「续签 S2Arm」，用你的 Apple ID 签名，会带上这项权限，免费 Apple ID 也行。重装后还看到这条提示，就用下面的 GetMoreRam 补上，再点一次「续签 S2Arm」。"
+            "value": "在电脑上的 Raynex（Mac 或 Windows）里点游戏库第一格「Raynex」里的「续签 Raynex」，用你的 Apple ID 签名，会带上这项权限，免费 Apple ID 也行。重装后还看到这条提示，就用下面的 GetMoreRam 补上，再点一次「续签 Raynex」。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "在電腦上的 S2Arm（Mac 或 Windows）裡點遊戲庫第一格「S2Arm」裡的「續簽 S2Arm」，用你的 Apple ID 簽署，會帶上這項權限，免費 Apple ID 也可以。重裝後還看到這則提示，就用下面的 GetMoreRam 補上，再點一次「續簽 S2Arm」。"
+            "value": "在電腦上的 Raynex（Mac 或 Windows）裡點遊戲庫第一格「Raynex」裡的「續簽 Raynex」，用你的 Apple ID 簽署，會帶上這項權限，免費 Apple ID 也可以。重裝後還看到這則提示，就用下面的 GetMoreRam 補上，再點一次「續簽 Raynex」。"
           }
         }
       }
@@ -25479,42 +25479,42 @@
         }
       }
     },
-    "Games signed with the certificate on this iPhone are rejected because it isn't the one S2Arm was installed with. Import the certificate from the tool you installed S2Arm with, or install S2Arm again with this certificate.": {
+    "Games signed with the certificate on this iPhone are rejected because it isn't the one Raynex was installed with. Import the certificate from the tool you installed Raynex with, or install Raynex again with this certificate.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Games signed with the certificate on this iPhone are rejected because it isn't the one S2Arm was installed with. Import the certificate from the tool you installed S2Arm with, or install S2Arm again with this certificate."
+            "value": "Games signed with the certificate on this iPhone are rejected because it isn't the one Raynex was installed with. Import the certificate from the tool you installed Raynex with, or install Raynex again with this certificate."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los juegos firmados con el certificado de este iPhone se rechazan porque no es el que se usó para instalar S2Arm. Importa el certificado de la herramienta con la que instalaste S2Arm, o vuelve a instalar S2Arm con este certificado."
+            "value": "Los juegos firmados con el certificado de este iPhone se rechazan porque no es el que se usó para instalar Raynex. Importa el certificado de la herramienta con la que instalaste Raynex, o vuelve a instalar Raynex con este certificado."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les jeux signés avec le certificat de cet iPhone sont refusés, car ce n'est pas celui qui a servi à installer S2Arm. Importe le certificat de l'outil avec lequel tu as installé S2Arm, ou réinstalle S2Arm avec ce certificat."
+            "value": "Les jeux signés avec le certificat de cet iPhone sont refusés, car ce n'est pas celui qui a servi à installer Raynex. Importe le certificat de l'outil avec lequel tu as installé Raynex, ou réinstalle Raynex avec ce certificat."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "この iPhone の証明書で署名したゲームは拒否されました。S2Arm のインストールに使った証明書ではないためです。S2Arm をインストールしたツールから証明書を書き出してここに読み込むか、この証明書で S2Arm をインストールし直してください。"
+            "value": "この iPhone の証明書で署名したゲームは拒否されました。Raynex のインストールに使った証明書ではないためです。Raynex をインストールしたツールから証明書を書き出してここに読み込むか、この証明書で Raynex をインストールし直してください。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "用这台手机上的证书签的游戏被系统拒了：这张证书不是装 S2Arm 用的那张。请从你装 S2Arm 用的工具里导出证书再导入这里，或用这张证书重新安装 S2Arm。"
+            "value": "用这台手机上的证书签的游戏被系统拒了：这张证书不是装 Raynex 用的那张。请从你装 Raynex 用的工具里导出证书再导入这里，或用这张证书重新安装 Raynex。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "用這台手機上的憑證簽的遊戲被系統拒絕了：這張憑證不是安裝 S2Arm 用的那張。請從你安裝 S2Arm 用的工具裡匯出憑證再匯入這裡，或用這張憑證重新安裝 S2Arm。"
+            "value": "用這台手機上的憑證簽的遊戲被系統拒絕了：這張憑證不是安裝 Raynex 用的那張。請從你安裝 Raynex 用的工具裡匯出憑證再匯入這裡，或用這張憑證重新安裝 Raynex。"
           }
         }
       }
@@ -25599,42 +25599,42 @@
         }
       }
     },
-    "This iPhone signed this game again here and still rejected it. This app's bundle ID doesn't match the App ID in its provisioning profile (an explicit App ID profile, with each app keeping its own bundle ID), so signing on this iPhone doesn't pass. Push this game again from S2Arm on your computer, or ask whoever issued the certificate for a wildcard (*) profile.": {
+    "This iPhone signed this game again here and still rejected it. This app's bundle ID doesn't match the App ID in its provisioning profile (an explicit App ID profile, with each app keeping its own bundle ID), so signing on this iPhone doesn't pass. Push this game again from Raynex on your computer, or ask whoever issued the certificate for a wildcard (*) profile.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This iPhone signed this game again here and still rejected it. This app's bundle ID doesn't match the App ID in its provisioning profile (an explicit App ID profile, with each app keeping its own bundle ID), so signing on this iPhone doesn't pass. Push this game again from S2Arm on your computer, or ask whoever issued the certificate for a wildcard (*) profile."
+            "value": "This iPhone signed this game again here and still rejected it. This app's bundle ID doesn't match the App ID in its provisioning profile (an explicit App ID profile, with each app keeping its own bundle ID), so signing on this iPhone doesn't pass. Push this game again from Raynex on your computer, or ask whoever issued the certificate for a wildcard (*) profile."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Este iPhone volvió a firmar este juego aquí y aun así lo rechazó. El bundle ID de esta app no coincide con el App ID de su perfil de aprovisionamiento (un perfil con App ID explícito, en el que cada app conserva su propio bundle ID), así que la firma en este iPhone no pasa. Vuelve a enviar este juego desde S2Arm en tu ordenador, o pide a quien te dio el certificado un perfil comodín (*)."
+            "value": "Este iPhone volvió a firmar este juego aquí y aun así lo rechazó. El bundle ID de esta app no coincide con el App ID de su perfil de aprovisionamiento (un perfil con App ID explícito, en el que cada app conserva su propio bundle ID), así que la firma en este iPhone no pasa. Vuelve a enviar este juego desde Raynex en tu ordenador, o pide a quien te dio el certificado un perfil comodín (*)."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cet iPhone a signé à nouveau ce jeu ici, mais l'a quand même refusé. L'identifiant de bundle de cette app ne correspond pas à l'App ID de son profil de provisionnement (un profil à App ID explicite, où chaque app garde son propre identifiant de bundle) : la signature sur cet iPhone ne passe donc pas. Renvoyez ce jeu depuis S2Arm sur votre ordinateur, ou demandez à la personne qui vous a fourni le certificat un profil générique (*)."
+            "value": "Cet iPhone a signé à nouveau ce jeu ici, mais l'a quand même refusé. L'identifiant de bundle de cette app ne correspond pas à l'App ID de son profil de provisionnement (un profil à App ID explicite, où chaque app garde son propre identifiant de bundle) : la signature sur cet iPhone ne passe donc pas. Renvoyez ce jeu depuis Raynex sur votre ordinateur, ou demandez à la personne qui vous a fourni le certificat un profil générique (*)."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "この iPhone でこのゲームを再署名しましたが、それでも拒否されました。この App のバンドル ID がプロビジョニングプロファイルの App ID と一致しないため（明示的な App ID のプロファイルで、各 App が元のバンドル ID を保ったまま）、この iPhone での署名は通りません。コンピュータの S2Arm からこのゲームをもう一度転送するか、証明書の発行元にワイルドカード（*）のプロファイルを依頼してください。"
+            "value": "この iPhone でこのゲームを再署名しましたが、それでも拒否されました。この App のバンドル ID がプロビジョニングプロファイルの App ID と一致しないため（明示的な App ID のプロファイルで、各 App が元のバンドル ID を保ったまま）、この iPhone での署名は通りません。コンピュータの Raynex からこのゲームをもう一度転送するか、証明書の発行元にワイルドカード（*）のプロファイルを依頼してください。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "这台 iPhone 在本机重签了这款游戏，系统仍然拒绝。这个 App 的包名和它描述文件里的 App ID 对不上（显式 App ID 的描述文件、每款保留了自己的包名），所以在 iPhone 上签不过。请在电脑上的 S2Arm 里把这款重新推一次，或者让证书发放人给通配（*）的描述文件。"
+            "value": "这台 iPhone 在本机重签了这款游戏，系统仍然拒绝。这个 App 的包名和它描述文件里的 App ID 对不上（显式 App ID 的描述文件、每款保留了自己的包名），所以在 iPhone 上签不过。请在电脑上的 Raynex 里把这款重新推一次，或者让证书发放人给通配（*）的描述文件。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "這台 iPhone 在本機重簽了這款遊戲，系統仍然拒絕。這個 App 的包名和它描述檔裡的 App ID 對不上（明確 App ID 的描述檔、每款保留了自己的包名），所以在 iPhone 上簽不過。請在電腦上的 S2Arm 裡把這款重新推一次，或者讓憑證發放人給萬用（*）的描述檔。"
+            "value": "這台 iPhone 在本機重簽了這款遊戲，系統仍然拒絕。這個 App 的包名和它描述檔裡的 App ID 對不上（明確 App ID 的描述檔、每款保留了自己的包名），所以在 iPhone 上簽不過。請在電腦上的 Raynex 裡把這款重新推一次，或者讓憑證發放人給萬用（*）的描述檔。"
           }
         }
       }

@@ -2,7 +2,7 @@
 
 ## Reporting a Vulnerability
 
-Use [GitHub Private Vulnerability Reporting](https://github.com/jhaizhou-ops/S2Arm/security/advisories/new) to report security vulnerabilities confidentially. Do not open a public issue.
+Use [GitHub Private Vulnerability Reporting](https://github.com/hridss/raynex/security/advisories/new) to report security vulnerabilities confidentially. Do not open a public issue.
 
 ### What to include
 

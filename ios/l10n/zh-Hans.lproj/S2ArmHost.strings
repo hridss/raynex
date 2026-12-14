@@ -1,4 +1,4 @@
-/* S2Arm 宿主界面文字（#316）：游戏内齿轮菜单、触屏布局、金手指、社区补丁页。代码里 S2AL(@"键")（ios/s2a_l10n.h）取值。
+/* Raynex 宿主界面文字（#316）：游戏内齿轮菜单、触屏布局、金手指、社区补丁页。代码里 S2AL(@"键")（ios/s2a_l10n.h）取值。
    两种语言键集合与格式占位符一致，由 tests/ios_l10n_test.sh 核对。 */
 "cheats.delete.message" = "这份文件里开着的条目会一起停用。";
 "cheats.delete.title" = "删除「%@」？";
@@ -26,7 +26,7 @@
 "cheats.share" = "分享给其他玩家";
 "cheats.share.note" = "打开后，之后导入的金手指会公开给其他玩家。只上传金手指内容和游戏版本，不带你的设备和账号信息。";
 "cheats.shared.warn.title" = "其他玩家分享的金手指";
-"cheats.shared.warn.message" = "这条是其他玩家分享的，S2Arm 没验证过，可能让游戏出错或弄坏存档。仍要打开吗？";
+"cheats.shared.warn.message" = "这条是其他玩家分享的，Raynex 没验证过，可能让游戏出错或弄坏存档。仍要打开吗？";
 "cheats.shared.warn.on" = "仍然打开";
 "cheats.import.badItem" = "%@（%@）";
 "cheats.import.failed" = "有文件没导入";
@@ -37,7 +37,7 @@
 "cheats.status.badInstruction" = "指令有误";
 "cheats.status.execError" = "执行出错";
 "cheats.status.gameNotLoaded" = "游戏未装载";
-"cheats.status.modifiesCode" = "要改游戏代码，手机上导入的用不了：在出包的电脑上 S2Arm 里导入这份 txt，对这款重新出 iPhone 包并推到手机后就能用";
+"cheats.status.modifiesCode" = "要改游戏代码，手机上导入的用不了：在出包的电脑上 Raynex 里导入这份 txt，对这款重新出 iPhone 包并推到手机后就能用";
 "cheats.status.notPacked" = "要改游戏代码，这次出包没编进去（同一模块的补丁太多等，原因见电脑上出包完成页）";
 "cheats.status.packed" = "已生效";
 "cheats.status.off" = "关";
@@ -107,7 +107,7 @@
 "crash.off.prompt" = "上次开着 %@ 时游戏退出了，这次已为你关掉，想用的话可以在设置里重新打开。\n\n把这次的诊断发给我们，能帮我们修好它。诊断包里只有运行日志，不含存档、密钥和游戏文件。";
 "crash.off.title" = "已关掉上次出问题的设置";
 "crash.restored.title" = "已重新打开上次崩溃时关掉的设置";
-"crash.restored.body" = "上次游戏崩溃时自动关掉的 %@，新版 S2Arm 已重新打开。再崩溃会再自动关。";
+"crash.restored.body" = "上次游戏崩溃时自动关掉的 %@，新版 Raynex 已重新打开。再崩溃会再自动关。";
 "sgrade.title" = "S 级优化";
 "sgrade.note" = "开着补丁如遇到不兼容导致游戏崩溃，下次启动会自动将崩溃补丁关掉以确保您正常游戏。";
 "sgrade.counts" = "已开 %ld · 共 %ld";
@@ -288,7 +288,7 @@
 "app.fpsCap.restored" = "60 帧已恢复。";
 "app.fpsCap.retry" = "改回 60 帧，本局不再自动降";
 "app.mic.title" = "麦克风";
-"app.mic.denied" = "游戏想用麦克风，但 S2Arm 没有麦克风权限，游戏只会收到静音。可到「设置 › 隐私与安全性 › 麦克风」打开 S2Arm，重开游戏后生效。";
+"app.mic.denied" = "游戏想用麦克风，但 Raynex 没有麦克风权限，游戏只会收到静音。可到「设置 › 隐私与安全性 › 麦克风」打开 Raynex，重开游戏后生效。";
 "app.mic.failed" = "游戏想用麦克风，但麦克风打不开，游戏只会收到静音。";
 "app.os180.title" = "这个系统版本更容易闪退";
 "app.os180.body" = "iOS / iPadOS 18.0 上，游戏画面一出来就闪退的情况明显更多；升到 18.1 或更新以后少了很多。建议到「设置 > 通用 > 软件更新」把系统升到 18.1 或更新（免费），可以减少这类闪退。";
@@ -298,16 +298,16 @@
 "app.gpuStop.body.tv" = "按两下遥控器上的电视 / 控制中心键打开 App 切换器，把本 App 往上划掉再打开，一般能接着玩，存档停在游戏上次保存的地方。想让我们查原因，点「故障报修」把诊断发给我们。";
 "app.dataLost.title" = "游戏所在的位置读不到了，已经安全停下";
 "app.dataLost.body" = "多半是外接硬盘断开了，或游戏文件被挪走了。存档在 App 里，没有受影响。把硬盘插好后，从后台划掉本 App 再打开，接着玩。";
-"app.dataLost.body.tv" = "游戏文件读不到了，可能被挪走或删掉了。存档在 App 里，没有受影响。按两下遥控器上的电视 / 控制中心键打开 App 切换器，把本 App 往上划掉再打开；还是不行的话，在电脑上的 S2Arm 对这款游戏再点一次「装到 Apple TV」。";
+"app.dataLost.body.tv" = "游戏文件读不到了，可能被挪走或删掉了。存档在 App 里，没有受影响。按两下遥控器上的电视 / 控制中心键打开 App 切换器，把本 App 往上划掉再打开；还是不行的话，在电脑上的 Raynex 对这款游戏再点一次「装到 Apple TV」。";
 "app.gpuStop.title" = "游戏卡住了，已经安全停下";
 "app.library.broken.title" = "游戏资源不完整";
 "app.library.cantOpen" = "这款游戏打不开";
 "app.library.cantOpen.message" = "启动这款游戏前的准备没做完。请从后台划掉 App 后重新打开再试；还是不行的话，导出诊断包发给我们。";
-"app.library.cantOpen.incomplete" = "这款游戏在手机上的 S2Arm 里不完整。请在电脑上的 S2Arm 里对这款点「导出…」，勾上这台手机后开始，重新装一次；存档不受影响。";
+"app.library.cantOpen.incomplete" = "这款游戏在手机上的 Raynex 里不完整。请在电脑上的 Raynex 里对这款点「导出…」，勾上这台手机后开始，重新装一次；存档不受影响。";
 "app.library.cantOpen.storage" = "手机上没法给这款游戏建存放目录，多半是存储空间满了。请在「设置 → 通用 → iPhone 储存空间」腾出空间后，从后台划掉 App 再打开。";
 "app.library.missing.title" = "还缺游戏资源";
-"app.library.packBroken" = "这款游戏的资源只拷了一部分，多半是拷到一半断了。请在电脑上的 S2Arm 里对这款点「导出…」，勾上这台手机后开始，它会把缺的补上。补好后点「重新检查」。";
-"app.library.packMissing" = "这款游戏的资源还不在手机上。请在电脑上的 S2Arm 里对这款点「导出…」，勾上这台手机后开始，资源会自动拷进来；也可以导出时不勾设备，把「S2Arm 游戏包」文件夹里这款的 .s2arm 和 .img 两个文件一起放进「文件」App 里本 App 的「放这里导入」文件夹。放好后点「重新检查」。";
+"app.library.packBroken" = "这款游戏的资源只拷了一部分，多半是拷到一半断了。请在电脑上的 Raynex 里对这款点「导出…」，勾上这台手机后开始，它会把缺的补上。补好后点「重新检查」。";
+"app.library.packMissing" = "这款游戏的资源还不在手机上。请在电脑上的 Raynex 里对这款点「导出…」，勾上这台手机后开始，资源会自动拷进来；也可以导出时不勾设备，把「Raynex 游戏包」文件夹里这款的 .s2arm 和 .img 两个文件一起放进「文件」App 里本 App 的「放这里导入」文件夹。放好后点「重新检查」。";
 "app.library.reopen.message" = "同一次打开只能玩一款游戏。请从后台划掉 App 后重新打开，再选这款。";
 "app.library.reopen.title" = "请关掉 App 重新打开";
 "app.library.stillMissing" = "刚刚查过，还是没有完整的资源包。\n\n";
@@ -358,30 +358,30 @@
 "img.importFolder" = "放这里导入";
 "img.scanFailed.title" = "没能导入游戏文件";
 "img.noShaders.title" = "这个游戏文件不完整";
-"img.noShaders.body" = "「%@」不完整。请把电脑上「S2Arm 游戏包」文件夹里这款的 .s2arm 也一起放进来（它带着这款要用的着色器），或者连上手机，在电脑的 S2Arm 里对这款点「导出…」，勾上这台手机后开始。";
+"img.noShaders.body" = "「%@」不完整。请把电脑上「Raynex 游戏包」文件夹里这款的 .s2arm 也一起放进来（它带着这款要用的着色器），或者连上手机，在电脑的 Raynex 里对这款点「导出…」，勾上这台手机后开始。";
 "img.pairMismatch.title" = ".s2arm 和 .img 不是同一次导出的";
-"img.pairMismatch.body" = "「%@」和这款游戏的另一个文件不是同一次导出的（.s2arm 和 .img 要用同一次导出的一对），游戏可能进不去或中途崩溃。已照常导入；出问题的话，请把电脑上「S2Arm 游戏包」文件夹里这款的 .s2arm 和 .img 两个文件一起重新放进来。";
+"img.pairMismatch.body" = "「%@」和这款游戏的另一个文件不是同一次导出的（.s2arm 和 .img 要用同一次导出的一对），游戏可能进不去或中途崩溃。已照常导入；出问题的话，请把电脑上「Raynex 游戏包」文件夹里这款的 .s2arm 和 .img 两个文件一起重新放进来。";
 "img.updateSkipped.title" = "这份着色器更新已跳过";
 "img.updateSkipped.body" = "「%@」和当前游戏版本不配套，已跳过、没有套用。游戏照常能玩；要用这份更新，请把电脑上同一次导出的完整 .img 和它一起放进来。";
 "gameExport.preparing" = "正在生成导出文件…";
-"gameExport.hint" = "生成 .s2arm 和 .img 两个文件存到「文件」App，换签名重装 S2Arm 后放进「放这里导入」即可导回。";
+"gameExport.hint" = "生成 .s2arm 和 .img 两个文件存到「文件」App，换签名重装 Raynex 后放进「放这里导入」即可导回。";
 "gameExport.failed.title" = "没能导出这一款";
-"gameExport.noProgram" = "这一款是老方式装的（程序在 App 里），手机上导不出。请在电脑上的 S2Arm 里导出这一款。";
+"gameExport.noProgram" = "这一款是老方式装的（程序在 App 里），手机上导不出。请在电脑上的 Raynex 里导出这一款。";
 "gameExport.inBundle" = "这一款装在 App 包里，手机上导不出。";
 "gameExport.partial" = "这一款缺了部分文件（只部分可玩），补齐后再导出。";
-"gameExport.noImg" = "这一款的游戏资源是老格式（没有 game.img），手机上导不出。请在电脑上的 S2Arm 里导出这一款。";
+"gameExport.noImg" = "这一款的游戏资源是老格式（没有 game.img），手机上导不出。请在电脑上的 Raynex 里导出这一款。";
 "gameExport.ioFailed" = "没能写出导出文件：%@";
-"container.locked.title" = "S2Arm 的部分文件被系统锁住了";
-"container.locked.body" = "这台设备上有 %@ GB 的 S2Arm 旧文件被系统锁住，S2Arm 改不了也删不掉，只能删除 App 时一起清掉。\n\n要腾出这些空间：\n1. 在每款游戏里打开菜单 →「存档管理」→「导出当前存档…」，存到「文件」里 S2Arm 文件夹以外（比如 iCloud 云盘；删除 App 时 S2Arm 文件夹会一起被删）\n2. 删除并重新安装 S2Arm\n3. 用「存档管理」→「选择备份并检查…」导回存档";
+"container.locked.title" = "Raynex 的部分文件被系统锁住了";
+"container.locked.body" = "这台设备上有 %@ GB 的 Raynex 旧文件被系统锁住，Raynex 改不了也删不掉，只能删除 App 时一起清掉。\n\n要腾出这些空间：\n1. 在每款游戏里打开菜单 →「存档管理」→「导出当前存档…」，存到「文件」里 Raynex 文件夹以外（比如 iCloud 云盘；删除 App 时 Raynex 文件夹会一起被删）\n2. 删除并重新安装 Raynex\n3. 用「存档管理」→「选择备份并检查…」导回存档";
 "diag.fileWord" = "诊断";
 "diag.error.bundleName" = "诊断包名脱敏失败，未导出诊断包";
 "diag.error.redact" = "诊断脱敏或写入失败，未导出诊断包";
 "diag.error.title" = "诊断包没生成";
 "diag.error.zip" = "打包失败（写 zip 出错，可能是手机空间不够）";
 "diag.export" = "导出诊断包";
-"diag.prompt.abnormalExit" = "上次 S2Arm 没有正常退出（崩溃、卡住或被系统关掉）";
-"diag.prompt.imlLost" = "上次 S2Arm 没有正常退出。这次安装丢了「提高内存上限」权限，玩大游戏时退出多半是内存不够。按你装 S2Arm 的方式补上：\n· 电脑上的 S2Arm（免费或付费 Apple ID）：点游戏库第一格「S2Arm」里的「续签 S2Arm」重装一次；重装后还看到这条提示，就用下面的 GetMoreRam 补上，再点一次「续签 S2Arm」。\n· 自己的开发者证书（.p12 + 描述文件）：在苹果开发者网站给 S2Arm 的 App ID（苹果给每个 App 登记的身份）打开「Increased Memory Limit」，重新生成描述文件，用新描述文件重签再装。\n· AltStore：用 AltStore Classic 2.2 或更新版重装（不是刷新）。\n· SideStore 0.7.0：签名会丢这项权限，用下面的 GetMoreRam 补上后，在 SideStore 里重装。\n· Sideloadly：暂不支持，它没说免费账号会保留这项权限，自定义权限要付费开发者账号。\n· GetMoreRam：用装 S2Arm 的同一个 Apple ID 把它自签装到手机（占免费账号一个 App 名额，用完可删），登录后打开 App IDs、点刷新、选 S2Arm、点「Add Increased Memory Limit」，再用原来的方式重装 S2Arm。";
-"diag.prompt.crash" = "系统报告上次 S2Arm 崩溃或卡住了";
+"diag.prompt.abnormalExit" = "上次 Raynex 没有正常退出（崩溃、卡住或被系统关掉）";
+"diag.prompt.imlLost" = "上次 Raynex 没有正常退出。这次安装丢了「提高内存上限」权限，玩大游戏时退出多半是内存不够。按你装 Raynex 的方式补上：\n· 电脑上的 Raynex（免费或付费 Apple ID）：点游戏库第一格「Raynex」里的「续签 Raynex」重装一次；重装后还看到这条提示，就用下面的 GetMoreRam 补上，再点一次「续签 Raynex」。\n· 自己的开发者证书（.p12 + 描述文件）：在苹果开发者网站给 Raynex 的 App ID（苹果给每个 App 登记的身份）打开「Increased Memory Limit」，重新生成描述文件，用新描述文件重签再装。\n· AltStore：用 AltStore Classic 2.2 或更新版重装（不是刷新）。\n· SideStore 0.7.0：签名会丢这项权限，用下面的 GetMoreRam 补上后，在 SideStore 里重装。\n· Sideloadly：暂不支持，它没说免费账号会保留这项权限，自定义权限要付费开发者账号。\n· GetMoreRam：用装 Raynex 的同一个 Apple ID 把它自签装到手机（占免费账号一个 App 名额，用完可删），登录后打开 App IDs、点刷新、选 Raynex、点「Add Increased Memory Limit」，再用原来的方式重装 Raynex。";
+"diag.prompt.crash" = "系统报告上次 Raynex 崩溃或卡住了";
 "diag.prompt.message" = "%@。会上传运行日志、崩溃记录和游戏用过的图形管线清单（只有着色器编号），不传存档、密钥和游戏文件；传完给你一个短码。";
 "diag.prompt.no" = "不用了";
 "diag.prompt.send" = "上传";
@@ -392,7 +392,7 @@
 "diag.upload.done.message" = "短码：%@\n点「去 GitHub 发帖」，诊断码会自动填好；也可以复制短码贴到帖子或群里，7 天内有效。\n仓库地址：%@";
 "diag.upload.done.title" = "已上传";
 "diag.upload.fail.busy" = "刚才上传得太频繁，等一分钟再试；也可以改用导出诊断包，手动发给我们。";
-"diag.upload.fail.denied" = "连不上网络：S2Arm 没被允许使用无线数据。请在弹框里选允许，或到 设置 → S2Arm → 无线数据 打开后，点「再试一次」。";
+"diag.upload.fail.denied" = "连不上网络：Raynex 没被允许使用无线数据。请在弹框里选允许，或到 设置 → Raynex → 无线数据 打开后，点「再试一次」。";
 "diag.upload.fail.network" = "连不上诊断服务器（%@）。如果刚弹出「允许使用无线数据」，选允许后点「再试一次」；也可以导出诊断包手动发给我们。";
 "diag.upload.fail.rejected" = "诊断包没通过服务器检查（%@）。可以改用导出诊断包，手动发给我们。";
 "diag.upload.fail.server" = "诊断服务器出错（HTTP %d）。可以改用导出诊断包，手动发给我们。";
@@ -404,7 +404,7 @@
 "diag.report.placeholder" = "必填：哪款游戏、做了什么、看到了什么";
 "diag.upload.post" = "去 GitHub 发帖";
 "diag.upload.retry" = "再试一次";
-"dprompt.expiry.body" = "还剩%@。到期后游戏打不开，存档不会丢：连上手机点游戏库第一格「S2Arm」里的「续签 S2Arm」，或在 AltStore 里刷新。";
+"dprompt.expiry.body" = "还剩%@。到期后游戏打不开，存档不会丢：连上手机点游戏库第一格「Raynex」里的「续签 Raynex」，或在 AltStore 里刷新。";
 "dprompt.expiry.hours" = "约 %d 小时";
 "dprompt.expiry.lessThanHour" = "不到 1 小时";
 "dprompt.expiry.title" = "签名快到期了";
@@ -437,7 +437,7 @@
 "gfx.resolution" = "渲染分辨率";
 "gfx.brightness" = "画面亮度";
 "gfx.brightness.system" = "跟随系统";
-"iml.lost.body" = "大游戏可能内存不够闪退或变慢。按你装 S2Arm 的方式补上：\n· 电脑上的 S2Arm（免费或付费 Apple ID）：点游戏库第一格「S2Arm」里的「续签 S2Arm」重装一次；重装后还看到这条提示，就用下面的 GetMoreRam 补上，再点一次「续签 S2Arm」。\n· 自己的开发者证书（.p12 + 描述文件）：在苹果开发者网站给 S2Arm 的 App ID（苹果给每个 App 登记的身份）打开「Increased Memory Limit」，重新生成描述文件，用新描述文件重签再装。\n· AltStore：用 AltStore Classic 2.2 或更新版重装（不是刷新）。\n· SideStore 0.7.0：签名会丢这项权限，用下面的 GetMoreRam 补上后，在 SideStore 里重装。\n· Sideloadly：暂不支持，它没说免费账号会保留这项权限，自定义权限要付费开发者账号。\n· GetMoreRam：用装 S2Arm 的同一个 Apple ID 把它自签装到手机（占免费账号一个 App 名额，用完可删），登录后打开 App IDs、点刷新、选 S2Arm、点「Add Increased Memory Limit」，再用原来的方式重装 S2Arm。";
+"iml.lost.body" = "大游戏可能内存不够闪退或变慢。按你装 Raynex 的方式补上：\n· 电脑上的 Raynex（免费或付费 Apple ID）：点游戏库第一格「Raynex」里的「续签 Raynex」重装一次；重装后还看到这条提示，就用下面的 GetMoreRam 补上，再点一次「续签 Raynex」。\n· 自己的开发者证书（.p12 + 描述文件）：在苹果开发者网站给 Raynex 的 App ID（苹果给每个 App 登记的身份）打开「Increased Memory Limit」，重新生成描述文件，用新描述文件重签再装。\n· AltStore：用 AltStore Classic 2.2 或更新版重装（不是刷新）。\n· SideStore 0.7.0：签名会丢这项权限，用下面的 GetMoreRam 补上后，在 SideStore 里重装。\n· Sideloadly：暂不支持，它没说免费账号会保留这项权限，自定义权限要付费开发者账号。\n· GetMoreRam：用装 Raynex 的同一个 Apple ID 把它自签装到手机（占免费账号一个 App 名额，用完可删），登录后打开 App IDs、点刷新、选 Raynex、点「Add Increased Memory Limit」，再用原来的方式重装 Raynex。";
 "iml.lost.short" = "大游戏可能内存不够闪退。点「了解详情」看怎么重新签名带上这项权限。";
 "iml.lost.title" = "这次安装丢了「提高内存上限」权限";
 "lan.denied.later" = "以后再说";
@@ -467,9 +467,9 @@
 "notice.batch" = "第 %d / %d 批";
 "notice.cable" = "数据线";
 "notice.imgFile" = "游戏名.img";
-"notice.step.img" = "或者在电脑上导出这款游戏，把「S2Arm 游戏包」文件夹里这款的 .s2arm 和 .img 两个文件一起放进「文件」App 里「%@」的「放这里导入」文件夹，再重新打开「%@」，它会自动认出来。";
+"notice.step.img" = "或者在电脑上导出这款游戏，把「Raynex 游戏包」文件夹里这款的 .s2arm 和 .img 两个文件一起放进「文件」App 里「%@」的「放这里导入」文件夹，再重新打开「%@」，它会自动认出来。";
 "notice.step.imgApp" = "或者在电脑上导出这款游戏，把电脑上这款游戏文件夹里的 .s2arm（有 .img 的话一起）放进「文件」App 里「%@」的「放这里导入」文件夹，再点下面的「我已放好，重新检查」。";
-"notice.step.auto" = "在电脑上的 S2Arm 里对这款点「导出…」，勾上这台手机后开始，资源会自动拷进来——最省事。";
+"notice.step.auto" = "在电脑上的 Raynex 里对这款点「导出…」，勾上这台手机后开始，资源会自动拷进来——最省事。";
 "save.blocked" = "%@\n\n先把数据拷走再决定：打开“文件”App →“我的 iPhone”（iPad 为“我的 iPad”）→“%@”，把整个“S2A”文件夹拷到别处；未完成的操作记录在 S2A/save-transfer/save-transactions 里。也可以用 Mac 访达选中这台设备 →“文件”，把这个 App 下的“S2A”拖出来。\n\n拷好后，可以重新打包安装再试，或点“仍要开始游戏…”。";
 "save.busy" = "上一项存档操作还在进行，请等它完成后再试。";
 "save.checking" = "正在检查存档…";
@@ -492,7 +492,7 @@
 "save.players" = "当前玩家：%@。下面的存档位置只放这位玩家的存档；导出、导入的备份和 iCloud 同步是这款游戏所有玩家的存档一起。";
 "save.player.first" = "玩家 1";
 "save.noRoot" = "无法访问存档位置，这次不能导入或导出存档。可以先关闭后重新打开；也可以「仍要开始游戏…」照常进游戏。";
-"save.noService" = "此安装包缺少存档迁移所需的游戏身份或服务。请用新版 S2Arm 重新打包安装。当前存档仍可照常使用。";
+"save.noService" = "此安装包缺少存档迁移所需的游戏身份或服务。请用新版 Raynex 重新打包安装。当前存档仍可照常使用。";
 "save.noService.recover" = "此安装包缺少存档迁移所需的游戏身份或服务，无法恢复上次中断的存档操作。";
 "save.override" = "仍要开始游戏…";
 "save.override.confirm" = "我已知道可能丢失，开始游戏";
@@ -538,7 +538,7 @@
 "save.unknownReason" = "未知原因";
 "settings.error.back" = "返回设置";
 "settings.error.title" = "设置未完成";
-"settings.footer.dev" = "下次启动生效。\nS2Arm 浮层：显示目标帧率、慢帧比例、图形模式、首次编译、音频状态和包号。\nMetal 性能浮层：显示帧率、GPU 时间和帧间隔曲线。仅供开发设备上手动观察；开启时不使用截图、存帧、自动玩家或满屏判定。";
+"settings.footer.dev" = "下次启动生效。\nRaynex 浮层：显示目标帧率、慢帧比例、图形模式、首次编译、音频状态和包号。\nMetal 性能浮层：显示帧率、GPU 时间和帧间隔曲线。仅供开发设备上手动观察；开启时不使用截图、存帧、自动玩家或满屏判定。";
 "settings.footer.graphics" = "重启游戏后生效，点「完成」可立刻重启（先存档）。主机模式画质更好、更耗电。";
 "settings.fps.capLowPower" = "已暂时回到原生帧率（低电量模式）";
 "settings.fps.capThermal" = "已暂时回到原生帧率（手机发热）";
@@ -552,7 +552,7 @@
 "settings.restart.messageLater" = "保存的设置将在下次启动游戏时生效。";
 "settings.restart.title" = "画面设置需要重启后生效";
 "settings.restarting" = "正在重启游戏…";
-"settings.toggle.devHud" = "显示 S2Arm 诊断浮层";
+"settings.toggle.devHud" = "显示 Raynex 诊断浮层";
 "settings.toggle.diagOnOpen" = "下次打开时导出诊断包";
 "settings.toggle.docked" = "主机模式";
 "settings.toggle.snapshot" = "即时快照";
@@ -568,7 +568,7 @@
 "settings.widen.blocked" = "本款满屏有已知问题，仍可打开";
 "textinput.header" = "输入";
 "textinput.player.create" = "创建新用户";
-"textinput.player.select" = "选择 S2Arm 用户";
+"textinput.player.select" = "选择 Raynex 用户";
 "textinput.min" = "至少 %ld 个字";
 "textinput.ok" = "确定";
 "textinput.range" = "%ld–%ld 个字";
@@ -596,7 +596,7 @@
 "settings.language.ja" = "日本語";
 "settings.language.es" = "Español";
 "settings.language.fr" = "Français";
-"settings.language.restart" = "关掉 S2Arm 再重新打开后生效。";
+"settings.language.restart" = "关掉 Raynex 再重新打开后生效。";
 "settings.gameLanguage" = "游戏语言";
 "settings.gameLanguage.system" = "跟随系统";
 "settings.gameLanguage.restart" = "下次打开这款游戏时生效。";
@@ -608,7 +608,7 @@
 "vpad.screenLock.unlock" = "恢复手机屏幕";
 "sgrade.state.on.adaptive" = "在用：社区满屏补丁（按屏幕比例自动选）";
 "sgrade.state.on.fixed" = "在用：社区满屏补丁（固定画幅）";
-"sgrade.state.on.own" = "在用：S2Arm 通用满屏（这款没有社区满屏补丁，S2Arm 验过能铺满）";
+"sgrade.state.on.own" = "在用：Raynex 通用满屏（这款没有社区满屏补丁，Raynex 验过能铺满）";
 "sgrade.state.on.fps" = "在用：最高 %1$@ 帧";
 "sgrade.state.off_user" = "已关";
 "sgrade.state.off_auto.crash" = "已自动关：%1$@ 游戏崩溃时它开着";
@@ -624,14 +624,14 @@
 "sgrade.result.why.full" = "同一模块的补丁太多，放不下";
 "sgrade.result.why.port" = "补丁是别的版本的，移植不到你这份";
 "sgrade.result.why.version" = "这个 Mod 是给别的游戏版本做的，和你这份对不上";
-"sgrade.result.why.unsupported" = "补丁用了 S2Arm 还不支持的写法";
+"sgrade.result.why.unsupported" = "补丁用了 Raynex 还不支持的写法";
 "sgrade.state.opted_out" = "没打入：出包时取消了「出包时打入」。重新出包时勾上就有。";
-"sgrade.state.pending.ios" = "电脑上有可用的新补丁：在电脑的 S2Arm 点「S 级优化升级」装进来。";
+"sgrade.state.pending.ios" = "电脑上有可用的新补丁：在电脑的 Raynex 点「S 级优化升级」装进来。";
 "sgrade.state.mac_only" = "画面补丁只在 Mac 版里。";
 "sgrade.row.fps" = "帧率解锁";
 "sgrade.src.fs.adaptive" = "社区补丁 · 按屏幕比例自动选";
 "sgrade.src.fs.fixed" = "社区补丁 · 固定画幅";
-"sgrade.src.fs.own" = "S2Arm 通用满屏（这款没有社区补丁）";
+"sgrade.src.fs.own" = "Raynex 通用满屏（这款没有社区补丁）";
 "sgrade.src.fps.patch" = "社区补丁 · 最高 %1$@ 帧";
 "sgrade.src.fps.fi" = "补帧：30 帧补到 60 帧";
 "sgrade.src.fps.fi.nopatch" = "补帧：30 帧补到 60 帧（这款没有社区补丁）";
@@ -639,7 +639,7 @@
 "sgrade.cheats.none" = "这款还没有金手指 · 可在电脑上导入";
 "sgrade.cpatch.detail" = "社区补丁明细";
 "sgrade.state.off_auto.widen_fit" = "已自动关：%1$@ 满屏没铺满或画面被拉伸";
-"sgrade.notice.fullscreen_off" = "S2Arm 通用满屏这局没成功，已自动关掉，游戏照常玩。想再试可以在齿轮菜单里重新打开。";
+"sgrade.notice.fullscreen_off" = "Raynex 通用满屏这局没成功，已自动关掉，游戏照常玩。想再试可以在齿轮菜单里重新打开。";
 
 /* 0.6.0 快照：游戏中菜单 */
 "vpad.snap.save" = "存下这一刻";
@@ -678,15 +678,15 @@
 "cert.failed.message" = "这个文件不是能用的签名证书（.p12）。";
 "cert.done.title" = "签名证书已导入";
 "cert.done.message" = "团队 %@。之后在这台 iPhone 上导入的游戏会用它签好再玩。";
-"cert.teamMismatch" = "注意：这张证书是团队 %1$@ 的，这个 S2Arm 是团队 %2$@ 装的，用它签的游戏系统不认。它已存下，原来能用的证书不受影响。请在装 S2Arm 的那个工具（AltStore 或 SideStore）里导出证书再导入。";
+"cert.teamMismatch" = "注意：这张证书是团队 %1$@ 的，这个 Raynex 是团队 %2$@ 装的，用它签的游戏系统不认。它已存下，原来能用的证书不受影响。请在装 Raynex 的那个工具（AltStore 或 SideStore）里导出证书再导入。";
 "cert.sidestore.missing" = "打不开 SideStore：这台 iPhone 上没装 SideStore，或者版本太旧。";
 "cert.sidestore.empty" = "SideStore 没有交回证书，请在 SideStore 里点「Export」后再试。";
 "cert.sidestore.noReply" = "SideStore 没有交回证书：可能点了取消，或者这个 SideStore 版本太旧、还不能把证书交给别的 App。可以更新 SideStore 后再试，或者把证书导出成 .p12 文件再导入。";
 "cert.pickP12" = "导入 .p12…";
 "cert.lc.title" = "导入 LiveContainer 的证书";
-"cert.lc.message" = "S2Arm 在 LiveContainer 里运行：切到 SideStore 会结束 S2Arm，证书交不回来。请在装 LiveContainer 的那个 SideStore 或 AltStore 里把签名证书导出成 .p12（必须是同一个 Apple ID），再在这里导入。";
+"cert.lc.message" = "Raynex 在 LiveContainer 里运行：切到 SideStore 会结束 Raynex，证书交不回来。请在装 LiveContainer 的那个 SideStore 或 AltStore 里把签名证书导出成 .p12（必须是同一个 Apple ID），再在这里导入。";
 "cert.status" = "团队 %1$@ · %2$@";
-"cert.status.otherTeam" = "和 S2Arm 不是同一个 Apple ID";
+"cert.status.otherTeam" = "和 Raynex 不是同一个 Apple ID";
 "cert.status.replaced" = "已失效";
 "cert.source.sidestore" = "来自 SideStore";
 "cert.source.p12" = "导入的 .p12";
@@ -755,13 +755,13 @@
 "kbd.source.custom" = "当前键位：自定义";
 "kbd.source.default" = "当前键位：默认";
 "kbd.manage.noteAll" = "导出的键位文件可以在别的游戏里导入；Mac 启动器每款游戏的 input.json 格式相同，也能导入。导入只改这款游戏的键位。\n「设为所有游戏的默认」把当前键位设为所有游戏的默认：已经单独调过键位的游戏不受影响，以后新加的游戏也用这套。「恢复默认」回到这套默认。";
-"kbd.export.fileName" = "S2Arm 键位";
+"kbd.export.fileName" = "Raynex 键位";
 "kbd.export.err.title" = "没能导出键位";
 "kbd.import.err.title" = "没能导入键位";
 "kbd.import.err.read" = "读不了这个文件。请选一个键位文件（.json）。当前键位没有改动。";
 "kbd.import.err.tooLarge" = "文件太大，不像键位文件（键位文件不超过 64 KB）。当前键位没有改动。";
 "kbd.import.err.json" = "这个文件不是键位文件（读不出 JSON）。当前键位没有改动。";
-"kbd.import.err.schema" = "这个文件不是 S2Arm 的键位文件，或版本不支持。当前键位没有改动。";
+"kbd.import.err.schema" = "这个文件不是 Raynex 的键位文件，或版本不支持。当前键位没有改动。";
 "kbd.import.err.duplicate" = "文件里同一个键绑给了不止一个按键。当前键位没有改动。";
 "kbd.import.err.invalid" = "文件里的键位不完整或有无效的值。当前键位没有改动。";
 
@@ -778,16 +778,16 @@
 
 /* D2R-Mobile library backend and local saves. */
 "d2r.load" = "无法载入暗黑2触屏后端。请检查安装包是否包含同一团队签名的 S2AD2R 框架。";
-"d2r.abi" = "暗黑2触屏后端与当前 S2Arm 壳的版本不匹配。";
+"d2r.abi" = "暗黑2触屏后端与当前 Raynex 壳的版本不匹配。";
 "d2r.os" = "这版暗黑2触屏后端需要 iPadOS 26 或更新版本。";
-"d2r.reopen" = "这次已启动暗黑2。请保存退出后重新打开 S2Arm。";
+"d2r.reopen" = "这次已启动暗黑2。请保存退出后重新打开 Raynex。";
 "d2r.gpu" = "这版暗黑2后端需要支持 Metal 4 和 BC 纹理的设备。";
-"d2r.resources" = "请将暗黑2资源目录放入 S2Arm 的 D2R Mobile 文件夹。\n\n%s";
+"d2r.resources" = "请将暗黑2资源目录放入 Raynex 的 D2R Mobile 文件夹。\n\n%s";
 "d2r.metal" = "暗黑2触屏视图未能创建 Metal 图层。";
 "d2r.simulator" = "模拟器只用于核对触屏视图接线。";
 "d2r.title" = "暗黑2";
 "d2r.manage" = "暗黑2存档管理";
-"d2r.location" = "文件 → 我的 iPad → S2Arm";
+"d2r.location" = "文件 → 我的 iPad → Raynex";
 "d2r.import" = "导入角色文件夹…";
 "d2r.export" = "导出存档文件夹…";
 "d2r.play" = "开始游戏";
@@ -802,7 +802,7 @@
 "d2r.conflict" = "旧位置和新位置都有不同的暗黑2存档，请先分别备份并核对。";
 "d2r.character" = "请选择角色本人的文件夹，里面应有同名的 .d2s 存档。";
 "d2r.duplicate" = "已有同名角色，原存档保持原样。";
-"d2r.docs" = "无法读取 S2Arm 的存档目录。";
+"d2r.docs" = "无法读取 Raynex 的存档目录。";
 "settings.sound.silent" = "静音模式下也播放声音";
 "settings.sound.silent.note" = "开启后，设备处于静音模式时游戏照样出声；关闭时和其他游戏一样跟随静音模式。";
 "settings.sound.mix" = "与其他 App 混音";
@@ -816,18 +816,18 @@
 "initFail.reason.runtime" = "本 App 没能准备好运行游戏。";
 "initFail.reason.game" = "游戏程序没能开始运行。";
 "initFail.reason.generic" = "启动过程中出了问题。";
-"initFail.reason.files" = "游戏文件缺失，请重新导入：在电脑上的 S2Arm 里对这款游戏再点一次「推到 iPhone」。";
-"initFail.reason.files.tv" = "游戏文件缺失，请重新导入：在电脑上的 S2Arm 里对这款游戏再点一次「装到 Apple TV」。";
-"initFail.reason.shaders" = "这台设备的图形芯片跑不了 S2Arm（需要 A13 / M1 或更新的芯片）：换一台更新的 iPhone / iPad 再试。";
-"initFail.reason.shaders.tv" = "这台设备的图形芯片跑不了 S2Arm（需要 A13 / M1 或更新的芯片）：换一台更新的设备再试。";
+"initFail.reason.files" = "游戏文件缺失，请重新导入：在电脑上的 Raynex 里对这款游戏再点一次「推到 iPhone」。";
+"initFail.reason.files.tv" = "游戏文件缺失，请重新导入：在电脑上的 Raynex 里对这款游戏再点一次「装到 Apple TV」。";
+"initFail.reason.shaders" = "这台设备的图形芯片跑不了 Raynex（需要 A13 / M1 或更新的芯片）：换一台更新的 iPhone / iPad 再试。";
+"initFail.reason.shaders.tv" = "这台设备的图形芯片跑不了 Raynex（需要 A13 / M1 或更新的芯片）：换一台更新的设备再试。";
 "initFail.reason.heap" = "这款需要更多内存，已经记下，再点一次开始就能进。";
-"initFail.reason.exec" = "系统不允许运行这款游戏的代码：这款游戏程序的签名不被系统认可。请在电脑上的 S2Arm 对这款游戏点「推到 iPhone」重新安装后再打开。";
-"initFail.reason.exec.tv" = "系统不允许运行这款游戏的代码：这款游戏程序的签名不被系统认可。请在电脑上的 S2Arm 对这款游戏点「装到 Apple TV」重新安装后再打开。";
+"initFail.reason.exec" = "系统不允许运行这款游戏的代码：这款游戏程序的签名不被系统认可。请在电脑上的 Raynex 对这款游戏点「推到 iPhone」重新安装后再打开。";
+"initFail.reason.exec.tv" = "系统不允许运行这款游戏的代码：这款游戏程序的签名不被系统认可。请在电脑上的 Raynex 对这款游戏点「装到 Apple TV」重新安装后再打开。";
 "initFail.reason.execLc" = "系统不允许运行这款游戏的代码：没取到可用的 LiveContainer 证书。请在 LiveContainer 的设置里重新导入证书后再打开。";
-"initFail.reason.execCert" = "安装这个 S2Arm 用的证书缺「调试权限（get-task-allow）」，没有它系统不让游戏运行。请找证书发放人要含这项权限的 Apple Development 开发证书和开发描述文件（在电脑上的 S2Arm 导入证书时会列出全部缺项，并给出可直接复制给发放人的话），或在电脑上的 S2Arm 改用 Apple ID 登录后重新安装。";
+"initFail.reason.execCert" = "安装这个 Raynex 用的证书缺「调试权限（get-task-allow）」，没有它系统不让游戏运行。请找证书发放人要含这项权限的 Apple Development 开发证书和开发描述文件（在电脑上的 Raynex 导入证书时会列出全部缺项，并给出可直接复制给发放人的话），或在电脑上的 Raynex 改用 Apple ID 登录后重新安装。";
 "initFail.reason.device" = "这台设备的内存和系统能给 App 的地址范围不够运行这款游戏（和存储空间无关），换一台内存更大的 iPhone / iPad 再试；诊断里有它要多少、这台设备有多少。";
 "initFail.reason.device.tv" = "这台设备的内存和系统能给 App 的地址范围不够运行这款游戏（和存储空间无关），换一台内存更大的设备再试；诊断里有它要多少、这台设备有多少。";
 "initFail.reason.device.numbers" = "这台设备的系统能给 App 的地址范围只有 %1$@ MB，这款游戏要 %2$@ MB（和存储空间无关，清理空间没有用）：换一台内存更大的 iPhone / iPad 再试。";
 "initFail.reason.device.numbers.tv" = "这台设备的系统能给 App 的地址范围只有 %1$@ MB，这款游戏要 %2$@ MB（和存储空间无关，清理空间没有用）：换一台内存更大的设备再试。";
-"initFail.reason.deviceIml" = "这次安装缺少「提高内存上限」权限，系统给 App 的地址范围被压小了，装不下这款游戏。请在电脑上的 S2Arm 点「S2Arm」卡片里的「续签 S2Arm」重装（会自动带上），或用 AltStore Classic 2.2 以上 / Xcode 个人团队重装、用 GetMoreRam 补开。";
-"initFail.reason.deviceIml.numbers" = "这次安装缺少「提高内存上限」权限，系统只给 App %1$@ MB 地址范围，这款要 %2$@ MB。请在电脑上的 S2Arm 点「S2Arm」卡片里的「续签 S2Arm」重装（会自动带上），或用 AltStore Classic 2.2 以上 / Xcode 个人团队重装、用 GetMoreRam 补开。";
+"initFail.reason.deviceIml" = "这次安装缺少「提高内存上限」权限，系统给 App 的地址范围被压小了，装不下这款游戏。请在电脑上的 Raynex 点「Raynex」卡片里的「续签 Raynex」重装（会自动带上），或用 AltStore Classic 2.2 以上 / Xcode 个人团队重装、用 GetMoreRam 补开。";
+"initFail.reason.deviceIml.numbers" = "这次安装缺少「提高内存上限」权限，系统只给 App %1$@ MB 地址范围，这款要 %2$@ MB。请在电脑上的 Raynex 点「Raynex」卡片里的「续签 Raynex」重装（会自动带上），或用 AltStore Classic 2.2 以上 / Xcode 个人团队重装、用 GetMoreRam 补开。";

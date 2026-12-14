@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- es：键集合与占位符同 values/strings.xml（strings_translation_test.py 核对）；用语照 iOS ios/l10n/es.lproj、电脑启动器 launchers/shared/l10n/es.json -->
 <resources>
-    <string name="preview_title">Vista previa de S2Arm Android</string>
+    <string name="preview_title">Vista previa de Raynex Android</string>
     <string name="preview_description">Versión de puesta en marcha del host de Android. La ejecución de juegos aún no está conectada.</string>
-    <string name="native_unavailable">No se pudo iniciar el host nativo. Consulta el registro de S2Arm para ver los detalles.</string>
+    <string name="native_unavailable">No se pudo iniciar el host nativo. Consulta el registro de Raynex para ver los detalles.</string>
     <string name="import_game">Importar paquete de juego…</string>
     <string name="panel_close">Cerrar</string>
     <string name="import_save">Importar copia de seguridad de partidas…</string>
@@ -33,17 +33,17 @@
     <string name="import_refresh">Actualizar</string>
     <string name="import_how">Cómo copiarlos</string>
     <string name="import_how_title">Importar juegos</string>
-    <string name="import_how_text">Cada juego son dos archivos: NOMBRE.s2arm y NOMBRE.img. Pon los dos en esta carpeta del teléfono:\n%1$s\nVuelve a S2Arm y se importarán automáticamente; después la carpeta se vacía.\n\n• Cable USB a un ordenador: en el teléfono elige \"Transferencia de archivos\", abre esta carpeta en el ordenador y arrastra los dos archivos.\n• Gestor de archivos del teléfono: mueve los dos archivos descargados a esta carpeta.\n• S2Arm en tu ordenador: con el teléfono conectado por cable, S2Arm puede enviar los dos archivos directamente a esta carpeta al terminar la exportación.\n• También puedes tocar un .s2arm en una app de chat o de descargas y elegir \"Abrir con S2Arm\"; el .img tiene que ir igualmente a esta carpeta.</string>
+    <string name="import_how_text">Cada juego son dos archivos: NOMBRE.s2arm y NOMBRE.img. Pon los dos en esta carpeta del teléfono:\n%1$s\nVuelve a Raynex y se importarán automáticamente; después la carpeta se vacía.\n\n• Cable USB a un ordenador: en el teléfono elige \"Transferencia de archivos\", abre esta carpeta en el ordenador y arrastra los dos archivos.\n• Gestor de archivos del teléfono: mueve los dos archivos descargados a esta carpeta.\n• Raynex en tu ordenador: con el teléfono conectado por cable, Raynex puede enviar los dos archivos directamente a esta carpeta al terminar la exportación.\n• También puedes tocar un .s2arm en una app de chat o de descargas y elegir \"Abrir con Raynex\"; el .img tiene que ir igualmente a esta carpeta.</string>
     <string name="import_dismiss">Entendido</string>
     <string name="import_running">Importando %1$s (%2$s)…</string>
     <string name="import_opening">Importando %1$s…</string>
     <string name="import_missing_img">Falta %1$s.img: ponlo también en la carpeta \"%2$s\". Vuelve aquí y los dos se emparejarán automáticamente.</string>
-    <string name="import_missing_s2arm">Falta %1$s.s2arm: ponlo también en la carpeta \"%2$s\" (o ábrelo con S2Arm). Vuelve aquí y los dos se emparejarán automáticamente.</string>
+    <string name="import_missing_s2arm">Falta %1$s.s2arm: ponlo también en la carpeta \"%2$s\" (o ábrelo con Raynex). Vuelve aquí y los dos se emparejarán automáticamente.</string>
     <string name="import_pair_mismatch">%1$s: estos dos archivos son de juegos distintos. Pon el .s2arm y el .img del mismo juego.</string>
-    <string name="import_format_unsupported">%1$s: no se reconoce el formato de este archivo. Exporta el juego de nuevo con la última versión de S2Arm en tu ordenador.</string>
-    <string name="import_abi_mismatch">%1$s: esto se exportó para iPhone / iPad. En S2Arm en tu ordenador, elige \"Android\" y vuelve a exportarlo.</string>
-    <string name="import_app_too_old">%1$s: esta app S2Arm para Android es demasiado antigua. Actualízala (descarga el instalador más reciente de S2Arm-Android desde la página de versiones de GitHub).</string>
-    <string name="import_pack_too_old">%1$s: este paquete se exportó con una versión antigua de S2Arm en tu ordenador. Actualiza S2Arm en el ordenador y vuelve a exportarlo.</string>
+    <string name="import_format_unsupported">%1$s: no se reconoce el formato de este archivo. Exporta el juego de nuevo con la última versión de Raynex en tu ordenador.</string>
+    <string name="import_abi_mismatch">%1$s: esto se exportó para iPhone / iPad. En Raynex en tu ordenador, elige \"Android\" y vuelve a exportarlo.</string>
+    <string name="import_app_too_old">%1$s: esta app Raynex para Android es demasiado antigua. Actualízala (descarga la última app Raynex para Android desde la página de versiones de GitHub).</string>
+    <string name="import_pack_too_old">%1$s: este paquete se exportó con una versión antigua de Raynex en tu ordenador. Actualiza Raynex en el ordenador y vuelve a exportarlo.</string>
     <string name="import_no_space_need">%1$s: no hay suficiente espacio en este teléfono; faltan unos %2$s. Libera espacio y toca Actualizar.</string>
     <string name="import_no_space">%1$s: no hay espacio suficiente en el teléfono. Libera espacio y toca Actualizar.</string>
     <string name="import_bad_file">%1$s: el archivo está dañado o no se copió completo. Cópialo de nuevo.</string>
@@ -197,7 +197,7 @@
     <string name="ingame_menu_group_optimize">Mejoras</string>
     <string name="ingame_menu_group_danger">Zona de riesgo</string>
     <string name="ingame_menu_local_wireless">Inalámbrico local</string>
-    <string name="ingame_menu_link_note">Las salas se crean y unen en el juego; S2Arm gestiona el relé inalámbrico local.</string>
+    <string name="ingame_menu_link_note">Las salas se crean y unen en el juego; Raynex gestiona el relé inalámbrico local.</string>
     <string name="ingame_menu_eyebrow">EN JUEGO</string>
     <string name="ingame_menu_note">Ajustes solo para esta sesión; imagen, parches, trucos e idioma están en Ajustes del juego.</string>
     <string name="ingame_menu_todo_tag">TEMP</string>
@@ -249,8 +249,8 @@
     <string name="touch_layout_exported">Disposición exportada</string>
     <string name="touch_layout_import_failed">Disposición no importada: %1$s</string>
     <string name="touch_layout_export_failed">Disposición no exportada: %1$s</string>
-    <string name="touch_layout_err_size">el archivo ocupa más de 64 KiB, así que no es una disposición táctil. Elige un archivo de disposición exportado desde S2Arm (.json).</string>
-    <string name="touch_layout_err_invalid">el archivo no es una disposición táctil válida. Elige un archivo de disposición exportado desde S2Arm (.json).</string>
+    <string name="touch_layout_err_size">el archivo ocupa más de 64 KiB, así que no es una disposición táctil. Elige un archivo de disposición exportado desde Raynex (.json).</string>
+    <string name="touch_layout_err_invalid">el archivo no es una disposición táctil válida. Elige un archivo de disposición exportado desde Raynex (.json).</string>
     <string name="touch_layout_err_read">no se pudo leer el archivo. Guárdalo primero en este dispositivo o elígelo desde otra ubicación.</string>
     <string name="touch_layout_err_write">no se pudo escribir en la ubicación elegida. Elige otra ubicación.</string>
     <string name="touch_layout_document_unavailable">No se pudo abrir el documento</string>
@@ -267,7 +267,7 @@
     <string name="player_err_pack_next">Copia de nuevo el paquete de juego desde tu ordenador e impórtalo.</string>
     <string name="player_err_other">Algo salió mal de forma inesperada.</string>
     <string name="player_err_other_next">Toca \"Informar de un problema…\" en la biblioteca para subir el diagnóstico y envíanos el código que recibas.</string>
-    <string name="player_err_vulkan10">La GPU de este dispositivo solo admite Vulkan 1.0, que queda fuera del rango compatible con S2Arm para Android.</string>
+    <string name="player_err_vulkan10">La GPU de este dispositivo solo admite Vulkan 1.0, que queda fuera del rango compatible con Raynex para Android.</string>
     <string name="player_err_vulkan10_next">Compatibles: Snapdragon 8 Gen 2 o Dimensity 9000 y posteriores con Android 14+ (Vulkan 1.1+); Adreno 6xx–7xx, serie Dimensity 8000, Turnip y Samsung Xclipse se admiten en la medida de lo posible.</string>
     <string name="library_game_starting">El juego todavía se está iniciando; se abrirá en un momento…</string>
     <string name="library_current_game">el juego en marcha</string>
@@ -284,7 +284,7 @@
     <string name="library_delete_busy_playing">Este juego se está ejecutando. Sal del juego y luego elimínalo.</string>
     <string name="library_delete_busy_import">Se está importando un juego. Elimínalo cuando termine la importación.</string>
     <string name="library_deleted">Se eliminó «%1$s» y se liberaron %2$s. Tus partidas guardadas se conservan.</string>
-    <string name="library_delete_failed">No se pudo eliminar «%1$s». Vuelve a abrir S2Arm e inténtalo de nuevo; si sigue fallando, informa del problema en Ajustes.</string>
+    <string name="library_delete_failed">No se pudo eliminar «%1$s». Vuelve a abrir Raynex e inténtalo de nuevo; si sigue fallando, informa del problema en Ajustes.</string>
     <string name="library_your_games">TUS JUEGOS</string>
     <string name="library_position">%1$d de %2$d</string>
     <string name="library_empty">Aún no hay juegos</string>
@@ -365,7 +365,7 @@
     <string name="cpatch_title_auto_ratio">Parche de pantalla completa (elegido según la proporción de tu pantalla)</string>
     <string name="cpatch_title_adaptive">Pantalla completa adaptativa (cualquier relación de aspecto)</string>
     <string name="cpatch_open">Parches de la comunidad…</string>
-    <string name="cpatch_load_failed">No se pudieron leer los parches de la comunidad de este juego, así que no aparecen. Vuelve a instalar el juego desde S2Arm en tu ordenador e inténtalo de nuevo.</string>
+    <string name="cpatch_load_failed">No se pudieron leer los parches de la comunidad de este juego, así que no aparecen. Vuelve a instalar el juego desde Raynex en tu ordenador e inténtalo de nuevo.</string>
     <string name="game_language">Idioma del juego</string>
     <string name="game_language_system">Igual que el sistema</string>
     <string name="game_language_restart">Se aplicará la próxima vez que abras este juego.</string>
@@ -431,7 +431,7 @@
     <string name="cheats_status_bad_instruction">Instrucción incorrecta</string>
     <string name="cheats_status_pending">Esperando aplicarse…</string>
     <string name="cheats_shared_warn_title">Truco compartido por otro jugador</string>
-    <string name="cheats_shared_warn_message">Este truco lo compartió otro jugador y S2Arm no lo ha comprobado. Podría hacer que el juego falle o dañar tu partida guardada. ¿Activarlo de todos modos?</string>
+    <string name="cheats_shared_warn_message">Este truco lo compartió otro jugador y Raynex no lo ha comprobado. Podría hacer que el juego falle o dañar tu partida guardada. ¿Activarlo de todos modos?</string>
     <string name="cheats_shared_warn_on">Activar de todos modos</string>
     <string name="cheats_footer_empty">Aún no hay archivos de trucos. Toca «Importar .txt».</string>
     <string name="cheats_status_modifies_code">Modifica el código del juego, por lo que no puede ejecutarse al importarse en el teléfono</string>
@@ -450,7 +450,7 @@
     <string name="touch_layout_err_place">algunos controles no pueden quedarse donde están. Devuélvelos a la pantalla, sepáralos entre sí y vuelve a guardar.</string>
     <string name="touch_layout_err_storage">no se pudo escribir en el almacenamiento del teléfono. Comprueba el espacio libre y vuelve a intentarlo.</string>
     <string name="dguard_title">Este juego no ha arrancado las últimas veces</string>
-    <string name="dguard_message">Actualiza S2Arm a la última versión y vuelve a abrir este juego. Si sigue sin funcionar, toca \"Copiar diagnóstico\" y envíanoslo.</string>
+    <string name="dguard_message">Actualiza Raynex a la última versión y vuelve a abrir este juego. Si sigue sin funcionar, toca \"Copiar diagnóstico\" y envíanoslo.</string>
     <string name="dguard_copy">Copiar diagnóstico</string>
     <string name="dguard_go">Iniciar de todos modos</string>
     <string name="save_atomic_notice">Aviso sobre las partidas guardadas: este almacenamiento no puede guardar de forma segura; forzar el cierre mientras se guarda puede dejar una partida a medio escribir. Espera a que el juego termine de guardar antes de salir.</string>
@@ -473,7 +473,7 @@
     <string name="appsettings_ldn_note">Detección automática, alojar en este dispositivo o una dirección de relé.</string>
     <string name="appsettings_nextendo">Juego en línea (Nextendo)</string>
     <string name="appsettings_nextendo_note">Iniciar sesión, cerrar sesión, cuenta.</string>
-    <string name="appsettings_link_note">Las salas se crean y unen en el juego; S2Arm gestiona la cuenta y el relé.</string>
+    <string name="appsettings_link_note">Las salas se crean y unen en el juego; Raynex gestiona la cuenta y el relé.</string>
     <string name="appsettings_fps">Mostrar tasa de fotogramas</string>
     <string name="appsettings_fps_note">FPS, memoria y temperatura; FPS es la tasa de presentación correcta.</string>
     <string name="appsettings_fps_position_note">Arriba al centro o en una esquina.</string>
@@ -486,7 +486,7 @@
     <string name="appsettings_group_interface">Interfaz</string>
     <string name="appsettings_interface_language">Idioma de la interfaz</string>
     <string name="appsettings_interface_system">Igual que el sistema</string>
-    <string name="appsettings_interface_note">Cámbialo en Ajustes → Aplicaciones → S2Arm.</string>
+    <string name="appsettings_interface_note">Cámbialo en Ajustes → Aplicaciones → Raynex.</string>
     <string name="appsettings_data_folder">Carpeta de datos</string>
     <string name="appsettings_data_note">Carpeta fija de la app; pon los dos archivos en Importar juegos.</string>
     <string name="appsettings_data_value">En este dispositivo</string>
@@ -519,7 +519,7 @@
     <string name="library_unusable_app_text">%1$s se exportó para otra versión de esta app, así que no puede iniciarse. En tu ordenador, vuelve a exportarlo con el lanzador más reciente y envíalo de nuevo al teléfono.</string>
     <string name="library_unusable_broken_text">No se puede leer %1$s: puede que no se terminara de copiar o que esté dañado. Vuelve a enviarlo al teléfono desde tu ordenador.</string>
     <string name="ingame_settings">Ajustes</string>
-    <!-- 首次进入游戏库的引导（FirstRunGuide，同 iOS S2ArmGuideView 三页） -->
+    <!-- 首次进入游戏库的引导（FirstRunGuide，同 iOS RaynexGuideView 三页） -->
     <string name="guide_kicker_settings">Ajustes</string>
     <string name="guide_kicker_cheats">Trucos</string>
     <string name="guide_kicker_report">Informar de un problema</string>
@@ -541,7 +541,7 @@
     <string name="guide_art_code_hint">Pega este código en el chat del grupo o en un issue de GitHub</string>
     <string name="odpack_entry">Empaquetar en este teléfono (Beta)</string>
     <string name="odpack_beta_note">Beta: mejor que lo prueben primero los desarrolladores. Se agradecen comentarios para mejorarlo juntos.</string>
-    <string name="odpack_how">Elige la carpeta del teléfono donde están los archivos del juego (NSP / XCI: juego base, actualización y DLC) y tu prod.keys. Se leen donde están; no hace falta moverlos. Tarda decenas de minutos y la pantalla se mantiene encendida. Algunos teléfonos (vivo, por ejemplo) lo pausan cuando S2Arm pasa a segundo plano y sigue al volver; para que continúe en segundo plano, permite que S2Arm se ejecute en segundo plano en los ajustes del sistema. El juego terminado se importa a la biblioteca automáticamente.</string>
+    <string name="odpack_how">Elige la carpeta del teléfono donde están los archivos del juego (NSP / XCI: juego base, actualización y DLC) y tu prod.keys. Se leen donde están; no hace falta moverlos. Tarda decenas de minutos y la pantalla se mantiene encendida. Algunos teléfonos (vivo, por ejemplo) lo pausan cuando Raynex pasa a segundo plano y sigue al volver; para que continúe en segundo plano, permite que Raynex se ejecute en segundo plano en los ajustes del sistema. El juego terminado se importa a la biblioteca automáticamente.</string>
     <string name="odpack_bg_settings">Permitir ejecución en segundo plano</string>
     <string name="odpack_folder">Carpeta de juegos: %1$s</string>
     <string name="odpack_folder_none">Aún no has elegido una carpeta de juegos</string>
@@ -563,7 +563,7 @@
     <string name="odpack_done">Listo: %1$s se está importando a la biblioteca</string>
     <string name="odpack_failed">Error al empaquetar: %1$s</string>
     <string name="odpack_cancelled">Cancelado</string>
-    <string name="odpack_no_payload">Esta versión de la app no puede empaquetar juegos en el teléfono. Descarga la app oficial de S2Arm para Android desde la página de versiones y vuelve a intentarlo.</string>
+    <string name="odpack_no_payload">Esta versión de la app no puede empaquetar juegos en el teléfono. Descarga la app oficial de Raynex para Android desde la página de versiones y vuelve a intentarlo.</string>
     <string name="odpack_notification">Empaquetando un juego</string>
     <string name="odpack_channel">Empaquetado</string>
     <string name="game_session_channel">Sesiones de juego</string>

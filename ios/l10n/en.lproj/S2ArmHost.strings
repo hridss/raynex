@@ -1,4 +1,4 @@
-/* S2Arm 宿主界面文字（#316）：游戏内齿轮菜单、触屏布局、金手指、社区补丁页。代码里 S2AL(@"键")（ios/s2a_l10n.h）取值。
+/* Raynex 宿主界面文字（#316）：游戏内齿轮菜单、触屏布局、金手指、社区补丁页。代码里 S2AL(@"键")（ios/s2a_l10n.h）取值。
    两种语言键集合与格式占位符一致，由 tests/ios_l10n_test.sh 核对。 */
 "cheats.delete.message" = "Entries that are on in this file will be turned off too.";
 "cheats.delete.title" = "Delete “%@”?";
@@ -26,7 +26,7 @@
 "cheats.share" = "Share with other players";
 "cheats.share.note" = "When on, cheats you import from now on are shared publicly with other players. Only the cheat text and game version are uploaded, never your device or account details.";
 "cheats.shared.warn.title" = "Cheat shared by another player";
-"cheats.shared.warn.message" = "This cheat was shared by another player and hasn't been checked by S2Arm. It could make the game misbehave or damage your save. Turn it on anyway?";
+"cheats.shared.warn.message" = "This cheat was shared by another player and hasn't been checked by Raynex. It could make the game misbehave or damage your save. Turn it on anyway?";
 "cheats.shared.warn.on" = "Turn on anyway";
 "cheats.import.badItem" = "%@ (%@)";
 "cheats.import.failed" = "Some files weren’t imported";
@@ -37,7 +37,7 @@
 "cheats.status.badInstruction" = "Invalid instruction";
 "cheats.status.execError" = "Execution error";
 "cheats.status.gameNotLoaded" = "Game not loaded";
-"cheats.status.modifiesCode" = "Changes game code, so it can't run when imported on the phone: import this txt in S2Arm on the computer you build with, rebuild this game's iPhone package and send it to the phone";
+"cheats.status.modifiesCode" = "Changes game code, so it can't run when imported on the phone: import this txt in Raynex on the computer you build with, rebuild this game's iPhone package and send it to the phone";
 "cheats.status.notPacked" = "Changes game code and wasn't built into this package (too many patches for the module, etc.; see the export results on your computer)";
 "cheats.status.packed" = "Active";
 "cheats.status.off" = "Off";
@@ -107,7 +107,7 @@
 "crash.off.prompt" = "The game quit last time while %@ was on, so it’s off this time. You can turn it back on in Settings.\n\nSending us the diagnostics helps us fix it. The bundle contains only run logs — no saves, keys or game files.";
 "crash.off.title" = "Turned off what was on when the game quit";
 "crash.restored.title" = "Turned back on what was switched off after a crash";
-"crash.restored.body" = "%@ was switched off after the game crashed; this version of S2Arm turns it back on. If it crashes again it will be switched off again.";
+"crash.restored.body" = "%@ was switched off after the game crashed; this version of Raynex turns it back on. If it crashes again it will be switched off again.";
 "sgrade.title" = "S-grade enhancements";
 "sgrade.note" = "If a patch is incompatible and makes the game crash, it is turned off automatically the next time you launch, so you can keep playing.";
 "sgrade.counts" = "%ld on · %ld in all";
@@ -288,7 +288,7 @@
 "app.fpsCap.restored" = "60 FPS is back.";
 "app.fpsCap.retry" = "Back to 60 FPS, no auto-drop this session";
 "app.mic.title" = "Microphone";
-"app.mic.denied" = "The game wants the microphone, but S2Arm has no microphone permission, so the game only hears silence. Turn on S2Arm in Settings › Privacy & Security › Microphone, then reopen the game.";
+"app.mic.denied" = "The game wants the microphone, but Raynex has no microphone permission, so the game only hears silence. Turn on Raynex in Settings › Privacy & Security › Microphone, then reopen the game.";
 "app.mic.failed" = "The game wants the microphone, but the microphone couldn't be opened, so the game only hears silence.";
 "app.os180.title" = "This system version crashes more often";
 "app.os180.body" = "On iOS / iPadOS 18.0, the app closes right as the game picture appears much more often than on 18.1 and later. Updating in Settings > General > Software Update to 18.1 or later (free) can reduce these crashes.";
@@ -298,16 +298,16 @@
 "app.gpuStop.body.tv" = "Press the TV/Control Center button on the remote twice to open the App Switcher, swipe this app up to close it, then open it again — you can usually keep playing from where the game last saved. To help us find the cause, select “Report a Problem” to send us diagnostics.";
 "app.dataLost.title" = "Can’t read the game’s location, so the game was stopped safely";
 "app.dataLost.body" = "The external drive was probably disconnected, or the game file was moved. Your saves are in the app and weren’t affected. Reconnect the drive, then swipe this app away in the app switcher and open it again to keep playing.";
-"app.dataLost.body.tv" = "The game file can no longer be read; it may have been moved or deleted. Your saves are in the app and weren’t affected. Press the TV/Control Center button on the remote twice to open the App Switcher, swipe this app up to close it, then open it again. If that doesn’t help, choose “Install on Apple TV” for this game again in S2Arm on your computer.";
+"app.dataLost.body.tv" = "The game file can no longer be read; it may have been moved or deleted. Your saves are in the app and weren’t affected. Press the TV/Control Center button on the remote twice to open the App Switcher, swipe this app up to close it, then open it again. If that doesn’t help, choose “Install on Apple TV” for this game again in Raynex on your computer.";
 "app.gpuStop.title" = "The game got stuck and was stopped safely";
 "app.library.broken.title" = "Game files are incomplete";
 "app.library.cantOpen" = "This game can’t be opened";
 "app.library.cantOpen.message" = "This game couldn’t be prepared to start. Swipe the app away in the app switcher and open it again; if it still fails, export diagnostics and send them to us.";
-"app.library.cantOpen.incomplete" = "This game is incomplete in S2Arm on this phone. In S2Arm on your computer, click “Export…” for this game, tick this phone and start to install it again; your saves are kept.";
+"app.library.cantOpen.incomplete" = "This game is incomplete in Raynex on this phone. In Raynex on your computer, click “Export…” for this game, tick this phone and start to install it again; your saves are kept.";
 "app.library.cantOpen.storage" = "This phone couldn’t create a folder for this game, most likely because storage is full. Free up space in Settings > General > iPhone Storage, then swipe the app away and open it again.";
 "app.library.missing.title" = "Game resources are missing";
-"app.library.packBroken" = "Only part of this game’s resources were copied — the copy was probably interrupted. In S2Arm on your computer, click “Export…” for this game, tick this phone and start to add what’s missing. When it’s done, tap “Check again”.";
-"app.library.packMissing" = "This game’s resources aren’t on the phone yet. In S2Arm on your computer, click “Export…” for this game, tick this phone and start, and the resources are copied over automatically. You can also export without ticking a device and put both of its files from the “S2Arm Game Packs” folder, the .s2arm and the .img, in this app’s “Import Here” folder in the Files app. Then tap “Check again”.";
+"app.library.packBroken" = "Only part of this game’s resources were copied — the copy was probably interrupted. In Raynex on your computer, click “Export…” for this game, tick this phone and start to add what’s missing. When it’s done, tap “Check again”.";
+"app.library.packMissing" = "This game’s resources aren’t on the phone yet. In Raynex on your computer, click “Export…” for this game, tick this phone and start, and the resources are copied over automatically. You can also export without ticking a device and put both of its files from the “Raynex Game Packs” folder, the .s2arm and the .img, in this app’s “Import Here” folder in the Files app. Then tap “Check again”.";
 "app.library.reopen.message" = "You can play only one game each time the app is opened. Swipe the app away in the app switcher, open it again, then choose this game.";
 "app.library.reopen.title" = "Close and reopen the app";
 "app.library.stillMissing" = "Checked just now — the complete resources still aren’t there.\n\n";
@@ -358,30 +358,30 @@
 "img.importFolder" = "Import Here";
 "img.scanFailed.title" = "Couldn't import the game file";
 "img.noShaders.title" = "This game file is incomplete";
-"img.noShaders.body" = "“%@” is incomplete. Put this game’s .s2arm from the “S2Arm Game Packs” folder on your computer in here too (it carries the game’s shaders), or connect your phone, click “Export…” for this game in S2Arm on your computer, tick this phone and start.";
+"img.noShaders.body" = "“%@” is incomplete. Put this game’s .s2arm from the “Raynex Game Packs” folder on your computer in here too (it carries the game’s shaders), or connect your phone, click “Export…” for this game in Raynex on your computer, tick this phone and start.";
 "img.pairMismatch.title" = "The .s2arm and .img are from different exports";
-"img.pairMismatch.body" = "\"%@\" was not exported together with this game's other file (the .s2arm and .img must be a pair from the same export), so the game may not start or may crash. It was imported anyway; if you run into problems, put this game's .s2arm and .img from the “S2Arm Game Packs” folder on your computer back in together.";
+"img.pairMismatch.body" = "\"%@\" was not exported together with this game's other file (the .s2arm and .img must be a pair from the same export), so the game may not start or may crash. It was imported anyway; if you run into problems, put this game's .s2arm and .img from the “Raynex Game Packs” folder on your computer back in together.";
 "img.updateSkipped.title" = "Shader update skipped";
 "img.updateSkipped.body" = "“%@” doesn’t match the current version of this game, so it was skipped and not applied. The game still plays normally. To use this update, add the full .img from the same export on your computer together with it.";
 "gameExport.preparing" = "Creating the export files…";
-"gameExport.hint" = "Creates a .s2arm and a .img file and saves them in the Files app. After reinstalling S2Arm with another signature, put them in “Import Here” to bring the game back.";
+"gameExport.hint" = "Creates a .s2arm and a .img file and saves them in the Files app. After reinstalling Raynex with another signature, put them in “Import Here” to bring the game back.";
 "gameExport.failed.title" = "Couldn’t export this game";
-"gameExport.noProgram" = "This game was installed the old way (its program is inside the app), so it can’t be exported on the iPhone. Export it from S2Arm on your computer.";
+"gameExport.noProgram" = "This game was installed the old way (its program is inside the app), so it can’t be exported on the iPhone. Export it from Raynex on your computer.";
 "gameExport.inBundle" = "This game is inside the app package, so it can’t be exported on the iPhone.";
 "gameExport.partial" = "This game is missing some files (only partly playable). Complete it, then export again.";
-"gameExport.noImg" = "This game’s files use the old format (no game.img), so it can’t be exported on the iPhone. Export it from S2Arm on your computer.";
+"gameExport.noImg" = "This game’s files use the old format (no game.img), so it can’t be exported on the iPhone. Export it from Raynex on your computer.";
 "gameExport.ioFailed" = "Couldn’t write the export files: %@";
-"container.locked.title" = "Some S2Arm files are locked by the system";
-"container.locked.body" = "%@ GB of old S2Arm files on this device are locked by the system. S2Arm can neither change nor delete them; they are only removed when the app is deleted.\n\nTo free this space:\n1. In each game, open the menu → Manage saves → Export current save…, to a place in Files outside the S2Arm folder (for example iCloud Drive; the S2Arm folder is deleted together with the app)\n2. Delete and reinstall S2Arm\n3. Use Manage saves → Choose a backup to check… to bring your saves back";
+"container.locked.title" = "Some Raynex files are locked by the system";
+"container.locked.body" = "%@ GB of old Raynex files on this device are locked by the system. Raynex can neither change nor delete them; they are only removed when the app is deleted.\n\nTo free this space:\n1. In each game, open the menu → Manage saves → Export current save…, to a place in Files outside the Raynex folder (for example iCloud Drive; the Raynex folder is deleted together with the app)\n2. Delete and reinstall Raynex\n3. Use Manage saves → Choose a backup to check… to bring your saves back";
 "diag.fileWord" = "diag";
 "diag.error.bundleName" = "Couldn’t redact the bundle name, so no diagnostics bundle was exported";
 "diag.error.redact" = "Couldn’t redact or write the diagnostics, so no diagnostics bundle was exported";
 "diag.error.title" = "Diagnostics bundle not created";
 "diag.error.zip" = "Couldn’t create the bundle (writing the zip failed; the phone may be out of space)";
 "diag.export" = "Export diagnostics";
-"diag.prompt.abnormalExit" = "S2Arm didn’t quit normally last time (it crashed, froze or was closed by the system)";
-"diag.prompt.imlLost" = "S2Arm didn’t quit normally last time. This install lost the “Increased Memory Limit” permission, so a large game quitting is most likely running out of memory. Fix it the way you installed S2Arm:\n· S2Arm on your computer (free or paid Apple ID): click “Renew S2Arm” on the S2Arm card first in the library to reinstall. If you still see this message afterwards, add the permission with GetMoreRam below, then click “Renew S2Arm” again.\n· Your own developer certificate (.p12 + provisioning profile): on the Apple Developer website, turn on “Increased Memory Limit” for S2Arm’s App ID (the identity Apple registers for each app), regenerate the provisioning profile, then re-sign and install with the new profile.\n· AltStore: reinstall (not refresh) with AltStore Classic 2.2 or later.\n· SideStore 0.7.0: its signing drops this permission; add it with GetMoreRam below, then reinstall in SideStore.\n· Sideloadly: not supported for now; it doesn’t say it keeps this permission with a free Apple ID, and custom entitlements need a paid Apple Developer account.\n· GetMoreRam: sideload it with the same Apple ID you used for S2Arm (it takes one of a free account’s app slots; delete it afterwards), sign in, open App IDs, tap Refresh, choose S2Arm, tap “Add Increased Memory Limit”, then reinstall S2Arm the way you did before.";
-"diag.prompt.crash" = "The system reported that S2Arm crashed or froze last time";
+"diag.prompt.abnormalExit" = "Raynex didn’t quit normally last time (it crashed, froze or was closed by the system)";
+"diag.prompt.imlLost" = "Raynex didn’t quit normally last time. This install lost the “Increased Memory Limit” permission, so a large game quitting is most likely running out of memory. Fix it the way you installed Raynex:\n· Raynex on your computer (free or paid Apple ID): click “Renew Raynex” on the Raynex card first in the library to reinstall. If you still see this message afterwards, add the permission with GetMoreRam below, then click “Renew Raynex” again.\n· Your own developer certificate (.p12 + provisioning profile): on the Apple Developer website, turn on “Increased Memory Limit” for Raynex’s App ID (the identity Apple registers for each app), regenerate the provisioning profile, then re-sign and install with the new profile.\n· AltStore: reinstall (not refresh) with AltStore Classic 2.2 or later.\n· SideStore 0.7.0: its signing drops this permission; add it with GetMoreRam below, then reinstall in SideStore.\n· Sideloadly: not supported for now; it doesn’t say it keeps this permission with a free Apple ID, and custom entitlements need a paid Apple Developer account.\n· GetMoreRam: sideload it with the same Apple ID you used for Raynex (it takes one of a free account’s app slots; delete it afterwards), sign in, open App IDs, tap Refresh, choose Raynex, tap “Add Increased Memory Limit”, then reinstall Raynex the way you did before.";
+"diag.prompt.crash" = "The system reported that Raynex crashed or froze last time";
 "diag.prompt.message" = "%@. This uploads run logs, crash reports and the list of graphics pipelines the games used (shader IDs only) — no saves, keys or game files — and gives you a short code.";
 "diag.prompt.no" = "No thanks";
 "diag.prompt.send" = "Upload";
@@ -392,8 +392,8 @@
 "diag.upload.done.message" = "Code: %@\nTap Post on GitHub and the code is filled in for you, or copy the code into your issue or the group. It’s valid for 7 days.\nRepository: %@";
 "diag.upload.done.title" = "Uploaded";
 "diag.upload.fail.busy" = "Too many uploads just now. Wait a minute and try again, or export the diagnostics bundle and send it to us yourself.";
-"diag.upload.fail.denied" = "S2Arm isn’t allowed to use wireless data. Allow it in the prompt, or turn it on in Settings → S2Arm → Wireless Data, then tap Try again.";
-"diag.upload.fail.network" = "Couldn’t reach the diagnostics server (%@). If you were just asked whether S2Arm may use wireless data, allow it and tap Try again — or export the diagnostics bundle and send it to us yourself.";
+"diag.upload.fail.denied" = "Raynex isn’t allowed to use wireless data. Allow it in the prompt, or turn it on in Settings → Raynex → Wireless Data, then tap Try again.";
+"diag.upload.fail.network" = "Couldn’t reach the diagnostics server (%@). If you were just asked whether Raynex may use wireless data, allow it and tap Try again — or export the diagnostics bundle and send it to us yourself.";
 "diag.upload.fail.rejected" = "The server didn’t accept the diagnostics bundle (%@). You can export it and send it to us yourself instead.";
 "diag.upload.fail.server" = "The diagnostics server had an error (HTTP %d). You can export the diagnostics bundle and send it to us yourself instead.";
 "diag.upload.fail.timeout" = "The upload didn't finish within %d seconds (the network is slow or the connection stalled), so it was stopped. You can try again or export the diagnostics package instead.";
@@ -404,7 +404,7 @@
 "diag.report.placeholder" = "Required: which game, what you did, what you saw";
 "diag.upload.post" = "Post on GitHub";
 "diag.upload.retry" = "Try again";
-"dprompt.expiry.body" = "Time left: %@. After it expires the game won’t open, but your saves are safe: connect the phone and click “Renew S2Arm” on the S2Arm card in the launcher’s library, or refresh in AltStore.";
+"dprompt.expiry.body" = "Time left: %@. After it expires the game won’t open, but your saves are safe: connect the phone and click “Renew Raynex” on the Raynex card in the launcher’s library, or refresh in AltStore.";
 "dprompt.expiry.hours" = "about %d hours";
 "dprompt.expiry.lessThanHour" = "less than 1 hour";
 "dprompt.expiry.title" = "Signature expires soon";
@@ -413,8 +413,8 @@
 "dprompt.ns2pro.body" = "Hold four fingers on the screen for 1.5 seconds to open Settings, turn on “Enable Switch 2 Pro Controller”, then press the pairing button on the controller.";
 "dprompt.ns2pro.title" = "Using a Switch 2 Pro Controller?";
 "dprompt.motion.title" = "Motion controls";
-"dprompt.motion.padNone.phone" = "S2Arm can’t read motion from this controller (for example first-generation Joy-Con or Xbox controllers), so the game’s motion controls use the phone’s gyro instead: just turn the phone.";
-"dprompt.motion.padNone.off" = "S2Arm can’t read motion from this controller (for example first-generation Joy-Con or Xbox controllers), and Phone gyro is off, so motion controls won’t work for now. To use them: gear at the top left → Controllers & Motion → turn on Phone gyro.";
+"dprompt.motion.padNone.phone" = "Raynex can’t read motion from this controller (for example first-generation Joy-Con or Xbox controllers), so the game’s motion controls use the phone’s gyro instead: just turn the phone.";
+"dprompt.motion.padNone.off" = "Raynex can’t read motion from this controller (for example first-generation Joy-Con or Xbox controllers), and Phone gyro is off, so motion controls won’t work for now. To use them: gear at the top left → Controllers & Motion → turn on Phone gyro.";
 "dprompt.motion.phoneOff" = "This game uses motion controls, but Phone gyro is off, so they won’t respond. To use them: gear at the top left → Controllers & Motion → turn on Phone gyro.";
 "gfx.antiAliasing" = "Anti-aliasing";
 "gfx.antiAliasing.high" = "SMAA High";
@@ -437,8 +437,8 @@
 "gfx.resolution" = "Render resolution";
 "gfx.brightness" = "Brightness";
 "gfx.brightness.system" = "Follow system";
-"iml.lost.body" = "Large games may run out of memory and quit or slow down. Fix it the way you installed S2Arm:\n· S2Arm on your computer (free or paid Apple ID): click “Renew S2Arm” on the S2Arm card first in the library to reinstall. If you still see this message afterwards, add the permission with GetMoreRam below, then click “Renew S2Arm” again.\n· Your own developer certificate (.p12 + provisioning profile): on the Apple Developer website, turn on “Increased Memory Limit” for S2Arm’s App ID (the identity Apple registers for each app), regenerate the provisioning profile, then re-sign and install with the new profile.\n· AltStore: reinstall (not refresh) with AltStore Classic 2.2 or later.\n· SideStore 0.7.0: its signing drops this permission; add it with GetMoreRam below, then reinstall in SideStore.\n· Sideloadly: not supported for now; it doesn’t say it keeps this permission with a free Apple ID, and custom entitlements need a paid Apple Developer account.\n· GetMoreRam: sideload it with the same Apple ID you used for S2Arm (it takes one of a free account’s app slots; delete it afterwards), sign in, open App IDs, tap Refresh, choose S2Arm, tap “Add Increased Memory Limit”, then reinstall S2Arm the way you did before.";
-"iml.lost.short" = "Large games may run out of memory and close. Tap “Learn more” to see how to sign S2Arm again with this permission.";
+"iml.lost.body" = "Large games may run out of memory and quit or slow down. Fix it the way you installed Raynex:\n· Raynex on your computer (free or paid Apple ID): click “Renew Raynex” on the Raynex card first in the library to reinstall. If you still see this message afterwards, add the permission with GetMoreRam below, then click “Renew Raynex” again.\n· Your own developer certificate (.p12 + provisioning profile): on the Apple Developer website, turn on “Increased Memory Limit” for Raynex’s App ID (the identity Apple registers for each app), regenerate the provisioning profile, then re-sign and install with the new profile.\n· AltStore: reinstall (not refresh) with AltStore Classic 2.2 or later.\n· SideStore 0.7.0: its signing drops this permission; add it with GetMoreRam below, then reinstall in SideStore.\n· Sideloadly: not supported for now; it doesn’t say it keeps this permission with a free Apple ID, and custom entitlements need a paid Apple Developer account.\n· GetMoreRam: sideload it with the same Apple ID you used for Raynex (it takes one of a free account’s app slots; delete it afterwards), sign in, open App IDs, tap Refresh, choose Raynex, tap “Add Increased Memory Limit”, then reinstall Raynex the way you did before.";
+"iml.lost.short" = "Large games may run out of memory and close. Tap “Learn more” to see how to sign Raynex again with this permission.";
 "iml.lost.title" = "This install lost the “Increased Memory Limit” permission";
 "lan.denied.later" = "Not now";
 "lan.denied.message" = "The system hasn’t allowed “%@” to find devices on your local network, so multiplayer can’t find other players.\n\nGo to Settings › Privacy & Security › Local Network, turn on “%@”, then come back and join multiplayer again.";
@@ -467,9 +467,9 @@
 "notice.batch" = "Batch %d of %d";
 "notice.cable" = "Cable";
 "notice.imgFile" = "GameName.img";
-"notice.step.img" = "Or export this game on your computer, put both of its files from the “S2Arm Game Packs” folder, the .s2arm and the .img, in the “Import Here” folder of “%@” in the Files app, and open “%@” again. It’s picked up automatically.";
+"notice.step.img" = "Or export this game on your computer, put both of its files from the “Raynex Game Packs” folder, the .s2arm and the .img, in the “Import Here” folder of “%@” in the Files app, and open “%@” again. It’s picked up automatically.";
 "notice.step.imgApp" = "Or export this game on your computer and put the .s2arm from this game’s folder on the computer (and the .img, if there is one) in the “Import Here” folder of “%@” in the Files app, then tap “I’ve copied it — check again” below.";
-"notice.step.auto" = "In S2Arm on your computer, click “Export…” for this game, tick this phone and start; the resources are copied over automatically — the easiest way.";
+"notice.step.auto" = "In Raynex on your computer, click “Export…” for this game, tick this phone and start; the resources are copied over automatically — the easiest way.";
 "save.blocked" = "%@\n\nCopy your data somewhere safe before deciding: open the Files app → “On My iPhone” (“On My iPad” on iPad) → “%@”, and copy the whole “S2A” folder somewhere else. Unfinished operations are recorded in S2A/save-transfer/save-transactions. You can also select this device in Finder on a Mac → “Files”, and drag out the “S2A” folder under this app.\n\nAfter copying, you can repackage and install to try again, or tap “Start game anyway…”.";
 "save.busy" = "The previous save operation is still running. Try again when it finishes.";
 "save.checking" = "Checking saves…";
@@ -492,7 +492,7 @@
 "save.players" = "Player: %@. The save location below holds this player’s saves only. Exports, imports and iCloud sync cover every player’s saves for this game together.";
 "save.player.first" = "Player 1";
 "save.noRoot" = "Can’t access the save location, so saves can’t be imported or exported this time. You can close and reopen the app, or tap “Start game anyway…” to play as usual.";
-"save.noService" = "This package is missing the game identity or service needed to transfer saves. Repackage and install it with the latest S2Arm. Your current save still works as usual.";
+"save.noService" = "This package is missing the game identity or service needed to transfer saves. Repackage and install it with the latest Raynex. Your current save still works as usual.";
 "save.noService.recover" = "This package is missing the game identity or service needed to transfer saves, so the interrupted save operation can’t be recovered.";
 "save.override" = "Start game anyway…";
 "save.override.confirm" = "I understand it may be lost — start game";
@@ -538,7 +538,7 @@
 "save.unknownReason" = "Unknown reason";
 "settings.error.back" = "Back to Settings";
 "settings.error.title" = "Settings not finished";
-"settings.footer.dev" = "Takes effect next launch.\nS2Arm overlay: shows the target frame rate, slow-frame ratio, graphics mode, first-use compilation, audio status and build ID.\nMetal performance HUD: shows the frame rate, GPU time and a frame-interval graph. For manual viewing on development devices only; while it’s on, screenshots, frame capture, autoplay and full-screen checks aren’t used.";
+"settings.footer.dev" = "Takes effect next launch.\nRaynex overlay: shows the target frame rate, slow-frame ratio, graphics mode, first-use compilation, audio status and build ID.\nMetal performance HUD: shows the frame rate, GPU time and a frame-interval graph. For manual viewing on development devices only; while it’s on, screenshots, frame capture, autoplay and full-screen checks aren’t used.";
 "settings.footer.graphics" = "Changes take effect after the game restarts; while a game is running, tap Done to restart right away (save first). Docked mode uses the quality the Switch has on its dock; it uses more power and runs warmer, so it is not recommended on a phone.";
 "settings.fps.capLowPower" = "Temporarily at the native frame rate (Low Power Mode)";
 "settings.fps.capThermal" = "Temporarily at the native frame rate (phone is hot)";
@@ -552,7 +552,7 @@
 "settings.restart.messageLater" = "Your saved settings take effect the next time you start the game.";
 "settings.restart.title" = "Restart to apply graphics settings";
 "settings.restarting" = "Restarting game…";
-"settings.toggle.devHud" = "Show S2Arm diagnostics overlay";
+"settings.toggle.devHud" = "Show Raynex diagnostics overlay";
 "settings.toggle.diagOnOpen" = "Export diagnostics on next open";
 "settings.toggle.docked" = "Docked mode";
 "settings.toggle.snapshot" = "Quick save snapshots";
@@ -568,7 +568,7 @@
 "settings.widen.blocked" = "Full screen has known issues in this game; you can still turn it on";
 "textinput.header" = "Enter Text";
 "textinput.player.create" = "Create new user";
-"textinput.player.select" = "Select S2Arm user";
+"textinput.player.select" = "Select Raynex user";
 "textinput.min" = "At least %ld characters";
 "textinput.ok" = "OK";
 "textinput.range" = "%ld–%ld characters";
@@ -587,7 +587,7 @@
 "vpad.layouts.split.title" = "Split-screen touch layout";
 "vpad.layouts.split.footer" = "Edit the lower controls area. Positions are saved separately from the regular layout; touch mode and stick response are shared.";
 "settings.group.language" = "Language";
-"settings.footer.language" = "Interface language is the language of S2Arm's menus. “Same as system” follows your iPhone's language (Chinese stays Chinese, other languages show English). Game language follows your iPhone's system language by default (Japanese, Korean and others included), or the interface language if you picked one in the app. If names in a save imported from a Switch look garbled, set the game language to the one that Switch used.";
+"settings.footer.language" = "Interface language is the language of Raynex's menus. “Same as system” follows your iPhone's language (Chinese stays Chinese, other languages show English). Game language follows your iPhone's system language by default (Japanese, Korean and others included), or the interface language if you picked one in the app. If names in a save imported from a Switch look garbled, set the game language to the one that Switch used.";
 "settings.language" = "Interface language";
 "settings.language.system" = "Same as system";
 "settings.language.zhHans" = "简体中文";
@@ -596,7 +596,7 @@
 "settings.language.ja" = "日本語";
 "settings.language.es" = "Español";
 "settings.language.fr" = "Français";
-"settings.language.restart" = "Close and reopen S2Arm to use the new language.";
+"settings.language.restart" = "Close and reopen Raynex to use the new language.";
 "settings.gameLanguage" = "Game language";
 "settings.gameLanguage.system" = "Same as system";
 "settings.gameLanguage.restart" = "Takes effect the next time you open this game.";
@@ -608,7 +608,7 @@
 "vpad.screenLock.unlock" = "Restore phone screen";
 "sgrade.state.on.adaptive" = "In use: community full screen patch (picked for your screen's aspect ratio)";
 "sgrade.state.on.fixed" = "In use: community full screen patch (fixed aspect ratio)";
-"sgrade.state.on.own" = "In use: S2Arm full screen (no community patch for this game; checked by S2Arm)";
+"sgrade.state.on.own" = "In use: Raynex full screen (no community patch for this game; checked by Raynex)";
 "sgrade.state.on.fps" = "In use: up to %1$@ fps";
 "sgrade.state.off_user" = "Off";
 "sgrade.state.off_auto.crash" = "Turned off automatically: it was on when the game crashed on %1$@";
@@ -624,14 +624,14 @@
 "sgrade.result.why.full" = "there are too many patches for this module";
 "sgrade.result.why.port" = "it's for another version and couldn't be adapted";
 "sgrade.result.why.version" = "this mod was made for another version of the game";
-"sgrade.result.why.unsupported" = "the patch uses something S2Arm doesn't support yet";
+"sgrade.result.why.unsupported" = "the patch uses something Raynex doesn't support yet";
 "sgrade.state.opted_out" = "Not added: \"Add when building\" was off at export. Turn it on and export again.";
-"sgrade.state.pending.ios" = "New patches are available: open S2Arm on your computer and choose \"S-grade upgrade\".";
+"sgrade.state.pending.ios" = "New patches are available: open Raynex on your computer and choose \"S-grade upgrade\".";
 "sgrade.state.mac_only" = "Graphics patches are Mac-only.";
 "sgrade.row.fps" = "Frame rate unlock";
 "sgrade.src.fs.adaptive" = "Community patch · fits your screen";
 "sgrade.src.fs.fixed" = "Community patch · fixed aspect ratio";
-"sgrade.src.fs.own" = "S2Arm full screen (no community patch for this game)";
+"sgrade.src.fs.own" = "Raynex full screen (no community patch for this game)";
 "sgrade.src.fps.patch" = "Community patch · up to %1$@ fps";
 "sgrade.src.fps.fi" = "Frame generation: 30 to 60 fps";
 "sgrade.src.fps.fi.nopatch" = "Frame generation: 30 to 60 fps (no community patch for this game)";
@@ -639,7 +639,7 @@
 "sgrade.cheats.none" = "No cheats for this game yet · you can import them on your computer";
 "sgrade.cpatch.detail" = "Community patch details";
 "sgrade.state.off_auto.widen_fit" = "Turned off automatically: on %1$@ full screen didn't fill the screen or stretched the picture";
-"sgrade.notice.fullscreen_off" = "S2Arm full screen didn't work this time, so it was turned off and the game runs as usual. You can turn it back on from the gear menu to try again.";
+"sgrade.notice.fullscreen_off" = "Raynex full screen didn't work this time, so it was turned off and the game runs as usual. You can turn it back on from the gear menu to try again.";
 
 /* 0.6.0 快照：游戏中菜单 */
 "vpad.snap.save" = "Save this moment";
@@ -675,18 +675,18 @@
 "cert.password.wrong" = "That password didn’t work. Try again (“%@”).";
 "cert.import" = "Import";
 "cert.failed.title" = "Couldn’t import the certificate";
-"cert.failed.message" = "This file isn’t a signing certificate S2Arm can use (.p12).";
+"cert.failed.message" = "This file isn’t a signing certificate Raynex can use (.p12).";
 "cert.done.title" = "Signing certificate imported";
 "cert.done.message" = "Team %@. Games you import on this iPhone will be signed with it before they start.";
-"cert.teamMismatch" = "Note: this certificate belongs to team %1$@, but this S2Arm was installed by team %2$@, so games signed with it won’t open. It has been kept, and the certificate you already had still works. Export the certificate from the app you installed S2Arm with (AltStore or SideStore) and import it.";
+"cert.teamMismatch" = "Note: this certificate belongs to team %1$@, but this Raynex was installed by team %2$@, so games signed with it won’t open. It has been kept, and the certificate you already had still works. Export the certificate from the app you installed Raynex with (AltStore or SideStore) and import it.";
 "cert.sidestore.missing" = "Couldn’t open SideStore: it isn’t on this iPhone, or its version is too old.";
 "cert.sidestore.empty" = "SideStore didn’t send a certificate back. Tap “Export” in SideStore and try again.";
 "cert.sidestore.noReply" = "SideStore didn’t send back a certificate. You may have tapped Cancel, or this SideStore is too old to share its certificate with other apps. Update SideStore and try again, or export the certificate as a .p12 file and import it.";
 "cert.pickP12" = "Import .p12…";
 "cert.lc.title" = "Import the LiveContainer certificate";
-"cert.lc.message" = "S2Arm is running inside LiveContainer. Switching to SideStore would close S2Arm, so the certificate can’t come back. Export the signing certificate as a .p12 from the SideStore or AltStore that installed LiveContainer — it must be the same Apple ID — and import it here.";
+"cert.lc.message" = "Raynex is running inside LiveContainer. Switching to SideStore would close Raynex, so the certificate can’t come back. Export the signing certificate as a .p12 from the SideStore or AltStore that installed LiveContainer — it must be the same Apple ID — and import it here.";
 "cert.status" = "Team %1$@ · %2$@";
-"cert.status.otherTeam" = "different Apple ID from S2Arm";
+"cert.status.otherTeam" = "different Apple ID from Raynex";
 "cert.status.replaced" = "no longer valid";
 "cert.source.sidestore" = "From SideStore";
 "cert.source.p12" = "Imported .p12";
@@ -755,13 +755,13 @@
 "kbd.source.custom" = "Current mapping: Custom";
 "kbd.source.default" = "Current mapping: Default";
 "kbd.manage.noteAll" = "Exported key mapping files can be imported in other games. The input.json in each game folder of the Mac launcher uses the same format and can be imported too. Importing changes this game only.\n“Set as Default for All Games” makes the current mapping the default for every game. Games you have customized separately are not affected, and games you add later use it too. “Restore defaults” returns to this default.";
-"kbd.export.fileName" = "S2Arm Key Mapping";
+"kbd.export.fileName" = "Raynex Key Mapping";
 "kbd.export.err.title" = "Couldn’t Export Key Mapping";
 "kbd.import.err.title" = "Couldn’t Import Key Mapping";
 "kbd.import.err.read" = "This file can’t be read. Choose a key mapping file (.json). Your current mapping hasn’t changed.";
 "kbd.import.err.tooLarge" = "This file is too large to be a key mapping file (they are under 64 KB). Your current mapping hasn’t changed.";
 "kbd.import.err.json" = "This isn’t a key mapping file (it isn’t valid JSON). Your current mapping hasn’t changed.";
-"kbd.import.err.schema" = "This isn’t an S2Arm key mapping file, or its version isn’t supported. Your current mapping hasn’t changed.";
+"kbd.import.err.schema" = "This isn’t an Raynex key mapping file, or its version isn’t supported. Your current mapping hasn’t changed.";
 "kbd.import.err.duplicate" = "The file binds the same key to more than one button. Your current mapping hasn’t changed.";
 "kbd.import.err.invalid" = "The mapping in this file is incomplete or has invalid values. Your current mapping hasn’t changed.";
 
@@ -778,16 +778,16 @@
 
 /* D2R-Mobile library backend and local saves. */
 "d2r.load" = "Unable to load the Diablo II touch backend. Check that the app includes the S2AD2R framework signed by the same team.";
-"d2r.abi" = "The Diablo II touch backend is incompatible with this S2Arm host.";
+"d2r.abi" = "The Diablo II touch backend is incompatible with this Raynex host.";
 "d2r.os" = "This Diablo II touch backend requires iPadOS 26 or later.";
-"d2r.reopen" = "Diablo II has already started. Save and exit, then reopen S2Arm.";
+"d2r.reopen" = "Diablo II has already started. Save and exit, then reopen Raynex.";
 "d2r.gpu" = "This Diablo II backend requires a device with Metal 4 and BC texture support.";
-"d2r.resources" = "Place the Diablo II resources in S2Arm’s D2R Mobile folder.\n\n%s";
+"d2r.resources" = "Place the Diablo II resources in Raynex’s D2R Mobile folder.\n\n%s";
 "d2r.metal" = "The Diablo II touch view could not create a Metal layer.";
 "d2r.simulator" = "The simulator supports touch-view wiring checks only.";
 "d2r.title" = "Diablo II";
 "d2r.manage" = "Diablo II Save Management";
-"d2r.location" = "Files → On My iPad → S2Arm";
+"d2r.location" = "Files → On My iPad → Raynex";
 "d2r.import" = "Import Character Folder…";
 "d2r.export" = "Export Save Folder…";
 "d2r.play" = "Play";
@@ -802,9 +802,9 @@
 "d2r.conflict" = "The old and new locations contain different Diablo II saves. Back up and compare both folders first.";
 "d2r.character" = "Select the character’s folder containing a .d2s save with the same name.";
 "d2r.duplicate" = "A character with that name already exists. Your current save was kept.";
-"d2r.docs" = "S2Arm’s save directory could not be read.";
+"d2r.docs" = "Raynex’s save directory could not be read.";
 "settings.sound.silent" = "Play Sound in Silent Mode";
-"settings.sound.silent.note" = "When on, game sound keeps playing while the device is in Silent Mode. When off, S2Arm follows Silent Mode like other games.";
+"settings.sound.silent.note" = "When on, game sound keeps playing while the device is in Silent Mode. When off, Raynex follows Silent Mode like other games.";
 "settings.sound.mix" = "Mix with Other Apps";
 "settings.sound.mix.note" = "When on, music or podcasts from other apps keep playing with the game, and the Silent switch only mutes the game.";
 "settings.docked.wsForced" = "A community full-screen patch is on, so this session runs in Docked mode (the patch only changes Docked-mode rendering), which uses more power. To run handheld, turn off “Full screen” and reopen the game.";
@@ -816,18 +816,18 @@
 "initFail.reason.runtime" = "This app couldn't get ready to run the game.";
 "initFail.reason.game" = "The game program couldn't start running.";
 "initFail.reason.generic" = "Something went wrong during startup.";
-"initFail.reason.files" = "Game files are missing. Import them again: in S2Arm on your computer, choose \"Push to iPhone\" for this game again.";
-"initFail.reason.files.tv" = "Game files are missing. Import them again: in S2Arm on your computer, choose \"Install on Apple TV\" for this game again.";
-"initFail.reason.shaders" = "This device's graphics chip can't run S2Arm (it needs an A13 / M1 or newer chip). Try a newer iPhone or iPad.";
-"initFail.reason.shaders.tv" = "This device's graphics chip can't run S2Arm (it needs an A13 / M1 or newer chip). Try a newer device.";
+"initFail.reason.files" = "Game files are missing. Import them again: in Raynex on your computer, choose \"Push to iPhone\" for this game again.";
+"initFail.reason.files.tv" = "Game files are missing. Import them again: in Raynex on your computer, choose \"Install on Apple TV\" for this game again.";
+"initFail.reason.shaders" = "This device's graphics chip can't run Raynex (it needs an A13 / M1 or newer chip). Try a newer iPhone or iPad.";
+"initFail.reason.shaders.tv" = "This device's graphics chip can't run Raynex (it needs an A13 / M1 or newer chip). Try a newer device.";
 "initFail.reason.heap" = "This game needs more memory. It has been noted, so tap Start again and it will run.";
-"initFail.reason.exec" = "The system won't let this game's code run: the signature on this game's program isn't accepted. In S2Arm on your computer, choose \"Push to iPhone\" for this game to reinstall it, then open it again.";
-"initFail.reason.exec.tv" = "The system won't let this game's code run: the signature on this game's program isn't accepted. In S2Arm on your computer, choose \"Install on Apple TV\" for this game to reinstall it, then open it again.";
+"initFail.reason.exec" = "The system won't let this game's code run: the signature on this game's program isn't accepted. In Raynex on your computer, choose \"Push to iPhone\" for this game to reinstall it, then open it again.";
+"initFail.reason.exec.tv" = "The system won't let this game's code run: the signature on this game's program isn't accepted. In Raynex on your computer, choose \"Install on Apple TV\" for this game to reinstall it, then open it again.";
 "initFail.reason.execLc" = "The system won't let this game's code run: no usable LiveContainer certificate was found. Import the certificate again in LiveContainer's settings, then open it again.";
-"initFail.reason.execCert" = "The certificate used to install this S2Arm is missing the debugging entitlement (get-task-allow), and without it iOS won't let games run. Ask whoever issued the certificate for an Apple Development certificate and development provisioning profile that include it (importing the certificate in S2Arm on your computer lists everything that's missing and gives you a message to send them), or sign in with an Apple ID in S2Arm on your computer and install again.";
+"initFail.reason.execCert" = "The certificate used to install this Raynex is missing the debugging entitlement (get-task-allow), and without it iOS won't let games run. Ask whoever issued the certificate for an Apple Development certificate and development provisioning profile that include it (importing the certificate in Raynex on your computer lists everything that's missing and gives you a message to send them), or sign in with an Apple ID in Raynex on your computer and install again.";
 "initFail.reason.device" = "This device doesn't have enough memory and app address range to run this game (this has nothing to do with storage space). Try an iPhone or iPad with more memory; the diagnostics show how much it needs and how much this device has.";
 "initFail.reason.device.tv" = "This device doesn't have enough memory and app address range to run this game (this has nothing to do with storage space). Try a device with more memory; the diagnostics show how much it needs and how much this device has.";
 "initFail.reason.device.numbers" = "The system on this device can give the app only %1$@ MB of address range, and this game needs %2$@ MB (this has nothing to do with storage space; freeing up storage won't help). Try an iPhone or iPad with more memory.";
 "initFail.reason.device.numbers.tv" = "The system on this device can give the app only %1$@ MB of address range, and this game needs %2$@ MB (this has nothing to do with storage space; freeing up storage won't help). Try a device with more memory.";
-"initFail.reason.deviceIml" = "This install lacks the \"Increased Memory Limit\" permission, so the app gets too small an address range for this game. In S2Arm on your computer, click \"Renew S2Arm\" on the S2Arm card (adds the permission automatically), or reinstall with AltStore Classic 2.2+ / Xcode (personal team), or turn it on with GetMoreRam.";
-"initFail.reason.deviceIml.numbers" = "This install lacks the \"Increased Memory Limit\" permission, so the app gets only %1$@ MB of address range; this game needs %2$@ MB. In S2Arm on your computer, click \"Renew S2Arm\" on the S2Arm card (adds the permission automatically), or reinstall with AltStore Classic 2.2+ / Xcode (personal team), or turn it on with GetMoreRam.";
+"initFail.reason.deviceIml" = "This install lacks the \"Increased Memory Limit\" permission, so the app gets too small an address range for this game. In Raynex on your computer, click \"Renew Raynex\" on the Raynex card (adds the permission automatically), or reinstall with AltStore Classic 2.2+ / Xcode (personal team), or turn it on with GetMoreRam.";
+"initFail.reason.deviceIml.numbers" = "This install lacks the \"Increased Memory Limit\" permission, so the app gets only %1$@ MB of address range; this game needs %2$@ MB. In Raynex on your computer, click \"Renew Raynex\" on the Raynex card (adds the permission automatically), or reinstall with AltStore Classic 2.2+ / Xcode (personal team), or turn it on with GetMoreRam.";

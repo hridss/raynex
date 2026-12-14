@@ -1,4 +1,4 @@
-/* iOS「设置」App 里 S2Arm 页（Root.plist）的日本語：键是 Root.plist 里的英文原文（#316）。tools/l10n_translate.py ios ja 生成，tests/ios_l10n_test.sh 核对一一对应 */
+/* iOS「设置」App 里 Raynex 页（Root.plist）的日本語：键是 Root.plist 里的英文原文（#316）。tools/l10n_translate.py ios ja 生成，tests/ios_l10n_test.sh 核对一一对应 */
 "Switch Mode (Restart the Game to Apply)" = "Switch モード（再起動後に適用）";
 "Docked mode is how the Switch runs in its dock; when off, Handheld mode is used. The actual resolution and quality are up to the game; this is set separately from the compatible / high-performance run mode. Takes effect on next launch." = "ドックモードは Switch がドックに接続されている時のモードです。オフの場合は携帯モードになります。実際の解像度と画質はゲームによって決まります。互換 / 高性能実行モードとは別に設定されます。次回起動時に有効になります。";
 "Docked Mode" = "ドックモード";
@@ -27,7 +27,7 @@
 "Save in the game first, then close and reopen the app. Save management opens before the game starts, where you can export a backup or import a .s2asave file from a Mac. Your current save is kept before restoring. The switch turns off once the game starts." = "まずゲーム内で保存してから、アプリを閉じて再度開いてください。セーブデータ管理はゲーム開始前に開き、バックアップのエクスポートや Mac の .s2asave ファイルのインポートができます。復元前に現在のセーブデータは保持されます。ゲームが開始されると、スイッチは自動的にオフになります。";
 "Manage Saves on Next Open" = "次回起動時にセーブデータを管理";
 "Diagnostics" = "診断情報";
-"Turn this on and switch back to the game: S2Arm packs the logs from the last few runs into a diagnostics bundle and opens the share sheet (AirDrop, Save to Files, WeChat). The bundle contains no saves, keys or game files. The switch turns off after export. You can also export in game by holding four fingers on the screen for 1.5 seconds." = "このスイッチをオンにしてゲームに戻ると、S2Arm は最近の数回の実行ログを診断バンドルにまとめ、共有シート（AirDrop、ファイルに保存、WeChat）を開きます。バンドルにはセーブデータ、キー、ゲームファイルは含まれません。エクスポート後、スイッチは自動的にオフになります。ゲーム中に画面を4本指で1.5秒間長押ししてもエクスポートできます。";
+"Turn this on and switch back to the game: Raynex packs the logs from the last few runs into a diagnostics bundle and opens the share sheet (AirDrop, Save to Files, WeChat). The bundle contains no saves, keys or game files. The switch turns off after export. You can also export in game by holding four fingers on the screen for 1.5 seconds." = "このスイッチをオンにしてゲームに戻ると、Raynex は最近の数回の実行ログを診断バンドルにまとめ、共有シート（AirDrop、ファイルに保存、WeChat）を開きます。バンドルにはセーブデータ、キー、ゲームファイルは含まれません。エクスポート後、スイッチは自動的にオフになります。ゲーム中に画面を4本指で1.5秒間長押ししてもエクスポートできます。";
 "Export Diagnostics When the App Opens" = "アプリ起動時に診断バンドルをエクスポート";
 "About This Build (Read-Only)" = "このビルドについて（読み取り専用）";
 "Fixed when the package was built and can’t be changed: graphics mode, direct library version and build time." = "パッケージのビルド時に固定され、変更できません：グラフィックモード、直接ライブラリのバージョン、ビルド時刻。";
@@ -36,4 +36,4 @@
 "Build Time (UTC)" = "ビルド時刻（UTC）";
 "Build ID" = "ビルドID";
 "Unknown (shown after opening a game once)" = "不明（ゲームを一度開くと表示されます）";
-"Other settings are inside S2Arm: the gear at the top right of the library, or the gear at the top left in a game. Only what you may need when the app won’t open is kept here." = "その他の設定は S2Arm 内にあります：ライブラリ右上の歯車、またはゲーム内左上の歯車。ここにはアプリが開かない時に必要になる可能性のある項目のみが表示されています。";
+"Other settings are inside Raynex: the gear at the top right of the library, or the gear at the top left in a game. Only what you may need when the app won’t open is kept here." = "その他の設定は Raynex 内にあります：ライブラリ右上の歯車、またはゲーム内左上の歯車。ここにはアプリが開かない時に必要になる可能性のある項目のみが表示されています。";
