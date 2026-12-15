@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 S2Arm contributors
-"""Package an existing signed S2Arm.app with the branded Finder installation window."""
+"""Package an existing signed Raynex.app with the branded Finder installation window."""
 import argparse
 import json
 import os
@@ -37,8 +37,8 @@ def build(app, output, volume_name="S2Arm Installer"):
     app, output = app.resolve(), output.resolve()
     info = plistlib.loads((app / "Contents/Info.plist").read_bytes())
     identities = {(front["bundle_id"], front["product"]) for front in FRONTENDS.values()}
-    if app.name != "S2Arm.app" or (info.get("CFBundleIdentifier"), info.get("CFBundleExecutable")) not in identities:
-        raise ValueError("请指定完整的 S2Arm.app")
+    if app.name != "Raynex.app" or (info.get("CFBundleIdentifier"), info.get("CFBundleExecutable")) not in identities:
+        raise ValueError("请指定完整的 Raynex.app")
     if app == output or app in output.parents:
         raise ValueError("DMG 输出不能放在应用包内")
     subprocess.run(["codesign", "--verify", "--deep", "--strict", str(app)], check=True)
@@ -79,10 +79,10 @@ def build(app, output, volume_name="S2Arm Installer"):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--app", type=Path, default=ROOT / "build/macos/S2Arm.app")
+    parser.add_argument("--app", type=Path, default=ROOT / "build/macos/Raynex.app")
     parser.add_argument("--output", type=Path, default=ROOT / "build/macos/S2Arm-mac-arm64.dmg")
     # 发版传「S2Arm v<版本>」（同以往卷名，玩家挂载时看得出是哪一版）；缺省用于本机试打
-    parser.add_argument("--volume-name", default="S2Arm Installer", help="挂载后的卷名（窗口标题），发版传 S2Arm v<版本>")
+    parser.add_argument("--volume-name", default="S2Arm Installer", help="挂载后的卷名（窗口标题），发版传 Raynex v<版本>")
     parser.add_argument("--preview", type=Path, help="仅生成背景和示意预览，不打包应用；不需要 dmgbuild")
     args = parser.parse_args()
     if args.preview:

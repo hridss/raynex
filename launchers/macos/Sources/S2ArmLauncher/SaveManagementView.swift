@@ -153,7 +153,7 @@ struct SaveManagementView: View {
         VStack(alignment:.leading,spacing:10) {
             Text(L("恢复存档")).font(.headline)
             // 审计 18:00 P2-44：原先「从别的模拟器 / 工具导入」另有一颗同名按钮、调同一次选择，玩家会以为两颗各收一种备份；合成这一颗，说明写在这里
-            Text(L("可选 S2Arm 备份文件，也认得 JKSV、Checkpoint、yuzu、Ryujinx 的存档文件夹或 zip。选好后先显示预览，确认后才恢复；恢复会覆盖当前存档，覆盖前自动备份一份。")).font(.callout).foregroundStyle(.secondary)
+            Text(L("可选 Raynex 备份文件，也认得 JKSV、Checkpoint、yuzu、Ryujinx 的存档文件夹或 zip。选好后先显示预览，确认后才恢复；恢复会覆盖当前存档，覆盖前自动备份一份。")).font(.callout).foregroundStyle(.secondary)
             Button(L("选择并检查备份…")) { chooseBackup() }.disabled(!store.canManageSaves)
             if let source { Text(source.lastPathComponent).font(.caption).foregroundStyle(.secondary).textSelection(.enabled) }
             if let preview {

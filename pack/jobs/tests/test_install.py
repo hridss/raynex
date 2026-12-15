@@ -22,7 +22,7 @@ class ContainerVariantTest(unittest.TestCase):
 
     def test_display_name_rewrites_plist_strings_only_when_set(self):
         with tempfile.TemporaryDirectory() as d:
-            app = Path(d) / "S2Arm.app"; (app / "zh-Hans.lproj").mkdir(parents=True)
+            app = Path(d) / "Raynex.app"; (app / "zh-Hans.lproj").mkdir(parents=True)
             strings = app / "zh-Hans.lproj/InfoPlist.strings"
             strings.write_text('"CFBundleDisplayName" = "S2Arm";\n"Other" = "x";\n', encoding="utf-8")
             with um.patch.dict(os.environ, {}, clear=False):
@@ -76,7 +76,7 @@ class PickTests(unittest.TestCase):
         self.assertEqual(install.classify("error: No signing certificate \"iOS Development\" found"), "signing_certificate_missing")
         self.assertEqual(install.container_bundle_id("TEAM1"), "io.s2arm.games.team1")                  # 多款容器：团队专属固定包名，与款无关
         self.assertEqual(install.game_docs("0100c2500fc20000"), "Documents/games/0100C2500FC20000")            # 每款设备侧文档根（游戏号大写，同容器 Games/<游戏号>）
-        self.assertEqual(install.game_pack("0100c2500fc20000"), "Library/Application Support/S2Arm/games/0100C2500FC20000/资源包")   # 资源包根挪出 Documents（11-11）
+        self.assertEqual(install.game_pack("0100c2500fc20000"), "Library/Application Support/Raynex/games/0100C2500FC20000/资源包")   # 资源包根挪出 Documents（11-11）
         self.assertEqual(install.game_pack_old("0100c2500fc20000"), "Documents/games/0100C2500FC20000/资源包")
         self.assertEqual(install.game_ctx("0100c2500fc20000"), "@bundle/Games/0100C2500FC20000/launch.ctx")
 
@@ -86,7 +86,7 @@ class PickTests(unittest.TestCase):
         self.assertEqual(install.classify("The maximum number of apps for free development profiles has been reached."), "free_app_limit")   # 较早 iOS 的装机原文：说的是装上的 apps
         self.assertEqual(install.classify("This device has reached the maximum number of installed apps using a free developer profile"), "free_app_limit")   # 11-06 iOS 27 原文
         self.assertEqual(install.classify('error: No Account for Team "TEAM1".'), "xcode_account_missing")
-        self.assertEqual(install.classify("ERROR: Application verification failed: Failed to verify code signature of /var/installd/Library/Caches/com.apple.mobile.installd.staging/temp.lPRCKA/extracted/S2Arm.app : 0xe8008018 (The identity used to sign the executable is no longer valid.)"), "signing_identity_invalid")   # D-7VBE：手机不认签名证书（0xe8008018）
+        self.assertEqual(install.classify("ERROR: Application verification failed: Failed to verify code signature of /var/installd/Library/Caches/com.apple.mobile.installd.staging/temp.lPRCKA/extracted/Raynex.app : 0xe8008018 (The identity used to sign the executable is no longer valid.)"), "signing_identity_invalid")   # D-7VBE：手机不认签名证书（0xe8008018）
         # #897 免费个人团队申请了付费团队才有的权限（Xcode 原文，第一条 error；后面跟的「No profiles … were found」不该盖过它）
         self.assertEqual(install.classify('error: Cannot create a iOS App Development provisioning profile for "io.s2arm.ds.x". Personal development teams, including "T", do not support the Extended Virtual Addressing capability.'), "free_team_capability")
         self.assertEqual(install.classify("error: something else"), "signing_failed")
@@ -187,7 +187,7 @@ class ShellSdkTests(unittest.TestCase):
     # 11-07 Duo 实测：旧 SDK 链接的壳在 iOS 新一代机型上按旧尺寸缩小居中 → 装机时比「壳链接 SDK 大版本」与「iPhone 系统大版本」
     def _app(self, sdk):
         import struct
-        d = Path(tempfile.mkdtemp()) / "S2Arm.app"; d.mkdir()
+        d = Path(tempfile.mkdtemp()) / "Raynex.app"; d.mkdir()
         (d / "Info.plist").write_bytes(plistlib.dumps({"CFBundleExecutable": "S2Arm"}))
         seg = struct.pack("<II", 0x19, 72) + bytes(64)                                   # 先放一条无关的 LC_SEGMENT_64，确认按 cmdsize 往后走
         bv = struct.pack("<IIIIII", 0x32, 24, 2, 0x00120000, sdk, 0) if sdk is not None else b""   # LC_BUILD_VERSION：platform 2（iOS）、minos 18.0
@@ -235,8 +235,8 @@ class FlowTests(unittest.TestCase):
     def _real_ipa(self, path):
         """写真 zip ipa（sign_and_install 用 ditto 真解，要 PKZip 签名）"""
         with zipfile.ZipFile(path, "w") as z:
-            z.writestr("Payload/S2Arm.app/Info.plist", plistlib.dumps({"CFBundleIdentifier": "io.s2arm.games", "CFBundleExecutable": "S2Arm"}))
-            z.writestr("Payload/S2Arm.app/S2Arm", b"bin")
+            z.writestr("Payload/Raynex.app/Info.plist", plistlib.dumps({"CFBundleIdentifier": "io.s2arm.games", "CFBundleExecutable": "S2Arm"}))
+            z.writestr("Payload/Raynex.app/S2Arm", b"bin")
 
     def _install(self, gid, pushed, applied_before, mbps=0, unpack_ok=True, existing=(), cant_open=False, locked=False, install_errs=()):
         """跑 install.install（容器流程）：替身 assemble 出容器（含已有各款 + 本款）、签名装机、只推 fresh 的款。
@@ -274,7 +274,7 @@ class FlowTests(unittest.TestCase):
                     on_line("[12:00:05] 机上解包 13/17")
                     if cant_open:
                         Path(log).parent.mkdir(parents=True, exist_ok=True)
-                        Path(log).write_text("【红】资源包已传完，还差最后一步：在 iPhone 上打开 S2Arm（电脑这边打不开手机上的 App：起 App 失败：RSD 里没有 app_service）\n", encoding="utf-8")
+                        Path(log).write_text("【红】资源包已传完，还差最后一步：在 iPhone 上打开 Raynex（电脑这边打不开手机上的 App：起 App 失败：RSD 里没有 app_service）\n", encoding="utf-8")
                         raise install.Failure("tool", code="tool_exit")
                     if not unpack_ok:
                         Path(log).parent.mkdir(parents=True, exist_ok=True)
@@ -301,7 +301,7 @@ class FlowTests(unittest.TestCase):
              um.patch.object(install, "usb_mbps", return_value=mbps), \
              um.patch.object(packer, "current_shell_id", return_value="SHELL1"), um.patch.object(packer, "container_shell", return_value=shell), \
              um.patch.object(self.c, "run", run), um.patch.object(diag, "devicectl", devicectl), um.patch.object(install.time, "sleep"), \
-             um.patch.object(install, "pick_pack_root", lambda c, ph, g: f"Library/Application Support/S2Arm/games/{g}/资源包"), \
+             um.patch.object(install, "pick_pack_root", lambda c, ph, g: f"Library/Application Support/Raynex/games/{g}/资源包"), \
              um.patch.object(core.time, "monotonic", lambda: next(tick)):
             r = install.install(self.c)
         return r, runs, seen, launches
@@ -348,7 +348,7 @@ class FlowTests(unittest.TestCase):
 
     def test_assemble_shell_real(self):
         """ipa.assemble_shell 不换替身（#1758：tvOS 那份组壳函数在别处都被换成替身，调了已改名的函数没测出来）：只桩子进程，
-        期望（手写）：依次组壳（--shell-only）→ 签名（仅 Mac）→ 写 ipa，返回 (dest/S2Arm.ipa, [], 壳号)，S2Arm.app 不留"""
+        期望（手写）：依次组壳（--shell-only）→ 签名（非 Windows）→ 写 ipa，返回 (dest/Raynex.ipa, [], 壳号)，Raynex.app 不留"""
         import ipa as packer
         shell = self.c.private / "shell"; shell.mkdir(); (shell / "manifest.json").write_text("{}")
         runs = []
@@ -363,12 +363,12 @@ class FlowTests(unittest.TestCase):
              um.patch.object(packer, "release_version", return_value="9.8.7"), um.patch.object(packer, "display_version", return_value="v9.8.7"), \
              um.patch.object(self.c, "run", run):
             got = packer.assemble_shell(self.c, dest=dest)
-        self.assertEqual(got, (dest / "S2Arm.ipa", [], "SID1"))
-        self.assertEqual(runs, ["container", "sign", "write_ipa"] if sys.platform == "darwin" else ["container", "write_ipa"])
-        self.assertTrue((dest / "S2Arm.ipa").is_file()); self.assertFalse((dest / "S2Arm.app").exists())
+        self.assertEqual(got, (dest / "Raynex.ipa", [], "SID1"))
+        self.assertEqual(runs, ["container", "write_ipa"] if os.name == "nt" else ["container", "sign", "write_ipa"])
+        self.assertTrue((dest / "Raynex.ipa").is_file()); self.assertFalse((dest / "Raynex.app").exists())
 
     def test_container_assemble_uses_each_games_kit(self):
-        """assemble：每款都从这款文件夹的 image/ios/kit 现组（--game），不带 --base 底包；--host-abi 必传；产物出到游戏库里的临时目录，只留 S2Arm.ipa"""
+        """assemble：每款都从这款文件夹的 image/ios/kit 现组（--game），不带 --base 底包；--host-abi 必传；产物出到游戏库里的临时目录，只留 Raynex.ipa"""
         import ipa as packer, host_update
         A, B = "0100000000010000", "0100000000020000"
         kits = {g: ios_fixture(self.c, g, shell="SID1")[0] for g in (A, B)}
@@ -408,7 +408,7 @@ class FlowTests(unittest.TestCase):
         self.assertEqual((games1, games2, sid1, sid2), ([A], [A, B], "SID1", "SID1"))
         for ipa in (ipa1, ipa2):
             self.assertEqual(ipa.parent.parent, self.c.library); self.assertTrue(ipa.parent.name.startswith(".container-"))
-            self.assertEqual(sorted(p.name for p in ipa.parent.iterdir()), ["S2Arm.ipa", "custom.json"])   # 组完删 S2Arm.app
+            self.assertEqual(sorted(p.name for p in ipa.parent.iterdir()), ["Raynex.ipa", "custom.json"])   # 组完删 Raynex.app
         self.assertFalse(layout.phone_ipa(self.c).exists())   # 组装不碰默认位置根（装上之后才 commit_phone_ipa）
         # 没出过 iPhone 版的款报 container_stale（没有容器件）
         with um.patch.object(packer, "current_shell_id", return_value="SID1"), \
@@ -478,7 +478,7 @@ class FlowTests(unittest.TestCase):
         r, it = self._ready([self._dev()])
         self.assertTrue(r["ready"]); self.assertEqual(r["device"], "测试设备2")
         self.assertEqual([i["id"] for i in r["items"]], ["package", "appleId", "connected", "trusted", "developerMode", "deviceReady"])
-        self.assertEqual(r["ipaPath"], "")   # 「显示 IPA」只指真有的那份：还没装过、默认位置根没有 S2Arm.ipa → 空（原先指这款 image/ios，打开的是游戏目录）
+        self.assertEqual(r["ipaPath"], "")   # 「显示 IPA」只指真有的那份：还没装过、默认位置根没有 Raynex.ipa → 空（原先指这款 image/ios，打开的是游戏目录）
         layout.phone_ipa(self.c).write_bytes(b"ipa")                                  # 装过一次：默认位置根有整库共用的那份
         self.assertEqual(self._ready([self._dev()])[0]["ipaPath"], str(layout.phone_ipa(self.c)))
         self.assertEqual((r["account"], it["appleId"]["title"]), ("我", "已登录 Apple ID"))
@@ -1120,7 +1120,7 @@ class SaveBackupTests(unittest.TestCase):
         return [e.get("text") or e.get("message") or "" for e in ev if e.get("type") == "message" or e.get("event") == "message"]
 
     def test_saves_local_cloud_or_both(self):
-        """维护者 11-17（玩家更新手机上的 S2Arm 卡在「确认不了 iPhone 上有…」）三种存档位置，期望手写：
+        """维护者 11-17（玩家更新手机上的 Raynex 卡在「确认不了 iPhone 上有…」）三种存档位置，期望手写：
         ① 只在本地（没开云存档）：照常拉回 1 个文件；② 只在 iCloud（手机上没有存档目录，或备份做不成但云端有这款快照）：不报 save_backup_failed、照装，
         做不成时提示「这款存档在 iCloud 云存档里有一份」；③ 两边都有：本地照常备份（云端有快照不跳过本地备份）"""
         local = [("0000000000000001/0/save.dat", False)]
@@ -1433,7 +1433,7 @@ class SaveDataRestoreTests(unittest.TestCase):
 
 
 class AssembleTests(unittest.TestCase):
-    """现组容器（assemble）/ put_game / 手机侧 S2Arm.ipa 与上一版（commit_phone_ipa、restore_previous）/ remove_from_phone 的细粒度测试（游戏库结构 v3）"""
+    """现组容器（assemble）/ put_game / 手机侧 Raynex.ipa 与上一版（commit_phone_ipa、restore_previous）/ remove_from_phone 的细粒度测试（游戏库结构 v3）"""
     tearDown = tj.JobsTests.tearDown
     A, B, C = "0100000000010000", "0100000000020000", "0100000000030000"
 
@@ -1466,8 +1466,8 @@ class AssembleTests(unittest.TestCase):
         """手机侧装机产物（真 zip，ipa_games 读 Payload/*.app/s2a_catalogue.json）"""
         path.parent.mkdir(parents=True, exist_ok=True)
         with zipfile.ZipFile(path, "w") as z:
-            z.writestr("Payload/S2Arm.app/Info.plist", plistlib.dumps({"CFBundleIdentifier": "io.s2arm.games", "CFBundleExecutable": "S2Arm"}))
-            z.writestr("Payload/S2Arm.app/s2a_catalogue.json", json.dumps({"schema": 1, "shell_id": sid, "games": [{"title_id": g} for g in games]}))
+            z.writestr("Payload/Raynex.app/Info.plist", plistlib.dumps({"CFBundleIdentifier": "io.s2arm.games", "CFBundleExecutable": "S2Arm"}))
+            z.writestr("Payload/Raynex.app/s2a_catalogue.json", json.dumps({"schema": 1, "shell_id": sid, "games": [{"title_id": g} for g in games]}))
         return path
 
     def _assemble(self, gid, others=(), failed=(), sid="SID1", runs=None, agreed=None, **kw):
@@ -1652,7 +1652,7 @@ class AssembleTests(unittest.TestCase):
         return ph, pushed, signed
 
     def _update(self, sid="SID2", **req):
-        """「更新 iPhone 上的 S2Arm」夹具：甲兼容新宿主（只换壳）、乙新宿主认不得（要重新出包）；手机记录是旧壳 SID1、两款资源包都没变"""
+        """「更新 iPhone 上的 Raynex」夹具：甲兼容新宿主（只换壳）、乙新宿主认不得（要重新出包）；手机记录是旧壳 SID1、两款资源包都没变"""
         A, B = self.A, self.B
         self._library((A, "甲"), (B, "乙款"))
         ios_fixture(self.c, A, shell="SID1", pack="pa", compat=self.COMPAT); ios_fixture(self.c, B, shell="SID1", pack="pb", compat=dict(hostAbi=2, dmshChain="aaaa"))
@@ -1678,7 +1678,7 @@ class AssembleTests(unittest.TestCase):
             with self.assertRaises(Failure) as e:
                 install.update_phone(self.c)
         self.assertEqual(e.exception.code, "device_not_connected")
-        self.assertIn("要更新的是另一台设备（编号末尾 dev1）", str(e.exception)); self.assertIn("（编号末尾 dev2）已经是新版 S2Arm，不用更新", str(e.exception))
+        self.assertIn("要更新的是另一台设备（编号末尾 dev1）", str(e.exception)); self.assertIn("（编号末尾 dev2）已经是新版 Raynex，不用更新", str(e.exception))
         with um.patch.object(install, "phone_for", side_effect=offline), um.patch.object(install, "online_devices", return_value=set()):
             with self.assertRaises(Failure) as e:
                 install.update_phone(self.c)
@@ -1857,8 +1857,8 @@ class AssembleTests(unittest.TestCase):
         self.assertEqual(self.c.r["device"], "dev1")
 
     def test_app_running(self):
-        """自动推送前查手机上 S2Arm 是否在跑（#8be819）：进程在它安装目录下 = True；没有 = False；没装 = False；devicectl 查不了 = None"""
-        url = "file:///private/var/containers/Bundle/Application/X/S2Arm.app/"
+        """自动推送前查手机上 Raynex 是否在跑（#8be819）：进程在它安装目录下 = True；没有 = False；没装 = False；devicectl 查不了 = None"""
+        url = "file:///private/var/containers/Bundle/Application/X/Raynex.app/"
         def fake(procs, apps_rc=0, ps_rc=0, installed=True):
             def devicectl(c, *a, timeout=0):
                 if a[2] == "apps": return apps_rc, {"result": {"apps": [{"bundleIdentifier": "b", "url": url}] if installed else []}}, ""
@@ -1867,7 +1867,7 @@ class AssembleTests(unittest.TestCase):
         import diag
         cases = [(fake([url + "S2Arm"]), True), (fake(["file:///System/Library/CoreServices/SpringBoard.app/SpringBoard"]), False),
                  (fake([url + "S2Arm"], installed=False), False), (fake([], apps_rc=1), None), (fake([], ps_rc=1), None),
-                 (fake(["file:///private/var/containers/Bundle/Application/X/S2Arm.app2/S2Arm"]), False),
+                 (fake(["file:///private/var/containers/Bundle/Application/X/Raynex.app2/S2Arm"]), False),
                  # 只有主屏小组件扩展进程在（App 已退出）：不算在玩（11-16 实测原先判 True，自动补件从不发起）
                  # 11-16 真机：App 已退出、只剩主屏小组件扩展进程 → 不算在玩；只有主程序 / 两个都在 → 在玩；安装目录下别的可执行文件也不算
                  (fake([url + "PlugIns/S2ArmWidget.appex/S2ArmWidget"]), False),
@@ -1893,7 +1893,7 @@ class AssembleTests(unittest.TestCase):
         with um.patch("pathlib.Path.unlink", side_effect=PermissionError(13, "in use")):
             self.assertEqual(install.install_mode_job(self.c)["signMode"], "appleId")
     def test_other_signer_install_error_is_named(self):
-        """玩家先自签装过同包名的 S2Arm：系统安装服务拒绝覆盖的两种原文都认成 app_other_signer（Mac devicectl / Windows 同一句），不落到笼统的装机失败"""
+        """玩家先自签装过同包名的 Raynex：系统安装服务拒绝覆盖的两种原文都认成 app_other_signer（Mac devicectl / Windows 同一句），不落到笼统的装机失败"""
         import impactor
         for raw in ("ERROR: MismatchedApplicationIdentifierEntitlement",
                     "Upgrade's application-identifier entitlement string (AB12CD34EF.io.s2arm.games.team1) does not match installed application's application-identifier string (ZZ99YY88XX.io.s2arm.games.team1); rejecting upgrade."):
@@ -1935,7 +1935,7 @@ class AssembleTests(unittest.TestCase):
         self.assertEqual((e.exception.code, installed), ("app_id_taken", []))
 
     def _app_gone(self, ph):
-        """玩家在手机上删了整个 S2Arm：进不了容器、平台确认这个包名没装（走真的 install.phone_games，不用夹具里的替身）"""
+        """玩家在手机上删了整个 Raynex：进不了容器、平台确认这个包名没装（走真的 install.phone_games，不用夹具里的替身）"""
         class Cl:
             def get(self_, *a, **k): return False   # 手机账本 Documents/.s2a-games.json：这些替身里没有（旧 App）
             def call(self, op, rel): return 1, "取不到 x 的容器（App 没装或不是开发签名）：device socket io failed"
@@ -1944,11 +1944,11 @@ class AssembleTests(unittest.TestCase):
             p.start(); self.addCleanup(p.stop)
 
     def test_commit_phone_ipa_keeps_previous_only_when_shell_changes(self):
-        """③ 同壳覆盖 S2Arm.ipa（不动上一版）；换壳时原来的 S2Arm.ipa 留作 S2Arm.previous.ipa；组装用的临时目录删掉"""
+        """③ 同壳覆盖 Raynex.ipa（不动上一版）；换壳时原来的 Raynex.ipa 留作 Raynex.previous.ipa；组装用的临时目录删掉"""
         import ipa as packer
-        cur, prev = self.c.library / "S2Arm.ipa", self.c.library / "S2Arm.previous.ipa"
+        cur, prev = self.c.library / "Raynex.ipa", self.c.library / "S2Arm.previous.ipa"
         def staged(sid, games):
-            return self._ipa(self.c.library / (".container-" + sid + "-" + "-".join(games)) / "S2Arm.ipa", sid, games)
+            return self._ipa(self.c.library / (".container-" + sid + "-" + "-".join(games)) / "Raynex.ipa", sid, games)
         t1 = staged("SID1", [self.A])
         packer.commit_phone_ipa(self.c, t1, "SID1")                    # 第一次：没有原来的
         self.assertEqual(install_ipa_games(cur), ([self.A], "SID1")); self.assertFalse(prev.exists()); self.assertFalse(t1.parent.exists())
@@ -1960,15 +1960,15 @@ class AssembleTests(unittest.TestCase):
         self.assertEqual((install_ipa_games(cur), install_ipa_games(prev)), (([self.A, self.C], "SID2"), ([self.A, self.B], "SID1")))
 
     def test_restore_previous_swaps_and_records_failed_shell(self):
-        """④ 装回上一版：装的是 S2Arm.previous.ipa；装上后现行与上一版对调；被换下的壳 SID2 记进 failedShells；设备记录壳号改回 SID1、只留上一版里有的款（资源包号保留）"""
+        """④ 装回上一版：装的是 Raynex.previous.ipa；装上后现行与上一版对调；被换下的壳 SID2 记进 failedShells；设备记录壳号改回 SID1、只留上一版里有的款（资源包号保留）"""
         A, B = self.A, self.B
-        self._ipa(self.c.library / "S2Arm.ipa", "SID2", [A, B]); self._ipa(self.c.library / "S2Arm.previous.ipa", "SID1", [A])
+        self._ipa(self.c.library / "Raynex.ipa", "SID2", [A, B]); self._ipa(self.c.library / "S2Arm.previous.ipa", "SID1", [A])
         layout.save_device(self.c, "dev1", dict(games={A: dict(pack="pa"), B: dict(pack="pb")}, shellId="SID2", bundleId="io.s2arm.games.team1", failedShells=["SID0"]))
         ph, _, signed = self._phone()
         with um.patch.object(install, "phone_for", return_value=ph):
             r = install.restore_previous(self.c)
         self.assertEqual(signed, [([A], ([A], "SID1"))])
-        self.assertEqual(install_ipa_games(self.c.library / "S2Arm.ipa"), ([A], "SID1"))
+        self.assertEqual(install_ipa_games(self.c.library / "Raynex.ipa"), ([A], "SID1"))
         self.assertEqual(install_ipa_games(self.c.library / "S2Arm.previous.ipa"), ([A, B], "SID2"))
         rec = layout.load_device(self.c, "dev1")
         self.assertEqual((rec["shellId"], rec["failedShells"], rec["games"]), ("SID1", ["SID0", "SID2"], {A: dict(pack="pa")}))
@@ -1978,7 +1978,7 @@ class AssembleTests(unittest.TestCase):
             install.restore_previous(self.c)
         rec = layout.load_device(self.c, "dev1")
         self.assertEqual((rec["shellId"], rec["failedShells"]), ("SID2", ["SID0", "SID1"]))
-        self.assertEqual(install_ipa_games(self.c.library / "S2Arm.ipa"), ([A, B], "SID2"))
+        self.assertEqual(install_ipa_games(self.c.library / "Raynex.ipa"), ([A, B], "SID2"))
         # 没有上一版：不找设备、不装
         (self.c.library / "S2Arm.previous.ipa").unlink()
         with um.patch.object(install, "phone_for", side_effect=AssertionError("不该找设备")):
@@ -2011,7 +2011,7 @@ class AssembleTests(unittest.TestCase):
         self.assertEqual((r["games"], layout.load_device(self.c, "dev1")["games"]), ([], {}))
 
     def test_remove_from_phone_after_app_deleted_does_not_reinstall(self):
-        """玩家在手机上删了整个 S2Arm，再在电脑上「从 iPhone 删除」甲：记录里的乙也不在手机上，不现组容器、不把 App 装回去；设备记录摘空"""
+        """玩家在手机上删了整个 Raynex，再在电脑上「从 iPhone 删除」甲：记录里的乙也不在手机上，不现组容器、不把 App 装回去；设备记录摘空"""
         A, B = self.A, self.B
         self._library((A, "甲"), (B, "乙")); ios_fixture(self.c, B)
         layout.save_device(self.c, "dev1", dict(games={A: dict(pack="pa"), B: dict(pack="cafe01")}, shellId="SID1"))
@@ -2160,14 +2160,14 @@ class WidgetSignTests(unittest.TestCase):
         code = ("import sys, types; sys.path.insert(0, sys.argv[1]); import install; "
                 "install.__file__ = sys.argv[2]; "
                 "m = install.widget_mod(types.SimpleNamespace(engine=sys.argv[3])); print('ok' if hasattr(m, 'retarget') else 'no')")
-        fake = self.tmp / "S2Arm.app/Contents/Resources/Jobs/install.py"
+        fake = self.tmp / "Raynex.app/Contents/Resources/Jobs/install.py"
         r = subprocess.run([sys.executable, "-I", "-c", code, str(jobs), str(fake), str(self.ENGINE)], capture_output=True, text=True, cwd=self.tmp)
         self.assertEqual((r.returncode, r.stdout.strip()), (0, "ok"), r.stderr[-800:])
 
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp(prefix="s2a-widget-"))
         self.addCleanup(shutil.rmtree, self.tmp, True)
-        self.app = self.tmp / "S2Arm.app"
+        self.app = self.tmp / "Raynex.app"
         x = self.app / "PlugIns/S2ArmWidget.appex"; x.mkdir(parents=True)
         (x / "Info.plist").write_bytes(plistlib.dumps({"CFBundleIdentifier": "io.s2arm.shell.widget", "CFBundleExecutable": "S2ArmWidget"}))
         (x / "S2ArmWidget").write_bytes(b"bin")
@@ -2249,11 +2249,11 @@ class WinWidgetInstallTests(unittest.TestCase):
     """Windows plumesign 装机带小组件（11-16）：带着签不成 → 去掉扩展重装一次、黄字；玩家关了 → 交去掉扩展的包；没扩展的包 → 原样交"""
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp(prefix="s2a-wwidget-")); self.addCleanup(shutil.rmtree, self.tmp, True)
-        self.ipa = self.tmp / "S2Arm.ipa"
+        self.ipa = self.tmp / "Raynex.ipa"
         with zipfile.ZipFile(self.ipa, "w") as z:
-            i = zipfile.ZipInfo("Payload/S2Arm.app/S2Arm"); i.external_attr = 0o755 << 16; z.writestr(i, b"bin")
-            z.writestr("Payload/S2Arm.app/PlugIns/S2ArmWidget.appex/Info.plist", b"plist")
-            z.writestr("Payload/S2Arm.app/PlugIns/S2ArmWidget.appex/S2ArmWidget", b"ext")
+            i = zipfile.ZipInfo("Payload/Raynex.app/S2Arm"); i.external_attr = 0o755 << 16; z.writestr(i, b"bin")
+            z.writestr("Payload/Raynex.app/PlugIns/S2ArmWidget.appex/Info.plist", b"plist")
+            z.writestr("Payload/Raynex.app/PlugIns/S2ArmWidget.appex/S2ArmWidget", b"ext")
         (self.tmp / "logs").mkdir()
 
     def run_install(self, fails=(), widget=None, expiry=None, info=None, elsewhere=None):
@@ -2293,8 +2293,8 @@ class WinWidgetInstallTests(unittest.TestCase):
     def test_quota_retry_without_widget(self):
         given, diag = self.run_install(fails=("free_appid_limit",))
         self.assertEqual(len(given), 2)
-        self.assertIn("Payload/S2Arm.app/PlugIns/S2ArmWidget.appex/S2ArmWidget", given[0], "第一次带着扩展交")
-        self.assertEqual(given[1], ["Payload/S2Arm.app/S2Arm"], "重来那次去掉扩展")
+        self.assertIn("Payload/Raynex.app/PlugIns/S2ArmWidget.appex/S2ArmWidget", given[0], "第一次带着扩展交")
+        self.assertEqual(given[1], ["Payload/Raynex.app/S2Arm"], "重来那次去掉扩展")
         self.assertEqual(diag.call_args.kwargs, dict(code="widget_skipped", severity="warning"))
         self.assertIn("10 个", diag.call_args.args[0])
 
@@ -2304,7 +2304,7 @@ class WinWidgetInstallTests(unittest.TestCase):
 
     def test_player_off_and_plain_success(self):
         given, diag = self.run_install(widget=False)
-        self.assertEqual(given, [["Payload/S2Arm.app/S2Arm"]]); diag.assert_not_called()
+        self.assertEqual(given, [["Payload/Raynex.app/S2Arm"]]); diag.assert_not_called()
         given, diag = self.run_install()
         self.assertEqual(len(given), 1); self.assertEqual(len(given[0]), 3); diag.assert_not_called()
 
@@ -2371,7 +2371,7 @@ class WinWidgetInstallTests(unittest.TestCase):
     def test_strip_keeps_exec_bit(self):
         out = self.tmp / "o.ipa"
         self.assertTrue(install.ipa_strip_widget(self.ipa, out))
-        with zipfile.ZipFile(out) as z: self.assertEqual(z.getinfo("Payload/S2Arm.app/S2Arm").external_attr >> 16, 0o755)
+        with zipfile.ZipFile(out) as z: self.assertEqual(z.getinfo("Payload/Raynex.app/S2Arm").external_attr >> 16, 0o755)
         plain = self.tmp / "plain.ipa"; shutil.copy(out, plain)
         self.assertFalse(install.ipa_strip_widget(plain, self.tmp / "x.ipa")); self.assertFalse((self.tmp / "x.ipa").exists())
 
@@ -2395,7 +2395,7 @@ class UpdatePrepareTests(unittest.TestCase):
         import core
         src = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
         self.assertIn('"installUpdatePrepare": install.update_prepare', src)
-        self.assertEqual(core.OPERATION_NAMES["installUpdatePrepare"], "准备更新 iPhone 上的 S2Arm")
+        self.assertEqual(core.OPERATION_NAMES["installUpdatePrepare"], "准备更新 iPhone 上的 Raynex")
 
 
 class NoDeviceSwap(unittest.TestCase):

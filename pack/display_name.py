@@ -19,7 +19,7 @@ import sys
 import unicodedata
 import zlib
 
-BRAND = 'S2Arm'
+BRAND = 'Raynex'
 ENTRY, NAME = 0x300, 0x200
 ORDER = (14, 13, 0, 1)   # 简中、繁中、美式英语、英式英语；其余按序号接在后面
 

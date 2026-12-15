@@ -33,7 +33,7 @@ BAD = "诊断码不对：请从帖子里完整复制那一整串（以 S2A-DIAG1
 SET = "已收下诊断码（游戏 {0}）：下次把这款推到 iPhone（或在这台 Mac 上开它）时生效一局，玩完自动失效。"
 SET_ANY = "已收下诊断码：下次推到 iPhone（或在这台 Mac 上开）的那一款生效一局，玩完自动失效。"
 CLEARED = "诊断码已清掉。"
-PUSHED = "诊断码已写进 iPhone：下一局生效一次，玩完请在 S2Arm 里导出诊断包。"
+PUSHED = "诊断码已写进 iPhone：下一局生效一次，玩完请在 Raynex 里导出诊断包。"
 
 
 def _crc(body):

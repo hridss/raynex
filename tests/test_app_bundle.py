@@ -70,7 +70,7 @@ class BundleTests(unittest.TestCase):
         (self.app / 'gal_helpers/m3/original.metallib').write_bytes(b'original synthetic resource')
         self.icon = self.root / '原创 图标.png'
         self.icon.write_bytes(png())
-        self.out = self.root / 'output/S2Arm.app'
+        self.out = self.root / 'output/Raynex.app'
 
     def assemble(self, **overrides):
         args = dict(bundle_id='org.s2arm.original', display_name='Original <Game> & Test',
@@ -177,7 +177,7 @@ class BundleTests(unittest.TestCase):
         for name, bid, color in [('Original <Game> & Test', 'org.s2arm.original', (255, 0, 0)),
                                  ('S2Arm', 'org.s2arm.library', (0, 0, 255))]:
             with self.subTest(name=name):
-                self.out = self.root / bid / 'S2Arm.app'
+                self.out = self.root / bid / 'Raynex.app'
                 self.icon.write_bytes(png(color))
                 result = self.assemble(display_name=name, bundle_id=bid)
                 self.assertEqual(result, self.out.resolve())
@@ -259,22 +259,22 @@ class BundleTests(unittest.TestCase):
         """11-04 S0-5：侧载工具拿 Info.plist 的 CFBundleDisplayName 建 App ID（苹果只收 ASCII，中文报「The name for this app is invalid」）：
         Info.plist 里只许 ASCII，中文名进 <语言>.lproj/InfoPlist.strings（含引号 / 反斜杠的转义），非 ASCII 显示名直接拒"""
         with self.assertRaises(ValueError):
-            self.assemble(display_name='泰拉瑞亚 S2Arm')
+            self.assemble(display_name='泰拉瑞亚 Raynex')
         self.assertFalse(self.out.exists())
-        self.assemble(display_name='Terraria S2Arm', localized_names={'zh-Hans': '泰拉瑞亚 S2Arm', 'zh-Hant': '名"字\\ S2Arm'})
+        self.assemble(display_name='Terraria S2Arm', localized_names={'zh-Hans': '泰拉瑞亚 Raynex', 'zh-Hant': '名"字\\ Raynex'})
         self.assertEqual(self.read_info(self.out)['CFBundleDisplayName'], 'Terraria S2Arm')
-        self.assertEqual((self.out / 'zh-Hans.lproj/InfoPlist.strings').read_text(encoding='utf-8'), '"CFBundleDisplayName" = "泰拉瑞亚 S2Arm";\n')
-        self.assertEqual((self.out / 'zh-Hant.lproj/InfoPlist.strings').read_text(encoding='utf-8'), '"CFBundleDisplayName" = "名\\"字\\\\ S2Arm";\n')
+        self.assertEqual((self.out / 'zh-Hans.lproj/InfoPlist.strings').read_text(encoding='utf-8'), '"CFBundleDisplayName" = "泰拉瑞亚 Raynex";\n')
+        self.assertEqual((self.out / 'zh-Hant.lproj/InfoPlist.strings').read_text(encoding='utf-8'), '"CFBundleDisplayName" = "名\\"字\\\\ Raynex";\n')
         out = subprocess.run(['plutil', '-p', str(self.out / 'zh-Hans.lproj/InfoPlist.strings')], capture_output=True, text=True) if sys.platform == 'darwin' else None
         if out is not None:   # 苹果自己的解析器读得出同一个值
-            self.assertIn('泰拉瑞亚 S2Arm', out.stdout)
+            self.assertIn('泰拉瑞亚 Raynex', out.stdout)
 
     def test_localized_names_merge_into_template_lproj(self):
-        """#316：模板壳自带宿主界面字符串表 <语言>.lproj/S2ArmHost.strings（runtime/build.mk ios），本地化显示名要并进同一个 .lproj，不因目录已在而失败、也不丢原表"""
+        """#316：模板壳自带宿主界面字符串表 <语言>.lproj/RaynexHost.strings（runtime/build.mk ios），本地化显示名要并进同一个 .lproj，不因目录已在而失败、也不丢原表"""
         (self.app / 'zh-Hans.lproj').mkdir(); (self.app / 'zh-Hans.lproj/S2ArmHost.strings').write_text('"common.ok" = "好";\n', encoding='utf-8')
-        self.assemble(display_name='Terraria S2Arm', localized_names={'zh-Hans': '泰拉瑞亚 S2Arm'})
+        self.assemble(display_name='Terraria S2Arm', localized_names={'zh-Hans': '泰拉瑞亚 Raynex'})
         self.assertEqual((self.out / 'zh-Hans.lproj/S2ArmHost.strings').read_text(encoding='utf-8'), '"common.ok" = "好";\n')
-        self.assertEqual((self.out / 'zh-Hans.lproj/InfoPlist.strings').read_text(encoding='utf-8'), '"CFBundleDisplayName" = "泰拉瑞亚 S2Arm";\n')
+        self.assertEqual((self.out / 'zh-Hans.lproj/InfoPlist.strings').read_text(encoding='utf-8'), '"CFBundleDisplayName" = "泰拉瑞亚 Raynex";\n')
 
     def test_localized_name_keeps_template_infoplist_keys(self):
         """#316：模板壳的 <语言>.lproj/InfoPlist.strings 带权限说明译文（本地网络 / 蓝牙）。出包写本地化显示名只换 / 补 CFBundleDisplayName 一行：
@@ -282,13 +282,13 @@ class BundleTests(unittest.TestCase):
         perm = '/* 权限说明 */\n"NSLocalNetworkUsageDescription" = "本地联机：互相发现";\n"NSBluetoothAlwaysUsageDescription" = "连 \\"Pro\\" 手柄";\n'
         (self.app / 'zh-Hans.lproj').mkdir(); (self.app / 'zh-Hans.lproj/InfoPlist.strings').write_text(perm, encoding='utf-8')
         (self.app / 'en.lproj').mkdir(); (self.app / 'en.lproj/InfoPlist.strings').write_text('"CFBundleDisplayName" = "Old";\n"NSLocalNetworkUsageDescription" = "Local play";', encoding='utf-8')
-        self.assemble(display_name='Terraria S2Arm', localized_names={'zh-Hans': '泰拉瑞亚 S2Arm', 'en': 'Terraria S2Arm', 'ja': 'テラリア S2Arm'})
-        self.assertEqual((self.out / 'zh-Hans.lproj/InfoPlist.strings').read_text(encoding='utf-8'), perm + '"CFBundleDisplayName" = "泰拉瑞亚 S2Arm";\n')
+        self.assemble(display_name='Terraria S2Arm', localized_names={'zh-Hans': '泰拉瑞亚 Raynex', 'en': 'Terraria S2Arm', 'ja': 'テラリア S2Arm'})
+        self.assertEqual((self.out / 'zh-Hans.lproj/InfoPlist.strings').read_text(encoding='utf-8'), perm + '"CFBundleDisplayName" = "泰拉瑞亚 Raynex";\n')
         self.assertEqual((self.out / 'en.lproj/InfoPlist.strings').read_text(encoding='utf-8'), '"CFBundleDisplayName" = "Terraria S2Arm";\n"NSLocalNetworkUsageDescription" = "Local play";')
         self.assertEqual((self.out / 'ja.lproj/InfoPlist.strings').read_text(encoding='utf-8'), '"CFBundleDisplayName" = "テラリア S2Arm";\n')
         if sys.platform == 'darwin':   # 苹果自己的解析器读得出两种键
             out = subprocess.run(['plutil', '-convert', 'json', '-o', '-', str(self.out / 'zh-Hans.lproj/InfoPlist.strings')], capture_output=True, text=True)
-            self.assertEqual(json.loads(out.stdout), {'NSLocalNetworkUsageDescription': '本地联机：互相发现', 'NSBluetoothAlwaysUsageDescription': '连 "Pro" 手柄', 'CFBundleDisplayName': '泰拉瑞亚 S2Arm'})
+            self.assertEqual(json.loads(out.stdout), {'NSLocalNetworkUsageDescription': '本地联机：互相发现', 'NSBluetoothAlwaysUsageDescription': '连 "Pro" 手柄', 'CFBundleDisplayName': '泰拉瑞亚 Raynex'})
 
     def test_windows_rename_denied_while_scanned_retries(self):
         """D-ZPA3（期望手写）：Windows 上刚组装完的目录被杀软 / 索引开着句柄，第一次改名报 WinError 5；退避后再改就成，结果照常"""
@@ -323,7 +323,7 @@ class BundleTests(unittest.TestCase):
             self.assemble()
 
     def test_output_inside_input_is_rejected(self):
-        self.out = self.app / 'nested/S2Arm.app'
+        self.out = self.app / 'nested/Raynex.app'
         before = inventory(self.app)
         with self.assertRaises(ValueError):
             self.assemble()
@@ -382,8 +382,8 @@ class BundleTests(unittest.TestCase):
             alias.symlink_to(parent, target_is_directory=True)
         except OSError as error:
             self.skipTest(f'symlink creation unavailable: {error}')
-        self.out = alias / 'S2Arm.app'
-        self.assertEqual(self.assemble(), (parent / 'S2Arm.app').resolve())
+        self.out = alias / 'Raynex.app'
+        self.assertEqual(self.assemble(), (parent / 'Raynex.app').resolve())
 
     @unittest.skipIf(os.name == 'nt', 'POSIX-only unsafe names; Windows normalizes names or creates ADS')
     def test_unsafe_or_colliding_paths_rejected(self):
@@ -447,7 +447,7 @@ class BundleTests(unittest.TestCase):
         output = self.root / '原创 包.ipa'
         bundle.write_ipa(self.app, output)
         expected_exec = {'S2Arm', 'Frameworks/Probe.framework/Probe', 'Frameworks/extra.dylib'}
-        prefix = 'Payload/S2Arm.app/'
+        prefix = 'Payload/Raynex.app/'
         with zipfile.ZipFile(output) as archive:
             names = set(archive.namelist())
             self.assertEqual(names, {'Payload/', prefix} |
@@ -477,7 +477,7 @@ class BundleTests(unittest.TestCase):
         with mock.patch.object(bundle.os, 'link', side_effect=OSError(errno.ENOTSUP, 'Operation not supported')):
             bundle.write_ipa(self.app, output)
             with zipfile.ZipFile(output) as archive:
-                self.assertIn('Payload/S2Arm.app/', archive.namelist())
+                self.assertIn('Payload/Raynex.app/', archive.namelist())
             before = output.read_bytes()
             with self.assertRaises((bundle.BundleError, FileExistsError)):   # 已有同名：先在 _destination 就拦（不覆盖）
                 bundle.write_ipa(self.app, output)
@@ -553,7 +553,7 @@ class BundleTests(unittest.TestCase):
         raw = output.read_bytes()
         self.assertLess(len(raw), 2 ** 31)
         self.assertEqual(raw.rfind(b'PK\x06\x06'), -1, '不该有 zip64 结尾记录')
-        name = b'Payload/S2Arm.app/Frameworks/S2AImages.dylib'
+        name = b'Payload/Raynex.app/Frameworks/S2AImages.dylib'
         found = False
         off = 0
         while True:   # 逐个本地头找目标条目
@@ -632,7 +632,7 @@ class BundleTests(unittest.TestCase):
         result = run('assemble', self.app, self.out, '--bundle-id', 'org.s2arm.cli',
                      '--display-name', 'Original <Game>', '--icon', self.icon)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn('S2Arm.app', result.stdout)
+        self.assertIn('Raynex.app', result.stdout)
         self.assertEqual(run('write_icons', self.icon, self.out).returncode, 0)
         self.assertEqual(run('update_metadata', self.out, '--set', 'S2ABuildID=原创包').returncode, 0)
         self.assertEqual(self.read_info(self.out)['S2ABuildID'], '原创包')

@@ -110,19 +110,19 @@ import TestPixels
         model.devCert = DevCertStatus(imported: false, active: false, cert: nil)
         try home("1_01_首页_选中这款")
         model.exportPhones = [p]
-        try sheet("1_02_点导出_确认页_没登录_没装S2Arm", sign: "appleId")
+        try sheet("1_02_点导出_确认页_没登录_没装Raynex", sign: "appleId")
         try shot(AppleLoginSheet(model: model), "1_03_点登录AppleID_登录面板", sheet: true)
         model.appleAccount = AppleAccount(account: "xiaoming@example.com", team: "TEAM-XM", teamName: "Xiaoming (Personal Team)")
         try sheet("1_04_登录好_回到确认页", sign: "appleId")
         model.consoleDevice = "U1"; model.selectedID = S2ArmLauncherModel.consoleID
-        try home("1_05_点先装S2Arm_首位S2Arm卡")
-        var upd = JobSession(kind: .installUpdate, gameID: nil, name: "更新 iPhone 上的 S2Arm", phase: .finished(.completed))
+        try home("1_05_点先装Raynex_首位Raynex卡")
+        var upd = JobSession(kind: .installUpdate, gameID: nil, name: "更新 iPhone 上的 Raynex", phase: .finished(.completed))
         upd.started = Date().addingTimeInterval(-95); upd.ended = Date()
         model.phoneSession = upd
         model.phoneOutcome = PhoneOutcome(device: "iPhone「小明的 iPhone」", version: "0.6.4")
         model.installTrustName = "Apple Development: xiaoming@example.com (TEAM-XM)"
         model.shellFirstInstall = true
-        try home("1_06_安装S2Arm完成")
+        try home("1_06_安装Raynex完成")
         model.phoneSession = nil; model.phoneOutcome = nil
         let p2 = phone("U1", "小明的 iPhone", kind: "iPhone", by: .launcher)
         model.phoneOverview = PhoneOverview(phones: [p2]); model.exportPhones = [p2]
@@ -219,7 +219,7 @@ import TestPixels
         var s = JobSession(kind: .install, gameID: Self.gid, name: "Chants of Sennaar", phase: .finished(.completed))
         s.started = Date().addingTimeInterval(-20); s.ended = Date()
         model.phoneSession = s; model.selfSigning = true
-        model.phoneOutcome = PhoneOutcome(exportFolder: "/Users/player/S2Arm 游戏库/S2Arm 游戏包", exportGames: 1, exportBytes: 1_250_000_000,
+        model.phoneOutcome = PhoneOutcome(exportFolder: "/Users/player/Raynex 游戏库/Raynex 游戏包", exportGames: 1, exportBytes: 1_250_000_000,
                                           exportFresh: ["Chants of Sennaar.img"])
         try sheet("5_03_导出到文件夹_导出好了", sign: "none", results: true)
     }

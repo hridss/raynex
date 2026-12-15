@@ -170,7 +170,7 @@ class Mac(JobCase):
         big = c.logs / "long-session.log"; big.write_bytes(("[s2a] [心跳] 帧 1，热状态 0\n" + "[帧] 第 1 帧 数据 " + "y" * 200 + "\n" * 1) .encode() * 90000)
         pull = c.private / "diagnostics" / "20261116-120000-iphone"
         for rel in ("host.log", "frames.tsv", "threads.txt", "logs/host-20261116-120000.log", "diag/run.json", "metrickit/m.json", "crash.ips",
-                    "table.csv", "notes.txt", "shot.png", "other.bin", "S2Arm-diag.zip"):
+                    "table.csv", "notes.txt", "shot.png", "other.bin", "Raynex-diag.zip"):
             f = pull / rel; f.parent.mkdir(parents=True, exist_ok=True); f.write_bytes(b"x\n")
         (pull / "pull.json").write_text('{"pulledAt": "2026-11-16 12:00:00 +0800"}')
         crash = library.MAC_CRASH_DIR; crash.mkdir(parents=True, exist_ok=True); (crash / "S2Arm-2026-11-16-120000.ips").write_text("{}\n")

@@ -14,7 +14,7 @@ import layout
 
 class HashDedupe(JobCase):
     def test_release_skips_source_hash(self):
-        self.c.r["engineBundle"] = "/Applications/S2Arm.app/Contents/Resources/engine"
+        self.c.r["engineBundle"] = "/Applications/Raynex.app/Contents/Resources/engine"
         self.assertIsNone(build.source_fingerprint(self.c))
         del self.c.r["engineBundle"]
         # 源码树开发：对临时目录里的小假引擎算（真引擎要哈希 ENGINE_SOURCES 下全部文件，这里只证明给了源码摘要）

@@ -1,6 +1,6 @@
 """通用壳装机的两个作业（pack/jobs/install.py push_game / install_shell；0.6.0 起是唯一的装机方式）。
 期望值按维护者 11-17 定的规则手写，不靠被测代码算：
-  ② 「装到 iPhone」只走 push_game、「更新 S2Arm」只走 install_shell
+  ② 「装到 iPhone」只走 push_game、「更新 Raynex」只走 install_shell
   ③ push_game：手机上没装壳记录 → shell_install_required；壳号不是本版 → shell_update_required；都不推、不装
   ④ push_game 正常：推这一款的程序包（push_programs 收到这一款与这台的团队 / 包名）与资源包，绝不调 ph.install；设备记录这款带 program 与 pack
   ⑤ install_shell：组只有壳的容器、ph.install 收到空游戏表，绝不推程序包 / 资源包；记壳号；手机上已是同一个也照样签名安装（续签要的就是重签）
@@ -86,11 +86,11 @@ class PushGameTests(JobCase):
         self.assertEqual((self.ph.calls, self.pushed), ([], []), "不推、不装")
 
     def test_external_older_app(self):
-        """#1842：别的电脑 / 别的工具装的 S2Arm（push_phone 判 external，原先不核任何版本）比启动器旧。不堵门（维护者：物理上做得下去的不拦）：
+        """#1842：别的电脑 / 别的工具装的 Raynex（push_phone 判 external，原先不核任何版本）比启动器旧。不堵门（维护者：物理上做得下去的不拦）：
           ① 接口兼容只是旧 → phone_app_outdated、不推；玩家确认（acceptOldApp）后照推、决定记进日志；
           ② 早于接口起始版（COMPAT_SINCE，读不了这一版的程序包）→ phone_app_incompatible，确认了也不推；
           ③ 同版 / 更新、读不到版本、开发树没有版本 → 不提示照推。
-        做法按包名分两种（期望手写）：启动器那种包名 → 这台电脑点「更新 S2Arm」；改过包名的 → 用原工具重装 ipa"""
+        做法按包名分两种（期望手写）：启动器那种包名 → 这台电脑点「更新 Raynex」；改过包名的 → 用原工具重装 ipa"""
         import cheats
         import host_update
         self.ph.external = True
@@ -105,17 +105,17 @@ class PushGameTests(JobCase):
                     return None, ""
                 except install.Failure as e:
                     return e.code, str(e)
-        # D-8MVS：包名带 io.s2arm.games 前缀的（AltStore / SideStore 装的也保留这个前缀）同样指向总控台上真有的「导出 S2Arm.ipa」，不再叫玩家点不存在的「更新 S2Arm」
+        # D-8MVS：包名带 io.s2arm.games 前缀的（AltStore / SideStore 装的也保留这个前缀）同样指向总控台上真有的「导出 Raynex.ipa」，不再叫玩家点不存在的「更新 S2Arm」
         for have, bid in [("0.6.2", "io.s2arm.games.qb6bcfamys"), ("0.6.4", "com.kdt.livecontainer.ABC")]:
             code, msg = run(have, bid)
-            self.assertEqual(code, "phone_app_outdated", have); self.assertIn("重新装一次", msg); self.assertIn("S2Arm.ipa", msg); self.assertNotIn("更新 S2Arm", msg)
+            self.assertEqual(code, "phone_app_outdated", have); self.assertIn("重新装一次", msg); self.assertIn("Raynex.ipa", msg); self.assertNotIn("更新 Raynex", msg)
             self.assertIn(have, msg); self.assertIn("0.6.7", msg)
             self.assertEqual(self.pushed, [], f"{have} 没确认不推")
             code, msg = run(have, bid, accept=True)
             self.assertNotIn(code, ("phone_app_outdated", "phone_app_incompatible"), f"{have} 确认后照推：{msg}")
             self.assertEqual([g for g, *_ in self.pushed], [[GID]], f"{have} 确认后推了这一款")
         code, msg = run("0.6.2", "io.s2arm.games.qb6bcfamys", accept=True, since="0.6.5")
-        self.assertEqual(code, "phone_app_incompatible", "早于接口起始版：确认了也拦"); self.assertIn("读不了", msg); self.assertNotIn("更新 S2Arm", msg)
+        self.assertEqual(code, "phone_app_incompatible", "早于接口起始版：确认了也拦"); self.assertIn("读不了", msg); self.assertNotIn("更新 Raynex", msg)
         self.assertEqual(self.pushed, [], "不兼容不推")
         for have in ("0.6.7", "0.6.8", None):
             self.ph.app_version = have
@@ -153,7 +153,7 @@ class PushGameTests(JobCase):
         with mock.patch.object(install, "devpush_client", lambda c, u, b, w: SimpleNamespace(apps=lambda: rows)), \
                 mock.patch.object(install, "main_executable", lambda c: "S2Arm"):
             apps = install.installed_s2arm_on(self.c, "U1", {})
-        self.assertEqual([a["version"] for a in apps], ["0.6.2"], "LiveContainer 主程序名不是 S2Arm、包名也不是前缀：不算")
+        self.assertEqual([a["version"] for a in apps], ["0.6.2"], "LiveContainer 主程序名不是 Raynex、包名也不是前缀：不算")
         self.assertEqual(install.app_version_on(self.c, "U1", "IO.S2ARM.GAMES.QB6BCFAMYS"), "0.6.2", "包名不分大小写")
         self.assertIsNone(install.app_version_on(self.c, "U2", "io.s2arm.games.qb6bcfamys"), "这台本次没列过")
         rows[0] = ("io.s2arm.games.qb6bcfamys", "S2Arm", "QB6")
@@ -273,7 +273,7 @@ class PushGameTests(JobCase):
         self.assertEqual(rec["games"][GID], dict(program=self.prog, pack="P2"))
         self.assertEqual(rec["games"]["0100000000020000"], dict(pack="Q"), "别的款记录不动")
         self.assertEqual(r["games"], [GID])
-        self.assertEqual(r["unpackPending"], "已送到手机，打开 S2Arm 时自动装好。", "推了程序包、App 没开：不说已装好")
+        self.assertEqual(r["unpackPending"], "已送到手机，打开 Raynex 时自动装好。", "推了程序包、App 没开：不说已装好")
 
 
     def test_test_chain_skips_import_wait(self):
@@ -284,7 +284,7 @@ class PushGameTests(JobCase):
             raise AssertionError("测试链不该等导入")
         with mock.patch.object(install, "await_import", boom), mock.patch.dict("os.environ", {"S2A_TEST_CHAIN": "1"}):
             r = install.push_game(self.c, GID, self.ph, steps=False)
-        self.assertEqual(r["unpackPending"], "已送到手机，打开 S2Arm 时自动装好。")
+        self.assertEqual(r["unpackPending"], "已送到手机，打开 Raynex 时自动装好。")
         self.assertEqual(r["programDir"], self.prog["dir"])
 
     def test_pushes_even_when_record_says_same_pack(self):
@@ -313,7 +313,7 @@ class InstallShellTests(JobCase):
     def setUp(self):
         super().setUp()
         self.ph = FakePhone()
-        self.ipa = self.root / "S2Arm.ipa"; self.ipa.write_bytes(b"ipa")
+        self.ipa = self.root / "Raynex.ipa"; self.ipa.write_bytes(b"ipa")
         for p in (mock.patch.object(packer, "assemble_shell", lambda c: (self.ipa, [], "S2")), mock.patch.object(packer, "commit_phone_ipa", lambda c, ipa, sid: None),
                   mock.patch.object(install, "push_programs", lambda *a, **k: self.fail("装壳不推程序包"))):
             p.start(); self.addCleanup(p.stop)

@@ -286,7 +286,7 @@ class WidenRootTests(unittest.TestCase):
             env['S2A_REFRESHED'] = self.root.name
             commit = subprocess.check_output(['git', 'rev-parse', '--short=9', 'HEAD'], cwd=tree, text=True).strip()
             key = subprocess.check_output(['bash', '-c', 'source "$1"; ipa_pkg_key "$2" "$3" "$4"', '_',   # 与 ipa.sh 同参：带款名（随包表 / 图标进包键）
-                                           str(tree / 'pack/ipa_key.sh'), commit + ' sign=adhoc dn=Fixture Game S2Arm 实验' + (' allcaps' if all_caps else ''), str(self.root), 'fixture'], env=env, text=True)
+                                           str(tree / 'pack/ipa_key.sh'), commit + ' sign=adhoc dn=Fixture Game Raynex 实验' + (' allcaps' if all_caps else ''), str(self.root), 'fixture'], env=env, text=True)
             (self.root / '.stage_pkg').write_text(key)
         command = ['bash', str(tree / 'pack/ipa.sh'), 'fixture']
         if all_caps:

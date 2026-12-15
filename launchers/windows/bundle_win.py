@@ -100,7 +100,7 @@ def bundle_impactor(dest, cache=None, fetch=None):
     (dest / "README-来源与许可.txt").write_text("\r\n".join([
         f"Impactor v{impactor.TESTED}（第三方开源工具，作者 Samara M / claration，MIT 许可：LICENSE-Impactor-MIT.txt）的修改版，用于把出好的 iPhone 包签名并装到你的 iPhone；",
         "Apple ID 密码只在 Impactor 里输入、只发给 Apple。",
-        f"S2Arm 基于上游 v{impactor.TESTED} 源码打上以下补丁后自行编译（随附补丁原文）：" + "、".join(f.name for f in patches),
+        f"Raynex 基于上游 v{impactor.TESTED} 源码打上以下补丁后自行编译（随附补丁原文）：" + "、".join(f.name for f in patches),
         "  改动只有一处：默认 anisette 服务器被 Apple 以 SRP -23782（要求 macOS 10.13 以上）拒绝登录时，换用备用服务器重试并记住。",
         f"上游源码：{impactor.SOURCE_TREE}", *lines,
         "其中内嵌的 apple-codesign 0.29.0（未修改）以 MPL-2.0 发布（LICENSE-apple-codesign-MPL-2.0.txt），源码：",

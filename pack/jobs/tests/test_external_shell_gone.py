@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 S2Arm contributors
 """换了装 App 的工具以后，电脑别再按「这台电脑装的旧壳」提示更新、去签（D-KBN6，pack/jobs/install.py）。期望按场景手写：
-  ① forget_gone_shell：设备记录里这台电脑装的那份（shellId + bundleId）已不在手机上 → 去掉 shellId 写回；手机上只剩一个 S2Arm 时记下它的
+  ① forget_gone_shell：设备记录里这台电脑装的那份（shellId + bundleId）已不在手机上 → 去掉 shellId 写回；手机上只剩一个 Raynex 时记下它的
      externalBundleId；那份还在 / 列不出 / 记录本来没有壳号 → 原样、不写
   ② owner_for_push：推送前现查到这台电脑装的那份没了 → 记录里的壳号去掉（同 ①）
   ③ shell_outdated：玩家在总控台选用的是别的工具装的那份（chosenBundleId ≠ 这台电脑装的包名）→ 不算「壳旧了」；选的就是这台电脑装的（大小写不同）照算
-  ④ phone_updates（游戏库「更新 iPhone 上的 S2Arm」）：壳号去掉之后、或选了别的那份时，这台不再列出；记录里壳旧、没选别的照列
+  ④ phone_updates（游戏库「更新 iPhone 上的 Raynex」）：壳号去掉之后、或选了别的那份时，这台不再列出；记录里壳旧、没选别的照列
   ⑤ _kept_pull_on（两分钟一轮的收回）：那份不在了 → shellUpdate 为假、不自动去签；还在 → 照旧
 反证（手跑核过）：去掉 shell_outdated 里 chosenBundleId 那一判 → ③④ 红；owner_for_push 不调 forget_gone_shell → ② 红；_kept_pull_on 不核 → ⑤ 红"""
 import sys

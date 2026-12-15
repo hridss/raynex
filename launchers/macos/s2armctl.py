@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # S2Arm Mac 前端的控制客户端（用户体验线 10-23）：前端照常开窗口给人看，脚本 / AI 经本机控制口操作它（见 ControlServer.swift）。
-# 玩家用法：S2Arm「设置 → 允许 AI 操作 S2Arm」打开后，AI 运行 /Applications/S2Arm.app/Contents/Resources/s2armctl（App 自带 Python，不用另装）。
+# 玩家用法：S2Arm「设置 → 允许 AI 操作 S2Arm」打开后，AI 运行 /Applications/Raynex.app/Contents/Resources/s2armctl（App 自带 Python，不用另装）。
 #   流程、排查与底线见 App 里的操作手册 skill/s2arm-operator/SKILL.md（仓库 launchers/macos/skill/s2arm-operator/SKILL.md）。
 # 用法：
 #   s2armctl help                                本工具和 App 接口能做什么
@@ -27,10 +27,10 @@ import glob, json, os, re, subprocess, sys, time, urllib.request, urllib.error
 
 GAME_ID = re.compile(r'[0-9A-Fa-f]{16}')   # 游戏号：16 位十六进制（update 按它区分「更新这几款」与「更新 S2Arm 本身」restart / retry）
 
-USAGE = """s2armctl —— 让 AI 助手操作 S2Arm（每条命令 = 玩家点了对应按钮，屏幕上看得到）
+USAGE = """s2armctl —— 让 AI 助手操作 Raynex（每条命令 = 玩家点了对应按钮，屏幕上看得到）
 
   help                              本说明 + App 接口表
-  start                             连上 S2Arm（没开就打开）；打印连上的是哪个数据目录
+  start                             连上 Raynex（没开就打开）；打印连上的是哪个数据目录
   state [--json]                    当前状态：环境、密钥、游戏（游戏号 / 能否编译 / 缺什么）、任务进度；--json 给程序读
   keys <prod.keys>                  放密钥，等导入完成再返回
   games <文件或文件夹>...            放游戏（本体、更新、DLC 放一个文件夹传文件夹即可；多个更新自动用最新版本），等导入完成再返回
@@ -42,14 +42,14 @@ USAGE = """s2armctl —— 让 AI 助手操作 S2Arm（每条命令 = 玩家点�
   batch <游戏号>[:mac,iphone] … [--location 文件夹]
                                     批量出包：几款一起，每款可指定平台（缺省 iphone；同一款先 Mac 后 iPhone，解包只做一次）、一批共用一个存放位置；
                                     一款接一款地出，失败不挡后面、磁盘满暂停；等到出完，打印每款结果和汇总，有失败退出码 1
-  install-check <游戏号> [--device UDID或设备名] [--json]    装到 iPhone 前的清单（--device：查哪一台，同 install --device；s2armctl targets 列设备号）：iPhone 版做好没有、在 S2Arm 里登录 Apple ID、连上、信任、开发者模式；没好的写谁做什么
+  install-check <游戏号> [--device UDID或设备名] [--json]    装到 iPhone 前的清单（--device：查哪一台，同 install --device；s2armctl targets 列设备号）：iPhone 版做好没有、在 Raynex 里登录 Apple ID、连上、信任、开发者模式；没好的写谁做什么
   install-action <游戏号> <项 id>    点清单里这一项的按钮（先 install-check）：appleId 打开登录面板（邮箱、密码、验证码只能玩家本人填）、connected 亮出装到哪台、
                                     trusted / developerMode 弹说明、package 去出包页、devcert 打开设置的证书一栏；打开了什么看 state --json 的 presented
-  restore-iphone <游戏号>             手机上的 S2Arm 换了新版运行层后不好用：装回上一版（state 里 iphoneRestorable 为真才有）
+  restore-iphone <游戏号>             手机上的 Raynex 换了新版运行层后不好用：装回上一版（state 里 iphoneRestorable 为真才有）
   show environment|library|export|install [游戏号]   打开环境检查 / 回游戏库 / 打开这款的出包页 / 装机窗（进度与完成页）（同点对应按钮）
-  update-phone [--ask | --accept-stale [--repack]] [--device UDID或设备名] [--accept-dropped] [--accept-no-backup]   更新 iPhone 上的 S2Arm（state 里 phoneUpdates 不空才有）：本版壳 + 已有程序模块，只装 App、不重推资源；
+  update-phone [--ask | --accept-stale [--repack]] [--device UDID或设备名] [--accept-dropped] [--accept-no-backup]   更新 iPhone 上的 Raynex（state 里 phoneUpdates 不空才有）：本版壳 + 已有程序模块，只装 App、不重推资源；
                                     有要按新版重新出包的款时不带 --accept-stale 退 1 并列出它们；--repack 更新完把它们排进批量出包、出完自动装
-  phone-identity --device UDID或设备名 [--force]   把签名身份交给手机上的 S2Arm（AltStore / SideStore / 证书 App 装的团队对得上也交），等到交完：成功退 0，失败打错误码与建议、退 1；交过了不重交，--force 照样重交
+  phone-identity --device UDID或设备名 [--force]   把签名身份交给手机上的 Raynex（AltStore / SideStore / 证书 App 装的团队对得上也交），等到交完：成功退 0，失败打错误码与建议、退 1；交过了不重交，--force 照样重交
   customize <游戏号> [--name 名字] [--cover 图片] [--reset-name] [--reset-cover]   改显示名 / 封面（JPG、PNG），下次装到 iPhone 时带上
   delete <游戏号>                    删除这款游戏（IPA / 资源包 / 中间产物 / 缓存；存档与原始游戏文件保留），等删完再返回
   wait <游戏号> [--op build|ipa] [--timeout 秒]
@@ -77,7 +77,7 @@ USAGE = """s2armctl —— 让 AI 助手操作 S2Arm（每条命令 = 玩家点�
   device <游戏号>                    iPhone 连没连、这款游戏的 App 装没装（装机要玩家用 AltStore 登录 Apple ID，AI 不代做）
   push-pack <游戏号>                 App 装好后把资源包拷进 iPhone（同在访达里把「资源包」文件夹拖到 App 上），拷完逐文件核对
 
-公共参数：--data-root <目录>：S2Arm 数据目录不是缺省位置时，每条命令都要带（玩家复制给你的说明里会写）
+公共参数：--data-root <目录>：Raynex 数据目录不是缺省位置时，每条命令都要带（玩家复制给你的说明里会写）
 """
 
 WINDOWS = os.name == 'nt'
@@ -103,7 +103,7 @@ ROOT, CUSTOM_ROOT = root()
 def info():
     p = os.path.join(ROOT, 'control.json')
     try: return json.load(open(p))
-    except Exception: sys.exit(f'连不上 S2Arm：{p} 不存在。请玩家在 S2Arm 的「设置 → 让 AI 帮你操作」打开「允许 AI 操作 S2Arm」，或运行 s2armctl start')
+    except Exception: sys.exit(f'连不上 Raynex：{p} 不存在。请玩家在 Raynex 的「设置 → 让 AI 帮你操作」打开「允许 AI 操作 Raynex」，或运行 s2armctl start')
 
 LOCAL = urllib.request.build_opener(urllib.request.ProxyHandler({}))   # 只连本机：系统代理（Windows 上常开）不能接管 127.0.0.1
 
@@ -119,8 +119,8 @@ def call(method, path, body=None, raw=False, timeout=30, soft=False):
     except OSError as e:
         if soft: return None
         if 'timed out' in str(e):
-            sys.exit('S2Arm 没在规定时间内回应：多半在等屏幕上的系统框（比如「想访问“下载”文件夹」），请玩家看一下屏幕并点允许，然后重试这条命令')
-        sys.exit(f'连不上 S2Arm（App 可能退出了，s2armctl start 重开）：{e}')
+            sys.exit('Raynex 没在规定时间内回应：多半在等屏幕上的系统框（比如「想访问“下载”文件夹」），请玩家看一下屏幕并点允许，然后重试这条命令')
+        sys.exit(f'连不上 Raynex（App 可能退出了，s2armctl start 重开）：{e}')
     return d if raw else json.loads(d)
 
 def alive(pid):
@@ -143,9 +143,9 @@ def default_app():
     if WINDOWS: return os.path.join(os.path.dirname(here), 'S2Arm.exe')
     if LINUX: return os.path.join(os.path.dirname(here), 'AppRun')   # Linux 发版目录：s2armctl.py 与 AppRun 同在目录根（launchers/linux/bundle_linux.py）
     if '/Contents/Resources/' in here: return here.split('/Contents/Resources/')[0]
-    for a in ('/Applications/S2Arm.app', os.path.expanduser('~/Applications/S2Arm.app')):
+    for a in ('/Applications/Raynex.app', os.path.expanduser('~/Applications/Raynex.app')):
         if os.path.isdir(a): return a
-    return '/Applications/S2Arm.app'
+    return '/Applications/Raynex.app'
 
 def launch_args(app, root=None, custom=None):
     # 数据目录用整体写法 --data-root=<目录>：分开写时 macOS 把落单的 <目录> 当成要打开的文件交给 App，App 就不建窗口（11-02 坑记录）
@@ -161,7 +161,7 @@ def start_failure(path, since):
         with open(path, encoding='utf-8') as f: why = f.read().strip()
     except OSError: return ''
     if why.startswith('Private job root'):   # Windows 只接受 S2Arm 自己建的数据目录（权限不继承上级）
-        why += '（这个数据目录不是 S2Arm 自己建的：请把 --data-root 换成一个还不存在的路径，S2Arm 会自己建）'
+        why += '（这个数据目录不是 Raynex 自己建的：请把 --data-root 换成一个还不存在的路径，Raynex 会自己建）'
     return why
 
 def start(app):
@@ -185,13 +185,13 @@ def start(app):
         why = start_failure(err, old_err)
         if why: sys.exit(f'控制口没起来：{why}')
         time.sleep(0.5)
-    sys.exit('60 秒内控制口没就绪：如果 S2Arm 已经开着，请在它的「设置 → 让 AI 帮你操作」打开「允许 AI 操作 S2Arm」')
+    sys.exit('60 秒内控制口没就绪：如果 Raynex 已经开着，请在它的「设置 → 让 AI 帮你操作」打开「允许 AI 操作 Raynex」')
 
 def brief(s):
     out = [f'页面 {s["selection"]}；引导页 {"开（第 %d 步）" % s["onboardingStep"] if s["showOnboarding"] else "关"}；密钥 {s["keyStatus"]}；环境 {"齐" if s["environmentReady"] else "未齐"}{"（检查中）" if s["checkingEnvironment"] else ""}']
     bad = [c for c in s['checks'] if not c['ok']]
     if bad: out.append('环境缺：' + '；'.join(f'{c["name"]}：{c["message"]}' for c in bad))
-    if s.get('waitingForAccess'): out.append(f'在等系统授权：S2Arm 要读「{s["waitingForAccess"]}」，请玩家在屏幕上的系统框里点「允许」')
+    if s.get('waitingForAccess'): out.append(f'在等系统授权：Raynex 要读「{s["waitingForAccess"]}」，请玩家在屏幕上的系统框里点「允许」')
     for g in s['games']:
         if s.get('platform') == 'windows': st = 'iPhone 包已出好' if g['ready'] else ('可以出包' if g['buildable'] else '不能出包：' + '、'.join(g['missing']))
         else: st = '已编译，可启动' if g['ready'] else ('未编译，可以编译' if g['buildable'] else '不能编译：' + '、'.join(g['missing']))
@@ -218,8 +218,8 @@ AI_NEXT = {
     'input_type_unsupported': ('ask', '不是 NSP / XCI：问玩家游戏文件在哪，s2armctl games <文件夹>'),
     'input_missing': ('ask', '游戏文件找不到了（磁盘没接上或被挪走）：请玩家接上磁盘或告诉你新位置，s2armctl games <文件夹>'),
     'content_invalid': ('ask', '游戏文件损坏或被改过：请玩家换一份完整的原版文件，s2armctl games <文件夹>'),
-    'guest_isa_unsupported': ('human', '这款游戏是 32 位程序，S2Arm 暂不支持：告诉玩家换一款游戏'),
-    'library_not_apfs': ('confirm', '游戏库（导出时的工作数据）所在磁盘格式不支持（要 APFS 或 exFAT；FAT32 等不行）；游戏原件放哪都行、不用挪：征得玩家同意后请他在 S2Arm「设置 → 游戏库与玩家数据」改用这台 Mac 上的默认位置或一块 APFS / exFAT 外接盘，然后 s2armctl env'),
+    'guest_isa_unsupported': ('human', '这款游戏是 32 位程序，Raynex 暂不支持：告诉玩家换一款游戏'),
+    'library_not_apfs': ('confirm', '游戏库（导出时的工作数据）所在磁盘格式不支持（要 APFS 或 exFAT；FAT32 等不行）；游戏原件放哪都行、不用挪：征得玩家同意后请他在 Raynex「设置 → 游戏库与玩家数据」改用这台 Mac 上的默认位置或一块 APFS / exFAT 外接盘，然后 s2armctl env'),
     'package_verify_mismatch': ('ai', '资源包核对没通过（文件前后两次读出不一样）：s2armctl retry <任务号> 重试一次（对不上的文件会重算）；再红就请玩家检查磁盘、关掉对游戏库的杀毒实时扫描 / 云同步'),
     'disk_full': ('confirm', '磁盘不够：s2armctl state --json 看各游戏 bytes，征得玩家同意后 s2armctl delete <不要的游戏号> 腾空间，或请玩家清理磁盘，然后 s2armctl retry <任务号>'),
     'permission_denied': ('human', '系统不让读这个位置：请玩家在屏幕上的系统框里点「允许」，或把游戏文件挪到不受保护的文件夹（不要放在「下载」「桌面」「文稿」），然后重试'),
@@ -228,40 +228,40 @@ AI_NEXT = {
     'xcode_unavailable': ('human', '没装 Xcode：请玩家去 App Store 安装（要 Apple ID），装好打开一次，然后 s2armctl env'),
     'xcode_setup_required': ('human', 'Xcode 还没完成首次设置：请玩家打开 Xcode 同意许可（可能要输开机密码），然后 s2armctl env'),
     'xcode_sdk_too_old': ('human', 'Xcode 太旧：请玩家在 App Store 更新 Xcode，然后 s2armctl env'),
-    'metal_unavailable': ('human', '缺 Metal 编译组件：请玩家在 S2Arm 环境检查里点「一键下载」，然后 s2armctl env'),
+    'metal_unavailable': ('human', '缺 Metal 编译组件：请玩家在 Raynex 环境检查里点「一键下载」，然后 s2armctl env'),
     'metal_download_unreachable': ('human', '下不了 Metal 编译组件（连不上苹果的组件服务器）：请玩家检查网络 / 换代理后再点「一键下载」；不行就从苹果开发者网站下 Metal Toolchain 的 .dmg，终端 xcodebuild -importComponent MetalToolchain -importPath <dmg>，然后 s2armctl env'),
-    'dotnet_sdk_missing': ('human', '缺 .NET SDK：请玩家在 S2Arm 环境检查里点安装，然后 s2armctl env'),
+    'dotnet_sdk_missing': ('human', '缺 .NET SDK：请玩家在 Raynex 环境检查里点安装，然后 s2armctl env'),
     'target_unsupported': ('human', '这台 iPhone 芯片太老或系统太旧（要 A14 及以上、iOS 18 及以上）：告诉玩家原因，升级系统或换设备'),
     'xcode_account_missing': ('human', 'Xcode 里没登录 Apple ID：请玩家打开 Xcode →「设置」→「账户」点「+」登录（免费的就行，要输 Apple ID 密码，AI 不代做），然后 s2armctl install <游戏号>；玩家不想登录 Xcode 就改用 AltStore（装机步骤页第二部分）'),
     'device_not_connected': ('ask', '要装的那台设备不在线：请玩家插上数据线，或让它和电脑连同一个 Wi-Fi 并解锁（第一次还要点「信任」、打开开发者模式），连好后 s2armctl install <游戏号> --device <那台的设备号>'),
     'device_required': ('ai', '没说装到哪台：先 s2armctl targets 看连着的设备和设备号，再 s2armctl install <游戏号> --device <设备号>（不替玩家挑）'),
     'device_locked': ('human', 'iPhone 锁屏了：请玩家解锁手机、停在主屏幕，然后重试 s2armctl install'),
-    'container_would_drop': ('ask', '手机上有几款这次带不进去（别的电脑装的，或已从这台电脑的游戏库删除），这次装会让它们暂时打不开（存档和资源包留在手机上）：把报错里列的游戏名念给玩家，玩家同意了再 s2armctl install <游戏号> --accept-dropped（删除用 uninstall <游戏号> --accept-dropped，更新手机上的 S2Arm 用 update-phone --accept-dropped）'),
-    'save_backup_failed': ('ask', '这次装机前没能先备份手机上的存档（存档没备份，万一覆盖出问题可能丢档）：先请玩家解锁手机、插稳数据线重试；玩家明确同意不备份照装，再 s2armctl install <游戏号> --accept-no-backup（更新手机上的 S2Arm 用 update-phone --accept-no-backup）'),
+    'container_would_drop': ('ask', '手机上有几款这次带不进去（别的电脑装的，或已从这台电脑的游戏库删除），这次装会让它们暂时打不开（存档和资源包留在手机上）：把报错里列的游戏名念给玩家，玩家同意了再 s2armctl install <游戏号> --accept-dropped（删除用 uninstall <游戏号> --accept-dropped，更新手机上的 Raynex 用 update-phone --accept-dropped）'),
+    'save_backup_failed': ('ask', '这次装机前没能先备份手机上的存档（存档没备份，万一覆盖出问题可能丢档）：先请玩家解锁手机、插稳数据线重试；玩家明确同意不备份照装，再 s2armctl install <游戏号> --accept-no-backup（更新手机上的 Raynex 用 update-phone --accept-no-backup）'),
     'free_app_limit': ('human', '这台 iPhone 上免费签名的自签 App 已满 3 个：请玩家在 iPhone 上删掉一个不玩的自签 App 再试，或改用付费 Apple 开发者账号（AltStore 同样受这个上限）'),
     'free_appid_limit': ('human', '免费 Apple ID 7 天内最多注册 10 个包名，已用满（Apple 错误 9120），删 App 不会退额度、别让玩家删：请玩家等几天（最早那批满 7 天就恢复），或在 Xcode 里换一个 Apple ID 登录（要输密码，AI 不代做）后 s2armctl install <游戏号>，或改用付费 Apple 开发者账号'),
     'devcert_password': ('human', '开发者证书密码不对或 .p12 坏了：请玩家在出包页重新导入并输入密码（密码只能玩家本人输，AI 不代做）'),
     'devcert_invalid': ('human', '选的不是 .p12 / .mobileprovision：请玩家在出包页重新选对文件导入'),
     'devcert_mismatch': ('human', '证书和描述文件不配套：请玩家在开发者网站重新生成含这张证书的描述文件，再在出包页重新导入'),
-    'devcert_distribution': ('human', '导入的是分发（发布）证书的描述文件：照常导入，推到 iPhone 的方式选「独立 App」（layoutSet 作业，layout=standalone）就能用它玩；通用 S2Arm 里用它签的游戏打不开——要用通用 S2Arm，请玩家在启动器里点「改用 Apple ID 登录」（要输密码，AI 不代做），或点「复制给证书发放人的话」发给证书发放人，换成开发证书和开发描述文件后重新导入'),
+    'devcert_distribution': ('human', '导入的是分发（发布）证书的描述文件：照常导入，推到 iPhone 的方式选「独立 App」（layoutSet 作业，layout=standalone）就能用它玩；通用 Raynex 里用它签的游戏打不开——要用通用 Raynex，请玩家在启动器里点「改用 Apple ID 登录」（要输密码，AI 不代做），或点「复制给证书发放人的话」发给证书发放人，换成开发证书和开发描述文件后重新导入'),
     'devcert_missing': ('human', '开发者证书不完整：请玩家在出包页重新导入，或切回 Apple ID 签名后 s2armctl install <游戏号>'),
     'devcert_choose': ('human', '存着几张开发者证书、这台设备还没选用哪一张：请玩家在启动器出包页给这台选一张证书，再 s2armctl install <游戏号> --device <这台>'),
-    'identity_unavailable': ('human', '这台电脑上没有可交的签名证书：请玩家在 AltStore / SideStore 设置里导出签名证书、在手机 S2Arm「签名证书」里导入；不要为此新建证书'),
-    'identity_team_mismatch': ('human', '手机上的 S2Arm 是另一个团队签的：请玩家在启动器里登录装 S2Arm 用的那个 Apple ID（要输密码，AI 不代做）或选用同一团队的证书，再交一次签名身份'),
-    'devcert_keychain': ('human', '证书密码存不进钥匙串：请玩家解锁登录钥匙串、允许 S2Arm 访问后在出包页重新导入'),
-    'app_other_signer': ('human', '手机上已有用别的签名装的 S2Arm（包名相同）：请玩家二选一——继续用原签名工具更新它，或在 iPhone 上删掉它（先导出存档），然后 s2armctl install <游戏号>'),
+    'identity_unavailable': ('human', '这台电脑上没有可交的签名证书：请玩家在 AltStore / SideStore 设置里导出签名证书、在手机 Raynex「签名证书」里导入；不要为此新建证书'),
+    'identity_team_mismatch': ('human', '手机上的 Raynex 是另一个团队签的：请玩家在启动器里登录装 Raynex 用的那个 Apple ID（要输密码，AI 不代做）或选用同一团队的证书，再交一次签名身份'),
+    'devcert_keychain': ('human', '证书密码存不进钥匙串：请玩家解锁登录钥匙串、允许 Raynex 访问后在出包页重新导入'),
+    'app_other_signer': ('human', '手机上已有用别的签名装的 Raynex（包名相同）：请玩家二选一——继续用原签名工具更新它，或在 iPhone 上删掉它（先导出存档），然后 s2armctl install <游戏号>'),
     'app_kept_bundle_rejected': ('human', '显式描述文件一次推多款时每款保留了原包名，这台设备验签拒装（错误里写了是哪项校验）：请玩家向证书发放人要通配（*）描述文件、在出包页重新导入后再推；或改成一次只推一款'),
-    'bundle_id_switched': ('auto', '（警告）原包名被别的签名占用，已自动换新包名装好；告诉玩家手机上可能有两个 S2Arm，旧的不需要可删（先导出存档）'),
-    'team_changed': ('human', '这个 Apple ID 进不去手机上原来那个 S2Arm 的团队，继续会多装一个 S2Arm、旧存档留在原来那个里；问玩家要不要继续（带 acceptTeamChange 重发），或换回当初的 Apple ID'),
+    'bundle_id_switched': ('auto', '（警告）原包名被别的签名占用，已自动换新包名装好；告诉玩家手机上可能有两个 Raynex，旧的不需要可删（先导出存档）'),
+    'team_changed': ('human', '这个 Apple ID 进不去手机上原来那个 Raynex 的团队，继续会多装一个 Raynex、旧存档留在原来那个里；问玩家要不要继续（带 acceptTeamChange 重发），或换回当初的 Apple ID'),
     'signing_server_unreachable': ('human', '这台电脑连不上 Impactor 签名要用的服务器 mac-ani.jkcoxson.com（DNS / 连接失败，已自动重试一次）：请玩家检查网络、换 DNS 或开关代理（AI 不改玩家网络设置），然后 s2armctl install <游戏号>'),
     'apple_session_expired': ('human', 'Apple ID 登录过期（Apple 1100）：请玩家在 Impactor「设置」里移除账号、再添加账号重新登录（要输密码，AI 不代做），然后 s2armctl install <游戏号>'),
-    'apple_team_not_chosen': ('human', 'Apple ID 在多个团队里、没定下用哪个：和登录过期无关，重新登录没用；请玩家更新到最新版 S2Arm，Windows 上在 Impactor「设置」里给账号选一次团队，仍这样交错误摘要'),
+    'apple_team_not_chosen': ('human', 'Apple ID 在多个团队里、没定下用哪个：和登录过期无关，重新登录没用；请玩家更新到最新版 Raynex，Windows 上在 Impactor「设置」里给账号选一次团队，仍这样交错误摘要'),
     'apple_no_team': ('human', '这个 Apple ID 在苹果那边没有签名团队：重新登录没用；请玩家在 developer.apple.com/account 用它登录一次、同意开发者协议（免费）再装，或换一个 Apple ID'),
-    'signing_tool_prompted': ('human', '签名工具停在要人选的问题上，重试结果一样：请玩家更新到最新版 S2Arm，仍这样交错误摘要'),
-    'apple_not_signed_in': ('human', 'S2Arm 里还没用 Apple ID 登录：请玩家在 S2Arm「用 Apple ID 签名」里填邮箱、密码和手机上的验证码登录（要输密码，AI 不代做），然后 s2armctl install <游戏号>'),
-    'apple_login_refused': ('human', '苹果登录服务器回 HTTP 5xx（还没核账号密码）：不是网络问题，换网络 / DNS 无效（11-20 起苹果拒收系统名写 macOS; 的请求）；请玩家更新到最新版 S2Arm 再登录，仍这样交错误摘要（AI 不重试刷登录）'),
+    'signing_tool_prompted': ('human', '签名工具停在要人选的问题上，重试结果一样：请玩家更新到最新版 Raynex，仍这样交错误摘要'),
+    'apple_not_signed_in': ('human', 'Raynex 里还没用 Apple ID 登录：请玩家在 Raynex「用 Apple ID 签名」里填邮箱、密码和手机上的验证码登录（要输密码，AI 不代做），然后 s2armctl install <游戏号>'),
+    'apple_login_refused': ('human', '苹果登录服务器回 HTTP 5xx（还没核账号密码）：不是网络问题，换网络 / DNS 无效（11-20 起苹果拒收系统名写 macOS; 的请求）；请玩家更新到最新版 Raynex 再登录，仍这样交错误摘要（AI 不重试刷登录）'),
     'apple_server_unreachable': ('human', '这台电脑连不上苹果服务器（*.apple.com，DNS / 连接失败）：不是 Apple ID 的问题；请玩家检查网络、换 DNS 或开关代理（AI 不改玩家网络设置），然后 s2armctl install <游戏号>'),
-    'app_id_taken': ('human', '包名在苹果那边已被占用（Apple 错误 9401）：请玩家确认 Impactor / Xcode 里登录的是当初装 S2Arm 的 Apple ID（要输密码，AI 不代做），或付费账号到 developer.apple.com 删掉 io.s2arm.games 开头的旧包名，然后 s2armctl install <游戏号>'),
+    'app_id_taken': ('human', '包名在苹果那边已被占用（Apple 错误 9401）：请玩家确认 Impactor / Xcode 里登录的是当初装 Raynex 的 Apple ID（要输密码，AI 不代做），或付费账号到 developer.apple.com 删掉 io.s2arm.games 开头的旧包名，然后 s2armctl install <游戏号>'),
     'signing_failed': ('ai', 's2armctl logs <任务号> 看签名哪一步报错；偶发的 s2armctl retry <任务号> 一次，再不行请玩家改用 AltStore（装机步骤页第二部分）'),
     'stage_timeout': ('ai', 's2armctl logs <任务号> 看卡在哪；s2armctl retry <任务号> 重试一次，还超时就 s2armctl diag export <输出.zip> 交给玩家反馈'),
 }
@@ -269,7 +269,7 @@ DEFAULT_NEXT = ('ai', 's2armctl logs <任务号> 看原因，按日志末尾的�
 
 def saved_library():
     """前端设置里的游戏库（Mac preferences.json 的 library；Windows library-location.txt，没有就是缺省库），按作业层的搬库标记
-    library-relocate.json（旧默认库同盘改名到 ~/S2Arm 时写）换成现在的位置。同 S2ArmPaths.library（Swift）/ LibraryPaths.Library（C#）"""
+    library-relocate.json（旧默认库同盘改名到 ~/Raynex 时写）换成现在的位置。同 RaynexPaths.library（Swift）/ LibraryPaths.Library（C#）"""
     lib = ''
     try:
         if WINDOWS: lib = open(os.path.join(ROOT, 'library-location.txt'), encoding='utf-8').read().strip()
@@ -322,20 +322,20 @@ def next_step(s, gid=None, target='ios'):
     target_arg = ' --target mac' if mac else ''
     next_command = 's2armctl next' + (f' {gid}' if mac and gid else '') + target_arg
     if s.get('waitingForAccess'):
-        return dict(step='授权', who='human', do=f'请玩家看屏幕，在系统框里点「允许」（S2Arm 要读「{s["waitingForAccess"]}」），然后 {next_command}', why='系统隐私授权只能玩家本人点')
+        return dict(step='授权', who='human', do=f'请玩家看屏幕，在系统框里点「允许」（Raynex 要读「{s["waitingForAccess"]}」），然后 {next_command}', why='系统隐私授权只能玩家本人点')
     g, others = main_game(s, gid)
     mac_ready = mac and g and g['ready'] and not g.get('needsPreparation')
     # 已准备好的 Mac 游戏只需要运行环境，准备阶段仍需完整构建环境。
     environment_ready = s.get('runtimeReady', s['environmentReady']) if mac_ready else s['environmentReady']
     # 还没有任何检查结果也算在查：刚拉起窗口那一刻检查还没开始，不能报「环境缺东西、玩家去处理」却列不出缺什么（11-02 beta.3 走查）
     if s['checkingEnvironment'] or (not environment_ready and not s['checks']):
-        return dict(step='环境检查', who='ai', do=f'等几秒再 {next_command}；一分钟后还是这一步，就 s2armctl env 发起一次检查', why='S2Arm 正在检查本机环境')
+        return dict(step='环境检查', who='ai', do=f'等几秒再 {next_command}；一分钟后还是这一步，就 s2armctl env 发起一次检查', why='Raynex 正在检查本机环境')
     if not environment_ready:
         bad = [c for c in s['checks'] if not c['ok']]
         return dict(step='环境', who='human', do='；'.join(f'{c["name"]}：{c["message"]}' for c in bad) + '（按提示装好后 s2armctl env）', why='本机缺组件，要玩家本人按提示安装' if s.get('platform') == 'windows' else '本机缺组件，多数要玩家本人在 App Store / 系统里操作')
     # 解包好的游戏不要密钥：空库先问游戏，NSP / XCI 没密钥时导入会报 keys_missing 再问
     if not mac_ready and not s.get('hasImportedKeys') and any(g.get('needsKeys', True) for g in s['games']):
-        return dict(step='密钥', who='ask', do='问玩家自己从 Switch 导出的 prod.keys 放在哪，然后 s2armctl keys <路径>', why='S2Arm 不提供密钥，只能用玩家自己的')
+        return dict(step='密钥', who='ask', do='问玩家自己从 Switch 导出的 prod.keys 放在哪，然后 s2armctl keys <路径>', why='Raynex 不提供密钥，只能用玩家自己的')
     if not s['games']:
         return dict(step='导入', who='ask', do='问玩家游戏文件（NSP / XCI，本体 + 更新 + DLC 放一个文件夹）在哪，然后 s2armctl games <文件夹>', why='游戏库是空的')
     if not g: return dict(step='导入', who='ask', do=f'游戏库里没有 {gid}：s2armctl state 看游戏号，或 s2armctl games <文件夹> 导入', why='游戏号不在库里')
@@ -391,7 +391,7 @@ def next_step(s, gid=None, target='ios'):
         return dict(step='打开游戏', who='human', do=f'已推到 iPhone{("「" + done[-1]["device"] + "」") if done[-1].get("device") else ""}、资源包已拷好并核对：请玩家打开这款游戏，第一次会先导入游戏资源（几分钟），保持前台别锁屏，导入完会自动进入游戏。免费 Apple ID 签的 App 7 天过期，到时连上再 s2armctl install {g["id"]}',
                     why='装机完成，剩下只有玩家本人在手机上打开', ipa=ipa, **extra)
     return dict(step='装机', who='ai', do=f's2armctl install-check {g["id"]}，没打勾的项按它说的请玩家做（Apple ID 没登录：s2armctl install-action {g["id"]} appleId 打开登录面板，请玩家本人填）；然后 s2armctl install {g["id"]}（等到装完；失败会打错误码和建议、退 1）',
-                why='iPhone 包已出好：用玩家在 S2Arm 里登录的 Apple ID 签名，数据线装上并拷资源包。玩家不想登录就改用「导出自签包」', ipa=ipa, **extra)
+                why='iPhone 包已出好：用玩家在 Raynex 里登录的 Apple ID 签名，数据线装上并拷资源包。玩家不想登录就改用「导出自签包」', ipa=ipa, **extra)
 
 def show_next(gid, as_json, target='ios'):
     n = next_step(call('GET', '/state'), gid, target)
@@ -413,14 +413,14 @@ def dctl(args, timeout=90):
 GAME_STATE_TEXT = {"present": "已在手机上", "latest": "已是最新", "suggested": "建议更新", "notPushed": "未在此容器安装", "pending": "已发送，待导入"}
 
 def shared_ready(s, gid):
-    """这款装进通用 S2Arm（共享 App 模式）：iPhone 版已出好但没有这款自己的 ipa（#2333：共享模式的 ipa 任务不记 ipaPath，原先一律当成「还没出包」）"""
+    """这款装进通用 Raynex（共享 App 模式）：iPhone 版已出好但没有这款自己的 ipa（#2333：共享模式的 ipa 任务不记 ipaPath，原先一律当成「还没出包」）"""
     g = next((x for x in s.get('games') or [] if (x.get('id') or '').upper() == gid.upper()), None)
     return not ipa_of(s, gid) and bool(g and g.get('iphoneReady'))
 
 def game_bundle(gid):
     s = call('GET', '/state'); ipa = ipa_of(s, gid)
     if not ipa and shared_ready(s, gid):
-        sys.exit(f'{gid} 装在通用 S2Arm 里（共享 App 模式），没有这款自己的 App 包：资源随 s2armctl install {gid} --device <设备> 一起推（s2armctl targets 列设备）')
+        sys.exit(f'{gid} 装在通用 Raynex 里（共享 App 模式），没有这款自己的 App 包：资源随 s2armctl install {gid} --device <设备> 一起推（s2armctl targets 列设备）')
     if not ipa: sys.exit(f'{gid} 还没出 iPhone 包：s2armctl next {gid}')
     import zipfile, plistlib
     with zipfile.ZipFile(ipa) as z:
@@ -447,12 +447,12 @@ def device(gid):
     if shared_ready(s, gid):   # 共享 App 模式：按启动器手机总控台读每台上这款的状态（同界面）
         phones = s.get('phoneConsole') or []
         if not phones:
-            print(f'这款的 iPhone 版已出好（装进通用 S2Arm）；启动器还没读到手机：请玩家用数据线连上并解锁，再 s2armctl install-check {gid} --device <设备>（s2armctl targets 列设备）'); sys.exit(2)
+            print(f'这款的 iPhone 版已出好（装进通用 Raynex）；启动器还没读到手机：请玩家用数据线连上并解锁，再 s2armctl install-check {gid} --device <设备>（s2armctl targets 列设备）'); sys.exit(2)
         for p in phones:
             bundle = (p.get('installed') or {}).get('bundleId')
             game = next((x for x in p.get('games') or [] if (x.get('gameId') or '').upper() == gid.upper()), {})
             print(f'iPhone「{p.get("device")}」：' + (f'已装 {bundle}；这款游戏：{GAME_STATE_TEXT.get(game.get("state"), "暂时无法确认")}' if bundle
-                                                    else '装着不止一个 S2Arm、还没选用哪个：请在启动器手机总控台选' if p.get('needsChoice') else '没装 S2Arm：s2armctl install-check ' + gid))
+                                                    else '装着不止一个 Raynex、还没选用哪个：请在启动器手机总控台选' if p.get('needsChoice') else '没装 Raynex：s2armctl install-check ' + gid))
         sys.exit(0)
     ipa, bid = game_bundle(gid); ds = iphone()
     if not ds: print(f'没连 iPhone：请玩家用数据线连上并解锁、在手机上点「信任」。包 {ipa}（应用身份 {bid}）'); sys.exit(2)
@@ -479,10 +479,10 @@ def device(gid):
                 status = GAME_STATE_TEXT.get(game.get("state"), "暂时无法确认")
                 if "removed" in (game.get("reasons") or []):
                     status = "已从手机删除"
-                print(f'iPhone「{name}」（{u}）：已装 LiveContainer 内部 S2Arm；这款游戏：{status}')
+                print(f'iPhone「{name}」（{u}）：已装 LiveContainer 内部 Raynex；这款游戏：{status}')
                 continue
             if phone.get("needsChoice") or not got:
-                print(f'iPhone「{name}」（{u}）：检测到 LiveContainer；请在 S2Arm 总控台刷新并选择内部 App，当前未确认客体状态。')
+                print(f'iPhone「{name}」（{u}）：检测到 LiveContainer；请在 Raynex 总控台刷新并选择内部 App，当前未确认客体状态。')
                 continue
         print(f'iPhone「{name}」（{u}）：' + (f'已装 {"、".join(got)}' if got else f'没装 {bid}——请玩家用 AltStore 装（要登录 Apple ID，AI 不代做）'))
     sys.exit(0)
@@ -501,7 +501,7 @@ def push_pack(gid):
     ds = iphone()
     if len(ds) != 1: sys.exit('要恰好连着一台 iPhone（现在 %d 台）：请玩家只连要装的那台' % len(ds))
     u = ds[0]['hardwareProperties']['udid']; tool = os.path.join(engine_root(), 'tools', 'push_pack.py')
-    if not os.path.isfile(tool): sys.exit(f'找不到推包工具 {tool}：App 不完整，请重新下载 S2Arm')
+    if not os.path.isfile(tool): sys.exit(f'找不到推包工具 {tool}：App 不完整，请重新下载 Raynex')
     env = dict(os.environ, S2A_DEVICECTL=DEVICECTL if os.path.exists(DEVICECTL) else 'xcrun devicectl', S2A_PUSH_UDID=u)
     if '/Contents/Resources/' in os.path.abspath(__file__): env.setdefault('S2A_PREBUILT_TOOLS', os.path.join(engine_root(), 'Binaries', 'Prepare'))   # App 内置 s2a-devpush → 流式写
     print(f'推 {pack} → iPhone 上 {bid}：只推机上没有 / 变了的文件（大包要几分钟）…', flush=True)
@@ -565,7 +565,7 @@ def wait(game, op, limit, before=None):   # before：发命令前已有的任务
                     if living is None:
                         print(f'无法确认作业进程身份（任务 {tid}）：作业记录缺起始时刻或进程查询不可用；请待控制口恢复后核对，勿据此重复启动'); sys.exit(1)
                     if living is False:
-                        print(f'作业进程已不在（任务 {tid}，停在 {j.get("stage") or "?"}）：可在 S2Arm 里重试，已完成的阶段会验证后跳过'); sys.exit(1)
+                        print(f'作业进程已不在（任务 {tid}，停在 {j.get("stage") or "?"}）：可在 Raynex 里重试，已完成的阶段会验证后跳过'); sys.exit(1)
                 last = show_task(j, t0, last)
             time.sleep(2); continue
         if said_lost: print(f'[{time.time() - t0:6.0f}s] 控制口恢复', flush=True); said_lost = False
@@ -655,7 +655,7 @@ def batch(rest, limit=7200):
                 res = it.get('results') or {}
                 print(it.get('name', it.get('gameId')) + '：' + '；'.join(f"{p} {res.get(p, {}).get('state')}" + (f"（{res[p].get('message')}）" if res.get(p, {}).get('message') else '') for p in it.get('platforms') or []))
             if b.get('paused'):
-                print('磁盘空间不足，后面的游戏已暂停：释放空间后在 S2Arm 里点「重试」')
+                print('磁盘空间不足，后面的游戏已暂停：释放空间后在 Raynex 里点「重试」')
             sys.exit(0 if (b.get('summary') or {}).get('failed', 0) == 0 and not b.get('paused') else 1)
     sys.exit('等了 %d 秒还没出完' % limit)
 
@@ -670,7 +670,7 @@ def wait_op(op, before, limit=1800):
             if t['id'] not in before and t['state'] == 'running' and t.get('stage') and (t['id'], t['stage']) != stage:
                 stage = (t['id'], t['stage']); print(f'[{time.time() - t0:5.0f}s] {t["operation"]}：{t["stage"]}', flush=True)
         if s.get('waitingForAccess') and said != 'access':
-            print(f'在等系统授权：请玩家在屏幕上的系统框里点「允许」（S2Arm 要读「{s["waitingForAccess"]}」）', flush=True); said = 'access'
+            print(f'在等系统授权：请玩家在屏幕上的系统框里点「允许」（Raynex 要读「{s["waitingForAccess"]}」）', flush=True); said = 'access'
         ts = [t for t in s['tasks'] if t['operation'] == op and t['id'] not in before]
         if ts:
             t = max(ts, key=lambda t: t.get('started') or 0)
@@ -730,8 +730,8 @@ def diag_body(rest, now=None):
     if rest[:1] == ['export'] and len(rest) == 2: return {'action': 'export', 'path': os.path.abspath(os.path.expanduser(rest[1]))}
     if rest and rest != ['export']: return None
     desk = os.path.expanduser('~/Desktop'); base = desk if os.path.isdir(desk) else os.getcwd()
-    # 短名 S2Arm-诊断-月日-时分.zip（与 iOS / 启动器一致，版本信息在包里的 manifest）；同一分钟已有同名就加 -2、-3
-    stem = os.path.join(base, time.strftime('S2Arm-诊断-%m%d-%H%M', time.localtime(now)))
+    # 短名 Raynex-诊断-月日-时分.zip（与 iOS / 启动器一致，版本信息在包里的 manifest）；同一分钟已有同名就加 -2、-3
+    stem = os.path.join(base, time.strftime('Raynex-诊断-%m%d-%H%M', time.localtime(now)))
     path, k = stem + '.zip', 2
     while os.path.exists(path): path, k = f'{stem}-{k}.zip', k + 1
     return {'action': 'export', 'path': path}
@@ -748,8 +748,8 @@ def main():
         print(USAGE)
         try:
             h = call('GET', '/help', timeout=3)
-            print(f'\nApp 接口（S2Arm {h["version"]}）：'); [print(f'  {e["call"]:52} {e["what"]}') for e in h['endpoints']]
-        except SystemExit: print('\n（App 的控制口没开：先 s2armctl start，或在 S2Arm 设置里打开「允许 AI 操作 S2Arm」）')
+            print(f'\nApp 接口（Raynex {h["version"]}）：'); [print(f'  {e["call"]:52} {e["what"]}') for e in h['endpoints']]
+        except SystemExit: print('\n（App 的控制口没开：先 s2armctl start，或在 Raynex 设置里打开「允许 AI 操作 Raynex」）')
         return
     cmd, rest = a[0], a[1:]
     # 子命令的 -h/--help 与缺参数要在调用 App 之前处理：install --help 以前会把 --help 当成 gameId 发到控制口，

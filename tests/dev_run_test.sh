@@ -67,7 +67,7 @@ run; ck "上一局账写成已应用但文件没到：这局抽查补推、done"
 # 包切换：新包删了某文件（真机应用时按新索引删掉旧文件），再换回带它的旧包 → 该文件要补推（累计 .pushed 不能当「机上已有」）
 cp -R $J/pack $T/pack_keep; rm $J/pack/romfs/f2.bin; mkpack $J/pack; run; rm -f $DV/apps/com.s2arm.test/Documents/资源包/romfs/f2.bin
 rm -rf $J/pack; cp -R $T/pack_keep $J/pack; run; ck "换回旧包：新包删掉的文件补推回机上（10-20 分片包后回退单库包丢 gal.metallib）" '[[ $RES == RESULT=done* ]] && [ "$(cat $DV/apps/com.s2arm.test/Documents/资源包/romfs/f2.bin 2>/dev/null)" = changed ]'
-printf '901 /private/var/containers/Bundle/Application/A/S2Arm.app/S2Arm\n' > $DV/processes.txt; rm -f $DV/terminated.log
+printf '901 /private/var/containers/Bundle/Application/A/Raynex.app/S2Arm\n' > $DV/processes.txt; rm -f $DV/terminated.log
 nl=$(wc -l < $DV/launches.log); DEPLOY_ONLY=1 run; rm -f $DV/processes.txt; ck "只部署不清残留（人可能正在玩）" '[ ! -s $DV/terminated.log ]'
  ck "只部署：RESULT=deployed、不起局（launches 不增）" '[[ $RES == RESULT=deployed* ]] && [ "$(wc -l < $DV/launches.log)" -eq $nl ] && grep -q "只部署" $OUT/run.log'
 }
@@ -97,12 +97,12 @@ ck "连挂两次、机上开着 SoftwareUpdateUIService → 判「设备通道�
 # 11-04 维护者定（能耗线巫师3 局清残留结束了 维护者 手测机上 20 个进程）：起局前只结束本局包名（MINE）的残留；别款本项目包（PROJ，io.s2arm.*，可能是人正在玩的）、
 #   非本项目身份（OTHER）、系统 App 都不碰。真机 url 带 /private、进程表可能不带：本局进程写成不带 /private 的形式，验按安装目录 UUID 段认。
 #   反证：10-29 写法（清全部本项目身份）会结束 904
-mkdir -p $DV/apps/com.s2arm.test $DV/apps/io.s2arm.proj $DV/apps/com.example.player; echo 'file:///private/var/containers/Bundle/Application/MINE/S2Arm.app/' > $DV/apps/com.s2arm.test/url
-echo 'file:///private/var/containers/Bundle/Application/PROJ/S2Arm.app/' > $DV/apps/io.s2arm.proj/url; echo 'file:///private/var/containers/Bundle/Application/OTHER/S2Arm.app/' > $DV/apps/com.example.player/url
-printf '901 /var/containers/Bundle/Application/MINE/S2Arm.app/S2Arm\n902 /private/var/containers/Bundle/Application/OTHER/S2Arm.app/S2Arm\n903 /Applications/Weather.app/Weather\n904 /private/var/containers/Bundle/Application/PROJ/S2Arm.app/S2Arm\n' > $DV/processes.txt; rm -f $DV/terminated.log
+mkdir -p $DV/apps/com.s2arm.test $DV/apps/io.s2arm.proj $DV/apps/com.example.player; echo 'file:///private/var/containers/Bundle/Application/MINE/Raynex.app/' > $DV/apps/com.s2arm.test/url
+echo 'file:///private/var/containers/Bundle/Application/PROJ/Raynex.app/' > $DV/apps/io.s2arm.proj/url; echo 'file:///private/var/containers/Bundle/Application/OTHER/Raynex.app/' > $DV/apps/com.example.player/url
+printf '901 /var/containers/Bundle/Application/MINE/Raynex.app/S2Arm\n902 /private/var/containers/Bundle/Application/OTHER/Raynex.app/S2Arm\n903 /Applications/Weather.app/Weather\n904 /private/var/containers/Bundle/Application/PROJ/Raynex.app/S2Arm\n' > $DV/processes.txt; rm -f $DV/terminated.log
 run; rm -f $DV/processes.txt; rm -rf $DV/apps/io.s2arm.proj $DV/apps/com.example.player; ck "开局清残留：只结束本局包（901）；别款本项目包（904，可能是人正在玩的）、非本项目身份（902）、系统 App（903）不碰" '[[ $RES == RESULT=done* ]] && grep -q "清残留：结束本局包 com.s2arm.test 的残留进程 1 个" $OUT/run.log && grep -qx 901 $DV/terminated.log && ! grep -qx 904 $DV/terminated.log && ! grep -qx 902 $DV/terminated.log && ! grep -qx 903 $DV/terminated.log'
-echo 'file:///private/var/containers/Bundle/Application/MINE/S2Arm.app/' > $DV/apps/com.s2arm.test/url   # 本局这个包的两个残留进程（上一局可能重装过，安装目录重写一次）
-printf '901 /private/var/containers/Bundle/Application/MINE/S2Arm.app/S2Arm\n902 /private/var/containers/Bundle/Application/MINE/S2Arm.app/PlugIns/X.appex/X\n' > $DV/processes.txt; rm -f $DV/terminated.log $DV/signaled.log
+echo 'file:///private/var/containers/Bundle/Application/MINE/Raynex.app/' > $DV/apps/com.s2arm.test/url   # 本局这个包的两个残留进程（上一局可能重装过，安装目录重写一次）
+printf '901 /private/var/containers/Bundle/Application/MINE/Raynex.app/S2Arm\n902 /private/var/containers/Bundle/Application/MINE/Raynex.app/PlugIns/X.appex/X\n' > $DV/processes.txt; rm -f $DV/terminated.log $DV/signaled.log
 FAKE_TERM_STUCK=901 run; rm -f $DV/processes.txt; ck "terminate 后仍在的残留（901）发 SIGKILL，已结束的（902）不发" '[[ $RES == RESULT=done* ]] && grep -qx "901 SIGKILL" $DV/signaled.log && ! grep -q "^902" $DV/signaled.log && grep -q "terminate 后仍在的 1 个发 SIGKILL" $OUT/run.log'
 rm -f $DV/hang_src_count; FAKE_HANG_SRC=Documents/host.log FAKE_HANG_SRC_N=2 S2A_LIVE_PULL_T=2 run;   # 挂第 2 次：第 1 次后窗口才开（采 1 秒），第 2 次必在轮询内（挂第 3 次时窗口可能已收、落到收局拉回，用例偶发不成立）
  ck "起局后轮询拉 host.log 挂一次 → 2 秒超时丢一轮、照常跑完（不拖到截止）" '[[ $RES == RESULT=done* ]] && grep -q "拉文件失败" $OUT/run.log && ! grep -q "测试段" $OUT/run.log'
@@ -136,7 +136,7 @@ g_procs() { grp procs; export S2A_KILL_VERIFY_S=0.2   # 收局核实 + 自动化
 #   ③ 下一局起局前：登记里有别款 io.s2arm.proj（进程 904）→ 结束 904 并记名；没登记的别款 io.s2arm.hand（905，人自己打开的）不碰
 #   负对照：改动前的执行器 ① ② 都收成 done、777 一次 terminate 都没收到
 run   # 先装一次包，之后改安装路径为真机格式
-MP=/private/var/containers/Bundle/Application/MINE/S2Arm.app; echo "file://$MP/" > $DV/apps/com.s2arm.test/url; rm -f $DV/terminated.log $DV/signaled.log $DV/killed.txt $DV/linger_on
+MP=/private/var/containers/Bundle/Application/MINE/Raynex.app; echo "file://$MP/" > $DV/apps/com.s2arm.test/url; rm -f $DV/terminated.log $DV/signaled.log $DV/killed.txt $DV/linger_on
 FAKE_LINGER="777 $MP/S2Arm" run; AL=$(find $G -type d -name autolaunch | head -1)
 ck "① 收局后进程还在 → 补停、核实没了、done、撤登记（实得：${RES:0:80}）" '[[ $RES == RESULT=done* ]] && grep -qx 777 $DV/terminated.log && grep -q "收局核实：App 进程 777 收局后还在，已补停" $OUT/run.log && [ -z "$(ls $AL/*/com.s2arm.test 2> /dev/null)" ]'
 rm -f $DV/terminated.log $DV/signaled.log $DV/killed.txt $DV/linger_on
@@ -144,8 +144,8 @@ echo "file://$MP/" > $DV/apps/com.s2arm.test/url   # 夹具每次重装都会重
 FAKE_LINGER="777 $MP/S2Arm" FAKE_TERM_STUCK=777 FAKE_KILL_STUCK=777 run
 ck "② 收局后进程停不掉 → red 写明 pid、发过 SIGKILL、登记留着（实得：${RES:0:120}）" '[[ $RES == RESULT=red*收局后\ App\ 进程停不掉（pid\ 777）* ]] && grep -qx "777 SIGKILL" $DV/signaled.log && [ -n "$(ls $AL/*/com.s2arm.test 2> /dev/null)" ]'
 rm -f $DV/terminated.log $DV/signaled.log $DV/killed.txt $DV/linger_on $AL/*/com.s2arm.test
-mkdir -p $DV/apps/io.s2arm.proj $DV/apps/io.s2arm.hand; echo 'file:///private/var/containers/Bundle/Application/PROJ/S2Arm.app/' > $DV/apps/io.s2arm.proj/url; echo 'file:///private/var/containers/Bundle/Application/HAND/S2Arm.app/' > $DV/apps/io.s2arm.hand/url
-printf '904 /private/var/containers/Bundle/Application/PROJ/S2Arm.app/S2Arm\n905 /private/var/containers/Bundle/Application/HAND/S2Arm.app/S2Arm\n' > $DV/processes.txt
+mkdir -p $DV/apps/io.s2arm.proj $DV/apps/io.s2arm.hand; echo 'file:///private/var/containers/Bundle/Application/PROJ/Raynex.app/' > $DV/apps/io.s2arm.proj/url; echo 'file:///private/var/containers/Bundle/Application/HAND/Raynex.app/' > $DV/apps/io.s2arm.hand/url
+printf '904 /private/var/containers/Bundle/Application/PROJ/Raynex.app/S2Arm\n905 /private/var/containers/Bundle/Application/HAND/Raynex.app/S2Arm\n' > $DV/processes.txt
 for u in $AL/*; do echo "11-07 08:00:00 /x/out_上局" > $u/io.s2arm.proj; done
 run; rm -f $DV/processes.txt
 ck "③ 起局前结束登记过的别款遗留（904）并记名、没登记的别款（905）不碰、撤登记（实得：${RES:0:80}）" '[[ $RES == RESULT=done* ]] && grep -qx 904 $DV/terminated.log && ! grep -qx 905 $DV/terminated.log && grep -q "清自动化遗留：结束 io.s2arm.proj 的进程 904" $OUT/run.log && [ -z "$(ls $AL/*/io.s2arm.proj 2> /dev/null)" ]'; }

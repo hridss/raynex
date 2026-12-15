@@ -1,5 +1,5 @@
 """App 包运行时不写 .pyc（launchers/macos/bundle_engine.py seal_runtime / precompile）。
-11-14：已装的 S2Arm.app 被写进 256 个 .pyc，codesign 报「a sealed resource is missing or invalid」。各调用点带 -B 守不住
+11-14：已装的 Raynex.app 被写进 256 个 .pyc，codesign 报「a sealed resource is missing or invalid」。各调用点带 -B 守不住
 （-I 忽略 PYTHONDONTWRITEBYTECODE、子进程不继承 -B、encodings 在 site 之前导入）。这里用本机 Python 搭一个小型 Resources 跑真流程，期望手写：
 ① seal_runtime 后 site-packages 有 sitecustomize，标准库副本、GUIJobs 里的 .py 都有对应 .pyc（作业层在引擎快照里，归 ② 的 precompile(Engine)），且 .pyc 是 checked-hash（flags = 3）
 ② precompile(Engine) 后引擎源码也有 .pyc

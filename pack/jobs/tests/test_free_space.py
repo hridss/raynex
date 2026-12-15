@@ -35,7 +35,7 @@ class CloudFolder(unittest.TestCase):
     def test_mac(self):
         home = "/Users/player"
         cases = {
-            "/Users/player/Library/Mobile Documents/com~apple~CloudDocs/S2Arm 游戏库": "iCloud 云盘",
+            "/Users/player/Library/Mobile Documents/com~apple~CloudDocs/Raynex 游戏库": "iCloud 云盘",
             "/Users/player/Library/Mobile Documents": "iCloud 云盘",
             "/Users/player/Library/CloudStorage/OneDrive-Personal/库": "云盘（文件提供程序）",
             "/Users/player/Library/CloudStorage/Dropbox/库": "云盘（文件提供程序）",
@@ -70,7 +70,7 @@ class CloudFolder(unittest.TestCase):
             "C:\\Users\\player\\iCloudDrive\\库": "iCloud 云盘",
             "C:\\Users\\player\\Dropbox\\库": "Dropbox",
             "C:\\Users\\player\\Google Drive\\库": "Google 云端硬盘",
-            "D:\\S2Arm\\游戏库": None,
+            "D:\\Raynex\\游戏库": None,
             "C:\\Users\\player\\AppData\\Local\\S2Arm\\library": None,
         }
         for path, want in cases.items():
@@ -124,7 +124,7 @@ class LocationSlack(unittest.TestCase):
              patch.object(library.os, "name", "posix"), patch.object(library.sys, "platform", "darwin"):   # 期望按 Mac 规则（APFS 是推荐格式）手写；Linux 规则另见 test_rule
             self.assertEqual(library.location_slack(Path("/外接盘/库")), dict(format="exfat", clusterBytes=512 << 10, slackWarning=True, slackReason="cluster"))
             self.assertEqual(library.location_slack(Path("/小簇盘/库")), dict(format="exfat", clusterBytes=4096, slackWarning=True, slackReason="format"))
-            self.assertEqual(library.location_slack(Path("/本机盘/S2Arm")), dict(format="apfs", clusterBytes=4096, slackWarning=False, slackReason=None))
+            self.assertEqual(library.location_slack(Path("/本机盘/Raynex")), dict(format="apfs", clusterBytes=4096, slackWarning=False, slackReason=None))
 
 
 class LibraryGate(JobCase):
@@ -320,7 +320,7 @@ class FreeSpace(JobCase):
             with open(path, "wb") as f:
                 f.write(head + b"\1" * (size - len(head)))
             return path
-        mine = img(self.c.library / "S2Arm 自签导出" / "游戏A.img", GID, 2 * MIB)
+        mine = img(self.c.library / "Raynex 自签导出" / "游戏A.img", GID, 2 * MIB)
         other = img(self.c.library / "S2Arm Self-Sign Export" / "Game B.img", OTHER, 1 * MIB)
         g = library.space_survey(self.context("spaceSurvey", gameId=GID))["games"][0]
         self.assertEqual([p["id"] for p in g["parts"]], ["legacy", "shaders", "mac", "ipa", "selfsign"])

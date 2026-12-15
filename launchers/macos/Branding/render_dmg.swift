@@ -75,27 +75,27 @@ func render(scale: Int, preview: Bool = false) -> NSBitmapImageRep {
     text("macOS · Apple Silicon", 593, 40, 10, .medium, cream)
     rule(40, 82, 720)
 
-    text("安装 S2Arm", 40, 105, 34, .bold)
+    text("安装 Raynex", 40, 105, 34, .bold)
     text("拖入右侧文件夹，即可安装。", 42, 155, 15, .regular, muted)
-    text("Drag S2Arm into Applications to install.", 42, 179, 12, .regular, muted)
+    text("Drag Raynex into Applications to install.", 42, 179, 12, .regular, muted)
 
-    for name in ["S2Arm.app", "Applications"] {
+    for name in ["Raynex.app", "Applications"] {
         let center = positions[name]!
         let x = CGFloat(center[0]), y = CGFloat(center[1])
         let card = NSRect(x: x - 118, y: y - 58, width: 236, height: 178)
         round(card, 16, color(0x151516), line)
         cg.saveGState(); NSBezierPath(roundedRect: card, xRadius: 16, yRadius: 16).addClip()
-        glow(x, y, 130, (name == "S2Arm.app" ? red : cyan).withAlphaComponent(0.07))
+        glow(x, y, 130, (name == "Raynex.app" ? red : cyan).withAlphaComponent(0.07))
         cg.restoreGState()
         // Finder uses black labels on image backgrounds, including in Dark Mode.
         // The cream plates keep the real labels readable without changing the app.
         round(NSRect(x: x - 88, y: y + 56, width: 176, height: 28), 14, cream)   // 真 Finder 里名称画在图标下约 y+70 处，底板居中包住它（预览图同一位置）
-        text(name == "S2Arm.app" ? "01  拖动应用 / DRAG" : "02  放入文件夹 / DROP",
+        text(name == "Raynex.app" ? "01  拖动应用 / DRAG" : "02  放入文件夹 / DROP",
              x - 78, y + 100, 10, .medium, muted)
         if preview {
             let rect = NSRect(x: x - iconSize / 2, y: CGFloat(center[1]) - iconSize / 2,
                               width: iconSize, height: iconSize)
-            if name == "S2Arm.app", app.isEmpty {
+            if name == "Raynex.app", app.isEmpty {
                 cg.saveGState()
                 NSBezierPath(roundedRect: rect.insetBy(dx: 5, dy: 5), xRadius: 21, yRadius: 21).addClip()
                 image(NSImage(contentsOf: assets.appendingPathComponent("AppIcon-1024.png"))!, rect.insetBy(dx: 5, dy: 5))
@@ -112,7 +112,7 @@ func render(scale: Int, preview: Bool = false) -> NSBitmapImageRep {
             label.draw(at: NSPoint(x: x - label.size(withAttributes: attributes).width / 2, y: CGFloat(center[1]) + 61), withAttributes: attributes)
         }
     }
-    let arrowY = CGFloat(positions["S2Arm.app"]![1])
+    let arrowY = CGFloat(positions["Raynex.app"]![1])
     rule(322, arrowY, 438, color(0x5a5346))
     round(NSRect(x: 357, y: arrowY - 23, width: 46, height: 46), 23, cream)
     let arrow = NSBezierPath(); arrow.move(to: NSPoint(x: 369, y: arrowY)); arrow.line(to: NSPoint(x: 391, y: arrowY))
@@ -121,8 +121,8 @@ func render(scale: Int, preview: Bool = false) -> NSBitmapImageRep {
     color(0x1a1712).setStroke(); arrow.stroke()
 
     rule(40, 409, 720)
-    text("复制完成后，从「应用程序」打开 S2Arm。", 42, 430, 13, .medium)
-    text("Once copied, open S2Arm from Applications.", 42, 452, 11, .regular, muted)
+    text("复制完成后，从「应用程序」打开 Raynex。", 42, 430, 13, .medium)
+    text("Once copied, open Raynex from Applications.", 42, 452, 11, .regular, muted)
     text("MACOS 15+", 42, 491, 9, .semibold, muted)
     textRight("安装后可推出此磁盘 / Eject this disk after installing", 720, 491, 9, .regular, muted)   // 与上方分隔线右端对齐
 

@@ -7,7 +7,7 @@
 打出来的包在系统临时目录里，传完或传失败都删掉，不在玩家机器上留副本。
 
 上传协议照维护方方案文件末尾「上传协议与短码」（服务端代码在维护方私有工具库 release/diag/，worker.js 头注释是同一份规则）：
-  POST https://diag.s2arm.com/v1/upload，正文 = 诊断包 zip 原样，头 Content-Type: application/zip、X-S2Arm-Client: <mac|windows>/<版本>；
+  POST https://diag.s2arm.com/v1/upload，正文 = 诊断包 zip 原样，头 Content-Type: application/zip、X-Raynex-Client: <mac|windows>/<版本>；
   200 {"code": "D-7K3Q", "expiresAt": …}；400 / 413 {"error", "message"}（message 是给玩家看的中文一句）；429 太频繁；5xx / 网络不通。
   只在网络错误 / 5xx 时重试一次（429 要等一分钟，不在这里干等，说清楚让玩家稍后再试或导出）。
   收件规则里 manifest.json 必须有 "schema": 1（library.diagnostics 写）；扩展名白名单含 .log，摘要放 logs/ 下合规。
@@ -63,7 +63,7 @@ def endpoint():
 
 
 def client_tag(c):
-    """X-S2Arm-Client：平台 / 版本（服务端只记来源，不判收拒）。版本取界面交来的 App 版本，没有就取引擎发版号"""
+    """X-Raynex-Client：平台 / 版本（服务端只记来源，不判收拒）。版本取界面交来的 App 版本，没有就取引擎发版号"""
     extra = c.r.get("extra") if isinstance(c.r.get("extra"), dict) else {}
     version = str(extra.get("app") or "")
     if not version:
@@ -119,7 +119,7 @@ def send(url, path, client="mac/-", timeout=120, retry_wait=2.0):
 
 def issue_url(code, client):
     """预填好的新帖页（维护方方案「去 GitHub 发帖」，iOS 端同格式）：模板问题回报、logs = 诊断码、version、platform 下拉原文、标题前缀。
-    client = X-S2Arm-Client 的 <平台>/<版本>"""
+    client = X-Raynex-Client 的 <平台>/<版本>"""
     from urllib.parse import urlencode, quote
     plat, _, version = client.partition("/")
     query = dict(template=ISSUE_FORM, logs=code, version=version if version and version != "-" else "", platform=PLATFORM_OPTION.get(plat, ""), title="[问题] ")  # 非玩家句
@@ -153,7 +153,7 @@ def upload(c):
     import library
     tmp = Path(tempfile.mkdtemp(prefix="s2a-diag-"))
     try:
-        path = tmp / "S2Arm-diagnostics.zip"
+        path = tmp / "Raynex-diagnostics.zip"
         c.r["path"] = str(path)
         deadline = time.monotonic() + TOTAL_S
         _within(deadline - time.monotonic(), "打包诊断", "本机整理日志太慢，和网络无关", library.diagnostics, c)

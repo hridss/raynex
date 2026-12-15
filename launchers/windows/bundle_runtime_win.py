@@ -39,17 +39,17 @@ def zstd_dir():
     if exe and Path(exe).parent.name == ZSTD_DIR:
         return Path(exe).parent
     raise SystemExit(f"【红】找不到钉版 {ZSTD_DIR}：设 S2A_RT_ZSTD=<目录>，或把该目录放进 PATH（PATH 上的 zstd：{exe or '没有'}）")
-GPL_OFFER = """S2Arm 的 Windows 运行时把 Git for Windows 的 usr/bin（GNU bash、coreutils、gawk、sed、grep 等 MSYS2 程序与 msys-2.0.dll 运行库）
-作为独立程序放在 Runtime/git/usr/bin。它们由出包作业经 PATH 单独拉起，不与 S2Arm 的代码静态链接，也不作为 S2Arm 的动态库加载。
+GPL_OFFER = """Raynex 的 Windows 运行时把 Git for Windows 的 usr/bin（GNU bash、coreutils、gawk、sed、grep 等 MSYS2 程序与 msys-2.0.dll 运行库）
+作为独立程序放在 Runtime/git/usr/bin。它们由出包作业经 PATH 单独拉起，不与 Raynex 的代码静态链接，也不作为 Raynex 的动态库加载。
 
 许可：git GPL-2.0；bash、coreutils、gawk、sed、grep 等 GPL-3.0-or-later；MSYS2 运行库 GPL-3.0（带链接例外）。许可全文见同目录 git-*.txt。
 对应版本：Runtime/versions.json 里的 git 字段（Git for Windows 版本）。
 对应源码：https://github.com/git-for-windows/git/releases 下与该版本一致的发行说明列出的各组件源码包；
   MSYS2 程序源码：https://github.com/msys2/MSYS2-packages （按 git-for-windows/build-extra 记录的版本）。
 
-书面提供：自收到书面请求起，按 GPL 第 6 节提供上述对应版本的源码。请求请发到 https://github.com/jhaizhou-ops/S2Arm/issues （面向维护者）。
+书面提供：自收到书面请求起，按 GPL 第 6 节提供上述对应版本的源码。请求请发到 https://github.com/jhaizhou-ops/Raynex/issues （面向维护者）。
 
-本说明只覆盖上述独立程序，不把 S2Arm 其余代码改为 GPL。
+本说明只覆盖上述独立程序，不把 Raynex 其余代码改为 GPL。
 """
 
 

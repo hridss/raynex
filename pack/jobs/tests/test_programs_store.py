@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 S2Arm contributors
-"""游戏程序常驻与现建（pack/jobs/programs.py）：玩家删了游戏文件夹 / 释放了 iPhone 包和出包缓存，更新 S2Arm 时照样带得上这款。
+"""游戏程序常驻与现建（pack/jobs/programs.py）：玩家删了游戏文件夹 / 释放了 iPhone 包和出包缓存，更新 Raynex 时照样带得上这款。
 期望按规格手写（改写器用替身：按「模块原始字节」出确定的产物；真改写器的逐字节对拍见常驻库验收）：
   ① 出包存下：常驻 .programs/<号>/ 有 exefs.tar.zst、recipe.tar.zst、ios.json；配方里没有原始程序各模块的改写产物，其余（表、npdm、ctl）都在
   ② 程序缓存删掉后：按配方现建，产物 = 替身改写器按原始程序出的那份，表与原 kit 逐字节同；社区补丁行表非空时交给改写器（S2A_CPATCH_TSV）

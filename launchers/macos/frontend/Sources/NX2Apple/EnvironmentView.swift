@@ -155,7 +155,7 @@ struct EnvironmentView: View {
                 }
             }
             CardDivider()
-            let ipa = (library as NSString).appendingPathComponent("S2Arm.ipa")   // 出 iPhone 包时组在游戏库根
+            let ipa = (library as NSString).appendingPathComponent("Raynex.ipa")   // 出 iPhone 包时组在游戏库根
             let ipaReady = !library.isEmpty && FileManager.default.fileExists(atPath: ipa)
             CardRow(s("settings.locations.ipa"), detail: ipaReady ? "" : s("settings.locations.ipa_none"), detail2: ipaReady ? ipa : "") {
                 if ipaReady {

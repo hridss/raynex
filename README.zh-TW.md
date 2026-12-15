@@ -1,18 +1,18 @@
-<p align="center"><a href="https://s2arm.com"><img src="docs/images/raynex-wordmark.png" width="420" alt="Raynex"></a><br><a href="https://s2arm.com">s2arm.com</a></p>
+<p align="center"><a href="https://github.com/hridss/raynex"><img src="docs/images/raynex-wordmark.png" width="420" alt="Raynex"></a><br><a href="https://github.com/hridss/raynex">github.com/hridss/raynex</a></p>
 
 <p align="center"><a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.md">English</a> · <a href="README.ja.md">日本語</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · <a href="README.tr.md">Türkçe</a></p>
 
 > [!NOTE]
-> **Raynex 是本分支對外發佈所用的名字。** 上游專案 S2Arm 位於 jhaizhou-ops/S2Arm，本倉庫跟隨上游並在其上疊加自己的改動。下文中的 S2Arm 指上游產品名，App、套件名與發佈檔名均沿用該名，不做改動。
+> **Raynex 是本分支對外發佈所用的名字。** 上游專案是 S2Arm，位於 [jhaizhou-ops/S2Arm](https://github.com/jhaizhou-ops/S2Arm)；本倉庫跟隨上游並在其上疊加自己的改動。套件名（org.s2arm）與 .s2arm 匯入格式保留 s2arm 識別以保持相容；玩家看到的名稱一律是 Raynex。
 
 > [!NOTE]
-> **[s2arm.com](https://s2arm.com) 是 S2Arm 的官方網站。** S2Arm 免費開源，從不接受任何捐贈；請只從 [s2arm.com](https://s2arm.com) 或本 GitHub 儲存庫取得 S2Arm。
+> **Raynex 免費開源，從不接受任何捐贈。** 請只從[本倉庫](https://github.com/hridss/raynex)或其 [Releases](https://github.com/hridss/raynex/releases) 取得 Raynex。
 
-**把你自己的 Switch 遊戲，原生帶到 iPhone、iPad、Mac 和 Android（Beta）。** 遊戲程式碼改寫成原生 ARM64，直接在裝置的處理器上執行；圖形在蘋果裝置上直連 Metal，在 Android 上走 Vulkan。0.6.0 起，手機上只裝一個 S2Arm App，所有遊戲都在它的遊戲庫裡；在 Mac 或 Windows 的啟動器裡把遊戲一款一款「推到 iPhone」就能玩。
+**把你自己的 Switch 遊戲，原生帶到 iPhone、iPad、Mac 和 Android（Beta）。** 遊戲程式碼改寫成原生 ARM64，直接在裝置的處理器上執行；圖形在蘋果裝置上直連 Metal，在 Android 上走 Vulkan。0.6.0 起，手機上只裝一個 Raynex App，所有遊戲都在它的遊戲庫裡；在 Mac 或 Windows 的啟動器裡把遊戲一款一款「推到 iPhone」就能玩。
 
 平台：iPhone / iPad（iOS / iPadOS 18 起）· Mac（Apple 晶片，macOS 15 起）· Android（Beta：Snapdragon 8+ Gen 1 / 天璣 9000 及以上，最低 Android 11，保證 Android 14+）· Mac 或 Windows 啟動器 · 授權：Apache-2.0 · **遊戲原件自備**
 
-[下載啟動器](https://s2arm.com) · [全部版本](https://github.com/jhaizhou-ops/S2Arm/releases) · [證據頁](docs/validation/证据.md)
+[下載啟動器](https://github.com/hridss/raynex) · [全部版本](https://github.com/hridss/raynex/releases) · [證據頁](docs/validation/证据.md)
 
 <p align="center"><img src="docs/images/v060/poster-01.zh-Hans.png" width="420" alt="一個 App 裝下所有遊戲"></p>
 
@@ -20,9 +20,9 @@
 
 ### Android（Beta）
 
-Android 版首次開放，標 Beta，歡迎開發者一起測試、一起完善。形態和 iPhone 一樣：手機上只裝一次通用 S2Arm Android App（發布頁附件 `S2Arm-Android.apk`）；每款遊戲在 Mac 或 Windows 啟動器裡匯出時選「Android」，得到同一次出包的 `.s2arm` 和 `.img` 兩個檔案，放進 App 的匯入資料夾就能玩；手機用傳輸線連著時，啟動器會直接推過去。
+Android 版首次開放，標 Beta，歡迎開發者一起測試、一起完善。形態和 iPhone 一樣：手機上只裝一次通用 Raynex Android App（發布頁附件 `Raynex-Android.apk`）；每款遊戲在 Mac 或 Windows 啟動器裡匯出時選「Android」，得到同一次出包的 `.s2arm` 和 `.img` 兩個檔案，放進 App 的匯入資料夾就能玩；手機用傳輸線連著時，啟動器會直接推過去。
 
-支援範圍：Snapdragon 8+ Gen 1 及以上、天璣 9000 及以上；最低支援 Android 11，保證支援 Android 14+。安裝細節和已實測能進遊戲的款，見 [0.7.0 發版說明](https://github.com/jhaizhou-ops/S2Arm/releases/tag/v0.7.0)。
+支援範圍：Snapdragon 8+ Gen 1 及以上、天璣 9000 及以上；最低支援 Android 11，保證支援 Android 14+。安裝細節和已實測能進遊戲的款，見 [0.7.0 發版說明](https://github.com/hridss/raynex/releases/tag/v0.7.0)。
 
 ### 0.7.0 的其他改進
 
@@ -32,7 +32,7 @@ Android 版首次開放，標 Beta，歡迎開發者一起測試、一起完善�
 
 ### 一個 App，裝下所有遊戲
 
-手機上只裝一次 S2Arm，以後遊戲一款一款推進去。S2Arm 更新、續簽，都不用把遊戲重裝一遍，存檔也都在。簽名可以用免費或付費的 Apple ID、開發者憑證，也可以自己簽名後匯入。
+手機上只裝一次 Raynex，以後遊戲一款一款推進去。Raynex 更新、續簽，都不用把遊戲重裝一遍，存檔也都在。簽名可以用免費或付費的 Apple ID、開發者憑證，也可以自己簽名後匯入。
 
 ### 即時快照：存下這一刻，隨時回來
 
@@ -40,7 +40,7 @@ Android 版首次開放，標 Beta，歡迎開發者一起測試、一起完善�
 
 - 每款遊戲只留最新的一份，新存的會蓋掉舊的。
 - 一份快照會佔用手機空間（大小因遊戲而異），長按就能刪除、騰出空間；設定裡也能關掉。
-- 快照只在存下它的那台裝置上能用；S2Arm 更新之後照樣能回去。
+- 快照只在存下它的那台裝置上能用；Raynex 更新之後照樣能回去。
 
 <p align="center"><img src="docs/images/v060/poster-02.zh-Hans.png" width="420" alt="即時快照"></p>
 
@@ -72,11 +72,11 @@ Android 版首次開放，標 Beta，歡迎開發者一起測試、一起完善�
 
 ## 開始使用
 
-1. 從 [s2arm.com](https://s2arm.com) 下載 Mac 或 Windows 啟動器，打開即用。
+1. 從 [github.com/hridss/raynex](https://github.com/hridss/raynex) 下載 Mac 或 Windows 啟動器，打開即用。
 2. 匯入你自己的金鑰和遊戲；本體、更新和 DLC 放在同一個資料夾裡一次匯入。
-3. 連上 iPhone，在啟動器遊戲庫第一格的「S2Arm」裡點「安裝 S2Arm」，用你的 Apple ID 登入、簽名，把 S2Arm 裝到手機上。
+3. 連上 iPhone，在啟動器遊戲庫第一格的「Raynex」裡點「安裝 Raynex」，用你的 Apple ID 登入、簽名，把 Raynex 裝到手機上。
 4. 選一款遊戲，點「推到 iPhone」。
-5. 在手機上打開 S2Arm，在遊戲庫裡選遊戲開玩。
+5. 在手機上打開 Raynex，在遊戲庫裡選遊戲開玩。
 
 在 Mac 上也能直接玩：選「這臺 Mac」即可。不連手機的話，可以匯出 .s2arm 檔案，用 AirDrop 或「檔案」App 放到手機上匯入。
 
@@ -85,14 +85,14 @@ Android 版首次開放，標 Beta，歡迎開發者一起測試、一起完善�
 不用在電腦登入 Apple ID、也不用新建憑證，手機上就能匯入遊戲：
 
 1. 在 AltStore 或 SideStore 的設定裡「匯出簽名憑證」，設一個密碼。
-2. 打開 S2Arm：齒輪 →「簽名憑證」→「匯入 .p12…」，選這份憑證，輸入密碼。
-3. 之後把電腦匯出的或朋友分享的 .s2arm 和 .img 放進 S2Arm 的「放这里导入」資料夾，就能玩。
+2. 打開 Raynex：齒輪 →「簽名憑證」→「匯入 .p12…」，選這份憑證，輸入密碼。
+3. 之後把電腦匯出的或朋友分享的 .s2arm 和 .img 放進 Raynex 的「放这里导入」資料夾，就能玩。
 
-注意：同一個 Apple ID 只在一台電腦的 AltServer 上管理；兩台電腦都用會互相作廢憑證，AltStore 會跳出「Multiple AltServers」。7 天到期前在 AltStore 點「Refresh All」即可，S2Arm 裡不用再做什麼。
+注意：同一個 Apple ID 只在一台電腦的 AltServer 上管理；兩台電腦都用會互相作廢憑證，AltStore 會跳出「Multiple AltServers」。7 天到期前在 AltStore 點「Refresh All」即可，Raynex 裡不用再做什麼。
 
 ### Android（Beta）
 
-1. 從[發布頁](https://github.com/jhaizhou-ops/S2Arm/releases/tag/v0.7.0)下載 `S2Arm-Android.apk` 裝到手機上。有的手機（例如 vivo）會跳出一頁說這個 App「未經安全檢測」：勾選頁面下方的確認框，再點「繼續安裝」。以前裝過自簽的 S2Arm Android App、或每款一個 App 的舊包，請先解除安裝。
+1. 從[發布頁](https://github.com/hridss/raynex/releases/tag/v0.7.0)下載 `Raynex-Android.apk` 裝到手機上。有的手機（例如 vivo）會跳出一頁說這個 App「未經安全檢測」：勾選頁面下方的確認框，再點「繼續安裝」。以前裝過自簽的 Raynex Android App、或每款一個 App 的舊包，請先解除安裝。
 2. 在 Mac 或 Windows 啟動器裡選遊戲，匯出時選「Android」。
 3. 手機用傳輸線連著時，啟動器會直接推過去並打開 App；沒連時，把 `.s2arm` 和 `.img` 拷到手機的 `Android/media/org.s2arm.android/放这里导入/`（每台手機上這個資料夾都叫這個簡體中文名），打開 App 自動匯入。兩個檔案必須來自同一次出包。
 
@@ -100,13 +100,13 @@ Android 版首次開放，標 Beta，歡迎開發者一起測試、一起完善�
 
 你手機上原來的遊戲、存檔和遊戲資料都會留著，不用重新出包，也不用重傳遊戲資料。
 
-1. Mac 玩家先在 S2Arm 裡用 Apple ID 登入一次（0.5 用的是 Xcode 裡的帳號，0.6.0 改成直接在 S2Arm 裡登入；Windows 玩家不用多做這一步）。
-2. 連上手機，在遊戲庫第一格的「S2Arm」裡點「更新 S2Arm」：會先把各款存檔備份到電腦，再換成新 App。用同一個 Apple ID 就是覆蓋安裝。
+1. Mac 玩家先在 Raynex 裡用 Apple ID 登入一次（0.5 用的是 Xcode 裡的帳號，0.6.0 改成直接在 Raynex 裡登入；Windows 玩家不用多做這一步）。
+2. 連上手機，在遊戲庫第一格的「Raynex」裡點「更新 Raynex」：會先把各款存檔備份到電腦，再換成新 App。用同一個 Apple ID 就是覆蓋安裝。
 3. 裝完後同一頁會提示「這台手機上有 N 款舊遊戲，要更新一次才能玩」，預設全勾，點「更新這 N 款」（之後也可以在總控台勾上標著「建議更新」的遊戲，點「更新所選」）：每款依序把存檔拉回電腦、推上新版程式，資源只補變了的，每款約 1–2 分鐘。著色器庫還是舊版做的遊戲，電腦會在這一步按新版重做（要遊戲庫裡還有這款的遊戲檔案或 Mac 版），第一次要幾分鐘到幾十分鐘。不用點 S 級優化。Windows 電腦沒裝 Metal 開發工具時，這一步照推舊庫並寫明原因，遊戲照樣能玩；在「準備這臺電腦」裡裝好後再推一次就換上新庫。
 
 第 3 步做完之前，這些遊戲在手機上會顯示「在電腦上更新一次」，點不進去，但沒丟。別的電腦裝的遊戲，同一頁會另起一行列出，到裝它們的那台電腦上更新。用「釋放空間」刪過 iPhone 資源包的遊戲，要重新打這款的 iPhone 包。
 
-用 AltStore 等自己簽名的玩家：連上手機，在遊戲庫第一格「S2Arm」裡點「安裝 S2Arm」，在提示還沒登入 Apple ID 的那一頁點「改為匯出自簽包（不用連手機）」，得到新版 S2Arm.ipa，用 AltStore 裝上覆蓋舊的；再匯入簽名憑證（SideStore 在 S2Arm 齒輪 →「簽名憑證」裡點「從 SideStore 取得」；AltStore 在它的設定裡匯出憑證後點「匯入 .p12…」）；最後在總控台點「推所選到 iPhone」，或對每款點「匯出自簽包」，把 .s2arm 和 .img 放進「放这里导入」。
+用 AltStore 等自己簽名的玩家：連上手機，在遊戲庫第一格「Raynex」裡點「安裝 Raynex」，在提示還沒登入 Apple ID 的那一頁點「改為匯出自簽包（不用連手機）」，得到新版 Raynex.ipa，用 AltStore 裝上覆蓋舊的；再匯入簽名憑證（SideStore 在 Raynex 齒輪 →「簽名憑證」裡點「從 SideStore 取得」；AltStore 在它的設定裡匯出憑證後點「匯入 .p12…」）；最後在總控台點「推所選到 iPhone」，或對每款點「匯出自簽包」，把 .s2arm 和 .img 放進「放这里导入」。
 
 ## AI 可以直接駕駛
 
@@ -116,21 +116,21 @@ Mac 和 Windows 啟動器都開放了控制介面 `s2armctl`：AI 助手可以�
 
 把這句話發給你的 AI 助手（需要它能在你的電腦上執行指令）：
 
-> 請閱讀 https://github.com/jhaizhou-ops/S2Arm/blob/main/launchers/macos/skill/s2arm-operator/SKILL.md ，然後幫我把我的 Switch 遊戲裝到 iPhone 上。
+> 請閱讀 https://github.com/hridss/raynex/blob/main/launchers/macos/skill/s2arm-operator/SKILL.md ，然後幫我把我的 Switch 遊戲裝到 iPhone 上。
 
 它會用這幾條指令一步步推進，你在啟動器視窗裡看得到每一步：
 
 ```bash
-/Applications/S2Arm.app/Contents/Resources/s2armctl start        # 打開並連上啟動器
-/Applications/S2Arm.app/Contents/Resources/s2armctl next         # 現在該做什麼、誰來做、為什麼
-/Applications/S2Arm.app/Contents/Resources/s2armctl diag export ~/Desktop/S2Arm-诊断.zip   # 修不好時匯出診斷包
+/Applications/Raynex.app/Contents/Resources/s2armctl start        # 打開並連上啟動器
+/Applications/Raynex.app/Contents/Resources/s2armctl next         # 現在該做什麼、誰來做、為什麼
+/Applications/Raynex.app/Contents/Resources/s2armctl diag export ~/Desktop/Raynex-诊断.zip   # 修不好時匯出診斷包
 ```
 
 需要你本人做的事（系統授權、登入 Apple ID、在手機上點「信任」），AI 會停下來告訴你。Windows 上用啟動器資料夾裡的 `s2armctl.cmd`，指令相同。Windows 只出 iPhone / iPad 包，遊戲裡的問題請在手機上回報：點遊戲裡左上角齒輪右邊的回報按鈕，寫清楚哪款遊戲、做了什麼、看到了什麼，診斷包會一起上傳。
 
 **遊戲裡出了問題**（畫面、幀率、卡頓、閃退）？把這句話發給 AI：
 
-> 請閱讀 https://github.com/jhaizhou-ops/S2Arm/blob/main/skills/player-game-triage/SKILL.md 。我在 S2Arm 裡玩的遊戲出了這個問題：<描述現象>。先幫我查設定、收診斷；你能改程式碼就按裡面的方法根修並提 PR，修不了就幫我整理成 Issue。
+> 請閱讀 https://github.com/hridss/raynex/blob/main/skills/player-game-triage/SKILL.md 。我在 Raynex 裡玩的遊戲出了這個問題：<描述現象>。先幫我查設定、收診斷；你能改程式碼就按裡面的方法根修並提 PR，修不了就幫我整理成 Issue。
 
 ## 經過大規模真機檢驗
 
@@ -152,16 +152,16 @@ Mac 和 Windows 啟動器都開放了控制介面 `s2armctl`：AI 助手可以�
 
 | 平台 | 支援 |
 |---|---|
-| iPhone / iPad | iOS / iPadOS 18 起；一個 S2Arm App 裡裝所有遊戲 |
+| iPhone / iPad | iOS / iPadOS 18 起；一個 Raynex App 裡裝所有遊戲 |
 | Mac | Apple 晶片，macOS 15 起；啟動器裝 App、推遊戲，也能直接在 Mac 上玩；也能出 Android 包 |
 | Windows | 圖形啟動器：裝 App、推遊戲、匯出 .s2arm；也能出 Android 包 |
-| Android（Beta） | 最低 Android 11、保證 Android 14+，Snapdragon 8+ Gen 1 / 天璣 9000 及以上；一個通用 S2Arm App，每款遊戲兩個檔案 |
+| Android（Beta） | 最低 Android 11、保證 Android 14+，Snapdragon 8+ Gen 1 / 天璣 9000 及以上；一個通用 Raynex App，每款遊戲兩個檔案 |
 
 [證據](docs/validation/证据.md#平台与系统)
 
 ## 下游深度方案
 
-有的遊戲有社群專門做的深度移植。S2Arm 認得出這些遊戲：匯出時彈一頁說明，你可以改用下游專案的方案（匯入、出包、裝機仍在 S2Arm 裡點按鈕完成，底層換成下游專案的實作），也可以照常用原版方案。登記表在 [`pack/downstream/schemes.json`](pack/downstream/schemes.json)，兩邊的約定以下游專案的說明為準。
+有的遊戲有社群專門做的深度移植。Raynex 認得出這些遊戲：匯出時彈一頁說明，你可以改用下游專案的方案（匯入、出包、裝機仍在 Raynex 裡點按鈕完成，底層換成下游專案的實作），也可以照常用原版方案。登記表在 [`pack/downstream/schemes.json`](pack/downstream/schemes.json)，兩邊的約定以下游專案的說明為準。
 
 | 方案 | 專案 | 終端 | 約定 |
 |---|---|---|---|
@@ -169,21 +169,21 @@ Mac 和 Windows 啟動器都開放了控制介面 `s2armctl`：AI 助手可以�
 
 ## 誠實的邊界
 
-S2Arm 執行 64 位元（AArch64）遊戲。Apple 晶片不能執行 32 位元 ARM 程式碼，所以 32 位元遊戲不在支援範圍內；需要 36 位元位址空間的遊戲同樣不在支援範圍內。
+Raynex 執行 64 位元（AArch64）遊戲。Apple 晶片不能執行 32 位元 ARM 程式碼，所以 32 位元遊戲不在支援範圍內；需要 36 位元位址空間的遊戲同樣不在支援範圍內。
 
 ## 參與開發
 
-[貢獻指南](CONTRIBUTING.md) · [AI 協作規範](LLM_POLICY.md) · [給 AI 的診斷與根修 skills](skills/) · [問題回報](https://github.com/jhaizhou-ops/S2Arm/issues) · [第三方授權](THIRD_PARTY_LICENSES.md)
+[貢獻指南](CONTRIBUTING.md) · [AI 協作規範](LLM_POLICY.md) · [給 AI 的診斷與根修 skills](skills/) · [問題回報](https://github.com/hridss/raynex/issues) · [第三方授權](THIRD_PARTY_LICENSES.md)
 
 ## 致謝
 
-S2Arm 站在社群的肩膀上。
+Raynex 站在社群的肩膀上。
 
-- **聯合開發者**：感謝每一位在本專案提交過 PR 或 Issue 的人，你們的程式碼、真機測試和問題回報塑造了今天的 S2Arm（按首次貢獻時間）：[@biglawine](https://github.com/biglawine), [@yyan160](https://github.com/yyan160), [@DanielZhangyc](https://github.com/DanielZhangyc), [@vickwv](https://github.com/vickwv), [@Xc1Ym](https://github.com/Xc1Ym), [@fjack](https://github.com/fjack), [@ha7rock](https://github.com/ha7rock), [@yourmoonlight](https://github.com/yourmoonlight), [@qidian99](https://github.com/qidian99), [@n06ody](https://github.com/n06ody), [@YTwsy](https://github.com/YTwsy), [@wdjwxh](https://github.com/wdjwxh), [@realskyrin](https://github.com/realskyrin), [@wwmogu](https://github.com/wwmogu), [@quancunlau](https://github.com/quancunlau), [@moongrant](https://github.com/moongrant), [@imyinyx](https://github.com/imyinyx), [@s-leeq](https://github.com/s-leeq), [@Zhangbu](https://github.com/Zhangbu), [@retX0](https://github.com/retX0), [@zh0ngtian](https://github.com/zh0ngtian), [@fengbird](https://github.com/fengbird), [@zsakvo](https://github.com/zsakvo), [@1500256797](https://github.com/1500256797), [@BossaMelon](https://github.com/BossaMelon), [@GayoZhao](https://github.com/GayoZhao), [@sovaly](https://github.com/sovaly), [@ruterfu](https://github.com/ruterfu), [@fyn1320068837-source](https://github.com/fyn1320068837-source), [@InTheManXG](https://github.com/InTheManXG), [@neexuan](https://github.com/neexuan), [@Catnip202X](https://github.com/Catnip202X), [@kmmao](https://github.com/kmmao), [@Darcelsan](https://github.com/Darcelsan), [@lson-lee](https://github.com/lson-lee), [@cszwdy](https://github.com/cszwdy), [@Aoldbald](https://github.com/Aoldbald), [@potpot3](https://github.com/potpot3), [@yangxiaofei819](https://github.com/yangxiaofei819), [@nevenhsu](https://github.com/nevenhsu), [@shuangwei-Ye](https://github.com/shuangwei-Ye), [@IUMonster](https://github.com/IUMonster), [@zhanggh126](https://github.com/zhanggh126), [@xiaoweili126](https://github.com/xiaoweili126), [@shenxianmq](https://github.com/shenxianmq), [@rugal7699](https://github.com/rugal7699), [@painkiller2049](https://github.com/painkiller2049), [@tommy762](https://github.com/tommy762), [@tiannip](https://github.com/tiannip), [@Tiaoge-tou](https://github.com/Tiaoge-tou), [@skyezhangF](https://github.com/skyezhangF), [@DDDDEEP](https://github.com/DDDDEEP), [@CJohnSnow](https://github.com/CJohnSnow), [@shanaiardor](https://github.com/shanaiardor), [@wehnes](https://github.com/wehnes), [@SantaJiang](https://github.com/SantaJiang), [@orzdesu](https://github.com/orzdesu), [@shengyifan](https://github.com/shengyifan), [@QBYLHQ](https://github.com/QBYLHQ), [@kurtzou1](https://github.com/kurtzou1), [@TravelC](https://github.com/TravelC), [@f\*\*\*\*\*\*\*](https://github.com/fucknima), [@mizukico](https://github.com/mizukico), [@turtle4512](https://github.com/turtle4512), [@CrazyBunQnQ](https://github.com/CrazyBunQnQ), [@lwjailjq-spec](https://github.com/lwjailjq-spec), [@hkk818](https://github.com/hkk818), [@AirEcho825](https://github.com/AirEcho825), [@asdaffeqqr](https://github.com/asdaffeqqr), [@jazz-zzzz](https://github.com/jazz-zzzz), [@Canon329](https://github.com/Canon329), [@llpgf](https://github.com/llpgf), [@wyx813562408](https://github.com/wyx813562408), [@GirlNet](https://github.com/GirlNet), [@yangliguo7](https://github.com/yangliguo7), [@vuongtqchip](https://github.com/vuongtqchip), [@danielmx98](https://github.com/danielmx98), [@vpromise](https://github.com/vpromise), [@starlighteryuan-rgb](https://github.com/starlighteryuan-rgb), [@Jean-Zhang999](https://github.com/Jean-Zhang999), [@devinhurry](https://github.com/devinhurry), [@zhaobenshan-cmd](https://github.com/zhaobenshan-cmd), [@ethan-unplugged](https://github.com/ethan-unplugged), [@huanhuxilu](https://github.com/huanhuxilu), [@Y2JING](https://github.com/Y2JING), [@lin465](https://github.com/lin465), [@ZEERDEER](https://github.com/ZEERDEER), [@Haseenesss](https://github.com/Haseenesss), [@xavierskip](https://github.com/xavierskip), [@Levier007](https://github.com/Levier007), [@XuanLIN0224](https://github.com/XuanLIN0224), [@kaiying1994](https://github.com/kaiying1994), [@zhaozhen197](https://github.com/zhaozhen197), [@igobypc](https://github.com/igobypc), [@nimohe](https://github.com/nimohe), [@Glaucus-Kwok](https://github.com/Glaucus-Kwok), [@1614912120](https://github.com/1614912120), [@sofaseakk](https://github.com/sofaseakk), [@Eylock](https://github.com/Eylock), [@tututuhehehe](https://github.com/tututuhehehe), [@dovelflab](https://github.com/dovelflab), [@daiadong](https://github.com/daiadong), [@l1uvu](https://github.com/l1uvu), [@torg20](https://github.com/torg20), [@2k002](https://github.com/2k002), [@rzhang-tech](https://github.com/rzhang-tech), [@edwardzgy](https://github.com/edwardzgy), [@sevenspan](https://github.com/sevenspan), [@unionpacificy](https://github.com/unionpacificy), [@wendaocode](https://github.com/wendaocode), [@zhegemimahaolihai666](https://github.com/zhegemimahaolihai666), [@rhotov](https://github.com/rhotov), [@Arvinnma](https://github.com/Arvinnma), [@abissa](https://github.com/abissa), [@ckuffff](https://github.com/ckuffff), [@xiaopebaka](https://github.com/xiaopebaka), [@xiaoxiaocos](https://github.com/xiaoxiaocos), [@BTFKM](https://github.com/BTFKM), [@UKhhh](https://github.com/UKhhh), [@bagasromadon](https://github.com/bagasromadon), [@wangkoukouX](https://github.com/wangkoukouX), [@Klien-m](https://github.com/Klien-m), [@hycailxy](https://github.com/hycailxy), [@CCCGoat](https://github.com/CCCGoat), [@NJimmi](https://github.com/NJimmi), [@qooxxp](https://github.com/qooxxp), [@lhailiang20-hue](https://github.com/lhailiang20-hue), [@lucaAce1024](https://github.com/lucaAce1024), [@dejavuwl](https://github.com/dejavuwl), [@KANATA23333](https://github.com/KANATA23333), [@wowkiseki](https://github.com/wowkiseki), [@wcashew](https://github.com/wcashew), [@Chidober](https://github.com/Chidober), [@Orreroem](https://github.com/Orreroem), [@XIAMI2016](https://github.com/XIAMI2016), [@StrayDogA8](https://github.com/StrayDogA8), [@HFYKratos](https://github.com/HFYKratos), [@iriotssos](https://github.com/iriotssos), [@oneincase](https://github.com/oneincase), [@hx23840](https://github.com/hx23840)。
-- **虛擬手把與齒輪選單**：iOS 遊戲內齒輪選單和虛擬手把原地編輯的互動，參考了 [@neexuan](https://github.com/neexuan) 在 [#134](https://github.com/jhaizhou-ops/S2Arm/pull/134) 帶來的 MeloNX 風格設計，S2Arm 重新實作。感謝 MeloNX 在 iOS 上探索的這套互動。
-- **Ryujinx**（Ryujinx Team and Contributors，MIT）：系統服務與著色器翻譯的上游，S2Arm 的相容層建立在它之上。
+- **聯合開發者**：感謝每一位在本專案提交過 PR 或 Issue 的人，你們的程式碼、真機測試和問題回報塑造了今天的 Raynex（按首次貢獻時間）：[@biglawine](https://github.com/biglawine), [@yyan160](https://github.com/yyan160), [@DanielZhangyc](https://github.com/DanielZhangyc), [@vickwv](https://github.com/vickwv), [@Xc1Ym](https://github.com/Xc1Ym), [@fjack](https://github.com/fjack), [@ha7rock](https://github.com/ha7rock), [@yourmoonlight](https://github.com/yourmoonlight), [@qidian99](https://github.com/qidian99), [@n06ody](https://github.com/n06ody), [@YTwsy](https://github.com/YTwsy), [@wdjwxh](https://github.com/wdjwxh), [@realskyrin](https://github.com/realskyrin), [@wwmogu](https://github.com/wwmogu), [@quancunlau](https://github.com/quancunlau), [@moongrant](https://github.com/moongrant), [@imyinyx](https://github.com/imyinyx), [@s-leeq](https://github.com/s-leeq), [@Zhangbu](https://github.com/Zhangbu), [@retX0](https://github.com/retX0), [@zh0ngtian](https://github.com/zh0ngtian), [@fengbird](https://github.com/fengbird), [@zsakvo](https://github.com/zsakvo), [@1500256797](https://github.com/1500256797), [@BossaMelon](https://github.com/BossaMelon), [@GayoZhao](https://github.com/GayoZhao), [@sovaly](https://github.com/sovaly), [@ruterfu](https://github.com/ruterfu), [@fyn1320068837-source](https://github.com/fyn1320068837-source), [@InTheManXG](https://github.com/InTheManXG), [@neexuan](https://github.com/neexuan), [@Catnip202X](https://github.com/Catnip202X), [@kmmao](https://github.com/kmmao), [@Darcelsan](https://github.com/Darcelsan), [@lson-lee](https://github.com/lson-lee), [@cszwdy](https://github.com/cszwdy), [@Aoldbald](https://github.com/Aoldbald), [@potpot3](https://github.com/potpot3), [@yangxiaofei819](https://github.com/yangxiaofei819), [@nevenhsu](https://github.com/nevenhsu), [@shuangwei-Ye](https://github.com/shuangwei-Ye), [@IUMonster](https://github.com/IUMonster), [@zhanggh126](https://github.com/zhanggh126), [@xiaoweili126](https://github.com/xiaoweili126), [@shenxianmq](https://github.com/shenxianmq), [@rugal7699](https://github.com/rugal7699), [@painkiller2049](https://github.com/painkiller2049), [@tommy762](https://github.com/tommy762), [@tiannip](https://github.com/tiannip), [@Tiaoge-tou](https://github.com/Tiaoge-tou), [@skyezhangF](https://github.com/skyezhangF), [@DDDDEEP](https://github.com/DDDDEEP), [@CJohnSnow](https://github.com/CJohnSnow), [@shanaiardor](https://github.com/shanaiardor), [@wehnes](https://github.com/wehnes), [@SantaJiang](https://github.com/SantaJiang), [@orzdesu](https://github.com/orzdesu), [@shengyifan](https://github.com/shengyifan), [@QBYLHQ](https://github.com/QBYLHQ), [@kurtzou1](https://github.com/kurtzou1), [@TravelC](https://github.com/TravelC), [@f\*\*\*\*\*\*\*](https://github.com/fucknima), [@mizukico](https://github.com/mizukico), [@turtle4512](https://github.com/turtle4512), [@CrazyBunQnQ](https://github.com/CrazyBunQnQ), [@lwjailjq-spec](https://github.com/lwjailjq-spec), [@hkk818](https://github.com/hkk818), [@AirEcho825](https://github.com/AirEcho825), [@asdaffeqqr](https://github.com/asdaffeqqr), [@jazz-zzzz](https://github.com/jazz-zzzz), [@Canon329](https://github.com/Canon329), [@llpgf](https://github.com/llpgf), [@wyx813562408](https://github.com/wyx813562408), [@GirlNet](https://github.com/GirlNet), [@yangliguo7](https://github.com/yangliguo7), [@vuongtqchip](https://github.com/vuongtqchip), [@danielmx98](https://github.com/danielmx98), [@vpromise](https://github.com/vpromise), [@starlighteryuan-rgb](https://github.com/starlighteryuan-rgb), [@Jean-Zhang999](https://github.com/Jean-Zhang999), [@devinhurry](https://github.com/devinhurry), [@zhaobenshan-cmd](https://github.com/zhaobenshan-cmd), [@ethan-unplugged](https://github.com/ethan-unplugged), [@huanhuxilu](https://github.com/huanhuxilu), [@Y2JING](https://github.com/Y2JING), [@lin465](https://github.com/lin465), [@ZEERDEER](https://github.com/ZEERDEER), [@Haseenesss](https://github.com/Haseenesss), [@xavierskip](https://github.com/xavierskip), [@Levier007](https://github.com/Levier007), [@XuanLIN0224](https://github.com/XuanLIN0224), [@kaiying1994](https://github.com/kaiying1994), [@zhaozhen197](https://github.com/zhaozhen197), [@igobypc](https://github.com/igobypc), [@nimohe](https://github.com/nimohe), [@Glaucus-Kwok](https://github.com/Glaucus-Kwok), [@1614912120](https://github.com/1614912120), [@sofaseakk](https://github.com/sofaseakk), [@Eylock](https://github.com/Eylock), [@tututuhehehe](https://github.com/tututuhehehe), [@dovelflab](https://github.com/dovelflab), [@daiadong](https://github.com/daiadong), [@l1uvu](https://github.com/l1uvu), [@torg20](https://github.com/torg20), [@2k002](https://github.com/2k002), [@rzhang-tech](https://github.com/rzhang-tech), [@edwardzgy](https://github.com/edwardzgy), [@sevenspan](https://github.com/sevenspan), [@unionpacificy](https://github.com/unionpacificy), [@wendaocode](https://github.com/wendaocode), [@zhegemimahaolihai666](https://github.com/zhegemimahaolihai666), [@rhotov](https://github.com/rhotov), [@Arvinnma](https://github.com/Arvinnma), [@abissa](https://github.com/abissa), [@ckuffff](https://github.com/ckuffff), [@xiaopebaka](https://github.com/xiaopebaka), [@xiaoxiaocos](https://github.com/xiaoxiaocos), [@BTFKM](https://github.com/BTFKM), [@UKhhh](https://github.com/UKhhh), [@bagasromadon](https://github.com/bagasromadon), [@wangkoukouX](https://github.com/wangkoukouX), [@Klien-m](https://github.com/Klien-m), [@hycailxy](https://github.com/hycailxy), [@CCCGoat](https://github.com/CCCGoat), [@NJimmi](https://github.com/NJimmi), [@qooxxp](https://github.com/qooxxp), [@lhailiang20-hue](https://github.com/lhailiang20-hue), [@lucaAce1024](https://github.com/lucaAce1024), [@dejavuwl](https://github.com/dejavuwl), [@KANATA23333](https://github.com/KANATA23333), [@wowkiseki](https://github.com/wowkiseki), [@wcashew](https://github.com/wcashew), [@Chidober](https://github.com/Chidober), [@Orreroem](https://github.com/Orreroem), [@XIAMI2016](https://github.com/XIAMI2016), [@StrayDogA8](https://github.com/StrayDogA8), [@HFYKratos](https://github.com/HFYKratos), [@iriotssos](https://github.com/iriotssos), [@oneincase](https://github.com/oneincase), [@hx23840](https://github.com/hx23840)。
+- **虛擬手把與齒輪選單**：iOS 遊戲內齒輪選單和虛擬手把原地編輯的互動，參考了 [@neexuan](https://github.com/neexuan) 在 [#134](https://github.com/hridss/raynex/pull/134) 帶來的 MeloNX 風格設計，Raynex 重新實作。感謝 MeloNX 在 iOS 上探索的這套互動。
+- **Ryujinx**（Ryujinx Team and Contributors，MIT）：系統服務與著色器翻譯的上游，Raynex 的相容層建立在它之上。
 - **[NX2Apple](https://github.com/LNPANDY/NX2Apple)**（LNPANDY，MIT）：啟動器介面的上游。
-- **[nxnative](https://github.com/seedds/nxnative)**（seedds，MIT，Copyright (c) 2026 seedds）：直連圖形層的原作，S2Arm 把遊戲圖形直接接到 Metal 的這一層源自這份工作。沒有這份慷慨的開源，就沒有今天的直連路線。它的分支 **[kartnative](https://github.com/pahorema/kartnative)**（MIT）是大型稀疏貼圖按塊共享堆積頁做法的來源。
+- **[nxnative](https://github.com/seedds/nxnative)**（seedds，MIT，Copyright (c) 2026 seedds）：直連圖形層的原作，Raynex 把遊戲圖形直接接到 Metal 的這一層源自這份工作。沒有這份慷慨的開源，就沒有今天的直連路線。它的分支 **[kartnative](https://github.com/pahorema/kartnative)**（MIT）是大型稀疏貼圖按塊共享堆積頁做法的來源。
 - **[d2r-mobile](https://github.com/jhaizhou-ops/d2r-mobile)**（MIT）：開拓了這條技術路線，第一次把自己的 Switch 遊戲原生帶到 iPhone、iPad、Mac、Android 和鴻蒙。
 - **Impactor**（Samara M，MIT）與 **apple-codesign**（MPL-2.0）：Windows 端的簽名裝機。
 - **LNPANDY** 及 iOS 遊戲庫外殼的原作者與貢獻者：外殼與 RomFS 封存子系統。
@@ -193,8 +193,8 @@ S2Arm 站在社群的肩膀上。
 
 ## Star 走勢
 
-<a href="https://star-history.com/#jhaizhou-ops/S2Arm&Date"><picture><source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=jhaizhou-ops/S2Arm&type=Date&theme=dark" /><img alt="Star History" src="https://api.star-history.com/svg?repos=jhaizhou-ops/S2Arm&type=Date" /></picture></a>
+<a href="https://star-history.com/#hridss/raynex&Date"><picture><source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=hridss/raynex&type=Date&theme=dark" /><img alt="Star History" src="https://api.star-history.com/svg?repos=hridss/raynex&type=Date" /></picture></a>
 
 ## 授權與聲明
 
-S2Arm 以 [Apache License 2.0](LICENSE) 開源。本專案不提供任何遊戲，也不提供金鑰；遊戲原件請自行合法取得。S2Arm 與 Nintendo 沒有隸屬或授權關係，遊戲名稱與商標歸各自權利人所有。
+Raynex 以 [Apache License 2.0](LICENSE) 開源。本專案不提供任何遊戲，也不提供金鑰；遊戲原件請自行合法取得。Raynex 與 Nintendo 沒有隸屬或授權關係，遊戲名稱與商標歸各自權利人所有。

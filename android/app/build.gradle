@@ -195,7 +195,7 @@ if (gameDirName) {
 //   换了密钥，机上已装的同款包就覆盖不了，所以只在第一次出正式包时生成，以后一直复用。
 //   S2ARM_ANDROID_RELEASE_KEYSTORE 可指到别处（例如多台出包机共用一把）；口令在同名 .pass 文件里（仅属主可读）。
 def releaseKeystore = file(System.getenv('S2ARM_ANDROID_RELEASE_KEYSTORE')
-    ?: "${System.getenv('ANDROID_USER_HOME') ?: System.getProperty('user.home') + '/.android'}/s2arm-release.p12")
+    ?: "${System.getenv('ANDROID_USER_HOME') ?: System.getProperty('user.home') + '/.android'}/raynex-release.p12")
 def releasePassFile = file(releaseKeystore.path + '.pass')
 def releaseRequested = gradle.startParameter.taskNames.any { it.toLowerCase(Locale.ROOT).contains('release') }
 // Explicit test installs may coexist with the player's app; never change game identity.
@@ -222,8 +222,8 @@ if (releaseRequested && !releaseKeystore.isFile()) {
     releasePassFile.setReadable(false, false); releasePassFile.setReadable(true, true)
     releasePassFile.setWritable(false, false); releasePassFile.setWritable(true, true)
     def keytool = "${System.getProperty('java.home')}/bin/keytool"
-    def run = [keytool, '-genkeypair', '-storetype', 'PKCS12', '-keystore', releaseKeystore.path, '-alias', 's2arm',
-               '-keyalg', 'RSA', '-keysize', '3072', '-validity', '36500', '-dname', 'CN=S2Arm player build',
+    def run = [keytool, '-genkeypair', '-storetype', 'PKCS12', '-keystore', releaseKeystore.path, '-alias', 'raynex',
+               '-keyalg', 'RSA', '-keysize', '3072', '-validity', '36500', '-dname', 'CN=Raynex player build',
                '-storepass:file', releasePassFile.path, '-keypass:file', releasePassFile.path].execute()   // 口令不上命令行
     run.waitForProcessOutput(System.out, System.err)
     if (run.exitValue() != 0 || !releaseKeystore.isFile()) {

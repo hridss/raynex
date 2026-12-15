@@ -71,7 +71,7 @@ rsync -rlpDc --delete --exclude /build/ --exclude .git --exclude obj/ --exclude 
 CL=; [ -f "$S/pack/shell/closure.py" ] && [ -f "$S/pack/stage_inputs/shell.tsv" ] && grep -q -- '--list-from' "$S/pack/shell/closure.py" && \
   python3 "$S/pack/shell/closure.py" mark "$S" --list-from "$R" > /dev/null 2>&1 && CL=1
 rm -f "$B/cs/nxaot_ios.err"; timeout "${GATE_IOS_WORK_S:-900}" make -s -C "$S" ios S2A_CS=1 IOS_BUNDLE=io.s2arm.gatecheck BUILD="$B" > "$B/gate.log" 2>&1; rc=$?
-X=$B/ios/S2Arm.app/S2Arm
+X=$B/ios/Raynex.app/S2Arm
 if [ $rc = 0 ] && [ -x "$X" ]; then ok=1; else ok=0; fi
 CLR=; if [ $ok = 1 ] && [ -n "$CL" ]; then CLR=$(python3 "$S/pack/shell/closure.py" check "$S" 2>&1); [ $? = 0 ] && echo "$CLR" || { ok=0; rc=3; }; fi
 # 全外置（11-04）：make ios 只出与游戏无关的壳；按款这一半再用同一款现成改写产物写一次游戏镜像包（ios/embed.py，出包组装 pack/ship_ext.py 调的同一份）

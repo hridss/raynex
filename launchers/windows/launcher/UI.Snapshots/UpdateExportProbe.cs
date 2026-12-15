@@ -105,9 +105,9 @@ static class UpdateExportProbe
             OpenExport(stale);
             var boxes = w.GetVisualDescendants().OfType<CheckBox>().Where(c => Id(c)?.StartsWith("exportgame.device.") == true).ToList();
             Check(fails, $"确认页打开时设备一台都不勾（{boxes.Count} 台）", boxes.Count == 4 && boxes.All(b => b.IsChecked != true));
-            Check(fails, "Apple ID 签：本版 S2Arm 那台可勾", Box("OWN-0000000000000000000000000000000AAA111")?.IsEnabled == true);
-            Check(fails, "Apple ID 签：没装 S2Arm 那台可勾、写「先装」、给入口", Box("BARE-000000000000000000000000000000BBB222")?.IsEnabled == true
-                && Texts(w).Contains("这台还没装 S2Arm（先装）") && Ids(w).Contains("exportgame.console.BARE-000000000000000000000000000000BBB222"));
+            Check(fails, "Apple ID 签：本版 Raynex 那台可勾", Box("OWN-0000000000000000000000000000000AAA111")?.IsEnabled == true);
+            Check(fails, "Apple ID 签：没装 Raynex 那台可勾、写「先装」、给入口", Box("BARE-000000000000000000000000000000BBB222")?.IsEnabled == true
+                && Texts(w).Contains("这台还没装 Raynex（先装）") && Ids(w).Contains("exportgame.console.BARE-000000000000000000000000000000BBB222"));
             // 「去 S2Arm 卡」紧跟在那一行的说明后面：和「这台还没装 S2Arm（先装）」在同一个父容器里、在它右边、上下重叠（同一行），且在这台的勾选框下面
             {
                 var link = Buttons(w).First(b => Id(b) == "exportgame.console.BARE-000000000000000000000000000000BBB222");
@@ -115,7 +115,7 @@ static class UpdateExportProbe
                 var lp = link.TranslatePoint(new Avalonia.Point(0, 0), w)!.Value; var np = note.TranslatePoint(new Avalonia.Point(0, 0), w)!.Value;
                 var bp = Box("BARE-000000000000000000000000000000BBB222")!.TranslatePoint(new Avalonia.Point(0, 0), w)!.Value;
                 var gap = lp.X - (np.X + note.Bounds.Width);
-                Check(fails, $"「去 S2Arm 卡」紧跟说明文字（同一行、间距 {gap:F0}px）", ReferenceEquals(link.Parent, note.Parent) && gap is >= 0 and <= 24
+                Check(fails, $"「去 Raynex 卡」紧跟说明文字（同一行、间距 {gap:F0}px）", ReferenceEquals(link.Parent, note.Parent) && gap is >= 0 and <= 24
                     && lp.Y < np.Y + note.Bounds.Height && np.Y < lp.Y + link.Bounds.Height && np.Y > bp.Y);
             }
             Check(fails, "设备行写类型 + 名字 + 这款状态", Texts(w).Contains("iPhone · 我的 iPhone") && Texts(w).Contains("已装旧版这款") && Texts(w).Contains("iPad · BBB222"));
@@ -127,12 +127,12 @@ static class UpdateExportProbe
             Set(w, "phoneOverview", overview);
             // 自签：三种设备行
             Set(w, "exportSignPick", "none"); Call(w, "Render"); Settle(w);
-            Check(fails, "自签：外部 S2Arm 导入了证书 → 可勾、不写先导入", Box("EXT-CERT-0000000000000000000000000CCC333")?.IsEnabled == true);
-            Check(fails, "自签：外部 S2Arm 没导入证书 → 可勾、写「先导入」", Box("EXT-NOCERT-00000000000000000000000DDD444")?.IsEnabled == true
-                && Texts(w).Any(t => t.StartsWith("先在手机上打开 S2Arm → 右上角齿轮 →「签名证书」导入")) && !Ids(w).Contains("exportgame.console.EXT-NOCERT-00000000000000000000000DDD444"));
+            Check(fails, "自签：外部 Raynex 导入了证书 → 可勾、不写先导入", Box("EXT-CERT-0000000000000000000000000CCC333")?.IsEnabled == true);
+            Check(fails, "自签：外部 Raynex 没导入证书 → 可勾、写「先导入」", Box("EXT-NOCERT-00000000000000000000000DDD444")?.IsEnabled == true
+                && Texts(w).Any(t => t.StartsWith("先在手机上打开 Raynex → 右上角齿轮 →「签名证书」导入")) && !Ids(w).Contains("exportgame.console.EXT-NOCERT-00000000000000000000000DDD444"));
             Check(fails, "自签：启动器签的那台置灰、写原因", Box("OWN-0000000000000000000000000000000AAA111")?.IsEnabled == false
-                && Texts(w).Any(t => t.StartsWith("这台的 S2Arm 是启动器签的")));
-            Check(fails, "自签：没装 S2Arm 那台置灰", Box("BARE-000000000000000000000000000000BBB222")?.IsEnabled == false);
+                && Texts(w).Any(t => t.StartsWith("这台的 Raynex 是启动器签的")));
+            Check(fails, "自签：没装 Raynex 那台置灰", Box("BARE-000000000000000000000000000000BBB222")?.IsEnabled == false);
             Check(fails, "类型读不到写「设备」", Texts(w).Contains("设备 · 备用机"));
             // 自签 + 独立 App：设备一律置灰、写「只能导出到文件夹」
             Set(w, "exportLayoutPick", "standalone"); Call(w, "Render"); Settle(w);
@@ -147,7 +147,7 @@ static class UpdateExportProbe
             Set(w, "devCert", (JsonElement?)JsonDocument.Parse("""{"imported":true,"active":true,"cert":null}""").RootElement.Clone());
             string? Note() => w.GetVisualDescendants().OfType<TextBlock>().FirstOrDefault(t => Id(t) == "exportgame.layout.note")?.Text;
             Set(w, "exportSignPick", "appleId"); Set(w, "exportLayoutPick", "shell"); Call(w, "Render"); Settle(w);
-            Check(fails, "出法选通用 S2Arm：没有提示行", Note() is null);
+            Check(fails, "出法选通用 Raynex：没有提示行", Note() is null);
             Set(w, "exportLayoutPick", "standalone"); Call(w, "Render"); Settle(w);
             Check(fails, "独立 App + Apple ID：免费账号那句", Note()?.StartsWith("免费 Apple ID") == true);
             Set(w, "exportSignPick", "none"); Call(w, "Render"); Settle(w);
@@ -201,14 +201,14 @@ static class UpdateExportProbe
             var shown = Activator.CreateInstance(runType, [stale.Id, "appleId", "shell", (IReadOnlyList<string>)["OWN-0000000000000000000000000000000AAA111", "BARE-000000000000000000000000000000BBB222"]])!;
             var shownRows = (System.Collections.IDictionary)runType.GetField("Rows")!.GetValue(shown)!;
             shownRows["OWN-0000000000000000000000000000000AAA111"] = ("succeeded", "", (string?)null);
-            shownRows["BARE-000000000000000000000000000000BBB222"] = ("failed", "手机上还没装 S2Arm：先点「安装 S2Arm」装好 App，再推游戏。", (string?)"shell_install_required");
+            shownRows["BARE-000000000000000000000000000000BBB222"] = ("failed", "手机上还没装 Raynex：先点「安装 Raynex」装好 App，再推游戏。", (string?)"shell_install_required");
             runs[stale.Id] = shown;
             Set(w, "selectedGame", stale.Id); Navigate(w, "exportgame"); Settle(w);
-            Check(fails, "逐台结果：成功那台「已装到这台」、失败那台有原因 + 重试 + 去 S2Arm 卡",
+            Check(fails, "逐台结果：成功那台「已装到这台」、失败那台有原因 + 重试 + 去 Raynex 卡",
                 Texts(w).Contains("✓ 已装到这台") && Ids(w).Contains("exportgame.retry.BARE-000000000000000000000000000000BBB222")
-                && !Ids(w).Contains("exportgame.retry.OWN-0000000000000000000000000000000AAA111") && Texts(w).Contains("去 S2Arm 卡"));
+                && !Ids(w).Contains("exportgame.retry.OWN-0000000000000000000000000000000AAA111") && Texts(w).Contains("去 Raynex 卡"));
             Save(w, Path.Combine(outDir, "export_4_per_device_results.png"));
-            Check(fails, "通用 S2Arm 成功页：不写旧独立 App 存档怎么搬", !Ids(w).Contains("exportgame.saveCarry"));
+            Check(fails, "通用 Raynex 成功页：不写旧独立 App 存档怎么搬", !Ids(w).Contains("exportgame.saveCarry"));
             // 独立 App：逐台成功 / 导出到文件夹成功都写「之前用独立 App 装过的游戏，存档在旧 App 里……」
             var standaloneRun = Activator.CreateInstance(runType, [stale.Id, "devCert", "standalone", (IReadOnlyList<string>)["OWN-0000000000000000000000000000000AAA111"]])!;
             ((System.Collections.IDictionary)runType.GetField("Rows")!.GetValue(standaloneRun)!)["OWN-0000000000000000000000000000000AAA111"] = ("succeeded", "", (string?)null);

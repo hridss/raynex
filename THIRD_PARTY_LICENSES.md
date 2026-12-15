@@ -2,7 +2,7 @@
 
 S2Arm 本身以 Apache License 2.0 授权（仓库根目录 [LICENSE](LICENSE) 与 [NOTICE](NOTICE)）。版权人写 **S2Arm contributors**。下表按当前树重新核对，不是只抄旧清单。
 
-「进 .app」表示 Mac 启动器 `S2Arm.app` 会带上（Runtime、引擎树或链进宿主）。「进 IPA」表示装到 iPhone 的游戏包进程里会带上。构建机才用、玩家包里没有的，两列都写否。安卓 APK 单列在后面一节。本清单是唯一来源，[docs/第三方依赖.md](docs/第三方依赖.md) 只指向这里。
+「进 .app」表示 Mac 启动器 `Raynex.app` 会带上（Runtime、引擎树或链进宿主）。「进 IPA」表示装到 iPhone 的游戏包进程里会带上。构建机才用、玩家包里没有的，两列都写否。安卓 APK 单列在后面一节。本清单是唯一来源，[docs/第三方依赖.md](docs/第三方依赖.md) 只指向这里。
 
 | 组件 | 版本 | 许可 | 来源 | 进 .app | 进 IPA |
 | --- | --- | --- | --- | --- | --- |

@@ -37,6 +37,7 @@ public final class LibraryActivity extends Activity {
     // 右侧面板分两节，各由一个圆钮打开（同 iOS：齿轮开 App 自己的设置，调节图标开正中这款的「游戏设置」）
     static final int PANEL_APP = 0, PANEL_GAME = 1;
     private LinearLayout appSection, gameSection;
+    private android.view.View appCardsView;   // App 设置卡片容器（加 / 删游戏目录后原地重建）
     private Button exportButton;   // 报修忙碌状态锚点（不上屏；进度走状态行）
     private int panelShown = -1;   // 开着的那一节；-1 = 面板收着
     // 面板开着时系统返回键先收面板（#2535：原先返回键直接关掉游戏库）；面板收着不登记，返回照系统缺省。
@@ -60,6 +61,7 @@ public final class LibraryActivity extends Activity {
         PICK_MOD_ZIP = 5, PICK_MOD_DIR = 6, PICK_SAVE = 7, EXPORT_SAVE = 8,
         PICK_DRIVER_ZIP = 10, PICK_DRIVER_DIR = 11;
     private static final int REQUEST_GAME_NOTIFICATIONS = 9;
+    private static final int PICK_GAME_DIR = 12;   // 设置「游戏目录」：ACTION_OPEN_DOCUMENT_TREE
     private static final String STATE_NOTIFICATION_LAUNCH = "pendingNotificationLaunch";
     private String pendingNotificationLaunch;
     // 资源替换类 mod（GameMods）：面板打开时正中那张卡片的那一款；一次只做一件（导入 / 开关 / 删除）
@@ -132,7 +134,8 @@ public final class LibraryActivity extends Activity {
         more.addView(appSection);
         more.addView(gameSection);
         appSection.addView(sectionHeader(R.string.settings_app_section));
-        appSection.addView(buildAppCards());
+        appCardsView = buildAppCards();
+        appSection.addView(appCardsView);
         gameSection.addView(sectionHeader(R.string.settings_game_section));
         // 这一节对准正中那款（面板打开时那张卡片）：小封面 + 名字 + 状态，再排分组卡片
         gameSection.addView(buildGameHead());
@@ -349,6 +352,24 @@ public final class LibraryActivity extends Activity {
             SettingsCards.Row.action(getString(R.string.appsettings_pack), getString(R.string.odpack_beta_note), this::openPack),
             SettingsCards.Row.value(getString(R.string.appsettings_data_folder), getString(R.string.appsettings_data_note), getString(R.string.appsettings_data_value))
         )));
+        // 游戏目录（同 iOS 壳的「游戏来源」）：玩家指定本机存储 / SD 卡上的文件夹，App 启动 / 回前台 / 刷新时扫其中的两件套。
+        java.util.List<SettingsCards.Row> gameDirRows = new java.util.ArrayList<>();
+        gameDirRows.add(SettingsCards.Row.action(getString(R.string.game_dirs_add), getString(R.string.game_dirs_add_note), this::pickGameDir));
+        java.util.List<GameDirs.Dir> gameDirs = GameDirs.list(this);
+        if (gameDirs.isEmpty())
+            gameDirRows.add(SettingsCards.Row.value(getString(R.string.game_dirs_none), getString(R.string.game_dirs_none_note), ""));
+        boolean needsAllFiles = false;
+        for (GameDirs.Dir dir : gameDirs) {
+            boolean readable = dir.readable();
+            if (!readable) needsAllFiles = true;
+            String note = readable ? dir.path.getAbsolutePath()
+                : dir.path == null ? getString(R.string.game_dirs_unsupported) : getString(R.string.game_dirs_need_access);
+            GameDirs.Dir shown = dir;
+            gameDirRows.add(SettingsCards.Row.action(dir.name, note, () -> confirmRemoveGameDir(shown)));
+        }
+        if (needsAllFiles)
+            gameDirRows.add(SettingsCards.Row.action(getString(R.string.game_dirs_grant), getString(R.string.game_dirs_grant_note), this::openAllFilesAccess));
+        appSections.add(new SettingsCards.Section(getString(R.string.game_dirs_group), getString(R.string.game_dirs_note), gameDirRows));
         appSections.add(new SettingsCards.Section(getString(R.string.appsettings_group_link), getString(R.string.appsettings_link_note), java.util.List.of(
             SettingsCards.Row.action(getString(R.string.appsettings_local_wireless), getString(R.string.appsettings_ldn_note), () -> AndroidLdnSettings.show(this)),
             SettingsCards.Row.action(getString(R.string.appsettings_nextendo), getString(R.string.appsettings_nextendo_note), () -> AndroidNextendoSettings.show(this))
@@ -545,15 +566,44 @@ public final class LibraryActivity extends Activity {
         return cards;
     }
 
-    // ---- 两件套导入（「放这里导入」）----
+    // ---- 游戏目录（GameDirs）：设置里加 / 移除本机存储或 SD 卡上的文件夹，扫其中的 .s2arm + .img 两件套 ----
 
-    private String folderShown() {
-        java.io.File[] media = getExternalMediaDirs();
-        return ImportFolder.shown(media == null || media.length == 0 ? null : media[0],
-            android.os.Environment.getExternalStorageDirectory(), getPackageName());
+    private void pickGameDir() {
+        startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), PICK_GAME_DIR);
     }
 
-    /** 「刷新」：马上再扫一遍导入文件夹（同回到前台时那一遍）。 */
+    /** 游戏目录增删后重建 App 设置卡片：新行与状态立刻可见（游戏设置那一节不动）。 */
+    private void rebuildAppCards() {
+        if (appCardsView == null) return;
+        int index = appSection.indexOfChild(appCardsView);
+        appSection.removeView(appCardsView);
+        appCardsView = buildAppCards();
+        appSection.addView(appCardsView, index);
+    }
+
+    private void confirmRemoveGameDir(GameDirs.Dir dir) {
+        new android.app.AlertDialog.Builder(this)
+            .setTitle(R.string.game_dirs_remove_title)
+            .setMessage(getString(R.string.game_dirs_remove_message, dir.path == null ? dir.name : dir.path.getAbsolutePath()))
+            .setPositiveButton(R.string.game_dirs_remove, (dialog, which) -> {
+                GameDirs.remove(this, dir);
+                rebuildAppCards();
+                show(getString(R.string.game_dirs_removed));
+            })
+            .setNegativeButton(android.R.string.cancel, null)
+            .show();
+    }
+
+    /** 读不到目录时唯一可能的原因是全盘访问没开：带玩家去系统页开（不在这里挡）。 */
+    private void openAllFilesAccess() {
+        try {
+            startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                android.net.Uri.parse("package:" + getPackageName())));
+        } catch (RuntimeException unavailable) {
+            show(getString(R.string.game_dirs_grant_unavailable));
+        }
+    }
+
     private void refreshImports() {
         status.setVisibility(android.view.View.GONE);
         importLines.clear();
@@ -570,7 +620,7 @@ public final class LibraryActivity extends Activity {
     private void showImportHelp() {
         new android.app.AlertDialog.Builder(this)
             .setTitle(R.string.import_how_title)
-            .setMessage(getString(R.string.import_how_text, folderShown()))
+            .setMessage(getString(R.string.import_how_text))
             .setPositiveButton(R.string.import_refresh, (dialog, which) -> refreshImports())
             .setNegativeButton(R.string.import_dismiss, null)
             .show();
@@ -1164,7 +1214,7 @@ public final class LibraryActivity extends Activity {
             String name = names.getOrDefault(titleId, titleId);
             new android.app.AlertDialog.Builder(this)
                 .setTitle(R.string.library_image_missing_title)
-                .setMessage(getString(R.string.library_image_missing_text, name, folderShown()))
+                .setMessage(getString(R.string.library_image_missing_text, name))
                 .setPositiveButton(R.string.import_refresh, (d, w) -> refreshImports())
                 .setNegativeButton(R.string.import_dismiss, null)
                 .show();
@@ -1659,6 +1709,15 @@ public final class LibraryActivity extends Activity {
         }
         if ((request == PICK_DRIVER_ZIP || request == PICK_DRIVER_DIR) && result == RESULT_OK && data != null && data.getData() != null)
             importDriver(request == PICK_DRIVER_ZIP, data.getData());
+        if (request == PICK_GAME_DIR) {
+            if (result == RESULT_OK && data != null && data.getData() != null && GameDirs.add(this, data.getData())) {
+                rebuildAppCards();
+                show(getString(R.string.game_dirs_added));
+                refreshImports();
+            } else if (result == RESULT_OK) {
+                show(getString(R.string.game_dirs_unsupported));
+            }
+        }
         if (request == SAVE_DIAGNOSTICS) {
             String name = pendingSave;
             pendingSave = null;

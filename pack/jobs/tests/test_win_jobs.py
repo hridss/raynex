@@ -376,8 +376,8 @@ class FakeW:
 
 
 class KeepInstalledTeam(unittest.TestCase):
-    """手机上已装的 S2Arm 是哪个团队的就接着用哪个（A11 之后的数据风险：多团队账号的存档团队 = 登录那刻列表第一个，重新登录会变 → 换包名 → 手机上多出一个
-    S2Arm、旧存档看不见）。期望手写自上面那条规则，不跑被测实现能得出"""
+    """手机上已装的 Raynex 是哪个团队的就接着用哪个（A11 之后的数据风险：多团队账号的存档团队 = 登录那刻列表第一个，重新登录会变 → 换包名 → 手机上多出一个
+    Raynex、旧存档看不见）。期望手写自上面那条规则，不跑被测实现能得出"""
     T, S = "ABCDE12345", "FGHIJ67890"
 
     def setUp(self):
@@ -544,7 +544,7 @@ class WinInstall(unittest.TestCase):
         self.t = Path(tempfile.mkdtemp()); self.addCleanup(lambda: __import__("shutil").rmtree(self.t, ignore_errors=True))
         p = patch.object(install, "host_platform", lambda: "windows"); p.start(); self.addCleanup(p.stop)   # Windows 那条路的用例：跑在 Linux 开发机上也按 Windows 核
         p = patch.object(install, "phone_games", lambda c, ph: set()); p.start(); self.addCleanup(p.stop)   # 读手机游戏清单另有用例
-        p = patch.object(install, "pick_pack_root", lambda c, ph, g: f"Library/Application Support/S2Arm/games/{g}/资源包"); p.start(); self.addCleanup(p.stop)   # 选哪处另有用例（test_install）
+        p = patch.object(install, "pick_pack_root", lambda c, ph, g: f"Library/Application Support/Raynex/games/{g}/资源包"); p.start(); self.addCleanup(p.stop)   # 选哪处另有用例（test_install）
         (self.t / "lib").mkdir(); (self.t / "logs").mkdir()
         self.gid = "0100000000000047"
         self.progress_events = []   # 作业计数事件 (done, total, unit)
@@ -555,17 +555,17 @@ class WinInstall(unittest.TestCase):
         ios_fixture(self.c, self.gid)   # 出好的 iPhone 版：image/ios/kit + image/ios/pack
 
     def go(self, w, **r):
-        """「安装 S2Arm」的 Windows 分支（update_phone → phone_for → WinPhone + assemble_shell + install_shell：plumesign 签名装壳）"""
+        """「安装 Raynex」的 Windows 分支（update_phone → phone_for → WinPhone + assemble_shell + install_shell：plumesign 签名装壳）"""
         import ipa as packer
         r = {"device": "U1", **r}   # 装机一律带玩家选的那台；device=None 测「没带设备号」
         self.c.r.update({k: v for k, v in r.items() if v is not None})
         if r["device"] is None: self.c.r.pop("device", None)
         gid = self.c.r["gameId"].upper()
-        # assemble_shell 替身：在游戏库临时目录出一个真 zip ipa（WinPhone.install 不解包，但 install_shell 要把它放到默认位置根 S2Arm.ipa）
+        # assemble_shell 替身：在游戏库临时目录出一个真 zip ipa（WinPhone.install 不解包，但 install_shell 要把它放到默认位置根 Raynex.ipa）
         def fake_assemble(c, *, dest=None):
-            self.assembled = self.t / "lib" / ".container-t" / "S2Arm.ipa"; self.assembled.parent.mkdir(exist_ok=True)
+            self.assembled = self.t / "lib" / ".container-t" / "Raynex.ipa"; self.assembled.parent.mkdir(exist_ok=True)
             with __import__("zipfile").ZipFile(self.assembled, "w") as z:
-                z.writestr("Payload/S2Arm.app/Info.plist", __import__("plistlib").dumps({"CFBundleIdentifier": "dev.s2arm.games", "CFBundleExecutable": "S2Arm"}))
+                z.writestr("Payload/Raynex.app/Info.plist", __import__("plistlib").dumps({"CFBundleIdentifier": "dev.s2arm.games", "CFBundleExecutable": "S2Arm"}))
             return self.assembled, [], "SID1"
         import rewrite_refresh   # 改写产物核对另有单测（test_rewrite_refresh）；这里只测 Windows 装机
         with patch.object(self.m, "win_install_mod", return_value=w), \
@@ -584,7 +584,7 @@ class WinInstall(unittest.TestCase):
         # plumesign 定的包名记在这台的设备记录里（不再有 bundle.txt），下次 WinPhone 起来就认得、覆盖装前能备份
         rec = layout.load_device(self.c, "U1")
         self.assertEqual((rec["bundleId"], rec.get("games", {}), rec["shellId"]), ("s2arm.T.0100", {}, "SID1"))   # 只装壳、不推任何一款
-        self.assertTrue((self.t / "lib" / "S2Arm.ipa").is_file())
+        self.assertTrue((self.t / "lib" / "Raynex.ipa").is_file())
         with patch.object(self.m, "win_install_mod", return_value=w), as_windows(self.m):
             self.assertEqual(self.m.WinPhone(self.c).bid, "s2arm.T.0100")
 
@@ -739,7 +739,7 @@ class WinInstall(unittest.TestCase):
         def fake_run(cmd, **k):
             seen["cmd"] = [str(x) for x in cmd]
             out = Path(cmd[cmd.index("-o") + 1]); buf = io.BytesIO()
-            with zipfile.ZipFile(buf, "w") as z: z.writestr("Payload/S2Arm.app/Info.plist", plistlib.dumps({"CFBundleIdentifier": "s2arm.t.0100.ABCDE12345"}))
+            with zipfile.ZipFile(buf, "w") as z: z.writestr("Payload/Raynex.app/Info.plist", plistlib.dumps({"CFBundleIdentifier": "s2arm.t.0100.ABCDE12345"}))
             out.write_bytes(buf.getvalue())
             return subprocess.CompletedProcess(cmd, 0, "Installation progress: 100%\nInstallation complete!\n", "")
         def fake_push(udid, bid, pack, devpush=None, full=False, say=None, docs=None, ctx=None, apply_after=False, progress=None, stage=None, pack_root=None, accept_low_space=False):
@@ -757,7 +757,7 @@ class WinInstall(unittest.TestCase):
         self.assertEqual(cmd[:-1], ["C:/Impactor/plumesign.exe", "sign", "--package", str(self.assembled),
                                     "--apple-id", "--register-and-install", "--udid", "7", "-o"])
         self.assertIn("signed.ipa", cmd[-1])   # 签名输出文件名含 signed.ipa
-        self.assertNotIn("push", seen, "安装 S2Arm 只装壳，不推资源包")
+        self.assertNotIn("push", seen, "安装 Raynex 只装壳，不推资源包")
         self.assertEqual((res["bundleId"], res["device"]), ("s2arm.t.0100.ABCDE12345", "U1"))
 
     def test_bundled_impactor_zero_jump(self):

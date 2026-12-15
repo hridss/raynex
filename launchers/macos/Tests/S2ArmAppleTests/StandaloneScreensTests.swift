@@ -68,8 +68,8 @@ import TestPixels
 
     func testSuccessInstalled() throws {
         let m = model()
-        let app = StandaloneApp(["appName": "Slay the Spire", "ipaPath": "/Users/player/S2Arm 游戏库/games/Slay the Spire/Slay the Spire v1.0.ipa",
-                                 "gameFolder": "/Users/player/S2Arm 游戏库/games/Slay the Spire", "signMode": "devCert",
+        let app = StandaloneApp(["appName": "Slay the Spire", "ipaPath": "/Users/player/Raynex 游戏库/games/Slay the Spire/Slay the Spire v1.0.ipa",
+                                 "gameFolder": "/Users/player/Raynex 游戏库/games/Slay the Spire", "signMode": "devCert",
                                  "expiresAt": NSNumber(value: Date().addingTimeInterval(361 * 86400).timeIntervalSince1970), "expiresKnown": true])
         m.phoneOutcome = PhoneOutcome(device: "iPhone「我的 iPhone」", packFiles: 753, packBytes: 396_361_728, app: app)
         let notes = ["第一次打开前：在 iPhone「设置 → 通用 → VPN 与设备管理」里点开发者「iPhone Developer: …」→「信任」。"]
@@ -78,7 +78,7 @@ import TestPixels
 
     func testSuccessExported() throws {
         let m = model()
-        let folder = "/Users/player/S2Arm 游戏库/games/Slay the Spire"
+        let folder = "/Users/player/Raynex 游戏库/games/Slay the Spire"
         let app = StandaloneApp(["appName": "Slay the Spire", "exported": true, "gameFolder": folder, "ipaPath": folder + "/Slay the Spire v1.0.ipa", "ipaBytes": NSNumber(value: 200_530_283),
                                  "s2armPath": folder + "/Slay the Spire.s2arm", "s2armBytes": NSNumber(value: 31_897_038), "resourcePath": folder + "/Slay the Spire.img",
                                  "resourceLinked": true, "resourceBytes": NSNumber(value: 408_833_955), "readmePath": folder + "/请先读我.txt", "signMode": "external", "signedWith": ["mode": "none", "name": ""],

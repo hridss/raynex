@@ -137,7 +137,7 @@ def validate_runtime(c, runtime, full=False, files=True, doubts=None):
     manifest = read(root / "manifest.json", {})
     if manifest.get("schema") != 1 or manifest.get("engine") != "S2Arm" or manifest.get("target") != "macos-arm64":
         if doubts is None:
-            raise Failure("当前游戏没有完整的 S2Arm Mac 运行版本。", code="runtime_invalid")
+            raise Failure("当前游戏没有完整的 Raynex Mac 运行版本。", code="runtime_invalid")
         got = f"schema={manifest.get('schema')}, engine={manifest.get('engine')}, target={manifest.get('target')}"
         doubts.append(f"运行版本清单对不上（{got}）")
     if not has_runtime_romfs(root):
@@ -302,6 +302,10 @@ def runtime_env(c, game, runtime, input_ok=True):
         env["S2A_INPUT_GUIDE_SHOWN"] = "1"
     if c.r.get("uiLanguage") in ("zh-Hans", "zh-Hant", "en", "ja", "es", "fr"):   # 宿主自己的界面文案（按键引导等）跟启动器界面语言；不再决定游戏语言（见上 gameLanguage）
         env["S2A_UI_LANGUAGE"] = c.r["uiLanguage"]
+    # 在线联机（Nextendo）：启动器登录 / 退出写的就是这份快照，服务层按 NEXTENDO_CONFIG 读它（同安卓 / iOS）。
+    nextendo = c.private / "nextendo.json"
+    if nextendo.is_file():
+        env["NEXTENDO_CONFIG"] = str(nextendo)
     return env
 
 
@@ -409,7 +413,7 @@ def launch(c):
         host, trial = host_update.choose(c, game["id"], runtime, manifest)   # 公共宿主：兼容就换上本版的（这局是试玩），否则用原来的
         executable = host_update.host_exe(c, host)
         if not os.access(executable, os.X_OK):
-            raise Failure("S2Arm Mac 宿主不可执行。", code="permission_denied")
+            raise Failure("Raynex Mac 宿主不可执行。", code="permission_denied")
         input_ok = True
         if c.r.get("launchInputConfig") is not None:
             supported, _ = toolchain.input_interface(c, executable)
@@ -425,7 +429,7 @@ def launch(c):
         import cheats   # 上次崩溃自动关掉的：启动器换了版本就重开一次（多半已修），要在算启动开关之前
         back = cheats.restore_after_update(c, game)
         if back:
-            c.diagnostic("上次游戏崩溃时自动关掉的设置，新版 S2Arm 已重新打开：" + "、".join("帧率" if t == "fps" else "满屏" if t == "fs" else k.split("/", 1)[-1] for t, k in back) + "。", code="crash_restored", severity="warning")
+            c.diagnostic("上次游戏崩溃时自动关掉的设置，新版 Raynex 已重新打开：" + "、".join("帧率" if t == "fps" else "满屏" if t == "fs" else k.split("/", 1)[-1] for t, k in back) + "。", code="crash_restored", severity="warning")
         env.update(community.launch_env(c, game["id"], existing=env))   # 宽屏 / 60 帧宿主开关（社区资源面板，10-27）：关掉的才设，下次启动生效
         # 宿主菜单栏「切换游戏」（macos/front_mac.m）：收尾前在这里留标记，结果带 returnToLibrary，启动器回到游戏库。先删上一局残留
         marker = c.private / "runtime-return" / (c.task + ".flag")
@@ -456,7 +460,7 @@ def launch(c):
                         raise Failure(f"这款游戏的 Mac 运行文件缺了或坏了（例：{broken}），游戏读到它时退出了。重新出一次 Mac 版就能修好；存档不受影响。" + doubt_note,
                                       code="runtime_invalid", internal=str(f)) from None
                     if getattr(c, "last_rc", None) == 86:   # 游戏卡住后被停下（显卡挂死安全停 graphics/nvn/host_adapt.m s2a_gpu_safe_stop、gal_core.m 命令缓冲出错、卡住暂停时玩家选退出 macos/front_mac.m），不是玩完（#1257、#1378）
-                        raise Failure("游戏卡住了，S2Arm 把这局安全停下了。" + doubt_note, code="game_gpu_stopped", internal=str(f)) from None
+                        raise Failure("游戏卡住了，Raynex 把这局安全停下了。" + doubt_note, code="game_gpu_stopped", internal=str(f)) from None
                     raise Failure(f"游戏运行中意外退出了（退出码 {getattr(c, 'last_rc', '?')}）。" + doubt_note, code="game_crashed", internal=str(f)) from None
                 raise
             if trial:
@@ -468,7 +472,7 @@ def launch(c):
             back = marker.exists()
         finally:
             marker.unlink(missing_ok=True)
-            host_update.forget_registrations(app=Path(executable).parents[2])   # 系统起宿主时把它登记成 App、启动台多出「S2ArmGame」：每局结束注销（#1126）；不是真 App 包不碰
+            host_update.forget_registrations(app=Path(executable).parents[2])   # 系统起宿主时把它登记成 App、启动台多出「RaynexGame」：每局结束注销（#1126）；不是真 App 包不碰
             if seed:
                 finish_seed(c, game["id"], log)
             collect_pipeline_seed(c, game["id"], env["S2A_DOCS"])
@@ -489,9 +493,9 @@ def launch(c):
 
 
 VAGUARD = "libs2a_vaguard.dylib"
-HOST_ICON = "S2ArmGame.icns"   # 宿主包默认图标（#994 无封面时的回退）：compile_host 用 make_icns.sh 从 Branding/AppIcon-1024.png 编出
+HOST_ICON = "RaynexGame.icns"   # 宿主包默认图标（#994 无封面时的回退）：compile_host 用 make_icns.sh 从 Branding/AppIcon-1024.png 编出
 HOST_LANGS = ("en", "es", "fr", "ja", "zh-Hans", "zh-Hant")   # 宿主界面文字的六种语言（runtime/include/s2a_ui_lang.h s2a_ui_lang_pick 选出的那六个）
-HOST_LPROJ = "S2ArmHost.strings"   # 宿主界面字符串表：源 ios/l10n/<语言>.lproj/S2ArmHost.strings（#316，与 iOS 宿主同一份源），Mac 宿主包拷一份进自己的 Resources
+HOST_LPROJ = "RaynexHost.strings"   # 宿主界面字符串表：源 ios/l10n/<语言>.lproj/RaynexHost.strings（#316，与 iOS 宿主同一份源），Mac 宿主包拷一份进自己的 Resources
 
 
 def host_lproj_digest(app):
@@ -506,7 +510,7 @@ def host_lproj_digest(app):
 
 def stage_host_lproj(c, app):
     """宿主包带上宿主界面字符串表（六语）：游戏内金手指面板等界面文字按界面语言出。
-    源表在引擎快照的 ios/l10n/<语言>.lproj/S2ArmHost.strings（与 iOS 宿主同一份源），拷进宿主包 Contents/Resources/<语言>.lproj/：
+    源表在引擎快照的 ios/l10n/<语言>.lproj/RaynexHost.strings（与 iOS 宿主同一份源），拷进宿主包 Contents/Resources/<语言>.lproj/：
     面板按 S2A_UI_LANGUAGE（没有就按系统语言）算出语言，再从主 bundle 的 <语言>.lproj 里读这张表（macos/cheat_panel.m s2a_mac_cheat_text）。
     缺表不挡起局（面板退回英文兜底），只在作业日志里留一行（不是给玩家看的句子）。返回拷进去的语言列表。"""
     source = Path(c.engine) / "ios" / "l10n"
@@ -548,7 +552,7 @@ def host_cache_ok(app, stamp):
 
 def write_host_icon(c, app, log):
     """宿主包默认图标（#994 的回退）：launchers/macos/make_icns.sh 把 Branding/AppIcon-1024.png（与启动器 App 同一原图、同一配方）
-    编成 Contents/Resources/S2ArmGame.icns → True；引擎快照里没有配方 / 原图（更早的快照）→ False，不写、调用方不给 Info.plist 加图标键"""
+    编成 Contents/Resources/RaynexGame.icns → True；引擎快照里没有配方 / 原图（更早的快照）→ False，不写、调用方不给 Info.plist 加图标键"""
     script = c.engine / "launchers/macos/make_icns.sh"
     if not script.is_file() or not (c.engine / "launchers/macos/Branding/AppIcon-1024.png").is_file():
         return False
@@ -559,19 +563,19 @@ def write_host_icon(c, app, log):
 
 def compile_host(c, fingerprint, env, log_root):
     from embedded import artifact
-    bundled = artifact(c, "S2ArmGame.app")
+    bundled = artifact(c, "RaynexGame.app")
     if bundled:
         if read(c.engine / "engine.json", {}).get("memoryRequirementsVersion") != 2:
-            raise Failure("请更新 S2Arm，再重新打包这款游戏。", code="runtime_invalid")
-        c.emit("cache", "已校验内置 S2Arm Mac 宿主", cacheHit=True)
+            raise Failure("请更新 Raynex，再重新打包这款游戏。", code="runtime_invalid")
+        c.emit("cache", "已校验内置 Raynex Mac 宿主", cacheHit=True)
         ms.reuse(c, "host")
         return bundled
     host_root = c.private / "tools/mac-host" / fingerprint
-    app = host_root / "S2ArmGame.app"
+    app = host_root / "RaynexGame.app"
     executable = app / "Contents/MacOS/s2arm-host"
     stamp = read(host_root / "ready.json", {})
     if host_cache_ok(app, stamp):
-        c.emit("cache", "已校验并复用 S2Arm Mac 宿主（含地址窗口护栏库）", cacheHit=True)
+        c.emit("cache", "已校验并复用 Raynex Mac 宿主（含地址窗口护栏库）", cacheHit=True)
         ms.reuse(c, "host")
         return app
     # Create the real output directory before aliasing it.  A symlink to a
@@ -608,13 +612,13 @@ def compile_host(c, fingerprint, env, log_root):
     c.run(args, log_root / "host.log", env)
     binary = host_root / "build/s2arm-host"
     if not binary.is_file():
-        raise Failure("S2Arm Mac 宿主未生成。")
+        raise Failure("Raynex Mac 宿主未生成。")
     make_dirs(executable.parent)
     shutil.copy2(binary, executable)
     # 地址窗口护栏（宿主弱链接 @executable_path/libs2a_vaguard.dylib，macOS 27 上没有它窗口会被 malloc 占走、起不了局；issue #100 D01）
     guard = host_root / "build" / VAGUARD
     if not guard.is_file():
-        raise Failure("S2Arm Mac 宿主缺地址窗口护栏库 libs2a_vaguard.dylib。")
+        raise Failure("Raynex Mac 宿主缺地址窗口护栏库 libs2a_vaguard.dylib。")
     shutil.copy2(guard, executable.parent / guard.name)
     c.run(["codesign", "--force", "--sign", "-", executable.parent / guard.name], log_root / "sign.log", env)
     host_icon = write_host_icon(c, app, log_root / "icon.log")   # 宿主包默认图标（#994 无封面时的回退）：玻璃 S 标，与启动器 App 同一原图
@@ -947,7 +951,7 @@ def oneclick_kuan(c, gid):
 
 def prune_other_keys(c, gid, key):
     """删掉这款 build/ 下别的键的 Mac 产物根目录（build/<24 位十六进制键>/），返回删了哪些键。只在 Mac 出包成功、现行镜像已出自 key 之后调。
-    键 = 引擎源码、工具版本、所选包、字体、引擎号（prepare 里 identity 的摘要）：升级 S2Arm、换包、换字体都换新目录，旧键此后再不会被这款选中。
+    键 = 引擎源码、工具版本、所选包、字体、引擎号（prepare 里 identity 的摘要）：升级 Raynex、换包、换字体都换新目录，旧键此后再不会被这款选中。
     pack/refresh.sh 的 tail_gc（#1479）只修剪本键 roots/ 里的版本，够不到别的键目录，原先它们没人删，每升一次级多留一整套产物根
     （#2466：玩家 roots/ 下 7 份 / 4 份 romfs.std；12-02 实测换键再出包，旧键目录原样留着）。解包 extract/、iPhone 工作目录 ios/ 不是键目录，不动"""
     from library import _rm
@@ -1163,7 +1167,7 @@ def prepare(c):
             # Transient stage logs, the packaging workspace and source paths are not runtime dependencies.
             prune_runtime_extras(temporary)
             if not c.r.get("engineBundle") and fingerprint != source_fingerprint(c):   # 只有源码树开发会在出包中途改源码；发版引擎冻结
-                raise Failure("构建期间 S2Arm 源码发生变化，请重试；旧运行版本已保留。")
+                raise Failure("构建期间 Raynex 源码发生变化，请重试；旧运行版本已保留。")
             manifest = dict(identity, memoryRequirementsVersion=2,
                             memoryRequirementsSha256=digest(current / "addr_need.tsv"),
                             engine="S2Arm", gameId=game["id"], gameName=game["name"], compatibility="unverified",

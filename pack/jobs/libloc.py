@@ -96,7 +96,7 @@ def cloud_accepted(library):
         return False
 
 
-LIBRARY_FORMAT_MESSAGE = ("这个位置所在的磁盘格式是 {fmt}。游戏原件放在这块盘上没问题（S2Arm 只读、不改不删），"
+LIBRARY_FORMAT_MESSAGE = ("这个位置所在的磁盘格式是 {fmt}。游戏原件放在这块盘上没问题（Raynex 只读、不改不删），"
                           "但导出时的工作数据（游戏库）要放在 APFS、Mac OS 扩展（HFS+）或 exFAT 格式的磁盘上：请改用这台 Mac 上的默认位置（内置盘），"
                           "或选一块这几种格式的外接盘；FAT32 等格式单个文件有 4 GB 上限，不适合做游戏库。")
 CLOUD_MESSAGE = ("游戏库在「{cloud}」的同步目录里。出包时游戏库里会写几十 GB 的中间文件，云盘会把它们上传、换成占位文件，"

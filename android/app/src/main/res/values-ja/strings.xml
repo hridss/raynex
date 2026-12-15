@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- ja：键集合与占位符同 values/strings.xml（strings_translation_test.py 核对）；用语照 iOS ios/l10n/ja.lproj、电脑启动器 launchers/shared/l10n/ja.json -->
 <resources>
-    <string name="preview_title">S2Arm Android プレビュー</string>
+    <string name="preview_title">Raynex Android プレビュー</string>
     <string name="preview_description">Android ホストの立ち上げ用ビルドです。ゲームの実行はまだ接続されていません。</string>
-    <string name="native_unavailable">ネイティブホストを起動できませんでした。詳しくは S2Arm のログを確認してください。</string>
+    <string name="native_unavailable">ネイティブホストを起動できませんでした。詳しくは Raynex のログを確認してください。</string>
     <string name="import_game">ゲームパッケージを取り込む…</string>
     <string name="panel_close">閉じる</string>
     <string name="import_save">セーブデータのバックアップをインポート…</string>
@@ -33,17 +33,17 @@
     <string name="import_refresh">更新</string>
     <string name="import_how">コピーのしかた</string>
     <string name="import_how_title">ゲームを取り込む</string>
-    <string name="import_how_text">ゲームは 1 本につき 2 つのファイル（名前.s2arm と 名前.img）です。両方をスマホの次のフォルダに入れてください：\n%1$s\nS2Arm に戻ると自動で取り込まれ、取り込み後フォルダは空になります。\n\n• USB ケーブルでパソコンに接続：スマホで「ファイル転送」を選び、パソコンでこのフォルダを開いて 2 つのファイルをドラッグします。\n• スマホのファイル管理アプリ：ダウンロードした 2 つのファイルをこのフォルダに移動します。\n• パソコンの S2Arm：スマホをケーブルで接続していれば、S2Arm が書き出し後に 2 つのファイルをこのフォルダへ直接送れます。\n• チャットやダウンロードのアプリで .s2arm をタップし「S2Arm で開く」を選んでも取り込めます。.img はこのフォルダに入れる必要があります。</string>
+    <string name="import_how_text">各ゲームは NAME.s2arm と NAME.img の 2 ファイルです。まず「設定 → ゲームフォルダー」でフォルダーを追加し、そのフォルダーに 2 ファイルを入れてください。Raynex は起動時・前面に戻ったとき・更新をタップしたときに追加済みフォルダーをスキャンします。インポート後もファイルはその場に残ります。\n\n• USB ケーブルでパソコンに接続：スマートフォンで「ファイル転送」を選び、パソコンでゲームフォルダーを開いて 2 ファイルをドラッグします。\n• スマートフォンのファイルマネージャー：ダウンロードした 2 ファイルをゲームフォルダーへ移動します。\n• パソコンの Raynex：スマートフォンをケーブルで接続していれば、書き出し後に 2 ファイルをアプリへ直接送れます。\n• チャットやダウンロードアプリで .s2arm をタップし「Raynex で開く」も使えます。.img はゲームフォルダーに入れてください。</string>
     <string name="import_dismiss">OK</string>
     <string name="import_running">%1$s を取り込み中（%2$s）…</string>
     <string name="import_opening">%1$s を取り込み中…</string>
     <string name="import_missing_img">%1$s.img がまだありません。これも「%2$s」に入れてください。ここに戻ると自動でペアになります。</string>
-    <string name="import_missing_s2arm">%1$s.s2arm がまだありません。これも「%2$s」に入れてください（S2Arm で開いても構いません）。ここに戻ると自動でペアになります。</string>
+    <string name="import_missing_s2arm">%1$s.s2arm がまだありません。これも「%2$s」に入れてください（Raynex で開いても構いません）。ここに戻ると自動でペアになります。</string>
     <string name="import_pair_mismatch">%1$s：この 2 つのファイルは別々のゲームのものです。同じゲームの .s2arm と .img を入れてください。</string>
-    <string name="import_format_unsupported">%1$s：このファイルの形式を認識できません。パソコンの最新の S2Arm で書き出し直してください。</string>
-    <string name="import_abi_mismatch">%1$s：これは iPhone / iPad 向けに書き出されたものです。パソコンの S2Arm で「Android」を選んで書き出し直してください。</string>
-    <string name="import_app_too_old">%1$s：この S2Arm Android アプリは古すぎます。更新してください（GitHub のリリースページから最新の S2Arm-Android インストーラをダウンロード）。</string>
-    <string name="import_pack_too_old">%1$s：このパッケージはパソコンの古い S2Arm で書き出されています。パソコンの S2Arm を最新にして、書き出し直してください。</string>
+    <string name="import_format_unsupported">%1$s：このファイルの形式を認識できません。パソコンの最新の Raynex で書き出し直してください。</string>
+    <string name="import_abi_mismatch">%1$s：これは iPhone / iPad 向けに書き出されたものです。パソコンの Raynex で「Android」を選んで書き出し直してください。</string>
+    <string name="import_app_too_old">%1$s：この Raynex Android アプリは古すぎます。更新してください（GitHub のリリースページから最新の Raynex Android アプリをダウンロード）。</string>
+    <string name="import_pack_too_old">%1$s：このパッケージはパソコンの古い Raynex で書き出されています。パソコンの Raynex を最新にして、書き出し直してください。</string>
     <string name="import_no_space_need">%1$s：スマホの空き容量が足りません。あと約 %2$s 必要です。空きを作ってから「更新」をタップしてください。</string>
     <string name="import_no_space">%1$s：スマホの空き容量が足りません。空き容量を作ってから「更新」をタップしてください。</string>
     <string name="import_bad_file">%1$s：ファイルが壊れているか、コピーが途中です。もう一度コピーしてください。</string>
@@ -69,7 +69,16 @@
     <string name="ldn_test_failed">3 秒以内に %1$s:30456 へ接続できなかったか、接続が拒否されました。中継側のゲームを起動して前面に表示したまま、VPN／ネットワークとファイアウォールを確認してください。保存して後で試すこともできます。</string>
     <string name="ldn_saved">保存しました。App を完全に終了してから開き直すと反映されます。</string>
     <string name="ldn_help">全員が同じ中継を使う必要があります。中継側の App は前面に表示したままにしてください。到達可能なパブリック、LAN、または別途設定した VPN の IPv4 を使います（VPN は内蔵していません）。固定の TCP ポート 30456 に到達できる必要があります。ホストすると全ネットワークインターフェイスで待ち受け、到達可能な相手にポート 30456 を開くため、信頼できるネットワークでのみ使ってください。手動モードでは中継の自動検出や選出は行いません。変更後は App を完全に終了して開き直してください。実行中のゲームに戻った場合は以前の設定のままです。</string>
-    <string name="fps_overlay_show">FPS・メモリ・温度を表示（FPS はフレーム提出の成功回数）</string>
+    <string name="nextendo_settings">オンラインプレイ（Nextendo）…</string>
+    <string name="nextendo_enable">オンラインプレイを有効にする</string>
+    <string name="nextendo_sign_in">サインイン</string>
+    <string name="nextendo_sign_out">サインアウト</string>
+    <string name="nextendo_status_signed_out">サインインしていません</string>
+    <string name="nextendo_status_signed_in">%1$s（%2$s）としてサインイン中</string>
+    <string name="nextendo_waiting">ブラウザーでサインインを完了してから、ここに戻ってください。</string>
+    <string name="nextendo_signed_out">サインアウトしました。変更を反映するにはアプリを完全に終了して再起動してください。</string>
+    <string name="nextendo_error">サインインに失敗しました: %1$s</string>
+    <string name="nextendo_help">Nextendo アカウントでサインインするとオンラインプレイができます。すべてのプレイヤーは Nextendo が対応するゲームバージョンを使う必要があります。トークンはこのアプリのプライベート領域に保存され、ゲーム起動時に更新されます。変更後はアプリを完全に終了して再起動してください。</string>    <string name="fps_overlay_show">FPS・メモリ・温度を表示（FPS はフレーム提出の成功回数）</string>
     <string name="quality_high">高画質</string>
     <string name="quality_saver">省電力</string>
     <string name="quality_note">高画質を選ぶと、エッジ適応型の空間アップスケーリングなどが有効になり、画面がより鮮明になります。</string>
@@ -189,7 +198,7 @@
     <string name="ingame_menu_group_optimize">最適化</string>
     <string name="ingame_menu_group_danger">危険な操作</string>
     <string name="ingame_menu_local_wireless">ローカル通信</string>
-    <string name="ingame_menu_link_note">ルームの作成・参加はゲーム内で行います。S2Arm はローカル通信のリレーを担当します。</string>
+    <string name="ingame_menu_link_note">ルームの作成・参加はゲーム内で行います。Raynex はローカル通信のリレーを担当します。</string>
     <string name="ingame_menu_eyebrow">ゲーム内</string>
     <string name="ingame_menu_note">このセッション限り。画面・パッチ・チート・言語などの持続設定は「ゲーム設定」にあります。</string>
     <string name="ingame_menu_todo_tag">仮</string>
@@ -241,8 +250,8 @@
     <string name="touch_layout_exported">レイアウトをエクスポートしました</string>
     <string name="touch_layout_import_failed">レイアウトをインポートできませんでした：%1$s</string>
     <string name="touch_layout_export_failed">レイアウトをエクスポートできませんでした：%1$s</string>
-    <string name="touch_layout_err_size">ファイルが 64 KiB を超えているため、タッチ レイアウトではありません。S2Arm からエクスポートしたレイアウトファイル（.json）を選んでください。</string>
-    <string name="touch_layout_err_invalid">ファイルの内容が有効なタッチ レイアウトではありません。S2Arm からエクスポートしたレイアウトファイル（.json）を選んでください。</string>
+    <string name="touch_layout_err_size">ファイルが 64 KiB を超えているため、タッチ レイアウトではありません。Raynex からエクスポートしたレイアウトファイル（.json）を選んでください。</string>
+    <string name="touch_layout_err_invalid">ファイルの内容が有効なタッチ レイアウトではありません。Raynex からエクスポートしたレイアウトファイル（.json）を選んでください。</string>
     <string name="touch_layout_err_read">ファイルを読み込めませんでした。先にこの端末に保存するか、別の場所から選んでください。</string>
     <string name="touch_layout_err_write">選んだ場所に書き込めませんでした。別の場所を選んでください。</string>
     <string name="touch_layout_document_unavailable">ファイルを開けませんでした</string>
@@ -259,7 +268,7 @@
     <string name="player_err_pack_next">パソコンからゲームパッケージをもう一度コピーして、取り込んでください。</string>
     <string name="player_err_other">予期しない問題が発生しました。</string>
     <string name="player_err_other_next">ライブラリで「問題を報告…」をタップして診断をアップロードし、表示されたコードを送ってください。</string>
-    <string name="player_err_vulkan10">このデバイスの GPU は Vulkan 1.0 までしか対応しておらず、S2Arm Android 版の対応範囲外です。</string>
+    <string name="player_err_vulkan10">このデバイスの GPU は Vulkan 1.0 までしか対応しておらず、Raynex Android 版の対応範囲外です。</string>
     <string name="player_err_vulkan10_next">対応：Snapdragon 8 Gen 2 または Dimensity 9000 以降、Android 14 以降（Vulkan 1.1 以上）。Adreno 6xx–7xx、Dimensity 8000 シリーズ、Turnip、Samsung Xclipse はベストエフォートで対応します。</string>
     <string name="library_game_starting">ゲームを起動しています。まもなく開きます…</string>
     <string name="library_current_game">実行中のゲーム</string>
@@ -278,11 +287,11 @@
     <string name="library_deleted">「%1$s」を削除し、%2$s を空けました。セーブデータは残っています。</string>
     <string name="library_deleted_with_saves">「%1$s」とそのセーブデータを削除し、%2$s を空けました。</string>
     <string name="library_delete_saves">セーブデータも削除</string>
-    <string name="library_delete_failed">「%1$s」を削除できませんでした。S2Arm を開き直してもう一度試してください。それでもだめなら設定から問題を報告してください。</string>
+    <string name="library_delete_failed">「%1$s」を削除できませんでした。Raynex を開き直してもう一度試してください。それでもだめなら設定から問題を報告してください。</string>
     <string name="library_your_games">あなたのゲーム</string>
     <string name="library_position">%1$d / %2$d</string>
     <string name="library_empty">ゲームがありません</string>
-    <string name="library_empty_hint">各ゲームの 2 つのファイル（名前.s2arm と 名前.img）を、このスマホの「%1$s」フォルダに入れてください。ここに戻ると自動で取り込まれます。</string>
+    <string name="library_empty_hint">「設定 → ゲームフォルダー」でフォルダーを追加し、各ゲームの 2 ファイル（NAME.s2arm と NAME.img）を入れると、ここに自動で表示されます。</string>
     <string name="library_playtime_minutes">{0} 分プレイ</string>
     <string name="library_playtime_hours">{0} 時間プレイ</string>
     <string name="library_playtime_today">今日</string>
@@ -359,7 +368,7 @@
     <string name="cpatch_title_auto_ratio">全画面パッチ（画面比率に応じて自動選択）</string>
     <string name="cpatch_title_adaptive">適応型全画面（任意のアスペクト比）</string>
     <string name="cpatch_open">コミュニティパッチ…</string>
-    <string name="cpatch_load_failed">このゲームのコミュニティパッチを読み込めなかったため、一覧に表示されていません。パソコンの S2Arm からゲームをインストールし直して、もう一度お試しください。</string>
+    <string name="cpatch_load_failed">このゲームのコミュニティパッチを読み込めなかったため、一覧に表示されていません。パソコンの Raynex からゲームをインストールし直して、もう一度お試しください。</string>
     <string name="game_language">ゲーム言語</string>
     <string name="game_language_system">システムと同じ</string>
     <string name="game_language_restart">次回このゲームを開いたときに有効になります。</string>
@@ -425,7 +434,7 @@
     <string name="cheats_status_bad_instruction">命令が不正です</string>
     <string name="cheats_status_pending">反映待ち…</string>
     <string name="cheats_shared_warn_title">ほかのプレイヤーが共有したチート</string>
-    <string name="cheats_shared_warn_message">ほかのプレイヤーが共有したチートで、S2Arm では確認していません。ゲームの不具合やセーブデータの破損を起こす可能性があります。それでもオンにしますか？</string>
+    <string name="cheats_shared_warn_message">ほかのプレイヤーが共有したチートで、Raynex では確認していません。ゲームの不具合やセーブデータの破損を起こす可能性があります。それでもオンにしますか？</string>
     <string name="cheats_shared_warn_on">それでもオンにする</string>
     <string name="cheats_footer_empty">チートファイルがまだありません。「txt をインポート」をタップしてください。</string>
     <string name="cheats_status_modifies_code">ゲームコードを変更するため、スマホ上でインポートしても動作しません</string>
@@ -444,7 +453,7 @@
     <string name="touch_layout_err_place">一部のボタンをその位置に置けません。画面内に戻して互いに離してから、もう一度保存してください。</string>
     <string name="touch_layout_err_storage">スマホのストレージに書き込めませんでした。空き容量を確認して、もう一度お試しください。</string>
     <string name="dguard_title">このゲームは最近何度か起動できていません</string>
-    <string name="dguard_message">S2Arm を最新バージョンに更新してから、もう一度このゲームを開いてください。それでも起動しない場合は「診断情報をコピー」をタップして送ってください。</string>
+    <string name="dguard_message">Raynex を最新バージョンに更新してから、もう一度このゲームを開いてください。それでも起動しない場合は「診断情報をコピー」をタップして送ってください。</string>
     <string name="dguard_copy">診断情報をコピー</string>
     <string name="dguard_go">それでも起動</string>
     <string name="save_atomic_notice">セーブに関する注意：このストレージは安全に保存できません。保存中に強制終了すると、書きかけのセーブデータが残ることがあります。ゲームの保存が終わってから終了してください。</string>
@@ -467,7 +476,7 @@
     <string name="appsettings_ldn_note">自動検出 / この端末でホスト / リレーアドレスを指定。</string>
     <string name="appsettings_nextendo">オンラインプレイ（Nextendo）</string>
     <string name="appsettings_nextendo_note">サインイン / サインアウト / アカウント。</string>
-    <string name="appsettings_link_note">ルームの作成・参加はゲーム内で行います。S2Arm はアカウントとリレーを担当します。</string>
+    <string name="appsettings_link_note">ルームの作成・参加はゲーム内で行います。Raynex はアカウントとリレーを担当します。</string>
     <string name="appsettings_fps">フレームレート表示</string>
     <string name="appsettings_fps_note">FPS・メモリ・温度。FPS は正常に表示できたレートです。</string>
     <string name="appsettings_fps_position_note">上中央または四隅。</string>
@@ -480,10 +489,26 @@
     <string name="appsettings_group_interface">インターフェース</string>
     <string name="appsettings_interface_language">表示言語</string>
     <string name="appsettings_interface_system">システムに合わせる</string>
-    <string name="appsettings_interface_note">システム設定 → アプリ → S2Arm で変更します。</string>
+    <string name="appsettings_interface_note">システム設定 → アプリ → Raynex で変更します。</string>
     <string name="appsettings_data_folder">データフォルダー</string>
     <string name="appsettings_data_note">本機の固定フォルダー。「ゲームをインポート」に 2 つのファイルを置きます。</string>
     <string name="appsettings_data_value">この端末</string>
+    <string name="game_dirs_group">ゲームフォルダー</string>
+    <string name="game_dirs_note">ゲームはこれらのフォルダーからのみインポートします。ファイルはその場に残ります。新しい／変更されたペアは、アプリ起動時・前面に戻ったとき・更新をタップしたときにインポートされます。フォルダーがない場合、他の場所を自動でスキャンしません。</string>
+    <string name="game_dirs_none">ゲームフォルダーがありません</string>
+    <string name="game_dirs_none_note">追加するとゲームをインポートできます</string>
+    <string name="game_dirs_add">ゲームフォルダーを追加…</string>
+    <string name="game_dirs_add_note">内部ストレージまたは SD カード上のフォルダーを選んでください。</string>
+    <string name="game_dirs_unsupported">このフォルダーはファイルとして読み取れません。内部ストレージまたは SD カード上のフォルダーを選んでください。</string>
+    <string name="game_dirs_need_access">このフォルダーを読むには「すべてのファイルへのアクセス」が必要です。</string>
+    <string name="game_dirs_grant">「すべてのファイルへのアクセス」を許可…</string>
+    <string name="game_dirs_grant_note">アプリ外のフォルダーを読むために Android が要求します。ゲームはインポート済みのデータからのみ実行されます。</string>
+    <string name="game_dirs_grant_unavailable">「すべてのファイルへのアクセス」画面を開けませんでした。システム設定でこのアプリにすべてのファイルへのアクセスを許可してください。</string>
+    <string name="game_dirs_remove_title">このゲームフォルダーを削除しますか？</string>
+    <string name="game_dirs_remove_message">インポート済みのゲームはライブラリに残ります。%1$s 内のファイルは変更しません。</string>
+    <string name="game_dirs_remove">削除</string>
+    <string name="game_dirs_added">フォルダーを追加しました。ゲームを検索しています…</string>
+    <string name="game_dirs_removed">ゲームフォルダーを削除しました。インポート済みのゲームは変わりません。</string>
     <string name="appsettings_face_layout">フェイスボタン</string>
     <string name="appsettings_face_note">すべてのコントローラーで共通。カスタムはゲーム内で変更。次回起動時に反映。</string>
     <string name="appsettings_gyro">スマートフォンのジャイロ</string>
@@ -494,13 +519,13 @@
     <string name="import_game_running">%1$s は実行中です。ゲームを終了してここに戻ると、自動でインポートされます。</string>
     <string name="import_version_mismatch">%1$s：.s2arm と .img がこのゲームの別々のバージョン（本体または更新が違う）から書き出されています。同じバージョンから書き出した組を使ってください。</string>
     <string name="library_image_missing_title">ゲームデータが必要です</string>
-    <string name="library_image_missing_text">%1$s のゲームデータ（.img）が見つかりません。移動または削除された可能性があります。パソコンで書き出した %1$s.s2arm と %1$s.img を「%2$s」フォルダに戻すと、ここに戻ったときに再インポートされます。</string>
+    <string name="library_image_missing_text">%1$s のゲームデータ（.img）が見つかりません。移動または削除された可能性があります。%1$s.s2arm と %1$s.img を、インポート時に使ったゲームフォルダーへ戻してください。ここに戻ると再インポートされます。</string>
     <string name="library_unusable_title">このゲームを起動できません</string>
     <string name="library_unusable_app_text">%1$s は別のバージョンのアプリ向けに書き出されたため、起動できません。パソコンで最新のランチャーを使って書き出し直し、もう一度スマートフォンに送ってください。</string>
     <string name="library_stale_text">%1$s のシェーダーライブラリは旧バージョンで作成されたため、新しい場面の初回はカクつきます。パソコンかこの端末でこのゲームを書き出し直せば解消します。</string>
     <string name="library_unusable_broken_text">%1$s を読み込めません。転送が終わっていないか、壊れている可能性があります。パソコンからもう一度スマートフォンに送ってください。</string>
     <string name="ingame_settings">設定</string>
-    <!-- 首次进入游戏库的引导（FirstRunGuide，同 iOS S2ArmGuideView 三页） -->
+    <!-- 首次进入游戏库的引导（FirstRunGuide，同 iOS RaynexGuideView 三页） -->
     <string name="guide_kicker_settings">設定</string>
     <string name="guide_kicker_cheats">チート</string>
     <string name="guide_kicker_report">問題を報告</string>
@@ -522,7 +547,7 @@
     <string name="guide_art_code_hint">このコードをグループチャットまたは GitHub の Issue に貼り付けてください</string>
     <string name="odpack_entry">このスマホでパック作成（Beta）</string>
     <string name="odpack_beta_note">Beta：まずは開発者向け。改善のためのフィードバックを歓迎します</string>
-    <string name="odpack_how">ゲームファイル（NSP / XCI：本体・アップデート・DLC）と prod.keys を入れているスマホのフォルダーを選んでください。ファイルはその場で読み込むので、移動は不要です。数十分かかり、その間は画面がつけたままになります。一部のスマホ（vivo など）ではバックグラウンドに回すとシステムが一時停止し、この画面に戻ると再開します。バックグラウンドでも続けるには、システム設定で S2Arm のバックグラウンド実行を許可してください。完成したゲームは自動でライブラリに取り込まれます。</string>
+    <string name="odpack_how">ゲームファイル（NSP / XCI：本体・アップデート・DLC）と prod.keys を入れているスマホのフォルダーを選んでください。ファイルはその場で読み込むので、移動は不要です。数十分かかり、その間は画面がつけたままになります。一部のスマホ（vivo など）ではバックグラウンドに回すとシステムが一時停止し、この画面に戻ると再開します。バックグラウンドでも続けるには、システム設定で Raynex のバックグラウンド実行を許可してください。完成したゲームは自動でライブラリに取り込まれます。</string>
     <string name="odpack_bg_settings">バックグラウンド実行を許可（システム設定へ）</string>
     <string name="odpack_folder">ゲームフォルダー：%1$s</string>
     <string name="odpack_folder_none">ゲームフォルダーがまだ選ばれていません</string>
@@ -544,7 +569,7 @@
     <string name="odpack_done">完了：%1$s をライブラリに取り込み中</string>
     <string name="odpack_failed">パック作成に失敗しました：%1$s</string>
     <string name="odpack_cancelled">キャンセルしました</string>
-    <string name="odpack_no_payload">このバージョンのアプリは端末上でパッケージを作成できません。リリースページから正式版の S2Arm Android アプリをダウンロードして、もう一度お試しください。</string>
+    <string name="odpack_no_payload">このバージョンのアプリは端末上でパッケージを作成できません。リリースページから正式版の Raynex Android アプリをダウンロードして、もう一度お試しください。</string>
     <string name="odpack_notification">ゲームのパックを作成中</string>
     <string name="odpack_channel">パック作成</string>
     <string name="game_session_channel">ゲームセッション</string>

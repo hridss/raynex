@@ -516,7 +516,7 @@ def sign_dylibs(exe, shell_root, dylibs, bundle, log):
     （11-16 Windows 出包机实测：不给它就新注册了主 App + 扩展 2 个 App ID）。签好的 dylib 代码字节不变，只换文件头长度字段与末尾签名块"""
     dylibs = [Path(d) for d in dylibs]
     with tempfile.TemporaryDirectory(prefix='s2a_signdylib_') as w:
-        w = Path(w); app = w / 'stage/Payload/S2Arm.app'
+        w = Path(w); app = w / 'stage/Payload/Raynex.app'
         shutil.copytree(shell_root, app, symlinks=True, ignore=shutil.ignore_patterns('PlugIns'))
         (app / 'Frameworks').mkdir(exist_ok=True)
         for d in dylibs:
@@ -530,7 +530,7 @@ def sign_dylibs(exe, shell_root, dylibs, bundle, log):
         with zipfile.ZipFile(out) as z:
             for d in dylibs:
                 tmp = d.with_name(d.name + '.signed')
-                tmp.write_bytes(z.read(f'Payload/S2Arm.app/Frameworks/{d.name}'))
+                tmp.write_bytes(z.read(f'Payload/Raynex.app/Frameworks/{d.name}'))
                 os.replace(tmp, d)
 
 

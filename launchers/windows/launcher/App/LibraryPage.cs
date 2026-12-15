@@ -15,7 +15,7 @@ namespace S2Arm.Launcher;
 
 public sealed partial class EnvironmentWindow
 {
-    /// <summary>「导出 S2Arm.ipa」：不连手机、不经总控台，组不带游戏的通用 S2Arm.ipa 放进「S2Arm 游戏包」
+    /// <summary>「导出 Raynex.ipa」：不连手机、不经总控台，组不带游戏的通用 Raynex.ipa 放进「S2Arm 游戏包」
     /// （作业 installUpdate + mode export → export_shell_ipa），给 LiveContainer / SideStore / AltStore 自签（11-21 维护者；同总控台那台手机下的同名按钮）</summary>
     private Control ExportShellIpaEntry()
     {
@@ -353,7 +353,7 @@ public sealed partial class EnvironmentWindow
         if (catalog is null || libraryBusy || librarySummary is "library.failed" or "library.invalid_result" or "library.interrupted")
             body.Children.Add(Card(status));
 
-        if (catalog is not null)   // 游戏库标题行：「导出 S2Arm.ipa」+「S 级优化升级」（同 Mac 游戏库标题行，v0.4.0）
+        if (catalog is not null)   // 游戏库标题行：「导出 Raynex.ipa」+「S 级优化升级」（同 Mac 游戏库标题行，v0.4.0）
         {
             var head = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right };
             head.Children.Add(ExportShellIpaEntry());

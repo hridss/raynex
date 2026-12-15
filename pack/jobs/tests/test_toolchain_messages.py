@@ -84,9 +84,9 @@ class ToolchainMessageTests(JobCase):
             (dict(has_xcode=False, metal=(False, "not found")), "Metal 编译组件",
              "准备游戏需要 Xcode 的 Metal 编译组件；先安装 Xcode。", None, "xcode_unavailable"),
             (dict(has_xcode=False, sdk=False), "Xcode",
-             "没找到完整的 Xcode：点「去 App Store 安装」，装好打开一次后回来点重新检查；S2Arm 会自动找到它。", "appStoreXcode", "xcode_unavailable"),
+             "没找到完整的 Xcode：点「去 App Store 安装」，装好打开一次后回来点重新检查；Raynex 会自动找到它。", "appStoreXcode", "xcode_unavailable"),
             (dict(sdk=False), "Xcode",
-             "没找到完整的 Xcode：点「去 App Store 安装」，装好打开一次后回来点重新检查；S2Arm 会自动找到它。", "appStoreXcode", "xcode_unavailable"),
+             "没找到完整的 Xcode：点「去 App Store 安装」，装好打开一次后回来点重新检查；Raynex 会自动找到它。", "appStoreXcode", "xcode_unavailable"),
         ]
         for options, name, message, action, code in cases:
             with self.subTest(options=options, name=name):

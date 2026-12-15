@@ -17,7 +17,7 @@ import zipfile
 from jobcase import JobCase
 import install
 
-REJECT = "Failed to verify code signature of /var/installd/.../S2Arm.app : 0xe8008015 (A valid provisioning profile for this executable was not found.)"
+REJECT = "Failed to verify code signature of /var/installd/.../Raynex.app : 0xe8008015 (A valid provisioning profile for this executable was not found.)"
 
 
 class SignOrRequest(JobCase):
@@ -57,11 +57,11 @@ class SetAside(JobCase):
 class RetryOnReject(JobCase):
     def setUp(self):
         super().setUp()
-        work = self.root / "ipa"; (work / "Payload/S2Arm.app").mkdir(parents=True)
-        (work / "Payload/S2Arm.app/Info.plist").write_bytes(__import__("plistlib").dumps({"CFBundleIdentifier": "x"}))
-        self.ipa = self.root / "S2Arm.ipa"
+        work = self.root / "ipa"; (work / "Payload/Raynex.app").mkdir(parents=True)
+        (work / "Payload/Raynex.app/Info.plist").write_bytes(__import__("plistlib").dumps({"CFBundleIdentifier": "x"}))
+        self.ipa = self.root / "Raynex.ipa"
         with zipfile.ZipFile(self.ipa, "w") as z:   # 夹具 IPA：只有一个 Info.plist，不涉及可执行位 / 软链，zipfile 就够（ditto 只有 macOS 有）
-            z.write(work / "Payload/S2Arm.app/Info.plist", "Payload/S2Arm.app/Info.plist")
+            z.write(work / "Payload/Raynex.app/Info.plist", "Payload/Raynex.app/Info.plist")
         self.signs, self.installs = [], []
         prof = self.root / "used.mobileprovision"; prof.write_text("P"); self.prof = prof
         def sign(c, app, team, bid, ents, udid, log, steps, vision=False, widget=False):

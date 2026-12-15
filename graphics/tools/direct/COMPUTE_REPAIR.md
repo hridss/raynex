@@ -8,7 +8,7 @@
 
 ## 已出包的 Mac 游戏
 
-只更新 S2Arm.app 不会重写已经生成的 metallib。使用带修复的版本重新准备着色器库，或在本机对现有库运行 `repair_compute.py`；不需要重新提取游戏原件，也不需要重新改写游戏主程序。
+只更新 Raynex.app 不会重写已经生成的 metallib。使用带修复的版本重新准备着色器库，或在本机对现有库运行 `repair_compute.py`；不需要重新提取游戏原件，也不需要重新改写游戏主程序。
 
 准备工具需要 Xcode / Metal 工具链、Python、.NET 10 运行时，以及用本次源码构建的 `dsh_batch.dll`。开发者可用 .NET 10 SDK 构建：
 

@@ -71,6 +71,10 @@ final class TwoFileImport {
         void result(Result result, GameInstall.Result installed);
         /** 配上一对、开始解开之前（界面「正在导入 X」）：两个文件名与合计字节数。名字不同、按游戏号配上的一对也报。 */
         default void onImportStart(String s2armName, String imgName, long bytes) { }
+        /** 玩家指定的游戏目录：这一对之前导入过而且两个文件都没变，跳过（真结果由实现持久化）。 */
+        default boolean alreadyImported(File pack, File img) { return false; }
+        /** 玩家指定的游戏目录：这一对导入成功，记下来（文件不删，下次扫描按戳跳过）。 */
+        default void rememberImported(File pack, File img) { }
     }
 
     // 失败过的文件（路径 → 大小:修改时间）：没变就不再整份解压 / 再报一次（同 iOS pack_apply.c scan_failed_*）；换了文件或还在拷而变大照常再试。
@@ -92,8 +96,24 @@ final class TwoFileImport {
 
     /** 扫一遍导入文件夹。media = getExternalMediaDirs()[0]，privateFiles = getFilesDir()。导入文件夹不在就建（玩家要看得到）。 */
     static void scan(File media, File privateFiles, Stager stager, GameInstall.Progress progress, Listener listener) {
-        File drop = dropDir(media);
-        if (!drop.isDirectory() && !drop.mkdirs()) return;
+        scanIn(dropDir(media), privateFiles, media, "「" + DROP + "」", false, stager, progress, listener);
+    }
+
+    /**
+     * 扫一遍玩家指定的游戏目录：成对的两件套原地导入（.img 不挪、两份文件都不删）；
+     * 导入过的按文件戳跳过（{@link Listener#alreadyImported} / {@link Listener#rememberImported} 由实现持久化）。
+     * 只有 .img 不报错：目录里放着已经导入过的游戏，本来就只剩 .img。
+     */
+    static void scanLibrary(File dir, File privateFiles, Stager stager, GameInstall.Progress progress, Listener listener) {
+        scanIn(dir, privateFiles, null, "「" + dir.getName() + "」", true, stager, progress, listener);
+    }
+
+    private static void scanIn(File drop, File privateFiles, File imageHome, String where, boolean keepFiles,
+            Stager stager, GameInstall.Progress progress, Listener listener) {
+        if (!drop.isDirectory()) {
+            if (!keepFiles && !drop.mkdirs()) return;
+            return;
+        }
         File[] all = drop.listFiles(f -> f.isFile() && !f.getName().startsWith("."));
         if (all == null || all.length == 0) return;
         Arrays.sort(all);
@@ -111,6 +131,7 @@ final class TwoFileImport {
             File img = sibling(pack, images);
             // 还在拷（12-04 导入效率）：只看文件头 / 块头 / 修改时间就判，不进原生解压（原先每次回前台把 .s2arm 整份解一遍，再因 .img 没拷完报错）；
             //   不报、不记失败，拷完下一次扫照常导入
+            if (keepFiles && listener.alreadyImported(pack, img)) { if (img != null) claimed.add(img); continue; }   // 玩家目录：没变的一对不再读文件头
             if (copying(pack) || (img != null && copying(img))) { if (img != null) claimed.add(img); continue; }
             String with = img == null ? anyImage : img.getPath() + ":" + stamp(img);
             if (unchangedFailure(pack, with)) { if (img != null) claimed.add(img); continue; }
@@ -130,7 +151,7 @@ final class TwoFileImport {
                 }
                 if (img != null) claimed.add(img);
                 if (!Code.OK.equals(r[0])) { fail(listener, pack, with, r[0], r[1], r[2], r.length > 3 ? parseBytes(r[3]) : 0, true); continue; }
-                install(media, privateFiles, pack, img, with, stage, r[1], progress, listener);
+                install(imageHome, privateFiles, pack, img, with, stage, r[1], keepFiles, progress, listener);
             } catch (IOException | RuntimeException error) {
                 if (img != null) claimed.add(img);
                 fail(listener, pack, with, busy(error) ? Code.GAME_RUNNING : Code.BAD_FILE, "", String.valueOf(error.getMessage()), 0, !(error instanceof Retry));
@@ -139,33 +160,41 @@ final class TwoFileImport {
                 new File(stage.getPath() + ".tar").delete();
             }
         }
-        for (File img : images)   // 只有 .img：留着等 .s2arm（放进来或用 S2Arm 打开）；还在拷的不报
-            if (!claimed.contains(img) && !copying(img) && !unchangedFailure(img, ""))
-                fail(listener, img, "", Code.MISSING_S2ARM, imageTitle(img), "把同名的 .s2arm 也放进「" + DROP + "」，或用 S2Arm 打开它");
+        for (File img : images)   // 只有 .img：留着等 .s2arm（放进来或用 S2Arm 打开）；还在拷的不报；玩家目录里已导入过的只剩 .img，不报
+            if (!keepFiles && !claimed.contains(img) && !copying(img) && !unchangedFailure(img, ""))
+                fail(listener, img, "", Code.MISSING_S2ARM, imageTitle(img), "把同名的 .s2arm 也放进" + where + "，或用 S2Arm 打开它");
     }
 
-    private static void install(File media, File privateFiles, File pack, File img, String with, File stage, String titleId,
-            GameInstall.Progress progress, Listener listener) {
-        File gameDir = new File(new File(media, "games"), titleId), target = new File(gameDir, BootContract.IMAGE),
+    private static void install(File imageHome, File privateFiles, File pack, File img, String with, File stage, String titleId,
+            boolean keepFiles, GameInstall.Progress progress, Listener listener) {
+        File gameDir = null, target = img, previous = null;
+        boolean hadOld = false;
+        if (imageHome != null) {
+            gameDir = new File(new File(imageHome, "games"), titleId);
+            target = new File(gameDir, BootContract.IMAGE);
             previous = new File(gameDir, BootContract.IMAGE + ".prev");
-        // 旧的 game.img 先改名留作退路：新的一对装不上时换回去，上一版照常能玩
-        boolean hadOld = target.exists();
-        if ((!gameDir.isDirectory() && !gameDir.mkdirs()) || (hadOld && !previous.delete() && previous.exists())
-                || (hadOld && !target.renameTo(previous)) || !img.renameTo(target)) {
-            if (hadOld && !target.exists()) previous.renameTo(target);
-            fail(listener, pack, with, Code.BAD_FILE, titleId, "不能把 " + img.getName() + " 挪到 " + target + "（与导入文件夹不在同一卷？）");
-            return;
+            // 旧的 game.img 先改名留作退路：新的一对装不上时换回去，上一版照常能玩
+            hadOld = target.exists();
+            if ((!gameDir.isDirectory() && !gameDir.mkdirs()) || (hadOld && !previous.delete() && previous.exists())
+                    || (hadOld && !target.renameTo(previous)) || !img.renameTo(target)) {
+                if (hadOld && !target.exists()) previous.renameTo(target);
+                fail(listener, pack, with, Code.BAD_FILE, titleId, "不能把 " + img.getName() + " 挪到 " + target + "（与导入文件夹不在同一卷？）");
+                return;
+            }
         }
         try {
-            GameInstall.Result installed = GameInstall.install(new File(privateFiles, "games"),
-                GameInstall.withImage(GameInstall.staged(stage), target), progress);   // 暂存目录与 games/ 同卷：核过就改名，不复制
-            if (!pack.delete()) System.err.println("S2Arm: imported " + pack + " but could not delete it");
-            previous.delete();
+            GameInstall.Source source = target == null ? GameInstall.staged(stage) : GameInstall.withImage(GameInstall.staged(stage), target);
+            GameInstall.Result installed = GameInstall.install(new File(privateFiles, "games"), source, progress);   // 暂存目录与 games/ 同卷：核过就改名，不复制
+            if (keepFiles) listener.rememberImported(pack, img);   // 玩家目录：两份文件都留着，按戳跳过下次扫描
+            else if (!pack.delete()) System.err.println("S2Arm: imported " + pack + " but could not delete it");
+            if (previous != null) previous.delete();
             failed.remove(pack.getPath());
             listener.result(new Result(Code.OK, titleId, pack.getName(), ""), installed);
         } catch (GamePack.BadPack | BootContract.BadGame | IOException | RuntimeException error) {
-            if (!target.renameTo(img)) System.err.println("S2Arm: could not move " + target + " back to " + img);
-            if (hadOld) previous.renameTo(target);
+            if (imageHome != null) {
+                if (!target.renameTo(img)) System.err.println("S2Arm: could not move " + target + " back to " + img);
+                if (hadOld) previous.renameTo(target);
+            }
             String message = String.valueOf(error.getMessage());
             boolean full = noSpace(error);
             // 装进游戏库这步写满：要的是暂存目录这么多，减去现在的可用空间；估算说够（别的进程同时在写）给 64 MiB

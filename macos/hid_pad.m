@@ -749,7 +749,7 @@ void s2a_mac_hid_pad_start(void) {
     if (r != kIOReturnSuccess) fprintf(stderr, "[输入] 兜底手柄：打开 HID 监听失败 0x%x（GameController 认得的手柄不受影响）\n", r);
 
     // Xbox 有线手柄 GIP 兜底（#1406）：
-    //   若启动器已提供中继通道（S2A_XBOX_GIP_SOCKET），说明常驻 S2Arm.app 独占持有 USB 设备，宿主直接连中继收按键 / 摇杆，
+    //   若启动器已提供中继通道（S2A_XBOX_GIP_SOCKET），说明常驻 Raynex.app 独占持有 USB 设备，宿主直接连中继收按键 / 摇杆，
     //   避免切游戏释放 USB 时被后台浏览器（Chromium XboxDataFetcherMac）抢占；否则回退为宿主直接通过 IOKit 打开 USB。
     const char *xbox_relay = getenv("S2A_XBOX_GIP_SOCKET");
     if (xbox_relay && xbox_relay[0]) {

@@ -2,7 +2,7 @@
 # spirv-cross 按发行版本认身份（translator/dmsh_chain.py spirv_cross_identity，#1133，约 3 秒）：bash tests/dmsh_sc_identity_test.sh
 # 本机 Homebrew 的 spirv-cross 拷进临时目录摆成四种布局，期望按构造写死（锁 = dmsh_chain.lock 的 spirv-cross 行）：
 #   ① Homebrew Cellar 原文件布局 …/Cellar/spirv-cross/<锁版本>/bin/spirv-cross → 认作锁版本
-#   ② S2Arm.app 布局 Runtime/bin/spirv-cross（做一次 codesign --force --sign - 重签）+ Runtime/versions.json（spirvCross = "spirv-cross <锁版本>"）→ 认作锁版本
+#   ② Raynex.app 布局 Runtime/bin/spirv-cross（做一次 codesign --force --sign - 重签）+ Runtime/versions.json（spirvCross = "spirv-cross <锁版本>"）→ 认作锁版本
 #   ③ 同一份重签副本放进 …/Cellar/spirv-cross/1.4.357.0/bin/ → 1.4.357.0，与锁不符
 #   ④ 裸副本（没有 versions.json、不在 Cellar 下）→ unknown，与锁不符
 #   ⑤ 反证：旧逻辑（整文件 sha256 前 16 位）对 ② 的重签副本与原文件给出不同值，即旧锁认不出 App 自带的那份

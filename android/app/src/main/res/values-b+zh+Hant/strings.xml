@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- zh-Hant：键集合与占位符同 values/strings.xml（strings_translation_test.py 核对）；用语照 iOS ios/l10n/zh-Hant.lproj、电脑启动器 launchers/shared/l10n/zh-Hant.json -->
 <resources>
-    <string name="preview_title">S2Arm 安卓預覽</string>
+    <string name="preview_title">Raynex 安卓預覽</string>
     <string name="preview_description">安卓宿主除錯建置，尚未接入遊戲執行。</string>
-    <string name="native_unavailable">原生宿主無法啟動，詳情見 S2Arm 日誌。</string>
+    <string name="native_unavailable">原生宿主無法啟動，詳情見 Raynex 日誌。</string>
     <string name="import_game">匯入遊戲包…</string>
     <string name="panel_close">關閉</string>
     <string name="import_save">匯入存檔備份…</string>
@@ -33,17 +33,17 @@
     <string name="import_refresh">重新整理</string>
     <string name="import_how">如何複製進來</string>
     <string name="import_how_title">匯入遊戲</string>
-    <string name="import_how_text">每款遊戲有兩個檔案：名字.s2arm 和 名字.img。把兩個都放進手機上的這個資料夾：\n%1$s\n回到 S2Arm 就會自動匯入，匯入完資料夾會清空。\n\n• 傳輸線連電腦：手機上選「傳輸檔案」，在電腦上打開這個資料夾，把兩個檔案拖進去。\n• 手機上的檔案管理員：把下載好的兩個檔案移到這個資料夾。\n• 電腦上的 S2Arm：手機用傳輸線連著電腦時，S2Arm 出完包可以把兩個檔案直接推進這個資料夾。\n• 在聊天、下載等 App 裡點 .s2arm，選「用 S2Arm 開啟」也可以；.img 還是要放進這個資料夾。</string>
+    <string name="import_how_text">每款遊戲有兩個檔案：名字.s2arm 和 名字.img。先在「設定 → 遊戲目錄」新增一個資料夾，再把兩個檔案放進這些資料夾裡。Raynex 會在啟動、回到前景或點重新整理時掃描新增的目錄；匯入後檔案留在原處。\n\n• 傳輸線連電腦：手機上選「傳輸檔案」，在電腦上開啟遊戲目錄，把兩個檔案拖進去。\n• 手機上的檔案管理器：把下載好的兩個檔案移到遊戲目錄。\n• 電腦上的 Raynex：手機用傳輸線連著電腦時，Raynex 出完包可以把兩個檔案直接推進 App。\n• 在聊天、下載等 App 裡點 .s2arm，選「用 Raynex 開啟」也行；.img 仍要放進遊戲目錄。</string>
     <string name="import_dismiss">知道了</string>
     <string name="import_running">正在匯入 %1$s（%2$s）…</string>
     <string name="import_opening">正在匯入 %1$s…</string>
     <string name="import_missing_img">還差 %1$s.img：把它也放進「%2$s」，回到這裡會自動配對。</string>
-    <string name="import_missing_s2arm">還差 %1$s.s2arm：把它也放進「%2$s」（或用 S2Arm 開啟它），回到這裡會自動配對。</string>
+    <string name="import_missing_s2arm">還差 %1$s.s2arm：把它也放進「%2$s」（或用 Raynex 開啟它），回到這裡會自動配對。</string>
     <string name="import_pair_mismatch">%1$s：這兩個檔案不是同一款遊戲的，請把同一款的 .s2arm 和 .img 放進來。</string>
-    <string name="import_format_unsupported">%1$s：無法辨識格式，請用電腦上最新的 S2Arm 重新出包。</string>
-    <string name="import_abi_mismatch">%1$s：這是給 iPhone / iPad 出的包，安卓要在電腦 S2Arm 裡選「安卓」重新出包。</string>
-    <string name="import_app_too_old">%1$s：S2Arm 安卓 App 版本太舊，請更新（從 GitHub 發布頁下載最新的 S2Arm-Android 安裝檔）。</string>
-    <string name="import_pack_too_old">%1$s：這個包是用電腦上舊版的 S2Arm 匯出的，請把電腦上的 S2Arm 更新到最新再重新匯出。</string>
+    <string name="import_format_unsupported">%1$s：無法辨識格式，請用電腦上最新的 Raynex 重新出包。</string>
+    <string name="import_abi_mismatch">%1$s：這是給 iPhone / iPad 出的包，安卓要在電腦 Raynex 裡選「安卓」重新出包。</string>
+    <string name="import_app_too_old">%1$s：Raynex 安卓 App 版本太舊，請更新（請從 GitHub Releases 下載最新的 Raynex 安卓版）。</string>
+    <string name="import_pack_too_old">%1$s：這個包是用電腦上舊版的 Raynex 匯出的，請把電腦上的 Raynex 更新到最新再重新匯出。</string>
     <string name="import_no_space_need">%1$s：手機空間不夠，還差約 %2$s，先騰出空間再重新整理。</string>
     <string name="import_no_space">%1$s：手機空間不夠，先騰出空間再重新整理。</string>
     <string name="import_bad_file">%1$s：檔案壞了或沒複製完整，請重新複製一次。</string>
@@ -69,7 +69,16 @@
     <string name="ldn_test_failed">未能在 3 秒內連上 %1$s:30456，或連線被拒絕。請先啟動中繼端遊戲並保持前景，再檢查 VPN／網路和防火牆；也可以先儲存，稍後再試。</string>
     <string name="ldn_saved">已儲存；完整結束 App 後重新開啟生效。</string>
     <string name="ldn_help">所有人必須使用同一個中繼，中繼 App 請保持前景。填寫公網、區域網路或外部已設定 VPN 中可達的 IPv4；App 不內建 VPN。固定 TCP 30456 連接埠需可達。託管時本機會在所有網路介面監聽、對可達的裝置開放 30456 連接埠；只在信任的網路裡使用。手動模式不自動發現或選舉中繼。修改後請完整結束 App 重開；返回正在執行的遊戲仍使用原設定。</string>
-    <string name="fps_overlay_show">顯示 FPS、記憶體和溫度（FPS 為成功提交速率）</string>
+    <string name="nextendo_settings">線上連線（Nextendo）…</string>
+    <string name="nextendo_enable">啟用線上連線</string>
+    <string name="nextendo_sign_in">登入</string>
+    <string name="nextendo_sign_out">登出</string>
+    <string name="nextendo_status_signed_out">未登入</string>
+    <string name="nextendo_status_signed_in">已登入：%1$s（%2$s）</string>
+    <string name="nextendo_waiting">請在瀏覽器完成登入，然後回到這裡。</string>
+    <string name="nextendo_signed_out">已登出。完全結束 App 再開啟以生效。</string>
+    <string name="nextendo_error">登入失敗：%1$s</string>
+    <string name="nextendo_help">用 Nextendo 帳號登入即可線上連線。所有玩家的遊戲版本必須與 Nextendo 支援的一致。權杖保存在本 App 的私有目錄，遊戲啟動時由服務層更新。修改後請完全結束 App 再開啟。</string>    <string name="fps_overlay_show">顯示 FPS、記憶體和溫度（FPS 為成功提交速率）</string>
     <string name="quality_high">高畫質</string>
     <string name="quality_saver">更省電</string>
     <string name="quality_note">選擇高畫質模式會開啟邊緣自適應空間放大等功能，畫面更清晰</string>
@@ -189,7 +198,7 @@
     <string name="ingame_menu_group_optimize">最佳化</string>
     <string name="ingame_menu_group_danger">危險區</string>
     <string name="ingame_menu_local_wireless">本機無線</string>
-    <string name="ingame_menu_link_note">房間由遊戲內建立 / 加入；S2Arm 負責本機無線中繼。</string>
+    <string name="ingame_menu_link_note">房間由遊戲內建立 / 加入；Raynex 負責本機無線中繼。</string>
     <string name="ingame_menu_eyebrow">局內</string>
     <string name="ingame_menu_note">本局臨時調整；畫面、補丁、金手指、語言等持久項在「遊戲設定」。</string>
     <string name="ingame_menu_todo_tag">臨時</string>
@@ -241,8 +250,8 @@
     <string name="touch_layout_exported">配置已匯出</string>
     <string name="touch_layout_import_failed">配置未匯入：%1$s</string>
     <string name="touch_layout_export_failed">配置未匯出：%1$s</string>
-    <string name="touch_layout_err_size">檔案超過 64 KiB，不是觸控配置檔。請選擇從 S2Arm 匯出的配置檔（.json）。</string>
-    <string name="touch_layout_err_invalid">檔案內容不是有效的觸控配置。請選擇從 S2Arm 匯出的配置檔（.json）。</string>
+    <string name="touch_layout_err_size">檔案超過 64 KiB，不是觸控配置檔。請選擇從 Raynex 匯出的配置檔（.json）。</string>
+    <string name="touch_layout_err_invalid">檔案內容不是有效的觸控配置。請選擇從 Raynex 匯出的配置檔（.json）。</string>
     <string name="touch_layout_err_read">讀不到這個檔案。請先把它存到本機，或從別的位置選擇。</string>
     <string name="touch_layout_err_write">選的位置寫不進去。請換一個儲存位置。</string>
     <string name="touch_layout_document_unavailable">無法開啟檔案</string>
@@ -259,7 +268,7 @@
     <string name="player_err_pack_next">從電腦重新複製一份遊戲包再匯入。</string>
     <string name="player_err_other">發生了意外。</string>
     <string name="player_err_other_next">在遊戲庫點「故障報修…」上傳診斷，再把拿到的短碼傳給我們。</string>
-    <string name="player_err_vulkan10">這台裝置的 GPU 只支援 Vulkan 1.0，不在 S2Arm 安卓版支援範圍內。</string>
+    <string name="player_err_vulkan10">這台裝置的 GPU 只支援 Vulkan 1.0，不在 Raynex 安卓版支援範圍內。</string>
     <string name="player_err_vulkan10_next">支援範圍：驍龍 8 Gen 2、天璣 9000 及以上，Android 14+（Vulkan 1.1+）；Adreno 6xx–7xx、天璣 8000 系、Turnip、三星 Xclipse 盡力支援。</string>
     <string name="library_game_starting">遊戲正在啟動，稍候就會開啟…</string>
     <string name="library_current_game">正在執行的遊戲</string>
@@ -278,11 +287,11 @@
     <string name="library_deleted">已刪除「%1$s」，騰出 %2$s，存檔已保留。</string>
     <string name="library_deleted_with_saves">已刪除「%1$s」和它的存檔，騰出 %2$s。</string>
     <string name="library_delete_saves">同時刪除存檔</string>
-    <string name="library_delete_failed">沒刪成「%1$s」。重新打開 S2Arm 再試一次；還是不行請在設定裡回報問題。</string>
+    <string name="library_delete_failed">沒刪成「%1$s」。重新打開 Raynex 再試一次；還是不行請在設定裡回報問題。</string>
     <string name="library_your_games">你的遊戲</string>
     <string name="library_position">第 %1$d 個，共 %2$d</string>
     <string name="library_empty">還沒有遊戲</string>
-    <string name="library_empty_hint">把每款遊戲的 .s2arm 和 .img 兩個檔案複製到手機的「%1$s」資料夾，回到這裡就會自動匯入。</string>
+    <string name="library_empty_hint">先去「設定 → 遊戲目錄」新增一個資料夾，把每款遊戲的 .s2arm 和 .img 兩個檔案放進去，回到這裡就會自動出現。</string>
     <string name="library_playtime_minutes">玩了 {0} 分鐘</string>
     <string name="library_playtime_hours">玩了 {0} 小時</string>
     <string name="library_playtime_today">今天</string>
@@ -359,7 +368,7 @@
     <string name="cpatch_title_auto_ratio">滿屏補丁（按螢幕比例自動選）</string>
     <string name="cpatch_title_adaptive">自適應滿屏（任意螢幕比例）</string>
     <string name="cpatch_open">社群修補檔…</string>
-    <string name="cpatch_load_failed">讀不到這款的社群修補檔，所以沒有列出來。請用電腦上的 S2Arm 重新安裝這款，再試一次。</string>
+    <string name="cpatch_load_failed">讀不到這款的社群修補檔，所以沒有列出來。請用電腦上的 Raynex 重新安裝這款，再試一次。</string>
     <string name="game_language">遊戲語言</string>
     <string name="game_language_system">跟隨系統</string>
     <string name="game_language_restart">下次開啟這款遊戲時生效。</string>
@@ -425,7 +434,7 @@
     <string name="cheats_status_bad_instruction">指令有誤</string>
     <string name="cheats_status_pending">等待生效…</string>
     <string name="cheats_shared_warn_title">其他玩家分享的金手指</string>
-    <string name="cheats_shared_warn_message">這條是其他玩家分享的，S2Arm 沒驗證過，可能讓遊戲出錯或弄壞存檔。仍要打開嗎？</string>
+    <string name="cheats_shared_warn_message">這條是其他玩家分享的，Raynex 沒驗證過，可能讓遊戲出錯或弄壞存檔。仍要打開嗎？</string>
     <string name="cheats_shared_warn_on">仍然打開</string>
     <string name="cheats_footer_empty">還沒有金手指檔案，請點「匯入 txt」。</string>
     <string name="cheats_status_modifies_code">要修改遊戲程式碼，手機上匯入的用不了</string>
@@ -444,7 +453,7 @@
     <string name="touch_layout_err_place">有的按鍵放的位置不行。把它們移回螢幕內、彼此分開，再儲存。</string>
     <string name="touch_layout_err_storage">沒能寫進手機儲存空間。請確認手機還有空間，再試一次。</string>
     <string name="dguard_title">這款遊戲最近幾次都沒能啟動</string>
-    <string name="dguard_message">請把 S2Arm 更新到最新版再進入這款遊戲；還是不行，請點「複製診斷資訊」把診斷資訊傳給我們。</string>
+    <string name="dguard_message">請把 Raynex 更新到最新版再進入這款遊戲；還是不行，請點「複製診斷資訊」把診斷資訊傳給我們。</string>
     <string name="dguard_copy">複製診斷資訊</string>
     <string name="dguard_go">仍要啟動</string>
     <string name="save_atomic_notice">存檔提醒：目前的儲存空間不能安全儲存：儲存過程中強制結束，可能留下寫了一半的存檔。請等遊戲存完再結束。</string>
@@ -467,7 +476,7 @@
     <string name="appsettings_ldn_note">自動探索 / 本機托管 / 指定中繼。</string>
     <string name="appsettings_nextendo">線上連線（Nextendo）</string>
     <string name="appsettings_nextendo_note">登入 / 登出 / 帳號。</string>
-    <string name="appsettings_link_note">房間由遊戲內建立 / 加入；S2Arm 負責帳號與中繼。</string>
+    <string name="appsettings_link_note">房間由遊戲內建立 / 加入；Raynex 負責帳號與中繼。</string>
     <string name="appsettings_fps">影格率顯示</string>
     <string name="appsettings_fps_note">FPS、記憶體與溫度；FPS 為成功提交速率。</string>
     <string name="appsettings_fps_position_note">上中或四角。</string>
@@ -480,10 +489,26 @@
     <string name="appsettings_group_interface">介面</string>
     <string name="appsettings_interface_language">介面語言</string>
     <string name="appsettings_interface_system">跟隨系統</string>
-    <string name="appsettings_interface_note">在系統設定 → 應用程式 → S2Arm 裡改。</string>
+    <string name="appsettings_interface_note">在系統設定 → 應用程式 → Raynex 裡改。</string>
     <string name="appsettings_data_folder">資料夾</string>
     <string name="appsettings_data_note">本機固定目錄；在「匯入遊戲」裡放兩件套。</string>
     <string name="appsettings_data_value">本機</string>
+    <string name="game_dirs_group">遊戲目錄</string>
+    <string name="game_dirs_note">遊戲只從這些目錄匯入。檔案原地不動；新放入或換過的兩件套會在 App 啟動、回到前景或點重新整理時匯入。沒有新增目錄時不會自動掃描其他位置。</string>
+    <string name="game_dirs_none">還沒有遊戲目錄</string>
+    <string name="game_dirs_none_note">新增一個才能匯入遊戲</string>
+    <string name="game_dirs_add">新增遊戲目錄…</string>
+    <string name="game_dirs_add_note">選一個本機儲存空間或 SD 卡上的資料夾。</string>
+    <string name="game_dirs_unsupported">這個資料夾無法當成檔案讀取；請選本機儲存空間或 SD 卡上的資料夾。</string>
+    <string name="game_dirs_need_access">需要「所有檔案存取」權限才能讀這個資料夾。</string>
+    <string name="game_dirs_grant">授予「所有檔案存取」權限…</string>
+    <string name="game_dirs_grant_note">Android 需要這項權限才能讀 App 之外的資料夾；遊戲仍只從匯入後的資料執行。</string>
+    <string name="game_dirs_grant_unavailable">打不開「所有檔案存取」頁面；請到系統設定裡允許本 App 存取所有檔案。</string>
+    <string name="game_dirs_remove_title">移除這個遊戲目錄？</string>
+    <string name="game_dirs_remove_message">已經匯入的遊戲會留在庫裡；不會動 %1$s 裡的任何檔案。</string>
+    <string name="game_dirs_remove">移除</string>
+    <string name="game_dirs_added">已新增目錄，正在尋找遊戲…</string>
+    <string name="game_dirs_removed">已移除遊戲目錄；已匯入的遊戲不受影響。</string>
     <string name="appsettings_face_layout">面鍵配置</string>
     <string name="appsettings_face_note">所有控制器共用；自訂在遊戲內改；下次進遊戲生效。</string>
     <string name="appsettings_gyro">手機陀螺儀</string>
@@ -494,13 +519,13 @@
     <string name="import_game_running">%1$s 正在執行，結束遊戲回到這裡會自動匯入。</string>
     <string name="import_version_mismatch">%1$s：.s2arm 和 .img 是這款遊戲不同版本匯出的（本體或更新不同），請用同一版本匯出的一對。</string>
     <string name="library_image_missing_title">需要遊戲資料</string>
-    <string name="library_image_missing_text">%1$s 的遊戲資料（.img）不見了，可能被移走或刪掉了。把電腦上匯出的 %1$s.s2arm 和 %1$s.img 一起放回「%2$s」資料夾，回到這裡會重新匯入。</string>
+    <string name="library_image_missing_text">%1$s 的遊戲資料（.img）不見了，可能被移走或刪掉了。把 %1$s.s2arm 和 %1$s.img 一起放回匯入時用的遊戲目錄，回到這裡會重新匯入。</string>
     <string name="library_unusable_title">這款遊戲無法啟動</string>
     <string name="library_unusable_app_text">%1$s 是給別的 App 版本匯出的包，和目前的 App 不相符，無法啟動。請在電腦上用新版啟動器重新匯出，再傳到手機上一次。</string>
     <string name="library_stale_text">%1$s 的著色器庫是舊版本產生的，新場景首次會卡；在電腦上或本機重新匯出這款即可。</string>
     <string name="library_unusable_broken_text">%1$s 的包讀不了，可能沒傳完或已損壞。請在電腦上重新傳到手機上一次。</string>
     <string name="ingame_settings">設定</string>
-    <!-- 首次进入游戏库的引导（FirstRunGuide，同 iOS S2ArmGuideView 三页） -->
+    <!-- 首次进入游戏库的引导（FirstRunGuide，同 iOS RaynexGuideView 三页） -->
     <string name="guide_kicker_settings">設定</string>
     <string name="guide_kicker_cheats">金手指</string>
     <string name="guide_kicker_report">故障報修</string>
@@ -522,7 +547,7 @@
     <string name="guide_art_code_hint">把這個碼貼到群裡或 GitHub 帖子</string>
     <string name="odpack_entry">在手機上出包（Beta）</string>
     <string name="odpack_beta_note">Beta：建議開發者先試，歡迎回饋一起完善</string>
-    <string name="odpack_how">選你手機上放遊戲原件（NSP / XCI：本體、更新、DLC）和 prod.keys 的資料夾。原件原地讀取，不用搬移。出包要幾十分鐘，期間螢幕保持常亮；有的手機（如 vivo）切到背景會被系統暫停，回到這頁接著跑，想切背景照常跑就在系統設定裡允許 S2Arm 背景執行。出好後自動匯入遊戲庫。</string>
+    <string name="odpack_how">選你手機上放遊戲原件（NSP / XCI：本體、更新、DLC）和 prod.keys 的資料夾。原件原地讀取，不用搬移。出包要幾十分鐘，期間螢幕保持常亮；有的手機（如 vivo）切到背景會被系統暫停，回到這頁接著跑，想切背景照常跑就在系統設定裡允許 Raynex 背景執行。出好後自動匯入遊戲庫。</string>
     <string name="odpack_bg_settings">允許背景執行（去系統設定）</string>
     <string name="odpack_folder">遊戲資料夾：%1$s</string>
     <string name="odpack_folder_none">還沒選遊戲資料夾</string>
@@ -544,7 +569,7 @@
     <string name="odpack_done">完成：%1$s 正在匯入遊戲庫</string>
     <string name="odpack_failed">出包失敗：%1$s</string>
     <string name="odpack_cancelled">已取消</string>
-    <string name="odpack_no_payload">這版 App 不能在手機上出包。請到發佈頁下載正式版 S2Arm Android App 後再試。</string>
+    <string name="odpack_no_payload">這版 App 不能在手機上出包。請到發佈頁下載正式版 Raynex Android App 後再試。</string>
     <string name="odpack_notification">正在出包</string>
     <string name="odpack_channel">出包</string>
     <string name="game_session_channel">遊戲工作階段</string>

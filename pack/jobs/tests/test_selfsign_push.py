@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 S2Arm contributors
-"""别的工具（AltStore / SideStore …）装的 S2Arm 的电脑推送（11-19 自签走查结构 4，pack/jobs/install.py）。期望按场景手写：
+"""别的工具（AltStore / SideStore …）装的 Raynex 的电脑推送（11-19 自签走查结构 4，pack/jobs/install.py）。期望按场景手写：
   ① s2arm_owner：手机上装着什么 → 启动器的 / 别的工具的（包名） / 没装 / 列不出
   ② push_phone（Mac）：别的工具装的 → ExternalPhone（不要 Apple ID，包名 = 手机上那个）；启动器装的 → 照旧 mac_phone
   ③ push_game：别的工具装的手机不查壳号、不签名（phone_signing）、不顺带交身份（deliver_identity），程序包不签，设备记录记下 externalBundleId，
@@ -38,7 +38,7 @@ class Owner(unittest.TestCase):
     def test_owner(self):
         launcher = dict(shellId="S1", bundleId="io.s2arm.games.team1")
         self.assertEqual(owner(None, launcher), (None, None), "列不出")
-        self.assertEqual(owner([("com.other.app", "Other", "T")], launcher), ("none", None), "一个 S2Arm 都没装")
+        self.assertEqual(owner([("com.other.app", "Other", "T")], launcher), ("none", None), "一个 Raynex 都没装")
         self.assertEqual(owner([("io.s2arm.games.team1", "S2Arm", "TEAM1")], launcher), ("launcher", "io.s2arm.games.team1"))
         self.assertEqual(owner([(ALT, "S2Arm", "TEAMALT")], {}), ("external", ALT), "没有设备记录：AltStore 装的")
         self.assertEqual(owner([(ALT, "S2Arm", "TEAMALT")], launcher), ("external", ALT), "启动器装过、手机上只剩 AltStore 那份")
@@ -115,7 +115,7 @@ class PushPhoneMac(unittest.TestCase):
 
 
 class PushChoice(unittest.TestCase):
-    """推送判出「要选」：现查的候选记进设备记录 pendingChoice、失败带 facts；选好后清掉、再推不报（真 s2arm_owner / s2arm_candidates，手机两份 S2Arm 的替身；期望手写）"""
+    """推送判出「要选」：现查的候选记进设备记录 pendingChoice、失败带 facts；选好后清掉、再推不报（真 s2arm_owner / s2arm_candidates，手机两份 Raynex 的替身；期望手写）"""
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(); self.addCleanup(self.tmp.cleanup)
         self.store = {"UDID1": dict(shellId="S1", bundleId="io.s2arm.games.team1")}
@@ -196,7 +196,7 @@ class PushGameRoute(unittest.TestCase):
         self.assertNotIn("phoneIdentity", out)
 
     def test_external_without_phone_identity_not_reported_done(self):
-        """维护者评审：导入不签名、起局才签——手机上的 S2Arm 还没导入签名证书，推完不报「装好了」"""
+        """维护者评审：导入不签名、起局才签——手机上的 Raynex 还没导入签名证书，推完不报「装好了」"""
         out, _, _ = self.run_push(True, {}, meta=None)
         self.assertEqual((out["phoneIdentity"], out["unpackPending"]), ("phone_identity_missing", install.EXTERNAL_NO_IDENTITY))
 
@@ -224,7 +224,7 @@ class PushGameRoute(unittest.TestCase):
     def test_launcher_without_shell_asks_install(self):
         with self.assertRaises(Failure) as e:
             self.run_push(False, {})
-        self.assertEqual(e.exception.code, "shell_install_required", "不是别的工具装的、也没装过：照旧报先装 S2Arm")
+        self.assertEqual(e.exception.code, "shell_install_required", "不是别的工具装的、也没装过：照旧报先装 Raynex")
 
 
 class UnsignedPrograms(unittest.TestCase):

@@ -14,7 +14,7 @@ bash pack/oneclick/oneclick.sh <源包目录> --target android --keys <prod.keys
 
 出包后端按宿主自动选，两个方向都不自动回退（#1131）：macOS（Apple Silicon）一律走宿主原生构建 `android/host/build.sh`，不需要也不碰 Docker；Linux 一律走 Docker 镜像构建 `android/docker/build.sh`，找不到 docker 或 daemon 不健康直接报红；其它系统报红。宿主原生路径需要 .NET 10 SDK、JDK 17、Android SDK platform 36、build-tools 36.0.0、NDK 29.0.14206865 和 CMake 3.31.6；先跑 `bash android/host/prepare.sh` 在线备料（写回执），构建与 `bash android/host/gate-apk.sh` 离线门禁在 macOS `sandbox-exec` 断网沙盒里跑，缺组件时报红并给出安装命令。可用 `ANDROID_HOME` 指定 SDK，未设时按 local.properties、macOS 默认 `~/Library/Android/sdk`、Linux 默认 `~/Android/Sdk` 顺序解析。Darwin x86_64 的宿主路径未实机验证，出包入口明确报红而不是放行半通状态。所有宿主还需 `xxd`，用于读取游戏模块构建号。Google 的 Linux NDK 工具是 x86-64 程序，Linux arm64 的 docker 镜像里已带兼容运行库；宿主机为 Linux arm64 时无宿主路径（一律 docker）。
 
-没有 S2Arm.app 内置字体的 Linux 用户可传 `--fonts <包含 .bfttf 的目录>`，或先安装 `pack/fonts/requirements.txt`，运行 `python3 pack/fonts/make_open_fonts.py <目录>` 生成开源替代字体后通过 `--fonts` 指定；未提供字体会明确报错。
+没有 Raynex.app 内置字体的 Linux 用户可传 `--fonts <包含 .bfttf 的目录>`，或先安装 `pack/fonts/requirements.txt`，运行 `python3 pack/fonts/make_open_fonts.py <目录>` 生成开源替代字体后通过 `--fonts` 指定；未提供字体会明确报错。
 
 启动器请求带 `installSerial` 时，出完两件套用 adb 推进那台手机的 `/sdcard/Android/media/org.s2arm.android/放这里导入/` 再拉起 App（`pack/jobs/android_export.py push_to_phone`）；手机上没装通用 App、未授权、断开、空间不足等按 `android_install_failed` 报，`facts.reason` 分 unauthorized / offline / storage / app_missing / other。
 

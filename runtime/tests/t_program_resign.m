@@ -163,7 +163,7 @@ int main(void) { @autoreleasepool {
     //   ⑨a 在 LiveContainer 里 → 1：images 改指 <资源包上一级>/program-lc/v-<签后 sha256 前 16 位>-lc/<程序库名>（单测自己算 sha），codesign 读到测试身份、团队 ABCDE12345，
     //       包里那份原样（sha 不变）；⑨b 再起（包里那份没变）→ 1、同一路径、不重签（文件修改时间不变）；⑨c 包里那份换了 → 重签出新目录、旧目录清掉；
     //   ⑨d 不在 LiveContainer 里 → 0、images 不动；⑨e LiveContainer 没导入证书 → -1、images 不动、原因提 LiveContainer
-    {   NSString *bdir = [home stringByAppendingPathComponent:@"Bundle/S2Arm.app/Frameworks"], *bimg = [bdir stringByAppendingPathComponent:img];
+    {   NSString *bdir = [home stringByAppendingPathComponent:@"Bundle/Raynex.app/Frameworks"], *bimg = [bdir stringByAppendingPathComponent:img];
         [fm createDirectoryAtPath:bdir withIntermediateDirectories:YES attributes:nil error:nil];
         ck([sh([NSString stringWithFormat:@"cd '%@' && cc -arch arm64 -dynamiclib -o '%@' a.c && codesign -f -s - '%@' 2>/dev/null && echo OK", dir, bimg, bimg]) containsString:@"OK"],
            @"⑨ 备好 App 包里的 ad-hoc 程序库");

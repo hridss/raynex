@@ -318,7 +318,7 @@ final class NS2LauncherController: ObservableObject {
         let a = bluetoothAuthorization()
         let done = permissionDone
         permissionDone = nil
-        NSLog("S2Arm 蓝牙授权结果：%ld", a.rawValue)
+        NSLog("Raynex 蓝牙授权结果：%ld", a.rawValue)
         if a == .notDetermined {
             // 没选就关了：不开面板；本次当不允许，下次点「手柄」开面板时显示「允许蓝牙」（点了再问）
             permissionDismissedThisSession = true
@@ -372,7 +372,7 @@ final class NS2LauncherController: ObservableObject {
     private func showBluetoothDenied() {
         phase = .failed
         bluetoothUnavailable = true
-        helperDetail = "蓝牙权限未允许。请在「隐私与安全性 › 蓝牙」打开 S2Arm。"
+        helperDetail = "蓝牙权限未允许。请在「隐私与安全性 › 蓝牙」打开 Raynex。"
     }
 
     func setAutoConnectOnOpen(_ value: Bool) {

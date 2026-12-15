@@ -196,7 +196,7 @@ A10000000000000000000015 = {isa = XCBuildConfiguration; buildSettings = {CODE_SI
 SIGNING_APP = """import SwiftUI
 
 @main struct S2ArmSigningApp: App {
-    var body: some Scene { WindowGroup { Text("S2Arm 签名已就绪，可以回到电脑继续") } }
+    var body: some Scene { WindowGroup { Text("Raynex 签名已就绪，可以回到电脑继续") } }
 }
 """  # 非玩家句（标记写在字符串外：写进去会原样进 App.swift，Xcode 编译失败）
 
@@ -254,7 +254,7 @@ def container_bundle_id(team, c=None):
 
 def app_bundle_id(team, gid):
     """独立 App（一 App 一游戏，0.6.3）的包名：io.s2arm.games.<团队号小写>.<程序号 16 位小写>。用完整程序号：前 8 位各款常常一样（0100…），只剩几位区分会撞。
-    通用壳的 container_bundle_id 是它的前缀，installed_s2arm_on 据此（和设备记录 apps）把独立 App 排除在「手机上的 S2Arm」之外"""
+    通用壳的 container_bundle_id 是它的前缀，installed_s2arm_on 据此（和设备记录 apps）把独立 App 排除在「手机上的 Raynex」之外"""
     return f"io.s2arm.games.{team.lower()}.{gid.lower()}"
 
 
@@ -693,7 +693,7 @@ def push_stage(c, name, done=None, total=None):
 
 def img_pack(pack):
     """单一 IMG 形态的资源包（manifest v3 format=img，pack/img.py convert）：传完并核过 game.img 长度即装好，不再起 App 等机上解包——
-    机上要从 game.img 解出的几个小件由玩家打开 S2Arm 时自己完成（11-11 维护者：启动器到「完整传到手机并校验通过」就结束）"""
+    机上要从 game.img 解出的几个小件由玩家打开 Raynex 时自己完成（11-11 维护者：启动器到「完整传到手机并校验通过」就结束）"""
     try:
         return json.loads((Path(pack) / "manifest.json").read_text(encoding="utf-8")).get("format") == "img"
     except (OSError, ValueError, AttributeError):
@@ -861,7 +861,7 @@ def pull_seen(c, ident, bid, gid, tag, docs="Documents"):
 
 
 def app_running(c, ident, bid):
-    """手机上这个包名的 App（S2Arm 容器）现在是不是在跑：进程可执行文件落在它的安装目录下 = 在跑。→ True / False（没装也算不在跑）/ None（查不清）。
+    """手机上这个包名的 App（Raynex 容器）现在是不是在跑：进程可执行文件落在它的安装目录下 = 在跑。→ True / False（没装也算不在跑）/ None（查不清）。
     自动推送前查（#8be819，phone_kept_pull）：在玩就不推，推送装 App 会把这局杀掉"""
     from diag import devicectl
     rc, apps, _ = devicectl(c, "device", "info", "apps", "--device", ident, "--bundle-id", bid, timeout=60)
@@ -890,8 +890,8 @@ def bring_front(c, ident, bid):
 
 
 def main_executable(c):
-    """装到手机上的容器 App 的主程序文件名：游戏库根 S2Arm.ipa（layout.phone_ipa，装机时组装的那份）里 Info.plist 的 CFBundleExecutable；
-    读不到（还没装过 / 文件坏）→ 壳的缺省名 S2Arm"""
+    """装到手机上的容器 App 的主程序文件名：游戏库根 Raynex.ipa（layout.phone_ipa，装机时组装的那份）里 Info.plist 的 CFBundleExecutable；
+    读不到（还没装过 / 文件坏）→ 壳的缺省名 Raynex"""
     import zipfile
     try:
         with zipfile.ZipFile(layout.phone_ipa(c)) as z:
@@ -1156,7 +1156,7 @@ def backup_saves(c, ident, bid, gid, docs="Documents"):
 
 
 def phone_ipa_path(c):
-    """「显示 IPA」用：装机时组装的那份 IPA（整个游戏库共用一份，在默认位置根 S2Arm.ipa）；还没装过、没有这个文件 → 空串（界面不给按钮）。
+    """「显示 IPA」用：装机时组装的那份 IPA（整个游戏库共用一份，在默认位置根 Raynex.ipa）；还没装过、没有这个文件 → 空串（界面不给按钮）。
     原先给的是这款的 image/ios 目录，「显示 IPA」打开的是游戏目录"""
     ipa = layout.phone_ipa(c)
     return str(ipa) if ipa.is_file() else ""
@@ -1221,14 +1221,14 @@ def export_sign_mode(c):
     return want if want in SIGN_MODES else chosen_sign_mode(c)
 
 
-EXPORT_UNSIGNED = "没读到登录的 Apple ID，这份游戏包未签名，导入后由手机上的 S2Arm 签名。"
-EXPORT_UNSIGNED_NO_ID = "没读到登录的 Apple ID，这份游戏包未签名；手机上的 S2Arm 还没拿到签名身份，导入后签不了。用 AltStore 或 SideStore 装的 S2Arm：在它们的设置里导出签名证书，到手机上 S2Arm 齿轮 →「签名证书」→「导入 .p12…」导入。用启动器装的：在启动器里登录 Apple ID（或选用自己的证书），连上手机推一次游戏，把签名身份交给它。"
+EXPORT_UNSIGNED = "没读到登录的 Apple ID，这份游戏包未签名，导入后由手机上的 Raynex 签名。"
+EXPORT_UNSIGNED_NO_ID = "没读到登录的 Apple ID，这份游戏包未签名；手机上的 Raynex 还没拿到签名身份，导入后签不了。用 AltStore 或 SideStore 装的 Raynex：在它们的设置里导出签名证书，到手机上 Raynex 齿轮 →「签名证书」→「导入 .p12…」导入。用启动器装的：在启动器里登录 Apple ID（或选用自己的证书），连上手机推一次游戏，把签名身份交给它。"
 
 
 TEAM_NO_DEVICES = "has no devices from which to generate"   # plumesign 转述的 Apple Developer API 8220 原文
-EXPORT_NO_DEVICE = "你的 Apple ID 团队里还没登记任何 iPhone / iPad，电脑上签不了，这份游戏包未签名，导入后由手机上的 S2Arm 签名。"
-EXPORT_NO_DEVICE_NO_ID = ("你的 Apple ID 团队里还没登记任何 iPhone / iPad，电脑上签不了，这份游戏包未签名；手机上的 S2Arm 还没拿到签名身份，导入后签不了。"
-                          "用 AltStore 或 SideStore 装的 S2Arm：在它们的设置里导出签名证书，到手机上 S2Arm 齿轮 →「签名证书」→「导入 .p12…」导入。")
+EXPORT_NO_DEVICE = "你的 Apple ID 团队里还没登记任何 iPhone / iPad，电脑上签不了，这份游戏包未签名，导入后由手机上的 Raynex 签名。"
+EXPORT_NO_DEVICE_NO_ID = ("你的 Apple ID 团队里还没登记任何 iPhone / iPad，电脑上签不了，这份游戏包未签名；手机上的 Raynex 还没拿到签名身份，导入后签不了。"
+                          "用 AltStore 或 SideStore 装的 Raynex：在它们的设置里导出签名证书，到手机上 Raynex 齿轮 →「签名证书」→「导入 .p12…」导入。")
 EXPORT_NO_DEVICE_ADVICE = "想在电脑上签：用数据线把 iPhone 连上这台电脑、解锁并点「信任」，在启动器里推一次游戏（会把这台登记进你的团队），再导出。"
 
 
@@ -1352,7 +1352,7 @@ def layout_choice(c):
 
 
 def wants_shell(c):
-    """游戏库里有没有哪款按通用 S2Arm 出（缺省出法或某款单独选的）：有 → 这台手机要有通用 S2Arm"""
+    """游戏库里有没有哪款按通用 Raynex 出（缺省出法或某款单独选的）：有 → 这台手机要有通用 Raynex"""
     m = layout_choice(c)
     games = m.get("games") if isinstance(m.get("games"), dict) else {}
     return chosen_layout(c) == "shell" or "shell" in games.values()
@@ -1373,7 +1373,7 @@ def layout_set(c):
     → {layout（这款或缺省现在的出法）, default, games, distribution, freeLimit?}：不用自己的证书（Apple ID，可能是免费的）选独立 App 时带 freeLimit 那句（只提示不拦）"""
     want = c.r.get("layout")
     if want is not None and want not in LAYOUTS:
-        raise Failure("出法只能是通用 S2Arm 或独立 App。", code="job_failed")  # 非玩家句（只有启动器传错参数才会到）
+        raise Failure("出法只能是通用 Raynex 或独立 App。", code="job_failed")  # 非玩家句（只有启动器传错参数才会到）
     gid = (c.r.get("gameId") or "").upper() or None
     m = layout_choice(c)
     games = dict(m.get("games") if isinstance(m.get("games"), dict) else {})
@@ -1395,7 +1395,7 @@ def layout_set(c):
 
 
 # 0.5.x「导出，自己签名安装」留在游戏库根的旧文件夹名（0.6.0 起不再产生）：只用于空间页把老玩家盘上还在的旧导出算进公共件（sizes）
-EXPORT_DIRS = {"zh": "S2Arm 自签导出", "en": "S2Arm Self-Sign Export"}  # 非玩家句
+EXPORT_DIRS = {"zh": "Raynex 自签导出", "en": "S2Arm Self-Sign Export"}  # 非玩家句
 _BAD_NAME = re.compile(r'[\\/:*?"<>|\x00-\x1f]')
 NAME_MAX_BYTES = 120   # 游戏名做文件名的上限（UTF-8 字节）：系统单个文件名 255 字节，还要留给「 [号尾]」「.s2arm」和临时名「.<名>.<进程号>.partial」
 
@@ -1428,32 +1428,32 @@ S2ARM_SUFFIX = ".s2arm"
 S2ARM_FORMAT = "s2arm"   # .s2arm 第一个条目 s2arm.json 的 format 字段（手机导入按它认文件）
 # 游戏库根的固定文件夹（11-17 维护者定，单独一个、不放进 0.5.x 的「S2Arm 自签导出」：那里几 GB 的整包 0.6.0 起该删，放一起玩家分不清）。
 #   只按第一次建的时候的界面语言选名字；库根已有其中一个就一直用它，换界面语言也不建第二个
-S2ARM_DIRS = {"zh": "S2Arm 游戏包", "en": "S2Arm Game Packs"}  # 非玩家句
+S2ARM_DIRS = {"zh": "Raynex 游戏包", "en": "S2Arm Game Packs"}  # 非玩家句
 
 
 S2ARM_READMES = {"zh": "怎么导入.txt", "en": "How to import.txt"}  # 非玩家句
 # 「S2Arm 游戏包」文件夹自己的说明（11-17 维护者定稿，只这三件事；「放这里导入」英文同 iOS 端 img.importFolder「Import Here」）
 S2ARM_README_TEXT = {
-    "zh": "点开 .s2arm 文件，在 S2Arm 里导入这款游戏。第一次导入这款时，还要把游戏库里的 game.img 放进 iPhone 上 S2Arm 的「放这里导入」文件夹"  # 非玩家句（说明文件按界面语言直接写，英文见下一项）
+    "zh": "点开 .s2arm 文件，在 Raynex 里导入这款游戏。第一次导入这款时，还要把游戏库里的 game.img 放进 iPhone 上 Raynex 的「放这里导入」文件夹"  # 非玩家句（说明文件按界面语言直接写，英文见下一项）
           "（启动器里「显示资源文件」能找到它）。.s2arm 删了，在启动器里再导出一次就有。\n",
     "en": "Open the .s2arm file to import the game into S2Arm. The first time you import a game, also put its game.img from the library into the "
           "“Import Here” folder of S2Arm on your iPhone (“Show resource file” in the launcher finds it). If you delete a .s2arm file, just export it again from the launcher.\n",
 }
 
 
-# 文件夹里导出过通用 S2Arm.ipa（export_shell_ipa）时，说明最前面加这一句；没导出就不出现（11-17 维护者定稿；11-21 维护者要求写清这个 IPA 的用途：给 LiveContainer / SideStore / AltStore 自签）
+# 文件夹里导出过通用 Raynex.ipa（export_shell_ipa）时，说明最前面加这一句；没导出就不出现（11-17 维护者定稿；11-21 维护者要求写清这个 IPA 的用途：给 LiveContainer / SideStore / AltStore 自签）
 S2ARM_README_IPA = {
-    "zh": "S2Arm.ipa：S2Arm App 本体（不带游戏、未签名），给自签工具用：在 LiveContainer 里直接导入它，或用 SideStore、AltStore 等签好装到手机。"
-          "只装一次，S2Arm 升级时再装一次（每次导出都会放上本版）。\n",  # 非玩家句（说明文件按界面语言直接写，英文见下一项）
-    "en": "S2Arm.ipa: the S2Arm app itself (no games, unsigned), for self-signing tools: import it directly in LiveContainer, or sign it with SideStore, AltStore, etc. "
+    "zh": "Raynex.ipa：Raynex App 本体（不带游戏、未签名），给自签工具用：在 LiveContainer 里直接导入它，或用 SideStore、AltStore 等签好装到手机。"
+          "只装一次，Raynex 升级时再装一次（每次导出都会放上本版）。\n",  # 非玩家句（说明文件按界面语言直接写，英文见下一项）
+    "en": "Raynex.ipa: the S2Arm app itself (no games, unsigned), for self-signing tools: import it directly in LiveContainer, or sign it with SideStore, AltStore, etc. "
           "and install it on your iPhone. You only need to do this once, and again when S2Arm updates (every export puts the current version here).\n",
 }
 
 
 def write_s2arm_readme(folder, lang):
-    """「S2Arm 游戏包」文件夹的说明：导出 .s2arm、导出通用 S2Arm.ipa 都按这一处写（谁后写都一样）；文件夹里有 S2Arm.ipa 才带 ipa 那句。→ 说明的路径"""
+    """「Raynex 游戏包」文件夹的说明：导出 .s2arm、导出通用 Raynex.ipa 都按这一处写（谁后写都一样）；文件夹里有 Raynex.ipa 才带 ipa 那句。→ 说明的路径"""
     readme = folder / S2ARM_READMES[lang]
-    text = (S2ARM_README_IPA[lang] if (folder / "S2Arm.ipa").is_file() else "") + S2ARM_README_TEXT[lang]
+    text = (S2ARM_README_IPA[lang] if (folder / "Raynex.ipa").is_file() else "") + S2ARM_README_TEXT[lang]
     readme.write_text(text, encoding="utf-8-sig" if os.name == "nt" else "utf-8")
     return readme
 
@@ -1475,7 +1475,7 @@ def s2arm_name(c, gid):
 
 
 def link_resource(src, dst):
-    """两件套的资源本体（《文件与程序管理体系》B / L 项：资源本体不再写新文件）：游戏库里的 game.img 硬链接进「S2Arm 游戏包」，
+    """两件套的资源本体（《文件与程序管理体系》B / L 项：资源本体不再写新文件）：游戏库里的 game.img 硬链接进「Raynex 游戏包」，
     文件名同这款的 .s2arm（<名>.img，手机按文件头认游戏）——同一块盘上一个文件起两个名字，不占新空间、秒过，和 .s2arm 放在一起拿。
     已是同一个文件 → 不动；同名的是别的文件（上次链的那份 game.img 后来换过）→ 换成现在这份。建不了硬链接（exFAT / FAT 等）→ None，
     调用方照旧给游戏库里原文件的位置（界面「显示资源文件」）。→ 链接路径 | None"""
@@ -1562,7 +1562,7 @@ def export_s2arm(c, gid, *, folder=None, sign=True, step=0, total=3):
     program/（同推送的程序包：dylib、Games/<号>/、catalogue.json，未签名，留给手机签），pack/（资源包目录里除 game.img 以外的派生件）。
     资源本体 game.img 不拷：同盘硬链接进同一文件夹（link_resource），建不了硬链接就给出它在游戏库里的原位置（界面「显示资源文件」）。放游戏库根的固定文件夹（s2arm_dir），
     不加锁不加权限，玩家删了下次导出重新生成；只换这一款自己的 .s2arm，同文件夹里别的东西不动。这一款的改写、出程序包都在这里前台按需做。
-    folder：独立 App 导出（export_app）写进这款自己的游戏文件夹、不写「S2Arm 游戏包」的说明；sign=False：程序不签（独立 App 起局只认包内程序，launchctx.c）；
+    folder：独立 App 导出（export_app）写进这款自己的游戏文件夹、不写「Raynex 游戏包」的说明；sign=False：程序不签（独立 App 起局只认包内程序，launchctx.c）；
     step / total：进度在调用方整段里的位置"""
     import hashlib
     import program_pack
@@ -1612,7 +1612,7 @@ def export_s2arm(c, gid, *, folder=None, sign=True, step=0, total=3):
         require_shaders(pf, pack)
         s2arm_args = dict(gid=gid, cat=cat, files=files + pf, source_sha=source_sha, pack_id=(manifest or {}).get("index_sha256", ""),
                           signer=dict(mode=signed_with["mode"], team=signed_with["team"]) if signed_with else None)
-    c.begin("写进「S2Arm 游戏包」文件夹" if folder is None else "写进这款的游戏文件夹", step + 3, total)
+    c.begin("写进「Raynex 游戏包」文件夹" if folder is None else "写进这款的游戏文件夹", step + 3, total)
     own = folder is None
     folder = s2arm_dir(c) if own else Path(folder)
     make_dirs(folder)   # 玩家删了文件夹也照样重建；不设特殊权限
@@ -1679,12 +1679,12 @@ EXPORT_SWAP_TRIES, EXPORT_SWAP_WAIT = 5, 2.0   # 换导出文件夹被占用时�
 
 
 def export_shell_ipa(c):
-    """「导出通用 S2Arm.ipa」：只有壳、不带任何一款游戏（ipa.assemble_shell，同「安装 S2Arm」装的那个），未签名，
-    写成「S2Arm 游戏包」文件夹（s2arm_dir，和各款 .s2arm 同一处）里的 S2Arm.ipa，就地换掉上一份；同文件夹里别的东西不动。
-    0.5.x 的「S2Arm 自签导出」文件夹不碰。不读游戏库、不出游戏的程序包，所以游戏多少都一样快。玩家关了主屏小组件就去掉扩展再交（同 export_phone）。
+    """「导出通用 Raynex.ipa」：只有壳、不带任何一款游戏（ipa.assemble_shell，同「安装 Raynex」装的那个），未签名，
+    写成「Raynex 游戏包」文件夹（s2arm_dir，和各款 .s2arm 同一处）里的 Raynex.ipa，就地换掉上一份；同文件夹里别的东西不动。
+    0.5.x 的「Raynex 自签导出」文件夹不碰。不读游戏库、不出游戏的程序包，所以游戏多少都一样快。玩家关了主屏小组件就去掉扩展再交（同 export_phone）。
     结果字段同 export_phone（完成页照用），games / files 为空"""
-    c.begin("组 S2Arm（不带游戏）", 1, 2)
-    out, sid = _write_shell_ipa(c, lambda: c.begin("写进「S2Arm 游戏包」文件夹", 2, 2))
+    c.begin("组 Raynex（不带游戏）", 1, 2)
+    out, sid = _write_shell_ipa(c, lambda: c.begin("写进「Raynex 游戏包」文件夹", 2, 2))
     folder = out.parent
     lang = ui_lang(c)
     readme = write_s2arm_readme(folder, lang)
@@ -1692,11 +1692,11 @@ def export_shell_ipa(c):
                 games=[], files=[], skipped=[], exportBytes=out.stat().st_size, fresh=[], reused=0, unwritten=[])
 
 
-SHELL_IPA_MARK = ".S2Arm.ipa.shell"   # 「S2Arm 游戏包」文件夹里那份 S2Arm.ipa 是哪个壳号组的（ensure_shell_ipa 判要不要换）
+SHELL_IPA_MARK = ".Raynex.ipa.shell"   # 「S2Arm 游戏包」文件夹里那份 Raynex.ipa 是哪个壳号组的（ensure_shell_ipa 判要不要换）
 
 
 def _write_shell_ipa(c, before_write=None):
-    """组不带游戏的通用 S2Arm.ipa（未签名）写进「S2Arm 游戏包」文件夹，就地换掉上一份、记壳号 → (路径, 壳号)。export_shell_ipa 与 ensure_shell_ipa 共用"""
+    """组不带游戏的通用 Raynex.ipa（未签名）写进「Raynex 游戏包」文件夹，就地换掉上一份、记壳号 → (路径, 壳号)。export_shell_ipa 与 ensure_shell_ipa 共用"""
     import ipa as packer
     work, tmp = Path(tempfile.mkdtemp(prefix=".export-", dir=c.library)), None
     try:
@@ -1705,11 +1705,11 @@ def _write_shell_ipa(c, before_write=None):
             before_write()
         folder = s2arm_dir(c)
         make_dirs(folder)   # 玩家删了文件夹也照样重建
-        out = folder / "S2Arm.ipa"
-        tmp = folder / f".S2Arm.ipa.{os.getpid()}.partial"
+        out = folder / "Raynex.ipa"
+        tmp = folder / f".Raynex.ipa.{os.getpid()}.partial"
         if not (c.r.get("widget") is False and ipa_strip_widget(ipa, tmp)):
             shutil.move(str(ipa), str(tmp))   # 临时目录和文件夹都在游戏库所在盘上：通常是改名
-        # 换掉上一份 S2Arm.ipa（#2648）：os.replace 在 Windows 上是不带 POSIX 语义的 MoveFileEx，旧 S2Arm.ipa 只要有程序开着（资源管理器预览、
+        # 换掉上一份 Raynex.ipa（#2648）：os.replace 在 Windows 上是不带 POSIX 语义的 MoveFileEx，旧 Raynex.ipa 只要有程序开着（资源管理器预览、
         #   杀软、索引、自签工具，哪怕带共享删除）就报 WinError 5、次次都败。走 core.replace_retrying：POSIX 语义替换 + 有界退避，仍不行照抛原错
         replace_retrying(tmp, out)
         (folder / SHELL_IPA_MARK).write_text(str(sid) + "\n", encoding="utf-8")
@@ -1721,12 +1721,12 @@ def _write_shell_ipa(c, before_write=None):
 
 
 def ensure_shell_ipa(c):
-    """「导出…」通用 S2Arm、一台设备都不勾（导出到文件夹）：同一个文件夹里要有本版的 S2Arm.ipa，玩家拿去自己签了装上才用得了这款的 .s2arm。
-    #502：原先只出 .s2arm，单独导出 S2Arm.ipa 的按钮只挂在总控台里登记过的手机下面，LiveContainer / 从没连过电脑的玩家拿不到新版 S2Arm.ipa。
+    """「导出…」通用 Raynex、一台设备都不勾（导出到文件夹）：同一个文件夹里要有本版的 Raynex.ipa，玩家拿去自己签了装上才用得了这款的 .s2arm。
+    #502：原先只出 .s2arm，单独导出 Raynex.ipa 的按钮只挂在总控台里登记过的手机下面，LiveContainer / 从没连过电脑的玩家拿不到新版 Raynex.ipa。
     文件夹里已是本版壳号组的就不重组、不换文件（玩家不会以为又要重装）→ 路径"""
     import ipa as packer
     folder = s2arm_dir(c)
-    out, mark = folder / "S2Arm.ipa", folder / SHELL_IPA_MARK
+    out, mark = folder / "Raynex.ipa", folder / SHELL_IPA_MARK
     try:
         same = out.is_file() and mark.read_text(encoding="utf-8").strip() == str(packer.current_shell_id(c))
     except OSError:
@@ -2161,7 +2161,7 @@ def readiness_windows(c, gid, cli_linux=False):
         pass   # 证书模式不用 Impactor 账号（plumesign 只装不签，随包就有）；证书两项排在设备之后（要设备 UDID）
     elif st.get("bundled"):   # 发版启动器随包（11-07）：零跳转；第一次要在 Impactor 里登录 Apple ID（密码只在 Impactor 里输、只发给 Apple，我们不代输）
         item("impactor", st["verdict"] == "ok",
-             "签名工具已就绪（随 S2Arm 附带的命令行签名器）" if cli_linux else "签名工具 Impactor 已就绪（随 S2Arm 附带的第三方开源工具）",
+             "签名工具已就绪（随 Raynex 附带的命令行签名器）" if cli_linux else "签名工具 Impactor 已就绪（随 Raynex 附带的第三方开源工具）",
              recovery("impactor_missing", packaged=True))
         many = len(W.impactor.unselected_accounts()) > 1   # 存了多个 Apple ID 却没选中（D-ZM37）；只存一个的装机时替玩家选上，照常打勾
         if cli_linux:   # 登录面板在启动器里（AppleLoginDialog）：与 Mac 同一个清单项名、同一个落点
@@ -2224,7 +2224,7 @@ def devpush_client(c, udid, bid, work, device=None):
     prebuilt = c.engine / "Binaries/Prepare/devpush" / P.EXE
     exe = P.devpush_path(str(prebuilt) if prebuilt.is_file() else None, c.env())
     if not exe:
-        raise Failure("找不到 s2a-devpush：请重新安装完整的 S2Arm。", code="tool_missing")
+        raise Failure("找不到 s2a-devpush：请重新安装完整的 Raynex。", code="tool_missing")
     cl = P.Devpush(exe, udid, bid, work, c.env())
     if device:
         cl.fallback = lambda src, rel: P.Devicectl(device, bid, work, env=c.env()).put(src, rel)
@@ -2274,7 +2274,7 @@ class MacPhone:
         from diag import devicectl
         rc, apps, err = devicectl(self.c, "device", "info", "apps", "--device", self.dev["id"], "--bundle-id", bid, timeout=60)
         if rc:
-            note(self.c, "问不出 iPhone 上有没有装过 S2Arm（" + (err.splitlines()[-1] if err else f"devicectl 退出 {rc}") + "），按装着、读不到继续")  # 非玩家句
+            note(self.c, "问不出 iPhone 上有没有装过 Raynex（" + (err.splitlines()[-1] if err else f"devicectl 退出 {rc}") + "），按装着、读不到继续")  # 非玩家句
             return False
         return not any(a.get("bundleIdentifier") == bid for a in (apps.get("result") or {}).get("apps") or [])
 
@@ -2332,12 +2332,12 @@ CERT_REVOKE_ASK = "这台电脑上没有这个 Apple ID 能用的开发证书，
 CERT_REVOKE_ASK_NO_MACHINE = "这台电脑上没有这个 Apple ID 能用的开发证书，要新建一张。账号证书满了的话，苹果会撤掉列表里的第一张「{0}」（{1} 生效）。在 AltStore / SideStore 上创建的那张就是它们在用的证书，撤掉后 AltStore / SideStore 和它们装的 App 会打不开。"   # 苹果列表里这张没记机器名
 
 
-TEAM_LEFT = ("手机上的 S2Arm 是用另一个签名团队（{0}）装的，这个 Apple ID 现在用不了那个团队。继续的话，会用团队 {1} 另装一个："
-             "手机上会有两个 S2Arm，旧存档留在原来那个里，不会删，但新的里看不见。")
+TEAM_LEFT = ("手机上的 Raynex 是用另一个签名团队（{0}）装的，这个 Apple ID 现在用不了那个团队。继续的话，会用团队 {1} 另装一个："
+             "手机上会有两个 Raynex，旧存档留在原来那个里，不会删，但新的里看不见。")
 
 
 def installed_team(rec):
-    """设备记录里这台电脑装在这台手机上的 S2Arm（通用壳，没有就看独立 App）的团队号；包名不是 io.s2arm.games.<团队> 这一套（证书、别的工具）→ None"""
+    """设备记录里这台电脑装在这台手机上的 Raynex（通用壳，没有就看独立 App）的团队号；包名不是 io.s2arm.games.<团队> 这一套（证书、别的工具）→ None"""
     for b in [rec.get("bundleId")] + [(v or {}).get("bundleId") for v in (rec.get("apps") or {}).values() if isinstance(v, dict)]:
         m = re.fullmatch(r"io\.s2arm\.games\.([a-z0-9]{10})(?:\..+)?", str(b or "").lower())
         if m:
@@ -2346,9 +2346,9 @@ def installed_team(rec):
 
 
 def keep_installed_team(c, W, key, apps=None):
-    """apps = 手机上现查到的 S2Arm（installed_s2arm；这台电脑没有装过它的记录时给，换了电脑 / 重装了启动器）。
-    手机上已装的 S2Arm 是哪个团队的，就接着用哪个团队 → 要用的团队（和账号存档不同才有）| None。
-    包名按团队分：换了团队 = 换包名 = 手机上多出一个 S2Arm，原来的存档留在原来那个里看不见。账号在多个团队里时（补丁 0007 起能签），存档里记的是登录那刻
+    """apps = 手机上现查到的 Raynex（installed_s2arm；这台电脑没有装过它的记录时给，换了电脑 / 重装了启动器）。
+    手机上已装的 Raynex 是哪个团队的，就接着用哪个团队 → 要用的团队（和账号存档不同才有）| None。
+    包名按团队分：换了团队 = 换包名 = 手机上多出一个 Raynex，原来的存档留在原来那个里看不见。账号在多个团队里时（补丁 0007 起能签），存档里记的是登录那刻
     列表的第一个，重新登录就可能变（D-QH77 的形状：先单团队装过，后来多了团队）。当前账号还进得去原来那个团队就用它（说不准也用它：真进不去时手机会拒装、报错，
     不会悄悄多一个）；苹果明确不给（换了 Apple ID、退出了团队）→ 照存档，装 App 前先问玩家（team_left → team_change_gate）。进得去的结论记在私有目录，不每次联网问"""
     imp = W.impactor
@@ -2372,7 +2372,7 @@ def keep_installed_team(c, W, key, apps=None):
         if ok:
             atomic(memo, dict(read(memo, {}) or {}, **{who: int(time.time())}))
         imp.use_team(was)
-        note(c, f"手机上的 S2Arm 是团队 {was} 的，账号存档记的是 {stored}：这次接着用 {was}" + ("" if ok else "（没能核实进不进得去）"))  # 非玩家句
+        note(c, f"手机上的 Raynex 是团队 {was} 的，账号存档记的是 {stored}：这次接着用 {was}" + ("" if ok else "（没能核实进不进得去）"))  # 非玩家句
         return was
     c.__dict__["team_left"] = (found[0], stored)
     return None
@@ -2389,7 +2389,7 @@ def phone_s2arm(c, ph):
 
 
 def team_change_gate(c, ph):
-    """这次会用另一个团队装、手机上会多出一个 S2Arm（keep_installed_team 判出 team_left）→ 装之前问玩家（team_changed，同 cert_revoke_confirm 的走法），
+    """这次会用另一个团队装、手机上会多出一个 Raynex（keep_installed_team 判出 team_left）→ 装之前问玩家（team_changed，同 cert_revoke_confirm 的走法），
     点继续（请求带 acceptTeamChange）才放行。手机上查得到、原来那份已经不在 → 没有旧存档看不见的事，不问"""
     left = c.__dict__.get("team_left")
     if not left or c.r.get("acceptTeamChange") is True:
@@ -2435,7 +2435,7 @@ def win_say(c, m):
     if not m.startswith("【IML 丢了】"):  # 非玩家句
         c.emit("message", m)
     else:
-        c.diagnostic("这次签好的 S2Arm 没带「提高内存上限」权限：装上后能玩，但大游戏可能内存不够、开局中止。", code="iml_missing", severity="warning", internal=m)
+        c.diagnostic("这次签好的 Raynex 没带「提高内存上限」权限：装上后能玩，但大游戏可能内存不够、开局中止。", code="iml_missing", severity="warning", internal=m)
 
 
 class WinPhone:
@@ -2486,7 +2486,7 @@ class WinPhone:
     def app_missing(self, bid, why):
         """Windows 上没有 devicectl：手机明确答「没有这个 App」时 s2a-devpush 的原文含 ApplicationLookupFailed（Windows 实机核过）；
         进不了容器时 s2a-devpush 再用 installation_proxy 按包名查一次，确实没装就打结构化标记 S2A_APP_MISSING（11-11 实机实测：
-        删了 S2Arm 再装，原文只有「device socket io failed」，原先被当成锁屏挡住）。两样都没有 = 判不了，交给调用方按装机原则继续"""
+        删了 Raynex 再装，原文只有「device socket io failed」，原先被当成锁屏挡住）。两样都没有 = 判不了，交给调用方按装机原则继续"""
         return "ApplicationLookupFailed" in why or "S2A_APP_MISSING" in why
 
     def backup(self, g):
@@ -2536,7 +2536,7 @@ class WinPhone:
         self.c.last_log = log
         # 主屏小组件扩展（11-16）：plumesign 自己给扩展注册包名与共享组。玩家关了 → 去掉再交；带着签不成（免费账号包名额度 9120 等）→ 去掉重来一次，黄字说原因
         with tempfile.TemporaryDirectory(dir=self.c.private) as t:
-            plain = Path(t) / "S2Arm.ipa"
+            plain = Path(t) / "Raynex.ipa"
             had = ipa_strip_widget(ipa, plain)
             if had and self.c.r.get("widget") is False:
                 ipa, had = plain, False
@@ -2585,7 +2585,7 @@ class WinPhone:
         return self.bid
 
     def install_devcert(self, ipa, steps, bid=None):
-        """玩家自己的开发者证书（v0.2.4）：解 ipa → rcodesign 签（同 Mac devcert.sign_app）→ 另存 S2Arm.signed.ipa → plumesign 只装不签（device --install）。
+        """玩家自己的开发者证书（v0.2.4）：解 ipa → rcodesign 签（同 Mac devcert.sign_app）→ 另存 Raynex.signed.ipa → plumesign 只装不签（device --install）。
         bid（独立 App）：按它签、另存按包名的 IPA，不写设备记录、不换 self.bid → 装上的包名"""
         c = self.c
         want = bid
@@ -2628,7 +2628,7 @@ class WinPhone:
 
     def bundle_for_signing(self):
         """交给 plumesign 的包名：和 Mac 同一个（container_bundle_id(团队号)，团队号取 Impactor 当前账号）。这台记录过只差大小写的包名
-        （早先 Windows 让 plumesign 自己定的 io.s2arm.games.<大写团队号>）就沿用它：换成小写会在手机上多出一个 S2Arm、存档留在旧的里。
+        （早先 Windows 让 plumesign 自己定的 io.s2arm.games.<大写团队号>）就沿用它：换成小写会在手机上多出一个 Raynex、存档留在旧的里。
         读不到团队号 → None（照旧由 plumesign 定）"""
         if devcert.active(self.c):
             return devcert.state(self.c)["bundleId"]
@@ -2693,7 +2693,7 @@ def plumesign_exe(c, W):
     return W.plumesign_path((W.impactor.bundled(c.r.get("resources")) or {}).get("plumesign"))
 
 
-APPLE_SIGN_IN = "还没用 Apple ID 登录：在 S2Arm 里用你的 Apple ID 登录一次（邮箱、密码、手机上的验证码），再装到 iPhone。"
+APPLE_SIGN_IN = "还没用 Apple ID 登录：在 Raynex 里用你的 Apple ID 登录一次（邮箱、密码、手机上的验证码），再装到 iPhone。"
 
 
 def plume_account(c, W):
@@ -2755,7 +2755,7 @@ class PlumeMacPhone(MacPhone):
 
 
 class ExternalPhone(MacPhone):
-    """Mac：别的工具（AltStore / SideStore / ESign …）装的 S2Arm（11-19 走查结构 4）：不要 Apple ID、不签名、不装 App，包名就是手机上装着的那个。
+    """Mac：别的工具（AltStore / SideStore / ESign …）装的 Raynex（11-19 走查结构 4）：不要 Apple ID、不签名、不装 App，包名就是手机上装着的那个。
     只推文件进它的容器：程序包是未签名的 .s2arm（进「放这里导入」，手机用导入的证书签），资源包照旧按 sha256 推；备份 / 推 / 查进程照旧 Mac（devicectl + s2a-devpush）"""
     external = True
 
@@ -2763,7 +2763,7 @@ class ExternalPhone(MacPhone):
         super().__init__(c, team=dict(id=None, name="", free=True), dev=dev, udid=udid, bid=bid)
 
     def install(self, *a, **k):   # 这类手机不由启动器装 App（会新建证书、顶掉玩家 AltStore 的证书）
-        raise AssertionError("别的工具装的 S2Arm 不由启动器装")  # 非玩家句
+        raise AssertionError("别的工具装的 Raynex 不由启动器装")  # 非玩家句
 
 
 def mac_phone(c, team=None, dev=None, udid=None):
@@ -2776,7 +2776,7 @@ def phone_for(c):
 
 
 def push_phone(c):
-    """推游戏（推到 iPhone / 更新这款 / 更新所选）用的手机对象（11-19 走查结构 4）：手机上装的是别的工具的 S2Arm（external_s2arm）→ 推进那个包名
+    """推游戏（推到 iPhone / 更新这款 / 更新所选）用的手机对象（11-19 走查结构 4）：手机上装的是别的工具的 Raynex（external_s2arm）→ 推进那个包名
     （Mac：ExternalPhone，不要 Apple ID；Windows：WinPhone 换成那个包名），程序包不签、由手机用导入的证书签，不进签名 / 新建证书那条路（phone_signing）；
     否则同 phone_for。不读电脑的签名方式（sign_mode）：电脑选什么，手机上照样可能是 AltStore 装的"""
     if host_platform() != "mac":
@@ -2798,7 +2798,7 @@ def push_phone(c):
 
 
 def app_version_on(c, udid, bid):
-    """手机上包名 bid 那个 S2Arm 的版本（CFBundleShortVersionString；s2a-devpush apps 第四列）：读本次作业判归属时（s2arm_owner → installed_s2arm_on）
+    """手机上包名 bid 那个 Raynex 的版本（CFBundleShortVersionString；s2a-devpush apps 第四列）：读本次作业判归属时（s2arm_owner → installed_s2arm_on）
     已列过的那份，不再调设备。工具旧 / 列不出 / 没这一列 / 本次没列过 → None（照旧推，不提示）"""
     apps = (getattr(c, "_s2arm_apps", None) or {}).get(udid) or []
     return next((a.get("version") for a in apps if a["bundleId"].lower() == (bid or "").lower()), None)
@@ -2812,12 +2812,12 @@ def _ver(v):
 
 
 def external_app_outdated(c, ph):
-    """别的工具 / 别的电脑装的 S2Arm 比这个启动器旧（#1842；启动器自己装的走壳号核对，见 push_game）→ (错误码, 那句话)；不旧 / 比不了 → None。
+    """别的工具 / 别的电脑装的 Raynex 比这个启动器旧（#1842；启动器自己装的走壳号核对，见 push_game）→ (错误码, 那句话)；不旧 / 比不了 → None。
     原先 external 完全不核版本，旧 App 照样收这一版的程序包、玩家一直玩旧 App 却不知道。不堵门（维护者：物理上做得下去的不拦）：
       App 早于接口起始版（host_update.COMPAT_SINCE，加载不了这一版的程序包、必定打不开）→ phone_app_incompatible，拦；
       接口兼容、只是旧（缺 App 侧的修复，如 #1842 断音）→ phone_app_outdated，玩家点「仍然继续」（acceptOldApp）就照推
-    提示一律指向「导出 S2Arm.ipa」、用当初装它的工具重装（D-8MVS）：只有别的工具装的（external）才走到这里，这台电脑的总控台对它们只给
-      导出 S2Arm.ipa / 推 / 导出 .s2arm / 交身份，绝不出「更新 S2Arm」。原先按包名前缀 io.s2arm.games 判成「启动器装的」、叫玩家去点「更新 S2Arm」——
+    提示一律指向「导出 Raynex.ipa」、用当初装它的工具重装（D-8MVS）：只有别的工具装的（external）才走到这里，这台电脑的总控台对它们只给
+      导出 Raynex.ipa / 推 / 导出 .s2arm / 交身份，绝不出「更新 Raynex」。原先按包名前缀 io.s2arm.games 判成「启动器装的」、叫玩家去点「更新 Raynex」——
       AltStore / SideStore 装的也保留这个前缀，玩家找不到那颗按钮
     比不了（开发树没有版本、手机上读不到）→ None，照旧推"""
     import cheats
@@ -2828,16 +2828,16 @@ def external_app_outdated(c, ph):
         return None
     dev = device_of(c)
     if theirs < (_ver(host_update.COMPAT_SINCE) or (0,)):
-        return "phone_app_incompatible", f"这台 {dev} 上的 S2Arm 是 {have}，太旧了，读不了这个启动器（{want}）出的游戏程序，推进去也打不开：先在游戏库最前面「S2Arm」卡导出 {want} 的 S2Arm.ipa，用你当初装它的工具（LiveContainer / SideStore 等）重新装一次，再推游戏。"
-    return "phone_app_outdated", f"这台 {dev} 上的 S2Arm 是 {have}，比电脑上的 {want} 旧，部分修复要更新 App 才生效：在游戏库最前面「S2Arm」卡导出 {want} 的 S2Arm.ipa，用你当初装它的工具（LiveContainer / SideStore 等）重新装一次。也可以先照旧推。"
+        return "phone_app_incompatible", f"这台 {dev} 上的 Raynex 是 {have}，太旧了，读不了这个启动器（{want}）出的游戏程序，推进去也打不开：先在游戏库最前面「Raynex」卡导出 {want} 的 Raynex.ipa，用你当初装它的工具（LiveContainer / SideStore 等）重新装一次，再推游戏。"
+    return "phone_app_outdated", f"这台 {dev} 上的 Raynex 是 {have}，比电脑上的 {want} 旧，部分修复要更新 App 才生效：在游戏库最前面「Raynex」卡导出 {want} 的 Raynex.ipa，用你当初装它的工具（LiveContainer / SideStore 等）重新装一次。也可以先照旧推。"
 
 
 PHONE_APP_STANDALONE = ("这台 {0} 上要推进去的「{1}」看起来是一款游戏的独立 App：它只玩自己带的那一款，推别的游戏进去不会出现，这次就不推了。"
-                        "请装一个通用 S2Arm（游戏库最前面「S2Arm」卡）再推；如果它其实就是通用 S2Arm，用当初装它的工具装一次这一版的 S2Arm.ipa 再推。")
+                        "请装一个通用 Raynex（游戏库最前面「Raynex」卡）再推；如果它其实就是通用 Raynex，用当初装它的工具装一次这一版的 Raynex.ipa 再推。")
 
 
 def standalone_target(c, ph):
-    """推送目标是兜底认不准、多半是老独立 App 的那个（installed_s2arm_on 标 looksStandalone：没有 S2AKind、带壳号、主屏名里没有 S2Arm）→ 推之前说明的那句话；不是 → None。
+    """推送目标是兜底认不准、多半是老独立 App 的那个（installed_s2arm_on 标 looksStandalone：没有 S2AKind、带壳号、主屏名里没有 Raynex）→ 推之前说明的那句话；不是 → None。
     独立 App 起局只认包里自带的那一款，推别的进去等于白推，不能悄悄推"""
     udid = getattr(ph, "udid", None)
     apps = (getattr(c, "_s2arm_apps", None) or {}).get(udid) or []
@@ -2846,7 +2846,7 @@ def standalone_target(c, ph):
 
 
 def owner_for_push(c, udid, key):
-    """推送前判这台手机用哪个 S2Arm（s2arm_owner）。装着不止一个、玩家还没选（choose）：不替玩家挑——现查的候选记进设备记录 pendingChoice
+    """推送前判这台手机用哪个 Raynex（s2arm_owner）。装着不止一个、玩家还没选（choose）：不替玩家挑——现查的候选记进设备记录 pendingChoice
     （总览不现查时也按这同一份给 needsChoice / candidates，两处不各判各的），失败带 facts {device, candidates}，失败页就地列出来让玩家选（phoneChooseApp），
     选好自动重推。判出来不是 choose：清掉过时的 pendingChoice"""
     rec = layout.load_device(c, key)
@@ -2903,7 +2903,7 @@ def phone_bid(ph):
 
 
 def phone_games(c, ph):
-    """这台手机上的 S2Arm 里有哪些游戏——真相在手机上，不在某一台电脑的设备记录里（同一台手机 Mac 装几款、Windows 再装一款时，
+    """这台手机上的 Raynex 里有哪些游戏——真相在手机上，不在某一台电脑的设备记录里（同一台手机 Mac 装几款、Windows 再装一款时，
     各自的记录只有自己装的）。列这个包名的资源包新旧两处游戏目录（PACK_GAMES、Documents/games）：只认目录名是 16 位游戏号、
     pack_listing 选出的那处资源包已解开（.applied）的，别的跳过。
     进不了容器时问平台这个包名装没装（ph.app_missing）：确实没装 → None（和「装着、一款都没有」的空集分开：没装时本机记录的各款也不在手机上了，
@@ -3095,7 +3095,7 @@ def program_on_phone(cl, gid, docs="Documents"):
 
 def push_programs(c, cl, games, rec, team, bundle, signer, docs="Documents"):
     """通用壳装机：每款按设备记录判要不要推（program_pack.need），要推的出包、按这台的团队签、打成 .s2arm 推进 App 的导入文件夹（push_program）。
-    rec = 设备记录；docs = 手机上 App 的文档根（导入文件夹在它下面；电视是 Library/Caches/S2Arm）。→ {游戏号: program 记录}（没推的照旧记录原样带回）；推到一半失败照抛，已推好的由调用方记下"""
+    rec = 设备记录；docs = 手机上 App 的文档根（导入文件夹在它下面；电视是 Library/Caches/Raynex）。→ {游戏号: program 记录}（没推的照旧记录原样带回）；推到一半失败照抛，已推好的由调用方记下"""
     import program_pack
     import ipa as packer
     looks = packer.container_custom(c)
@@ -3124,14 +3124,14 @@ def push_programs(c, cl, games, rec, team, bundle, signer, docs="Documents"):
     return out
 
 
-PROGRAM_SENT = "已送到手机，打开 S2Arm 时自动装好。"   # 推完程序包、手机还没导入（App 没开 / 等不到）时完成页的那句（结果 unpackPending）
+PROGRAM_SENT = "已送到手机，打开 Raynex 时自动装好。"   # 推完程序包、手机还没导入（App 没开 / 等不到）时完成页的那句（结果 unpackPending）
 # 别的工具装的 S2Arm 推完核签名身份（导入不签名、起局时才签：没身份或团队对不上，推完别报「装好了」）。文案维护者 11-20 定（译文进 Localizable.json 与 l10n 四语）
-EXTERNAL_NO_IDENTITY = "已送到手机，但手机上的 S2Arm 还没有签名证书，这款还开不了：在手机上打开 S2Arm → 齿轮 →「签名证书」，SideStore 装的点「从 SideStore 获取」；AltStore 装的先在 AltStore 设置里导出签名证书，再点「导入 .p12…」。"
-EXTERNAL_IDENTITY_TEAM = "已送到手机，但手机上的 S2Arm 导入的签名证书（团队 {0}）不是给这个 S2Arm 签名的那张（团队 {1}），这款还开不了：在手机上打开 S2Arm → 齿轮 →「签名证书」，SideStore 装的点「从 SideStore 获取」；AltStore 装的先在 AltStore 设置里重新导出签名证书，再点「导入 .p12…」。"
+EXTERNAL_NO_IDENTITY = "已送到手机，但手机上的 Raynex 还没有签名证书，这款还开不了：在手机上打开 Raynex → 齿轮 →「签名证书」，SideStore 装的点「从 SideStore 获取」；AltStore 装的先在 AltStore 设置里导出签名证书，再点「导入 .p12…」。"
+EXTERNAL_IDENTITY_TEAM = "已送到手机，但手机上的 Raynex 导入的签名证书（团队 {0}）不是给这个 Raynex 签名的那张（团队 {1}），这款还开不了：在手机上打开 Raynex → 齿轮 →「签名证书」，SideStore 装的点「从 SideStore 获取」；AltStore 装的先在 AltStore 设置里重新导出签名证书，再点「导入 .p12…」。"
 
 
 def external_identity_gap(c, ph):
-    """别的工具装的 S2Arm 推完：手机上的签名身份够不够起这款 → (code, 那句话) | None（够）。
+    """别的工具装的 Raynex 推完：手机上的签名身份够不够起这款 → (code, 那句话) | None（够）。
     没导入（current.json 不在）→ phone_identity_missing；导入了、但团队与手机上这个包的团队（installed_s2arm 读得到时）对不上 → phone_identity_team_mismatch"""
     meta = phone_identity_meta(c, ph.udid, ph.bid)
     if not meta:
@@ -3141,7 +3141,7 @@ def external_identity_gap(c, ph):
     if team and got and got != team:
         return "phone_identity_team_mismatch", EXTERNAL_IDENTITY_TEAM.format(got, team)
     return None
-PROGRAM_WAIT = "等 {0} 上的 S2Arm 装好这款的程序"   # 阶段名会显示给玩家（导出页设备行）：{0} 按这次作业认出的设备类型填（#1962）
+PROGRAM_WAIT = "等 {0} 上的 Raynex 装好这款的程序"   # 阶段名会显示给玩家（导出页设备行）：{0} 按这次作业认出的设备类型填（#1962）
 IMPORT_WAIT_S = (300, 20)   # App 开着：等它导入的上限（大游戏 1.6 GB 程序包在手机上解开、校验）；查不清开没开（Windows 没有 devicectl）：只看这么久
 
 
@@ -3203,8 +3203,8 @@ UPDATE_NEEDS_REPACK_SOURCE_ELSEWHERE = "这款的着色器库这次没能重编�
 UPDATE_NEEDS_SOURCE_ELSEWHERE = "这款的着色器库这次没能重编：游戏库里重编要用的游戏文件和这款的原件都不在了。到游戏页点「更新这款」，按那里的提示先找回这款的原件，再从原件重新出整个包。"
 UPDATE_NEEDS_REPACK_ELSEWHERE = "这款要整款重新出包才能更新完（运行环境的约定变了，只换着色器库不够）：原件还在，到游戏页点「更新这款」，按那里的提示从原件重新出整个包（时间较长）。"
 UPDATE_NEEDS_REPACK_NO_SOURCE_ELSEWHERE = "这款要整款重新出包才能更新完（运行环境的约定变了，只换着色器库不够），但这款的原件不在了。到游戏页点「更新这款」，按那里的提示先找回这款的原件，再从原件重新出整个包。"
-SHELL_INSTALL_FIRST = "手机上还没装 S2Arm：先点「安装 S2Arm」，装好后再把这款推到 iPhone。"
-SHELL_UPDATE_FIRST = "手机上的 S2Arm 不是这一版：先点「更新 S2Arm」，再把这款推到 iPhone。"
+SHELL_INSTALL_FIRST = "手机上还没装 Raynex：先点「安装 Raynex」，装好后再把这款推到 iPhone。"
+SHELL_UPDATE_FIRST = "手机上的 Raynex 不是这一版：先点「更新 Raynex」，再把这款推到 iPhone。"
 
 
 def win_selfsign_signer(c, W, exe, team):
@@ -3346,7 +3346,7 @@ def phone_saves(c):
 def restore_phone_save(c):
     """把电脑上的一份存档备份还原到手机（作业 phoneSaveRestore：gameId、device、backup = phoneSaves 给的 id）。
     先拉一份手机现在的存档（snapshot_phone_saves，内容没变就不多存），再把备份里的文件写回手机这款的存档目录、删掉手机上备份里没有的文件。
-    手机上 S2Arm 明确在运行就停下（边玩边换存档会写坏）；判不清照常还原。
+    手机上 Raynex 明确在运行就停下（边玩边换存档会写坏）；判不清照常还原。
     还原到哪个 App：请求带 bundleId 就是它，否则按这份备份记号里的包名（独立 App 的备份还原回那个独立 App，不写进通用壳），都没有照旧通用壳"""
     gid = (c.r.get("gameId") or "").upper()
     name = str(c.r.get("backup") or "")
@@ -3365,7 +3365,7 @@ def restore_phone_save(c):
     except Exception:   # noqa: BLE001 —— 判不清照常还原
         running = None
     if running is True:
-        raise Failure(on_device("先在 {0} 上退出 S2Arm，再还原存档。", device_of(c)), code="phone_app_running")
+        raise Failure(on_device("先在 {0} 上退出 Raynex，再还原存档。", device_of(c)), code="phone_app_running")
     now = snapshot_phone_saves(c, ph, [gid]).get(gid)   # 还原前手机上的存档也留一份（内容和已有的一样就不多存）
     have = {p.relative_to(root / now).as_posix() for p in (root / now).rglob("*") if p.is_file() and p.name != PHONE_SAVE_MARK} if now else set()
     files = sorted(p for p in src.rglob("*") if p.is_file() and p.name != PHONE_SAVE_MARK)
@@ -3399,15 +3399,15 @@ def write_phone_save(c, ph, gid, src, drop=()):
             cl.rm(f"{base_save}/{rel}")
 
 
-SAVE_CARRIED = "这款的存档从手机上的另一个 S2Arm（{0}）复制进了新装的独立 App；那边的存档没动，在新 App 里确认进度没问题再删旧的。"
-SAVE_CARRY_MANY = "手机上有几个 S2Arm 都存着这款的存档（{0}），没替你挑：在启动器的手机存档里选一份，还原到新装的独立 App。"
-SAVE_CARRY_INCOMPLETE = "手机上的另一个 S2Arm（{0}）里有这款的存档，但缺存档索引或用户档案，没有复制（拷过去游戏也认不出）：先别删那个 App。"
-SAVE_CARRY_SKIPPED = "新装的独立 App 里这款已有存档，没有覆盖；旧进度还在手机上的另一个 S2Arm（{0}）里，先别删那个 App。"
-SAVE_CARRY_FAILED = "从手机上的另一个 S2Arm（{0}）复制这款的存档时中断，已撤回、新 App 里没留下半份；旧存档没动，先别删那个 App，连好手机后再导出一次。"
+SAVE_CARRIED = "这款的存档从手机上的另一个 Raynex（{0}）复制进了新装的独立 App；那边的存档没动，在新 App 里确认进度没问题再删旧的。"
+SAVE_CARRY_MANY = "手机上有几个 Raynex 都存着这款的存档（{0}），没替你挑：在启动器的手机存档里选一份，还原到新装的独立 App。"
+SAVE_CARRY_INCOMPLETE = "手机上的另一个 Raynex（{0}）里有这款的存档，但缺存档索引或用户档案，没有复制（拷过去游戏也认不出）：先别删那个 App。"
+SAVE_CARRY_SKIPPED = "新装的独立 App 里这款已有存档，没有覆盖；旧进度还在手机上的另一个 Raynex（{0}）里，先别删那个 App。"
+SAVE_CARRY_FAILED = "从手机上的另一个 Raynex（{0}）复制这款的存档时中断，已撤回、新 App 里没留下半份；旧存档没动，先别删那个 App，连好手机后再导出一次。"
 
 
 def carry_saves(c, ph, ap, gid):
-    """新装的独立 App 里还没有这款的存档时（put_app 开头的快照没拉到），从手机上别的 S2Arm 复制过来：
+    """新装的独立 App 里还没有这款的存档时（put_app 开头的快照没拉到），从手机上别的 Raynex 复制过来：
     0.6.4 前导出的独立 App 包名都是 io.s2arm.games，侧载工具签成 io.s2arm.games.<团队>（装哪款都进同一个 App，各款存档都在它的容器里），
     改成按款的包名后装出来是新 App、新容器，旧存档新 App 看不到；通用壳里玩过的同样搬。只复制不搬走：那边的存档一个字节不动。
     别的 App 先照常拉回电脑留一份（snapshot_phone_saves，记号带它的包名，之后也能在手机存档里手动还原）。
@@ -3416,7 +3416,7 @@ def carry_saves(c, ph, ap, gid):
     try:
         others = [a["bundleId"] for a in installed_s2arm(c, ph) or [] if a["bundleId"].lower() != ap.bid.lower()]
     except Failure as e:
-        trace(c, f"{gid} 列不出手机上别的 S2Arm，不复制旧存档：{str(e)[:200]}")  # 非玩家句
+        trace(c, f"{gid} 列不出手机上别的 Raynex，不复制旧存档：{str(e)[:200]}")  # 非玩家句
         return None
     found = {}
     for b in others:
@@ -3463,12 +3463,12 @@ def carry_saves(c, ph, ap, gid):
 
 
 def saves_elsewhere(c, ph, ap, gid):
-    """新装的独立 App 里这款已有存档（不复制、不覆盖）：手机上别的 S2Arm 里也有这款的存档时说一句，免得玩家以为旧进度丢了、删掉旧 App。
+    """新装的独立 App 里这款已有存档（不复制、不覆盖）：手机上别的 Raynex 里也有这款的存档时说一句，免得玩家以为旧进度丢了、删掉旧 App。
     只看目录在不在（ls），不拉文件。→ None（这条路不复制，put_app 结果不带 savesFrom）"""
     try:
         others = [a["bundleId"] for a in installed_s2arm(c, ph) or [] if a["bundleId"].lower() != ap.bid.lower()]
     except Failure as e:
-        trace(c, f"{gid} 列不出手机上别的 S2Arm：{str(e)[:200]}")  # 非玩家句
+        trace(c, f"{gid} 列不出手机上别的 Raynex：{str(e)[:200]}")  # 非玩家句
         return None
     with tempfile.TemporaryDirectory(dir=c.private) as w:
         have = [b for b in others if [x for x in (app_phone(ph, b, standalone=False).client(w).ls(f"{game_docs(gid)}/{SAVE_REL}") or []) if x.strip()]]
@@ -3503,7 +3503,7 @@ def _identity_on_phone(c, ph, sha1):
     return False
 
 
-IDENTITY_NOT_HERE = "这台电脑上没有这个 Apple ID 能交给手机的签名证书，启动器不会为此新建（账号证书满了时，新建会让苹果撤掉一张，可能正是 AltStore 或 SideStore 在用的那张）。用 AltStore 或 SideStore 装的 S2Arm：在 AltStore 或 SideStore 的设置里导出签名证书，到手机上 S2Arm 的「签名证书」里导入就行。确实想让启动器新建证书，就点「安装 S2Arm」，它会先告诉你可能撤掉哪张证书，再由你决定。"
+IDENTITY_NOT_HERE = "这台电脑上没有这个 Apple ID 能交给手机的签名证书，启动器不会为此新建（账号证书满了时，新建会让苹果撤掉一张，可能正是 AltStore 或 SideStore 在用的那张）。用 AltStore 或 SideStore 装的 Raynex：在 AltStore 或 SideStore 的设置里导出签名证书，到手机上 Raynex 的「签名证书」里导入就行。确实想让启动器新建证书，就点「安装 Raynex」，它会先告诉你可能撤掉哪张证书，再由你决定。"
 
 
 def _identity_source(c, ph):
@@ -3527,12 +3527,12 @@ def _identity_source(c, ph):
 
 
 S2ARM_BID_PREFIX = "io.s2arm.games"   # 启动器装的包名前缀；AltStore / SideStore 等会在后面加一段（常见 .<团队号>），前缀不变
-IDENTITY_TEAM_MISMATCH = ("手机上的 S2Arm 是用另一个 Apple ID 或证书签的（团队 {0}），和这台电脑上的签名身份（团队 {1}）不是同一个团队，交过去也签不了游戏："
-                          "请在启动器里登录装 S2Arm 用的那个 Apple ID，或选用同一团队的证书。")
+IDENTITY_TEAM_MISMATCH = ("手机上的 Raynex 是用另一个 Apple ID 或证书签的（团队 {0}），和这台电脑上的签名身份（团队 {1}）不是同一个团队，交过去也签不了游戏："
+                          "请在启动器里登录装 Raynex 用的那个 Apple ID，或选用同一团队的证书。")
 
 
 def installed_s2arm(c, ph):
-    """手机上装着的通用 S2Arm（启动器装的、AltStore / SideStore / ESign 等别的工具装的都认）→ [{bundleId, team}]（team 读不到为 None）；
+    """手机上装着的通用 Raynex（启动器装的、AltStore / SideStore / ESign 等别的工具装的都认）→ [{bundleId, team}]（team 读不到为 None）；
     按包名前缀 io.s2arm.games 或主程序名（main_executable）认，独立 App（一 App 一游戏）不算（standalone_bids）。列不出（工具旧 / 断开）→ None"""
     return installed_s2arm_on(c, ph.udid, layout.load_device(c, ph.key))
 
@@ -3540,7 +3540,7 @@ def installed_s2arm(c, ph):
 # 独立 App 的包名形状（app_bundle_id、devcert.bundle_id 前缀通配那支、导出未签名包的 ipa.standalone_bundle）：只给没有 S2AKind 的老包兜底（新包按 Info.plist 的
 #   S2AKind 认，见 installed_s2arm_on）。后面最多再接两段：撞号自动换的「.s2」（ALT_BUNDLE_SUFFIX）、AltStore / SideStore 签时接的「.团队号」，两段都在也认
 STANDALONE_BID = re.compile(r"(?:io\.s2arm\.games\.[a-z0-9]+\.[0-9a-f]{16}|.+\.s2arm\.[0-9a-f]{16})(?:\.[a-z0-9]+){0,2}")
-SHELL_BRAND = "S2Arm"   # 通用壳 / 多款容器的主屏名带它（缺省就叫 S2Arm，实验包「<游戏> S2Arm」）；独立 App 的主屏名是纯游戏名（ship_ext ascii_display_name brand=False）
+SHELL_BRANDS = ("Raynex", "S2Arm")   # 通用壳 / 多款容器的主屏名带品牌名（新版本 Raynex，旧版本 S2Arm——旧设备上装着的壳还要认）；独立 App 的主屏名是纯游戏名（ship_ext ascii_display_name brand=False）
 
 
 def standalone_bids(rec):
@@ -3551,8 +3551,8 @@ def standalone_bids(rec):
 def installed_s2arm_on(c, udid, rec=None):
     """同 installed_s2arm，按 UDID 查（总控台逐台现查、推送前还没有手机对象时用）。先看 App 自己写的类别（Info.plist S2AKind，s2a-devpush apps 第五列）：
     standalone（独立 App，只玩自带那一款）一律不列，container（通用壳）一律列，不管包名改成什么。没有这个键的老包按包名兜底：io.s2arm.games 前缀或主程序名
-    认成 S2Arm，再排除设备记录 apps 里的独立 App 包名（它们也是 io.s2arm.games 前缀、主程序也叫 S2Arm，算进来会让通用壳判「装着不止一个、要选」）和
-    包名形状是独立 App 的。兜底认不准的（带壳号、主屏名里却没有 S2Arm：多半是老独立 App）照列，标 looksStandalone，推之前说明（push_game）"""
+    认成 Raynex，再排除设备记录 apps 里的独立 App 包名（它们也是 io.s2arm.games 前缀、主程序也叫 Raynex，算进来会让通用壳判「装着不止一个、要选」）和
+    包名形状是独立 App 的。兜底认不准的（带壳号、主屏名里却没有 Raynex：多半是老独立 App）照列，标 looksStandalone，推之前说明（push_game）"""
     if not udid:
         return None
     with tempfile.TemporaryDirectory(dir=c.private) as w:
@@ -3571,7 +3571,7 @@ def installed_s2arm_on(c, udid, rec=None):
         if kind != "container" and not ((b.lower().startswith(S2ARM_BID_PREFIX) or e == main) and b.lower() not in skip and not STANDALONE_BID.fullmatch(b.lower())):
             continue
         a = dict(bundleId=b, team=t or None, version=v or None)
-        if kind != "container" and shell and name.strip() and SHELL_BRAND.lower() not in name.lower():
+        if kind != "container" and shell and name.strip() and not any(brand.lower() in name.lower() for brand in SHELL_BRANDS):
             a.update(looksStandalone=True, name=name.strip())
         apps.append(a)
     c.__dict__.setdefault("_s2arm_apps", {})[udid] = apps   # 本次作业里记下（app_version_on 读，推送前不为取版本再列一次设备）
@@ -3579,7 +3579,7 @@ def installed_s2arm_on(c, udid, rec=None):
 
 
 def s2arm_owner(c, udid, rec):
-    """这台手机上用哪个 S2Arm（11-19 走查结构 4、5；总控台与推送共用这一个判断）→ (谁, 包名)：
+    """这台手机上用哪个 Raynex（11-19 走查结构 4、5；总控台与推送共用这一个判断）→ (谁, 包名)：
     ('launcher', 包名)：用的是这台电脑的启动器装的（设备记录 rec 有壳号、记下的包名还装着）；('external', 包名)：用的是别的工具（AltStore / SideStore / ESign …）装的；
     ('choose', None)：装着两个及以上、玩家还没选（或选过的那个已经不在）——让玩家在总控台选（phoneChooseApp），不替玩家挑（11-20 维护者：玩家自选优先，
     原先按「已导入签名身份 → 包名排序」挑，同机还装着别的电脑的启动器装的那份时挑错）；('none', None)：一个都没装；(None, None)：列不出已装 App（工具旧 / 断开）。
@@ -3601,7 +3601,7 @@ def s2arm_owner(c, udid, rec):
 
 
 def login_team(c):
-    """这台电脑装 S2Arm 用的 Apple ID 团队号（Windows：Impactor 账号存档；Mac：随包 plumesign 的账号存档，同 mac_plume）。用证书签名 / 没登录 / 读不出 → None"""
+    """这台电脑装 Raynex 用的 Apple ID 团队号（Windows：Impactor 账号存档；Mac：随包 plumesign 的账号存档，同 mac_plume）。用证书签名 / 没登录 / 读不出 → None"""
     if devcert.active(c):
         return None
     if os.name != "nt":
@@ -3610,16 +3610,16 @@ def login_team(c):
 
 
 def same_account_app(c, bid):
-    """别的工具装的这份 S2Arm 其实是同一个 Apple ID 用启动器装的（另一台电脑上，#2461，12-07 维护者「放开」）：包名正好是这台电脑现在会装的那个
-    （container_bundle_id(登录团队)，大小写也一样）。是 → 在这台电脑上「更新 S2Arm」是同包名原地覆盖（install_shell 先备份存档、keep_installed_team 接着用这个团队），
+    """别的工具装的这份 Raynex 其实是同一个 Apple ID 用启动器装的（另一台电脑上，#2461，12-07 维护者「放开」）：包名正好是这台电脑现在会装的那个
+    （container_bundle_id(登录团队)，大小写也一样）。是 → 在这台电脑上「更新 Raynex」是同包名原地覆盖（install_shell 先备份存档、keep_installed_team 接着用这个团队），
     存档不丢。AltStore / SideStore 接的是大写团队号、换了 Apple ID 是别的团队，都不算"""
     team = login_team(c) if bid else None
     return bool(team) and bid == container_bundle_id(team, c)
 
 
 def s2arm_candidates(c, udid, rec):
-    """总控台让玩家选的候选（s2arm_owner 判 choose 时列）：手机上装着的每个 S2Arm → [{bundleId, team, byThisLauncher, identityTeam}]，按包名排序；
-    byThisLauncher = 这台电脑的启动器装的（设备记录的壳号与包名），identityTeam = 这个 S2Arm 导入的签名证书的团队（没导入为 None）。列不出 → []"""
+    """总控台让玩家选的候选（s2arm_owner 判 choose 时列）：手机上装着的每个 Raynex → [{bundleId, team, byThisLauncher, identityTeam}]，按包名排序；
+    byThisLauncher = 这台电脑的启动器装的（设备记录的壳号与包名），identityTeam = 这个 Raynex 导入的签名证书的团队（没导入为 None）。列不出 → []"""
     apps = installed_s2arm_on(c, udid, rec) or []
     own = (rec.get("bundleId") or "").lower() if rec.get("shellId") else ""
     out = []
@@ -3630,12 +3630,12 @@ def s2arm_candidates(c, udid, rec):
     return out
 
 
-PHONE_APP_CHOICE = "这台 {0} 上装着不止一个 S2Arm：先点游戏库最前面的「S2Arm」选好用哪一个，再推游戏。"
-PHONE_APP_GONE = "选的这个 S2Arm 不在这台 {0} 上了：点游戏库最前面的「S2Arm」重新选一次。"
+PHONE_APP_CHOICE = "这台 {0} 上装着不止一个 Raynex：先点游戏库最前面的「Raynex」选好用哪一个，再推游戏。"
+PHONE_APP_GONE = "选的这个 Raynex 不在这台 {0} 上了：点游戏库最前面的「Raynex」重新选一次。"
 
 
 def phone_choose_app(c):
-    """作业 phoneChooseApp（总控台「选用哪个 S2Arm」，11-20 维护者：玩家自选优先）：请求带 device（UDID）与 bundleId；核实它现在装在这台手机上，
+    """作业 phoneChooseApp（总控台「选用哪个 Raynex」，11-20 维护者：玩家自选优先）：请求带 device（UDID）与 bundleId；核实它现在装在这台手机上，
     记进设备记录 chosenBundleId，之后推送 / 总控台都用它，直到它不在了再问。→ {device, bundleId}"""
     if str(c.r.get("bundleId") or "").startswith("lc:"):
         import livecontainer
@@ -3643,7 +3643,7 @@ def phone_choose_app(c):
     udid = (c.r.get("device") or "").strip()
     want = (c.r.get("bundleId") or "").strip()
     if not udid or not want:
-        raise Failure("没说要选哪台 iPhone 上的哪一个 S2Arm。", code="job_failed")  # 非玩家句（前端按清单发，不会缺）
+        raise Failure("没说要选哪台 iPhone 上的哪一个 Raynex。", code="job_failed")  # 非玩家句（前端按清单发，不会缺）
     rec = layout.load_device(c, udid)
     apps = installed_s2arm_on(c, udid, rec)
     if apps is None:
@@ -3659,7 +3659,7 @@ def phone_choose_app(c):
 
 
 def phone_identity_meta(c, udid, bid):
-    """手机上这个 S2Arm 导入过的签名身份（App 导入证书后写 IDENTITY_CURRENT：cert_sha1 / team，不含私钥）→ dict；没导入 / 读不到 → None"""
+    """手机上这个 Raynex 导入过的签名身份（App 导入证书后写 IDENTITY_CURRENT：cert_sha1 / team，不含私钥）→ dict；没导入 / 读不到 → None"""
     if not udid or not bid:
         return None
     with tempfile.TemporaryDirectory(dir=c.private) as w:
@@ -3674,11 +3674,11 @@ def phone_identity_meta(c, udid, bid):
 
 
 def forget_gone_shell(c, key, rec, apps):
-    """连着手机列出了已装的 S2Arm（apps，installed_s2arm_on 的结果）时核设备记录：这台电脑装的那份（shellId + bundleId）已不在手机上
-    （D-KBN6：玩家删了 Impactor 装的、改用 AltStore 装导出的 S2Arm.ipa）→ 去掉 shellId 写回，返回新记录；否则原样返回 rec。
-    原先记录永远停在「启动器装的、壳是旧版」：游戏库一直亮「更新 iPhone 上的 S2Arm」、两分钟一轮的自动更新一直按 Apple ID 去签，玩家换了装法也甩不掉。
+    """连着手机列出了已装的 Raynex（apps，installed_s2arm_on 的结果）时核设备记录：这台电脑装的那份（shellId + bundleId）已不在手机上
+    （D-KBN6：玩家删了 Impactor 装的、改用 AltStore 装导出的 Raynex.ipa）→ 去掉 shellId 写回，返回新记录；否则原样返回 rec。
+    原先记录永远停在「启动器装的、壳是旧版」：游戏库一直亮「更新 iPhone 上的 Raynex」、两分钟一轮的自动更新一直按 Apple ID 去签，玩家换了装法也甩不掉。
     shellId 的含义就是「手机上有这台电脑装的这一版壳」，App 不在了它就不成立；bundleId 留着（同一账号下次自装还是这个包名，覆盖前备份用）。
-    手机上恰好还剩一个 S2Arm（别的工具装的）→ 同推送时一样记 externalBundleId，没连着时总控台照记录也认得出是它（host_update.phone_overview 的回退）。
+    手机上恰好还剩一个 Raynex（别的工具装的）→ 同推送时一样记 externalBundleId，没连着时总控台照记录也认得出是它（host_update.phone_overview 的回退）。
     列不出（None）或那份还在 → 不动"""
     own = str(rec.get("bundleId") or "").lower() if rec.get("shellId") else ""
     if not own or apps is None or any(a["bundleId"].lower() == own for a in apps):
@@ -3687,18 +3687,18 @@ def forget_gone_shell(c, key, rec, apps):
     if len(apps) == 1:
         new.update(externalBundleId=apps[0]["bundleId"], externalAt=time.time(), externalAppVersion=apps[0].get("version"))
     layout.save_device(c, key, new)
-    trace(c, f"设备记录：这台电脑装的 S2Arm（{own}）已不在手机上，去掉壳号 {rec.get('shellId')}；手机上的 S2Arm：{[a['bundleId'] for a in apps]}")  # 非玩家句
+    trace(c, f"设备记录：这台电脑装的 Raynex（{own}）已不在手机上，去掉壳号 {rec.get('shellId')}；手机上的 Raynex：{[a['bundleId'] for a in apps]}")  # 非玩家句
     return new
 
 
 def external_s2arm(c, udid, rec):
-    """别的工具装的那个 S2Arm 的包名（s2arm_owner 判 external）；启动器装的 / 一个都没装 / 列不出 → None（照旧走启动器那条路）"""
+    """别的工具装的那个 Raynex 的包名（s2arm_owner 判 external）；启动器装的 / 一个都没装 / 列不出 → None（照旧走启动器那条路）"""
     who, bid = s2arm_owner(c, udid, rec)
     return bid if who == "external" else None
 
 
 def identity_target(c, ph, team):
-    """交签名身份交给手机上的哪个 S2Arm（11-19 维护者：不管 App 是谁装的，团队号对上就交）→ 包名。
+    """交签名身份交给手机上的哪个 Raynex（11-19 维护者：不管 App 是谁装的，团队号对上就交）→ 包名。
     启动器自己的包名装着且团队对得上（或读不到团队）优先；否则挑团队相同的那个；都不是这个团队 → identity_team_mismatch（照实说是哪个团队）。
     列不出已装 App（工具旧 / 断开）→ 照旧用启动器的包名；一个都没装 → shell_install_required"""
     apps = installed_s2arm(c, ph)
@@ -3737,7 +3737,7 @@ def deliver_identity(c, ph, strict=False, force=False):
         ident = get()
         if not ident:
             if strict:
-                raise Failure(on_device("苹果的证书列表里找不到这台电脑签名用的那张证书，没能交给 {0} 上的 S2Arm：先在电脑上「安装 S2Arm」一次。", device_of(c)), code="job_failed")
+                raise Failure(on_device("苹果的证书列表里找不到这台电脑签名用的那张证书，没能交给 {0} 上的 Raynex：先在电脑上「安装 Raynex」一次。", device_of(c)), code="job_failed")
             trace(c, "私钥没交给 App：苹果列表里没有本机私钥对应的证书（或列不出），照旧在电脑签")  # 非玩家句
             return None
         sha1 = hashlib.sha1(ident["cert"]).hexdigest()
@@ -3767,7 +3767,7 @@ def deliver_identity(c, ph, strict=False, force=False):
         return None
     except Exception as e:   # 推送工具的失败类型在 tools/push_pack.py，作业层不单独 import
         if strict:
-            raise Failure(on_device("没能把证书写进 {0} 上的 S2Arm：确认它连着、已解锁，再试一次。", device_of(c)), code="job_failed", internal=f"{type(e).__name__} {str(e)[:300]}") from e
+            raise Failure(on_device("没能把证书写进 {0} 上的 Raynex：确认它连着、已解锁，再试一次。", device_of(c)), code="job_failed", internal=f"{type(e).__name__} {str(e)[:300]}") from e
         trace(c, f"私钥没交给 App（照旧在电脑签）：{type(e).__name__} {str(e)[:200]}")  # 非玩家句
         return None
 
@@ -3776,7 +3776,7 @@ def phone_identity(c):
     """作业 phoneIdentity（总控台「把证书交给 App」，证书签名用户）：连着的这台手机，把证书交给 App 保存，以后手机上自己签游戏。
     交过了（同一张证书、手机上已导入或还等着导入）不重交，delivered = False；请求带 force 照样重交。通用壳开关关着 → {enabled: False}"""
     with packer_phone_lock(c):   # 装机类作业一次一个（ipa.phone_lock）
-        c.begin(on_device("把证书交给 {0} 上的 S2Arm", device_of(c)), 1, 1)   # 阶段名显示给玩家；这时还没认设备，多半填「iPhone / iPad」（#1962）
+        c.begin(on_device("把证书交给 {0} 上的 Raynex", device_of(c)), 1, 1)   # 阶段名显示给玩家；这时还没认设备，多半填「iPhone / iPad」（#1962）
         ph = phone_for(c)
         src = _identity_source(c, ph)
         if src:   # 别的工具装的 S2Arm（包名被改过）也交：按手机上实际装着、团队对得上的那个（identity_target）
@@ -3881,7 +3881,7 @@ def update_local(c, gid, step=(1, 1)):
 
 def push_game(c, gid, ph, steps=True):
     """「推到 iPhone」：只推这一款的程序包与资源包，绝不签名装壳（11-17 维护者定：装 App 与推游戏是两个独立作业）。
-    手机上没装 S2Arm（这台没有装壳记录）或壳不是本版 → 报「先安装 / 更新 S2Arm」、不推。程序包按设备记录判要不要推（program_pack.need），
+    手机上没装 Raynex（这台没有装壳记录）或壳不是本版 → 报「先安装 / 更新 Raynex」、不推。程序包按设备记录判要不要推（program_pack.need），
     资源包照 put_game 的判据（资源包号变了才推）。装上后这款的记录加 program"""
     import ipa as packer
     gid = gid.upper()
@@ -3899,7 +3899,7 @@ def push_game(c, gid, ph, steps=True):
         if old and c.r.get("acceptOldApp") is not True:
             raise Failure(old[1], code="phone_app_outdated")
         if old:
-            note(c, f"手机上的 S2Arm 比启动器旧（{getattr(ph, 'app_version', '?')}），玩家确认照推：{old[1]}")   # 非玩家句
+            note(c, f"手机上的 Raynex 比启动器旧（{getattr(ph, 'app_version', '?')}），玩家确认照推：{old[1]}")   # 非玩家句
     else:
         if not rec.get("shellId") or not ph.bid:
             raise Failure(SHELL_INSTALL_FIRST, code="shell_install_required")
@@ -3958,9 +3958,9 @@ def push_game(c, gid, ph, steps=True):
 #   分发 / ad hoc 证书签的 App（没有 get-task-allow）通用壳的包外映射被系统拒，这样照样能执行。不带小组件（免费账号每个 App ID 都算额度）。
 #   资源包照通用壳的位置推（ph.push / push_pack 不改）。设备记录 apps[游戏号] 记独立 App，games[游戏号] 只给通用壳用
 APP_STAGE = "组这款的独立 App"
-APP_BUNDLE_FIXED = "描述文件是显式 App ID，只能用它那一个包名 {0}：每款独立 App 和通用 S2Arm 都装成它，装一个会顶掉另一个。"
+APP_BUNDLE_FIXED = "描述文件是显式 App ID，只能用它那一个包名 {0}：每款独立 App 和通用 Raynex 都装成它，装一个会顶掉另一个。"
 APP_BUNDLE_REPLACE_ASK = "这次安装会顶掉手机上的{0}：你的描述文件只允许一个包名（{1}），装上后被顶掉的那个就打不开了。它的存档还留在手机上这个包名的数据里，以后换回来接着能玩。"
-SHELL_NAME = "通用 S2Arm（里面的游戏都要重新推）"
+SHELL_NAME = "通用 Raynex（里面的游戏都要重新推）"
 
 
 def bids_on_phone(c, udid):
@@ -3976,8 +3976,8 @@ def bids_on_phone(c, udid):
 
 
 def bundle_replace_check(c, ph, gid, bid, *, shell=False):
-    """显式描述文件（只允许一个包名）装独立 App：手机上同包名已装着别的款或通用 S2Arm → 先问玩家（#1941：原先装完才黄字说顶掉了，动森已经打不开）。
-    shell=True：装的是通用 S2Arm 本身（install_shell，#2715：原先不问，装完才从记录里删掉被顶掉的独立 App），只问同包名的独立 App，gid 传空。
+    """显式描述文件（只允许一个包名）装独立 App：手机上同包名已装着别的款或通用 Raynex → 先问玩家（#1941：原先装完才黄字说顶掉了，动森已经打不开）。
+    shell=True：装的是通用 Raynex 本身（install_shell，#2715：原先不问，装完才从记录里删掉被顶掉的独立 App），只问同包名的独立 App，gid 传空。
     玩家点继续（请求带 acceptBundleReplace）才装；设备记录里没有同包名的别的东西不问"""
     if c.r.get("acceptBundleReplace") is True:
         return
@@ -3990,7 +3990,7 @@ def bundle_replace_check(c, ph, gid, bid, *, shell=False):
         return   # 记录里有、手机上这个包名已经没了（玩家在手机上删了）：什么也顶不掉，不问（#2715）；列不出照问
     if names:
         raise Failure(APP_BUNDLE_REPLACE_ASK.format("、".join(f"「{n}」" for n in names), bid), code="app_bundle_replace_confirm")
-SHELL_DISTRIBUTION = "现在用的证书缺「调试权限（get-task-allow）」（分发证书），通用 S2Arm 里的游戏打不开：在设置里把出法改成「独立 App」就能玩。"
+SHELL_DISTRIBUTION = "现在用的证书缺「调试权限（get-task-allow）」（分发证书），通用 Raynex 里的游戏打不开：在设置里把出法改成「独立 App」就能玩。"
 APP_STALE = "「{0}」的独立 App 要按新版重新出包：先给它「打 iPhone 包」，再推到 iPhone。"
 APP_UPDATE_FAILED = "「{0}」的独立 App 这次没更新：{1}"
 
@@ -4145,7 +4145,7 @@ def export_app(c, gid):
 
 def put_app(c, gid, ph, steps=True, many=False):
     """「推到 iPhone」按独立 App 出（chosen_layout = standalone）：refresh_ios → 组这一款的容器（ipa.assemble）→ 去小组件 → 按独立包名签名装机 → 推资源包。
-    ph = 这台手机（phone_for：要签名，不走别的工具装的 S2Arm）。设备记录 apps[游戏号] = {bundleId, shellId, team, signer, signed, pack, mods, at}；
+    ph = 这台手机（phone_for：要签名，不走别的工具装的 Raynex）。设备记录 apps[游戏号] = {bundleId, shellId, team, signer, signed, pack, mods, at}；
     通用壳的 bundleId / shellId / games 不碰——显式描述文件只有一个包名、独立 App 顶掉了通用壳时例外：壳号与各款记录清掉（手机上已经不是它了）"""
     import ipa as packer
     gid = gid.upper()
@@ -4195,7 +4195,7 @@ def put_app(c, gid, ph, steps=True, many=False):
     # 同一个包名只留一款（显式描述文件：装这款顶掉了之前装成同包名的那款）
     apps = {k: v for k, v in (rec.get("apps") or {}).items() if k == gid or str((v or {}).get("bundleId") or "").lower() != got.lower()}
     if rec.get("shellId") and str(rec.get("bundleId") or "").lower() == got.lower():
-        note(c, f"独立 App 和通用 S2Arm 是同一个包名（{got}）：手机上的通用 S2Arm 已被这款顶掉，记录里的壳与各款清掉")  # 非玩家句
+        note(c, f"独立 App 和通用 Raynex 是同一个包名（{got}）：手机上的通用 Raynex 已被这款顶掉，记录里的壳与各款清掉")  # 非玩家句
         rec = {k: v for k, v in rec.items() if k not in ("shellId", "games", "identity", "usage")}
     until, known = app_expiry(c, ap)
     signed = dict(at=time.time(), free=bool(ap.info.get("free")), mode=sign_mode(c), **({"expires": until} if known else {}))
@@ -4224,7 +4224,7 @@ def put_app(c, gid, ph, steps=True, many=False):
 
 
 def update_apps(c, ph, sid):
-    """「更新 S2Arm」装完壳后：这台手机上各款独立 App（设备记录 apps）壳号不是本版的逐个重组重签（put_app）。一款失败记下、接着做下一款；
+    """「更新 Raynex」装完壳后：这台手机上各款独立 App（设备记录 apps）壳号不是本版的逐个重组重签（put_app）。一款失败记下、接着做下一款；
     新壳认不得的款（ipa.usable_kit 为 None：要按新版重新出包）不动、报 container_stale。→ [{gameId, ok, code?, message?}]（没有要更新的 → []）"""
     import ipa as packer
     from core import Cancelled
@@ -4387,7 +4387,7 @@ def _push_selected(c):
 
 
 def forget_other_app(c, ph, back=False):
-    """刚装上的 S2Arm 和设备记录里的不是同一个 App（换了团队 / 签名方式 = 换包名 = 新沙盒）：记录里各款的程序包、资源包、交过的证书、
+    """刚装上的 Raynex 和设备记录里的不是同一个 App（换了团队 / 签名方式 = 换包名 = 新沙盒）：记录里各款的程序包、资源包、交过的证书、
     量过的占用都在原来那个 App 里，这个 App 里没有 → 移到 otherApps（按包名），之后「推到 iPhone」按没推过整款推（同 0.5.x _put 的 moved）。
     原来那个 App 和它的游戏留在手机上不动；包名没变什么都不做。back：装之前这个包名的 App 就在手机上（换回原来那个团队）→ 它那份记录拿回来，不用重推"""
     rec = layout.load_device(c, ph.key)
@@ -4400,7 +4400,7 @@ def forget_other_app(c, ph, back=False):
 
 
 def install_shell(c, ph, steps=True):
-    """「安装 / 续签 / 更新 S2Arm」：只组只有壳的容器、签名、装壳，绝不推任何一款的程序包与资源包（11-17 维护者定）。
+    """「安装 / 续签 / 更新 Raynex」：只组只有壳的容器、签名、装壳，绝不推任何一款的程序包与资源包（11-17 维护者定）。
     玩家点了就照做：每次都签名安装（手机上已是同一个 App 也重签——续签、补回「提高内存上限」等权限都靠这一下）。装上后记壳号、包名、签名时刻；各款记录原样留着（程序包在手机上不受装壳影响）"""
     import ipa as packer
     rec = layout.load_device(c, ph.key)
@@ -4427,7 +4427,7 @@ def install_shell(c, ph, steps=True):
     if games and steps and backup:
         c.begin("备份手机上各款的存档", 2, stages, key="phone_save_backup")
     if backup: snapshot_phone_saves(c, ph, games)
-    if steps: c.begin("组 S2Arm（不带游戏）", stages - 1, stages)
+    if steps: c.begin("组 Raynex（不带游戏）", stages - 1, stages)
     ipa, _, sid = packer.assemble_shell(c)
     if steps: c.begin("签名并装到 iPhone", stages, stages)
     ph.install(ipa, [], steps=False)
@@ -4486,11 +4486,11 @@ def signer_kind(c, ph):
 
 
 def shell_outdated(c, rec, sid, games=None):
-    """这台手机（设备记录 rec）上的 S2Arm 壳比本版旧时 → {from, to, games, stale}；不旧 / 没装过 → None。
+    """这台手机（设备记录 rec）上的 Raynex 壳比本版旧时 → {from, to, games, stale}；不旧 / 没装过 → None。
     stale = 新壳认不得、要按新版重新出包的款（ipa.usable_kit 为 None：HOST_ABI 或直连链号变了）；游戏库里已删的款不列（组装时本来就不带）。
     games 缺省取记录里的各款（游戏库页检测用，不连手机）；update_phone 传手机上实际有的。
     玩家在总控台选用的是别的工具装的那份（chosenBundleId 不是这台电脑装的包名，D-KBN6）→ None：手机上用的不是这份壳，旧不旧与玩家无关，
-      不出「更新 iPhone 上的 S2Arm」、不自动去签（那份 App 的更新走总控台「导出 S2Arm.ipa」、用当初装它的工具重装，external_app_outdated）"""
+      不出「更新 iPhone 上的 Raynex」、不自动去签（那份 App 的更新走总控台「导出 Raynex.ipa」、用当初装它的工具重装，external_app_outdated）"""
     import ipa as packer
     games = sorted(games if games is not None else (rec.get("games") or {}))
     if not games or not rec.get("shellId") or rec.get("shellId") == sid:
@@ -4506,7 +4506,7 @@ def shell_outdated(c, rec, sid, games=None):
 
 
 def phone_updates(c):
-    """游戏库页右上角「更新 iPhone 上的 S2Arm」：各台手机的设备记录里，壳比本版旧的 → [{device, name, fromShell, toShell, games, stale, kept, apps}]。
+    """游戏库页右上角「更新 iPhone 上的 Raynex」：各台手机的设备记录里，壳比本版旧的 → [{device, name, fromShell, toShell, games, stale, kept, apps}]。
     apps = 壳号旧了的独立 App（设备记录 apps，0.6.3）：只装了独立 App 的手机也出按钮（update_phone 只重签它们、不装通用壳）。
     只读本机记录（不连手机、不跑出包），catalog 每次带上；没有装过 iPhone 的玩家不算壳号"""
     recs = [(k, r) for k, r in layout.devices(c) if isinstance(r, dict) and (r.get("games") and r.get("shellId") or r.get("apps"))]
@@ -4594,8 +4594,8 @@ def _remove_app(c, ph, gid, app):
 def phone_kept_pull(c):
     """「手机插着、启动器开着」时启动器隔一阵调一次（phoneKeptPull 作业）：连着的那台手机上，宿主留下的 NRO（#8be819）拉回游戏库。
     → {device, new: 新收的个数, kept: 还没补推进 iPhone 的款, pushed: 这一轮补推了的款, shellUpdate: 壳比本版旧, stale: 新壳认不得、更新后要再推的款,
-       running: 手机上 S2Arm 正在跑或查不清（有要做的才查）}。收回的 NRO 在这里直接补推进那几款的程序包（不装壳；正在玩就等下一轮）；
-    shellUpdate 且 running 为假时启动器自动发起「更新 S2Arm」（只装壳）。没连手机 / 没装过 = new 0、不报错"""
+       running: 手机上 Raynex 正在跑或查不清（有要做的才查）}。收回的 NRO 在这里直接补推进那几款的程序包（不装壳；正在玩就等下一轮）；
+    shellUpdate 且 running 为假时启动器自动发起「更新 Raynex」（只装壳）。没连手机 / 没装过 = new 0、不报错"""
     try:
         ph = phone_for(c)
     except Failure as e:
@@ -4806,7 +4806,7 @@ def online_devices(c):
 
 
 def other_device_current(c, want):
-    """#900：「更新手机上的 S2Arm」要找的那台（壳旧了的设备记录）不在线，而现在连着的另一台已经是本版壳 → 说清是两台、连着的这台不用更新；
+    """#900：「更新手机上的 Raynex」要找的那台（壳旧了的设备记录）不在线，而现在连着的另一台已经是本版壳 → 说清是两台、连着的这台不用更新；
     否则 None（照原来的「不在线」说）。玩家从游戏库推送时连着的那台已顺带换上新壳，更新按钮指的是游戏库里另一台旧设备的记录"""
     import ipa as packer
     if not want:
@@ -4816,12 +4816,12 @@ def other_device_current(c, want):
     fresh = [k for k, r in layout.devices(c) if k != want and k in online and isinstance(r, dict) and r.get("shellId") == sid]
     if not fresh:
         return None
-    return (f"要更新的是另一台设备（编号末尾 {want[-6:]}），它现在不在线；现在连着的这台（编号末尾 {fresh[0][-6:]}）已经是新版 S2Arm，不用更新。"
+    return (f"要更新的是另一台设备（编号末尾 {want[-6:]}），它现在不在线；现在连着的这台（编号末尾 {fresh[0][-6:]}）已经是新版 Raynex，不用更新。"
             f"那台以后要用时连上它再点更新；不再用了的话，删掉游戏库文件夹 devices 里名字以 {want[-6:]} 结尾的那个文件，这个更新提醒就不再出现。")
 
 
 def update_prepare(c):
-    """「更新 iPhone 上的 S2Arm」的电脑侧准备（新版启动器首次启动时后台调）。原先在这里按各台手机记录逐款 refresh_ios——改写器指纹单独变了本来就跳过，
+    """「更新 iPhone 上的 Raynex」的电脑侧准备（新版启动器首次启动时后台调）。原先在这里按各台手机记录逐款 refresh_ios——改写器指纹单独变了本来就跳过，
     做的全是 S 级补丁与可读瓦片版着色器（_bf）；11-17 维护者定 S 级优化不再自动运行（「改成不自动运行，玩家手动点击 S 级优化再升级」），
     所以不做任何事：玩家对一款点 S 级优化（sgrade.upgrade_game）或装机 / 推送时前台做。→ {prepared: [], updated: []}"""
     return dict(prepared=[], updated=[], manual=True)
@@ -4845,7 +4845,7 @@ def forget_gone_apps(c, ph, rec):
 
 
 def update_phone(c):
-    """「更新 iPhone 上的 S2Arm」：用本版壳 + 手机上各款已有的程序模块组新容器 → 签名 → 只装 App；资源包（IMG）、直连库只推变了的（通常一个都不推），
+    """「更新 iPhone 上的 Raynex」：用本版壳 + 手机上各款已有的程序模块组新容器 → 签名 → 只装 App；资源包（IMG）、直连库只推变了的（通常一个都不推），
     手机上的游戏库、存档不动。新壳认不得的款（要按新版重新出包）：没带 acceptStale 就停下报 container_stale 列出它们，玩家确认后不带它们装
     （它们的资源包和存档还在手机上，重新出包后再装就回来）"""
     with packer_phone_lock(c):   # 装机类作业一次一个（ipa.phone_lock）
@@ -4853,7 +4853,7 @@ def update_phone(c):
 
 
 def _update_phone(c):
-    if wants_export(c):   # 「导出新版 S2Arm」：只出不带游戏的通用 S2Arm.ipa（游戏走 .s2arm 两件套）
+    if wants_export(c):   # 「导出新版 S2Arm」：只出不带游戏的通用 Raynex.ipa（游戏走 .s2arm 两件套）
         return dict(export_shell_ipa(c), updated=True)
     c.begin("找签名账号与 iPhone", 1, 6)
     try:
@@ -4893,7 +4893,7 @@ def _install(c):
     if wants_export(c):   # 独立 App：ipa + .s2arm + .img + README 全进这款的游戏文件夹；通用壳：一款导出成小游戏包 .s2arm + 资源本体原位（两件套）
         if chosen_layout(c, gid) == "standalone":
             return export_app(c, gid)
-        shell = ensure_shell_ipa(c)   # 先放 S2Arm.ipa 再出 .s2arm：说明文件按文件夹里有没有 S2Arm.ipa 写「先签好装上」那句
+        shell = ensure_shell_ipa(c)   # 先放 Raynex.ipa 再出 .s2arm：说明文件按文件夹里有没有 Raynex.ipa 写「先签好装上」那句
         return dict(export_s2arm(c, gid), shellIpa=str(shell))
     if os.name != "nt" and chosen_layout(c, gid) != "standalone":
         import livecontainer
@@ -4907,7 +4907,7 @@ def _install(c):
 
 
 def shell_ipa_beside(c):
-    """「导出…」勾了设备（通用 S2Arm，推完这一款）也在「S2Arm 游戏包」文件夹里备好本版 S2Arm.ipa + 说明：不论勾不勾设备，导出过就有一份
+    """「导出…」勾了设备（通用 Raynex，推完这一款）也在「Raynex 游戏包」文件夹里备好本版 Raynex.ipa + 说明：不论勾不勾设备，导出过就有一份
     能拿去 LiveContainer / SideStore / AltStore 自签的本版 App（11-21 维护者定；独立 App 出法那款 App 自己就是壳，不走这里）。
     放在推完之后：不拖慢推到手机；本版已有就不重组（ensure_shell_ipa）。组不出来不把已推好的这一款判成失败，原因放进结果 shellIpaError、写日志。
     → {shellIpa: 路径} | {shellIpaError: 原因}"""
@@ -4916,12 +4916,12 @@ def shell_ipa_beside(c):
         write_s2arm_readme(ipa.parent, ui_lang(c))
         return dict(shellIpa=str(ipa))
     except (Failure, OSError) as e:
-        print(f"[s2a] 推完了，但「S2Arm 游戏包」里的 S2Arm.ipa 没备好：{type(e).__name__} {e}", file=sys.stderr, flush=True)  # 非玩家句
+        print(f"[s2a] 推完了，但「Raynex 游戏包」里的 Raynex.ipa 没备好：{type(e).__name__} {e}", file=sys.stderr, flush=True)  # 非玩家句
         return dict(shellIpaError=str(e))
 
 
 def restore_previous(c):
-    """装回换壳前的那一版手机 S2Arm（默认位置根 S2Arm.previous.ipa）：新运行层在手机上不好用时的回滚。
+    """装回换壳前的那一版手机 Raynex（默认位置根 Raynex.previous.ipa）：新运行层在手机上不好用时的回滚。
     装上后现行与上一版对调（再点一次 = 换回来）；被换下的壳号记进这台的 failedShells，之后给这台装机不再把旧款只换宿主带进它（要按新版重出）。
     手机上的资源包和存档不动；换宿主之后才新装的游戏不在上一版里，App 里暂时看不到（数据还在）"""
     with packer_phone_lock(c):   # 装机类作业一次一个（ipa.phone_lock）
@@ -4934,10 +4934,10 @@ def _restore_previous(c):
     games, old_sid = packer.ipa_games(previous)
     _, dropped = packer.ipa_games(current)
     if not games:
-        raise Failure("没有可以装回的上一版手机 S2Arm。", code="job_failed")
+        raise Failure("没有可以装回的上一版手机 Raynex。", code="job_failed")
     c.begin("找签名账号与 iPhone", 1, 3)
     ph = phone_for(c)
-    c.begin("装回上一版 S2Arm", 2, 3)
+    c.begin("装回上一版 Raynex", 2, 3)
     ph.install(previous, games, steps=False)
     c.begin("记下手机上现在的版本", 3, 3)
     tmp = current.with_name(current.name + ".swap")
@@ -4953,8 +4953,8 @@ def _restore_previous(c):
 
 
 def remove_from_phone(c):
-    """从手机上的 S2Arm 里删一款：备份本款存档 → 删机上本款的数据（文档根 + 资源包 / 程序包目录，purge_game）→ 设备记录去掉这款。
-    App 本身不动、不重装（通用壳：各款程序包在 App 外的 program/，删一款不用重签重装）。手机上 S2Arm 明确在运行就停下（边玩边删会写坏）；判不清照常删"""
+    """从手机上的 Raynex 里删一款：备份本款存档 → 删机上本款的数据（文档根 + 资源包 / 程序包目录，purge_game）→ 设备记录去掉这款。
+    App 本身不动、不重装（通用壳：各款程序包在 App 外的 program/，删一款不用重签重装）。手机上 Raynex 明确在运行就停下（边玩边删会写坏）；判不清照常删"""
     with packer_phone_lock(c):   # 装机类作业一次一个（ipa.phone_lock）
         return _remove_from_phone(c)
 
@@ -4967,14 +4967,14 @@ def _remove_from_phone(c):
     # 包名：这台记过的；没记过（Windows 第一次在这台电脑上操作）按当前账号算（预检清单 #36：原先没记就不让删）
     ph.bid = phone_bid(ph)
     if not ph.bid:
-        raise Failure("定不出手机上 S2Arm 的包名（这台电脑没装过、也读不到当前签名账号）：先在这台电脑上「安装 S2Arm」一次再删。", code="job_failed")
+        raise Failure("定不出手机上 Raynex 的包名（这台电脑没装过、也读不到当前签名账号）：先在这台电脑上「安装 Raynex」一次再删。", code="job_failed")
     # 真相在手机上（预检清单 #35）：玩家在手机上删了整个 S2Arm（on_phone 为 None）或手机上本来就没有这款 → 不用删，只把设备记录对齐
     app = (rec.get("apps") or {}).get(gid)
     if isinstance(app, dict) and app.get("bundleId") and chosen_layout(c, gid) == "standalone":
         return _remove_app(c, ph, gid, app)
     on_phone = phone_games(c, ph)
     if on_phone is None or gid not in on_phone:
-        note(c, f"手机上的 S2Arm 里本来就没有 {gid}，不用删" if on_phone is not None else f"手机上没装这个 S2Arm，{gid} 不在手机上，不用删")
+        note(c, f"手机上的 Raynex 里本来就没有 {gid}，不用删" if on_phone is not None else f"手机上没装这个 Raynex，{gid} 不在手机上，不用删")
         left = {} if on_phone is None else {g: v for g, v in (rec.get("games") or {}).items() if g != gid}
         layout.save_device(c, ph.key, dict(rec, games=left))
         return dict(games=sorted(on_phone or []), bundleId=ph.bid, removed=gid, saveBackup="", dataRemoved=True, alreadyAbsent=True, **ph.info)
@@ -4983,7 +4983,7 @@ def _remove_from_phone(c):
     except Exception:   # noqa: BLE001 —— 判不清照常删
         running = None
     if running is True:
-        raise Failure(on_device("先在 {0} 上退出 S2Arm，再删这款。", device_of(c)), code="phone_app_running")
+        raise Failure(on_device("先在 {0} 上退出 Raynex，再删这款。", device_of(c)), code="phone_app_running")
     c.begin("备份这款的存档", 2, 3)
     backup = ph.backup(gid)
     c.begin("删除手机上这款", 3, 3)

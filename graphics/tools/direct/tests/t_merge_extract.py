@@ -59,7 +59,7 @@ added = {r[3]: r for r in rows if r[4].startswith('s2a:')}
 check(set(added) == {k['kC'], k['kD']}, f'新增行键 = 按直连口径重算的 C、D（实得 {sorted(added)}）')
 check(k['kA'] not in added and sum(r[3] == k['kA'] for r in rows) == 1, '交集键 A 不重复加行')
 check(added.get(k['kD'], [''] * 5)[0] == 'cs_s2a.bin' and added[k['kD']][2] == 'compute' and added[k['kC']][0] == 'vs_s2a.bin' and added[k['kC']][2] == 'vertex', '阶段 → 包名与阶段词（cs_s2a.bin / compute，vs_s2a.bin / vertex）')
-check(added.get(k['kD'], [''] * 5)[4].startswith('s2a:' + k['kD_s2']), '来源列带 S2Arm 原键')
+check(added.get(k['kD'], [''] * 5)[4].startswith('s2a:' + k['kD_s2']), '来源列带 Raynex 原键')
 # 记录能被直连离线链的切法读回原字节
 d = open(os.path.join(out, 'pkg', 'cs_s2a.bin'), 'rb').read(); r = d[d.find(b'BTCDBTCD'):]
 nctl, ncode = struct.unpack_from('<2I', r, 0x28)
@@ -70,16 +70,16 @@ check(open(os.path.join(out, 'union_keys.tsv')).read().split() == sorted([k['kA'
 # 反向：直连抽取独有的 B 按 S2Arm 口径（整段控制段 0x880）补进 s2a_src；键对照表含 4 行
 kB_s2 = hashlib.sha256(z(ctl_of(0x880, 0x22, 0x200)) + code_of(2)).hexdigest()[:16]
 sb = srcpack.Src(os.path.join(out, 's2a_src'))
-check(kB_s2 in sb and sb.get(kB_s2) == (code_of(2), ctl_of(0x880, 0x22, 0x200)), '直连抽取独有 B 按 S2Arm 格式补进 s2a_src/src/*.pk')
+check(kB_s2 in sb and sb.get(kB_s2) == (code_of(2), ctl_of(0x880, 0x22, 0x200)), '直连抽取独有 B 按 Raynex 格式补进 s2a_src/src/*.pk')
 ix = [l.split('\t') for l in open(os.path.join(out, 's2a_src', 'index.tsv')) if not l.startswith('#')]
 check(len(ix) == 1 and ix[0][0] == kB_s2 and ix[0][1] == 'ps', f's2a_src/index.tsv 一行、阶段 ps（实得 {ix}）')
 km = dict(l.split() for l in open(os.path.join(out, 'key_map.tsv')) if not l.startswith('#'))
-check(km == {k['kA']: k['kA'], kB_s2: k['kB'], k['kC']: k['kC'], k['kD_s2']: k['kD']}, f'key_map：S2Arm 键 → 直连键 4 行，D 的两种口径对上（实得 {km}）')
+check(km == {k['kA']: k['kA'], kB_s2: k['kB'], k['kC']: k['kC'], k['kD_s2']: k['kD']}, f'key_map：Raynex 键 → 直连键 4 行，D 的两种口径对上（实得 {km}）')
 # 答案表：期望按夹具手写（D 线程组 8×4×1、共享 100 字节 → 按 16 对齐 112；配置档的 tex 保留；B 原样）
 ft = open(os.path.join(out, 'shader_facts.tsv')).read().splitlines()
 check(ft[0] == '# 测试答案表', f'答案表表头照抄（实得 {ft[:1]}）')
 fd = dict(l.split('\t', 1) for l in ft[1:])
-check(fd.get(k['kD']) == '{"local":[8,4,1],"shared":112,"tex":{"0":"float"}}', f'S2Arm 独有计算着色器 D 按控制段补 local [8,4,1] / shared 112，配置档 tex 保留（实得 {fd.get(k["kD"])}）')
+check(fd.get(k['kD']) == '{"local":[8,4,1],"shared":112,"tex":{"0":"float"}}', f'Raynex 独有计算着色器 D 按控制段补 local [8,4,1] / shared 112，配置档 tex 保留（实得 {fd.get(k["kD"])}）')
 check(fd.get(k['kB']) == '{"x":1}' and len(fd) == 2, f'非计算着色器 B 原样、不多不少 2 行（实得 {fd}）')
 print('· 计算着色器控制段线程组为 0（10-25 异度3：这一代线程组不在控制段）')
 p, out, k = run('tg0', tg=(0, 1, 1))

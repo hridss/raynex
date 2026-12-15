@@ -260,7 +260,7 @@ class IosPlatform(JobCase):
 
     def test_registration_error_does_not_redo_transfer_when_runtime_ready(self):
         def run(args, on_line=None, until=None, **kw):
-            raise Failure("S2Arm 工具退出，当前阶段未完成。", code="tool_exit")
+            raise Failure("Raynex 工具退出，当前阶段未完成。", code="tool_exit")
         self.runtimes = [("26.5", "23F77")]
         with patch.object(self.c, "run", run), patch.object(self.c, "emit", lambda *a, **k: None), \
              patch.object(toolchain, "probe", self._probe), patch.object(toolchain, "SDK_SIM_MAPPING", self.mapping), \
@@ -269,7 +269,7 @@ class IosPlatform(JobCase):
 
     def test_tool_exit_without_runtime_still_fails(self):
         def run(args, on_line=None, until=None, **kw):
-            raise Failure("S2Arm 工具退出，当前阶段未完成。", code="tool_exit")
+            raise Failure("Raynex 工具退出，当前阶段未完成。", code="tool_exit")
         with patch.object(self.c, "run", run), patch.object(self.c, "emit", lambda *a, **k: None), \
              patch.object(toolchain, "probe", self._probe), patch.object(toolchain, "SDK_SIM_MAPPING", self.mapping), \
              patch.object(toolchain.subprocess, "run", self._run), patch.object(toolchain, "IOS_PLATFORM_REGISTER_WAIT", 0):

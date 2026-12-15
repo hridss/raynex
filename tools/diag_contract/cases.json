@@ -13,7 +13,7 @@
     {"what": "着色器现场 .fail.code", "files": [{"name": "shaders/0400A3A01EE4C000_4ee9c7bcd56c0ab3.fail.code", "size": 10}], "want": "ok"},
     {"what": "慢管线 .slow.metal 正好 4 MB", "files": [{"name": "shaders/0400A3A01EE4C000_4ee9c7bcd56c0ab3_b.slow.metal", "size": 4194304}], "want": "ok"},
     {"what": "MetricKit JSON", "files": [{"name": "metrickit/crash-1.json", "size": 10}], "want": "ok"},
-    {"what": "唯一一层包装目录", "manifest": null, "files": [{"name": "S2Arm-diag/manifest.json", "text": "{\"schema\": 1}"}, {"name": "S2Arm-diag/logs/a.log", "size": 10}], "want": "ok"},
+    {"what": "唯一一层包装目录", "manifest": null, "files": [{"name": "Raynex-diag/manifest.json", "text": "{\"schema\": 1}"}, {"name": "Raynex-diag/logs/a.log", "size": 10}], "want": "ok"},
     {"what": "着色器现场正好 32 份（ctl 16 + metal 16）", "files": [{"name": "shaders/k{i}.fail.ctl", "size": 1, "n": 16}, {"name": "shaders/k{i}.slow.metal", "size": 1, "n": 16}], "want": "ok"},
     {"what": "着色器现场 33 份", "files": [{"name": "shaders/k{i}.fail.ctl", "size": 1, "n": 17}, {"name": "shaders/k{i}.slow.metal", "size": 1, "n": 16}], "want": "too_many_files"},
     {"what": "单个成员正好 16 MB", "files": [{"name": "logs/big.log", "size": 16777216}], "want": "ok"},

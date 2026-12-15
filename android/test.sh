@@ -671,6 +671,11 @@ s2a_gate_step javac -encoding UTF-8 -d "$out/java" -cp "$out/java" \
     "$android_dir/app/src/main/java/org/s2arm/android/ImportFolder.java" \
     "$android_dir/tests/ImportFolderTest.java"
 s2a_gate_step java -cp "$out/java" org.s2arm.android.ImportFolderTest
+# 玩家指定的游戏目录：SAF 文档 ID → 真实路径（主存储 / SD 卡；逻辑目录与越界回 null）
+s2a_gate_step javac -encoding UTF-8 -d "$out/java" -cp "$out/java" \
+    "$android_dir/app/src/main/java/org/s2arm/android/GameDirPath.java" \
+    "$android_dir/tests/GameDirPathTest.java"
+s2a_gate_step java -cp "$out/java" org.s2arm.android.GameDirPathTest
 # 资源包直传接收（电脑经 adb forward 直接写进 App 私有目录，不经共享存储）
 s2a_gate_step javac -encoding UTF-8 -d "$out/java" -cp "$out/java" \
     "$android_dir/app/src/main/java/org/s2arm/android/ImportReceiver.java" \

@@ -176,7 +176,7 @@ class FakeAdb:
 
 
 class OwnLinesTest(unittest.TestCase):
-    """导入结论只认目标包自己的进程：别的 S2Arm App 同标签的 refused 不算（11-13 误判）。期望按日志行手算。"""
+    """导入结论只认目标包自己的进程：别的 Raynex App 同标签的 refused 不算（11-13 误判）。期望按日志行手算。"""
     class Adb:
         def __init__(self, pids): self.pids = pids
         def shell(self, *args): return self.pids if args[0] == 'pidof' else ''

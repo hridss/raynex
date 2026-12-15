@@ -7,7 +7,7 @@ description: 替玩家操作 S2Arm（把玩家自己的 Switch 游戏导出成 i
 
 S2Arm 把玩家**自己的** Switch 游戏导出成能在 iPhone / iPad（同一个包）或这台 Mac 上玩的版本，再装到手机上。你通过命令行工具 `s2armctl` 操作 S2Arm 的窗口：每条命令都等于玩家点了对应按钮，**玩家在屏幕上看得到你做的每一步**，不要在后台另起无界面的进程代替它。
 
-工具位置：玩家复制给你的提示词里写着（缺省是 `/Applications/S2Arm.app/Contents/Resources/s2armctl`）。提示词里的命令带 `--data-root` 时，每条命令都要带上。下文写作 `s2armctl`。
+工具位置：玩家复制给你的提示词里写着（缺省是 `/Applications/Raynex.app/Contents/Resources/s2armctl`）。提示词里的命令带 `--data-root` 时，每条命令都要带上。下文写作 `s2armctl`。
 
 ## 底线
 
@@ -34,8 +34,8 @@ S2Arm 把玩家**自己的** Switch 游戏导出成能在 iPhone / iPad（同一
 ## 还没装 S2Arm：从 GitHub 开始
 
 1. 从 GitHub Releases 下最新版 `S2Arm-mac-arm64.dmg`：`gh release download --repo jhaizhou-ops/S2Arm --pattern S2Arm-mac-arm64.dmg`（没有 `gh` 就让玩家打开 https://github.com/jhaizhou-ops/S2Arm/releases/latest 下载）。Windows 玩家不走这份手册。
-2. 打开 dmg，把 `S2Arm.app` 拖进「应用程序」（`/Applications`）。已经有旧版就先问玩家是否替换。已公证，不用手动放行。
-3. 运行 `/Applications/S2Arm.app/Contents/Resources/s2armctl start`：它会**打开 S2Arm 窗口**并接上控制口，玩家能看到启动器启动。
+2. 打开 dmg，把 `Raynex.app` 拖进「应用程序」（`/Applications`）。已经有旧版就先问玩家是否替换。已公证，不用手动放行。
+3. 运行 `/Applications/Raynex.app/Contents/Resources/s2armctl start`：它会**打开 S2Arm 窗口**并接上控制口，玩家能看到启动器启动。
 4. 接着按下面的主流程做。
 
 ## 主流程：反复问「下一步」，照做
@@ -123,7 +123,7 @@ s2armctl state | errors [游戏号] | logs <任务号|游戏号> [--lines N]
 | `package_verify_mismatch` 资源包核对没通过 | ai | `retry <任务号>` 重试一次（对不上的文件会重算）；再红就请玩家检查磁盘、关掉对游戏库的杀毒实时扫描 / 云同步 |
 | `disk_full` | confirm | 磁盘不够：`state --json` 看各游戏 `bytes`，征得同意后 `delete <不要的游戏号>`，或请玩家清理磁盘；然后 `retry <任务号>`。磁盘预检偏保守时，玩家同意后可以 `build <游戏号> <平台> --space-override`（同界面「仍然继续」，真写满会停下报错） |
 | `stage_timeout` | ai | `logs` 看卡在哪；`retry <任务号>` 一次 |
-| `configuration_failed` / `shader_extract_failed` / `rewrite_failed` / `compilation_failed` | ai | 不是玩家的问题：`retry` 一次；还失败就 `s2armctl diag export ~/Desktop/S2Arm-诊断.zip` 导出诊断包、帮玩家反馈（见「反馈问题」） |
+| `configuration_failed` / `shader_extract_failed` / `rewrite_failed` / `compilation_failed` | ai | 不是玩家的问题：`retry` 一次；还失败就 `s2armctl diag export ~/Desktop/Raynex-诊断.zip` 导出诊断包、帮玩家反馈（见「反馈问题」） |
 | `aoc_missing`（警告） | ai | 本体照常装；告诉玩家有追加内容没进包，生成诊断包反馈 |
 | `target_unsupported` | human | 手机芯片太老或系统太旧（要 A14 及以上、iOS 18 及以上）：告诉玩家 |
 | 其他 | ai | `logs <任务号>` 看原因；偶发的 `retry` 一次，再失败生成诊断包 |
@@ -175,7 +175,7 @@ s2armctl state | errors [游戏号] | logs <任务号|游戏号> [--lines N]
 | 「安装少了一项必要权限」/「这次安装丢了提高内存上限权限」 | 用 `install` 重新装（Xcode 签名会带上这项权限）；用 AltStore 的要 AltStore Classic 2.2 或更新，不要用 SideStore 0.7.0 |
 | 「这台手机暂时玩不了这款游戏」 | 机型内存不够，重装也没用：告诉玩家换内存更大的设备 |
 | 「签名快到期了」/ App 打不开（7 天到期） | 连上手机再 `install` 一次，存档和已拷的资源都还在 |
-| 「这款游戏最近几次都没能启动」/ 反复闪退 / 画面卡住 | `s2armctl diag pull` 拉回手机诊断、`s2armctl diag export ~/Desktop/S2Arm-诊断.zip` 导出诊断包，帮玩家反馈（见「反馈问题」） |
+| 「这款游戏最近几次都没能启动」/ 反复闪退 / 画面卡住 | `s2armctl diag pull` 拉回手机诊断、`s2armctl diag export ~/Desktop/Raynex-诊断.zip` 导出诊断包，帮玩家反馈（见「反馈问题」） |
 
 ## 游戏里出的问题（画面 / 帧率 / 卡顿 / 闪退）
 
@@ -185,6 +185,6 @@ s2armctl state | errors [游戏号] | logs <任务号|游戏号> [--lines N]
 
 解决不了时帮玩家整理反馈：
 
-- `s2armctl diag export ~/Desktop/S2Arm-诊断.zip`：导出 Mac 端诊断包（只写 `s2armctl diag` 也行，默认放桌面、文件名带时刻）；
+- `s2armctl diag export ~/Desktop/Raynex-诊断.zip`：导出 Mac 端诊断包（只写 `s2armctl diag` 也行，默认放桌面、文件名带时刻）；
 - `s2armctl diag pull`：手机用数据线连着时，拉回手机上的诊断；
 - 请玩家在 https://github.com/jhaizhou-ops/S2Arm/issues 选「问题回报（内测）」模板提交，附上错误码、包号（导出完成页可复制）和诊断包。诊断包里不含密钥、游戏文件和存档。

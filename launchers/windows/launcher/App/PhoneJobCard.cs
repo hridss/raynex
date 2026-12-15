@@ -140,7 +140,7 @@ internal sealed class PhoneJobTrack
             if (r.TryGetProperty("notes", out var nt) && nt.ValueKind == JsonValueKind.Array) ExportNotes = nt.EnumerateArray().Select(x => x.GetString() ?? "").Where(x => x.Length > 0).ToList();
         }
         else if (r.TryGetProperty("exported", out var ex2) && ex2.ValueKind == JsonValueKind.True && r.TryGetProperty("outputPath", out var op) && op.ValueKind == JsonValueKind.String)
-        {   // 导出通用 S2Arm.ipa（不带游戏）
+        {   // 导出通用 Raynex.ipa（不带游戏）
             ExportFolder = Path.GetDirectoryName(op.GetString() ?? "") ?? "";
             ExportGames = 0;
             if (r.TryGetProperty("exportBytes", out var eb) && eb.ValueKind == JsonValueKind.Number) ExportBytes = eb.GetInt64();

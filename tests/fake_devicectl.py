@@ -183,7 +183,7 @@ if A[:3] == ['device', 'info', 'processes']:   # 夹具 <设备目录>/processes
     if len(lg) == 2 and os.path.exists(os.path.join(R, 'linger_on')) and lg[0] not in (open(kf).read().split() if os.path.exists(kf) else []): print(f'{lg[0]} {lg[1]}')
     ap = os.path.join(R, 'app.pid')
     try:
-        if os.path.exists(ap): os.kill(int(open(ap).read()), 0); print(f'{open(ap).read().strip()} /private/var/containers/Bundle/Application/FAKE/S2Arm.app/S2Arm')
+        if os.path.exists(ap): os.kill(int(open(ap).read()), 0); print(f'{open(ap).read().strip()} /private/var/containers/Bundle/Application/FAKE/Raynex.app/S2Arm')
     except (OSError, ValueError): pass
     sys.exit(0)
 def drop(pid):   # 进程结束：从夹具进程表里去掉；FAKE_LINGER 的进程记进 killed.txt

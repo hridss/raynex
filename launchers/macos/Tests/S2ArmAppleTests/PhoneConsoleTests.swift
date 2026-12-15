@@ -163,7 +163,7 @@ import S2ArmAppleAdapter
         XCTAssertEqual(m.consoleStatus(now: now), .externalApp, "没有签名时刻与壳号：不走没装 / 有新版 / 到期，进自己的状态")
         let acts = m.consoleActions(m.consolePhone!)
         XCTAssertEqual(acts, externalFour, "按作业给的 actions 出四个按钮、顺序不变")
-        XCTAssertTrue(Set(acts).isDisjoint(with: [.installShell, .updateShell, .renewShell]), "绝不出安装 / 更新 / 续签 S2Arm")
+        XCTAssertTrue(Set(acts).isDisjoint(with: [.installShell, .updateShell, .renewShell]), "绝不出安装 / 更新 / 续签 Raynex")
         m.phoneOverview = PhoneOverview(phones: [externalPhone(actions: ["installShell", "renewShell", "handOverIdentity"])])
         XCTAssertEqual(m.consoleActions(m.consolePhone!), [.handOverIdentity], "作业就算给了安装 / 续签也不出")
         m.phoneOverview = PhoneOverview(phones: [externalPhone(actions: [])])
@@ -188,7 +188,7 @@ import S2ArmAppleAdapter
         let m = try makeModel()
         m.phoneOverview = o
         XCTAssertEqual(m.consoleStatus(now: now), .sameAccountApp)
-        XCTAssertEqual(m.consoleActions(m.consolePhone!), [.updateShell] + externalFour, "主按钮是更新 S2Arm，其余照别的工具那一套")
+        XCTAssertEqual(m.consoleActions(m.consolePhone!), [.updateShell] + externalFour, "主按钮是更新 Raynex，其余照别的工具那一套")
         m.phoneOverview = PhoneOverview(phones: [externalPhone(actions: ["updateShell", "installShell", "renewShell", "handOverIdentity"])])
         XCTAssertEqual(m.consoleActions(m.consolePhone!), [.handOverIdentity], "没标 sameAccount：作业就算给了更新也不出")
         XCTAssertEqual(m.consoleStatus(now: now), .externalApp)
@@ -206,7 +206,7 @@ import S2ArmAppleAdapter
         XCTAssertEqual((row("P1")["installed"] as? [String: Any])?["by"] as? String, nil, "测试替身 phone() 没给 installedBy → null")
         XCTAssertTrue((row("P1")["installed"] as? [String: Any])?["by"] is NSNull)
         XCTAssertEqual(row("P1")["actions"] as? [String], ["renewShell", "handOverIdentity", "updateSelected"])
-        XCTAssertEqual(row("NEW")["actions"] as? [String], ["installShell"], "还没装 S2Arm：只给安装（交签名身份、更新所选都要先有 S2Arm）")
+        XCTAssertEqual(row("NEW")["actions"] as? [String], ["installShell"], "还没装 Raynex：只给安装（交签名身份、更新所选都要先有 Raynex）")
         let launcher = PhoneOverview(phones: [PhoneOverview.Phone(device: "L", name: "", installed: true, shellCurrent: true, bundleId: "", signedAt: nil, free: true,
                                                                   expiresAtEstimate: nil, online: nil, lastSeen: nil, signMode: .appleId, games: [], installedBy: .launcher)])
         let l = S2ArmControl.phoneConsole(launcher, model: m).first?["installed"] as? [String: Any]
@@ -224,7 +224,7 @@ import S2ArmAppleAdapter
         XCTAssertEqual(runner.overviewProbes, [true], "介绍卡主动作先现查（probe），只查一次")
         XCTAssertEqual(m.consoleStatus(now: now), .externalApp)
         XCTAssertEqual(m.consoleDevice, "ALT-1")
-        XCTAssertFalse(runner.operations.contains("installUpdate"), "手机上已有别的工具装的 S2Arm：不装第二个（不新建证书）")
+        XCTAssertFalse(runner.operations.contains("installUpdate"), "手机上已有别的工具装的 Raynex：不装第二个（不新建证书）")
     }
 
     func testIntroStartInstallsWhenProbeFindsNothing() async throws {
@@ -253,7 +253,7 @@ import S2ArmAppleAdapter
         for _ in 0..<300 where m.phoneBusy { try? await Task.sleep(for: .milliseconds(10)) }
         XCTAssertNil(m.runConsoleAction(.exportShellIpa, device: "ALT-1", language: "zh-Hans"))
         for _ in 0..<300 where runner.updates.isEmpty { try? await Task.sleep(for: .milliseconds(10)) }
-        XCTAssertEqual(runner.updates.first?["mode"] as? String, "export", "导出 S2Arm.ipa = installUpdate + mode export（作业 export_shell_ipa）")
+        XCTAssertEqual(runner.updates.first?["mode"] as? String, "export", "导出 Raynex.ipa = installUpdate + mode export（作业 export_shell_ipa）")
         XCTAssertNil(runner.updates.first?["device"], "导出不连手机、不带设备")
     }
 
@@ -302,7 +302,7 @@ import S2ArmAppleAdapter
         let o = PhoneOverview(result: ["phones": [choosePhoneRow]])!
         m.phoneOverview = o
         XCTAssertEqual(m.consoleStatus(now: now), .chooseApp, "要选时状态行写装着不止一个")
-        XCTAssertEqual(m.consoleActions(m.consolePhone!), [.chooseApp], "只出「选用哪个 S2Arm」，不出安装 / 更新 S2Arm")
+        XCTAssertEqual(m.consoleActions(m.consolePhone!), [.chooseApp], "只出「选用哪个 Raynex」，不出安装 / 更新 Raynex")
         let row = S2ArmControl.phoneConsole(o, model: m).first ?? [:]
         XCTAssertEqual(row["needsChoice"] as? Bool, true)
         XCTAssertEqual(row["actions"] as? [String], ["chooseApp"])
@@ -417,7 +417,7 @@ private final class ConsoleRunner: JobProcessRunner {
             pushes.append(request)
             if choiceFailures > 0 {
                 choiceFailures -= 1
-                let ev: [String: Any] = ["schema": 1, "taskId": taskId, "type": "result", "state": "failed", "result": [:], "message": "这台 iPhone 上装着不止一个 S2Arm",
+                let ev: [String: Any] = ["schema": 1, "taskId": taskId, "type": "result", "state": "failed", "result": [:], "message": "这台 iPhone 上装着不止一个 Raynex",
                                          "diagnostics": [["code": "phone_app_choice_required", "severity": "error",
                                                           "facts": ["device": request["device"] as? String ?? "", "candidates": choiceCandidates]]]]
                 DispatchQueue.main.async { onLine(try! JSONSerialization.data(withJSONObject: ev)); onExit(1) }

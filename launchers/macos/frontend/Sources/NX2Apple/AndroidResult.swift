@@ -7,7 +7,7 @@ import S2ArmAppleAdapter
 enum AndroidResult {
     /// 推到手机失败码（作业层：只在请求带 installSerial、且确实是推送那步失败时出；出包本身失败的照旧原码）
     static let pushFailedCode = "android_install_failed"
-    /// 「打开下载页」：通用 S2Arm 安卓 App（S2Arm-Android.apk）挂在仓库发布页
+    /// 「打开下载页」：通用 S2Arm 安卓 App（Raynex-Android.apk）挂在仓库发布页
     static let downloadPage = EnvironmentService.releases
     /// 作业层 facts.reason 的取值（推到手机失败）；认不出的按 other
     static let reasons = ["unauthorized", "offline", "storage", "app_missing", "stalled", "other"]

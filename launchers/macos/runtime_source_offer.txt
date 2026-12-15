@@ -1,4 +1,4 @@
-S2Arm.app 把 GNU bash 作为独立程序放在 Runtime/bin/bash。
+Raynex.app 把 GNU bash 作为独立程序放在 Runtime/bin/bash。
 它由作业用 PATH 单独拉起，不与 S2Arm 的代码静态链接，也不作为 S2Arm 的动态库加载。
 
 许可：GPL-3.0-or-later。

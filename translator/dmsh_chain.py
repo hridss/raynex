@@ -121,8 +121,8 @@ def sha16(p): return hashlib.sha256(open(p, 'rb').read()).hexdigest()[:16]
 
 def spirv_cross_identity(path):
     """spirv-cross by its release version, the thing that decides the MSL it writes, not by its bytes (S2Arm 10-31, #1133): the binary carries no version, only its build time,
-    and its bytes differ per build of the same release (a Tahoe bottle, a source build on Sequoia) and change when S2Arm.app re-signs its copy (codesign --force --sign -).
-    The version comes from, in order: the S2Arm.app runtime's versions.json beside its bin/ (launchers/macos/bundle_runtime.py writes spirvCross = `brew list --versions spirv-cross`
+    and its bytes differ per build of the same release (a Tahoe bottle, a source build on Sequoia) and change when Raynex.app re-signs its copy (codesign --force --sign -).
+    The version comes from, in order: the Raynex.app runtime's versions.json beside its bin/ (launchers/macos/bundle_runtime.py writes spirvCross = `brew list --versions spirv-cross`
     of the builder), then a Homebrew Cellar path (.../Cellar/spirv-cross/<version>/bin/spirv-cross). Neither: 'unknown: <path>', which no lock holds.
     10-31 check: 1.4.357.0 and 1.4.363.0 wrote byte-identical MSL for 435 Xenoblade 3 / Monster Hunter Rise shaders, so the output alone cannot tell releases apart either"""
     if not path: return 'missing'

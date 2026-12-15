@@ -101,17 +101,18 @@ def problems(src):
             bad.append(what)
 
     en_all, zh_all = android_strings(src['en']), android_strings(src['zh'])
-    # 入口
+    # 入口（设置页分组卡片：报修行 → showReport；报修页底部同样是导出 / 保存两条路）
     lib = src['library']
-    need('Button exportButton = new Button(this); exportButton.setText(R.string.report_problem);' in lib,
-         'library: the More panel entry is Report a Problem')
-    need('exportButton.setOnClickListener(v -> ReportDialog.show(this, () -> exportDiagnostics(exportButton, false), '
-         '() -> exportDiagnostics(exportButton, true)));' in lib,
+    need('SettingsCards.Row.action(getString(R.string.appsettings_report), getString(R.string.appsettings_report_note), this::showReport)'
+         in body(lib, 'private android.view.View buildAppCards()'),
+         'library: the App settings entry is Report a Problem')
+    need('ReportDialog.show(this, () -> exportDiagnostics(exportButton, false), () -> exportDiagnostics(exportButton, true))'
+         in body(lib, 'private void showReport()'),
          'library: the entry opens ReportDialog with the existing export / save paths')
-    need('appSection.addView(exportButton);' in lib, 'library: Report a Problem sits in the App settings section')
+    need('appSection.addView(appCardsView);' in lib, 'library: Report a Problem sits in the App settings section')
     need('saveButton' not in lib and 'setText(R.string.save_diagnostics)' not in lib.split('notice = new LinearLayout', 1)[0],
          'library: no separate Save diagnostics button in the panel (the report page has it, as iOS has one entry)')
-    need('noticeReport.setOnClickListener(v -> { hideNotice(); exportButton.performClick(); });' in lib
+    need('noticeReport.setOnClickListener(v -> { hideNotice(); showReport(); });' in lib
          and 'noticeActions.addView(noticeReport); noticeActions.addView(noticeDismiss);' in lib,
          'library: the last-session notice has one Report a Problem button that opens the same page')
     for lang, table, word in (('en', en_all, 'Report a Problem…'), ('zh', zh_all, '「故障报修…」')):
@@ -198,20 +199,21 @@ class ReportDialogTest(unittest.TestCase):
         print('【负对照开始】', flush=True)   # 变异按设计红的输出不进门禁红步摘要（tools/test_wired_lint.py 负对照标记）
         self.addCleanup(lambda: print('【负对照结束】', flush=True))
         cases = [
-            ('library', 'exportButton.setText(R.string.report_problem);', 'exportButton.setText(R.string.export_diagnostics);',
-             'library: the More panel entry is Report a Problem'),
+            ('library', 'SettingsCards.Row.action(getString(R.string.appsettings_report), getString(R.string.appsettings_report_note), this::showReport)',
+             'SettingsCards.Row.action(getString(R.string.appsettings_report), getString(R.string.appsettings_report_note), this::showImportHelp)',
+             'library: the App settings entry is Report a Problem'),
             ('library', 'ReportDialog.show(this, () -> exportDiagnostics(exportButton, false), () -> exportDiagnostics(exportButton, true))',
              'exportDiagnostics(exportButton, false)', 'library: the entry opens ReportDialog with the existing export / save paths'),
-            ('library', '        appSection.addView(exportButton);\n',
-             '        appSection.addView(exportButton);\n        Button saveButton = new Button(this); saveButton.setText(R.string.save_diagnostics);\n'
-             '        appSection.addView(saveButton);\n', 'library: no separate Save diagnostics button in the panel'),
-            ('library', 'appSection.addView(exportButton);', 'gameSection.addView(exportButton);', 'library: Report a Problem sits in the App settings section'),
+            ('library', '        exportButton = new Button(this);   // 报修忙碌状态锚点（不上屏；进度走状态行）\n',
+             '        exportButton = new Button(this);   // 报修忙碌状态锚点（不上屏；进度走状态行）\n'
+             '        Button saveButton = new Button(this); saveButton.setText(R.string.save_diagnostics);\n', 'library: no separate Save diagnostics button in the panel'),
+            ('library', 'appSection.addView(appCardsView);', 'gameSection.addView(appCardsView);', 'library: Report a Problem sits in the App settings section'),
             ('dialog', 'case REJECTED: return activity.getString(R.string.report_fail_rejected);',
              'case REJECTED: return activity.getString(R.string.report_fail_rejected, o.error);',
              'dialog: rejected / server error show no error code'),
             ('dialog', 'default: return activity.getString(R.string.report_fail_server);',
              'default: return activity.getString(R.string.report_fail_server, o.status);', 'dialog: rejected / server error show no error code'),
-            ('library', 'noticeReport.setOnClickListener(v -> { hideNotice(); exportButton.performClick(); });',
+            ('library', 'noticeReport.setOnClickListener(v -> { hideNotice(); showReport(); });',
              'noticeReport.setOnClickListener(v -> { hideNotice(); exportDiagnostics(exportButton, false); });',
              'library: the last-session notice has one Report a Problem button'),
             ('zh', '上一局异常结束。点「故障报修…」上传诊断，把拿到的短码发给我们，能帮我们查原因。', '上一局异常结束。导出诊断包能帮我们查原因。',

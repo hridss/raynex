@@ -265,7 +265,7 @@ static class AndroidEntryProbe
                 Render(w);
                 var ids = Ids(w);
                 var problems = new List<string>();
-                if (!ids.Contains("card.s2arm.console")) problems.Add("游戏库首行没有「S2Arm」");
+                if (!ids.Contains("card.s2arm.console")) problems.Add("游戏库首行没有「Raynex」");
                 if (!ids.Contains("console.android.panel")) problems.Add("总控台没有整页给安卓");
                 if (ids.Contains("console.intro")) problems.Add("还是「连上 iPhone 开始」介绍卡当主页");
                 if (!Texts(w).Contains(T(w, "console.status.android").Replace("{0}", "Pixel Probe"))) problems.Add("首行没写连着的安卓手机");

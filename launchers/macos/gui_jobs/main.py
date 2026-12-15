@@ -104,7 +104,7 @@ def environment_checks(c):
               on_line=lines.append)
         return lines, "S2ARM_CHECK_OK" in lines
 
-    add("平台支持", source is not None, "已复用 S2Arm 提供的平台功能。" if source else "请先添加此平台支持。")
+    add("平台支持", source is not None, "已复用 Raynex 提供的平台功能。" if source else "请先添加此平台支持。")
     if target == "android":
         _, ok = probe(["docker", "image", "inspect", "s2arm-android-build:1"])
         add("Docker 工具链", ok, "Docker 需运行，镜像 s2arm-android-build:1 需准备完成")
@@ -155,7 +155,7 @@ def download_source(c):
     if available:
         return dict(componentsReady=True, target=c.r["target"])
     if c.r["target"] == "android":
-        raise Failure("内置安卓组件缺失，请安装完整的最新版 S2Arm。")
+        raise Failure("内置安卓组件缺失，请安装完整的最新版 Raynex。")
     target = c.r["target"]
     destination = c.private / "platform-sources" / target
     if destination.exists():

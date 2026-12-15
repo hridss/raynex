@@ -1811,7 +1811,7 @@ public final class S2ArmLauncherModel: ObservableObject {
         return why.isEmpty ? nil : why
     }
 
-    /// 「在访达中显示 .ipa」：装机时组装、整个游戏库共用的那份（默认位置根 S2Arm.ipa）；不在 → 提示框说明，不打开空窗口
+    /// 「在访达中显示 .ipa」：装机时组装、整个游戏库共用的那份（默认位置根 Raynex.ipa）；不在 → 提示框说明，不打开空窗口
     func revealIpa(_ path: String) {
         guard !path.isEmpty, FileManager.default.fileExists(atPath: path) else { explainMissing("s2arm.reveal.ipaMissing"); return }
         NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)])

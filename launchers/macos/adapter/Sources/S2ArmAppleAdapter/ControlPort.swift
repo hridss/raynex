@@ -140,7 +140,7 @@ final class ControlStateCache: @unchecked Sendable {
             return
         }
         try? FileManager.default.removeItem(at: Self.errorFile(privateRoot))
-        NSLog("S2Arm 控制口：127.0.0.1:\(port)（\(controlFile.path)）")
+        NSLog("Raynex 控制口：127.0.0.1:\(port)（\(controlFile.path)）")
         readied(port)
     }
 

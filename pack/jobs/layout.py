@@ -5,9 +5,9 @@
       image/mac/          Mac 镜像（不含宿主）          saves/  save-backups/  shader-cache/
       image/ios/          iPhone 镜像：kit/（组容器的文件）+ pack/（资源包）
       build/              出包缓存（原 cache/<号>：两平台共用的解包 + Mac 各产物根；ios/ = iPhone 一键出包工作目录）  seen/  save_backup/（iPhone 存档备份）
-  <库>/hosts/mac.noindex/<宿主摘要前 12 位>/S2ArmGame.app   Mac 宿主，多款共用（只换宿主见 host_update.py）；
-      目录名带 .noindex：聚焦不收录里面的 .app，菜单 / 启动台不再出一排「S2Arm Game」（#1126 / #2024）
-  <默认位置>/S2Arm.ipa  S2Arm.previous.ipa  devices/<设备>.json   iPhone 装机产物与每台手机的记录（只放默认位置）
+  <库>/hosts/mac.noindex/<宿主摘要前 12 位>/RaynexGame.app   Mac 宿主，多款共用（只换宿主见 host_update.py）；
+      目录名带 .noindex：聚焦不收录里面的 .app，菜单 / 启动台不再出一排「Raynex Game」（#1126 / #2024）
+  <默认位置>/Raynex.ipa  Raynex.previous.ipa  devices/<设备>.json   iPhone 装机产物与每台手机的记录（只放默认位置）
 Windows 与 Mac 同一套（共用后端）。旧布局（按类型分：games/<号>/releases、cache/<号>、saves/<号>…）由 migrate() 一次性同盘改名过来，
 .s2arm-layout.json 记已迁完的款，中途被杀下次接着做。
 """
@@ -540,12 +540,12 @@ def build_dir(c, gid, create=True):
 # ---- iPhone 一侧（游戏库结构 v3 P2）----
 # 每款 image/ios/：kit/（组容器要读的文件：随行表、main.npdm、模块镜像、随包表，ship_ext.place_game 的输入）+ pack/（资源包，推进手机 Documents）。
 #   game.json 的 ios 记 {shellId 出它的壳, hostAbi, dmshChain（host_update 判兼容）, pack 资源包 index_sha256}。不再保留单款 ipa。
-# 出包工作目录 build/ios（一键出包 --out）；默认位置根：S2Arm.ipa（最近一次装的）、S2Arm.previous.ipa（换壳前那一版，回滚用）；
+# 出包工作目录 build/ios（一键出包 --out）；默认位置根：Raynex.ipa（最近一次装的）、S2Arm.previous.ipa（换壳前那一版，回滚用）；
 # devices/<设备>.json：这台手机装了哪些款（各款资源包号）、壳号、包名（Windows 由 plumesign 定）、装回过上一版的壳号 failedShells。
 # 资源包目录叫 .pack 且隐藏（D-9ZF9，v0.3.10 后）：里面的 game.img 不带着色器库、不能单独导入手机，玩家翻游戏库时不该看见一个「看起来能导」的 .img；
 #   自签玩家要的是「S2Arm 自签导出」文件夹里以游戏名命名的 .img。旧库的 pack/ 第一次用到时改名过来（ios_pack）
 IOS_KIT, IOS_PACK, LEGACY_IOS_PACK = "kit", ".pack", "pack"
-PHONE_IPA, PHONE_PREVIOUS = "S2Arm.ipa", "S2Arm.previous.ipa"
+PHONE_IPA, PHONE_PREVIOUS = "Raynex.ipa", "S2Arm.previous.ipa"
 DEVICES = "devices"
 LEGACY_DEVICE = "legacy"   # 迁移来的旧容器记录：还不知道是哪台手机，第一台装机的设备认领它
 
@@ -754,11 +754,11 @@ FREE_SIGN_LIFETIME = 7 * 86400   # 免费 Apple ID 签的描述文件 7 天（�
 
 
 def launcher_free_in_use(rec):
-    """这台手机现在用的 S2Arm 是不是「这台电脑的启动器用免费 Apple ID 签的那份」（游戏库「免费签名快到期」提醒只给这种）。
+    """这台手机现在用的 Raynex 是不是「这台电脑的启动器用免费 Apple ID 签的那份」（游戏库「免费签名快到期」提醒只给这种）。
     只看设备记录里已有的事实，不连手机（列游戏库要快）：
       · 启动器装过（有壳号 shellId + 包名 bundleId），且那次是免费签（signed.free）；
       · 玩家在总控台选用的不是启动器那份（chosenBundleId 与 bundleId 不同）→ 不是；
-      · 启动器装之后又往别的工具（AltStore / SideStore …）装的 S2Arm 推过游戏（externalBundleId，推送时刻 externalAt 晚于签名时刻；
+      · 启动器装之后又往别的工具（AltStore / SideStore …）装的 Raynex 推过游戏（externalBundleId，推送时刻 externalAt 晚于签名时刻；
         旧记录没有 externalAt 时按别的工具算）→ 不是；
     不看电脑这边的签名方式设置：设置只管下一次怎么签，手机上那份免费签的 App 没重装前照样 7 天到期，照旧提醒；
     玩家真用证书 / 付费账号重装后 signed.free 为假，提醒自然消失"""
@@ -1015,8 +1015,8 @@ def _move_any(src, dst):
 
 
 def _upgrade_3(c, marker):
-    """2 → 3：旧的 iPhone/<号>/（产物根 / ipa / 资源包 / 容器件 / shell.id）与 iPhone/container/（底包 S2Arm.app、S2Arm.ipa、bundle.txt）
-    → 每款 image/ios/{kit,pack} + game.json 的 ios、默认位置根 S2Arm.ipa、devices/legacy.json。
+    """2 → 3：旧的 iPhone/<号>/（产物根 / ipa / 资源包 / 容器件 / shell.id）与 iPhone/container/（底包 Raynex.app、Raynex.ipa、bundle.txt）
+    → 每款 image/ios/{kit,pack} + game.json 的 ios、默认位置根 Raynex.ipa、devices/legacy.json。
     老玩家有 ipa 没容器件的：先从现行产物根存一份容器件再删产物根（否则装机只能重新出包）。单款 ipa、产物根、底包都能重建，删掉。
     每款做完记进标记的 iphone 列表，中途被杀下次接着做；容器最后做"""
     from library import save_container_kit, _rm
@@ -1057,7 +1057,7 @@ def _upgrade_3(c, marker):
     if box.is_dir():
         if (box / PHONE_IPA).is_file():
             _move_any(box / PHONE_IPA, phone_ipa(c))
-        cat = read(box / "S2Arm.app" / "s2a_catalogue.json", {})
+        cat = read(box / "Raynex.app" / "s2a_catalogue.json", {})
         if cat.get("games") and not device_path(c, LEGACY_DEVICE).is_file():
             bid = (box / "bundle.txt").read_text(encoding="utf-8").strip() if (box / "bundle.txt").is_file() else ""
             signed = [r for r in (read(path(c, e["title_id"], "ios-install.json", create=False), None) for e in cat["games"] if e.get("title_id")) if isinstance(r, dict)]
@@ -1115,7 +1115,7 @@ def _upgrade_4(c):
 
 
 def _upgrade_5(c):
-    """hosts/mac → hosts/mac.noindex（#1126 / #2024：聚焦收录 hosts/mac 里的 S2ArmGame.app，系统随即登记，局后注销完一扫描又回来）。
+    """hosts/mac → hosts/mac.noindex（#1126 / #2024：聚焦收录 hosts/mac 里的 RaynexGame.app，系统随即登记，局后注销完一扫描又回来）。
     同一父目录逐个子项改名（宿主不一定能重建：不兼容本版的款还用旧宿主，game.json 的 hostMac 按摘要找它）；新位置已有同名的留新位置的，
     旧的那份删掉。中途被杀下次接着做"""
     from library import _discard

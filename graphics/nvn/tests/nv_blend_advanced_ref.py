@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 S2Arm contributors
-"""NVN 高级混合（NV_blend_equation_advanced，Revision 10）的参照实现：逐行照规范原文转写，只依赖规范、不依赖 S2Arm 的任何实现。
+"""NVN 高级混合（NV_blend_equation_advanced，Revision 10）的参照实现：逐行照规范原文转写，只依赖规范、不依赖 Raynex 的任何实现。
 
 用途：给 t_nvn_pblend 的高级混合逐模式像素单测出期望值（期望值不能由被测的 S2AAdvancedBlend.cs / 生成的 MSL 算出来）。
   python3 graphics/nvn/tests/nv_blend_advanced_ref.py            # 打印各模式在固定输入下的结果（C 数组，贴进单测）

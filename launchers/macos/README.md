@@ -153,7 +153,7 @@ defaults write <App 的 bundle id> S2AControllerSimulate -bool NO
 
 安装窗口沿用 [GitHub Pages 下载页](../../docs/site/index.html) 的近黑底、奶油白、
 细描边卡片，以及现有玻璃 S 图标与字标。中英文安装说明常驻；两个图标由
-Finder 显示，S2Arm.app 可以实际拖入指向 `/Applications` 的快捷方式。
+Finder 显示，Raynex.app 可以实际拖入指向 `/Applications` 的快捷方式。
 背景以 1× / 2× TIFF 输出，布局尺寸与图标位置统一读取
 [`Branding/dmg-layout.json`](Branding/dmg-layout.json)。
 
@@ -164,7 +164,7 @@ python3 launchers/macos/build_dmg.py --preview build/macos/dmg-preview
 ```
 
 预览图为 `build/macos/dmg-preview/preview.png`，其中图标仅用于示意；
-实际背景 `background.tiff` 不含图标。传入 `--app <路径>/S2Arm.app` 可用该 App 的图标预览。
+实际背景 `background.tiff` 不含图标。传入 `--app <路径>/Raynex.app` 可用该 App 的图标预览。
 
 正式打包使用已经完成签名、公证和钉票据的完整 App；这是 `sign_release.sh` 之后
 单独执行的发行步骤，不会自动发布或上传文件：
@@ -173,7 +173,7 @@ python3 launchers/macos/build_dmg.py --preview build/macos/dmg-preview
 python3 -m venv build/dmg-venv
 build/dmg-venv/bin/python -m pip install -r launchers/macos/requirements-dmg.txt
 build/dmg-venv/bin/python launchers/macos/build_dmg.py \
-  --app build/macos/S2Arm.app --output build/macos/S2Arm-mac-arm64.dmg
+  --app build/macos/Raynex.app --output build/macos/S2Arm-mac-arm64.dmg
 ```
 
 打包不调用 Finder 或 AppleScript，不需要桌面自动化权限；严格校验输入和复制后
@@ -185,7 +185,7 @@ App 的签名，再校验 DMG，成功后才替换目标文件。签名校验也
 ## Build and run
 
 Apple Silicon and macOS 15+ are needed for direct-mode play on the Mac (games execute natively as arm64).
-Intel Macs are supported for building iPhone packages only: `S2Arm.app` can be built on x86_64 to run the packaging UI and produce an IPA plus resource pack, but it contains no working Mac game host. The command-line `pack/oneclick/oneclick.sh` remains available; check the environment first with `python3 pack/jobs/applenv.py`. The application bundles Python 3.12,
+Intel Macs are supported for building iPhone packages only: `Raynex.app` can be built on x86_64 to run the packaging UI and produce an IPA plus resource pack, but it contains no working Mac game host. The command-line `pack/oneclick/oneclick.sh` remains available; check the environment first with `python3 pack/jobs/applenv.py`. The application bundles Python 3.12,
 pinned `capstone`, `lz4`, `numpy`, .NET 10 runtime, `zstd`, SPIRV-Tools,
 the in-tree perl `timeout` (`tools/bin/timeout`) and the precompiled S2Arm preparation helpers. Players install no Python
 packages, .NET SDK or Homebrew. Preparing games uses an external full Xcode with
@@ -220,7 +220,7 @@ Then build with the interpreter the command printed:
 
 ```sh
 build/venv/bin/python3 launchers/macos/build_app.py     # --developer-dir <Xcode.app/Contents/Developer> overrides the Xcode choice
-open build/macos/S2Arm.app
+open build/macos/Raynex.app
 ```
 
 `build_app.py` rebuilds `build/macos/Runtime` through `bundle_runtime.py` whenever it is missing or stale.

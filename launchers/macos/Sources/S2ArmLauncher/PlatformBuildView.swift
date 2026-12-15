@@ -30,7 +30,7 @@ enum BuildPlatform: String, CaseIterable, Identifiable {
         case .ios: return L("iPhone 和 iPad 共用一个 IPA，着色器按所连设备或所选机型预编。")
         case .mac: return L("使用游戏库中的游戏，在这台 Mac 上准备好即可在游戏库直接开始游戏，与游戏库里的「准备」是同一功能。")
         case .android: return L("使用游戏库中的游戏生成 Android APK 和与之绑定的资源包。")
-        case .ohos: return L("直接使用 S2Arm 已有的鸿蒙原生层构建功能。当前仅生成目标文件，尚未提供 HAP 编译功能。")
+        case .ohos: return L("直接使用 Raynex 已有的鸿蒙原生层构建功能。当前仅生成目标文件，尚未提供 HAP 编译功能。")
         }
     }
 }

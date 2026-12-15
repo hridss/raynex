@@ -29,10 +29,10 @@ static class ConfirmProbe
             var codes = (IReadOnlyDictionary<string, string>)Prop(w, "ConfirmCodes")!;
             Check("phone_app_outdated 是确认码、参数 acceptOldApp", codes.TryGetValue("phone_app_outdated", out var flag) && flag == "acceptOldApp", flag ?? "无");
             Check("phone_app_incompatible 不是确认码（拦下）", !codes.ContainsKey("phone_app_incompatible"));
-            const string body = "这台 iPhone 上的 S2Arm 是 0.6.2，比电脑上的 0.6.7 旧，部分修复要更新 App 才生效：在这台电脑的游戏库最前面「S2Arm」卡点「更新 S2Arm」装成 0.6.7（之后这台电脑就认它），或回到当初装它的那台电脑更新。也可以先照旧推。";
+            const string body = "这台 iPhone 上的 Raynex 是 0.6.2，比电脑上的 0.6.7 旧，部分修复要更新 App 才生效：在这台电脑的游戏库最前面「Raynex」卡点「更新 Raynex」装成 0.6.7（之后这台电脑就认它），或回到当初装它的那台电脑更新。也可以先照旧推。";
             var title = (string)Call(w, "ConfirmTitle", "phone_app_outdated")!;
             const string next = "在 Xcode 的「设置 › 账户」里重新登录这个 Apple ID，再点一次。";   // 对照表没有的句子照原样显示，只验办法画出来了
-            Check($"[{lang}] 标题取体验表、填设备", title.Contains("S2Arm") && title.Contains(zh ? "旧版" : "older version") && !title.Contains("{0}"), title);
+            Check($"[{lang}] 标题取体验表、填设备", title.Contains("Raynex") && title.Contains(zh ? "旧版" : "older version") && !title.Contains("{0}"), title);
             var task = (Task<bool>)Call(w, "ConfirmInstallActionAsync", "install.drop", body, title, "phone_app_outdated", null, next)!;
             Window? dialog = null;
             for (int i = 0; i < 200 && dialog is null; i++) { Dispatcher.UIThread.RunJobs(); dialog = w.OwnedWindows.FirstOrDefault(); }
@@ -43,7 +43,7 @@ static class ConfirmProbe
                 var texts = dialog.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text ?? "").ToList();
                 var buttons = dialog.GetVisualDescendants().OfType<Button>().Select(b => b.Content?.ToString() ?? "").ToList();
                 // 正文 = 作业给的那句；英文界面按对照表（launchers/macos/adapter/.../Localizable.json，{0}… 按顺序填）译成英文
-                Check($"[{lang}] 正文 = 作业给的那句", zh ? texts.Contains(body) : texts.Any(x => x.StartsWith("S2Arm on this iPhone is 0.6.2, older than 0.6.7 on this computer") && x.Contains("Update S2Arm to install 0.6.7") && x.EndsWith("You can also push anyway.")), string.Join(" | ", texts));
+                Check($"[{lang}] 正文 = 作业给的那句", zh ? texts.Contains(body) : texts.Any(x => x.StartsWith("Raynex on this iPhone is 0.6.2, older than 0.6.7 on this computer") && x.Contains("Update Raynex to install 0.6.7") && x.EndsWith("You can also push anyway.")), string.Join(" | ", texts));
                 Check($"[{lang}] 画出作业给的办法", texts.Contains(next), string.Join(" | ", texts));
                 Check($"[{lang}] 有「仍然继续」", buttons.Any(b => b.Contains(zh ? "继续" : "Continue")), string.Join(" | ", buttons));
                 var bmp = dialog.CaptureRenderedFrame();

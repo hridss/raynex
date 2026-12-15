@@ -154,7 +154,7 @@ class Sizes(JobCase):
         L, P, W = self.c.library, self.c.private, self.c.work_root
         write(L / "hosts" / "mac" / "abc" / "S2ArmGame.app" / "h.bin", 2 * MIB)
         write(P / "engines" / "e1" / "x.bin", 1 * MIB)                 # 引擎副本旧位置也算进 hosts
-        write(L / "S2Arm.ipa", 3 * MIB)
+        write(L / "Raynex.ipa", 3 * MIB)
         write(W / "cache" / "air" / "a.bin", 1 * MIB)
         write(L / "temp" / "t1" / "t.bin", 1 * MIB)
         write(P / "logs" / "job.log", 1 * MIB)
@@ -171,7 +171,7 @@ class Sizes(JobCase):
         self.assertEqual(set(rows), {str(L), str(other)})
         self.assertTrue(rows[str(L)]["default"]); self.assertTrue(rows[str(other)]["connected"])
         self.assertGreater(rows[str(L)]["totalBytes"], rows[str(L)]["freeBytes"])
-        self.assertGreaterEqual(rows[str(L)]["usedBytes"], (2 + 3 + 2 + 5 + 2 + 3 + 1) * MIB)   # 这款四项 + hosts + S2Arm.ipa + temp
+        self.assertGreaterEqual(rows[str(L)]["usedBytes"], (2 + 3 + 2 + 5 + 2 + 3 + 1) * MIB)   # 这款四项 + hosts + Raynex.ipa + temp
         self.assert_mib(rows[str(other)]["usedBytes"], 1)
         g = {r["gameId"]: r for r in out["games"]}
         self.assertEqual((g[GID]["state"], g[OTHER]["state"]), ("ok", "none"))
@@ -183,8 +183,8 @@ class Sizes(JobCase):
         """0.6.0 空间页四类（体系文档 K）：期望手写——
         这款 resources = image/（mac 2 + kit 2 + pack 1 + .pack/game.img 3，Mac 的 game.img 是它的硬链接只算一次）+ 导出文件夹里这款的 .img 1；
         programs = 程序常驻 1 + 程序缓存 1；playerData = saves 1 + save-backups 1 + cheats 1 + 私有目录里玩家导入的着色器缓存 1（+ game.json 等小文件）；cache = 出包工作目录 + 着色器缓存（克隆块记在先量的资源上）。
-        公共件多出 exports（导出文件夹里不归任何一款的：S2Arm.ipa 2）、other（默认位置根下其余：库清单等小文件 + 一个 1 MiB 的记录）。
-        各款四类 + 公共件 + 原件副本 = 对默认位置、私有目录里 S2Arm 的东西按文件身份去重独立走一遍的总数，差 < 1%（这里没有克隆以外的近似，应逐字节相等或只差克隆）"""
+        公共件多出 exports（导出文件夹里不归任何一款的：Raynex.ipa 2）、other（默认位置根下其余：库清单等小文件 + 一个 1 MiB 的记录）。
+        各款四类 + 公共件 + 原件副本 = 对默认位置、私有目录里 Raynex 的东西按文件身份去重独立走一遍的总数，差 < 1%（这里没有克隆以外的近似，应逐字节相等或只差克隆）"""
         import install, programs
         L, P, W = self.c.library, self.c.private, self.c.work_root
         d = self.dir
@@ -197,7 +197,7 @@ class Sizes(JobCase):
         ex = L / install.EXPORT_DIRS["zh"]
         with open(write(ex / "异度神剑3.img", 1 * MIB), "r+b") as f:
             f.write(b"S2AIMG01" + bytes(8) + GID.encode())
-        write(ex / "S2Arm.ipa", 2 * MIB)
+        write(ex / "Raynex.ipa", 2 * MIB)
         write(L / "迁移记录.json", 1 * MIB)
         write(L / "hosts" / "mac" / "h.bin", 1 * MIB)
         write(P / "tools" / "k" / "nx_unpack", 1 * MIB)   # 「准备引擎工具」编出的读取工具（私有目录）：归公共件工具缓存

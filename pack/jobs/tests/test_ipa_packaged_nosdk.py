@@ -35,7 +35,7 @@ class PackagedNoSdk(unittest.TestCase):
         seen = {}
         def run(args, log=None, env=None, cwd=None, on_line=None):
             if img_step(args, cwd, env): return   # 出包收尾转单一 IMG（ipa.to_img 经 c.run）：真跑
-            if not any("oneclick" in str(a) for a in args):   # 出包收尾组库根 S2Arm.ipa（refresh_library_ipa）：这条不测它，组装失败按设计只警告
+            if not any("oneclick" in str(a) for a in args):   # 出包收尾组库根 Raynex.ipa（refresh_library_ipa）：这条不测它，组装失败按设计只警告
                 raise Failure("这条测试不组装容器")
             seen.update(args=[str(a) for a in args], env=env)
             seen["subprogram_sources_existed"] = Path(env["S2A_SUBPROGRAM_SOURCES"]).is_dir()

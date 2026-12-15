@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Mac 宿主金手指面板（#534）的六语宿主资源与打包契约单测：
-  ① 六张表（ios/l10n/<语言>.lproj/S2ArmHost.strings）都有面板的三个键（cheats.mac.settings / empty / readError），
+  ① 六张表（ios/l10n/<语言>.lproj/RaynexHost.strings）都有面板的三个键（cheats.mac.settings / empty / readError），
      en 值与面板代码（macos/*.m 的 s2a_mac_cheat_text(@"键", 英文兜底)）里的兜底逐字一致——宿主包带表时与 CLI 直跑没包时同一句话；
-  ② 宿主包带上六张表：pack/jobs/build.py 的 stage_host_lproj 把 ios/l10n/<语言>.lproj/S2ArmHost.strings 拷进
-     S2ArmGame.app/Contents/Resources/<语言>.lproj/，摘要随 ready.json 记（host_lproj_digest）；
+  ② 宿主包带上六张表：pack/jobs/build.py 的 stage_host_lproj 把 ios/l10n/<语言>.lproj/RaynexHost.strings 拷进
+     RaynexGame.app/Contents/Resources/<语言>.lproj/，摘要随 ready.json 记（host_lproj_digest）；
   ③ 引擎快照收 ios/（表要随包发出去，否则宿主包里没有表、面板只剩英文兜底）；
   ④ 运行时取表的路走通：按面板同样的取法（主 bundle 的 <语言>.lproj → localizedStringForKey）六种语言各出自己的文案；
      没有宿主包时取不到表（面板退回英文兜底）。

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """交付 IPA 的画面模式：读 IPA 里 Payload/<App>.app/Info.plist 的 S2AGraphicsMode（pack/ipa_tail.py 写，iOS「关于本包」与 Mac 启动器读的同一份），
 输出模式一行。一键出包收尾用它填 result 的 graphics_mode，作业记录与启动器看的就是这个。
-11-01 #1104 验收：原先从产物根的中间目录 build/ios/S2Arm.app/Info.plist 取，那份不在就落成 unknown，两单（通用 / 直连）都报 unknown；交付物本身才是唯一来源。
+11-01 #1104 验收：原先从产物根的中间目录 build/ios/Raynex.app/Info.plist 取，那份不在就落成 unknown，两单（通用 / 直连）都报 unknown；交付物本身才是唯一来源。
 读不开 IPA、没有 App 的 Info.plist、或没有 S2AGraphicsMode → 退 1 并说明（不猜 unknown）。用法：ipa_mode.py <IPA>"""
 import plistlib, sys, zipfile
 

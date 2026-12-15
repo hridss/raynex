@@ -118,7 +118,7 @@ class MacSettings(unittest.TestCase):
     def test_bundle_layout_jobs_in_engine_snapshot(self):
         """发布包里作业层在引擎快照 Contents/Resources/Engine/pack/jobs/ 里（不另拷）：逐款缺省模块与表都从这份快照取到"""
         tmp = Path(tempfile.mkdtemp()); self.addCleanup(shutil.rmtree, tmp)
-        app = tmp / "S2Arm.app/Contents"
+        app = tmp / "Raynex.app/Contents"
         eng = app / "Resources/Engine"
         shutil.copytree(ROOT / "pack/jobs", eng / "pack/jobs", ignore=shutil.ignore_patterns("__pycache__", "tests"))
         for rel in ("tools/game_defaults.py", "launchers/shared/game_settings.v1.json"):

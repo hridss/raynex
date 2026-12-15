@@ -179,7 +179,7 @@ if __name__ == "__main__":
 
 
 class IdentityTarget(unittest.TestCase):
-    """11-19：交签名身份不只认启动器装的 App——AltStore / SideStore / ESign 装的 S2Arm 包名被改过，按手机上实际装着、团队对得上的那个交（期望手写）"""
+    """11-19：交签名身份不只认启动器装的 App——AltStore / SideStore / ESign 装的 Raynex 包名被改过，按手机上实际装着、团队对得上的那个交（期望手写）"""
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(); self.addCleanup(self.tmp.cleanup)
         self.c = types.SimpleNamespace(r={}, private=self.tmp.name, library=Path(self.tmp.name))
@@ -232,7 +232,7 @@ class DevpushApps(unittest.TestCase):
 
 class FreeAccountGuide(unittest.TestCase):
     """11-19 实测：AltServer 新建证书会顶掉 AltStore 正在用的那张。交签名身份时这台电脑上没有可交的证书：不新建，引导在 AltStore / SideStore 导出证书、
-    在手机 S2Arm 里导入；只有玩家自己点「安装 S2Arm」才新建（期望手写）"""
+    在手机 Raynex 里导入；只有玩家自己点「安装 Raynex」才新建（期望手写）"""
     def test_no_identity_guides_to_export_never_creates(self):
         c = types.SimpleNamespace(r={}, logs=Path(tempfile.mkdtemp()), private=tempfile.mkdtemp(), task="t1")
         created = []
@@ -244,6 +244,6 @@ class FreeAccountGuide(unittest.TestCase):
                 install.deliver_identity(c, ph, strict=True)
             self.assertIsNone(install.deliver_identity(c, ph), "推游戏顺带交：没有就跳过、不报错")
         self.assertEqual(e.exception.code, "identity_unavailable")
-        for want in ("导出签名证书", "不会为此新建", "安装 S2Arm"):
+        for want in ("导出签名证书", "不会为此新建", "安装 Raynex"):
             self.assertIn(want, str(e.exception))
         self.assertEqual(created, [], "没调过取身份，更没新建")

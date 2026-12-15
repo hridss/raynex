@@ -21,7 +21,7 @@ class NextendoSettingsTest(unittest.TestCase):
 
         library = (JAVA / 'LibraryActivity.java').read_text(encoding='utf-8')
         self.assertIn('AndroidNextendoSettings.show(this)', library)
-        self.assertIn('R.string.nextendo_settings', library)
+        self.assertIn('R.string.appsettings_nextendo', library)
 
         adapter = (JAVA / 'AndroidNextendoSettings.java').read_text(encoding='utf-8')
         self.assertIn('Os.setenv("NEXTENDO_CONFIG", file(context).getAbsolutePath(), true)', adapter)

@@ -1,12 +1,12 @@
 """下游深度方案（登记表 pack/downstream/schemes.json）：某款游戏有下游项目做的专门移植时，玩家确认后出包的最后一步改用它的做包工具，
-导入、解包、签名、装机、推资源仍走 S2Arm 原流程。
+导入、解包、签名、装机、推资源仍走 Raynex 原流程。
 
-做法跟着下游走、不在 S2Arm 里另起一套：下游项目自己适配 S2Arm（只用 S2Arm 随包的 Python / spirv-cross / .NET 运行时；
-认 S2Arm 的解包目录；做包时顺带出 S2Arm 格式的资源包；App 认 S2A_PACK_APPLY_ONLY）。S2Arm 这边只做三件事：
+做法跟着下游走、不在 Raynex 里另起一套：下游项目自己适配 Raynex（只用 Raynex 随包的 Python / spirv-cross / .NET 运行时；
+认 Raynex 的解包目录；做包时顺带出 Raynex 格式的资源包；App 认 S2A_PACK_APPLY_ONLY）。Raynex 这边只做三件事：
   1. 认程序号 → 读库时附上方案、能不能选与原因（启动器据此弹确认页）；玩家的选择记在这款文件夹 downstream.json。
   2. 出包：开工就在后台下载登记的「下游包件」（挂 s2arm.com 的一个 zip：下游源码 + 壳 + 预编翻译工具 + bundle.json），同时照常共用解包；
-     两边都好了调包件里的做包工具，出安装包 + S2Arm 资源包，记下下游的标签与提交（两边版本可追溯）。
-  3. 装机：独立 App（自己的包名，不进 S2Arm 多款容器）用玩家 Apple ID 签、装，资源包用 S2Arm 的推送（install.push_pack）推进去。
+     两边都好了调包件里的做包工具，出安装包 + Raynex 资源包，记下下游的标签与提交（两边版本可追溯）。
+  3. 装机：独立 App（自己的包名，不进 Raynex 多款容器）用玩家 Apple ID 签、装，资源包用 Raynex 的推送（install.push_pack）推进去。
 唯一不让选的情况是物理上做不出来：下游按某一版游戏程序逐字节改写，导入的更新不是那一版就做不出。原因与办法写给玩家看。
 玩家选「仍用原版方案」照原版出（请求不带 scheme），这里一行不碰。
 """
@@ -166,7 +166,7 @@ def eligibility(scheme, game, lang="zh", host=None, plat="ios"):
     if (host or HOST) not in hosts(scheme, plat):
         if lang == "en":
             return False, f"{scheme['name']} can be built on a Mac only for now; use S2Arm on a Mac to choose it"
-        return False, f"{scheme['name']} 目前只能在 Mac 上出包：用 Mac 版 S2Arm 才能选它"  # 非玩家句
+        return False, f"{scheme['name']} 目前只能在 Mac 上出包：用 Mac 版 Raynex 才能选它"  # 非玩家句
     vs = versions(scheme)
     if not vs:
         return True, ""
@@ -436,7 +436,7 @@ def out_dir(c, gid, scheme):
 
 
 def build_ios(c, game, scheme):
-    """走下游方案出 iPhone 包：后台下包件 ‖ 共用解包 → 核程序版本 → 包件里的做包工具（S2Arm 自带的 Python）→ 安装包 + S2Arm 资源包 → 记版本"""
+    """走下游方案出 iPhone 包：后台下包件 ‖ 共用解包 → 核程序版本 → 包件里的做包工具（Raynex 自带的 Python）→ 安装包 + Raynex 资源包 → 记版本"""
     t = scheme["targets"].get("ios")
     if not t:
         raise Failure(f"{scheme['name']} 没登记 iPhone / iPad。", code="job_failed")
@@ -535,7 +535,7 @@ def bundle_id(scheme, team):
 
 def install_ios(c, game, scheme):
     """独立 App 装到 iPhone（Windows 见 install_ios_win，入参与返回同形）：改包名 → 按登记的权限申请描述文件、用玩家 Apple ID 签 → devicectl 覆盖装（存档在 App 里，不卸载）
-    → 资源包用 S2Arm 的推送推进去，传完即装好（App 第一次打开时自己解开）"""
+    → 资源包用 Raynex 的推送推进去，传完即装好（App 第一次打开时自己解开）"""
     if os.name == "nt":
         return install_ios_win(c, game, scheme)
     import install as inst
@@ -768,7 +768,7 @@ EXPORT_TEXT = {
         s4="4. 回到「{app}」，它找到资源后就进游戏。",  # 非玩家句（README / 下一步按界面语言直接写，各语种同一处）
         h_need="【要求】",  # 非玩家句（README / 下一步按界面语言直接写，各语种同一处）
         need="iOS 26 及以上；游戏只支持 {upd} 更新；免费 Apple ID 同时最多 3 个自己签的 App；资源约 {size}，手机要留出这么多空间。",  # 非玩家句（README / 下一步按界面语言直接写，各语种同一处）
-        alt="不想自己签名：手机用数据线连上电脑，在 S2Arm 的「导出…」里勾上这台设备，签名、安装、拷资源一步完成。",  # 非玩家句（README / 下一步按界面语言直接写，各语种同一处）
+        alt="不想自己签名：手机用数据线连上电脑，在 Raynex 的「导出…」里勾上这台设备，签名、安装、拷资源一步完成。",  # 非玩家句（README / 下一步按界面语言直接写，各语种同一处）
     ),
     "en": dict(
         title="{app} — self-sign install (standalone app of the {scheme} route)",
@@ -790,7 +790,7 @@ EXPORT_TEXT = {
         s4="4. 「{app}」に戻ると、データを見つけてゲームが始まります。",  # 非玩家句（README / 下一步按界面语言直接写，各语种同一处）
         h_need="【必要なもの】",  # 非玩家句（README / 下一步按界面语言直接写，各语种同一处）
         need="iOS 26 以降。ゲームは {upd} アップデートのみ対応。無料の Apple ID では自分で署名したアプリは同時に 3 つまで。データは約 {size} あるので、その分の空き容量を確保してください。",  # 非玩家句（README / 下一步按界面语言直接写，各语种同一处）
-        alt="自分で署名しない場合：iPhone をケーブルでつなぎ、S2Arm の「書き出す…」でこのデバイスにチェックを入れると、署名・インストール・データのコピーが一度に済みます。",  # 非玩家句（README / 下一步按界面语言直接写，各语种同一处）
+        alt="自分で署名しない場合：iPhone をケーブルでつなぎ、Raynex の「書き出す…」でこのデバイスにチェックを入れると、署名・インストール・データのコピーが一度に済みます。",  # 非玩家句（README / 下一步按界面语言直接写，各语种同一处）
     ),
     "es": dict(
         title="{app}: instalación con firma propia (app independiente de {scheme})",
@@ -919,7 +919,7 @@ def export_ios(c, game, scheme):
 
 
 def adhoc_entitle(c, app, ents, log):
-    """Windows：plumesign 没有指定权限的参数，按主程序已有签名里的权限去申请（S2Arm 壳同此：出壳时 ad-hoc 签进 pack/app.entitlements）。
+    """Windows：plumesign 没有指定权限的参数，按主程序已有签名里的权限去申请（Raynex 壳同此：出壳时 ad-hoc 签进 pack/app.entitlements）。
     下游壳不带签名：先用随包 rcodesign（pack/jobs/devcert.py rcodesign_path）把这几项 ad-hoc 签进去，再交 plumesign 用 Apple ID 签"""
     import devcert
     ent = Path(app).parent / "downstream.entitlements"
@@ -937,8 +937,8 @@ def _zip_payload(stage, out):
 
 def install_ios_win(c, game, scheme):
     """Windows 版独立 App 装机（同 install_ios 的入参与返回）：Impactor 当前账号定包名 → rcodesign ad-hoc 签进权限 → plumesign 用 Apple ID 签名装机
-    （pack/orch/install_win.py，同容器装机）→ 资源包用 S2Arm 的推送（install_win.push_pack，s2a-devpush）推进去，传完即装好（App 第一次打开时自己解开）。
-    Windows 读不出账号是不是付费团队：权限按免费团队申请（只要提高内存上限，同 S2Arm 容器在 Windows 上的口径）"""
+    （pack/orch/install_win.py，同容器装机）→ 资源包用 Raynex 的推送（install_win.push_pack，s2a-devpush）推进去，传完即装好（App 第一次打开时自己解开）。
+    Windows 读不出账号是不是付费团队：权限按免费团队申请（只要提高内存上限，同 Raynex 容器在 Windows 上的口径）"""
     import argparse
     import install as inst
     t = scheme["targets"]["ios"]

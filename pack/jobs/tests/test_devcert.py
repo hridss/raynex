@@ -127,7 +127,7 @@ class Inspect(unittest.TestCase):
         self.assertEqual(self.codes(r), (["devcert_mismatch"], []))
 
     # 三项权限各自的「中文名（技术名）——后果」与给证书发放人的话：手写期望，不从 devcert 里取
-    GTA_LINE = "调试权限（get-task-allow）——没有它，通用 S2Arm 里的游戏打不开（「独立 App」不受影响）"
+    GTA_LINE = "调试权限（get-task-allow）——没有它，通用 Raynex 里的游戏打不开（「独立 App」不受影响）"
     IML_LINE = "提高内存上限（com.apple.developer.kernel.increased-memory-limit）——没有它大游戏可能内存不够、起不来"
     EVA_LINE = "扩展寻址（com.apple.developer.kernel.extended-virtual-addressing）——没有它大游戏可能地址不够、起不来"
     UDID = "00000000-000A1B2C3D4E5F60"
@@ -147,9 +147,9 @@ class Inspect(unittest.TestCase):
                 self.assertEqual((self.codes(r), r["distribution"]), (([], ["devcert_distribution"]), True))
                 self.assertEqual(r["missingEntitlements"], ["get-task-allow", IML, EVA])
                 self.assertEqual(r["warnings"][0]["text"].split("\n"), [
-                    "这是分发（发布）证书的描述文件，缺下面的权限：可以照常用它装「独立 App」（一个 App 一款游戏），通用 S2Arm 里的游戏用它签了打不开。",
+                    "这是分发（发布）证书的描述文件，缺下面的权限：可以照常用它装「独立 App」（一个 App 一款游戏），通用 Raynex 里的游戏用它签了打不开。",
                     self.GTA_LINE, self.IML_LINE, self.EVA_LINE,
-                    "要用通用 S2Arm：改用 Apple ID 登录签名，或复制下面这段话发给证书发放人，换成开发证书和开发描述文件后再导入。"])
+                    "要用通用 Raynex：改用 Apple ID 登录签名，或复制下面这段话发给证书发放人，换成开发证书和开发描述文件后再导入。"])
                 self.assertEqual(r["requestText"], self.request(self.UDID))
         # 和不配套一起出现：只有不配套挡导入
         self.assertEqual(self.codes(self.check(profile(certs=(b"other",), ents={"get-task-allow": False}))), (["devcert_mismatch"], ["devcert_distribution"]))
@@ -757,10 +757,10 @@ class InstallWiring(unittest.TestCase):
         w.team = "FGHIJ67890"   # Impactor 里登的账号：证书模式不该用它算包名
         w.installed = []
         w.install_signed = lambda exe, app, udid, log: w.installed.append((exe, Path(app).name, udid))
-        ipa = self.t / "S2Arm.ipa"
+        ipa = self.t / "Raynex.ipa"
         import zipfile
         with zipfile.ZipFile(ipa, "w") as z:
-            z.writestr("Payload/S2Arm.app/Info.plist", plistlib.dumps({"CFBundleIdentifier": "t", "CFBundleExecutable": "S2Arm"}))
+            z.writestr("Payload/Raynex.app/Info.plist", plistlib.dumps({"CFBundleIdentifier": "t", "CFBundleExecutable": "S2Arm"}))
         signed = []
         def fake_sign(c, app, log):
             signed.append(Path(app).name)
@@ -771,9 +771,9 @@ class InstallWiring(unittest.TestCase):
             ph = self.m.WinPhone(self.c)
             self.assertEqual((ph.bid, ph.bundle_for_signing()), ("io.s2arm.games.abcde12345", "io.s2arm.games.abcde12345"))
             ph.install(ipa, ["0100000000000047"])
-        self.assertEqual((signed, w.installed, w.calls), (["S2Arm.app"], [("C:/plumesign.exe", "S2Arm.app", "U1")], []))   # 没走 plumesign 签名
+        self.assertEqual((signed, w.installed, w.calls), (["Raynex.app"], [("C:/plumesign.exe", "Raynex.app", "U1")], []))   # 没走 plumesign 签名
         self.assertEqual(layout.load_device(self.c, "U1")["bundleId"], "io.s2arm.games.abcde12345")
-        self.assertTrue((self.t / "lib/S2Arm.signed.ipa").is_file())
+        self.assertTrue((self.t / "lib/Raynex.signed.ipa").is_file())
 
     def test_windows_readiness_items(self):
         from test_win_jobs import FakeW
@@ -814,7 +814,7 @@ class RealTools(unittest.TestCase):
         (t / "p.plist").write_bytes(plist)
         subprocess.run([osl, "smime", "-sign", "-binary", "-nodetach", "-in", t / "p.plist", "-signer", t / "c.pem", "-inkey", t / "k.pem",
                         "-outform", "DER", "-out", t / "in.mobileprovision"], check=True, capture_output=True)
-        app = t / "Payload/S2Arm.app"
+        app = t / "Payload/Raynex.app"
         (app / "Frameworks").mkdir(parents=True)
         shutil.copy2(sys.executable if Path(sys.executable).read_bytes()[:4] in (b"\xcf\xfa\xed\xfe", b"\xca\xfe\xba\xbe") else "/bin/ls", app / "S2Arm")
         (app / "Info.plist").write_bytes(plistlib.dumps({"CFBundleIdentifier": "io.s2arm.template", "CFBundleExecutable": "S2Arm", "CFBundlePackageType": "APPL"}))
@@ -840,7 +840,7 @@ class RealTools(unittest.TestCase):
         self.assertEqual((app / "embedded.mobileprovision").read_bytes(), (t / "in.mobileprovision").read_bytes())
         out = devcert.export_ipa(c, t / "Payload")
         import zipfile
-        self.assertIn("Payload/S2Arm.app/_CodeSignature/CodeResources", zipfile.ZipFile(out).namelist())
+        self.assertIn("Payload/Raynex.app/_CodeSignature/CodeResources", zipfile.ZipFile(out).namelist())
 
 
 class RcodesignEnts(unittest.TestCase):

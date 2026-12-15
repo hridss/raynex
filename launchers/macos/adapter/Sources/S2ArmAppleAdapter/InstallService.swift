@@ -139,7 +139,7 @@ public struct InstallResult: Equatable {
     public var packBytes: Int64? = nil
     /// 这次推的全是单一 IMG：已传到手机、打开 S2Arm 会自动完成安装（作业结果 openToFinish）
     public var openToFinish: Bool = false
-    /// 导出模式（装法选了「导出，自己签名安装」）：没连手机，S2Arm.ipa + 各款 .img + 说明放进的文件夹（作业结果 exported / outputPath）；一键装为空
+    /// 导出模式（装法选了「导出，自己签名安装」）：没连手机，Raynex.ipa + 各款 .img + 说明放进的文件夹（作业结果 exported / outputPath）；一键装为空
     public var exportFolder: String = ""
     /// 导出了几款、文件夹总字节数、没放进这次导出的款（要按新版重新出包，作业结果 skipped 是游戏名）
     public var exportGames: Int = 0
@@ -225,7 +225,7 @@ public final class InstallService {
     /// 装。
     /// device：要装的那台（UDID / 设备名），必须给：作业层不替玩家挑，不给即报 device_required（pack/jobs/install.py phone）
     /// acceptDropped：玩家已确认「手机上只在别的电脑装过的游戏这次带不上」（作业层 container_would_drop 之后再点）
-    /// mode = "export"：游戏库「导出自签包」——不连手机、不签名，出未签名 S2Arm.ipa 和各款 .img 到文件夹（11-15 起导出只看这次请求）
+    /// mode = "export"：游戏库「导出自签包」——不连手机、不签名，出未签名 Raynex.ipa 和各款 .img 到文件夹（11-15 起导出只看这次请求）
     /// widget = false：玩家在设置里关了「装到 iPhone 时带主屏小组件」，作业层不带小组件扩展（不传 = 带）
     /// cloudSaves：玩家选的云存档文件夹（没开 = nil）。覆盖装前备份手机存档做不成时，作业层看这款在里面有没有快照：有就照装（覆盖装 App 不碰 iCloud 里那份）
     /// sign：这次怎么签（导出确认页 ① 签名，0.6.4）：appleId / devCert = 已签名（推到设备时也强制用这一种），none = 自签（不签、手机上的 S2Arm 用它导入的证书签）；
@@ -337,7 +337,7 @@ public final class InstallService {
         try fm.createDirectory(at: dir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         let tmp = dir.appendingPathComponent("." + taskId + ".code.tmp")
         guard fm.createFile(atPath: tmp.path, contents: Data(text.lowercased().utf8), attributes: [.posixPermissions: 0o600]) else {
-            throw JobClientError("验证码没能交给登录作业：S2Arm 的数据目录写不进去，检查磁盘空间和权限后再试。")
+            throw JobClientError("验证码没能交给登录作业：Raynex 的数据目录写不进去，检查磁盘空间和权限后再试。")
         }
         let dest = dir.appendingPathComponent(taskId + ".code")
         try? fm.removeItem(at: dest)

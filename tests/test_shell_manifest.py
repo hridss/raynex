@@ -26,8 +26,8 @@ def run(*args):
 class ShellManifest(unittest.TestCase):
     def setUp(self):
         self.t = Path(tempfile.mkdtemp()); self.shell = self.t / "shell"
-        (self.shell / "S2Arm.app/Frameworks").mkdir(parents=True)
-        self.files = {"S2Arm.app/S2Arm": b"\x00" * 300 + b"host", "S2Arm.app/Info.plist": b"<plist/>", "S2Arm.app/Frameworks/NS2Pro": b"ns2"}
+        (self.shell / "Raynex.app/Frameworks").mkdir(parents=True)
+        self.files = {"Raynex.app/S2Arm": b"\x00" * 300 + b"host", "Raynex.app/Info.plist": b"<plist/>", "Raynex.app/Frameworks/NS2Pro": b"ns2"}
         for p, b in self.files.items(): (self.shell / p).write_bytes(b)
         self.man = self.t / "shell.json"
 
@@ -46,18 +46,18 @@ class ShellManifest(unittest.TestCase):
         self.assertEqual((doc["schema"], doc["target"], doc["details"]["schema"], doc["details"]["shellId"]), ("s2a.artifact.v2", "ios-shell", "s2a.artifact.shell.v2", want_id))
         self.assertEqual(doc["files"], [{"path": p, "size": len(b), "sha256": hashlib.sha256(b).hexdigest()} for p, b in sorted(self.files.items())])
         self.assertEqual(run("verify", "--root", str(self.shell), "--manifest", str(self.man)).returncode, 0)
-        p = self.shell / "S2Arm.app/S2Arm"; b = bytearray(p.read_bytes()); b[10] ^= 1; p.write_bytes(bytes(b))
+        p = self.shell / "Raynex.app/S2Arm"; b = bytearray(p.read_bytes()); b[10] ^= 1; p.write_bytes(bytes(b))
         r = run("verify", "--root", str(self.shell), "--manifest", str(self.man))
-        self.assertEqual(r.returncode, 1); self.assertIn("被改：S2Arm.app/S2Arm", r.stderr)
+        self.assertEqual(r.returncode, 1); self.assertIn("被改：Raynex.app/S2Arm", r.stderr)
 
     def test_missing_extra(self):
         self.assertEqual(self.seal().returncode, 0)
-        (self.shell / "S2Arm.app/Info.plist").unlink(); (self.shell / "S2Arm.app/extra.bin").write_bytes(b"x")
+        (self.shell / "Raynex.app/Info.plist").unlink(); (self.shell / "Raynex.app/extra.bin").write_bytes(b"x")
         r = run("verify", "--root", str(self.shell), "--manifest", str(self.man))
-        self.assertEqual(r.returncode, 1); self.assertIn("缺失：S2Arm.app/Info.plist", r.stderr); self.assertIn("多出：S2Arm.app/extra.bin", r.stderr)
+        self.assertEqual(r.returncode, 1); self.assertIn("缺失：Raynex.app/Info.plist", r.stderr); self.assertIn("多出：Raynex.app/extra.bin", r.stderr)
 
     def test_symlink_refused(self):
-        os.symlink("S2Arm", self.shell / "S2Arm.app/link")
+        os.symlink("S2Arm", self.shell / "Raynex.app/link")
         r = self.seal(); self.assertEqual(r.returncode, 2); self.assertIn("链接", r.stderr); self.assertFalse(self.man.exists())
 
     def test_require(self):

@@ -40,7 +40,7 @@ class CommunityTranslationTest(unittest.TestCase):
             '已导入：': 'Imported: ',
             '，下次打包时并入': '; will be included in the next build',
             '没导入 ': 'Not imported: ',
-            'S2Arm 已验证': 'Verified by S2Arm',
+            'Raynex 已验证': 'Verified by S2Arm',
             '社区：': 'Community: ',
             ' 等': ' and others',
             '版本与你的游戏不同，打包时按特征跨版本定位': 'The version differs from your game. Matching across versions is performed during the build.',

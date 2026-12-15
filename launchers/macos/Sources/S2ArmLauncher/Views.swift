@@ -24,7 +24,7 @@ struct ContentView: View {
                 VStack(alignment:.leading,spacing:6) {
                     Label(store.executionBusy ? L("任务进行中") : L("本地运行"),systemImage:store.executionBusy ? "circle.dotted" : "checkmark.shield")
                     Text(L("游戏与密钥由玩家自行导入")).font(.caption).foregroundStyle(.secondary)
-                    Text("S2Arm · " + (Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "0.2.6")).font(.caption2).foregroundStyle(.tertiary)
+                    Text("Raynex · " + (Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "0.2.6")).font(.caption2).foregroundStyle(.tertiary)
                 }.font(.caption).padding(12).frame(maxWidth:.infinity,alignment:.leading).glassSurface(16).padding(.bottom,16)
             }.padding(.horizontal,12).navigationSplitViewColumnWidth(min:205,ideal:225,max:270)
         } detail: {
@@ -77,7 +77,7 @@ struct ContentView: View {
             Button(L("好，用这台 Mac 上的默认位置")) { store.libraryFormatProblem = nil; store.useDefaultLibrary() }
             Button(L("重新选一个文件夹")) { store.libraryFormatProblem = nil; store.chooseLibrary() }
             Button(L("取消"), role:.cancel) { store.libraryFormatProblem = nil }
-        } message: { p in Text(L("这个文件夹在 ") + p.format.uppercased() + L(" 格式的磁盘上。游戏原件放在这里没问题：放游戏时直接选它们，S2Arm 只读、不复制也不改。导出时的工作数据（游戏库）要放在 APFS 或 exFAT 格式的磁盘上，会放到这台 Mac 上的默认位置。想把工作数据也放外接盘，请选一块 APFS / exFAT 盘（FAT32 单文件有 4 GB 上限，不适合做游戏库）。")) }
+        } message: { p in Text(L("这个文件夹在 ") + p.format.uppercased() + L(" 格式的磁盘上。游戏原件放在这里没问题：放游戏时直接选它们，Raynex 只读、不复制也不改。导出时的工作数据（游戏库）要放在 APFS 或 exFAT 格式的磁盘上，会放到这台 Mac 上的默认位置。想把工作数据也放外接盘，请选一块 APFS / exFAT 盘（FAT32 单文件有 4 GB 上限，不适合做游戏库）。")) }
         .sheet(isPresented:$store.showInstallGuide,onDismiss:store.installGuideDismissed) { InstallGuideView().environmentObject(store).tint(Brand.accent) }
     }
     var library: some View {
@@ -248,7 +248,7 @@ struct GameDetail: View {
                     .disabled(!game.buildable || store.executionBusy)
                 toolDivider
                 Button {store.selectedGame=game.id;store.selection="platforms"} label:{GameToolLabel(title:"导出到 iPhone / Mac…",symbol:"square.and.arrow.up.on.square",accessory:"chevron.right")}.buttonStyle(GameToolButtonStyle())
-                    .help(L("选择目标平台并使用 S2Arm 现有工具出包。"))
+                    .help(L("选择目标平台并使用 Raynex 现有工具出包。"))
                 toolDivider
                 DisclosureGroup {
                     CommunitySection(game:game,showsHeading:false).padding(12).buttonStyle(.bordered).controlSize(.small)
@@ -427,7 +427,7 @@ struct SettingsView: View {
                         Spacer()
                         Button(L("选择或切换游戏库…"),action:store.chooseLibrary).disabled(store.executionBusy).controlSize(.small)
                     }
-                    Text(L("游戏库放导出时的工作数据和存档，要在 APFS 或 exFAT 格式的磁盘上；游戏原件留在原处（哪块盘都行），S2Arm 只读、不复制。")).font(.caption).foregroundStyle(.secondary)
+                    Text(L("游戏库放导出时的工作数据和存档，要在 APFS 或 exFAT 格式的磁盘上；游戏原件留在原处（哪块盘都行），Raynex 只读、不复制。")).font(.caption).foregroundStyle(.secondary)
                     HStack {
                         Label(L(store.keyStatus),systemImage:"key").font(.caption).foregroundStyle(.secondary)
                         Spacer()
@@ -441,6 +441,7 @@ struct SettingsView: View {
                     }.font(.caption).foregroundStyle(.secondary)
                 }
             }
+            NextendoPanel()
             GlassPanel {
                 HStack {
                     Label(L("运行与构建环境"),systemImage:"cpu").font(.headline)
@@ -448,7 +449,7 @@ struct SettingsView: View {
                     Button(L("重新检查")) {store.savePreferences();store.checkEnvironment()}.disabled(store.checkingEnvironment || store.executionBusy).controlSize(.small)
                 }
                 EnvironmentSummary()
-                CompactDisclosure(title:"环境详情与工具",subtitle:store.checks.isEmpty ? "Xcode · Metal · S2Arm" : "\(store.checks.filter{!$0.ok}.count) 项检查待处理",symbol:"wrench.and.screwdriver") {
+                CompactDisclosure(title:"环境详情与工具",subtitle:store.checks.isEmpty ? "Xcode · Metal · Raynex" : "\(store.checks.filter{!$0.ok}.count) 项检查待处理",symbol:"wrench.and.screwdriver") {
                     ToolChecks()
                     Divider()
                     EngineSettingsView()
@@ -481,14 +482,14 @@ struct SettingsView: View {
                         Spacer()
                         Button { store.copyAIPrompt() } label: { Label(L("复制给 AI 的提示词"),systemImage:"doc.on.doc") }.platformButtonStyle(prominent:true)
                     }
-                    Text(L("把提示词粘贴给你常用的 AI，它会按 S2Arm 内置的操作手册替你放密钥、放游戏、导出、装到 iPhone，出问题也会自己排查。你能在这个窗口里看到它的每一步。只在本机，别的设备连不进来。")).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
-                    Toggle(L("允许 AI 操作 S2Arm"),isOn:Binding(get:{store.aiControl},set:{store.aiControl=$0})).font(.caption)
+                    Text(L("把提示词粘贴给你常用的 AI，它会按 Raynex 内置的操作手册替你放密钥、放游戏、导出、装到 iPhone，出问题也会自己排查。你能在这个窗口里看到它的每一步。只在本机，别的设备连不进来。")).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
+                    Toggle(L("允许 AI 操作 Raynex"),isOn:Binding(get:{store.aiControl},set:{store.aiControl=$0})).font(.caption)
                 }
                 Divider()
-                CompactDisclosure(title:"关于S2Arm",subtitle:S2ArmRelease.settingsLabel,symbol:"info.circle") {
+                CompactDisclosure(title:"关于Raynex",subtitle:S2ArmRelease.settingsLabel,symbol:"info.circle") {
                     if !S2ArmRelease.buildID.isEmpty {LabeledContent(L("包号"),value:S2ArmRelease.buildID).textSelection(.enabled)}
-                    Text(L("S2Arm 原生 Mac 启动器，界面同步自 LumaNX。与 Nintendo 无隶属或认可关系。")).font(.caption).foregroundStyle(.secondary)
-                    Text(L("使用应用内置 S2Arm 引擎与工具。")).font(.caption).foregroundStyle(.secondary)
+                    Text(L("Raynex 原生 Mac 启动器，界面同步自 LumaNX。与 Nintendo 无隶属或认可关系。")).font(.caption).foregroundStyle(.secondary)
+                    Text(L("使用应用内置 Raynex 引擎与工具。")).font(.caption).foregroundStyle(.secondary)
                     Button(L("开源许可与版权说明")){store.openDocumentation(.licenses)}
                 }
             }
@@ -499,7 +500,7 @@ struct SettingsView: View {
 struct ToolChecks: View {
     @EnvironmentObject var store: Store
     @State private var showPassed=false
-    private let groups=[("system","Mac 与图形"),("apple","Apple 工具链"),("engine","S2Arm 引擎"),("bundled","应用内置组件"),("storage","游戏库存储")]
+    private let groups=[("system","Mac 与图形"),("apple","Apple 工具链"),("engine","Raynex 引擎"),("bundled","应用内置组件"),("storage","游戏库存储")]
     var body: some View {
         let passed=store.checks.filter(\.ok)
         VStack(alignment:.leading,spacing:12) {
@@ -565,7 +566,7 @@ struct EnvironmentCheckRow: View {
                 if let location=check.location {
                     DisclosureGroup(L("组件位置")) {
                         VStack(alignment:.leading,spacing:4) {
-                            Text(L(check.group == "engine" ? "S2Arm 内置引擎的私有工具缓存。" : "随应用安装位置动态解析，以下是当前完整路径。")).font(.caption).foregroundStyle(.secondary)
+                            Text(L(check.group == "engine" ? "Raynex 内置引擎的私有工具缓存。" : "随应用安装位置动态解析，以下是当前完整路径。")).font(.caption).foregroundStyle(.secondary)
                             Text(location).font(.caption.monospaced()).textSelection(.enabled)
                         }.padding(.top,4)
                     }.font(.caption)
@@ -659,7 +660,7 @@ struct EnvironmentSetupView: View {
     @EnvironmentObject var store:Store
     var body:some View {
         VStack(alignment:.leading,spacing:14) {
-            Text(L("S2Arm、Python、.NET 和共享字体随应用内置。编译还需要 Xcode 与 Metal 编译组件，缺了在检测项旁一键处理；玩家只需放入密钥和游戏。"))
+            Text(L("Raynex、Python、.NET 和共享字体随应用内置。编译还需要 Xcode 与 Metal 编译组件，缺了在检测项旁一键处理；玩家只需放入密钥和游戏。"))
             EngineSettingsView()
             EnvironmentSummary()
             RecheckButton()
@@ -671,15 +672,15 @@ struct EngineSettingsView: View {
     @EnvironmentObject var store:Store
     var body:some View {
         VStack(alignment:.leading,spacing:8) {
-            Text(L("S2Arm 引擎与工具")).font(.headline)
-            Text(L("S2Arm 引擎随应用内置，包含 Mac 宿主、NSP/XCI 读取器和游戏编译工具。玩家数据与构建缓存独立保存。")).font(.caption).foregroundStyle(.secondary)
+            Text(L("Raynex 引擎与工具")).font(.headline)
+            Text(L("Raynex 引擎随应用内置，包含 Mac 宿主、NSP/XCI 读取器和游戏编译工具。玩家数据与构建缓存独立保存。")).font(.caption).foregroundStyle(.secondary)
             LabeledContent(L("引擎来源"),value:store.engineBundle == nil ? L("开发目录（编译后内置）") : L("应用内置"))
             if store.engineBundle == nil {Button(L("准备开发工具"),action:store.prepareEngine).disabled(!store.canManageToolchain)}
             LabeledContent(L("Python 与依赖"),value:L("应用内置，无需单独安装"))
             LabeledContent(L("Xcode（编译时需要，自动找到）"),value:store.preferences.developerDir.isEmpty ? L("没找到：装 Xcode 后重开本应用") : store.preferences.developerDir).textSelection(.enabled)
             LabeledContent(L("共享字体"),value:store.preferences.fontsDir ?? L("应用自带（开源字体）"))
             HStack { Button(L("换成原版字体…"),action:store.chooseFontsDir); if store.preferences.fontsDir != nil {Button(L("改回应用自带")){store.setFontsDir(nil)}} }
-            Toggle(L("S2Arm 诊断浮层"),isOn:Binding(get:{store.preferences.devHud ?? false},set:{store.preferences.devHud=$0;store.savePreferences()}))
+            Toggle(L("Raynex 诊断浮层"),isOn:Binding(get:{store.preferences.devHud ?? false},set:{store.preferences.devHud=$0;store.savePreferences()}))
             Text(L("显示目标帧率、慢帧比例、图形路径、首遇编译、音频和包号。下次启动游戏时生效。")).font(.caption).foregroundStyle(.secondary)
             Toggle(L("Metal HUD"),isOn:Binding(get:{store.preferences.metalHud ?? false},set:{store.preferences.metalHud=$0;store.savePreferences()}))
             Text(L("显示帧率、GPU 时间和帧间隔曲线，仅供手动观察；开启时截图、存帧、自动玩家和满屏判据不可用。下次启动游戏时生效。")).font(.caption).foregroundStyle(.secondary)
@@ -699,7 +700,7 @@ struct OnboardingView: View {
             HStack(spacing:12) {
                 BrandMark(size:48)
                 VStack(alignment:.leading,spacing:5) {
-                    Text(L("欢迎使用S2Arm")).font(.title2.bold())
+                    Text(L("欢迎使用Raynex")).font(.title2.bold())
                     Text(L("放入你的密钥和游戏，就可以开始。")).foregroundStyle(.secondary)
                 }
                 Spacer()

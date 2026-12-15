@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 S2Arm contributors
-"""诊断包里每台手机上 S2Arm App 的版本（12-05 D-TK48：推完游戏黑屏，包里看不出手机 App 是哪一版，定不了因）。期望按构造手写：
+"""诊断包里每台手机上 Raynex App 的版本（12-05 D-TK48：推完游戏黑屏，包里看不出手机 App 是哪一版，定不了因）。期望按构造手写：
   ① android_export.app_version：dumpsys package 原文 → (versionName, versionCode) 原值；adb 出错 → (None, None)
   ② library.phone_apps：
      ios 按设备记录列、只给序号不给设备键 / 手机名，带 appVersion / 壳号 / 包名 / 外部 App 包名与版本 / 装机时刻 / 机型种类，旧记录没有的项不出；

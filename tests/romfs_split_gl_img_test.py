@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """直连抽取（translator/shader_split.py）与 GL 着色器源（translator/gl_shaders.py + mvgl.py）读 RomFS「目录形态 vs 镜像形态」对拍（python3 tests/romfs_split_gl_img_test.py；tests/romfs_img_test.sh 调）。
 起因（11-16 RomFS 不落散文件端到端）：开关开时 shader_split 逐个文件 open(path) 读不到镜像里的文件，scan_counted 当「读不了的文件」整份跳过（一款 3.5 GB 的款跳过 19012 个），
-直连库键数靠 S2Arm 抽取补齐、看不出来，但 shader_pairs / shader_facts / shader_map 只剩 main 里的那点（pairs 307616 → 1684 字节）；gl_shaders 见 romfs/ 不在直接报「输入路径不存在」。
+直连库键数靠 Raynex 抽取补齐、看不出来，但 shader_pairs / shader_facts / shader_map 只剩 main 里的那点（pairs 307616 → 1684 字节）；gl_shaders 见 romfs/ 不在直接报「输入路径不存在」。
 夹具同 tests/romfs_readers_img_test.py：目录形态 = romfs/ 散文件；镜像形态 = 同内容 services/romfs_index --std 建 romfs.std、romfs/ 不在。期望按夹具手写：
   ① shader_split.scan_counted：没有着色器的普通文件 → (相对路径, {}, 空, {}, [])；Yaz0 包、zstd 字典判断（.data 旁有 .dict 跳过）两形态同；FILE_RED 0 条。
      负对照：路径不在（盘上、镜像里都没有）→ 记 FILE_RED 一条（证明「读不到」确实会被记成跳过、本测能看出来）

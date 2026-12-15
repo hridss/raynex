@@ -32,12 +32,12 @@ MILESTONES = [
     ("host", "准备游戏程序", "准备在 Mac 上运行这款游戏的主程序。", False),
     ("install", "安装并校验", "把准备好的文件装进游戏库，并逐个校验。", True),
     ("ipa", "编 App 与签名", "编出 iPhone / iPad 版程序、签名，并打好要拷进手机的资源包。", False),
-    ("android", "打安卓包", "把改写好的游戏程序和资源打成两个文件（.s2arm 和 .img），手机上的 S2Arm 导入就能玩。", False),
-    ("push", "推到手机", "把这两个文件传进连着的安卓手机，并打开 S2Arm 导入。", True),
+    ("android", "打安卓包", "把改写好的游戏程序和资源打成两个文件（.s2arm 和 .img），手机上的 Raynex 导入就能玩。", False),
+    ("push", "推到手机", "把这两个文件传进连着的安卓手机，并打开 Raynex 导入。", True),
 ]
 # 这次出包是为了导出自签包时（请求带 mode = export：游戏库「导出自签包」点在没出过包的款上，出完接着导出）：最后一步不叫「编 App 与签名」——
-#   这一路不签名、不连手机，出完接着导出成未签名 S2Arm.ipa + 每款 .img（install.export_phone）。作用说明照实写
-EXPORT_LABELS = {"ipa": ("整理 iPhone 版程序与资源包", "编出 iPhone / iPad 版程序、打好资源包；出完接着导出成未签名的 S2Arm.ipa 和这款的 .img，你用自签工具安装。")}
+#   这一路不签名、不连手机，出完接着导出成未签名 Raynex.ipa + 每款 .img（install.export_phone）。作用说明照实写
+EXPORT_LABELS = {"ipa": ("整理 iPhone 版程序与资源包", "编出 iPhone / iPad 版程序、打好资源包；出完接着导出成未签名的 Raynex.ipa 和这款的 .img，你用自签工具安装。")}
 
 
 # 出安卓包时这两步的作用说明（原句写的是苹果设备 / 苹果显卡）

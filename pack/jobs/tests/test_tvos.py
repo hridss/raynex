@@ -103,7 +103,7 @@ class InstallTest(TvCase):
                 return 1, ACTION_ERROR, "no such app"
             raise AssertionError(a)
         def assemble_shell(c, shell):
-            out = self.root / "asm"; app = out / "S2Arm.app"; app.mkdir(parents=True, exist_ok=True)
+            out = self.root / "asm"; app = out / "Raynex.app"; app.mkdir(parents=True, exist_ok=True)
             (app / "Info.plist").write_bytes(plistlib.dumps(dict(CFBundleIdentifier="io.s2arm.games")))
             self.calls.append(("assemble",))
             return out, app
@@ -257,7 +257,7 @@ class TvRecoveryTest(TvCase):
 class AssembleShellTest(TvCase):
     def test_real_assemble_shell_signs_container(self):
         # 不桩 assemble_shell 本身（别处的装机测试都桩了它，#1758 的 AttributeError 因此漏过）：只桩子进程与签名，
-        # 期望（手写）：组壳子进程按 tvOS 环境跑一次，接着对同一个 S2Arm.app 调 ipa.sign_container 一次，返回 (临时目录, 临时目录/S2Arm.app)
+        # 期望（手写）：组壳子进程按 tvOS 环境跑一次，接着对同一个 Raynex.app 调 ipa.sign_container 一次，返回 (临时目录, 临时目录/Raynex.app)
         import ipa
         self.assertTrue((self.c.engine / "launchers/macos/Branding/AppIcon-iOS.png").is_file())   # 用仓库里的真图标，不写引擎目录
         runs, signed = [], []
@@ -266,13 +266,13 @@ class AssembleShellTest(TvCase):
              um.patch.object(ipa, "release_version", lambda e: "1"), um.patch.object(ipa, "display_version", lambda e: "0.6.0"):
             out, app = tvos.assemble_shell(self.c, self.c.library / "shell")
         self.addCleanup(shutil.rmtree, out, True)
-        self.assertEqual((runs, signed, app), (["tvos"], [out / "S2Arm.app"], out / "S2Arm.app"))
+        self.assertEqual((runs, signed, app), (["tvos"], [out / "Raynex.app"], out / "Raynex.app"))
 
 
 class AssembleRealTest(TvCase):
     def test_real_assemble_signs_and_lists_games(self):
         # tvos.assemble 不换替身（#1758 同类：组装函数在装机测试里都被换掉，内部调了不存在的函数测不出）：只桩子进程、容器件查找、签名。
-        # 期望（手写）：组一次容器（带这款与 H 的 --game、tvOS 环境），对同一个 S2Arm.app 签一次，返回 (临时目录, S2Arm.app, [G, H])
+        # 期望（手写）：组一次容器（带这款与 H 的 --game、tvOS 环境），对同一个 Raynex.app 签一次，返回 (临时目录, Raynex.app, [G, H])
         import ipa
         kits = {G: self.c.private / "kG", H: self.c.private / "kH"}
         runs, signed = [], []
@@ -285,7 +285,7 @@ class AssembleRealTest(TvCase):
              um.patch.object(ipa, "release_version", lambda e: "1"), um.patch.object(ipa, "display_version", lambda e: "0.6.0"):
             out, app, games = tvos.assemble(self.c, G, [H], self.c.private / "shell", "SID")
         self.addCleanup(shutil.rmtree, out, True)
-        self.assertEqual((runs, signed, app, games), ([("tvos", [str(kits[G]), str(kits[H])])], [out / "S2Arm.app"], out / "S2Arm.app", [G, H]))
+        self.assertEqual((runs, signed, app, games), ([("tvos", [str(kits[G]), str(kits[H])])], [out / "Raynex.app"], out / "Raynex.app", [G, H]))
 
 
 class TvProgramPushTest(TvCase):
@@ -418,7 +418,7 @@ class SignTest(TvCase):
 
 
 class ExportTvTest(TvCase):
-    """导出 Apple TV 安装包（tvos.export_tv）：资源包整份进 App 本体 Payload/S2Arm.app/Games/<号>/资源包/、补 .applied / index.applied.tsv、
+    """导出 Apple TV 安装包（tvos.export_tv）：资源包整份进 App 本体 Payload/Raynex.app/Games/<号>/资源包/、补 .applied / index.applied.tsv、
     每款一个包名、Switch 2 款才加扩展虚拟寻址。期望按下面写进去的输入手写"""
     FILES = {"game.img": b"IMG" * 5, "shaders/direct/lib.idx": b"idx", "romfs.s2aidx": b"s2aidx"}
 
@@ -441,16 +441,16 @@ class ExportTvTest(TvCase):
         self.make(switch2, broken)
         seen = {}
         def assemble(c, gid, others, shell, sid):
-            out = self.root / "asm"; app = out / "S2Arm.app"; (app / f"Games/{gid}").mkdir(parents=True)
+            out = self.root / "asm"; app = out / "Raynex.app"; (app / f"Games/{gid}").mkdir(parents=True)
             (app / "Info.plist").write_bytes(plistlib.dumps(dict(CFBundleIdentifier="io.s2arm.games", CFBundleExecutable="S2Arm")))
             (app / "S2Arm").write_bytes(b"exe"); (app / f"Games/{gid}/main.npdm").write_bytes(npdm(switch2))
-            (app / f"Games/{gid}/launch.ctx").write_text(f"version\t1\ngame_id\t{gid}\ngame_data\t@home/Library/Caches/S2Arm/games/{gid}/资源包\ndocs\t@home/Library/Caches/S2Arm/games/{gid}\n", encoding="utf-8")
+            (app / f"Games/{gid}/launch.ctx").write_text(f"version\t1\ngame_id\t{gid}\ngame_data\t@home/Library/Caches/Raynex/games/{gid}/资源包\ndocs\t@home/Library/Caches/Raynex/games/{gid}\n", encoding="utf-8")
             seen["assemble"] = (gid, tuple(others))
             return out, app, [gid]
-        def write_ipa(c, app, ipa, log):   # 同 pack/app_bundle.py write_ipa 的包内布局：Payload/S2Arm.app/…
+        def write_ipa(c, app, ipa, log):   # 同 pack/app_bundle.py write_ipa 的包内布局：Payload/Raynex.app/…
             with zipfile.ZipFile(ipa, "w") as z:
                 for f in sorted(Path(app).rglob("*")):
-                    if f.is_file(): z.write(f, "Payload/S2Arm.app/" + f.relative_to(app).as_posix())
+                    if f.is_file(): z.write(f, "Payload/Raynex.app/" + f.relative_to(app).as_posix())
         def entitle(c, app, ents, log):
             seen["ents"] = plistlib.loads(Path(ents).read_bytes())
         self.c.r["gameId"] = G
@@ -464,9 +464,9 @@ class ExportTvTest(TvCase):
         import zipfile
         res, seen = self.run_export()
         ipa = Path(res["ipa"])
-        self.assertEqual(ipa, self.c.library / "S2Arm Apple TV 导出" / "甲 Apple TV.ipa")
+        self.assertEqual(ipa, self.c.library / "Raynex Apple TV 导出" / "甲 Apple TV.ipa")
         self.assertEqual(seen["assemble"], (G, ()))   # 单款一个 App
-        root = f"Payload/S2Arm.app/Games/{G}/资源包/"
+        root = f"Payload/Raynex.app/Games/{G}/资源包/"
         with zipfile.ZipFile(ipa) as z:
             names = set(z.namelist())
             for rel, data in self.FILES.items():
@@ -477,13 +477,13 @@ class ExportTvTest(TvCase):
             self.assertEqual(z.read(root + "manifest.json"), (pack / "manifest.json").read_bytes())
             self.assertNotIn(root + "game.imgmap", names)
             # 启动上下文的资源包指向包内（按 S2A_LAUNCH_CTX 直接起也读包内），文档根照旧在 Library/Caches
-            self.assertEqual(z.read(f"Payload/S2Arm.app/Games/{G}/launch.ctx").decode(),
-                             f"version\t1\ngame_id\t{G}\ngame_data\t@bundle/Games/{G}/资源包\ndocs\t@home/Library/Caches/S2Arm/games/{G}\n")
+            self.assertEqual(z.read(f"Payload/Raynex.app/Games/{G}/launch.ctx").decode(),
+                             f"version\t1\ngame_id\t{G}\ngame_data\t@bundle/Games/{G}/资源包\ndocs\t@home/Library/Caches/Raynex/games/{G}\n")
             self.assertTrue(all(i.compress_type == zipfile.ZIP_STORED for i in z.infolist() if i.filename.startswith(root)))
-            self.assertEqual(plistlib.loads(z.read("Payload/S2Arm.app/Info.plist"))["CFBundleIdentifier"], "io.s2arm.tv.0100abcd00010000")
+            self.assertEqual(plistlib.loads(z.read("Payload/Raynex.app/Info.plist"))["CFBundleIdentifier"], "io.s2arm.tv.0100abcd00010000")
         self.assertEqual((res["bundleId"], res["zip64"], res["eva"]), ("io.s2arm.tv.0100abcd00010000", False, False))
         self.assertNotIn("ents", seen)   # Switch 1 款：壳主程序自带「提高内存上限」，不重签
-        self.assertFalse(list((self.c.library / "S2Arm Apple TV 导出").glob(".partial-*")))
+        self.assertFalse(list((self.c.library / "Raynex Apple TV 导出").glob(".partial-*")))
 
     def test_switch2_adds_eva(self):
         res, seen = self.run_export(switch2=True)
@@ -500,7 +500,7 @@ class ExportTvTest(TvCase):
         with self.assertRaises(Failure) as e:
             self.run_export(broken="shaders/direct/lib.idx")
         self.assertEqual(e.exception.code, "pack_missing")
-        d = self.c.library / "S2Arm Apple TV 导出"
+        d = self.c.library / "Raynex Apple TV 导出"
         self.assertEqual(list(d.iterdir()) if d.exists() else [], [])
         self.assertFalse((self.root / "asm").exists())
 

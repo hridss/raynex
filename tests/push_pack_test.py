@@ -214,7 +214,7 @@ class Apply(Base):
     def test_cant_launch_player_opens_by_hand(self):   # 玩家在第 60 秒手动打开：等到解完算装好，不报错
         r, t = self.cant_launch(player_opens_at=60)
         self.assertIs(r, True); self.assertGreaterEqual(t, 60); self.assertLess(t, 70)
-        self.assertTrue(any(l.startswith("资源包已传完。") and "打开 S2Arm" in l for l in self.log))
+        self.assertTrue(any(l.startswith("资源包已传完。") and "打开 Raynex" in l for l in self.log))
 
     def test_cant_launch_nobody_opens_is_needs_player(self):   # 180 秒没人打开：需要玩家操作，文案不说失败，带原因
         r, t = self.cant_launch()
@@ -234,7 +234,7 @@ class Apply(Base):
             r, _ = self.cant_launch(why=why)
         self.assertIsInstance(r, push.NeedsPlayer)
         self.assertIn("设置 → 通用 → VPN 与设备管理 → 点「Apple Development: tester@example.com (ABCDE12345)」 → 信任", str(r))
-        self.assertIn("续签 S2Arm", str(r)); self.assertNotIn("开发者模式", str(r))
+        self.assertIn("续签 Raynex", str(r)); self.assertNotIn("开发者模式", str(r))
         with mock.patch.dict(os.environ, {"S2A_TRUST_NAME": ""}):
             r, _ = self.cant_launch(why=why)
         self.assertIn("点你的开发者 App → 信任", str(r))
@@ -399,7 +399,7 @@ class ContainerDocs(Base):
 
     def test_pack_root_separate_from_docs(self):
         """11-11 资源包挪出 Documents：--pack-root 给了 → 探针、待解批、记账、索引、清单、.applied 都在资源包根下；解包日志仍读 <文档根>/unpack.log"""
-        P = "Library/Application Support/S2Arm/games/0100000000010000/资源包"
+        P = "Library/Application Support/Raynex/games/0100000000010000/资源包"
         self.dev = Fake({f"{self.D}/资源包/manifest.json": '{"version": 2}', f"{self.D}/资源包/index.applied.tsv": self.row("a") + self.row("b")})   # 旧位置的账不算（调用方选了新位置）
         self.dev.docs, self.dev.ctx, self.dev.pack = self.D, self.CTX, P
         nb, nt, _ = push.run(self.dev, self.pk, self.w, False, say=self.log.append)
@@ -418,7 +418,7 @@ class ContainerDocs(Base):
         （Windows 没有 devicectl），只把底层读写换成内存容器 → 探针、待解批、记账、索引、清单都写进 Library 新位置，Documents 下本款资源包一个不写"""
         sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "pack/orch"))
         import install_win
-        P = "Library/Application Support/S2Arm/games/0100000000010000/资源包"
+        P = "Library/Application Support/Raynex/games/0100000000010000/资源包"
         exe = self.w / "s2a-devpush"; exe.write_text(""); exe.chmod(0o755)   # 工具在（不会被真调用：读写换成内存容器）
         mem, made, real = Fake({}), [], push.device
         def device(*a, **k):
@@ -441,8 +441,8 @@ class ContainerDocs(Base):
     def test_device_factory_carries_docs(self):
         d = push.device("C891", "s2arm.z.games", self.w, via="devicectl", env={}, docs=self.D, ctx=self.CTX)
         self.assertEqual((d.docs, d.ctx, push.rp(d)), (self.D, self.CTX, f"{self.D}/资源包"))   # 没给资源包根：按文档根推
-        d = push.device("C891", "s2arm.z.games", self.w, via="devicectl", env={}, docs=self.D, ctx=self.CTX, pack="Library/Application Support/S2Arm/games/0100000000010000/资源包")
-        self.assertEqual(push.rp(d), "Library/Application Support/S2Arm/games/0100000000010000/资源包")
+        d = push.device("C891", "s2arm.z.games", self.w, via="devicectl", env={}, docs=self.D, ctx=self.CTX, pack="Library/Application Support/Raynex/games/0100000000010000/资源包")
+        self.assertEqual(push.rp(d), "Library/Application Support/Raynex/games/0100000000010000/资源包")
         d = push.device("C891", "s2arm.z.0100000000010000", self.w, via="devicectl", env={})
         self.assertEqual((d.docs, d.ctx, push.rp(d)), ("Documents", None, "Documents/资源包"))   # 单款缺省不变
 
@@ -582,8 +582,8 @@ class DevicectlSaid(unittest.TestCase):
 class NoSpace(unittest.TestCase):
     """手机写满了：同一族报错各种说法都认，按写满报，不报成连接中断（11-17 Duo 实测：AFC「No space left」被说成「devicectl 退出码 1，确认数据线插稳」）。
     原文取自真机日志与工具输出，期望手写"""
-    REAL = ["推 Library/Application Support/S2Arm/games/0400C3F00006E000/资源包/game.img 失败：写文件失败：afc error: No space left",   # s2a-devpush 写（11-17 Duo）
-            "打不开 Library/Application Support/S2Arm/games/0400C3F00006E000/资源包/game.img：afc error: No space left",            # s2a-devpush 再打开（同上）
+    REAL = ["推 Library/Application Support/Raynex/games/0400C3F00006E000/资源包/game.img 失败：写文件失败：afc error: No space left",   # s2a-devpush 写（11-17 Duo）
+            "打不开 Library/Application Support/Raynex/games/0400C3F00006E000/资源包/game.img：afc error: No space left",            # s2a-devpush 再打开（同上）
             "ERROR: The operation couldn’t be completed. (NSPOSIXErrorDomain error 28 - No space left on device)",                  # devicectl
             "Underlying error: POSIX error code 28",                                                                              # devicectl cp.log
             "afc_file_write returned AFC_E_NO_SPACE_LEFT",                                                                        # libimobiledevice
@@ -1307,32 +1307,32 @@ print(op + " 8 字节 → " + sys.argv[3])
     def test_denied_file_is_removed_and_rewritten(self):
         # 期望（手写）：打开写被拒 → 删掉这一个文件 → 从头写一次，成功不抛
         dev, ops = self.denied_helper()
-        dev.put(self.pk / "a", "Library/S2Arm/games/G/资源包/game.img")
+        dev.put(self.pk / "a", "Library/Raynex/games/G/资源包/game.img")
         self.assertEqual(ops.read_text().split(), ["put", "rm", "put"])
 
     def test_denied_resume_falls_back_to_full_rewrite(self):
         # 期望（手写）：续传那段打不开写 → 续不了，删掉整份从头 put（不是再 put-at）
         dev, ops = self.denied_helper()
-        dev.put_at(self.pk / "a", "Library/S2Arm/games/G/资源包/game.img", 4)
+        dev.put_at(self.pk / "a", "Library/Raynex/games/G/资源包/game.img", 4)
         self.assertEqual(ops.read_text().split(), ["put-at", "rm", "put"])
 
     def test_denied_and_not_removable_reports_phone_words_and_next_step(self):
         # 期望（手写）：删也被拒 → 不再写，报手机原话（Permission denied）+ 下一步（导出存档、删除重装 S2Arm：App 改不了这个目录的属主，迁移 11-15 已撤）；分类成「App 写不进」
         dev, ops = self.denied_helper(rm_ok=False)
         with self.assertRaises(push.Fail) as cm:
-            dev.put(self.pk / "a", "Library/S2Arm/games/G/资源包/game.img")
+            dev.put(self.pk / "a", "Library/Raynex/games/G/资源包/game.img")
         self.assertEqual(ops.read_text().split(), ["put", "rm"])
-        self.assertIn("Permission denied", str(cm.exception)); self.assertIn("删掉 iPhone 上的 S2Arm App 再重装", str(cm.exception))
+        self.assertIn("Permission denied", str(cm.exception)); self.assertIn("删掉 iPhone 上的 Raynex App 再重装", str(cm.exception))
         self.assertEqual(push.push_reason(str(cm.exception)), "手机上这个文件 App 写不进（Permission denied）")
 
     def test_denied_again_after_remove_reports_reinstall(self):
         # 期望（手写，D-CY3B）：删掉了、从头写照样被拒（目录 App 写不进）→ 不再说「重新装会续传」，报手机原话 + 删除重装那一步；只删一次、写两次
         dev, ops = self.denied_helper(dir_denied=True)
         with self.assertRaises(push.Fail) as cm:
-            dev.put(self.pk / "a", "Library/S2Arm/games/G/资源包/game.img")
+            dev.put(self.pk / "a", "Library/Raynex/games/G/资源包/game.img")
         self.assertEqual(ops.read_text().split(), ["put", "rm", "put"])
         self.assertIsInstance(cm.exception, push.DirUnwritable)
-        self.assertIn("Permission denied", str(cm.exception)); self.assertIn("删掉 iPhone 上的 S2Arm App 再重装", str(cm.exception))
+        self.assertIn("Permission denied", str(cm.exception)); self.assertIn("删掉 iPhone 上的 Raynex App 再重装", str(cm.exception))
         self.assertEqual(push.push_reason(str(cm.exception)), "手机上这个文件 App 写不进（Permission denied）")
 
     def image_plan(self):
@@ -1353,13 +1353,13 @@ print(op + " 8 字节 → " + sys.argv[3])
         # 期望（手写，D-CY3B）：目录 App 写不进（DirUnwritable）→ 不原地再试、不说「重新装会续传 / 从头传」，原样抛出，码 ios_install_dir_unwritable
         self.image_plan(); dev = Fake({}); tries = []
         def put_big(*args):
-            tries.append(1); raise push.DirUnwritable("iPhone 上的 S2Arm 写不进 x：删掉旧文件重写也被系统拒绝（afc error: Permission denied），它所在的文件夹 S2Arm 写不进。" + push.REINSTALL_STEP)
+            tries.append(1); raise push.DirUnwritable("iPhone 上的 Raynex 写不进 x：删掉旧文件重写也被系统拒绝（afc error: Permission denied），它所在的文件夹 Raynex 写不进。" + push.REINSTALL_STEP)
         dev.put_big = put_big
         with self.assertRaises(push.DirUnwritable) as cm:
             push.send(dev, self.pk, self.w)
         self.assertEqual(len(tries), 1)
         self.assertEqual(cm.exception.code, "ios_install_dir_unwritable")
-        self.assertNotIn("续传", str(cm.exception)); self.assertNotIn("从头传", str(cm.exception)); self.assertIn("删掉 iPhone 上的 S2Arm App 再重装", str(cm.exception))
+        self.assertNotIn("续传", str(cm.exception)); self.assertNotIn("从头传", str(cm.exception)); self.assertIn("删掉 iPhone 上的 Raynex App 再重装", str(cm.exception))
 
     def test_partial_image_failure_never_reports_completion(self):
         self.image_plan(); dev = Fake({}); calls = []

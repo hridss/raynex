@@ -127,13 +127,13 @@ def main(argv):
         checks = toolchain.preflight(c)["checks"]
     # 命令行（源码树）口径：读取器由一键出包首次自己编（pack/srcs.sh），App 私有目录里那份不适用；
     #   Python 依赖的提示从「重装应用」换成按 App 内置 Python 同一份钉版清单装
-    checks = [x for x in checks if x["name"] != "S2Arm 内容读取工具"]
+    checks = [x for x in checks if x["name"] != "Raynex 内容读取工具"]
     # 与 pack/oneclick/oneclick.sh 开头的自检同一口径（10-23 维护者：缺什么 doctor 先抓到）：
     #   timeout 系统没有时用仓库自带 perl 版；.NET 10 SDK 认 PATH 或 ~/.dotnet；spirv-as / spirv-val 只给 graphics/metal 单测夹具用，出包不需要
     from ipa import dotnet_sdk, dotnet_missing
-    #   Python 包按一键出包会用的那个解释器查（S2A_PYTHON → S2A_PY（环境 → tools/machine.local）→ S2Arm.app 内置 Python → PATH 上的 python3，同 oneclick.sh）
+    #   Python 包按一键出包会用的那个解释器查（S2A_PYTHON → S2A_PY（环境 → tools/machine.local）→ Raynex.app 内置 Python → PATH 上的 python3，同 oneclick.sh）
     app_py = "Contents/Resources/Runtime/python/bin/python3"
-    cands = [Path("/Applications/S2Arm.app") / app_py, Path.home() / "Applications/S2Arm.app" / app_py]
+    cands = [Path("/Applications/Raynex.app") / app_py, Path.home() / "Applications/Raynex.app" / app_py]
     py = os.environ.get("S2A_PYTHON") or os.environ.get("S2A_PY") or machine_py() or next((str(p) for p in cands if os.access(p, os.X_OK)), None) \
         or shutil.which("python3") or sys.executable
     #   一键出包把这个解释器所在目录放到 PATH 最前（#447）：虚拟环境里 pip 装的 ninja / meson 它也用得上，下面查命令按同一个 PATH
@@ -154,24 +154,24 @@ def main(argv):
     #   生成器依赖按一键出包用的解释器查（#449：原先查 PATH 上的 python3，S2A_PYTHON 指的虚拟环境装齐了也报红）
     gen_ok = toolchain.probe(c, [py, "-c", "import fontTools, pathops"])[0]
     FONTDEPS = "" if gen_ok else "（生成器要的 fonttools / skia-pathops 还没装：%s -m pip install -r pack/fonts/requirements.txt；%s）" % (py, VENV)  # 非玩家句
-    fonts = os.environ.get("S2A_FONTS") or next((str(f) for f in (Path("/Applications/S2Arm.app/Contents/Resources/Fonts"),
-                                                  Path.home() / "Applications/S2Arm.app/Contents/Resources/Fonts",
+    fonts = os.environ.get("S2A_FONTS") or next((str(f) for f in (Path("/Applications/Raynex.app/Contents/Resources/Fonts"),
+                                                  Path.home() / "Applications/Raynex.app/Contents/Resources/Fonts",
                                                   Path(os.environ.get("S2A_OPENFONTS_DIR") or Path(os.environ.get("S2A_RUN_ROOT") or Path.home() / ".s2arm/run") / "s2arm/openfonts"))
                                                  if f.is_dir() and any(f.glob("*.bfttf"))), None)
     checks.append(dict(name="共享字体", ok=bool(fonts) or gen_ok, requiredFor=["prepare"], group="system",
                        message=f"用 {fonts}" if fonts else "出包时现做开源替代字体（pack/fonts/make_open_fonts.py）" if gen_ok else  # 非玩家句
-                       f"没有共享字体：一键出包给 --fonts <目录>（S2Arm.app 的 Contents/Resources/Fonts），或装好生成器依赖由出包现做开源替代字体{FONTDEPS}"))  # 非玩家句
+                       f"没有共享字体：一键出包给 --fonts <目录>（Raynex.app 的 Contents/Resources/Fonts），或装好生成器依赖由出包现做开源替代字体{FONTDEPS}"))  # 非玩家句
     for x in checks:
         if x["name"] == "Python":
             low = ".".join(map(str, toolchain.PYTHON_MINIMUM))
             x["ok"] = toolchain.probe(c, [py, "-c", f"import sys; assert sys.version_info >= {toolchain.PYTHON_MINIMUM!r}"])[0]
-            x["message"] = f"用 {py}" if x["ok"] else f"{py} 低于 {low}：装 Python {low}+ 或装 S2Arm.app（自带钉版 Python），或用 S2A_PYTHON=<解释器> 指定。{VENV}"  # 非玩家句
+            x["message"] = f"用 {py}" if x["ok"] else f"{py} 低于 {low}：装 Python {low}+ 或装 Raynex.app（自带钉版 Python），或用 S2A_PYTHON=<解释器> 指定。{VENV}"  # 非玩家句
         elif x["name"] == "zstd":
-            # 一键出包只看你自己的 PATH（前端那套会补 Homebrew，这里不补），另认 S2Arm.app 自带的那份，同 oneclick.sh
-            apps = [Path(a) / "Contents/Resources/Runtime/bin/zstd" for a in ("/Applications/S2Arm.app", Path.home() / "Applications/S2Arm.app")]
+            # 一键出包只看你自己的 PATH（前端那套会补 Homebrew，这里不补），另认 Raynex.app 自带的那份，同 oneclick.sh
+            apps = [Path(a) / "Contents/Resources/Runtime/bin/zstd" for a in ("/Applications/Raynex.app", Path.home() / "Applications/Raynex.app")]
             found = shutil.which("zstd") or next((str(p) for p in apps if os.access(p, os.X_OK)), None)
             x["ok"] = bool(found)
-            x["message"] = f"用 {found}" if found else "没有 zstd（解社区着色器参考库要用）：brew install zstd，或装 S2Arm.app（自带一份）"  # 非玩家句
+            x["message"] = f"用 {found}" if found else "没有 zstd（解社区着色器参考库要用）：brew install zstd，或装 Raynex.app（自带一份）"  # 非玩家句
         elif x["name"].startswith("Python / "):
             x["ok"] = toolchain.probe(c, [py, "-c", "import " + x["name"][9:]])[0]
             x["message"] = f"用 {py}" if x["ok"] else f"{py} 缺 {x['name'][9:]}：{py} -m pip install -r launchers/macos/requirements-runtime.txt（与 App 内置 Python 同一份钉版清单；换解释器用 S2A_PYTHON=<路径>）。{VENV}"  # 非玩家句
@@ -204,10 +204,10 @@ def main(argv):
     # 出包支持 Intel（维护者 10-24：用 Intel Mac 给自己的 iPhone 出包是正常用法）：Apple 芯片只是「在 Mac 上打包 / 玩」要的，不算 iPhone 出包的缺项
     for x in checks:
         if x["name"] in ("Apple Silicon", "macOS") and not x["ok"]:
-            # macOS 15 是 S2Arm.app 的下限；命令行给 iPhone 出包不要求（10-24 #152 Intel macOS 15.8 实走）
+            # macOS 15 是 Raynex.app 的下限；命令行给 iPhone 出包不要求（10-24 #152 Intel macOS 15.8 实走）
             x["requiredFor"] = ["launch"]
             if x["name"] == "macOS":
-                x["message"] = "S2Arm.app 要 macOS 15 或更新；命令行给 iPhone 出包（pack/oneclick/oneclick.sh）不受影响"
+                x["message"] = "Raynex.app 要 macOS 15 或更新；命令行给 iPhone 出包（pack/oneclick/oneclick.sh）不受影响"
                 continue
             x["message"] = "这台是 Intel Mac：在 Mac 上玩（原生执行要 arm64）需要 Apple 芯片；给 iPhone 出包不受影响，用 pack/oneclick/oneclick.sh"
     missing = [x for x in checks if not x["ok"] and any(s in x["requiredFor"] for s in ("prepare", "ipa"))]

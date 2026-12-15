@@ -1,5 +1,5 @@
 """Mac 宿主缓存复用判定（build.host_cache_ok，10-24 issue #100 作者场景）：
-缓存的 S2ArmGame.app 里删掉 / 改掉地址窗口护栏库 libs2a_vaguard.dylib，或 ready.json 是旧格式（没记护栏库摘要），都不许判命中；
+缓存的 RaynexGame.app 里删掉 / 改掉地址窗口护栏库 libs2a_vaguard.dylib，或 ready.json 是旧格式（没记护栏库摘要），都不许判命中；
 宿主包没带六张界面文字表（建时还没拷表的旧缓存）同样不许判命中：面板的界面文字得是打包时那张表，不然只剩英文兜底。
 期望按规则手写：完整且签名有效 → 命中；其余五种 → 不命中。另核 stage_host_lproj 把六张表拷进宿主包 Resources。
 用 clang 现编一个最小可执行文件与动态库、codesign 临时签名，约 2 秒"""

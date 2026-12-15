@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- The diagnostic app's label; a per-game build is labelled game_name (tools/game_apk.py) -->
-    <string name="app_name" translatable="false" tools:ignore="UnusedResources">S2Arm Android</string>
-    <string name="preview_title">S2Arm Android preview</string>
+    <string name="app_name" translatable="false" tools:ignore="UnusedResources">Raynex Android</string>
+    <string name="preview_title">Raynex Android preview</string>
     <string name="preview_description">Android host bring-up. Game execution is not connected yet.</string>
-    <string name="native_unavailable">The native host could not start. See the S2Arm log for details.</string>
+    <string name="native_unavailable">The native host could not start. See the Raynex log for details.</string>
     <string name="capability_status" translatable="false">%1$s\n%2$s</string>
     <string name="import_game">Import game package…</string>
     <string name="panel_close">Close</string>
@@ -37,24 +37,24 @@
     <string name="import_refresh">Refresh</string>
     <string name="import_how">How to copy them in</string>
     <string name="library_image_missing_title">Needs game data</string>
-    <string name="library_image_missing_text">%1$s\'s game data (its .img) is gone – it may have been moved or deleted. Put %1$s.s2arm and %1$s.img from your computer back into the \"%2$s\" folder; it imports again when you come back here.</string>
+    <string name="library_image_missing_text">%1$s's game data (its .img) is gone – it may have been moved or deleted. Put %1$s.s2arm and %1$s.img back into the game folder it was imported from; it imports again when you come back here.</string>
     <string name="library_unusable_title">Can\'t start this game</string>
     <string name="library_unusable_app_text">%1$s was made for a different version of this app, so it can\'t start. On your computer, export it again with the latest launcher and send it to your phone again.</string>
     <string name="library_stale_text">%1$s: the shader library was made by an older version, so new scenes stutter the first time. Export this game again (on your computer or this phone) to fix it.</string>
     <string name="library_unusable_broken_text">%1$s can\'t be read – it may not have finished copying, or it\'s damaged. On your computer, send it to your phone again.</string>
     <string name="import_how_title">Import games</string>
-    <string name="import_how_text">Each game is two files: NAME.s2arm and NAME.img. Put both into this folder on your phone:\n%1$s\nCome back to S2Arm and they\'re imported automatically; the folder is emptied afterwards.\n\n• USB cable to a computer: on the phone choose \"File transfer\", open this folder on the computer and drag the two files in.\n• File manager on the phone: move the two downloaded files into this folder.\n• S2Arm on your computer: with the phone connected by cable, S2Arm can push the two files straight into this folder after exporting.\n• Tapping a .s2arm in a chat or download app and choosing \"Open with S2Arm\" works too; the .img still goes into this folder.</string>
+    <string name="import_how_text">Each game is two files: NAME.s2arm and NAME.img. First add a folder in Settings → Game folders, then put both files into one of those folders. Raynex scans added folders when it starts, returns to the foreground, or you tap Refresh; imported files stay where they are.\n\n• USB cable to a computer: on the phone choose "File transfer", open the game folder on the computer and drag the two files in.\n• File manager on the phone: move the two downloaded files into the game folder.\n• Raynex on your computer: with the phone connected by cable, Raynex can push the two files straight into the app after exporting.\n• Tapping a .s2arm in a chat or download app and choosing "Open with Raynex" also works; the .img still goes into a game folder.</string>
     <string name="import_dismiss">OK</string>
     <string name="import_running">Importing %1$s (%2$s)…</string>
     <string name="import_opening">Importing %1$s…</string>
     <string name="import_missing_img">Still need %1$s.img: put it into the \"%2$s\" folder too. Come back here and the two pair up automatically.</string>
-    <string name="import_missing_s2arm">Still need %1$s.s2arm: put it into the \"%2$s\" folder too (or open it with S2Arm). Come back here and the two pair up automatically.</string>
+    <string name="import_missing_s2arm">Still need %1$s.s2arm: put it into the \"%2$s\" folder too (or open it with Raynex). Come back here and the two pair up automatically.</string>
     <string name="import_pair_mismatch">%1$s: these two files belong to different games. Put in the .s2arm and .img of the same game.</string>
     <string name="import_version_mismatch">%1$s: the .s2arm and the .img were exported from different versions of this game (base game or update differ). Use a pair exported from the same version.</string>
-    <string name="import_format_unsupported">%1$s: this file\'s format isn\'t recognized. Export the game again with the latest S2Arm on your computer.</string>
-    <string name="import_abi_mismatch">%1$s: this was exported for iPhone / iPad. In S2Arm on your computer, choose \"Android\" and export it again.</string>
-    <string name="import_app_too_old">%1$s: this S2Arm Android app is too old. Update it (download the latest S2Arm-Android installer from the GitHub releases page).</string>
-    <string name="import_pack_too_old">%1$s: this was exported with an older S2Arm on your computer. Update S2Arm on your computer and export it again.</string>
+    <string name="import_format_unsupported">%1$s: this file\'s format isn\'t recognized. Export the game again with the latest Raynex on your computer.</string>
+    <string name="import_abi_mismatch">%1$s: this was exported for iPhone / iPad. In Raynex on your computer, choose \"Android\" and export it again.</string>
+    <string name="import_app_too_old">%1$s: this Raynex Android app is too old. Update it (download the latest Raynex Android app from the GitHub releases page).</string>
+    <string name="import_pack_too_old">%1$s: this was exported with an older Raynex on your computer. Update Raynex on your computer and export it again.</string>
     <string name="import_no_space_need">%1$s: not enough space on this phone – about %2$s more is needed. Free up some space, then tap Refresh.</string>
     <string name="import_no_space">%1$s: not enough space on this phone. Free up some space, then tap Refresh.</string>
     <string name="import_bad_file">%1$s: the file is damaged or wasn\'t copied completely. Copy it again.</string>
@@ -224,7 +224,7 @@
     <string name="ingame_menu_group_optimize">Enhancements</string>
     <string name="ingame_menu_group_danger">Danger zone</string>
     <string name="ingame_menu_local_wireless">Local wireless</string>
-    <string name="ingame_menu_link_note">Rooms are created and joined in the game; S2Arm handles the local wireless relay.</string>
+    <string name="ingame_menu_link_note">Rooms are created and joined in the game; Raynex handles the local wireless relay.</string>
     <string name="ingame_menu_eyebrow">IN GAME</string>
     <string name="ingame_menu_note">Temporary for this session; picture, patches, cheats and language live in Game settings.</string>
     <string name="ingame_menu_todo_tag">TEMP</string>
@@ -276,8 +276,8 @@
     <string name="touch_layout_exported">Layout exported</string>
     <string name="touch_layout_import_failed">Layout not imported: %1$s</string>
     <string name="touch_layout_export_failed">Layout not exported: %1$s</string>
-    <string name="touch_layout_err_size">the file is larger than 64 KiB, so it is not a touch layout. Choose a layout file exported from S2Arm (.json).</string>
-    <string name="touch_layout_err_invalid">the file is not a valid touch layout. Choose a layout file exported from S2Arm (.json).</string>
+    <string name="touch_layout_err_size">the file is larger than 64 KiB, so it is not a touch layout. Choose a layout file exported from Raynex (.json).</string>
+    <string name="touch_layout_err_invalid">the file is not a valid touch layout. Choose a layout file exported from Raynex (.json).</string>
     <string name="touch_layout_err_read">the file could not be read. Save it to this device first, or choose it from another location.</string>
     <string name="touch_layout_err_write">the chosen location could not be written. Choose another location.</string>
     <string name="touch_layout_document_unavailable">Document could not be opened</string>
@@ -295,7 +295,7 @@
     <string name="player_err_pack_next">Copy the game package from your computer again, then import it.</string>
     <string name="player_err_other">Something unexpected went wrong.</string>
     <string name="player_err_other_next">Tap \"Report a Problem…\" in the library to upload diagnostics, then send us the code you get.</string>
-    <string name="player_err_vulkan10">This device\'s GPU only supports Vulkan 1.0, which is outside the range S2Arm for Android supports.</string>
+    <string name="player_err_vulkan10">This device\'s GPU only supports Vulkan 1.0, which is outside the range Raynex for Android supports.</string>
     <string name="player_err_vulkan10_next">Supported: Snapdragon 8 Gen 2 or Dimensity 9000 and newer on Android 14+ (Vulkan 1.1+); Adreno 6xx–7xx, Dimensity 8000 series, Turnip and Samsung Xclipse are best effort.</string>
     <string name="library_game_starting">The game is still starting; it opens in a moment…</string>
     <string name="library_current_game">the game that is running</string>
@@ -314,11 +314,11 @@
     <string name="library_deleted">Deleted “%1$s” and freed %2$s. Your saves are kept.</string>
     <string name="library_deleted_with_saves">Deleted “%1$s” and its saves, and freed %2$s.</string>
     <string name="library_delete_saves">Also delete saves</string>
-    <string name="library_delete_failed">Couldn’t delete “%1$s”. Reopen S2Arm and try again; if it still fails, report a problem in Settings.</string>
+    <string name="library_delete_failed">Couldn’t delete “%1$s”. Reopen Raynex and try again; if it still fails, report a problem in Settings.</string>
     <string name="library_your_games">YOUR GAMES</string>
     <string name="library_position">%1$d of %2$d</string>
     <string name="library_empty">No games yet</string>
-    <string name="library_empty_hint">Put each game\'s two files, NAME.s2arm and NAME.img, into the \"%1$s\" folder on this phone. Come back here and they\'re imported automatically.</string>
+    <string name="library_empty_hint">Add a game folder in Settings → Game folders, put each game's two files (NAME.s2arm and NAME.img) in it, and they show up here automatically.</string>
     <!-- Playtime line under the library card (Playtime.java): verbatim from launchers/shared/experience.v1.json library.playtime.*; {0} is the placeholder -->
     <string name="library_playtime_minutes">Played {0} min</string>
     <string name="library_playtime_hours">Played {0} h</string>
@@ -399,7 +399,7 @@
     <string name="cpatch_title_auto_ratio">Full-screen patch (picked for your screen ratio)</string>
     <string name="cpatch_title_adaptive">Adaptive full screen (any aspect ratio)</string>
     <string name="cpatch_open">Community patches…</string>
-    <string name="cpatch_load_failed">Couldn\'t read this game\'s community patches, so they aren\'t listed. Install the game again from S2Arm on your computer, then try again.</string>
+    <string name="cpatch_load_failed">Couldn\'t read this game\'s community patches, so they aren\'t listed. Install the game again from Raynex on your computer, then try again.</string>
     <!-- 游戏语言（按款选，GameLanguageSettings）：逐字同 iOS ios/l10n 的 settings.gameLanguage / .system / .restart / .fallback（%@ 写成 %1$s、%2$s）与 common.gotIt -->
     <string name="game_language">Game language</string>
     <string name="game_language_system">Same as system</string>
@@ -467,7 +467,7 @@
     <string name="cheats_status_bad_instruction">Invalid instruction</string>
     <string name="cheats_status_pending">Waiting to take effect…</string>
     <string name="cheats_shared_warn_title">Cheat shared by another player</string>
-    <string name="cheats_shared_warn_message">This cheat was shared by another player and hasn\'t been checked by S2Arm. It could make the game misbehave or damage your save. Turn it on anyway?</string>
+    <string name="cheats_shared_warn_message">This cheat was shared by another player and hasn\'t been checked by Raynex. It could make the game misbehave or damage your save. Turn it on anyway?</string>
     <string name="cheats_shared_warn_on">Turn on anyway</string>
     <!-- 安卓自己的三条：iOS 的 cheats.footer.empty 说「点右上角」、cheats.status.modifiesCode 教玩家重出 iPhone 包，在安卓上都不对；文件 · 状态的格式 iOS 写在代码里 -->
     <string name="cheats_footer_empty">No cheat files yet. Tap “Import .txt”.</string>
@@ -488,7 +488,7 @@
     <string name="touch_layout_err_place">some controls can\'t stay where they are. Move them back onto the screen and apart from each other, then save again.</string>
     <string name="touch_layout_err_storage">it couldn\'t be written to this phone\'s storage. Check the free space, then try again.</string>
     <string name="dguard_title">This game hasn\'t started the last few times</string>
-    <string name="dguard_message">Update S2Arm to the latest version, then open this game again. If it still doesn\'t work, tap \"Copy diagnostics\" and send them to us.</string>
+    <string name="dguard_message">Update Raynex to the latest version, then open this game again. If it still doesn\'t work, tap \"Copy diagnostics\" and send them to us.</string>
     <string name="dguard_copy">Copy diagnostics</string>
     <string name="dguard_go">Start anyway</string>
     <string name="save_atomic_notice">Save warning: This storage can\'t save safely: force-quitting while saving may leave a half-written save. Wait for the game to finish saving before you quit.</string>
@@ -512,7 +512,7 @@
     <string name="appsettings_ldn_note">Automatic discovery, host on this device, or a relay address.</string>
     <string name="appsettings_nextendo">Online play (Nextendo)</string>
     <string name="appsettings_nextendo_note">Sign in, sign out, account.</string>
-    <string name="appsettings_link_note">Rooms are created and joined in the game; S2Arm handles the account and relay.</string>
+    <string name="appsettings_link_note">Rooms are created and joined in the game; Raynex handles the account and relay.</string>
     <string name="appsettings_fps">Frame rate display</string>
     <string name="appsettings_fps_note">FPS, memory and temperature; FPS is the successful present rate.</string>
     <string name="appsettings_fps_position_note">Top center or a corner.</string>
@@ -525,10 +525,26 @@
     <string name="appsettings_group_interface">Interface</string>
     <string name="appsettings_interface_language">Interface language</string>
     <string name="appsettings_interface_system">Same as system</string>
-    <string name="appsettings_interface_note">Change it in Settings → Apps → S2Arm.</string>
+    <string name="appsettings_interface_note">Change it in Settings → Apps → Raynex.</string>
     <string name="appsettings_data_folder">Data folder</string>
     <string name="appsettings_data_note">Fixed app folder; put the two files in Import games.</string>
     <string name="appsettings_data_value">On this device</string>
+    <string name="game_dirs_group">Game folders</string>
+    <string name="game_dirs_note">Games import only from these folders. Files stay where they are; new or changed pairs import when the app starts, returns to the foreground, or you tap Refresh. Without a folder here, nothing is scanned automatically.</string>
+    <string name="game_dirs_none">No game folders yet</string>
+    <string name="game_dirs_none_note">Add one to import games</string>
+    <string name="game_dirs_add">Add game folder…</string>
+    <string name="game_dirs_add_note">Pick a folder in internal storage or on an SD card.</string>
+    <string name="game_dirs_unsupported">This folder cannot be read as files. Pick one in internal storage or on an SD card.</string>
+    <string name="game_dirs_need_access">Needs All files access to read this folder.</string>
+    <string name="game_dirs_grant">Grant All files access…</string>
+    <string name="game_dirs_grant_note">Android asks for this to read folders outside the app. Games still run only from imported data.</string>
+    <string name="game_dirs_grant_unavailable">Could not open the All files access page. Open system settings and allow this app to access all files.</string>
+    <string name="game_dirs_remove_title">Remove this game folder?</string>
+    <string name="game_dirs_remove_message">Games already imported stay in the library. No file in %1$s is touched.</string>
+    <string name="game_dirs_remove">Remove</string>
+    <string name="game_dirs_added">Folder added. Checking it for games…</string>
+    <string name="game_dirs_removed">Game folder removed. Imported games are unchanged.</string>
     <string name="appsettings_face_layout">Face buttons</string>
     <string name="appsettings_face_note">Shared by all controllers; edit a custom layout in the game; applies next launch.</string>
     <string name="appsettings_gyro">Phone gyro</string>
@@ -536,7 +552,7 @@
     <string name="settings_game_section">Game settings</string>
     <string name="controllers_title">Controllers</string>
     <string name="controllers_none">No controllers connected</string>
-    <!-- 首次进入游戏库的引导（FirstRunGuide，同 iOS S2ArmGuideView 三页） -->
+    <!-- 首次进入游戏库的引导（FirstRunGuide，同 iOS RaynexGuideView 三页） -->
     <string name="guide_kicker_settings">Settings</string>
     <string name="guide_kicker_cheats">Cheats</string>
     <string name="guide_kicker_report">Report a problem</string>
@@ -558,7 +574,7 @@
     <string name="guide_art_code_hint">Paste this code in the group chat or a GitHub issue</string>
     <string name="odpack_entry">Pack on this phone (Beta)</string>
     <string name="odpack_beta_note">Beta: best tried by developers first. Feedback welcome so we can improve it together.</string>
-    <string name="odpack_how">Choose the folder on your phone that holds the game files (NSP / XCI: base game, update and DLC, or one .nup container; a .nup needs no prod.keys) and your prod.keys. The files are read where they are; nothing needs to be moved. Packing takes tens of minutes and keeps the screen on. Some phones (vivo, for example) pause it while S2Arm is in the background and it picks up again when you come back; to keep it running in the background, allow S2Arm to run in the background in the system settings. The finished game is imported into the library automatically.</string>
+    <string name="odpack_how">Choose the folder on your phone that holds the game files (NSP / XCI: base game, update and DLC, or one .nup container; a .nup needs no prod.keys) and your prod.keys. The files are read where they are; nothing needs to be moved. Packing takes tens of minutes and keeps the screen on. Some phones (vivo, for example) pause it while Raynex is in the background and it picks up again when you come back; to keep it running in the background, allow Raynex to run in the background in the system settings. The finished game is imported into the library automatically.</string>
     <string name="odpack_bg_settings">Allow running in the background</string>
     <string name="odpack_folder">Game folder: %1$s</string>
     <string name="odpack_folder_none">No game folder chosen yet</string>
@@ -580,7 +596,7 @@
     <string name="odpack_done">Done: %1$s is being imported into the library</string>
     <string name="odpack_failed">Packing failed: %1$s</string>
     <string name="odpack_cancelled">Cancelled</string>
-    <string name="odpack_no_payload">This build of the app can\'t pack games on the phone. Download the official S2Arm Android app from the release page and try again.</string>
+    <string name="odpack_no_payload">This build of the app can\'t pack games on the phone. Download the official Raynex Android app from the release page and try again.</string>
     <string name="odpack_notification">Packing a game</string>
     <string name="odpack_channel">Packing</string>
     <string name="game_session_channel">Game sessions</string>

@@ -34,7 +34,7 @@ struct S2ArmStorageView: View {
                             Text(shellText("Some folders could not be read, so the total may be a little low.")).font(.footnote).foregroundStyle(.orange)
                         }
                     } footer: {
-                        Text(shellText("Space used by S2Arm's data on this device, not counting the app itself. To free space, delete a game from its menu in the library."))
+                        Text(shellText("Space used by Raynex's data on this device, not counting the app itself. To free space, delete a game from its menu in the library."))
                     }
                     if !games.isEmpty {
                         Section(shellText("Games")) {

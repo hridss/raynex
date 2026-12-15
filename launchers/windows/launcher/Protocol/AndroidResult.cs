@@ -13,7 +13,7 @@ public static class AndroidResult
 {
     /// <summary>推到手机失败码（作业层：只在请求带 installSerial、且确实是推送那步失败时出）</summary>
     public const string PushFailedCode = "android_install_failed";
-    /// <summary>「打开下载页」：通用 S2Arm 安卓 App（S2Arm-Android.apk）挂在仓库发布页（同 Mac EnvironmentService.releases）</summary>
+    /// <summary>「打开下载页」：通用 S2Arm 安卓 App（Raynex-Android.apk）挂在仓库发布页（同 Mac EnvironmentService.releases）</summary>
     public const string DownloadPage = "https://github.com/jhaizhou-ops/S2Arm/releases";
     /// <summary>作业层 facts.reason 的取值（推到手机失败）；认不出的按 other</summary>
     public static readonly string[] Reasons = ["unauthorized", "offline", "storage", "app_missing", "stalled", "other"];

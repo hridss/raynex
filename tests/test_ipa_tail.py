@@ -152,7 +152,7 @@ class Tail(unittest.TestCase):
         self.assertEqual(pkg_srcs.direct_src(full, good), (full + "/shaders/direct", False))   # 这次不是空库：用这次的
 
     def test_plist_write(self):
-        app = self.t / "S2Arm.app"; app.mkdir(); (app / "S2Arm").write_bytes(b"x")
+        app = self.t / "Raynex.app"; app.mkdir(); (app / "S2Arm").write_bytes(b"x")
         with open(app / "Info.plist", "wb") as f: plistlib.dump({"CFBundleExecutable": "S2Arm", "KeepBoolean": True, "S2APsoTarget": "old"}, f)
         d = self.mk("pt2", {"shaders/gal_pso.applegpu_g18p.ios27.0.bin": b""})
         for k, v in (("S2ABuildID", "c1-abcdef12"), ("S2APsoTarget", ipa_tail.pso_target(d))):
@@ -189,9 +189,9 @@ class ProgressTotal(unittest.TestCase):
         prog = t / "progress.tsv"
         def step(tl, name, cmd, log=None, mode="a", env=None):
             ipa_tail.tick()
-            if name == "组装（预编壳）": (w / "build/ios/S2Arm.app").mkdir(parents=True, exist_ok=True)
+            if name == "组装（预编壳）": (w / "build/ios/Raynex.app").mkdir(parents=True, exist_ok=True)
             if name == "打ipa":
-                with zipfile.ZipFile(cmd[-1], "w") as z: z.writestr("Payload/S2Arm.app/gal_helpers/m3/a.metallib", b"m")
+                with zipfile.ZipFile(cmd[-1], "w") as z: z.writestr("Payload/Raynex.app/gal_helpers/m3/a.metallib", b"m")
             return 0
         a = mock.Mock(work=str(w), game="g", shell=str(shell), bundle_id="b", suffix="", key="k", title="t", sign=sign, team="T",
                       save_identity="", app_only=app_only)

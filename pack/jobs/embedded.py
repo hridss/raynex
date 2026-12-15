@@ -84,17 +84,17 @@ def _install_lock(root, timeout=1800):
         with filelock.held(root / ".install.lock", wait_s=timeout, holder=dict(operation="prepareEngine", pid=os.getpid(), startedAt=round(time.time(), 3))):
             yield
     except filelock.Busy as busy:
-        raise Failure("另一个任务正在初始化内置 S2Arm 引擎，等了太久，请稍后重试。", internal=f"引擎安装锁占锁者：{busy.holder}") from None  # 非玩家句
+        raise Failure("另一个任务正在初始化内置 Raynex 引擎，等了太久，请稍后重试。", internal=f"引擎安装锁占锁者：{busy.holder}") from None  # 非玩家句
 
 
 def _reinstall(c, source, manifest, root, destination, identity):
     """持 _install_lock 调：坏副本（或没装完的）挪开，从 App 包解一份新的。
-    App 包本身的文件和清单对不上（11-17 维护者：校验不过不整个拒绝，提示后照常继续）：黄字提示是哪几个、建议重装 S2Arm，照样解出来用；
+    App 包本身的文件和清单对不上（11-17 维护者：校验不过不整个拒绝，提示后照常继续）：黄字提示是哪几个、建议重装 Raynex，照样解出来用；
     对不上的文件名记进安装标记 bundleMismatch，之后复核跳过它们（不然每次用都判「被改过」、反复重解）。真用到时缺东西由那一步照实报"""
     from build import clone_tree, validate_files
     if destination.exists():
         _set_aside(c, root, destination, "已装的内置引擎文件被改过" if read(destination / ".installed.json", {}).get("schema") == 2 else "上次没装完的内置引擎")  # 非玩家句
-    c.begin("初始化内置 S2Arm 引擎")
+    c.begin("初始化内置 Raynex 引擎")
     mismatch = []
     try:
         validate_files(c, source, manifest.get("files"))
@@ -102,7 +102,7 @@ def _reinstall(c, source, manifest, root, destination, identity):
         if e.code != "runtime_invalid":
             raise
         mismatch = _bundle_mismatch(c, source, manifest.get("files"))
-        note = f"S2Arm 应用里的内置引擎有 {len(mismatch)} 个文件和清单对不上（如 {'、'.join(mismatch[:3])}），照常继续；后面出包或开游戏要是出错，重新安装完整的 S2Arm 一般就好。"  # 非玩家句
+        note = f"Raynex 应用里的内置引擎有 {len(mismatch)} 个文件和清单对不上（如 {'、'.join(mismatch[:3])}），照常继续；后面出包或开游戏要是出错，重新安装完整的 Raynex 一般就好。"  # 非玩家句
         c.diagnostic(note, "engine_incomplete", severity="warning", internal="；".join(mismatch[:50]))
     temporary = destination.with_name(identity + "." + uuid.uuid4().hex + ".partial")
     make_dirs(temporary, exist_ok=False)
@@ -204,7 +204,7 @@ def _intact(c, root, manifest, files=None, full=False):
 
 def _set_aside(c, root, destination, why):
     """坏副本改名挪开（同卷改名；正在用它的别的作业照常读完），随后删掉；install 接着从 App 包重解"""
-    c.emit("message", why + "，从 S2Arm 应用里重新解出一份")  # 非玩家句
+    c.emit("message", why + "，从 Raynex 应用里重新解出一份")  # 非玩家句
     broken = destination.with_name(destination.name + "." + uuid.uuid4().hex + ".broken")
     try:
         os.rename(destination, broken)

@@ -272,7 +272,7 @@ with zipfile.ZipFile(src) as zi, zipfile.ZipFile(out, "w") as zo:
             self.assertIn("--custom-identifier", a); self.assertEqual(a[a.index("--custom-identifier") + 1], "io.example.games.team")
             self.assertNotIn("--register-and-install", a)
             names = json.loads(seen.read_text())
-            self.assertIn(f"Payload/S2Arm.app/Frameworks/S2AImages-{GID}.dylib", names)
+            self.assertIn(f"Payload/Raynex.app/Frameworks/S2AImages-{GID}.dylib", names)
             self.assertFalse(any("/PlugIns/" in n for n in names), "小 IPA 不带小组件扩展")
             self.assertEqual(dy.read_bytes(), b"UNSIGNED+SIGNED")
 
@@ -363,7 +363,7 @@ class FakePhone:
 
 
 class AwaitImportTests(JobCase):
-    """11-19 推完程序包照实报：App 开着等它导入换上清单才算装好；没开 / 等不到 → 「已送到手机，打开 S2Arm 时自动装好。」。期望手写"""
+    """11-19 推完程序包照实报：App 开着等它导入换上清单才算装好；没开 / 等不到 → 「已送到手机，打开 Raynex 时自动装好。」。期望手写"""
     def setUp(self):
         super().setUp()
         import install
@@ -372,7 +372,7 @@ class AwaitImportTests(JobCase):
 
     def test_app_closed_says_sent_without_waiting(self):
         ph = FakePhone(False, None)
-        self.assertEqual(self.install.await_import(self.c, ph, GID, "v-a-s2arm"), "已送到手机，打开 S2Arm 时自动装好。")
+        self.assertEqual(self.install.await_import(self.c, ph, GID, "v-a-s2arm"), "已送到手机，打开 Raynex 时自动装好。")
         self.assertEqual(ph.made, 0)
 
     def test_app_open_waits_until_catalogue_switched(self):
@@ -382,7 +382,7 @@ class AwaitImportTests(JobCase):
     def test_open_but_never_imported_says_sent(self):
         cl = ImportClient([([f"{GID}.s2arm"], "v-old-pc")])
         with mock.patch.object(self.install, "IMPORT_WAIT_S", (0, 0)):
-            self.assertEqual(self.install.await_import(self.c, FakePhone(True, cl), GID, "v-a-s2arm"), "已送到手机，打开 S2Arm 时自动装好。")
+            self.assertEqual(self.install.await_import(self.c, FakePhone(True, cl), GID, "v-a-s2arm"), "已送到手机，打开 Raynex 时自动装好。")
 
     def test_background_app_brought_front_then_imports(self):
         """App 在后台（进程在、被挂起）：先调到前台再等，导入换上 → 装好"""
@@ -398,7 +398,7 @@ class AwaitImportTests(JobCase):
         ph.bring_front = lambda: False
         with mock.patch.object(self.install, "IMPORT_WAIT_S", (999, 999)), \
                 mock.patch.object(self.install.time, "monotonic", side_effect=AssertionError("不该进等待")):
-            self.assertEqual(self.install.await_import(self.c, ph, GID, "v-a-s2arm"), "已送到手机，打开 S2Arm 时自动装好。")
+            self.assertEqual(self.install.await_import(self.c, ph, GID, "v-a-s2arm"), "已送到手机，打开 Raynex 时自动装好。")
         self.assertEqual(ph.made, 0)
 
     def test_bring_front_calls_devicectl_launch(self):
@@ -412,7 +412,7 @@ class AwaitImportTests(JobCase):
     def test_unknown_running_uses_short_window(self):
         cl = ImportClient([([f"{GID}.s2arm"], None)])
         with mock.patch.object(self.install, "IMPORT_WAIT_S", (999, 0)):
-            self.assertEqual(self.install.await_import(self.c, FakePhone(None, cl), GID, "v-a-s2arm"), "已送到手机，打开 S2Arm 时自动装好。")
+            self.assertEqual(self.install.await_import(self.c, FakePhone(None, cl), GID, "v-a-s2arm"), "已送到手机，打开 Raynex 时自动装好。")
 
 
 class PushProgramTests(JobCase):

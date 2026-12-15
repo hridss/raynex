@@ -86,9 +86,11 @@ def problems(src):
                          ('refreshImports', 'LibraryActivity.this.refreshImports();')]:
         need(re.search(r'@Override public void %s\(\) \{ %s \}' % (method, re.escape(call)), lib) is not None,
              'chips: %s opens its own thing (%s)' % (method, call))
-    chips = re.findall(r'bar\.addView\(chip\(context, Chip\.(\w+), \w+, v -> listener\.(\w+)\(\)\)\);', shelf)
-    need(dict(chips) == {'SLIDERS': 'openGameSettings', 'PAD': 'openControllers', 'GEAR': 'openSettings'},
-         'chips: sliders / pad / gear call three different listener methods: %s' % chips)
+    need('gameSettingsChip = chip(context, Chip.SLIDERS, null, v -> { if (!games.isEmpty()) listener.openGameSettings(); });' in shelf
+         and 'bar.addView(gameSettingsChip);' in shelf
+         and 'bar.addView(chip(context, Chip.PAD, controllerCount, v -> listener.openControllers()));' in shelf
+         and 'bar.addView(chip(context, Chip.GEAR, null, v -> listener.openSettings()));' in shelf,
+         'chips: sliders / pad / gear call three different listener methods')
     # 手柄数
     attached, detached = body(shelf, 'protected void onAttachedToWindow()'), body(shelf, 'protected void onDetachedFromWindow()')
     need('setControllers(0)' not in shelf and 'controllerCount.setText(String.valueOf(ControllerList.names().size()));' in shelf,
@@ -96,14 +98,23 @@ def problems(src):
     need('registerInputDeviceListener(padWatch, null)' in attached and 'countControllers();' in attached
          and 'unregisterInputDeviceListener(padWatch)' in detached, 'controller count: follows plug / unplug while the library is shown')
     need('PadFeedback.isGamepad(device)' in src['controllers'], 'controller count: same test as the in-game pad (PadFeedback.isGamepad)')
-    # 面板两节
-    for item in APP_ITEMS:
-        need(f'appSection.addView({item});' in lib and f'gameSection.addView({item});' not in lib, 'sections: %s is an App setting' % item)
-    for item in GAME_ITEMS:
-        need(f'gameSection.addView({item});' in lib and f'appSection.addView({item});' not in lib, 'sections: %s is a Game setting' % item)
-    # 12-05：面板顶上第一行是看得见的「✕ 关闭」（closePanel，返回键 / 遮罩同一入口），其下只有两节
-    need(re.findall(r'more\.addView\((\w+)\)', lib) == ['closePanel', 'appSection', 'gameSection'], 'sections: the panel holds the close button, then only the two sections')
-    need('setText(R.string.settings_app_section)' in lib and 'setText(R.string.settings_game_section)' in lib, 'sections: both have a heading')
+    # 面板两节：分组卡片（SettingsCards）。App 项只出现在 buildAppCards，本款项只出现在 buildGameCards
+    app_cards = body(lib, 'private android.view.View buildAppCards()')
+    game_cards = body(lib, 'private android.view.View buildGameCards()')
+    for call in ('this::showImportHelp', 'this::openPack', 'this::showReport',
+                 'AndroidLdnSettings.show(this)', 'AndroidNextendoSettings.show(this)'):
+        need(call in app_cards and call not in game_cards, 'sections: %s is an App setting' % call)
+    for call in ('this::showSaveManage', 'showModsDialog()',
+                 'GameLanguageSettings.show(this', 'GameVolumeSettings.showLibrary(this', 'CommunityPatchSettings.show(this'):
+        need(call in game_cards and call not in app_cards, 'sections: %s is a Game setting' % call)
+    need('this::pickModZip' in lib and 'this::pickModFolder' in lib, 'sections: mods import rows exist')
+    need('appCardsView = buildAppCards();' in lib and 'appSection.addView(appCardsView);' in lib
+         and 'gameSection.addView(gameCards);' in lib,
+         'sections: both sections fill from card builders')
+    need(re.findall(r'more\.addView\((\w+)\)', lib) == ['appSection', 'gameSection'], 'sections: the panel holds only the two sections')
+    need('sectionHeader(R.string.settings_app_section)' in lib and 'sectionHeader(R.string.settings_game_section)' in lib,
+         'sections: both have a heading')
+    need('close.setOnClickListener(v -> closePanel());' in lib, 'sections: the close button uses closePanel')
     toggle = body(lib, 'private void togglePanel(int section)')
     need('appSection.setVisibility(section == PANEL_APP ?' in toggle and 'gameSection.setVisibility(section == PANEL_GAME ?' in toggle,
          'sections: opening one hides the other')
@@ -113,7 +124,8 @@ def problems(src):
          and 'actions.addView(refreshImports);' in shelf and 'actions.addView(importHelp);' in shelf and 'emptyBox.addView(actions, under);' in shelf,
          'empty library: Refresh and How to copy them in buttons')
     need('emptyBox.setVisibility(games.isEmpty() ? VISIBLE : GONE);' in body(shelf, 'private void refresh()'), 'empty library: shown only with no games')
-    need('importButton.setOnClickListener(v -> showImportHelp());' in lib, 'empty library: same import help as the settings button')
+    need('SettingsCards.Row.action(getString(R.string.appsettings_import), getString(R.string.appsettings_import_note), this::showImportHelp)' in app_cards,
+         'empty library: same import help as the settings button')
     # 加载页
     create = body(main, 'public void onCreate(Bundle state)')
     need('debugPanel = !gameMode || BuildConfig.DEBUG;' in create and 'if (!debugPanel) panel.setVisibility(android.view.View.GONE);' in create,
@@ -182,12 +194,15 @@ class AppUiWiringTest(unittest.TestCase):
             ('shelf', 'controllerCount.setText(String.valueOf(ControllerList.names().size()));', 'controllerCount.setText(String.valueOf(0));',
              'controller count: real connected controllers'),
             ('shelf', 'if (inputs != null) inputs.registerInputDeviceListener(padWatch, null);\n', '', 'controller count: follows plug / unplug'),
-            ('library', 'appSection.addView(ldnButton);', 'gameSection.addView(ldnButton);', 'sections: ldnButton is an App setting'),
-            ('library', 'gameSection.addView(importSaveButton);', 'appSection.addView(importSaveButton);', 'sections: importSaveButton is a Game setting'),
+            ('library', 'this::showImportHelp', 'this::showReport', 'sections: this::showImportHelp is an App setting'),
+            ('library', 'this::showSaveManage', 'this::showReport', 'sections: this::showSaveManage is a Game setting'),
             ('library', 'gameSection.setVisibility(section == PANEL_GAME ?', 'gameSection.setVisibility(true ?', 'sections: opening one hides the other'),
+            ('library', 'appSection.addView(appCardsView);', 'gameSection.addView(appCardsView);', 'sections: both sections fill from card builders'),
+            ('library', 'close.setOnClickListener(v -> closePanel());', 'close.setOnClickListener(v -> { });', 'sections: the close button uses closePanel'),
             ('shelf', 'refreshImports.setOnClickListener(v -> listener.refreshImports());', 'refreshImports.setOnClickListener(v -> { });',
              'empty library: Refresh and How to copy them in buttons'),
-            ('library', 'importButton.setOnClickListener(v -> showImportHelp());', 'importButton.setOnClickListener(v -> { });',
+            ('library', 'SettingsCards.Row.action(getString(R.string.appsettings_import), getString(R.string.appsettings_import_note), this::showImportHelp)',
+             'SettingsCards.Row.action(getString(R.string.appsettings_import), getString(R.string.appsettings_import_note), this::showReport)',
              'empty library: same import help as the settings button'),
             ('main', 'debugPanel = !gameMode || BuildConfig.DEBUG;', 'debugPanel = true;', 'load page: the debug panel is for the diagnostic app'),
             ('main', '            if (loadPage != null) loadPage.setVisibility(android.view.View.GONE);   // 起局已受理', '            // 起局已受理',

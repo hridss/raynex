@@ -65,7 +65,10 @@ def main():
     app = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parents[1] / "app" / "src" / "main"
     english = read_strings(app / "res" / "values" / "strings.xml")
     chinese = read_strings(app / "res" / "values-zh" / "strings.xml")
-    main_java = (app / "java" / "org" / "s2arm" / "android" / "MainActivity.java").read_text(encoding="utf-8")
+    android_src = app / "java" / "org" / "s2arm" / "android"
+    main_java = (android_src / "MainActivity.java").read_text(encoding="utf-8")
+    # 游戏内菜单改版后触屏相关文案也可能写在 IngameMenuSheet 里
+    menu_java = main_java + (android_src / "IngameMenuSheet.java").read_text(encoding="utf-8")
 
     for key in KEYS:
         if key not in english:
@@ -81,10 +84,13 @@ def main():
         if literal in main_java:
             fail("hardcoded menu text still in MainActivity: " + literal)
 
-    used = set(re.findall(r"R\.string\.(touch_[A-Za-z0-9_]+)", main_java))
-    missing = set(KEYS) - used
+    # 改版后「显示/隐藏虚拟手柄、直通开/关」由开关行表达，不再拼 on/off 文案；
+    # touch_menu_title 只在一键上手引导（FirstRunGuide）里用。其余键必须在菜单代码里被引用
+    retired = {"touch_menu_show_pad", "touch_menu_hide_pad", "touch_passthrough_on", "touch_passthrough_off", "touch_menu_title"}
+    used = set(re.findall(r"R\.string\.(touch_[A-Za-z0-9_]+)", menu_java))
+    missing = set(KEYS) - retired - used
     if missing:
-        fail("MainActivity does not reference " + ", ".join(sorted(missing)))
+        fail("touch menu code does not reference " + ", ".join(sorted(missing)))
 
     print("touch strings: %d keys bilingual, no hardcoded menu text" % len(KEYS))
 

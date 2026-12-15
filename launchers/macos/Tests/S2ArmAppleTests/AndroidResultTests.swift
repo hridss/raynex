@@ -62,7 +62,7 @@ import TestPixels
             }
         }
         XCTAssertEqual(BackendText.launcherText("export.fail.android.reason.app_missing", language: "zh-Hans"),
-                       "手机上还没装通用 S2Arm App。点「打开下载页」，在手机上装一次 S2Arm-Android 安装包（.apk），装好后再点「重新推到手机」。")
+                       "手机上还没装通用 Raynex App。点「打开下载页」，在手机上装一次 Raynex-Android 安装包（.apk），装好后再点「重新推到手机」。")
         XCTAssertEqual(AndroidResult.downloadPage.absoluteString, "https://github.com/jhaizhou-ops/S2Arm/releases")
     }
 

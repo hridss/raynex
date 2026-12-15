@@ -78,8 +78,8 @@ import TestPixels
         XCTAssertEqual(S2ArmLauncherModel.androidUpdateReasonKey("engine"), "android.update.reason.engine")
         XCTAssertNil(S2ArmLauncherModel.androidUpdateReasonKey("banner"), "不认识的码不写句子")
         XCTAssertEqual(BackendText.launcherText("android.update.reason.game", language: "zh-Hans"), "这款的游戏文件变了（比如加了新的更新版本），安卓包还是用之前的文件出的。")
-        XCTAssertEqual(BackendText.launcherText("android.update.reason.launcher", language: "zh-Hans"), "S2Arm 有了新版本，这款的安卓包是旧版出的。")
-        XCTAssertEqual(BackendText.launcherText("android.update.reason.engine", language: "zh-Hans"), "S2Arm 的安卓引擎有更新，这款的安卓包还是旧引擎出的。")
+        XCTAssertEqual(BackendText.launcherText("android.update.reason.launcher", language: "zh-Hans"), "Raynex 有了新版本，这款的安卓包是旧版出的。")
+        XCTAssertEqual(BackendText.launcherText("android.update.reason.engine", language: "zh-Hans"), "Raynex 的安卓引擎有更新，这款的安卓包还是旧引擎出的。")
         for lang in ["en", "zh-Hant", "ja", "es", "fr"] {
             for code in ["game", "launcher", "engine"] {
                 let text = BackendText.launcherText("android.update.reason." + code, language: lang)

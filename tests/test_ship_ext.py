@@ -138,7 +138,7 @@ class ShipExtTest(unittest.TestCase):
         from PIL import Image
         Image.new("RGB", (64, 64), (10, 20, 30)).save(root / "icon.png")
         return subprocess.run([sys.executable, str(REPO / "pack/ship_ext.py"), "build", "--shell", str(shell), "--root", str(root),
-                               "--out", str(Path(d) / "out/S2Arm.app"), "--bundle-id", "dev.example.game",
+                               "--out", str(Path(d) / "out/Raynex.app"), "--bundle-id", "dev.example.game",
                                "--icon", str(root / "icon.png")], capture_output=True, text=True)
 
     def test_swidx_count(self):
@@ -154,7 +154,7 @@ class ShipExtTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             r = self.run_build(d, self.shell(d))
             self.assertEqual(r.returncode, 0, r.stderr)
-            app = Path(d) / "out/S2Arm.app"
+            app = Path(d) / "out/Raynex.app"
             for f in ("Frameworks/S2AImages.dylib", "main.fixups.tsv", "main.gates.tsv", "main.npdm", "addr_need.tsv", "widen_enable.1.tsv"):
                 self.assertTrue((app / f).is_file(), f)
             self.assertFalse((app / "S2AShell.tables").exists())
@@ -163,7 +163,7 @@ class ShipExtTest(unittest.TestCase):
             # Info.plist 显示名 ASCII（侧载工具建 App ID 用；夹具 nacp 只有简中标题 → 退回品牌名「S2Arm」），中文「<游戏名> S2Arm」进 zh-Hans / zh-Hant 本地化
             self.assertEqual(info["CFBundleDisplayName"], "S2Arm")
             for lang in ("zh-Hans", "zh-Hant"):
-                self.assertEqual((app / f"{lang}.lproj/InfoPlist.strings").read_text(encoding="utf-8"), '"CFBundleDisplayName" = "测试游戏 S2Arm";\n')
+                self.assertEqual((app / f"{lang}.lproj/InfoPlist.strings").read_text(encoding="utf-8"), '"CFBundleDisplayName" = "测试游戏 Raynex";\n')
 
     def test_build_multi_program(self):   # 多程序合集（11-06 维护者：iOS 同 Mac 带全部序号）：programs/1 的模块进同一个镜像包、包内名 p1/<名>；随行表与 main.npdm 拷到 App programs/1/
         with tempfile.TemporaryDirectory() as d:
@@ -171,7 +171,7 @@ class ShipExtTest(unittest.TestCase):
             make_module(p1); blob1 = bytes((i * 13 + 5) & 0xFF for i in range(0xD000)); (p1 / "main.patched.bin").write_bytes(blob1); (p1 / "main.npdm").write_bytes(b"META1"); (p1 / "widen_enable.2.tsv").write_text("w1\n")
             r = self.run_build(d, self.shell(d))
             self.assertEqual(r.returncode, 0, r.stderr)
-            app = Path(d) / "out/S2Arm.app"
+            app = Path(d) / "out/Raynex.app"
             for f in ("programs/1/main.fixups.tsv", "programs/1/main.gates.tsv", "programs/1/main.npdm", "programs/1/widen_enable.2.tsv", "main.fixups.tsv", "main.npdm"):
                 self.assertTrue((app / f).is_file(), f)
             self.assertEqual((app / "programs/1/main.npdm").read_bytes(), b"META1")
@@ -208,20 +208,20 @@ class ShipExtTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             r = self.run_build(d, self.shell(d, commit_ok=False))
             self.assertEqual(r.returncode, 0, r.stderr); self.assertIn("🟡", r.stderr); self.assertIn("游戏包要壳", r.stderr)
-            self.assertTrue((Path(d) / "out/S2Arm.app").exists())
+            self.assertTrue((Path(d) / "out/Raynex.app").exists())
 
     def test_build_warns_on_tampered_shell(self):
         with tempfile.TemporaryDirectory() as d:
             s = self.shell(d); (s / "root/S2Arm").write_bytes(b"\xcf\xfa\xed\xfe" + bytes(59) + b"\x01")
             r = self.run_build(d, s)
-            self.assertIn("🟡", r.stderr); self.assertIn("被改：S2Arm", r.stderr); self.assertNotIn("不能用", r.stderr)
+            self.assertIn("🟡", r.stderr); self.assertIn("被改：Raynex", r.stderr); self.assertNotIn("不能用", r.stderr)
 
     def test_build_refuses_unreadable_shell_manifest(self):
         with tempfile.TemporaryDirectory() as d:
             s = self.shell(d); (s / "manifest.json").write_text("{")
             r = self.run_build(d, s)
             self.assertEqual(r.returncode, 1); self.assertIn("不能用", r.stderr)
-            self.assertFalse((Path(d) / "out/S2Arm.app").exists())
+            self.assertFalse((Path(d) / "out/Raynex.app").exists())
 
 
 def make_npdm(path, as_type, sysres, pid):
@@ -271,14 +271,14 @@ class ContainerTest(unittest.TestCase):
         # 三端同号：电脑上 S2Arm 的发版号写进容器 Info.plist 的 CFBundleShortVersionString；不给 --version 就沿用壳里的
         import plistlib
         # 界面版本字同理写 S2ADisplayVersion（设置页 / 游戏库顶部读）；不给就不写
-        r = self.run_c(self.d, self.shell, self.d / "v1/S2Arm.app", [self.a], version="9.8.7", display_version="v9.8.7-dev+abc1234")
+        r = self.run_c(self.d, self.shell, self.d / "v1/Raynex.app", [self.a], version="9.8.7", display_version="v9.8.7-dev+abc1234")
         self.assertEqual(r.returncode, 0, r.stderr)
-        p1 = plistlib.loads((self.d / "v1/S2Arm.app/Info.plist").read_bytes())
+        p1 = plistlib.loads((self.d / "v1/Raynex.app/Info.plist").read_bytes())
         self.assertEqual((p1["CFBundleShortVersionString"], p1["S2ADisplayVersion"]), ("9.8.7", "v9.8.7-dev+abc1234"))
-        r = self.run_c(self.d, self.shell, self.d / "v2/S2Arm.app", [self.a])
+        r = self.run_c(self.d, self.shell, self.d / "v2/Raynex.app", [self.a])
         self.assertEqual(r.returncode, 0, r.stderr)
         shell_v = plistlib.loads((self.shell / "root/Info.plist").read_bytes()).get("CFBundleShortVersionString")
-        p2 = plistlib.loads((self.d / "v2/S2Arm.app/Info.plist").read_bytes())
+        p2 = plistlib.loads((self.d / "v2/Raynex.app/Info.plist").read_bytes())
         self.assertEqual(p2.get("CFBundleShortVersionString"), shell_v)
         self.assertNotIn("S2ADisplayVersion", p2)
 
@@ -290,14 +290,14 @@ class ContainerTest(unittest.TestCase):
         with um.patch.dict(os.environ, {"S2A_APPLE_OS": "tvos"}):
             tv = ship_ext.ctx_text(g)
         self.assertEqual(tv, f"version\t1\ngame_id\t{g}\nimages\t@bundle/Frameworks/S2AImages-{g}.dylib\nmodule_dir\t@bundle/Games/{g}\n"
-                             f"game_data\t@home/Library/Caches/S2Arm/games/{g}/资源包\ndocs\t@home/Library/Caches/S2Arm/games/{g}\n")
+                             f"game_data\t@home/Library/Caches/Raynex/games/{g}/资源包\ndocs\t@home/Library/Caches/Raynex/games/{g}\n")
         with um.patch.dict(os.environ, {"S2A_APPLE_OS": "ios"}):
             self.assertIn(f"docs\t@home/Documents/games/{g}\n", ship_ext.ctx_text(g))   # iPhone 照旧
 
     def test_layout_catalogue_and_window_max(self):
-        r = self.run_c(self.d, self.shell, self.d / "o1/S2Arm.app", [self.a, self.b])
+        r = self.run_c(self.d, self.shell, self.d / "o1/Raynex.app", [self.a, self.b])
         self.assertEqual(r.returncode, 0, r.stderr)
-        app = self.d / "o1/S2Arm.app"
+        app = self.d / "o1/Raynex.app"
         for gid in (self.A, self.B):
             for f in ("main.fixups.tsv", "main.gates.tsv", "main.npdm", "addr_need.tsv", "icon.jpg", "launch.ctx"):
                 self.assertTrue((app / "Games" / gid / f).is_file(), f"{gid}/{f}")
@@ -315,7 +315,7 @@ class ContainerTest(unittest.TestCase):
             {"title_id": self.B, "name": "乙游戏", "icon": f"Games/{self.B}/icon.jpg", "state": "playable", "host_abi": 7, "chain": chain}]})
         self.assertEqual((app / "Games" / self.A / "launch.ctx").read_text(encoding="utf-8"),
                          f"version\t1\ngame_id\t{self.A}\nimages\t@bundle/Frameworks/S2AImages-{self.A}.dylib\nmodule_dir\t@bundle/Games/{self.A}\n"
-                         f"game_data\t@home/Library/Application Support/S2Arm/games/{self.A}/资源包\ndocs\t@home/Documents/games/{self.A}\n")   # 资源包挪出 Documents（11-11）
+                         f"game_data\t@home/Library/Application Support/Raynex/games/{self.A}/资源包\ndocs\t@home/Documents/games/{self.A}\n")   # 资源包挪出 Documents（11-11）
         info = plistlib.loads((app / "Info.plist").read_bytes())
         self.assertEqual((info["CFBundleIdentifier"], info["CFBundleDisplayName"]), ("dev.example.games", "S2Arm"))
 
@@ -326,9 +326,9 @@ class ContainerTest(unittest.TestCase):
         from PIL import Image
         n = bytearray((self.a / "ctl/control.nacp").read_bytes()); n[0:6] = b"Game A"; (self.a / "ctl/control.nacp").write_bytes(bytes(n))
         Image.new("RGB", (64, 64), (200, 10, 10)).save(self.a / "icon.jpg", quality=100)
-        r = self.run_c(self.d, self.shell, self.d / "s1/S2Arm.app", [self.a], extra=["--standalone"])
+        r = self.run_c(self.d, self.shell, self.d / "s1/Raynex.app", [self.a], extra=["--standalone"])
         self.assertEqual(r.returncode, 0, r.stderr)
-        app = self.d / "s1/S2Arm.app"
+        app = self.d / "s1/Raynex.app"
         info = plistlib.loads((app / "Info.plist").read_bytes())
         self.assertEqual(info["CFBundleDisplayName"], "Game A")
         self.assertEqual(info["S2AKind"], "standalone", "电脑认独立 App 按这个键，不靠包名（install.installed_s2arm_on）")
@@ -340,53 +340,53 @@ class ContainerTest(unittest.TestCase):
             px = im.convert("RGB").getpixel((90, 90))
         self.assertTrue(all(abs(x - y) <= 6 for x, y in zip(px, (200, 10, 10))), px)
         # 不带 --standalone：同一款照旧 S2Arm 名、S2Arm 图标
-        r = self.run_c(self.d, self.shell, self.d / "s2/S2Arm.app", [self.a])
+        r = self.run_c(self.d, self.shell, self.d / "s2/Raynex.app", [self.a])
         self.assertEqual(r.returncode, 0, r.stderr)
-        app = self.d / "s2/S2Arm.app"
+        app = self.d / "s2/Raynex.app"
         self.assertEqual(plistlib.loads((app / "Info.plist").read_bytes())["CFBundleDisplayName"], "S2Arm")
         self.assertEqual(plistlib.loads((app / "Info.plist").read_bytes())["S2AKind"], "container")
         self.assertFalse((app / "zh-Hans.lproj/InfoPlist.strings").exists() and "甲游戏" in (app / "zh-Hans.lproj/InfoPlist.strings").read_text(encoding="utf-8"))
         with Image.open(app / f"AppIcon60x60@{3}x.png") as im:
             self.assertEqual(im.convert("RGB").getpixel((90, 90)), (1, 2, 3))
         # 两款不行
-        r = self.run_c(self.d, self.shell, self.d / "s3/S2Arm.app", [self.a, self.b], extra=["--standalone"])
+        r = self.run_c(self.d, self.shell, self.d / "s3/Raynex.app", [self.a, self.b], extra=["--standalone"])
         self.assertNotEqual(r.returncode, 0); self.assertIn("--standalone 只装一款", r.stdout + r.stderr)
 
     def test_as_type_mismatch_refused(self):
         c = self.game(self.d, "c", 1, 0, 0x0100000000030000, "丙游戏")
-        r = self.run_c(self.d, self.shell, self.d / "o2/S2Arm.app", [self.a, c])
+        r = self.run_c(self.d, self.shell, self.d / "o2/Raynex.app", [self.a, c])
         self.assertEqual(r.returncode, 1); self.assertIn("地址空间类型不一致", r.stderr)
         self.assertIn(f"{self.A} 类型 3", r.stderr); self.assertIn(f"{self.C} 类型 1", r.stderr)
-        self.assertFalse((self.d / "o2/S2Arm.app").exists())
+        self.assertFalse((self.d / "o2/Raynex.app").exists())
 
     def test_as_type_mismatch_with_base_refused(self):   # 已有款的类型从容器里它的 Games/<游戏号>/main.npdm 读（同宿主构造期读的那份）
-        r = self.run_c(self.d, self.shell, self.d / "o8/S2Arm.app", [self.a]); self.assertEqual(r.returncode, 0, r.stderr)
+        r = self.run_c(self.d, self.shell, self.d / "o8/Raynex.app", [self.a]); self.assertEqual(r.returncode, 0, r.stderr)
         c = self.game(self.d, "c", 1, 0, 0x0100000000030000, "丙游戏")
-        r = self.run_c(self.d, self.shell, self.d / "o9/S2Arm.app", [c], base=self.d / "o8/S2Arm.app")
+        r = self.run_c(self.d, self.shell, self.d / "o9/Raynex.app", [c], base=self.d / "o8/Raynex.app")
         self.assertEqual(r.returncode, 1); self.assertIn("地址空间类型不一致", r.stderr)
         self.assertIn(f"{self.A} 类型 3", r.stderr); self.assertIn(f"{self.C} 类型 1", r.stderr)
-        self.assertFalse((self.d / "o9/S2Arm.app").exists())
+        self.assertFalse((self.d / "o9/Raynex.app").exists())
 
     def test_add_game_keeps_existing_bytes(self):
-        r = self.run_c(self.d, self.shell, self.d / "o3/S2Arm.app", [self.a]); self.assertEqual(r.returncode, 0, r.stderr)
-        base = self.d / "o3/S2Arm.app"
+        r = self.run_c(self.d, self.shell, self.d / "o3/Raynex.app", [self.a]); self.assertEqual(r.returncode, 0, r.stderr)
+        base = self.d / "o3/Raynex.app"
         before = {p.relative_to(base).as_posix(): p.read_bytes() for p in list((base / "Games" / self.A).rglob("*")) + [base / f"Frameworks/S2AImages-{self.A}.dylib"] if p.is_file()}
-        r = self.run_c(self.d, self.shell, self.d / "o4/S2Arm.app", [self.b], base=base); self.assertEqual(r.returncode, 0, r.stderr)
-        app = self.d / "o4/S2Arm.app"
+        r = self.run_c(self.d, self.shell, self.d / "o4/Raynex.app", [self.b], base=base); self.assertEqual(r.returncode, 0, r.stderr)
+        app = self.d / "o4/Raynex.app"
         after = {p.relative_to(app).as_posix(): p.read_bytes() for p in list((app / "Games" / self.A).rglob("*")) + [app / f"Frameworks/S2AImages-{self.A}.dylib"] if p.is_file()}
         self.assertEqual(after, before)                                                                     # 已有款逐字节不变
         self.assertEqual([g["title_id"] for g in json.loads((app / "s2a_catalogue.json").read_text())["games"]], [self.A, self.B])
 
     def test_replace_keeps_order_and_foreign_shell_refused(self):
-        r = self.run_c(self.d, self.shell, self.d / "o5/S2Arm.app", [self.a, self.b]); self.assertEqual(r.returncode, 0, r.stderr)
-        base = self.d / "o5/S2Arm.app"
+        r = self.run_c(self.d, self.shell, self.d / "o5/Raynex.app", [self.a, self.b]); self.assertEqual(r.returncode, 0, r.stderr)
+        base = self.d / "o5/Raynex.app"
         a2 = self.game(self.d / "v2", "a", 3, 0, 0x0100000000010000, "甲游戏新版", b"2.0.0")
-        r = self.run_c(self.d, self.shell, self.d / "o6/S2Arm.app", [a2], base=base); self.assertEqual(r.returncode, 0, r.stderr)
-        games = json.loads((self.d / "o6/S2Arm.app/s2a_catalogue.json").read_text())["games"]
+        r = self.run_c(self.d, self.shell, self.d / "o6/Raynex.app", [a2], base=base); self.assertEqual(r.returncode, 0, r.stderr)
+        games = json.loads((self.d / "o6/Raynex.app/s2a_catalogue.json").read_text())["games"]
         self.assertEqual([(g["title_id"], g["name"], g.get("display_version")) for g in games], [(self.A, "甲游戏新版", "2.0.0"), (self.B, "乙游戏", None)])
         cat = json.loads((base / "s2a_catalogue.json").read_text()); cat["shell_id"] = "0" * 16
         (base / "s2a_catalogue.json").write_text(json.dumps(cat))
-        r = self.run_c(self.d, self.shell, self.d / "o7/S2Arm.app", [a2], base=base)
+        r = self.run_c(self.d, self.shell, self.d / "o7/Raynex.app", [a2], base=base)
         self.assertEqual(r.returncode, 1); self.assertIn("要按本壳重出", r.stderr); self.assertIn(self.B, r.stderr)   # 已有款 B 是别的壳组装的：不混装
 
 
@@ -411,7 +411,7 @@ class ProgramPackTest(unittest.TestCase):
         gid = ContainerTest.A
         self.assertEqual(json.loads(r.stdout.strip().splitlines()[-1]), {"gid": gid, "image": f"S2AImages-{gid}.dylib", "ast": 3, "name": "甲游戏", "display_version": "1.2.0"})
         self.assertEqual(sorted(p.name for p in out.iterdir()), ["Games", f"S2AImages-{gid}.dylib"])
-        app = self.d / "c/S2Arm.app"
+        app = self.d / "c/Raynex.app"
         c = ContainerTest.run_c(None, self.d, self.shell, app, [self.root]); self.assertEqual(c.returncode, 0, c.stdout + c.stderr)
         self.assertEqual((out / f"S2AImages-{gid}.dylib").read_bytes(), (app / f"Frameworks/S2AImages-{gid}.dylib").read_bytes())
         mine = {p.relative_to(out / "Games" / gid): p.read_bytes() for p in (out / "Games" / gid).rglob("*") if p.is_file()}
@@ -426,7 +426,7 @@ class ProgramPackTest(unittest.TestCase):
         (self.root / "save-identity.json").write_text(json.dumps(dict(id=gid, name="甲游戏", version=65536, contentIdentity="ab" * 32)))
         out = self.d / "p/program"
         r = self.run_p(self.root, out); self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        app = self.d / "c/S2Arm.app"
+        app = self.d / "c/Raynex.app"
         c = ContainerTest.run_c(None, self.d, self.shell, app, [self.root]); self.assertEqual(c.returncode, 0, c.stdout + c.stderr)
         self.assertEqual((out / "Games" / gid / "save-identity.json").read_bytes(), (app / "Games" / gid / "save-identity.json").read_bytes())
         (self.root / "save-identity.json").write_text(json.dumps(dict(id=gid, name="甲游戏")))
@@ -460,9 +460,9 @@ class ShellOnlyTest(unittest.TestCase):
                                "--bundle-id", "dev.example.games", "--icon", str(icon), "--host-abi", "7", *extra], capture_output=True, text=True)
 
     def test_shell_only(self):
-        app = self.d / "s/S2Arm.app"
+        app = self.d / "s/Raynex.app"
         r = self.run_s(app); self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        ref = self.d / "c/S2Arm.app"
+        ref = self.d / "c/Raynex.app"
         c = ContainerTest.run_c(None, self.d, self.shell, ref, [self.a]); self.assertEqual(c.returncode, 0, c.stdout + c.stderr)
         cat, rc = (json.loads((x / "s2a_catalogue.json").read_text(encoding="utf-8")) for x in (app, ref))
         self.assertEqual(cat, dict(schema=1, shell_id=rc["shell_id"], games=[]))
@@ -472,7 +472,7 @@ class ShellOnlyTest(unittest.TestCase):
         self.assertEqual(mine, theirs)
 
     def test_shell_only_refuses_games(self):
-        r = self.run_s(self.d / "x/S2Arm.app", ["--game", str(self.a)])
+        r = self.run_s(self.d / "x/Raynex.app", ["--game", str(self.a)])
         self.assertNotEqual(r.returncode, 0); self.assertIn("--shell-only 只装壳", r.stdout + r.stderr)
 
 

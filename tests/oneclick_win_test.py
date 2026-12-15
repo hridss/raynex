@@ -15,7 +15,7 @@
      假 plumesign 打「Installation complete」并按 -o 写出包名 a.b.TEAM 的 ipa → 推资源包用 a.b.TEAM、参数里 --udid 是设备编号不是 UDID；
      ⑨c 出包重叠：带 --install 时轻阶段后起早装、正式 ipa 出完先等早装再正式装（事件 early）；早装失败照常正式装；
          早装线程出不含着色器库的早期包（工作根不联直连库），结果带包名与文件数
-     --install 的包 ipa 收尾传后缀 Win（显示名「… S2Arm Win」），不带 --install 传空；
+     --install 的包 ipa 收尾传后缀 Win（显示名「… Raynex Win」），不带 --install 传空；
      假 plumesign 打 -80046 退 1 → 共用错误码 login_identity_rejected、不推包
   ⑩ 推包：规则搬到两端共用的 tools/push_pack.py，单测在 tests/push_pack_test.py（11-06 合一；下面两行是原口径，仍由那边核）：
      机上待解批按完整性分：推到一半的盖掉，推完整的留着、其中文件（.pushed）不重推；没有待解批时 .pushed 不算数；机上 .incoming 有 <时刻>_<序号>.tar 残留 → 逐个用 1024 字节全零同名包覆盖、别的名字不碰；
@@ -482,7 +482,7 @@ class Events(unittest.TestCase):   # ⑥ ⑦ ⑧ 机器读事件流与 --from-ex
             import plistlib, zipfile
             self.suffix = suffix
             p = w / 'pkg' / f'{game}.ipa'
-            with zipfile.ZipFile(p, 'w') as z: z.writestr('Payload/S2Arm.app/Info.plist', plistlib.dumps({'S2ABuildID': 'abc-12345678', 'S2AGraphicsMode': 'direct'}))
+            with zipfile.ZipFile(p, 'w') as z: z.writestr('Payload/Raynex.app/Info.plist', plistlib.dumps({'S2ABuildID': 'abc-12345678', 'S2AGraphicsMode': 'direct'}))
             return run.step('ipa 收尾', lambda: (p, '测试游戏'))
         oneclick_win.ipa = ipa
     def tearDown(self):
@@ -646,7 +646,7 @@ class InstallWin(unittest.TestCase):
     def pair_case(self, record, devpush_body):
         """设备服务里有没有配对记录（True / False / OSError）+ 假 s2a-devpush → (结果或 Fail, 事件顺序, devpush 收到的参数)"""
         body = ("open(a[a.index('-o') + 1] + '.ev', 'w').close()\nprint('Installation complete!')\nz = zipfile.ZipFile(a[a.index('-o') + 1], 'w')\n"
-                "z.writestr('Payload/S2Arm.app/Info.plist', b'<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>CFBundleIdentifier</key><string>a.b.T</string></dict></plist>')\nz.close()\n")
+                "z.writestr('Payload/Raynex.app/Info.plist', b'<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>CFBundleIdentifier</key><string>a.b.T</string></dict></plist>')\nz.close()\n")
         with tempfile.TemporaryDirectory() as d:
             ev = Path(d, 'events'); exe = self.fake(d, f"open({str(ev)!r}, 'a').write('sign\\n')\n" + body)
             dp = Path(d, 's2a-devpush'); dp.write_text(f"#!/usr/bin/env python3\nimport sys\na = sys.argv[1:]\nopen({str(ev)!r}, 'a').write('pair ' + ' '.join(a[:3]) + '\\n')\n" + devpush_body); dp.chmod(0o755)
@@ -741,7 +741,7 @@ class InstallWin(unittest.TestCase):
         # D-WFBG / D-ST8X：Mac 上手机只在同一 Wi-Fi，设备服务（usbmux）里没有；调用方给了别的装法 → plumesign 只签名（不 --register-and-install），
         #   签好的包交它装、返回签好包里的包名。期望手写
         body = ("print('args', a)\nz = zipfile.ZipFile(a[a.index('-o') + 1], 'w')\n"
-                "z.writestr('Payload/S2Arm.app/Info.plist', b'<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>CFBundleIdentifier</key><string>a.b.W</string></dict></plist>')\nz.close()\n")
+                "z.writestr('Payload/Raynex.app/Info.plist', b'<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>CFBundleIdentifier</key><string>a.b.W</string></dict></plist>')\nz.close()\n")
         with tempfile.TemporaryDirectory() as d:
             exe = self.fake(d, body); handed = []
             old = install_win.mux_devices; install_win.mux_devices = lambda: []
@@ -750,7 +750,7 @@ class InstallWin(unittest.TestCase):
             finally: install_win.mux_devices = old
             log = Path(d, 'p.log').read_text()
         self.assertEqual(bid, 'a.b.W')
-        self.assertEqual(handed, [['Payload/S2Arm.app/Info.plist']])
+        self.assertEqual(handed, [['Payload/Raynex.app/Info.plist']])
         self.assertNotIn('--register-and-install', log)
 
     def test_target_not_listed_is_not_connected(self):
@@ -769,7 +769,7 @@ class InstallWin(unittest.TestCase):
 
     def test_ok(self):
         body = ("print('args', a)\nprint('Installation complete!')\nz = zipfile.ZipFile(a[a.index('-o') + 1], 'w')\n"
-                "z.writestr('Payload/S2Arm.app/Info.plist', b'<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>CFBundleIdentifier</key><string>a.b.TEAM</string></dict></plist>')\nz.close()\n")
+                "z.writestr('Payload/Raynex.app/Info.plist', b'<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>CFBundleIdentifier</key><string>a.b.TEAM</string></dict></plist>')\nz.close()\n")
         bid, got, log = self.run_fake(body)
         self.assertEqual(bid, 'a.b.TEAM')
         self.assertEqual(got['push'][:2], ['U1', 'a.b.TEAM'])
@@ -779,7 +779,7 @@ class InstallWin(unittest.TestCase):
     def test_given_bundle_is_passed_as_custom_identifier(self):
         # 9401：调用方定的包名（和 Mac 一致的小写团队号）原样交给 plumesign，它就不再自己接大写团队号
         body = ("print('args', a)\nprint('Installation complete!')\nz = zipfile.ZipFile(a[a.index('-o') + 1], 'w')\n"
-                "z.writestr('Payload/S2Arm.app/Info.plist', b'<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>CFBundleIdentifier</key><string>io.s2arm.games.abcde12345</string></dict></plist>')\nz.close()\n")
+                "z.writestr('Payload/Raynex.app/Info.plist', b'<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>CFBundleIdentifier</key><string>io.s2arm.games.abcde12345</string></dict></plist>')\nz.close()\n")
         old_ns = self.ns
         self.ns = lambda d, exe: __import__("argparse").Namespace(**dict(vars(old_ns(d, exe)), bundle="io.s2arm.games.abcde12345"))
         try:
@@ -796,7 +796,7 @@ class InstallWin(unittest.TestCase):
                 "if ident != 'io.s2arm.games.ABCDE12345':\n"
                 "    print(\"Error: Developer API error 9401 (HTTP Some(200)): An App ID with Identifier '\" + ident + \"' is not available.\"); sys.exit(1)\n"
                 "print('Installation complete!')\nz = zipfile.ZipFile(a[a.index('-o') + 1], 'w')\n"
-                "z.writestr('Payload/S2Arm.app/Info.plist', ('<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>CFBundleIdentifier</key><string>' + ident + '</string></dict></plist>').encode())\nz.close()\n")
+                "z.writestr('Payload/Raynex.app/Info.plist', ('<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>CFBundleIdentifier</key><string>' + ident + '</string></dict></plist>').encode())\nz.close()\n")
         old_ns = self.ns
         self.ns = lambda d, exe: __import__("argparse").Namespace(**dict(vars(old_ns(d, exe)), bundle="io.s2arm.games.abcde12345"))
         try:
@@ -826,12 +826,12 @@ class InstallWin(unittest.TestCase):
                 "if has:\n"
                 "    print(\"Error: Developer API error 9401 (HTTP Some(200)): An App ID with Identifier '\" + ident + \".widget' is not available.\"); sys.exit(1)\n"
                 "print('Installation complete!')\nz = zipfile.ZipFile(a[a.index('-o') + 1], 'w')\n"
-                "z.writestr('Payload/S2Arm.app/Info.plist', ('<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>CFBundleIdentifier</key><string>' + ident + '</string></dict></plist>').encode())\nz.close()\n")
+                "z.writestr('Payload/Raynex.app/Info.plist', ('<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>CFBundleIdentifier</key><string>' + ident + '</string></dict></plist>').encode())\nz.close()\n")
         old_ns = self.ns
         def ns(d, exe):
             import zipfile
             with zipfile.ZipFile(Path(d, 'w.ipa'), 'w') as z:
-                z.writestr('Payload/S2Arm.app/Info.plist', b'x'); z.writestr('Payload/S2Arm.app/PlugIns/S2ArmWidget.appex/Info.plist', b'x')
+                z.writestr('Payload/Raynex.app/Info.plist', b'x'); z.writestr('Payload/Raynex.app/PlugIns/S2ArmWidget.appex/Info.plist', b'x')
             return __import__("argparse").Namespace(**dict(vars(old_ns(d, exe)), ipa=str(Path(d, 'w.ipa')), bundle="io.s2arm.games.abcde12345"))
         self.ns = ns
         try:
@@ -852,7 +852,7 @@ class InstallWin(unittest.TestCase):
                 "if '--register-and-install' in a:\n"
                 "    print(\"Error: Developer API error 35 (HTTP Some(200)): A device with number '00000000-0000000000000000' already exists on this team.\"); sys.exit(1)\n"
                 "z = zipfile.ZipFile(a[a.index('-o') + 1], 'w')\n"
-                "z.writestr('Payload/S2Arm.app/Info.plist', b'<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>CFBundleIdentifier</key><string>a.b.TEAM</string></dict></plist>')\nz.close()\n")
+                "z.writestr('Payload/Raynex.app/Info.plist', b'<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>CFBundleIdentifier</key><string>a.b.TEAM</string></dict></plist>')\nz.close()\n")
         bid, got, log = self.run_fake(body)
         self.assertEqual(bid, 'a.b.TEAM')
         self.assertEqual(got['push'][:2], ['U1', 'a.b.TEAM'])
@@ -877,7 +877,7 @@ class InstallWin(unittest.TestCase):
         body = ("import os\nmark = os.path.join(os.path.dirname(sys.argv[0]), 'tried')\n"
                 "if not os.path.exists(mark):\n    open(mark, 'w').close(); print(%r); sys.exit(1)\n"
                 "print('Installation complete!')\nz = zipfile.ZipFile(a[a.index('-o') + 1], 'w')\n"
-                "z.writestr('Payload/S2Arm.app/Info.plist', b'<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>CFBundleIdentifier</key><string>a.b.TEAM</string></dict></plist>')\nz.close()\n") % self.ANISETTE_DNS
+                "z.writestr('Payload/Raynex.app/Info.plist', b'<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>CFBundleIdentifier</key><string>a.b.TEAM</string></dict></plist>')\nz.close()\n") % self.ANISETTE_DNS
         with patch.object(install_win, 'RETRY_WAIT', 0):
             bid, got, log = self.run_fake(body)
         self.assertEqual(bid, 'a.b.TEAM'); self.assertEqual(got['push'][:2], ['U1', 'a.b.TEAM'])

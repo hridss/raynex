@@ -197,7 +197,7 @@ public final class S2ArmShellHostModel {
             return GameTile(id: id, title: nacpTitle(try? Data(contentsOf: ctl.appendingPathComponent("control.nacp"))) ?? id,
                             icon: icon.flatMap { Artwork(id: id + ".icon", data: $0) },
                             state: .broken(reason: shellText("Reinstall from the original computer"),
-                                           detail: shellText("This game was installed from another computer. Its saves and game data are still on this iPhone; in S2Arm on that computer, click “Export…” for this game, tick this iPhone and start to bring it back.")))
+                                           detail: shellText("This game was installed from another computer. Its saves and game data are still on this iPhone; in Raynex on that computer, click “Export…” for this game, tick this iPhone and start to bring it back.")))
         }
     }
 
@@ -299,7 +299,7 @@ public final class S2ArmShellHostModel {
         case 5: .needsGameUpdate
         case 6: .needsCertificate(.notInstallerCertificate)
         case 7: .broken(reason: shellText("Signing rejected: app ID mismatch"),
-                        detail: shellText("This iPhone signed this game again here and still rejected it. This app's bundle ID doesn't match the App ID in its provisioning profile (an explicit App ID profile, with each app keeping its own bundle ID), so signing on this iPhone doesn't pass. Push this game again from S2Arm on your computer, or ask whoever issued the certificate for a wildcard (*) profile."))
+                        detail: shellText("This iPhone signed this game again here and still rejected it. This app's bundle ID doesn't match the App ID in its provisioning profile (an explicit App ID profile, with each app keeping its own bundle ID), so signing on this iPhone doesn't pass. Push this game again from Raynex on your computer, or ask whoever issued the certificate for a wildcard (*) profile."))
         default: listed
         }
     }

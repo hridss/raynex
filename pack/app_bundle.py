@@ -28,7 +28,7 @@ if __package__ in (None, ''):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from pack.shell.manifest import validate_download_paths
 from pack import widget_ext
-from pack.orch.dirrename import rename_dir   # 目录改名带 Windows 杀软 / 索引占用退避重试（#361；D-ZPA3：刚组装完的 S2Arm.app 改名就位报 WinError 5）
+from pack.orch.dirrename import rename_dir   # 目录改名带 Windows 杀软 / 索引占用退避重试（#361；D-ZPA3：刚组装完的 Raynex.app 改名就位报 WinError 5）
 
 
 class BundleError(ValueError):
@@ -240,8 +240,8 @@ def assemble(template_app, output_app, *, bundle_id, display_name, icon, metadat
         raise BundleError('显示名须为非空字符串')
     if not display_name.isascii():   # 侧载工具（AltServer 等）拿 CFBundleDisplayName 建 App ID，苹果只收 ASCII；本地化名走 localized_names
         raise BundleError(f'Info.plist 的显示名须为 ASCII（中文名放 localized_names）：{display_name}')
-    if Path(output_app).name != 'S2Arm.app':
-        raise BundleError('输出目录名必须是 S2Arm.app，显示名由 plist 决定')
+    if Path(output_app).name != 'Raynex.app':
+        raise BundleError('输出目录名必须是 Raynex.app，显示名由 plist 决定')
     source, entries = _tree(template_app, unsigned=True)
     _info(source)
     values = dict(metadata or {})
@@ -386,7 +386,7 @@ def write_ipa(signed_app, output_ipa):
     app, entries = _tree(signed_app)
     executable = _executable_paths(app, entries)
     count, total, (biggest, biggest_size) = _zip32_budget(entries)
-    if count + 2 > ZIP32_ENTRIES:   # 另有 Payload/ 与 Payload/S2Arm.app/ 两个目录条目
+    if count + 2 > ZIP32_ENTRIES:   # 另有 Payload/ 与 Payload/Raynex.app/ 两个目录条目
         raise BundleError(f'App 有 {count} 个条目，超过非 zip64 归档的 {ZIP32_ENTRIES} 个上限（侧载工具读不了 zip64）')
     if biggest_size > ZIP32_ENTRY_MAX:
         raise BundleError(f'单个文件超过 zip 32 位上限（{ZIP32_ENTRY_MAX} 字节）、侧载工具读不了：{biggest}（{biggest_size} 字节）')
@@ -397,7 +397,7 @@ def write_ipa(signed_app, output_ipa):
         try:
             with os.fdopen(fd, 'w+b') as stream:
                 archive = _Zip32Writer(stream)
-                prefix = 'Payload/S2Arm.app/'
+                prefix = 'Payload/Raynex.app/'
                 archive.add_dir('Payload/')
                 archive.add_dir(prefix)
                 for path, rel, directory in entries:

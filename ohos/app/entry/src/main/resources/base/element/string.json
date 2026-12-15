@@ -10,7 +10,7 @@
     },
     {
       "name": "EntryAbility_label",
-      "value": "S2Arm"
+      "value": "Raynex"
     },
     {
       "name": "cancel",
@@ -794,7 +794,7 @@
     },
     {
       "name": "diagnostics_file_name",
-      "value": "S2Arm-诊断-%s.txt"
+      "value": "Raynex-诊断-%s.txt"
     }
   ]
 }

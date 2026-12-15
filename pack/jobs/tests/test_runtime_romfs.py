@@ -153,7 +153,7 @@ class RuntimeRomfs(unittest.TestCase):
         (self.dest / "manifest.json").write_text(json.dumps(manifest))
         doubts = []
         self.assertEqual(build.validate_runtime(self.c, self.dest, files=False, doubts=doubts)["schema"], 2)
-        self.assertEqual(doubts, ["运行版本清单对不上（schema=2, engine=S2Arm, target=macos-arm64）", "运行文件 main 缺失或大小不符"])
+        self.assertEqual(doubts, ["运行版本清单对不上（schema=2, engine=Raynex, target=macos-arm64）", "运行文件 main 缺失或大小不符"])
         with self.assertRaises(Failure) as error:
             build.validate_runtime(self.c, self.dest, files=False)
         self.assertEqual(error.exception.code, "runtime_invalid")

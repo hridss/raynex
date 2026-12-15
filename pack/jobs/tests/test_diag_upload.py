@@ -3,7 +3,7 @@
   ① 没配上传地址 → 失败码 diag_upload_failed（界面据此退回导出），临时包不留在机器上
   ② 服务回 {"code": "D-7K3Q"} → 结果 code = D-7K3Q；服务收到的是一份 zip，里面有 manifest.json，带了 operations 时还有 logs/error-summary.log（错误摘要正文）
   ③ 照服务端协议：400 / 413 用服务端给玩家的 message；429 说稍后再试；回的不是 D-xxxx 短码 / 连不上 → 都是 diag_upload_failed；
-     5xx 重试一次（第二次成功就拿到码）；请求头带 X-S2Arm-Client: mac|windows/<版本>、User-Agent 是 S2Arm 自己的（Python 缺省的被 Cloudflare 拦，403 / 1010）
+     5xx 重试一次（第二次成功就拿到码）；请求头带 X-Raynex-Client: mac|windows/<版本>、User-Agent 是 Raynex 自己的（Python 缺省的被 Cloudflare 拦，403 / 1010）
   ⑥ 诊断包 manifest.json 带 "schema": 1（服务端收件规则，没有判 not_diag）
   ⑦ 成功结果带预填新帖链接：模板 问题回报.yml、logs = 短码、platform 是模板下拉里逐字存在的选项、标题前缀「[问题] 」
   ④ 包超过 30 MB 上限 → 不传，diag_upload_failed
@@ -101,7 +101,7 @@ class DiagUploadTests(JobCase):
         self.assertTrue(svc.agents[0].startswith("S2Arm/"), svc.agents[0])   # Python 缺省 UA 被 Cloudflare 拦（403 / 1010）
         self.assertIn("logs/error-summary.log", names)
         text = zipfile.ZipFile(io.BytesIO(data)).read("logs/error-summary.log").decode()
-        self.assertIn("S2Arm 错误摘要", text)
+        self.assertIn("Raynex 错误摘要", text)
 
     def test_service_errors_are_upload_failures(self):
         cases = ((400, '{"error": "forbidden_file", "message": "包里有不允许上传的文件。"}'.encode(), "包里有不允许上传的文件"),
@@ -194,7 +194,7 @@ class DiagUploadTests(JobCase):
         first, second = (zipfile.ZipFile(io.BytesIO(d)).namelist() for _, d in svc.got)
         self.assertNotIn("logs/error-summary.log", first)
         self.assertIn("logs/error-summary.log", second)
-        self.assertIn("S2Arm 错误摘要", zipfile.ZipFile(io.BytesIO(svc.got[1][1])).read("logs/error-summary.log").decode())
+        self.assertIn("Raynex 错误摘要", zipfile.ZipFile(io.BytesIO(svc.got[1][1])).read("logs/error-summary.log").decode())
 
     def test_upload_without_library(self):   # ⑨
         svc = FakeService()

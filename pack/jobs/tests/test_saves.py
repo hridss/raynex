@@ -55,7 +55,7 @@ class SaveTests(unittest.TestCase):
             with zipfile.ZipFile(big, "w", zipfile.ZIP_DEFLATED) as z:
                 z.writestr("manifest.json", b" " * (9 << 20))
             with zipfile.ZipFile(small, "w") as z:
-                z.writestr("manifest.json", json.dumps({"format": "S2ArmSave"}))
+                z.writestr("manifest.json", json.dumps({"format": "RaynexSave"}))
             with patch.object(zipfile.ZipFile, "read", side_effect=AssertionError("oversized manifest was read")) as r:
                 self.assertTrue(saves.own_backup(big))
                 self.assertEqual(r.call_count, 0)

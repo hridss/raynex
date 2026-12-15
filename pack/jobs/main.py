@@ -44,6 +44,7 @@ import ipa
 import layout
 import patches
 import library
+import nextendo
 import winproc
 import saves
 import save_previous
@@ -175,7 +176,8 @@ def _run_request(request_path, *, context_class=Context, operation_overrides=Non
                   "layoutSet": install.layout_set,   # 出法：通用 S2Arm / 独立 App（一 App 一游戏，0.6.3）
                   "saveStatus": saves.status, "saveBackup": saves.backup, "saveInspect": saves.inspect, "saveRestore": saves.restore, "savePrevious": save_previous.status, "saveRestorePrevious": save_previous.restore, "saveDiscardSeed": saves.discard_seed,
                   "community": community.listing, "communitySave": community.save, "patchMatch": patches.match, "sgradeScan": sgrade.scan, "sgradeUpgradeGame": sgrade.upgrade_one, "sgradeUpgradeBatch": sgrade.upgrade_batch, "sgradeUpgradeStop": sgrade.upgrade_stop, "sgradeUpgradeStatus": sgrade.upgrade_status, "updateHints": host_update.update_hints, "phoneOverview": host_update.phone_overview, "sgradeMac": sgrade.mac_all, "sgradeReenable": sgrade.reenable, "devCert": devcert.operation, "diagCode": diagcode.operation, "export": export_plan.export,
-                  "android": android_export.build_job, "androidDevices": android_export.devices_job}
+                  "android": android_export.build_job, "androidDevices": android_export.devices_job,
+                  "nextendoStatus": nextendo.status, "nextendoSignIn": nextendo.sign_in, "nextendoSignOut": nextendo.sign_out, "nextendoSetEnabled": nextendo.set_enabled}
     if operation_overrides:
         operations.update(operation_overrides)
     try:
@@ -183,7 +185,7 @@ def _run_request(request_path, *, context_class=Context, operation_overrides=Non
             raise Failure("不支持的任务类型。")
         if c.operation == "import" and c.r.get("partialResults") is True:   # 默认路径不带 sources（结果与任务记录同 #124 之前）
             c.import_result = library.initial_import_result(c)
-        if c.operation not in saves.OPERATIONS and c.operation not in ORCHESTRATION + DEVICE_ONLY:
+        if c.operation not in saves.OPERATIONS and c.operation not in ORCHESTRATION + DEVICE_ONLY + NEXTENDO_ONLY:
             embedded.install(c)
         if c.operation not in NO_LIBRARY:
             layout.ensure(c)   # 旧布局的库先一次性整理成新结构（layout.py），之后各作业只按新布局找路径
@@ -249,8 +251,8 @@ def _run_request(request_path, *, context_class=Context, operation_overrides=Non
 
 
 def forget_host_registrations(c):
-    """#2024：出包、准备、导入这类作业把内置宿主 S2ArmGame.app 当辅助工具执行（GLSLC / Oodle 工具模式、管线归档），
-    系统一执行带 Info.plist 的 .app 就登记它，「App」启动器里随即多一个 S2ArmGame。原先只有起局收尾注销（build.launch），
+    """#2024：出包、准备、导入这类作业把内置宿主 RaynexGame.app 当辅助工具执行（GLSLC / Oodle 工具模式、管线归档），
+    系统一执行带 Info.plist 的 .app 就登记它，「App」启动器里随即多一个 RaynexGame。原先只有起局收尾注销（build.launch），
     这些作业结束后登记一直留着。作业环境给过内置宿主（core.Context.env 记 host_app）就在结束时注销一遍；注销失败不影响作业结果"""
     app = getattr(c, "host_app", None)
     if app is None:
@@ -334,8 +336,9 @@ def background_priority():
 KEEP_AWAKE = ("build", "ipa", "android", "install", "installUpdate", "installRestore", "exportPush", "tvInstall", "tvExport", "updateGame")   # 出包 / 推送 / 更新这款（重编着色器库可能几小时，11-21）期间电脑不空闲休眠（awake.py；v0.3.1 玩家推大包被休眠打断成「传输中断」）
 HEAL_AFTER = ("import", "build", "ipa")   # 结束时顺手把还叫游戏号的文件夹改英文名（layout.heal_folder_names）
 ORCHESTRATION = ("export",)   # 只起子作业的编排：引擎副本、游戏库结构由每一步的子作业自己核（剃刀 H13）
+NEXTENDO_ONLY = ("nextendoStatus", "nextendoSignIn", "nextendoSignOut", "nextendoSetEnabled")   # 在线联机登录只碰私有目录，不要引擎副本 / 游戏库
 DEVICE_ONLY = ("androidDevices",)   # 只问已连接设备（adb），不碰引擎副本与游戏库
-NO_LIBRARY = ORCHESTRATION + DEVICE_ONLY + ("preflight", "prepareEngine", "downloadMetal", "downloadIosPlatform", "installDotnet", "targetDevice", "setup", "signingProject", "devCert", "appleLogin", "appleAccount")
+NO_LIBRARY = ORCHESTRATION + DEVICE_ONLY + NEXTENDO_ONLY + ("preflight", "prepareEngine", "downloadMetal", "downloadIosPlatform", "installDotnet", "targetDevice", "setup", "signingProject", "devCert", "appleLogin", "appleAccount")
 
 
 def parser():

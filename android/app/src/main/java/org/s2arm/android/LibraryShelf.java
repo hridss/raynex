@@ -137,17 +137,13 @@ final class LibraryShelf extends FrameLayout {
         info.addView(played, below);
         addView(info, new LayoutParams(-1, -2, Gravity.TOP));
 
-        // 空库（同 iOS EmptyLibraryView 的说法）：每款两个文件放进「放这里导入」，回到这里自动导入（App 启动 / 回前台时扫）；
-        //   给「刷新」马上再扫一遍，「怎么拷进来」开导入说明（数据线 / 文件管理器 / 电脑 S2Arm 推 / 用 S2Arm 打开）
+        // 空库：先去设置里加一个游戏目录，再把每款的两个文件放进去；给「刷新」和「怎么拷进来」两个入口
         emptyBox = new LinearLayout(context);
         emptyBox.setOrientation(LinearLayout.VERTICAL);
         emptyBox.setGravity(Gravity.CENTER_HORIZONTAL);
         empty = text(context, 18, Typeface.BOLD, 0xFFFFFFFF);
         empty.setGravity(Gravity.CENTER);
-        File[] media = context.getExternalMediaDirs();
-        String folder = ImportFolder.shown(media == null || media.length == 0 ? null : media[0],
-            android.os.Environment.getExternalStorageDirectory(), context.getPackageName());
-        empty.setText(context.getString(R.string.library_empty) + "\n" + context.getString(R.string.library_empty_hint, folder));
+        empty.setText(context.getString(R.string.library_empty) + "\n" + context.getString(R.string.library_empty_hint));
         empty.setLineSpacing(6 * dp, 1);
         emptyBox.addView(empty, new LinearLayout.LayoutParams(-1, -2));
         LinearLayout actions = new LinearLayout(context);
