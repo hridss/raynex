@@ -195,9 +195,11 @@
         "shell/Sources/ShellUI/Resources/s-gold.png",
         "android/app/src/main/res/mipmap-*/ic_s2arm_background.png",
         "android/app/src/main/res/mipmap-*/ic_s2arm_foreground.png",
-        "android/app/src/main/res/drawable-*/ic_stat_s2arm.png"
+        "android/app/src/main/res/drawable-*/ic_stat_s2arm.png",
+        "ohos/app/entry/src/main/resources/base/media/app_icon.png",
+        "ohos/app/AppScope/resources/base/media/app_icon.png"
       ],
-      "reason": "自家 S2Arm 应用图标（同目录 AppIcon.svg 为源稿）、透明底字标，和由应用图标生成的金色 S（毛玻璃双色：香槟金 + 玫瑰金，make_s_gold.py）；安卓自适应图标两层由同一张 AppIcon-1024.png 缩放 / 取边缘色生成；通知栏小图标是同一张图里 S 的轮廓（白色 + 透明度）。"
+      "reason": "自家 S2Arm（对外品牌 Raynex）应用图标：AppIcon-source.jpg 为原图，AppIcon-1024.png / AppIcon-iOS.png / AppIcon-macOS-1024.png 由 make_app_icons.swift 生成；透明底字标；由旧版图标生成的金色 S（毛玻璃双色：香槟金 + 玫瑰金，make_s_gold.py）；安卓自适应图标两层由 AppIcon-1024.png 缩放 / 取边缘色生成，通知栏小图标是白色 R 轮廓；鸿蒙 app_icon.png 为同一张图加圆角。"
     },
     {
       "id": "own_v060_posters",
@@ -592,7 +594,7 @@
       "id": "own_brand_wordmark_raynex",
       "categories": ["game_screenshot"],
       "paths": ["docs/images/raynex-wordmark.png", "docs/images/raynex-wordmark-transparent.png"],
-      "reason": "对外品牌字标（Raynex）：HTML/CSS 渲染的字标导出图，不含游戏画面、封面、密钥或存档。"
+      "reason": "对外品牌字标（Raynex）：深色底上的青白发光 raynex 字标去黑底导出的透明图，不含游戏画面、封面、密钥或存档。"
     }
   ],
   "boundaries": {

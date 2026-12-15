@@ -14,7 +14,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 HERE = Path(__file__).resolve().parent
-SRC = HERE.parents[2] / "docs/images/s2arm-wordmark-transparent.png"
+SRC = HERE.parents[2] / "docs/images/raynex-wordmark-transparent.png"
 BG, CARD, LINE, CREAM, TRACK = "#111113", "#1c1c1f", "#34343a", "#f5ead6", "#26262a"
 SS = 4   # 先按 4 倍画再缩，圆角边缘平滑
 

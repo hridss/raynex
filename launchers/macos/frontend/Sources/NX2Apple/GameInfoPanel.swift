@@ -8,7 +8,7 @@ import NXLauncher
 import S2ArmAppleAdapter
 
 /// 游戏封面；没有封面放 S2Arm 图标。
-/// 没封面时的透明底白字字标（只放深色底，启动器固定深色）。
+/// 没封面时的透明底 Raynex 字标（只放深色底，启动器固定深色）。
 enum BrandArt {
     static let wordmark: NSImage = Bundle.main.url(forResource: "wordmark-transparent", withExtension: "png").flatMap(NSImage.init(contentsOf:)) ?? NSImage()
 }

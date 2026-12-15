@@ -67,7 +67,7 @@ func render(scale: Int, preview: Bool = false) -> NSBitmapImageRep {
 
     color(0x0b0b0c).setFill(); NSRect(origin: .zero, size: canvas).fill()
     glow(100, -40, 460, color(0x756044, 0.14))
-    // 透明底的字标（启动器关于页同一份）：官网那张 docs/images/s2arm-wordmark.png 带黑底，在渐变背景上会露出一块黑框
+    // 透明底的 Raynex 字标（启动器关于页同一份）：去黑底导出，在渐变背景上不会露出黑框
     let wordmark = NSImage(contentsOf: assets.appendingPathComponent("wordmark-transparent.png"))!
     let markHeight: CGFloat = 30
     image(wordmark, NSRect(x: 40, y: 31, width: markHeight * wordmark.size.width / wordmark.size.height, height: markHeight))

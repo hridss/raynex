@@ -1,4 +1,5 @@
 # 用法：python3 launchers/macos/Branding/make_s_gold.py launchers/macos/Branding/AppIcon-1024.png launchers/macos/Branding/s-gold.png
+#   注：s-gold.png 是旧版（玻璃 S）图标派生的 S 级标识，现 AppIcon-1024.png 已换成 Raynex R 图标，重跑本脚本需提供旧版图标作输入
 #   生成后同一份拷到 shell/Sources/ShellUI/Resources/s-gold.png（iOS 游戏设置的 S 级优化专区用）
 # 金色 S（毛玻璃 · 双色拼接）：按图标底色把每个像素还原成「半透明颜色 + 透明度」（去掉底色），原图的玻璃质感、亮边、中缝原样保留；
 #   再按原图红 / 蓝两半分别换色（色相、饱和度换成目标两色，明度不动）

@@ -349,10 +349,10 @@ struct LauncherView: View {
             // 点品牌字标回欢迎页（社区贡献者补丁 #2）
             HStack(alignment: .center, spacing: LauncherTheme.Space.medium) {
                 Button { installFor = nil; model.goToLibrary(); model.welcomeHome = true } label: {
-                    // 字标 957×247，左边 247×247 是 S 图标：右侧按钮太宽（法语窄窗口）时只留图标，不被挤到红绿灯上
+                    // Raynex 字标只有文字：右侧按钮太宽（法语窄窗口）时缩成 App 图标（R），不被挤到红绿灯上
                     ViewThatFits(in: .horizontal) {
                         wordmark
-                        wordmark.frame(width: 28, alignment: .leading).clipped()
+                        Image(nsImage: NSApp.applicationIconImage).resizable().interpolation(.high).frame(width: 28, height: 28)
                     }
                 }
                 .controllerButtonStyle(.plain).controllerID("top.brand").accessibilityLabel(brand).layoutPriority(1)

@@ -27,4 +27,4 @@ for i, s in enumerate(("circle", "squircle", "square")): sheet.alpha_composite(m
 sheet.save(f"{out}/preview_masks.png")
 # 安全圆（66dp）核对：前景不透明像素到中心的最大距离 / 画布，与 33/108 比
 a = Image.open(f"{out}/xxxhdpi_fg.png").split()[3].load(); c = n / 2; r = 0
-print("前景最远不透明像素半径", "%.1f dp" % (max(((x - c) ** 2 + (y - c) ** 2) ** .5 for y in range(n) for x in range(n) if a[x, y] > 8) * 108 / n), "（整张方图的角，非 S 本体）")
+print("前景最远不透明像素半径", "%.1f dp" % (max(((x - c) ** 2 + (y - c) ** 2) ** .5 for y in range(n) for x in range(n) if a[x, y] > 8) * 108 / n), "（整张方图的角，非 R 本体）")

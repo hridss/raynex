@@ -880,7 +880,7 @@ def assemble(c, gid, others=(), *, failed=(), root=None, dest=None, agreed=None,
         c.diagnostic("「" + "」「".join(deleted) + "」已从游戏库删除，新版 Raynex 里不再包含它们；手机上的存档还在。", code="job_failed", severity="warning")  # 非玩家句
     if not roots:
         raise Failure("手机上的 Raynex 里没有别的游戏了。", code="job_failed")
-    icon = c.engine / "launchers/macos/Branding/AppIcon-iOS.png"   # iPhone 用鲜艳版玻璃 S（11-13 维护者：Mac 不动，只换 iOS）；宿主永远用 S2Arm 自己的图标，不退回某款游戏的（游戏图标只进 Games/<游戏号>/）
+    icon = c.engine / "launchers/macos/Branding/AppIcon-iOS.png"   # iPhone 用 Raynex 应用图标；宿主永远用 S2Arm 自己的图标，不退回某款游戏的（游戏图标只进 Games/<游戏号>/）
     if not icon.is_file():
         raise Failure("这个 Raynex 安装包不完整（缺应用图标），请重新下载 Raynex。", code="engine_incomplete")
     out = Path(dest) if dest else Path(tempfile.mkdtemp(prefix=".container-", dir=c.library))
