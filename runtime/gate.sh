@@ -133,8 +133,10 @@ judge() {   # judge <键>：按 $OUT 里这一组的结果判，绿 G+1 / 红 R+
 #   按原顺序取「判据 / 红 / 崩溃」特征行 ∪ 末尾 20 行（不重复），封顶约 4 KB、按字节截后去掉截断的半个字。只用于红组，绿组日志不变
 #   判据行（FAIL / ✗ / 不通）排最前：11-23 nvn_hybrid「19 项 1 项不符」三次红，前面几十行【红】环境噪声（地址窗口、着色器库没建）先占满 4 KB，
 #   那条 FAIL 被截掉，留存日志里查不到是哪一项不符。其余特征行与末尾 20 行照原顺序跟在后面
+#   awk 按字节跑（LC_ALL=C，12-11）：macOS 自带 awk 在 UTF-8 区域设置下碰到截断的半个汉字就报 towc 错、整段中止，
+#   一台 Mac 门禁机上「本机没有 libavc 源码包」那行缺件报错因此没进门禁日志，只剩「异常退出（rc=2）」；特征字都是 UTF-8 字节串，按字节照样匹配，输出再由 iconv 清掉坏字节
 red_excerpt() {
-  awk '{ L[NR] = $0 } END { s = NR - 19
+  LC_ALL=C awk '{ L[NR] = $0 } END { s = NR - 19
          for (i = 1; i <= NR; i++) if (L[i] ~ /FAIL|✗|不通/) { print L[i]; P[i] = 1 }
          for (i = 1; i <= NR; i++)
            if (!(i in P) && (i >= s || L[i] ~ /【红】|unrecognized selector|[Aa]ssertion|[Aa]ssert\(|signal|SIG[A-Z]+|Terminating app|uncaught exception|libc\+\+abi|Abort trap|Segmentation fault|Bus error|EXC_[A-Z_]+|panic|Killed/)) print L[i] }' \
@@ -186,11 +188,27 @@ depskip() {   # depskip <键…>：可跳过的组（空格分隔）；不跳就
     *) return 0;;
   esac; done
   # 闭包算不出（脚本出错）→ 全跑：先收进变量再判退出码（原写法 `done < <(…) || return 0` 只看 while 的退出码，脚本失败时头文件被静默丢掉、同批的源照常收窄 = 假绿）
-  #   完整门禁逐个头文件算：哪一个没有源 include 它（可能是脚本 / 数据在读、或用宏拼的 include）→ 全跑；只编一起算（没有源用到 = 不影响编译）
-  if [ ${#h[@]} -gt 0 ]; then local x hs y
+  #   完整门禁共用一次索引，但逐头判空：哪一个没有源 include 它（可能是脚本 / 数据在读、或用宏拼的 include）→ 全跑；只编一起算（没有源用到 = 不影响编译）
+  if [ ${#h[@]} -gt 0 ]; then local x hs y nsrc
     if [ -n "$bo" ]; then hs=$(S2A_GATE_STEP=0 python3 -B tools/include_closure.py "${h[@]}" 2> /dev/null) || return 0
-    else hs=; for y in "${h[@]}"; do x=$(S2A_GATE_STEP=0 python3 -B tools/include_closure.py "$y" 2> /dev/null) && [ -n "$x" ] || return 0; hs="$hs"$'\n'"$x"; done; fi
-    while IFS= read -r x; do [ -n "$x" ] && c+=("$x"); done <<< "$hs"; fi
+      while IFS= read -r x; do [ -n "$x" ] && c+=("$x"); done <<< "$hs"
+    else
+      # 追加结束标记，保留命令替换会吃掉的末尾换行。
+      hs=$(S2A_GATE_STEP=0 python3 -B tools/include_closure.py --per-root "${h[@]}" 2> /dev/null && printf .) || return 0
+      {
+        for y in "${h[@]}"; do
+          IFS= read -r x && [ "$x" = "$y" ] || return 0
+          nsrc=${#c[@]}
+          while IFS= read -r x && [ "$x" != . ]; do case $x in
+            /*) return 0;;
+            *.c|*.m|*.mm|*.cpp|*.cc|*.S|*.s) c+=("$x");;
+            *) return 0;;
+          esac; done
+          [ "$x" = . ] && [ "${#c[@]}" -gt "$nsrc" ] || return 0
+        done
+        IFS= read -r x && [ "$x" = . ] && ! IFS= read -r x || return 0
+      } <<< "$hs"
+    fi; fi
   [ ${#c[@]} -gt 0 ] || { [ -n "$bo" ] && [ ${#h[@]} -gt 0 ] && echo "$*"; return 0; }   # 只编：改的头文件没有源用到 → 一组都不用编
   st=${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/gate_depskip; day=$(date +%Y%m%d); mkdir -p "$st" 2> /dev/null || return 0
   [ -n "$bo" ] || [ -f "$st/full.$day" ] || { : > "$st/full.$day"; return 0; }   # 每天这台机器第一次：全跑（只编不做这一步：编译结果不随天变）

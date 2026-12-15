@@ -3,6 +3,8 @@
 # FPS_WIDEN_LIB 指向与被测源码一致、预先准备的生产 Widen。
 # FPS_SOURCE_ROOT 可指固定旧工作树；测试源码始终使用本脚本旁的同一份，用于旧红 / 新绿。
 set -euo pipefail
+# 上屏类测试不抢前台（12-12）：生产前端不激活本 App，焦点事件在测试进程内投递（graphics/nvn/tests/test_window_top.h）；手调时可设 0 退回旧行为
+export S2A_FRONT_NO_ACTIVATE=${S2A_FRONT_NO_ACTIVATE:-1}
 test_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)
 root=${FPS_SOURCE_ROOT:-$test_root}
 cd "$root"
@@ -30,6 +32,9 @@ for src in "$root"/runtime/src/*.c "$root"/runtime/src/*.S "$root/platform/apple
 done
 front_srcs=$(printf '%s\n' 'fps-limit-front:;@echo $(HOST_SRCS)' | make -s -f "$root/launchers/macos/build.mk" -f - fps-limit-front S2A_MAC_FRONTEND=1)
 read -r -a front_srcs <<< "$front_srcs"
+# Mac 前端要的系统框架同样从 launchers/macos/build.mk 的 HOST_LIBS 读、不手抄（12-12：#2833 前端加 ios/web_page.m 与 -framework WebKit，手抄的框架表没跟上，链接报 _OBJC_CLASS_$_WKWebView 未定义）
+front_libs=$(printf '%s\n' 'fps-limit-front-libs:;@echo $(HOST_LIBS)' | make -s -f "$root/launchers/macos/build.mk" -f - fps-limit-front-libs S2A_MAC_FRONTEND=1)
+read -r -a front_libs <<< "$front_libs"
 [[ ${#front_srcs[@]} -gt 0 ]] || { echo '生产 Mac 前端源文件清单为空' >&2; exit 2; }
 for rel in "${front_srcs[@]}"; do
     object="$out/front_${rel//\//_}.o"
@@ -44,7 +49,7 @@ xcrun --sdk macosx clang "${common[@]}" -std=gnu11 -fobjc-arc \
     -I"$root/graphics/nvn/gfx/nvn" -I"$root/graphics/nvn/gfx/nvn/include" -I"$root/graphics/nvn/host" \
     -I"$root/graphics/nvn/third_party/vulkan-headers/include" \
     "$test_root/graphics/nvn/tests/t_fps_limit.m" "${objects[@]}" "$out/nvn/mac/libnvn.a" "$out/gal/mac/libnxgal.a" "$out/dsx/mac/libdsx.a" "$widen" \
-    -o "$out/t_fps_limit" -Wl,-dead_strip -Wl,-export_dynamic -Wl,-u,_s2a_mac_front_layer -Wl,-u,_nxgal_gpu_hold "${weak_flags[@]}" \
+    -o "$out/t_fps_limit" -Wl,-dead_strip -Wl,-export_dynamic -Wl,-u,_s2a_mac_front_layer -Wl,-u,_nxgal_gpu_hold "${weak_flags[@]}" "${front_libs[@]}" \
     -Wl,-rpath,"$(dirname "$widen")" -framework AppKit -framework GameController -framework CoreHaptics -framework CoreBluetooth -framework IOKit -framework Metal -framework Foundation \
     -framework QuartzCore -framework CoreGraphics -framework ImageIO -framework UniformTypeIdentifiers -lc++ > "$out/link.log" 2>&1
 shasum -a 256 "$test_root/graphics/nvn/tests/t_fps_limit.m" "${objects[@]}" "$out/nvn/mac/libnvn.a" "$out/gal/mac/libnxgal.a" "$out/dsx/mac/libdsx.a" "$widen" "$out/t_fps_limit" > "$out/link-inputs.sha256"
@@ -78,6 +83,7 @@ run_case() {
     if [[ "$pin" != 0 ]]; then run_env+=(DM_FPS="$pin"); fi
     if [[ "$return_one" == 1 ]]; then run_env+=(FPS_TEST_RETURN_ONE=1); fi
     if [[ "$focus" == 1 ]]; then run_env+=(FPS_TEST_FOCUS=1); fi
+    if [[ "$focus" == 1 && ${FPS_FOCUS_BREAK_RUN:-0} == 1 ]]; then run_env+=(FPS_TEST_FOCUS_BREAK=1); fi
     if [[ "$stall" == 1 ]]; then run_env+=(FPS_TEST_STALL=1 DM_TEST_LINK_STALL=0.5,0.5); fi
     if [[ "$split" == 1 ]]; then run_env+=(FPS_TEST_SPLIT=1); fi
     if [[ "$flap" == 1 ]]; then run_env+=(FPS_TEST_FLAP=1); fi
@@ -151,7 +157,9 @@ run_case() {
         if [[ "$status" == 2 ]]; then incomplete=$((incomplete + 1)); fi
         # 门禁的树会被下一局复用，格子日志留不住、只剩红摘要：把这一格判红的那几行和末 4 行随红打出来。
         #   行首用「✗」：graphics/gate.sh evidence 摘 ^(✗ |不通 |FAIL) 前 20 行（同 t_present_settings.sh）
-        { /usr/bin/grep -aE '^(FAIL |UNTESTED)|command buffer.*error|GPU Address Fault|Page ?Fault|FATAL|failed assertion|Metal Validation Error' "$out/$name.log" | head -n 6
+        #   先打窗口状态（被测窗口可见 / 被遮挡 / 前台）：真实呈现回调 0 张时用它分「窗口没上屏（环境）」和「上屏路径在负载下饿死（缺陷）」
+        { /usr/bin/grep -a -E '^(窗口状态|窗口遮挡)' "$out/$name.log" | head -n 6
+          /usr/bin/grep -aE '^(FAIL |UNTESTED)|command buffer.*error|GPU Address Fault|Page ?Fault|FATAL|failed assertion|Metal Validation Error' "$out/$name.log" | head -n 6
           tail -n 4 "$out/$name.log"; } 2> /dev/null | cut -c1-200 | sed "s/^/✗ 尾 ${name}｜/" >&2
     fi
     /usr/bin/grep -E '实际窗口屏幕|实际显示链接计数频率|真实时钟|实际显示周期|NVN present 只入队|HUD有效目标|HUD慢帧|UNTESTED|fps limit:' "$out/$name.log" || true
@@ -159,6 +167,13 @@ run_case() {
 if [[ ${FPS_FOCUS_ONLY:-0} == 1 ]]; then
     for backend in mtl4 mtl3; do run_case "$backend" 1 nvn 30 3 60 50 1 0 0 0 0 1; done
     printf 'fps limit focus probes: %d/2 passed, %d untested (logs: %s)\n' "$((cases - bad))" "$incomplete" "$out"
+    # 【负对照开始】焦点模拟开着时，把生产窗口委托的失 / 得 key 处理换成空实现（处理路径坏掉）：焦点格必须红
+    if [[ "$S2A_FRONT_NO_ACTIVATE" == 1 ]]; then
+        b0=$bad; FPS_FOCUS_BREAK_RUN=1 run_case mtl4 1 nvn 30 3 60 50 1 0 0 0 0 1 2> /dev/null || true
+        if [[ $bad -gt $b0 ]]; then bad=$b0; echo 'PASS 负对照：生产失 / 得 key 处理换成空实现后焦点格判红'
+        else bad=$((b0 + 1)); echo 'FAIL 负对照：处理路径坏掉焦点格仍判绿（焦点判据测不出处理路径）'; fi
+    fi
+    # 【负对照结束】
 elif [[ ${FPS_SPLIT_ONLY:-0} == 1 ]]; then
     # 取图与上屏分在两个线程（牧场物语形态）：节拍仍是 60 / 30 帧，不随上屏线程走丢
     run_case mtl4 0 nvn 0 1 60 16.666667 0 0 0 0 0 0 0 1; run_case mtl4 0 nvn 30 1 60 33.333333 0 0 0 0 0 0 0 1

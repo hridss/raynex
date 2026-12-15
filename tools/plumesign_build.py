@@ -30,11 +30,11 @@ PATCHES = ROOT / "launchers/windows/third_party/impactor/patches"
 UPSTREAM = "https://github.com/claration/Impactor"
 TAG = "v2.7.3"
 UPSTREAM_TREE = "7e4416b8e8ca942c305c8172b3f887a0c12fad10"   # 上游 v2.7.3 提交 2ba32ea4 的源码树
-RUSTC = {"win32": "1.99.1", "darwin": "1.94.0"}   # 各平台钉的 Rust 版本（换版本要重核产物、改这里和 impactor.BUNDLED）
+RUSTC = {"win32": "1.99.1", "darwin": "1.94.0", "linux": "1.99.1"}   # 各平台钉的 Rust 版本（换版本要重核产物、改这里和 impactor.BUNDLED）
 EPOCH = "1794960000"   # SOURCE_DATE_EPOCH
 # 编译目录固定成同一个绝对路径（macOS）：苹果链接器算 LC_UUID 时把各目标文件的绝对路径算进去，--remap-path-prefix 管不到
 #   （11-18 实测：两个工作目录各编一次只差 48 字节——UUID 与随之变的签名哈希）。Windows 用工作目录下的 target（加 /Brepro 后已逐字节相同）
-FIXED_TARGET = {"darwin": "/private/tmp/s2a-plumesign-target"}
+FIXED_TARGET = {"darwin": "/private/tmp/s2a-plumesign-target", "linux": "/tmp/s2a-plumesign-target"}
 
 
 def run(cmd, cwd=None, env=None):
@@ -111,7 +111,7 @@ def check(src, work, offline=False):
         (src / "Cargo.toml").write_text(ws, encoding="utf-8"); (src / "Cargo.lock").write_text(lock, encoding="utf-8")
 
 
-def leaks(data, own):
+def leaks(data, own, boundary=False):
     """产物里不该公开的路径：家目录（与公开仓扫描 tools/public_repo_scan.py 的 home_path 同一条规则）+ own 里的编译目录 / 机器名。
     → [命中的那段字符串]。Windows 程序的宽字符串也看；own 不分大小写、正反斜杠当一样"""
     import public_repo_scan as scan
@@ -119,10 +119,15 @@ def leaks(data, own):
     rules["content_rules"] = [r for r in rules["content_rules"] if r["category"] == "home_path"]
     rules["added_only_rules"] = []
     norm = lambda t: t.replace("\\", "/").lower()   # noqa: E731
-    own = [norm(str(o)) for o in own if o]
+    own = [norm(str(o)).rstrip("/") for o in own if o]
+    def own_hit(t):
+        n = norm(t)
+        if boundary:   # Linux：按目录边界认。容器里 Path.home() 是 /root，裸子串会命中 "roots.rs"、"root.crl"（12-08 误报 15 处）
+            return any((o + "/") in n or n.endswith(o) for o in own)
+        return any(o in n for o in own)   # Windows / Mac 保持原判法
     texts = [m.group().decode() for m in re.finditer(rb"[\x20-\x7e]{6,}", data)]
     texts += [m.group().decode("utf-16-le") for m in re.finditer(rb"(?:[\x20-\x7e]\x00){6,}", data)]
-    return [t for t in texts if any(o in norm(t) for o in own) or any(True for _ in scan.content_hits(t, "", rules))]
+    return [t for t in texts if own_hit(t) or any(True for _ in scan.content_hits(t, "", rules))]
 
 
 def target_dir(work):
@@ -133,14 +138,24 @@ def target_dir(work):
 def build(src, work, targets, packages, offline=False, vendor=None):
     # 可重复：源码与工作目录的绝对路径都改写成固定前缀；Windows 链接器另要 /Brepro（不写时间戳）与 /PDBALTPATH:%_PDB%（PDB 只记文件名，
     #   否则 exe 里带工作目录的绝对路径）——11-18 实测：换工作目录重编，两个 exe 的 SHA-256 都变，加上这几项后相同
+    # 家目录映射到哪个固定前缀：Linux 用 /s2a/deps，因为产物里会带 .cargo/registry 的 panic 路径，
+    #   而公开仓的 home_path 扫描认「/home/…」——/s2a/home 会被误判成家目录（15 处）。Windows / Mac 保持 /s2a/home
+    #   不变，免得已发版产物的哈希对不上（impactor.BUNDLED / BUNDLED_MAC）。
+    home_prefix = "/s2a/deps" if sys.platform.startswith("linux") else "/s2a/home"
     flags = [f"--remap-path-prefix={src}=/s2a/impactor", f"--remap-path-prefix={work}=/s2a/work",
-             f"--remap-path-prefix={Path.home()}=/s2a/home"] + ([f"--remap-path-prefix={Path(vendor).resolve()}=/s2a/vendor"] if vendor else [])
+             f"--remap-path-prefix={Path.home()}={home_prefix}"] + ([f"--remap-path-prefix={Path(vendor).resolve()}=/s2a/vendor"] if vendor else [])
     if os.name == "nt":
         flags += ["-C", "link-arg=/Brepro", "-C", "link-arg=/PDBALTPATH:%_PDB%"]
     cl = {}
     if os.name == "nt":   # C 依赖（aws-lc 的断言带 __FILE__）不归 --remap-path-prefix 管：s2a7 公开件里带着编译机的家目录路径 83 处。cl 读环境变量 CL，去掉依赖目录前缀
         deps = Path(vendor).resolve() if vendor else Path(os.environ.get("CARGO_HOME") or Path.home() / ".cargo") / "registry" / "src"
         cl = dict(CL=f"/d1trimfile:{deps}\\ " + os.environ.get("CL", ""))
+    elif sys.platform.startswith("linux"):
+        # 同一个坑的 Linux 版：C 依赖（aws-lc / ring 等）的 __FILE__ 不走 Rust 的 --remap-path-prefix，
+        #   会带着 /root/.cargo/registry/src/… 进产物（12-08 泄漏扫描 15 处）。给 cc-rs 传 -ffile-prefix-map 同 Windows 的 /d1trimfile
+        pm = f"-ffile-prefix-map={Path.home()}=/s2a/deps -ffile-prefix-map={src}=/s2a/impactor"
+        cl = dict(CFLAGS=(pm + " " + os.environ.get("CFLAGS", "")).strip(),
+                  CXXFLAGS=(pm + " " + os.environ.get("CXXFLAGS", "")).strip())
     env = dict(os.environ, **cl, CARGO_TARGET_DIR=str(target_dir(work)), SOURCE_DATE_EPOCH=EPOCH, CARGO_INCREMENTAL="0",
                RUSTFLAGS=" ".join(flags + ([os.environ["RUSTFLAGS"]] if os.environ.get("RUSTFLAGS") else [])))
     for t in targets:
@@ -179,11 +194,16 @@ def main():
         ts = ["aarch64-apple-darwin", "x86_64-apple-darwin"]
         tgt = build(src, work, ts, ["plumesign"], offline=bool(a.vendor), vendor=a.vendor)
         run(["lipo", "-create", "-output", dist / "plumesign-macos-universal"] + [tgt / t / "release/plumesign" for t in ts])
+    elif plat == "linux":
+        t = "x86_64-unknown-linux-gnu"
+        tgt = build(src, work, [t], ["plumesign"], offline=bool(a.vendor), vendor=a.vendor)
+        shutil.copy2(tgt / t / "release/plumesign", dist / "plumesign-linux-x86_64")
     else:
         sys.exit(f"【红】不支持的平台 {plat}")
     host = platform.node().split(".")[0]
     own = [work, src, a.vendor and Path(a.vendor).resolve(), Path.home(), target_dir(work), host if len(host) > 5 else None]
-    bad = {p.name: hit for p in sorted(dist.iterdir()) if p.name != "manifest.json" and (hit := leaks(p.read_bytes(), own))}
+    bad = {p.name: hit for p in sorted(dist.iterdir()) if p.name != "manifest.json"
+           and (hit := leaks(p.read_bytes(), own, boundary=sys.platform.startswith("linux")))}
     for name, hit in bad.items():
         print(f"【红】{name} 带着编译机的路径 / 机器名 {len(hit)} 处，例：{hit[0][:120]}")
     if bad:

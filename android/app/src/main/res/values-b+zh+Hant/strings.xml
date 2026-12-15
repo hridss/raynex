@@ -78,8 +78,7 @@
     <string name="nextendo_waiting">請在瀏覽器完成登入，然後回到這裡。</string>
     <string name="nextendo_signed_out">已登出。完全結束 App 再開啟以生效。</string>
     <string name="nextendo_error">登入失敗：%1$s</string>
-    <string name="nextendo_help">用 Nextendo 帳號登入即可線上連線。所有玩家的遊戲版本必須與 Nextendo 支援的一致。權杖保存在本 App 的私有目錄，遊戲啟動時由服務層更新。修改後請完全結束 App 再開啟。</string>
-    <string name="fps_overlay_show">顯示 FPS、記憶體和溫度（FPS 為成功提交速率）</string>
+    <string name="nextendo_help">用 Nextendo 帳號登入即可線上連線。所有玩家的遊戲版本必須與 Nextendo 支援的一致。權杖保存在本 App 的私有目錄，遊戲啟動時由服務層更新。修改後請完全結束 App 再開啟。</string>    <string name="fps_overlay_show">顯示 FPS、記憶體和溫度（FPS 為成功提交速率）</string>
     <string name="quality_high">高畫質</string>
     <string name="quality_saver">更省電</string>
     <string name="quality_note">選擇高畫質模式會開啟邊緣自適應空間放大等功能，畫面更清晰</string>
@@ -110,6 +109,8 @@
     <string name="save_diagnostics">儲存診斷包到檔案…</string>
     <string name="save_diagnostics_done">診斷包已儲存：%1$s</string>
     <string name="save_diagnostics_failed">診斷包沒能存到那裡。請換個位置再試一次。</string>
+    <!-- 私有目录（PrivateFilesProvider）：系统文件管理器侧边栏里这个根的标题 -->
+    <string name="private_files_root_title">S2Arm 檔案</string>
     <string name="report_problem">故障報修…</string>
     <string name="report_title">故障報修</string>
     <string name="report_message">會上傳這台裝置的日誌和裝置資訊，幫我們找原因，然後給你一個短碼。請寫清哪款遊戲、做了什麼、看到了什麼。</string>
@@ -280,10 +281,12 @@
     <string name="library_delete">刪除遊戲</string>
     <string name="library_delete_cancel">取消</string>
     <string name="library_delete_title">刪除「%1$s」？</string>
-    <string name="library_delete_message">會刪掉這款遊戲的包，騰出約 %1$s。\n\n存檔會保留：以後重新匯入同一款遊戲，可以接著玩。\n\n刪除後無法復原。</string>
+    <string name="library_delete_message">會刪掉這款遊戲的包和它的 mod、金手指，騰出約 %1$s。\n\n保留存檔（約 %2$s）：以後重新匯入同一款遊戲，可以接著玩。勾選「同時刪除存檔」會連存檔一起刪。\n\n刪除後無法復原。</string>
     <string name="library_delete_busy_playing">這款遊戲正在執行，先結束遊戲再刪除。</string>
     <string name="library_delete_busy_import">正在匯入遊戲，匯入完成後再刪除。</string>
     <string name="library_deleted">已刪除「%1$s」，騰出 %2$s，存檔已保留。</string>
+    <string name="library_deleted_with_saves">已刪除「%1$s」和它的存檔，騰出 %2$s。</string>
+    <string name="library_delete_saves">同時刪除存檔</string>
     <string name="library_delete_failed">沒刪成「%1$s」。重新打開 Raynex 再試一次；還是不行請在設定裡回報問題。</string>
     <string name="library_your_games">你的遊戲</string>
     <string name="library_position">第 %1$d 個，共 %2$d</string>
@@ -519,6 +522,7 @@
     <string name="library_image_missing_text">%1$s 的遊戲資料（.img）不見了，可能被移走或刪掉了。把 %1$s.s2arm 和 %1$s.img 一起放回匯入時用的遊戲目錄，回到這裡會重新匯入。</string>
     <string name="library_unusable_title">這款遊戲無法啟動</string>
     <string name="library_unusable_app_text">%1$s 是給別的 App 版本匯出的包，和目前的 App 不相符，無法啟動。請在電腦上用新版啟動器重新匯出，再傳到手機上一次。</string>
+    <string name="library_stale_text">%1$s 的著色器庫是舊版本產生的，新場景首次會卡；在電腦上或本機重新匯出這款即可。</string>
     <string name="library_unusable_broken_text">%1$s 的包讀不了，可能沒傳完或已損壞。請在電腦上重新傳到手機上一次。</string>
     <string name="ingame_settings">設定</string>
     <!-- 首次进入游戏库的引导（FirstRunGuide，同 iOS RaynexGuideView 三页） -->
@@ -573,4 +577,30 @@
     <!-- #2921 游戏库这款的「满屏」开关：逐字同 iOS settings.toggle.fullscreen / settings.fullscreen.patchNote -->
     <string name="settings_toggle_fullscreen">滿屏</string>
     <string name="settings_fullscreen_patch_note">社區滿屏補丁接管</string>
+    <string name="game_back_confirm">再按一次返回鍵退出遊戲</string>
+    <!-- #2926 第三方驅動程式匯入 / GPU 就緒檢查（ahearnlam） -->
+    <string name="gpu_driver_import">匯入第三方驅動程式…</string>
+    <string name="gpu_driver_zip">從 zip 套件匯入</string>
+    <string name="gpu_driver_folder">從資料夾匯入</string>
+    <string name="gpu_driver_clear">恢復系統驅動程式</string>
+    <string name="gpu_driver_none">目前驅動程式：系統驅動程式</string>
+    <string name="gpu_driver_current">目前驅動程式：%1$s（下次啟動遊戲時生效）</string>
+    <string name="gpu_driver_ok">已匯入驅動程式 %1$s，下次啟動遊戲時生效</string>
+    <string name="gpu_driver_cleared">已恢復系統驅動程式，下次啟動遊戲時生效</string>
+    <string name="gpu_driver_not_archive">這個檔案不是 zip 套件</string>
+    <string name="gpu_driver_too_big">驅動程式套件太大（最多 256 個檔案、512 MB）</string>
+    <string name="gpu_driver_bad">這不像驅動程式套件（需要含 libraryName 的 meta.json 與對應的程式庫檔案）</string>
+    <string name="gpu_driver_no_external">App 沒有可用的外部儲存資料夾來記錄選擇</string>
+    <string name="gpu_driver_io">匯入失敗，請再試一次</string>
+    <string name="gpu_driver_io_detail">匯入失敗：%1$s</string>
+    <string name="gpu_readiness_open">GPU 就緒檢查…</string>
+    <string name="gpu_readiness_title">GPU 就緒檢查</string>
+    <string name="gpu_readiness_copy">複製</string>
+    <string name="gpu_readiness_copied">報告已複製</string>
+    <string name="gpu_readiness_system">系統驅動程式</string>
+    <string name="gpu_readiness_empty">還沒有裝置檔案：先啟動一次遊戲，再回來查看。</string>
+    <string name="gpu_driver_known_bad">注意：%1$s 是已知有問題的版本（部分 Adreno 機型會出現條紋畫面或選單破損）。仍已匯入；遊戲畫面不對時請換一個驅動程式。</string>
+    <string name="nextendo_error_timeout">瀏覽器裡沒有完成授權。如果點「授權」沒反應，請在瀏覽器開啟 nextendo.network 重新登入後再試。</string>
+    <string name="nextendo_sign_in_channel">Nextendo 登入</string>
+    <string name="nextendo_sign_in_waiting">等待瀏覽器完成登入…</string>
 </resources>

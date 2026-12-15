@@ -613,11 +613,11 @@ def package(root, out, engine=None, img_dir=None, consume=False):
                     # 把离线包挂进资源包：行追加进 index、manifest 绑定的是挂前的内容根（attach_shaders.py 自己核 contentRoot）
                     subprocess.run([py, str(tool / 'attach_shaders.py'), str(pack), str(bake_summary['pack'])], env=env, check=True)
                 elif bake_summary.get('reason'):
-                    print('🟡 ' + str(bake_summary['reason']) + '：本包不含离线着色器。')
+                    print('🟡 ' + str(bake_summary['reason']) + '：没出旧式离线着色器包（#1574）；直连预编库由后面的直连库阶段另出，读数看 direct_lib.log。')
                 shutil.rmtree(bake_out, ignore_errors=True)
             else:
                 print('🟡 未提供 S2A_VULKAN_PROFILE（真机导出的 Vulkan 翻译 profile）：'
-                      '本包不含离线着色器，设备首遇按现行口径现编。')
+                      '没出旧式离线着色器包（#1574）；直连预编库由后面的直连库阶段另出，读数看 direct_lib.log。')
             # 游戏原始资源进 game.img（IMG v1，与 iOS 同一实现、同一字节布局）；派生件照旧按文件留在 pack/，index.tsv 按手机版本目录重写
             steps.step()
             image = Path(img_dir).resolve() / IMAGE if img_dir else None

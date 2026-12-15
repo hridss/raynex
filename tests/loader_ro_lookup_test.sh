@@ -5,6 +5,8 @@ set -u
 H=$(cd "$(dirname "$0")/.." && pwd)
 cd "$H"
 CC=${CC:-cc}
+# 被测的跳板是 AArch64 汇编（loader.c s2a_ro_lookup_tramp 在 __aarch64__ 下才编）：别的架构（x86_64 的 Linux 门禁机）测不了，退 75 = 未就绪，不算红
+case $("$CC" -dumpmachine 2> /dev/null) in aarch64*|arm64*) ;; *) echo "loader_ro_lookup 跳过：编译目标不是 AArch64（$("$CC" -dumpmachine 2> /dev/null)），跳板只在 AArch64 上有"; exit 75;; esac
 mkdir -p build/tests
 INC="-Iruntime/include -Iruntime/src -Itests/support/hoststub"
 "$CC" -std=c11 -Wall -Wextra -Werror -DS2A_UNIT_TEST -D_GNU_SOURCE $INC \

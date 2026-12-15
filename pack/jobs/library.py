@@ -303,6 +303,28 @@ def store_meta_background(c, ids=None):
         return False
 
 
+def banner_for_export(c, gid, wait=STORE_QUIET_WAIT, budget=STORE_BUDGET):
+    """出包要这款的商店横图（#2913）：横图是导入后在后台抓的（store_meta_background，导入不等联网），导入后马上出包会赶在它前面，
+    包里只有方图标、手机上没地方补。所以出包前这款还缺横图、商店也还没给定论（store_todo：7 天内给过定论的不再查）时：
+    后台那一轮正在查就等它查完（store-meta 锁，最多 wait 秒；它一轮联网有 STORE_BUDGET 上限），还缺就当场查这一款（同 budget）。
+    等不到锁 / 断网 / 商店没有 → 照出，不挡出包（横图是锦上添花）。返回横图路径，没有给 None"""
+    def have():
+        d = layout.find_game(c, gid)
+        b = d / "banner.jpg" if d is not None else None
+        return b if b is not None and b.is_file() else None
+    if have() or os.environ.get("S2A_BANNER_FETCH", "1") == "0" or gid not in store_todo(c):
+        return have()
+    try:
+        with c.lock("store-meta", wait=wait):
+            layout.reload_index(c)   # 等锁期间后台那一轮可能已把横图写进（或建了）这款的文件夹
+            if not have() and gid in store_todo(c):
+                store_meta(c, {gid}, budget=budget)
+    except Failure as e:
+        if e.code not in ("library_busy", "library_lock_stuck"):   # 锁等不到：照出（横图不挡出包）
+            raise
+    return have()
+
+
 def store_meta(c, ids=None, budget=STORE_BUDGET):
     """游戏库的商店元数据（与出到哪个平台无关，Mac / iPhone / Windows 都读这一份）：按程序号打开美区商品页一次，
     取横版封面放进这款文件夹（banner.jpg）、英文标题补进 catalog 的 englishName（NACP 没有英文标题时的第二来源：NACP 有的导入时已记，优先）。
@@ -359,6 +381,15 @@ def store_meta(c, ids=None, budget=STORE_BUDGET):
         except Failure:   # 目录锁被别的任务拿着：下次再查
             return 0
     return len(got)
+
+
+def _dir_title(source):
+    """解包目录没有 NACP 时拿目录名当游戏名。Switch 2 导出常见「<游戏名>/<版本号>/{exefs,romfs}」，版本号目录（全是数字，如 131072）
+    当名字玩家认不出（12-12 火纹导入后库里只显示「131072」）：这种取上一层目录名"""
+    source = Path(source)
+    if source.name.isdigit() and source.parent.name and source.parent != source:
+        return source.parent.name
+    return source.name
 
 
 def extract_inspect(c, source, icon_dir):
@@ -441,7 +472,7 @@ def extract_inspect(c, source, icon_dir):
             english = name
             name = name_zh or name or source.name
         except (OSError, UnicodeDecodeError):
-            name, display = source.name, ""
+            name, display = _dir_title(source), ""
     else:
         # dump 取 ctl/control.nacp，loose 取 exefs/control.nacp
         nacp_path = source / "ctl" / "control.nacp" if fmt == "dump" else source / "exefs" / "control.nacp"
@@ -450,14 +481,14 @@ def extract_inspect(c, source, icon_dir):
                 nacp = nacp_path.read_bytes()
                 if len(nacp) == 0x4000:
                     english = dump.nacp_title(nacp, 0) or dump.nacp_title(nacp, 1) or ""
-                    name = dump.nacp_title(nacp, 0) or dump.nacp_title(nacp, 14) or dump.nacp_title(nacp, 13) or source.name
+                    name = dump.nacp_title(nacp, 0) or dump.nacp_title(nacp, 14) or dump.nacp_title(nacp, 13) or _dir_title(source)
                     display = nacp[0x3060:0x3070].split(b"\0")[0].decode("ascii", "replace")
                 else:
-                    name, display = source.name, ""
+                    name, display = _dir_title(source), ""
             except (OSError, UnicodeDecodeError):
-                name, display = source.name, ""
+                name, display = _dir_title(source), ""
         else:
-            name, display = source.name, ""
+            name, display = _dir_title(source), ""
 
     # 封面：dump 取 ctl/icon.jpg，loose 取 exefs/icon.jpg
     icon_path = source / "ctl" / "icon.jpg" if fmt == "dump" else source / "exefs" / "icon.jpg"
@@ -2149,6 +2180,7 @@ def catalog(c):
     if startup:
         sweep_residue(c)   # 崩溃 / 断电 / 被杀留下的解包与中间产物：启动时扫一次（剃刀 H14：原先每次刷新都扫两遍；正常失败与取消由 clean_after_stop 当场清）
         sweep_trash(c)   # 删除时挪进 .s2a-trash 而当时没删干净的：同在启动时清一次（玩家反馈 11-11 删除先挪再删）
+        sweep_shared_due(c)   # 删除时有别的款在出包、没清成的共用编译缓存：启动时补清（#2916）
         sweep_private_tmp(c)   # 作业被打断（卡死 / 强退 / 断电）留在私有目录的临时目录：同在启动时清一次（#1471）
         unseal_builds(c)   # 旧版本留下的只读 RomFS 共享存储：每款一次加回写权限，玩家手动删旧产物不再被挡
     cat = c.catalog()
@@ -2343,15 +2375,35 @@ def delete_shared_caches(c, gid, root):
     from core import trace
     out = []
     with c.idle("execution") as free:
+        caches = [p for p in (root / "cache" / "air", root / "cache" / "pso", root / "run" / "gal_dl_cache") if p.exists() or p.is_symlink()]   # = shared_compiler_caches：游戏文件夹已挪走，这里认不出这款，用删前取的根
         if not free:
-            trace(c, "删除游戏：有别的款在出包 / 在玩，这次不清共用编译缓存（air / pso / 直连库下载缓存）")  # 非玩家句
+            if caches:   # #2916：原先这次不清就再没人清（之后只在磁盘剩不到 10 GiB 时按款修剪），删掉的游戏留下几个 GB；记一笔，下次启动没人在出包 / 在玩时补清
+                (root / SHARED_DUE).write_text(gid, encoding="utf-8")
+            trace(c, "删除游戏：有别的款在出包 / 在玩，这次不清共用编译缓存（air / pso / 直连库下载缓存），记下次启动补清")  # 非玩家句
             return out
-        for p in (root / "cache" / "air", root / "cache" / "pso", root / "run" / "gal_dl_cache"):   # = shared_compiler_caches：游戏文件夹已挪走，这里认不出这款，用删前取的根
-            if p.exists() or p.is_symlink():
-                moved = _to_trash(c, root, p, gid)
-                if moved:
-                    out.append((root, moved))
+        for p in caches:
+            moved = _to_trash(c, root, p, gid)
+            if moved:
+                out.append((root, moved))
+        (root / SHARED_DUE).unlink(missing_ok=True)
     return out
+
+
+SHARED_DUE = ".s2a-shared-caches-due"   # 工具缓存根下：删除游戏时共用编译缓存没清成（delete_shared_caches），内容是那次删的游戏号
+
+
+def sweep_shared_due(c):
+    """删除游戏时没清成的共用编译缓存（#2916）：启动时补清。同样只在没有任何一款在出包 / 在玩时清，这次还清不了就留着标记下次再试"""
+    for root in dict.fromkeys([layout.resolve_path(loc) / "tool-cache" for _, loc, ok in layout.locations(c) if ok] + [c.tool_root()]):   # 同 layout.tool_root：各存放位置一份
+        mark = root / SHARED_DUE
+        if not mark.is_file():
+            continue
+        gid = mark.read_text(encoding="utf-8").strip() or "shared"
+        for r, p in delete_shared_caches(c, gid, root):
+            try:
+                _rm(c, r, p)
+            except (Failure, OSError):
+                pass   # 回收站里没删干净的 sweep_trash 下次接着删
 
 
 def _direct_base(c, direct):
@@ -2932,6 +2984,11 @@ def delete(c):
                 moved = _to_trash(c, root, d, gid)
                 if moved:
                     trashed.append((root, moved))
+        docs = c.library / "temp" / gid   # Mac 游玩的运行目录（build.launch 的 S2A_DOCS：现编着色器兜底等）只属于这一款，原先删游戏不删（#2916）
+        if docs.exists():
+            moved = _to_trash(c, c.library, docs, gid)
+            if moved:
+                trashed.append((c.library, moved))
         cat = c.catalog()
         cat["games"] = [g for g in cat["games"] if g["id"] != gid]
         atomic(c.library / "catalog.json", cat)

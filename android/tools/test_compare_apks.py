@@ -71,6 +71,10 @@ class LoadableImageTest(unittest.TestCase):
              '--right', str(right), '--nm', str(self.nm)],
             capture_output=True, text=True)
 
+    def test_identical_loadable_images_pass(self):
+        r = self.run_compare(self.apk('l.apk', self.so), self.apk('r.apk', self.so))
+        self.assertEqual(r.returncode, 0, r.stderr)
+
     def test_comment_section_only_size_delta_passes(self):
         """同一 .so 加一个 .comment 段：原始大小差，加载态字节相同 → 绿。"""
         blob = self.base / 'comment.txt'
@@ -110,6 +114,13 @@ class CompareTest(unittest.TestCase):
         self.nm_fixed = self.base / 'nm-fixed'
         self.nm_fixed.write_text(NM_FIXED)
         self.nm_fixed.chmod(0o755)
+        self.objcopy = self.objcopy_stub("sed -E 's/^[[:xdigit:]]+ //' \"$5\" > \"$6\"")
+
+    def objcopy_stub(self, command):
+        path = self.base / 'objcopy'
+        path.write_text(f'#!/bin/sh\n{command}\n')
+        path.chmod(0o755)
+        return path
 
     def apk(self, name, entries):
         p = self.base / name
@@ -118,11 +129,32 @@ class CompareTest(unittest.TestCase):
                 z.writestr(entry, data)
         return p
 
-    def run_compare(self, left, right, nm):
+    def run_compare(self, left, right, nm, objcopy=None):
         return subprocess.run(
             [sys.executable, str(COMPARE), '--left', str(left),
-             '--right', str(right), '--nm', str(nm)],
+             '--right', str(right), '--nm', str(nm),
+             '--objcopy', str(objcopy or self.objcopy)],
             capture_output=True, text=True)
+
+    def test_objcopy_failure_rejects_same_size_different_libraries(self):
+        name = 'lib/arm64-v8a/liba.so'
+        left = self.apk('l.apk', {name: b'left!'})
+        right = self.apk('r.apk', {name: b'right'})
+        for command in ('exit 7', 'exit 0', ': > "$6"'):
+            with self.subTest(command=command):
+                r = self.run_compare(left, right, self.nm_fixed, self.objcopy_stub(command))
+                self.assertEqual(r.returncode, 1, r.stderr + r.stdout)
+                self.assertIn(f'无法证明加载态一致 {name}', r.stderr)
+
+    def test_unwritten_objcopy_output_does_not_reuse_previous_library(self):
+        first = 'lib/arm64-v8a/liba.so'
+        second = 'lib/arm64-v8a/libb.so'
+        left = self.apk('l.apk', {first: b'first', second: b'left!'})
+        right = self.apk('r.apk', {first: b'first', second: b'right'})
+        objcopy = self.objcopy_stub('if grep -qx first "$5"; then cp "$5" "$6"; fi')
+        r = self.run_compare(left, right, self.nm_fixed, objcopy)
+        self.assertEqual(r.returncode, 1, r.stderr + r.stdout)
+        self.assertIn(f'无法证明加载态一致 {second}', r.stderr)
 
     def test_identical_passes(self):
         entries = {'classes.dex': b'dex', 'lib/arm64-v8a/liba.so': b'0001 T sym\n'}
@@ -137,7 +169,7 @@ class CompareTest(unittest.TestCase):
                                   'lib/arm64-v8a/liba.so': b'A' * 100})
         right = self.apk('r.apk', {'classes.dex': b'dex',
                                    'lib/arm64-v8a/liba.so': b'A' * 100 + b'pad'})
-        r = self.run_compare(left, right, self.nm_fixed)
+        r = self.run_compare(left, right, self.nm_fixed, self.objcopy_stub('exit 7'))
         self.assertEqual(r.returncode, 1)
         self.assertIn('.so 体积差 lib/arm64-v8a/liba.so', r.stderr)
 

@@ -4,6 +4,7 @@
 游戏库、资源包目录是真的（library.setup + jobcase.ios_fixture），程序包出包与改写核对用替身；导出的 .s2arm 解开逐项核，期望按夹具手写。"""
 import hashlib
 import io
+import shutil
 import json
 import os
 import sys
@@ -14,6 +15,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import install  # noqa: E402
+from core import Failure  # noqa: E402
 import layout  # noqa: E402
 import program_pack  # noqa: E402
 import programs  # noqa: E402
@@ -57,6 +59,18 @@ class S2armExport(unittest.TestCase):
             assert not any(m.pax_headers for m in ms), "不用 pax 头"
             return [m.name for m in ms], {m.name: t.extractfile(m).read() for m in ms}, t
 
+    def test_notes_tell_missing_pipelines(self):
+        """成品里有 Metal 直连库：没有随包管线 → 完成页两句（没带上、影响与办法）；有一份归档 → 不提。没有直连库的款也不提"""
+        self.fixture()
+        self.assertEqual(self.export()["notes"], [], "没有直连库")
+        d = self.pack / "shaders/direct"
+        (d / "b-x").mkdir(parents=True); (d / "b-x/lib.idx").write_bytes(b"i")
+        notes = self.export()["notes"]
+        self.assertEqual(notes[0], "这款没带上随包管线：出包时没编成")
+        self.assertEqual(len(notes), 2); self.assertIn("手机现编", notes[1])
+        (d / "pipelines.ios27").mkdir(); (d / "pipelines.ios27/p1.mtl4archive").write_bytes(b"a")
+        self.assertEqual(self.export()["notes"], [], "带了随包管线")
+
     def test_s2arm_contents(self):
         self.fixture()
         r = self.export()
@@ -82,6 +96,40 @@ class S2armExport(unittest.TestCase):
         self.assertEqual((r["resourcePath"], r["resourceLinked"]), (str(link), True), "资源本体硬链接进游戏包文件夹，和 .s2arm 放一起")
         self.assertTrue(os.path.samefile(link, self.pack / "game.img"), "同一个文件（不占新空间）")
         self.assertEqual(os.stat(self.pack / "game.img").st_nlink, 2)
+
+    def test_virtual_game_img_exports_real_img_and_keeps_sources_out(self):
+        # 12-09：资源包只有虚拟描述 game.img.v（pack/img.py VIRTUAL，源文件在 .imgsrc/）。期望：.s2arm 不带描述和源文件；
+        #   游戏包文件夹里的 .img = 现拼出的整份（与同一资源包写真 IMG 的字节逐字节相同，按 pack/img.py convert 另一条路径写出对比）
+        import contextlib, shutil, struct
+        import importlib.util as _iu; _s = _iu.spec_from_file_location("s2a_pack_img_t", Path(install.__file__).resolve().parents[1] / "img.py"); img = _iu.module_from_spec(_s); _s.loader.exec_module(img)   # 按文件路径加载（同 sgrade_bf._img）：别把 pack/ 插进模块路径，pack/pack.py 会顶掉包名 pack
+        self.fixture(); (self.pack / "game.img").unlink()
+        payload, nm = os.urandom(40000), b"d.bin"
+        nmp = nm + b"\0" * (-len(nm) % 4)
+        dmeta = struct.pack("<6I", 0, 0xFFFFFFFF, 0xFFFFFFFF, 0, 0xFFFFFFFF, 0)
+        fmeta = struct.pack("<IIQQII", 0, 0xFFFFFFFF, 0, len(payload), 0xFFFFFFFF, len(nm)) + nmp
+        dmo = 0x54; fho = dmo + len(dmeta); fmo = fho + 4
+        b = struct.pack("<10Q", 0x50, 0x50, 4, dmo, len(dmeta), fho, 4, fmo, len(fmeta), 0x200) + struct.pack("<I", 0) + dmeta + struct.pack("<I", 0) + fmeta
+        root = Path(self.root) / "kit"; root.mkdir(); (root / "unpack.tsv").write_text(f"title_id\t{self.A}\n", encoding="utf-8")
+        src = Path(self.root) / "src"; (src / "exefs").mkdir(parents=True); (src / "exefs/main").write_bytes(b"M" * 300)
+        (src / "romfs.std").write_bytes(b + b"\0" * (0x200 - len(b)) + payload); (src / "index.tsv").write_text("exefs/main\t300\th\n", encoding="utf-8")
+        (src / "shaders").mkdir(); (src / "shaders/lib.bin").write_bytes(b"shader")   # 12-10 起导出要求带着色器库（require_shaders）
+        real = Path(self.root) / "real"; shutil.copytree(src, real); shutil.rmtree(self.pack); shutil.copytree(src, self.pack)
+        with contextlib.redirect_stdout(io.StringIO()):
+            want = Path(img.convert(str(root), str(real), gid=self.A)).read_bytes()
+            img.convert(str(root), str(self.pack), gid=self.A, virtual=True)
+        r = self.export()
+        names, _, _ = self.members(r["s2armPath"])
+        self.assertEqual([n for n in names if "imgsrc" in n or n.endswith("game.img.v") or n.endswith("romfs.std")], [], "描述与源文件不进 .s2arm")
+        self.assertEqual(Path(r["resourcePath"]).read_bytes(), want, "游戏包文件夹里的 .img = 真 IMG 逐字节")
+        self.assertEqual(r["resourcePath"], str(Path(r["s2armPath"]).with_suffix(".img")))
+
+    def test_no_shaders_refuses_export(self):
+        # 12-10（59753d38d 九张卡）：资源包里一个 shaders/ 文件都没有 → 导出失败（pack_missing），不写 .s2arm / .img；有一个就照常导出
+        self.fixture(); shutil.rmtree(self.pack / "shaders")
+        with self.assertRaises(Failure) as got:
+            self.export()
+        self.assertEqual(got.exception.code, "pack_missing"); self.assertIn("着色器库", str(got.exception))
+        self.assertEqual(list(Path(self.root).rglob("*.s2arm")), [], "失败不留半成品 .s2arm")
 
     def test_steps_stay_steps(self):
         # #2177：「写进『S2Arm 游戏包』文件夹」一步的总步数原先被 .s2arm 字节数盖掉（局部变量与参数 total 同名），界面算出「后面还有 12 亿步」。

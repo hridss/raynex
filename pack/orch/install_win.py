@@ -35,9 +35,17 @@ def plumesign_path(given=None):
 
 
 def _mux_request(req):
-    """向本机设备服务（usbmux）发一条 plist 请求 → 回包字典"""
+    """向本机设备服务（usbmux）发一条 plist 请求 → 回包字典。
+    非 Windows 认 USBMUXD_SOCKET_ADDRESS（与 s2a-devpush / idevice 同一口径：Unix socket 路径，或 host:port）：
+    启动器用随包 usbmuxd 起在私有目录时，靠它找到那份。"""
     if os.name == 'nt': s = socket.create_connection(('127.0.0.1', 27015), 5)
-    else: s = socket.socket(socket.AF_UNIX); s.settimeout(5); s.connect('/var/run/usbmuxd')
+    else:
+        addr = os.environ.get('USBMUXD_SOCKET_ADDRESS') or '/var/run/usbmuxd'
+        if ':' in addr:
+            host, port = addr.rsplit(':', 1)
+            s = socket.create_connection((host, int(port)), 5)
+        else:
+            s = socket.socket(socket.AF_UNIX); s.settimeout(5); s.connect(addr)
     with s:
         p = plistlib.dumps({**req, 'ClientVersionString': 'S2Arm-install', 'ProgName': 'S2Arm-install', 'kLibUSBMuxVersion': 3})
         s.sendall(struct.pack('<IIII', 16 + len(p), 1, 8, 1) + p)
@@ -531,7 +539,7 @@ def install_signed(exe, app, udid, log):
     给 .app 目录直接走 installation_proxy 装；--udid 比的是设备编号，同 sign_install）"""
     if not exe: raise Fail('找不到 plumesign（随 S2Arm 附带；源码树用 --plumesign / S2A_PLUMESIGN 指定）', 75, 'impactor_missing')
     try: devs = mux_devices()
-    except OSError as e: raise Fail(f'连不上本机苹果设备服务（{e}）：装 iTunes 或「Apple 设备」', 75, 'device_pairing_required')
+    except OSError as e: raise Fail(f'连不上本机苹果设备服务（{e}）：' + ('装 usbmuxd（libimobiledevice）后重试' if sys.platform.startswith('linux') else '装 iTunes 或「Apple 设备」'), 75, 'device_pairing_required')
     dev = device_id(udid, devs)
     if dev is None: raise Fail(f'设备服务里没有 {udid}：插上线并解锁', 75, 'device_not_connected')
     p = subprocess.run([exe, 'device', '--udid', str(dev), '--install', str(app)], capture_output=True, text=True, encoding='utf-8', errors='replace',
@@ -580,7 +588,7 @@ def install_app(a, say=lambda m: print(m, flush=True)):
     exe = plumesign_path(a.plumesign)
     if not exe: raise Fail('找不到 plumesign（Impactor 官方同版命令行，和 Impactor 放在同一目录，或用 --plumesign / S2A_PLUMESIGN 指定）', 75, 'impactor_missing')
     try: devs = mux_devices()
-    except OSError as e: raise Fail(f'连不上本机苹果设备服务（{e}）：装 iTunes 或「Apple 设备」', 75, 'device_pairing_required')
+    except OSError as e: raise Fail(f'连不上本机苹果设备服务（{e}）：' + ('装 usbmuxd（libimobiledevice）后重试' if sys.platform.startswith('linux') else '装 iTunes 或「Apple 设备」'), 75, 'device_pairing_required')
     dev = device_id(a.udid, devs)
     # Mac 上手机只在同一 Wi-Fi（D-WFBG / D-ST8X）：设备服务（usbmux）看不到，devicectl（CoreDevice）看得到。调用方给了别的装法（a.fallback_install，
     #   Mac PlumeMacPhone 的 devicectl）就只签名不登记（这台更新 S2Arm 时早已登记在团队里，描述文件带着它），签好的包交它装；Windows 不给，照旧报没连上

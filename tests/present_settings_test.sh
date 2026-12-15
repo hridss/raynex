@@ -9,6 +9,7 @@
 #   整份 gfx 钩子仍在合入后那层，不动分层
 # 11-19：宿主侧只编只链 t_present_settings.link.txt 列的链接闭包（原先整目录编 runtime/src、Mac 前端全量，宿主几乎每笔改动都换键重跑），
 #   覆盖面按同一份清单算（「门禁清单」）；清单由 graphics/nvn/tests/t_present_settings_closure.py 生成，构建里三项核对兜住它过期
+[ "$(uname -s)" = Darwin ] && command -v xcrun > /dev/null || { echo "present_settings：要 macOS + Xcode（xcrun / Mac 框架 / Metal），本机 $(uname -s) 没跑（环境未就绪）"; exit 75; }   # 12-08 Linux 影子：需 Mac 声明
 set -u
 cd "$(dirname "$0")/.." || exit 1
 exec bash graphics/nvn/tests/t_present_settings.sh

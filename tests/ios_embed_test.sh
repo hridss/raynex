@@ -11,6 +11,7 @@
 #   反证（原生线审查要求）：魔数错 / 某块没按 16K 对齐 / 两块重叠的坏表，打开即报错并点名哪一块。
 #   （11-02 再犯：马力欧派对 nro0 改写无补丁点、x1 长 0，偏移表打开时当缺块报停，真机 FATAL「nro0 的第 2 块长度为 0」）
 #   （11-02 自犯：只测了写出的格式，装载器结构体把交替的（偏移, 长度）读成先 4 个偏移再 4 个长度，真机 FATAL「第 2 块长度为 0」）
+[ "$(uname -s)" = Darwin ] && command -v xcrun > /dev/null || { echo "ios_embed：要 macOS + Xcode（xcrun / Mac 框架 / Metal），本机 $(uname -s) 没跑（环境未就绪）"; exit 75; }   # 12-08 Linux 影子：需 Mac 声明
 set -u; H=$(cd "$(dirname "$0")/.." && pwd); T=$(mktemp -d "${TMPDIR:-/tmp}/ios_embed.XXXXXX"); trap 'rm -rf "$T"' EXIT
 command -v xcrun > /dev/null || { echo "ios_embed：没有 xcrun（要 Mac 上的 clang 编读包小程序）→ 红"; exit 1; }
 exec python3 - "$H/ios/embed.py" "$T" "$H/runtime/src" <<'PY'

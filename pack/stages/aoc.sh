@@ -126,9 +126,10 @@ if [ "$FROM" = "$C" ] && [ ! -f "$C/aoc.tsv" ]; then   # 缓存没有：解到 C
     WHY=$(tail -1 "$S/aoc.log"); _root_rm "$S/aoc"; rm -f "$S/aoc.tsv"   # aoc.log 留着整份那次的日志，逐份的接在后面
     ctx=(); dl=(); while IFS=$'\t' read -r f _ _ id; do
       [ "$id" = - ] || { ctx+=("$f"); continue; }
-      ty=$("$SRC_N" "$SRC_K" --inspect "$f" 2> /dev/null | python3 -c 'import json, sys; print(" ".join(sorted({p["type"] for p in json.load(sys.stdin)["packages"]})))' 2> /dev/null) || { miss "$f" "读不出内容清单（nx_unpack --inspect）"; continue; }
+      ty=$("$SRC_N" "$SRC_K" --inspect "$f" 2> "$S/inspect.err" | python3 -c 'import json, sys; print(" ".join(sorted({p["type"] for p in json.load(sys.stdin)["packages"]})))' 2> /dev/null) || { miss "$f" "读不出内容清单（nx_unpack --inspect：$(awk 'NF' "$S/inspect.err" | tail -3 | awk '{printf "%s%s", (NR > 1 ? " / " : ""), $0}')）"; continue; }
       if [ "$ty" = dlc ]; then dl+=("$f"); else ctx+=("$f"); fi
     done <<< "$L"
+    rm -f "$S/inspect.err"
     if [ ${#dl[@]} = 0 ]; then for f in "${ctx[@]}"; do miss "$f" "$WHY"; done   # 没有单独的 DLC 包：DLC 在上下文包里，整份失败就是它们失败
     else ok=(); i=0
       for f in "${dl[@]}"; do i=$((i + 1)); P=$S/part$i; mkdir -p "$P/exefs" && aoc_cp "$S/exefs/main" "$P/exefs/main" || { echo "【红】$G 建追加内容分份目录失败"; exit 1; }

@@ -19,6 +19,24 @@ public static class LibraryPaths
             ? Path.Combine(KnownFolder("XDG_DATA_HOME", Environment.SpecialFolder.LocalApplicationData), "S2Arm")
             : Path.Combine(KnownFolder("LOCALAPPDATA", Environment.SpecialFolder.LocalApplicationData), "S2Arm", "WindowsLauncher");
 
+    /// <summary>启动参数里的数据目录：认 `--data-root=<目录>` 和 `--data-root <目录>` 两种写法（同 Mac 两个前端 Store.dataRoot / App.swift、s2armctl）；
+    /// 没给返回 null（用缺省目录）。给了开关没给目录直接抛错（崩溃日志里有原话），不悄悄落回缺省目录——12-08 Linux 端到端按空格写法起，
+    /// 启动器只认等号写法，静默用了标准目录。</summary>
+    public static string? PrivateRootFromArgs(IReadOnlyList<string> args)
+    {
+        const string flag = "--data-root", prefix = flag + "=";
+        for (int i = 0; i < args.Count; i++)
+        {
+            string? value = args[i] == flag ? (i + 1 < args.Count ? args[i + 1] : "")
+                : args[i].StartsWith(prefix, StringComparison.Ordinal) ? args[i][prefix.Length..] : null;
+            if (value is null) continue;
+            if (value.Length == 0 || value.StartsWith('-'))
+                throw new ArgumentException("--data-root 后面要跟数据目录（--data-root <目录> 或 --data-root=<目录>）");
+            return Path.GetFullPath(value);
+        }
+        return null;
+    }
+
     /// <summary>先读环境变量，没有再问系统。作业层（Python）的 Path.home() 读 USERPROFILE、私有目录读 LOCALAPPDATA，
     /// 前端只问系统（GetFolderPath 不看这两个变量）时，两边在改过环境变量的进程里会算出不同的目录：新缺省库搬到一处、前端去另一处找。</summary>
     internal static string KnownFolder(string variable, Environment.SpecialFolder folder) =>

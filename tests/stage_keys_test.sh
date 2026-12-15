@@ -106,4 +106,33 @@ for st in shader_pack direct_lib extract; do
   kc=$(keyl C "$T/locale" "$st"); kcr=$?; ku=$(keyl en_US.UTF-8 "$T/locale" "$st"); kur=$?
   ck "④ ${st}：外部文件变化后两种 locale 均保持原键、都退 0（rc=${kcr}/${kur}）" '[ $kcr = 0 ] && [ $kur = 0 ] && [ "$kc" = "$ku" ] && [ "$kc" = "$fixture_key" ]'
 done
+mkdir -p "$T/hash-bin" "$T/shasum-bin" "$T/sha256sum-bin"
+for cmd in awk cut env git grep; do ln -s "$(type -P "$cmd")" "$T/hash-bin/$cmd"; done
+export SHA_TEST_PYTHON=$(type -P python3)
+cat > "$T/shasum-bin/shasum" <<'SHA'
+#!/bin/sh
+case ${0##*/} in
+  shasum) [ "$#" -eq 2 ] && [ "$1" = -a ] && [ "$2" = 256 ] || exit 1 ;;
+  sha256sum) [ "$#" -eq 0 ] || exit 1 ;;
+esac
+exec "$SHA_TEST_PYTHON" -c 'import hashlib, sys; print(hashlib.sha256(sys.stdin.buffer.read()).hexdigest(), " -")'
+SHA
+chmod +x "$T/shasum-bin/shasum"
+cp "$T/shasum-bin/shasum" "$T/sha256sum-bin/sha256sum"
+printf 'input.txt\t7d3f9b6284c6f36e\t%040d\n' 0 > "$T/locale/pack/stage_inputs/equiv.tsv"
+# SHA-256("0000000000000000000000000000000000000000 input.txt\n") 的前 16 位。
+expected=11feee59ca22c42c
+for tool in shasum sha256sum none; do
+  output="$T/$tool.key"
+  PATH="$T/$tool-bin:$T/hash-bin" "$BASH" -c '
+    source "$1/pack/stage_keyfiles.sh"
+    k=$(stage_files_key shader_pack "$1") && printf "%s" "$k" > "$2"
+  ' _ "$T/locale" "$output" > "$T/hash.out" 2> "$T/hash.err"
+  rc=$?; actual=; [ ! -f "$output" ] || actual=$(<"$output")
+  if [ "$tool" = none ]; then
+    ck "⑥ 无 SHA-256 工具：失败且不写键（rc=${rc}，键长度=${#actual}）" '[ "$rc" -ne 0 ] && [ ! -e "$output" ] && [ ! -s "$T/hash.out" ] && grep -q SHA-256 "$T/hash.err"'
+  else
+    ck "⑥ 仅有 ${tool}：键保持为 ${expected}（rc=${rc}，实际=${actual}）" '[ "$rc" -eq 0 ] && [ "$actual" = "$expected" ]'
+  fi
+done
 [ $bad = 0 ] && echo "stage_keys 单测全过" || { echo "stage_keys 单测有不通"; exit 1; }

@@ -1,0 +1,41 @@
+diff --git a/crates/plume_utils/src/device.rs b/crates/plume_utils/src/device.rs
+--- a/crates/plume_utils/src/device.rs
++++ b/crates/plume_utils/src/device.rs
+@@ -142,7 +142,7 @@
+             return Err(Error::Other("Device is not connected via USB".to_string()));
+         }
+ 
+-        let mut usbmuxd = UsbmuxdConnection::default().await?;
++        let mut usbmuxd = UsbmuxdAddr::from_env_var().unwrap_or_default().connect(0).await?;
+ 
+         let provider = self.usbmuxd_device.clone().unwrap().to_provider(
+             UsbmuxdAddr::from_env_var().unwrap_or_default(),
+@@ -170,7 +170,7 @@
+             return Err(Error::Other("Device is not connected via USB".to_string()));
+         }
+ 
+-        let mut usbmuxd = UsbmuxdConnection::default().await?;
++        let mut usbmuxd = UsbmuxdAddr::from_env_var().unwrap_or_default().connect(0).await?;
+         let provider = self
+             .usbmuxd_device
+             .clone()
+@@ -389,7 +389,7 @@
+ }
+ 
+ pub async fn get_device_for_id(device_id: &str) -> Result<Device, Error> {
+-    let mut usbmuxd = UsbmuxdConnection::default().await?;
++    let mut usbmuxd = UsbmuxdAddr::from_env_var().unwrap_or_default().connect(0).await?;
+     let usbmuxd_device = usbmuxd
+         .get_devices()
+         .await?
+--- a/apps/plumesign/src/commands/device.rs
++++ b/apps/plumesign/src/commands/device.rs
+@@ -123,7 +123,7 @@
+         return Ok(get_device_for_id(&udid).await?);
+     }
+ 
+-    let mut muxer = UsbmuxdConnection::default().await?;
++    let mut muxer = UsbmuxdAddr::from_env_var().unwrap_or_default().connect(0).await?;
+     let devices = muxer.get_devices().await?;
+ 
+     if devices.is_empty() {

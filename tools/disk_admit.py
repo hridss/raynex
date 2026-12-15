@@ -97,6 +97,14 @@ def on_work(path):   # 写入目标是否落在本机工作盘上（11-06 列车
 
 
 def lstart(pid):
+    # Linux：取 /proc/<pid>/stat 第 22 列（开机后第几个时钟滴答起的，进程一生不变）。ps 的 lstart 在 Linux 是「现在 − 开机时长 + 滴答」现算的，
+    #   墙钟一校正就跳（12-08 WSL 实测：同一进程 40 秒内读出两个值、差 2 秒），活着的预留 / 排队号被当死单删掉，排队顺序丢（单测 ⑮ ⑰ 时红时绿）
+    try:
+        with open(f'/proc/{pid}/stat') as f: st = f.read()
+        return 'proc ' + st[st.rfind(')') + 2:].split()[19]
+    except FileNotFoundError:
+        if os.path.isdir('/proc/self'): return ''   # 有 /proc 而进程没了
+    except OSError: return ''
     # 固定 C 区域（11-06：中文区域调用方读到「五 11月/ 6 04:41:03」，与英文区域写的记录对不上，把活着的金刚 c3 / 手测外壳预留当死单删了）
     r = subprocess.run(['ps', '-o', 'lstart=', '-p', str(pid)], capture_output=True, text=True, env=dict(os.environ, LC_ALL='C'))
     return ' '.join(r.stdout.split())
@@ -119,11 +127,28 @@ def live(kind='use.'):   # [(路径, 记录)]：进程还在、启动时刻对�
 
 
 _DU = {}
-def written_gb(d):   # 实测目录已写多少（du_gb 独占字节，60 秒内复用，执行器每轮都要判）
+_IN_LOCK = [False]   # reserve 拿着 .lock 时为真：written_gb 只读缓存、不遍历目录（见 written_gb）
+
+
+def written_gb(d):   # 实测目录已写多少（du_gb 独占字节；缓存复用 max(60 秒, 上次量用时 × 10)，执行器每轮都要判）
+    """拿着 .lock 时不遍历目录：锁里判余量要对账内每一单的实测目录逐文件量占用，实测目录是几十万文件的大目录时（设备测试根），
+    一锁全挡、别的单一起卡（维护方实测：准入拿着锁空转 28 分钟没起命令）。拿着锁时（_IN_LOCK）有缓存就用（旧也用），没有按已写 0
+    （剩余预留偏大，准入只会更保守）；遍历挪到拿锁之前（reserve 先 prefetch）。缓存复用时长按上次量的用时 ×10（至少 60 秒）"""
     if not d or not os.path.exists(d): return 0.0
-    t, v = _DU.get(d, (0, None))
-    if v is None or time.time() - t > 60: v = du_gb(d) or 0.0; _DU[d] = (time.time(), v)
+    t, v, dur = _DU.get(d, (0, None, 0.0))   # (量的时刻, GB, 量了几秒)
+    if _IN_LOCK[0]:
+        return v if v is not None else 0.0
+    if v is None or time.time() - t > max(60.0, dur * 10):
+        t0 = time.time(); v = du_gb(d) or 0.0; _DU[d] = (time.time(), v, time.time() - t0)
     return v
+
+
+def prefetch(where=None):   # 拿锁之前把账内各单的已写量量好（锁里只读缓存）
+    try:
+        vol = vol_of(where)
+        for _, r in live():
+            if _vol(r) == vol and r.get('measure'): written_gb(r['measure'])
+    except Exception: pass   # 量不到就算了：锁里按缓存 / 0 算，偏保守
 
 
 def remaining(r): return max(0.0, r['gb'] - written_gb(r.get('measure')))
@@ -203,9 +228,14 @@ def reserve(cat, name, gb=None, pid=None, wait=True, poll=30, max_wait=None, mea
     t = t if t is not None else t0; tk = None
     try:
         while True:
+            prefetch(measure)   # 遍历目录量已写挪到锁外（锁里只读缓存，见 written_gb）
             with open(os.path.join(DIR, '.lock'), 'a') as lk:
                 fcntl.flock(lk, fcntl.LOCK_EX)
-                ok, f, held, m, add, bf = admissible_bf(need, parent, t, measure); vol = vol_of(measure)
+                _IN_LOCK[0] = True
+                try:
+                    ok, f, held, m, add, bf = admissible_bf(need, parent, t, measure); vol = vol_of(measure)
+                finally:
+                    _IN_LOCK[0] = False
                 if ok:
                     p = os.path.join(DIR, f'use.{pid}.{time.time_ns()}')
                     json.dump({'pid': pid, 'lstart': lstart(pid), 'gb': need, 'cat': cat, 'name': name, 't0': time.time(), 'free0': f,

@@ -20,8 +20,9 @@ import longplay_report as report  # noqa: E402
 
 
 def main():
-    if platform.system() != "Darwin":
-        raise SystemExit("本验证记录 macOS 的真实 ps RSS；其他平台请使用自己的真实导出验证")
+    if platform.system() != "Darwin":   # 非 Mac 退 75（环境未就绪）：门禁按「这台跑不了」排回 Mac，不判红
+        print("本验证记录 macOS 的真实 ps RSS；其他平台请使用自己的真实导出验证（环境未就绪）")
+        raise SystemExit(75)
     with tempfile.TemporaryDirectory(prefix="s2a-longplay-real-") as directory:
         root = Path(directory)
         started = datetime.now().astimezone()

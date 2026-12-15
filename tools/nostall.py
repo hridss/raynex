@@ -18,7 +18,7 @@
 #     ②③④ 只说明进程在忙，只有 ① 说明产出在前进。所以另设产出上限：连续 <无进展秒> × OUT_X 秒 ① 一次都没成立（被盯路径、日志、出包进度文件都没有新写入），
 #     不管 ②③④ 怎样都判挂死。出包进度文件 = 环境变量 S2A_PROGRESS 指的那份（dsh_batch 每编完一批写一行，不写心跳），设了就自动盯上
 #   判挂死：打一行「【红】无进展看门狗：…」到标准错误、TERM 整棵树、10 秒后 KILL，退出 124（同 timeout，调用方按超时归类）。
-#   停之前先给树里每个进程抓 1 秒原生调用栈（/usr/bin/sample，各进程同时抓），写进第一个被盯目录下的 nostall_stacks.<命令进程号>.log，红行写明路径
+#   停之前先给树里每个进程抓 1 秒原生调用栈（/usr/bin/sample，各进程同时抓；Linux 没有 sample，记 /proc/<pid>/stack 内核栈 + 状态行），写进第一个被盯目录下的 nostall_stacks.<命令进程号>.log，红行写明路径
 #   （11-02 无主之地3 S2Arm 抽取 600 秒无进展被停、CPU 停在 17.2 秒，只剩一行红：看不出是哪个进程停在管道读、信号量还是锁上；
 #    抽取失败现场按 *.log 留进 .failed，这份栈跟着留下）。没有被盯目录就不抓
 #   命令自己退出就原样交它的退出码。收到 TERM / INT 转给整棵树。不另开进程组（外层按进程组 / 进程树停出包时连同命令一起停，不留孤儿）
@@ -82,6 +82,8 @@ def tree(root):   # → {pid: (CPU 秒, 命令名)}，root 和它的全部子孙
             if x in out: continue
             out[x] = info.get(x, (0.0, '')); todo += kids.get(x, [])
         return out
+    if os.path.isfile('/proc/self/stat'):   # Linux：ps 的 TIME 列只到整秒（procps），0.2 秒 CPU 读成 0；直接读 /proc/<pid>/stat 的 utime + stime（时钟滴答）
+        return proc_tree(root)
     r = subprocess.run(['ps', '-A', '-o', 'pid=,ppid=,time=,comm='], capture_output=True, text=True)
     kids, info = {}, {}
     for ln in r.stdout.splitlines():
@@ -91,6 +93,24 @@ def tree(root):   # → {pid: (CPU 秒, 命令名)}，root 和它的全部子孙
         d, _, t = f[2].rpartition('-'); s = 0.0
         for x in t.split(':'): s = s * 60 + float(x)
         info[pid] = (s + (int(d) * 86400 if d else 0), os.path.basename(f[3]) if len(f) > 3 else '')
+    out, todo = {}, [root]
+    while todo:
+        x = todo.pop(); out[x] = info.get(x, (0.0, '')); todo += kids.get(x, [])
+    return out
+
+def proc_tree(root):   # Linux 版 tree()：/proc/<pid>/stat 第 4 列 ppid、第 14 / 15 列 utime / stime（滴答，÷ SC_CLK_TCK 成秒）；命令名在括号里（可含空格）
+    hz = os.sysconf('SC_CLK_TCK')
+    kids, info = {}, {}
+    for d in os.listdir('/proc'):
+        if not d.isdigit(): continue
+        try:
+            with open(f'/proc/{d}/stat') as f: st = f.read()
+        except OSError: continue
+        a, b = st.find('('), st.rfind(')')
+        rest = st[b + 2:].split()
+        pid, pp = int(d), int(rest[1])
+        kids.setdefault(pp, []).append(pid)
+        info[pid] = ((int(rest[11]) + int(rest[12])) / hz, st[a + 1:b])
     out, todo = {}, [root]
     while todo:
         x = todo.pop(); out[x] = info.get(x, (0.0, '')); todo += kids.get(x, [])
@@ -167,6 +187,7 @@ def footprint(paths):   # 被盯路径的「写入指纹」：文件看大小与
 def stacks(t, dest):
     """树里每个进程的原生调用栈（sample 报告里「Call graph」一段）→ dest；各进程同时抓 1 秒。→ 写成的路径，没写成 → None"""
     if WIN: return None   # Windows 没有 /usr/bin/sample
+    if not os.path.exists('/usr/bin/sample'): return linux_stacks(t, dest)
     ps = {}
     for pid, (cpu, name) in t.items():
         try: ps[pid] = (cpu, name, subprocess.Popen(['/usr/bin/sample', str(pid), '1', '-mayDie'], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True))
@@ -177,6 +198,25 @@ def stacks(t, dest):
         except subprocess.TimeoutExpired: q.kill(); rep = q.communicate()[0]
         a = rep.find('Call graph:'); b = rep.find('Total number in stack', a)
         out.append(f'== 进程 {pid}（{name}，CPU {cpu:.1f} 秒）\n' + (rep[a:b if b > 0 else None].rstrip() if a >= 0 else '（没抓到：进程已退出或 sample 失败）') + '\n')
+    try:
+        with open(dest, 'w') as f: f.write('\n'.join(out))
+        return dest
+    except OSError: return None
+
+def linux_stacks(t, dest):
+    """Linux 没有 sample：每个进程记内核栈（/proc/<pid>/stack，要 root；读不到退回 wchan 一行）+ 状态行，
+    看得出停在哪个等待点（nanosleep / IO / futex）。格式同 sample 那支：「== 进程 <号>（<名>，CPU <秒> 秒）」一段一个"""
+    out = []
+    for pid, (cpu, name) in sorted(t.items()):
+        body = []
+        for f in ('status', 'stack', 'wchan'):
+            try:
+                with open(f'/proc/{pid}/{f}') as h: v = h.read().strip()
+            except OSError: continue
+            if f == 'status': body += [ln for ln in v.splitlines() if ln.startswith('State:')]
+            elif f == 'stack' and v: body.append(v); break
+            elif f == 'wchan' and v not in ('', '0'): body.append(f'wchan: {v}')
+        out.append(f'== 进程 {pid}（{name}，CPU {cpu:.1f} 秒）\n' + ('\n'.join(body) if body else '（没抓到：进程已退出或 /proc 读不到）') + '\n')
     try:
         with open(dest, 'w') as f: f.write('\n'.join(out))
         return dest

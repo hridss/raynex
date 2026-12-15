@@ -39,7 +39,15 @@ s2a_modes=$(timeout 60 "$DOTNET" bin/Release/net10.0/S2A.Services.Tests.dll --li
 #   每个大半是进程启动与 JIT），并发 = 核数一半；结论按清单顺序报，第一个失败的照旧打末 30 行、带它的退出码退出、不跑主测试
 MD=$HERE/S2A.Services.Tests/bin; MJ=$(( $(sysctl -n hw.ncpu 2> /dev/null || echo 2) / 2 )); [ "$MJ" -ge 1 ] || MJ=1
 for mode in $s2a_modes; do rm -f "$MD/${mode#--}.out.rc"; done
-printf '%s\n' $s2a_modes | xargs -P "$MJ" -I{} sh -c 'o="$2/${1#--}.out"; timeout 60 "$3" bin/Release/net10.0/S2A.Services.Tests.dll "$1" > "$o" 2>&1; echo $? > "$o.rc"' _ {} "$MD" "$DOTNET" \
+# 崩溃留栈（12-08：--ro-rewrite-here 门禁里 rc=139 一次、14 天 249 次门禁只此一次，日志里没有一行栈，堆局数也复现不出来）：
+#   每个单测进程开 .NET 自带的崩溃转储 + 崩溃报告（<模式>.<进程号>，主测试 main.<进程号>），被信号打死时 crash_summary.py 把崩溃线程的栈打进日志、删转储本体
+CR=$MD/crash; mkdir -p "$CR"; rm -f "$CR"/*
+export DOTNET_DbgEnableMiniDump=1 DOTNET_DbgMiniDumpType=1 DOTNET_EnableCrashReport=1
+crash_stack() {   # crash_stack <前缀> <退出码>：退出码 > 128 且不是 timeout 的 124（被信号打死）才找崩溃报告
+  [ "$2" -gt 128 ] 2> /dev/null || return 0
+  python3 "$HERE/crash_summary.py" "$CR" "$1" || echo "    （没有崩溃报告：信号 $(( $2 - 128 )) 没走 .NET 崩溃处理，例如被 SIGKILL）"
+}
+printf '%s\n' $s2a_modes | xargs -P "$MJ" -I{} sh -c 'o="$2/${1#--}.out"; DOTNET_DbgMiniDumpName="$2/crash/${1#--}.%p" timeout 60 "$3" bin/Release/net10.0/S2A.Services.Tests.dll "$1" > "$o" 2>&1; echo $? > "$o.rc"' _ {} "$MD" "$DOTNET" \
   || { echo "服务专项：并行起进程失败（xargs 退出 $?）"; exit 1; }
 # 结论全部报完再判（11-27 维护者：门禁摘要要带专项射程——原先第一个失败就退，后面的专项没报、汇总行也没有）：每个专项一行，
 #   最后一行「服务专项汇总：M 个全部通过」或「M 个，失败 K 个：<模式…>」（services/gate.sh 并进摘要）；有失败照旧带第一个失败的退出码退出、不跑主测试
@@ -49,7 +57,7 @@ for mode in $s2a_modes; do
   if [ "$rc" = 0 ]; then
     echo "服务专项 ${mode}：通过"
   else
-    echo "服务专项 ${mode}：失败（退出 ${rc}）"; tail -30 "$OUT"; s2a_fail="${s2a_fail:+$s2a_fail }$mode"; [ "$s2a_rc" = 0 ] && s2a_rc=$rc
+    echo "服务专项 ${mode}：失败（退出 ${rc}）"; tail -30 "$OUT"; crash_stack "${mode#--}" "$rc"; s2a_fail="${s2a_fail:+$s2a_fail }$mode"; [ "$s2a_rc" = 0 ] && s2a_rc=$rc
   fi
 done
 if [ -n "$s2a_fail" ]; then echo "服务专项汇总：${s2a_n} 个，失败 $(echo $s2a_fail | wc -w | tr -d ' ') 个：${s2a_fail}"; exit "$s2a_rc"; fi
@@ -62,9 +70,9 @@ ERR=$HERE/S2A.Services.Tests/bin/test.stderr; mkdir -p "${ERR%/*}"
 # 卡死留现场（10-21 原生层线：门禁里单测卡在声音输出注销的 Join 上，150 秒到点被杀、什么都没留下）：
 #   到上限前 10 秒还没跑完，先 sample 5 秒抓全部线程栈进 bin/test.hang.txt，再由 timeout 到点杀（退出码仍是 124）。上限 S2A_SVC_TEST_S（缺省 150，单测用短的）
 HANG=$HERE/S2A.Services.Tests/bin/test.hang.txt; rm -f "$HANG"; LIM=${S2A_SVC_TEST_S:-150}
-timeout "$LIM" "$DOTNET" bin/Release/net10.0/S2A.Services.Tests.dll 2> "$ERR" & TP=$!
+DOTNET_DbgMiniDumpName="$CR/main.%p" timeout "$LIM" "$DOTNET" bin/Release/net10.0/S2A.Services.Tests.dll 2> "$ERR" & TP=$!
 ( for _ in $(seq 1 $((LIM - 10))); do kill -0 $TP 2> /dev/null || exit 0; sleep 1; done
   DP=$(pgrep -P $TP | head -1); [ -n "$DP" ] && /usr/bin/sample "$DP" 5 -file "$HANG" > /dev/null 2>&1 ) & WD=$!
 wait $TP && rc=0 || rc=$?; wait $WD 2> /dev/null || true
-if [ $rc != 0 ]; then echo "服务层单测退出码 ${rc}，标准错误 ${ERR}（末 20 行）："; tail -20 "$ERR" | sed 's/^/    | /'
+if [ $rc != 0 ]; then echo "服务层单测退出码 ${rc}，标准错误 ${ERR}（末 20 行）："; tail -20 "$ERR" | sed 's/^/    | /'; crash_stack main "$rc"
   [ -s "$HANG" ] && echo "卡死现场（到点前抓的线程栈）：${HANG}"; exit $rc; fi

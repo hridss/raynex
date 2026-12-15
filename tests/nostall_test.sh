@@ -19,7 +19,7 @@
 #   · 真进程只核与时间无关的部分：①③④⑧⑧b 杀树 / 透传 / 抓栈（只核结果，不核用了几秒）；ps 读进程树 CPU 随计算涨、认出 metal 子进程、读磁盘字节随读盘涨，按事件同步（子进程报做完才读）
 set -u; H=$(cd "$(dirname "$0")/.." && pwd); bad=0; export S2A_NOSTALL_POLL=0.5
 ck() { if eval "$2"; then echo "通 $1"; else echo "不通 $1"; bad=1; fi; }
-M=nostall_t_$$; o=$(python3 "$H/tools/nostall.py" 2 -- sh -c "exec -a $M sleep 30" 2>&1); r1=$?; sleep 1
+M=nostall_t_$$; o=$(python3 "$H/tools/nostall.py" 2 -- bash -c "exec -a $M sleep 30" 2>&1); r1=$?; sleep 1
 ck "① 卡住 → rc=${r1}、打【红】、子进程不留" '[ $r1 = 124 ] && grep -q "【红】无进展看门狗" <<< "$o" && [ -z "$(pgrep -f "^$M")" ]'
 python3 "$H/tools/nostall.py" 2 -- sh -c 'exit 7'; r3=$?; ck "③ 退出码透传 rc=${r3}" '[ $r3 = 7 ]'
 python3 "$H/tools/nostall.py" 2 -- sh -c 'kill -TERM $$'; r4=$?; ck "④ 被 TERM 杀 rc=${r4}（143）" '[ $r4 = 143 ]'
@@ -148,6 +148,9 @@ def run(args, exit_at, work=lambda k: None, cpu=lambda t: 0.0, names=('sleep',),
 
 def newfile(dirpath):
     def w(k):
+        # 假时钟一格在真时间里只有几微秒；Linux（ext4 等）目录修改时间取粗粒度内核时钟（毫秒级），连着几格新建文件目录时间一字不变，
+        #   指纹就不动（12-08 Linux（WSL2 ext4）实测：连写 7 次 1 个指纹，每次先等 10 ms 7 个）。真轮询隔 ≥ 0.5 秒，先等 10 ms 让这一格的写落在新的时钟刻度上
+        time.sleep(0.01)
         tmp = os.path.join(dirpath, f'n{k}.tmp'); open(tmp, 'w').close(); os.rename(tmp, os.path.join(dirpath, f'n{k}_b.json'))
     return w
 def append(path):

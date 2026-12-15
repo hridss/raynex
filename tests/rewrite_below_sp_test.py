@@ -11,7 +11,8 @@
   ⑤ 恢复后的 cbz x18、两个去向都读遍通用寄存器：借死向量寄存器暂存（x18_deadv_cond = 1），0 缺口、往下写 0 条
 v0.3.1 拿不准不停：挑不出任何临时的点不再整份报红，退回旧写法（压栈）、记兼容写法 x18_compat：
   ⑥ 恢复后的普通 x18 点、通用 x0–x17 / x19–x28 与向量 v0–v31 全活：退出 0、0 缺口、x18_compat = 1、往下写 1 条
-  ⑦ 同 ⑥ 但改写点是 cbz x18：退出 0、0 缺口、x18_compat = 1、往下写 1 条（v0.3.0 二者都退出 3）"""
+  ⑦ 同 ⑥ 但改写点是 cbz x18：退出 0、0 缺口、x18_compat = 1、往下写 1 条（v0.3.0 二者都退出 3）
+  ⑧ 旧候选里只有 v31 已死：补丁岛用 v31 暂存，不压栈"""
 import os, re, struct, subprocess, sys, tempfile
 
 last = ''
@@ -64,7 +65,7 @@ def sp_down_stores(img, start):
     return n
 
 
-def run(code):
+def run(code, *, want_word=None):
     with tempfile.TemporaryDirectory() as t:
         src = os.path.join(t, 'main'); nso(src, code, [(0x100, 4 * len(code))])
         r = subprocess.run([REW, src, os.path.join(t, 'o'), 'main'], capture_output=True, text=True, timeout=120, env=dict(os.environ, S2A_TARGET='ios'))
@@ -74,6 +75,9 @@ def run(code):
         global last; last = r.stdout
         img = open(os.path.join(t, 'o', 'main.patched.bin'), 'rb').read() if r.returncode == 0 else b''
         down = sp_down_stores(img, int(po[1], 16)) if img and po else None
+        if want_word is not None:
+            chk('⑧ 补丁岛用 v31 暂存通用寄存器', True,
+                bool(img and po and (want_word,) in struct.iter_unpack('<I', img[int(po[1], 16):])))
         return r.returncode, (int(m[1]), int(m[2])) if m else None, int(sp[1]) if sp else 0, down
 
 
@@ -145,6 +149,12 @@ rc, stat7, spdyn, down = run(f7)
 chk('⑦ 挑不出任何临时的 cbz x18：退出 0、需改写 1 处、0 缺口', (0, (1, 0)), (rc, stat7))
 chk('⑦ x18_compat = 1', 1, stat('x18_compat'))
 chk('⑦ 退回旧写法：补丁区往 sp 以下压栈 1 条', 1, down)
+
+reads_v16_v30 = [st1x4(t) for t in (16, 20, 24)] + [0x3d800180 | t for t in (28, 29, 30)]  # str qT, [x12]
+f8 = HEAD + [0xb9400192] + allgp + reads_v16_v30 + [RET]
+rc, stat8, spdyn, down = run(f8, want_word=0x9e67001f)  # fmov d31, x0
+chk('⑧ 旧候选仅 v31 已死：退出 0、需改写 1 处、0 缺口', (0, (1, 0)), (rc, stat8))
+chk('⑧ x18_deadv = 1，不往 sp 以下写', (1, 0), (stat('x18_deadv'), down))
 
 print(f'{"✓" if not bad else "✗"} rewrite_below_sp_test：{bad} 处不符')
 sys.exit(1 if bad else 0)

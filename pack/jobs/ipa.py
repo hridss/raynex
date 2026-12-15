@@ -18,9 +18,9 @@ import sys
 import tempfile
 import zipfile
 from pathlib import Path
-from core import Failure, atomic, contained, display_version, read, release_version, resolve_path, make_dirs
+from core import Failure, atomic, carry_darling, contained, display_version, read, release_version, resolve_path, make_dirs
 import layout
-
+LINUX = sys.platform.startswith('linux')
 
 
 _SDK_PROBE_TIMEOUT = 3
@@ -220,20 +220,20 @@ def _build(c):
         compiler_policy["min_free_bytes"] = max(compiler_policy["min_free_bytes"], space["compilerMinFreeBytes"])
     # 先认目标设备、再查 SDK（单测不依赖本机装没装 .NET SDK；PR #63 作者发现）
     #   一包通用（10-30 维护者）：直连包与机型无关，目标设备可有可无（有就只用来提示地址窗口）
-    tgt = None if os.name == "nt" else resolve_target(c)
+    tgt = None if (os.name == "nt" or LINUX) else resolve_target(c)
     # E：出包第一步读设备窗口，提示窗口大小与需求（只提示，不中止）
     if tgt: _iml_device_hint(c, tgt, gid)
     pso_tgts, pso_unknown, pso_src = pso_targets(c, tgt)   # 随包管线出给哪几台（没有就整段不出，收尾 base_pipelines_note 明说）
     # 发版应用（请求带 engineBundle）与 Windows：C# 件随发版预编（Binaries/Prepare，Mac 全为 NativeAOT 单文件）、iOS 壳随包（Resources/Shell，内含 NativeAOT C# 库），
     #   运行不要任何 .NET（Windows 侧仍带随包 .NET 运行时，另案）；只有源码树开发构建才现出壳、要外部 SDK
-    packaged = os.name == "nt" or bool(c.r.get("engineBundle"))
+    packaged = os.name == "nt" or LINUX or bool(c.r.get("engineBundle"))
     home, exe = (None, None) if packaged else dotnet_sdk()
     if not exe and not packaged:
         raise Failure("打 iPhone 包需要 .NET SDK：到「设置」的环境检查里点「一键安装」，装好后再点「打 iPhone 包」。", code="dotnet_sdk_missing")
     fonts = c.fonts_dir()
     if fonts is None:
         raise Failure("应用自带的共享字体缺失，请重新安装完整应用。")
-    oneclick = c.engine / ("pack/orch/oneclick_win.py" if os.name == "nt" else "pack/oneclick/oneclick.sh")
+    oneclick = c.engine / ("pack/orch/oneclick_win.py" if (os.name == "nt" or LINUX) else "pack/oneclick/oneclick.sh")
     if not oneclick.is_file():
         raise Failure("应用内置引擎太旧，没有打 iPhone 包的工具，请安装最新版 Raynex。")
     drop_half_consumed(c, gid)   # 上次写 IMG 边写边删到一半被打断：产物根 RomFS 残缺，先清掉整个出包工作目录再出
@@ -248,6 +248,8 @@ def _build(c):
     ipa_log = c.logs / (c.task + "-ipa.log")   # 失败报告认这份（早装线程也调 Context.run，会改 c.last_log）
     try:
         env = c.env()
+        if LINUX:
+            carry_darling(env)
         # 各平台共用解包（11-02 维护者：多平台导出平台无关阶段只做一次）：与 Mac 打包同一个 游戏库/cache/<程序号>/extract，校验快照对得上就复用，一键出包从这里往下（--from-extract）、不再自己解一遍；
         #   iPhone 还没有现行根、Mac 已有 → 克隆 Mac 的现行根起步（build.seed_from_sibling），平台无关阶段按键跳过、只出 iOS 相关的
         from build import ensure_extract, seed_from_sibling, oneclick_kuan
@@ -263,7 +265,7 @@ def _build(c):
         except OSError as e:
             c.emit("message", f"【黄】原始程序没存下（以后升级要回原件）：{e}")
         kuan = oneclick_kuan(c, gid)
-        if os.name != "nt" and layout.current_root(c, out / "roots" / (kuan + layout.CURRENT)) is None:   # Windows 机上没有 Mac 包可克隆
+        if not (os.name == "nt" or LINUX) and layout.current_root(c, out / "roots" / (kuan + layout.CURRENT)) is None:   # Windows/Linux 机上没有 Mac 包可克隆
             seed_from_sibling(c, game, out / "roots", kuan)
         # 出 iPhone 包：平台换成 iOS；.NET 只在源码树现编 C#（壳 / iOS 库）时用已确认的外部 SDK（发版应用全用随包预编，运行不要 .NET）
         for name in tuple(env):
@@ -282,10 +284,12 @@ def _build(c):
         identity_file.write_text(json.dumps(save_identity(game), ensure_ascii=False), encoding="utf-8")
         env["S2A_SAVE_IDENTITY"] = str(identity_file)
         # Mac 发版应用：随包壳（pack/ipa.sh 见 S2A_SHELL 就不现出壳）+ 应用自带读取器（同 build.py：NativeAOT 单文件，直接可执行）
-        if packaged and os.name != "nt":
-            from toolchain import reader
-
-            env.update(S2A_SHELL=str(bundled_shell(c)), S2A_NX_UNPACK=str(reader(c)))
+        if packaged and (os.name != "nt" or LINUX):
+            if LINUX:
+                env["S2A_SHELL"] = str(bundled_shell(c))
+            else:
+                from toolchain import reader
+                env.update(S2A_SHELL=str(bundled_shell(c)), S2A_NX_UNPACK=str(reader(c)))
         if exe:
             env.update(
                 DOTNET=str(exe),
@@ -297,7 +301,7 @@ def _build(c):
         # 出包与装机重叠（installAfter，pack/jobs/early.py）：开工前认账号与设备，旁路完成且手机上已是本版通用壳就先推大头资源，与直连库编译并行
         # Windows：出完再推，不做出包期间早推；Mac Apple ID（plumesign，install.mac_plume）目前同样出完再推（早推只在证书用户上真机验过）
         import install as _inst
-        if c.r.get("installAfter") and os.name != "nt" and not _inst.mac_plume(c):
+        if c.r.get("installAfter") and os.name != "nt" and not LINUX and not _inst.mac_plume(c):
             from early import EarlyInstall
             early = EarlyInstall(c, gid, env, out).start()
         # 交付物 / 包号 / 画面模式从一键出包的事件流取（--events，最后一条 result；10-26 照上游 --progress json），不按人读完成行的字面抠
@@ -307,7 +311,7 @@ def _build(c):
         refresh_log = out / "logs/refresh.log"
         refresh_before = _log_identity(refresh_log)
         try:
-            if os.name == "nt":
+            if os.name == "nt" or LINUX:
                 from library import source_path
                 win_oneclick(c, oneclick, extraction, fonts, out, events, ipa_log, env, lines,
                              sources=list(dict.fromkeys(source_path(c, p) for p in selected_packages(game))), gid=gid)
@@ -350,7 +354,7 @@ def _build(c):
         from build import warn_offline_empty, collect_degrade
         warn_offline_empty(c, root, layout.ios_pack(c, gid) / "shaders/direct")   # 离线 0 支（#470）：照常交付，完成页带黄字；沿用了上一份库的报「沿用」
         base_pipelines_note(c, root, pso_tgts, pso_unknown, pso_src)   # 没带上随包基础管线：明说原因
-        notes = collect_degrade(c, root)   # 降级继续的玩家提示：随结果交给完成卡（v0.3.1）；清理会删产物根，先读
+        notes = collect_degrade(c, root) + no_pipelines_notes(Path(root) / "shaders/direct")   # 降级继续的玩家提示：随结果交给完成卡（v0.3.1）；清理会删产物根，先读
     # 早装先收尾再清理：清理会删它正在读的现行产物根（roots/<款>@现行 指向的版本）与 .early（审计 P1-146：直连命中缓存时出包比早装推得快）
     pre = early.finish() if early else None
     # Q15：成功清一次性中间产物，编库缓存跨次保留并按预算裁剪；失败留现场。
@@ -476,7 +480,9 @@ def deliver(c, gid, root, pack_dir, ipa):
         kit = None if root is None else save_container_kit(c, gid, root)
     if kit is None:
         raise Failure("一键出包结束了，但产物根里没有组装 iPhone 版要用的文件（main.npdm），请查看日志。", code="package_failed")
-    to_img(c, gid, root, pack_dir)
+    # 只写虚拟描述 game.img.v（12-09，pack/img.py VIRTUAL）：产物根的 romfs.std 硬链进资源包，推送边拼边推；原先整份重写成 game.img，
+    #   一款大型 3D 游戏 26 GB、一到两分钟。RomFS 不是单个镜像 / 建不了硬链接（跨盘、exFAT）时 img.py 照旧写真 game.img
+    to_img(c, gid, root, pack_dir, virtual=True)
     want = read(Path(pack_dir) / "manifest.json", {}).get("index_sha256")
     if not want:
         raise Failure(f"资源包缺清单或清单没有 index_sha256（{pack_dir}）：请重新打 iPhone 包。", code="package_failed")
@@ -553,9 +559,11 @@ def adopt_product(c):
     whole = clone_tree(src, tmp)
     lap("克隆资源包" + ("（整棵一次）" if whole else "（逐文件）"))  # 非玩家句
     if read(tmp / "manifest.json", {}).get("format") != "img":   # 已是 IMG 形态（来源本来就是出包交付件）不再转
-        to_img(c, gid, root, tmp, consume=False)
+        # 只写虚拟描述（12-09）：源镜像 romfs.std 是克隆进来的，game.img 的每段字节都已在盘上，推送边拼边推；原先整份重写成 game.img，
+        #   一款大型 3D 游戏 26 GB、几分钟，测试数据盘每收一次多一整份
+        to_img(c, gid, root, tmp, consume=False, virtual=True)
         want = read(tmp / "manifest.json", {}).get("index_sha256") or want
-        lap("转单一 IMG")  # 非玩家句
+        lap("转单一 IMG（虚拟）")  # 非玩家句
     with program_locks(c, [gid]):
         old = _swap_pack(c, gid, tmp, want)
     lap("锁里换包")  # 非玩家句
@@ -567,6 +575,61 @@ def adopt_product(c):
     lap("记 S 级状态")  # 非玩家句
     trace(c, "adoptProduct 分段：" + "，".join(marks))  # 非玩家句
     return dict(gameId=gid, kit=str(layout.ios_kit(c, gid)), pack=str(layout.ios_pack(c, gid)), packId=want)
+
+
+def adopt_mac_product(c):
+    """作业 adoptMac（跨机出包 / 内部测试链）：别处出好的 macOS 产物根收进本游戏库的 image/mac，等同这款刚「打 Mac 包」完
+    （起局、S 级优化、换宿主照常）。出包的不是 Mac（x86_64 Linux / Windows 一键出包 --target mac）时，用它把产物搬进来。
+    请求：gameId；productRoot = 产物根（同一键出包 pkg/product 那一份：顶层程序件 + ctl/ + exefs/ + systemdata/ + shaders/direct）。
+    产物根原样克隆进镜像，一个文件都不重写；manifest.json 按收进来的镜像当场量（files=snapshot，字段与 Mac 本地出包同一套），
+    起局后的 missing_after_crash 按它核。宿主不在产物里：manifest 不带宿主兼容记号，起局时 host_update.choose 按本版内置宿主换上。
+    同一份产物再收一次（身份相同）什么都不做。→ {gameId, image, imageKey, skipped?}"""
+    import hashlib
+    from core import trace
+    from build import prune_runtime_extras, snapshot
+    gid = str(c.r.get("gameId") or "").upper()
+    root = Path(c.r.get("productRoot") or "")
+    if not gid:
+        raise Failure("没给游戏号。", code="package_failed")  # 非玩家句
+    if not (root / "main.npdm").is_file():
+        raise Failure(f"产物根里没有程序描述（{root}）。", code="package_failed")  # 非玩家句
+    if not (root / "shaders/direct/keys.tsv").is_file():   # 直连库没有 / 出成 0 键：收进来也是首遇现编，不如当场说清
+        raise Failure(f"产物根里没有直连着色器库（{root}）。", code="package_failed")  # 非玩家句
+    game = c.game()
+    image = contained(layout.root_of(c, gid), layout.image_mac(c, gid))
+    ident = adopt_identity(root, "", current_shell_id(c))
+    if layout.game_info(c, gid).get("adoptedMacFrom") == ident and (image / "manifest.json").is_file():
+        trace(c, f"adoptMac：同一份产物（{ident}）已收过，镜像原样留着，跳过")  # 非玩家句
+        return dict(gameId=gid, image=str(image), skipped=True)
+    temporary, old = image.with_name("mac.partial"), image.with_name("mac.old")
+    if temporary.exists():
+        layout.remove_tree(temporary)
+    make_dirs(temporary.parent)
+    try:
+        from core import clone_tree
+        clone_tree(root, temporary)   # 产物根是出包机组工作根（product() 用 junction 联的）：逐文件拷时跟随软链，收进来是实体文件 / 目录
+        prune_runtime_extras(temporary)
+        identity = dict(schema=1, target="macos-arm64", source="foreign", productIdentity=ident,
+                        engineBundleId=read(Path(c.engine) / "engine.json", {}).get("id"))
+        key = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()[:24]
+        manifest = dict(identity, memoryRequirementsVersion=2,
+                        memoryRequirementsSha256=(hashlib.sha256((temporary / "addr_need.tsv").read_bytes()).hexdigest()
+                                                  if (temporary / "addr_need.tsv").is_file() else ""),
+                        engine="S2Arm", gameId=gid, gameName=game["name"], compatibility="unverified",
+                        files=snapshot(c, temporary))
+        atomic(temporary / "manifest.json", manifest)
+        if old.exists():
+            layout.remove_tree(old)
+        if image.exists():
+            os.replace(image, old)
+        os.replace(temporary, image)
+    finally:
+        if temporary.exists():
+            layout.remove_tree(temporary)
+    if old.exists():
+        layout.remove_tree(old)
+    layout.update_info(c, gid, imageKey=key, adoptedMacFrom=ident, hostFailed=[])
+    return dict(gameId=gid, image=str(image), imageKey=key)
 
 
 def _swap_pack(c, gid, pack_dir, want):
@@ -632,10 +695,11 @@ def drop_half_consumed(c, gid):
         clear_build(c, gid)
 
 
-def to_img(c, gid, root, pack_dir, consume=None):
+def to_img(c, gid, root, pack_dir, consume=None, virtual=False):
     """资源包就地转单一 IMG 形态（v0.3.0，pack/img.py convert）：游戏原始资源进 game.img（之后字节不变），着色器库 / 覆盖层照旧按文件。
     多程序合集的 programs/ 一并进 IMG（#1545）。转失败 = 出包失败（不交一半）。
-    consume：None = 出包收尾的规矩（不接着出别的平台就边写边删产物根 RomFS）；adoptProduct 传 False（产物根是别处的来源，不动）"""
+    consume：None = 出包收尾的规矩（不接着出别的平台就边写边删产物根 RomFS）；adoptProduct 传 False（产物根是别处的来源，不动）。
+    virtual：只写虚拟描述 game.img.v、不落整份 game.img（pack/img.py VIRTUAL；adoptProduct 传 True）"""
     c.begin("把游戏资源写成单一 IMG（game.img）")
     # 按作业分份（#1880）：原先所有游戏、所有作业共用一份 logs/img.log 追加写，失败摘要取它末尾 16000 字节、归因也读它，
     #   前一款写 IMG 的输出（别的游戏的路径、它当时的盘满）串进这一款的失败里。<作业号>-img.log 归这次作业：诊断包、错误摘要都按作业号收
@@ -650,7 +714,7 @@ def to_img(c, gid, root, pack_dir, consume=None):
     #   不删它边写边腾腾不出空间——#2164：Windows 上镜像硬链接数 2，img.py 退回从头整份拷，峰值多一整份 RomFS（25 GB），空间预检按「不另占」放行后写满盘。
     #   build/ 下这些出包成功本来整个删（prune_build），失败 / 被杀也整个清（clear_build / drop_half_consumed），提前删不丢东西
     try:   # 走 c.run：它每秒读 S2A_PROGRESS，img.py 按已写字节报进度，出包页这一步有进度条（几十 GB 要写一两分钟）
-        c.run([os.sys.executable, "-X", "utf8", "pack/img.py", "convert", str(root), str(pack_dir), "--gid", gid.upper(), *(["--consume", "--work", str(layout.build_dir(c, gid))] if consume else [])],
+        c.run([os.sys.executable, "-X", "utf8", "pack/img.py", "convert", str(root), str(pack_dir), "--gid", gid.upper(), *(["--consume", "--work", str(layout.build_dir(c, gid))] if consume else []), *(["--virtual"] if virtual else [])],
               log, c.env(), cwd=c.engine)
     except BaseException as e:
         # 解包已删了一部分：清掉整个出包工作目录（同出包成功的收尾），重试从解包重做，不拿残缺的产物根接着出。
@@ -698,7 +762,7 @@ def built_shell(c):
 
 def container_shell(c, sid):
     """容器用的预编壳：发版（Windows / Mac 发版应用）= 应用自带 Shell/；开发树 = 本树壳编号的本机缓存 <S2A_RUN_ROOT>/s2arm/cache/shell/<壳编号>（打 iPhone 包时 pack/ipa.sh 出 / 取的同一份）"""
-    if os.name == "nt" or c.r.get("engineBundle") or c.r.get("shellDir"):
+    if os.name == "nt" or LINUX or c.r.get("engineBundle") or c.r.get("shellDir"):
         return bundled_shell(c)
     d = Path(c.env().get("S2A_RUN_ROOT") or Path.home() / ".s2arm/run") / "s2arm/cache/shell" / sid
     if not (d / "manifest.json").is_file():
@@ -710,7 +774,7 @@ def product_root(c, gid):
     """这款的现行产物根（打包流程的工作目录）；不存在 → None"""
     from build import oneclick_kuan
     out = layout.ios_work(c, gid, create=False)
-    r = out / "work/pkg/product" if os.name == "nt" else layout.current_root(c, out / "roots" / (oneclick_kuan(c, gid) + layout.CURRENT))   # Windows：win_oneclick 的工作根（现行各项联接 + 直连库，oneclick_win.product）
+    r = out / "work/pkg/product" if (os.name == "nt" or LINUX) else layout.current_root(c, out / "roots" / (oneclick_kuan(c, gid) + layout.CURRENT))   # Windows/Linux：Python 一键出包的工作根（现行各项联接 + 直连库，oneclick_win.product）
     return resolve_path(r) if r is not None and (r / "main.npdm").is_file() else None
 
 
@@ -826,6 +890,8 @@ def assemble(c, gid, others=(), *, failed=(), root=None, dest=None, agreed=None,
     shutil.rmtree(app, ignore_errors=True)
     (out / "custom.json").write_text(json.dumps(container_custom(c), ensure_ascii=False), encoding="utf-8")
     # 横图取游戏库那份（导入时作业层抓好，library.store_meta）：组装不联网，Mac / iPhone / Windows 读同一份
+    import library
+    library.banner_for_export(c, gid)   # 导入后马上出包会赶在后台抓横图前面（#2913，包里永远是方图标）：先等 / 补抓这一款，有上限、抓不到照出
     banners = {g: layout.path(c, g, "banner.jpg", create=False) for g in roots}
     banner_args = [x for g, b in banners.items() if b.is_file() for x in ("--banner", f"{g}={b}")]
     from core import trace
@@ -904,7 +970,7 @@ def ipa_games(ipa):
 
 
 def sign_container(c, app, log):
-    if os.name != "nt":
+    if sys.platform == "darwin":
         c.run([os.sys.executable, "-X", "utf8", "-B", c.engine / "pack/ship_ext.py", "sign", "--app", app, "--sign", "adhoc", "--bundle-id", CONTAINER_BUNDLE], log, c.env())
 
 
@@ -912,7 +978,7 @@ def drop_from_ipa(c, ipa, gid):
     """从装机产物里摘掉一款（其余各款逐字节不变、不换壳：升级后还没重出的款也能删）→ (临时 ipa, 剩下的款, 壳号)"""
     tmp = Path(tempfile.mkdtemp(prefix=".container-", dir=c.library))
     log = c.logs / (c.task + "-container.log")
-    r = subprocess.run(["/usr/bin/ditto", "-x", "-k", str(ipa), str(tmp / "x")] if os.name != "nt" else
+    r = subprocess.run(["/usr/bin/ditto", "-x", "-k", str(ipa), str(tmp / "x")] if sys.platform == "darwin" else
                        [os.sys.executable, "-c", "import sys,zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])", str(ipa), str(tmp / "x")], capture_output=True, text=True)
     base = next((p for p in (tmp / "x" / "Payload").glob("*.app") if p.is_dir()), None)
     if r.returncode or base is None:
@@ -977,7 +1043,7 @@ def pso_targets(c, tgt):
     if tgt and tgt.get("gpuArch"):
         return [tgt], 0, "selected"
     devs = []
-    if os.name != "nt":
+    if not (os.name == "nt" or LINUX):
         import target as tg
         try:
             devs = tg.connected(c)
@@ -1012,6 +1078,21 @@ def pso_env(tgts):
     return {"S2A_PSO_PAIRS": " ".join(dict.fromkeys(pairs))} if pairs else {}
 
 
+NO_PIPELINES = "这款没带上随包管线：出包时没编成"
+
+
+def no_pipelines_notes(d):
+    """直连库目录里有 Metal 直连库、却一份随包管线都没有 → 完成页主区逐条显示的玩家提示（没出什么、有什么影响和怎么办）；别的情形 []。
+    看成品本身：出包完成页与之后每次「导出到文件夹」的完成页同一口径"""
+    d = Path(d)
+    if (d / "runtime_only.txt").is_file() or not any(p.is_file() for p in d.glob("b-*/lib.idx") if not p.parent.name.endswith("-vk")):
+        return []
+    if any(any(p.glob("p*.mtl4archive*")) for p in d.glob("pipelines*")):
+        return []
+    import errors
+    return [NO_PIPELINES, errors.RECOVERY["base_pipelines_missing"]]
+
+
 def base_pipelines_note(c, root, tgts, unknown, src="", win=None):
     """出包收尾：这款有 Metal 直连库、包里却一份随包基础管线都没有 → 完成页明说没带上、为什么（不拦出包）；
     Windows 出包机的 Metal 工具出不了某个系统大版本（12-02：Windows 出包机的 32023.850 出不了 iOS 27）→ 明说缺了哪个大版本；
@@ -1035,6 +1116,22 @@ def base_pipelines_note(c, root, tgts, unknown, src="", win=None):
         names = " · ".join(f"iOS {v}: " + ", ".join(dict.fromkeys(m)) for v, m in sorted(by.items(), reverse=True) if f"pipelines.ios{v}" in have)   # 不带中文标点：译文里原样嵌
         why = f"随包管线按常见机型出了：{names}；你的设备不在其中的话，首次遇到的画面会现编"
         c.diagnostic(why, code="base_pipelines_default", severity="warning"); out.append(why)
+    part = []   # 出了但没出全的（出包阶段在产物根写 .stage_direct_cpso.count：目录名 \t 出 \t 共，base_pipelines.py --count）：12-09 一款 23 对只出 2 对，原先包里有就不提
+    try:
+        rows = (Path(root) / ".stage_direct_cpso.count").read_text(encoding="utf-8").splitlines()
+    except OSError:
+        rows = []
+    for row in sorted(rows):
+        try:
+            v, got, total = row.split("\t")[:3]; got, total = int(got), int(total)
+        except ValueError:
+            continue
+        if 0 < got < total:
+            v = v[len("pipelines."):]
+            part.append(f"{'iOS ' + v[3:] if v.startswith('ios') else 'macOS ' + v[5:] if v.startswith('macos') else 'Mac'}: {got} / {total}")   # 不带中文标点：译文里原样嵌
+    if part:
+        why = f"这次随包管线只出了一部分（{' · '.join(part)}），没编成的画面第一次遇到要手机现编"
+        c.diagnostic(why, code="base_pipelines_partial", severity="warning"); out.append(why)
     if have or out:
         return "；".join(out) or None
     if unknown and not tgts:
@@ -1042,7 +1139,7 @@ def base_pipelines_note(c, root, tgts, unknown, src="", win=None):
     elif not tgts:
         why = "这款没带上随包管线：导出时没选要装的设备，这台电脑也没连过 iPhone / iPad"
     else:
-        why = "这款没带上随包管线：出包时没编成"
+        why = NO_PIPELINES
     c.diagnostic(why, code="base_pipelines_missing", severity="warning")
     return why
 

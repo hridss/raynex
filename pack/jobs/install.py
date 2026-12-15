@@ -26,6 +26,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import unicodedata
 from pathlib import Path
 
 from core import Failure, atomic, contained, read, make_dirs, replace_retrying
@@ -33,6 +34,13 @@ from errors import device_of, on_device, recovery
 import devcert
 import layout
 
+
+def host_platform():
+    """这台电脑是哪一端：windows / linux / mac。Linux 没有 devicectl，签名装机、推包全走 Windows 那条（plumesign + s2a-devpush）。
+    单测在 Linux 上模拟另外两端时钉这一处，不在各处散写 os.name / sys.platform。"""
+    if os.name == "nt":
+        return "windows"
+    return "linux" if sys.platform.startswith("linux") else "mac"
 
 def profile_teams(env=None):
     """从未过期开发描述文件及可用私钥身份发现团队；最终账号权限仍由 Xcode 签名验证。"""
@@ -1389,6 +1397,20 @@ def layout_set(c):
 # 0.5.x「导出，自己签名安装」留在游戏库根的旧文件夹名（0.6.0 起不再产生）：只用于空间页把老玩家盘上还在的旧导出算进公共件（sizes）
 EXPORT_DIRS = {"zh": "Raynex 自签导出", "en": "S2Arm Self-Sign Export"}  # 非玩家句
 _BAD_NAME = re.compile(r'[\\/:*?"<>|\x00-\x1f]')
+NAME_MAX_BYTES = 120   # 游戏名做文件名的上限（UTF-8 字节）：系统单个文件名 255 字节，还要留给「 [号尾]」「.s2arm」和临时名「.<名>.<进程号>.partial」
+
+
+def file_stem(name, gid):
+    """游戏名 → 能做文件名的主干（.s2arm / .img 同一口径）。名字里有不可打印字符（控制符、替换符 U+FFFD、未分配码位等）
+    说明它不是读对的游戏名（#2837：压缩标题表被当名字读成乱码），整个不用、退回游戏号；正常名字去掉文件名不许的字符、按字节截到上限"""
+    name = name or ""
+    if any(c == "\ufffd" or unicodedata.category(c)[0] == "C" for c in name):
+        return gid
+    base = " ".join(_BAD_NAME.sub(" ", name).split()).strip(".")
+    raw = base.encode("utf-8")
+    if len(raw) > NAME_MAX_BYTES:
+        base = raw[:NAME_MAX_BYTES].decode("utf-8", "ignore").rstrip(" .")
+    return base or gid
 
 
 def ui_lang(c):
@@ -1447,8 +1469,8 @@ def s2arm_name(c, gid):
     """<游戏名>.s2arm（同 _img_name 的取名）；游戏库里有别款同名时带上 [游戏号尾 4 位]，免得两款互相覆盖"""
     games = c.catalog()["games"]
     name = next((g.get("name") for g in games if g["id"].upper() == gid.upper()), "") or ""
-    base = _BAD_NAME.sub(" ", name).strip().strip(".") or gid
-    clash = sum(1 for g in games if (_BAD_NAME.sub(" ", g.get("name") or "").strip().strip(".") or g["id"]).lower() == base.lower()) > 1
+    base = file_stem(name, gid)
+    clash = sum(1 for g in games if file_stem(g.get("name"), g["id"]).lower() == base.lower()) > 1
     return (f"{base} [{gid[-4:]}]" if clash else base) + S2ARM_SUFFIX
 
 
@@ -1476,12 +1498,24 @@ def link_resource(src, dst):
 
 def pack_files(pack):
     """.s2arm 的 pack/ 条目：资源包目录里除 game.img 以外的派生件（资源本体 game.img 另作 .img 交）→ [(条目名, 文件)]，iOS / 安卓同一取法"""
+    # 虚拟 game.img（pack/img.py VIRTUAL：收资源包只写描述 game.img.v，源文件在 .imgsrc/）同样是资源本体：描述与源文件都不进 .s2arm（源镜像几十 GB）
     return [("pack/" + p.relative_to(pack).as_posix(), p) for p in sorted(Path(pack).rglob("*"))
-            if p.is_file() and p.relative_to(pack).as_posix() != "game.img"]
+            if p.is_file() and p.relative_to(pack).as_posix() not in ("game.img", "game.img.v") and not p.relative_to(pack).as_posix().startswith(".imgsrc/")]
 
 
-def s2arm_bytes(gid, cat, files, *, source_sha, pack_id, signer):
-    """.s2arm 容器（iOS 与安卓同一份格式，《文件与程序管理体系》B 项）→ 压好的字节：tar（只用 ustar、只有普通文件条目；路径放不进 ustar 就报错）
+def require_shaders(entries, pack):
+    """导出的 .s2arm 必须带着色器库（12-10：没带的包导进手机，起局缺 b-<链>、全靠现编、玩起来卡；这是我们产物的缺陷，导出失败、不交出去）。
+    entries = pack_files 的结果；资源包目录里一个 shaders/ 文件都没有 → Failure"""
+    if not any(n.startswith("pack/shaders/") for n, _ in entries):
+        raise Failure("这款的资源包里没有着色器库（shaders/），导出的包玩起来会卡，没有导出。请重新「打 iPhone 包」后再导出。",
+                      code="pack_missing", internal=f"{pack}：pack_files 里没有 pack/shaders/ 条目")  # 非玩家句
+
+
+def write_s2arm(out, gid, cat, files, *, source_sha, pack_id, signer):
+    """.s2arm 容器（iOS 与安卓同一份格式，《文件与程序管理体系》B 项）边打边压、原子写到 out（同目录临时名再改名，半路断了不留半个文件）→ out。
+    12-11 D-G3K5：原先整份 tar 先拼进内存、再整块多线程压（programs._compress），资源包里的派生件（含着色器库）几个 GB，
+    内存紧的电脑上「ZstdError: cannot compress: Allocation error : not enough memory」；改成 tar 流式写进 programs.zstd_writer（同级别、同内容校验）。
+    格式不变：tar（只用 ustar、只有普通文件条目；路径放不进 ustar 就报错）
     整体压一个带内容校验的 zstd 帧；第一个条目 s2arm.json（格式、程序号、名字版本、host_abi、约定号、改写器指纹、程序 sha、资源包号、
     bytes = 其余条目内容字节合计、signer、出包版本），第二个 program/catalogue.json（= cat），其后 files（[(条目名, 文件)]，program/… 与 pack/…）。
     cat 给 name / display_version / host_abi / chain / rewriter_id / image / image_sha256 与出包版本；pack_id = 配对的资源包号；signer = None 表示未签"""
@@ -1494,8 +1528,9 @@ def s2arm_bytes(gid, cat, files, *, source_sha, pack_id, signer):
                 host_abi=cat["host_abi"], chain=cat["chain"], rewriter_id=cat["rewriter_id"], image=cat["image"],
                 image_sha256=cat["image_sha256"], source_sha256=source_sha, pack=pack_id, bytes=nbytes, signer=signer,
                 **{k: cat[k] for k in program_pack.PACKED_BY if cat.get(k)})   # 出包版本（同程序包清单）
-    buf = _io.BytesIO()
-    with tarfile.open(fileobj=buf, mode="w", format=tarfile.USTAR_FORMAT) as t:
+    tmp = out.with_name(f".{out.name}.{os.getpid()}.partial")
+    try:
+      with programs.zstd_writer(tmp, checksum=True) as z, tarfile.open(fileobj=z, mode="w|", format=tarfile.USTAR_FORMAT) as t:
         def add(name, data=None, path=None):
             info = tarfile.TarInfo(name)
             info.mode, info.mtime = 0o644, 0
@@ -1513,14 +1548,10 @@ def s2arm_bytes(gid, cat, files, *, source_sha, pack_id, signer):
                 add(name, path=p)
         except ValueError as e:   # ustar 放不下的路径（name 100 + prefix 155）：不改用 pax / GNU 长名（手机只认 ustar）
             raise Failure(f"{gid} 有文件路径太长，打不进 .s2arm：{e}", code="job_failed") from e  # 非玩家句
-    return programs._compress(buf.getvalue(), checksum=True)   # 带内容校验（与手机导入侧对定）；核数只在 programs 里取（tools/pool_size_lint.py 白名单）
-
-
-def put_s2arm(out, data):
-    """.s2arm 原子写到 out（先写同目录临时名再改名，半路断了不留半个文件）→ out"""
-    tmp = out.with_name(f".{out.name}.{os.getpid()}.partial")
-    tmp.write_bytes(data)
-    os.replace(tmp, out)
+    except BaseException:
+        tmp.unlink(missing_ok=True)
+        raise
+    os.replace(tmp, out)   # 带内容校验的一个 zstd 帧（与手机导入侧对定）；级别与核数只在 programs.zstd_writer 里取
     return out
 
 
@@ -1577,26 +1608,50 @@ def export_s2arm(c, gid, *, folder=None, sign=True, step=0, total=3):
         files = [("program/" + p.relative_to(pkg).as_posix(), p) for p in sorted(pkg.rglob("*"))
                  if p.is_file() and p.name not in (program_pack.META, program_pack.KEY, program_pack.CATALOGUE)]
         manifest = read(Path(pack) / "manifest.json", {})
-        data = s2arm_bytes(gid, cat, files + pack_files(pack), source_sha=source_sha, pack_id=(manifest or {}).get("index_sha256", ""),
-                           signer=dict(mode=signed_with["mode"], team=signed_with["team"]) if signed_with else None)
+        pf = pack_files(pack)
+        require_shaders(pf, pack)
+        s2arm_args = dict(gid=gid, cat=cat, files=files + pf, source_sha=source_sha, pack_id=(manifest or {}).get("index_sha256", ""),
+                          signer=dict(mode=signed_with["mode"], team=signed_with["team"]) if signed_with else None)
     c.begin("写进「Raynex 游戏包」文件夹" if folder is None else "写进这款的游戏文件夹", step + 3, total)
     own = folder is None
     folder = s2arm_dir(c) if own else Path(folder)
     make_dirs(folder)   # 玩家删了文件夹也照样重建；不设特殊权限
-    out = put_s2arm(folder / s2arm_name(c, gid), data)
+    out = write_s2arm(folder / s2arm_name(c, gid), **s2arm_args)
     if own:
         write_s2arm_readme(folder, ui_lang(c))   # 这份文件夹的说明（玩家删了下次导出照样写回）
     game_img = Path(pack) / "game.img"
+    if not game_img.is_file() and (Path(pack) / "game.img.v").is_file():
+        # 虚拟 game.img（收资源包时只写了描述）：没有可硬链的文件，玩家要拷的 .img 在这里现拼一份（唯一一次落盘，就是交给玩家的那份）
+        game_img = _emit_img(c, game_img, out.with_suffix(".img"))
     linked = link_resource(game_img, out.with_suffix(".img")) if game_img.is_file() else None
-    return dict(gameId=gid, s2armPath=str(out), s2armBytes=len(data), sha256=hashlib.sha256(data).hexdigest(),
+    digest = hashlib.sha256()   # 写好的 .s2arm 逐块读回算摘要（不整份进内存）
+    with open(out, "rb") as f:
+        for blk in iter(lambda: f.read(1 << 20), b""):
+            digest.update(blk)
+    return dict(gameId=gid, s2armPath=str(out), s2armBytes=out.stat().st_size, sha256=digest.hexdigest(),
                 resourcePath=str(linked or game_img) if game_img.is_file() else "", resourceLinked=bool(linked), exported=True,
+                notes=packer.no_pipelines_notes(Path(pack) / "shaders/direct"),   # 完成页主区：这份成品没带随包管线
                 signedWith=signed_with or dict(mode="none", name="", team=None))   # 完成页：「已用 Apple ID {name} 签好」/「未签名，导入后由手机签」
+
+
+def _emit_img(c, src, dst):
+    """虚拟 game.img（pack/img.py open_img / emit）现拼成真文件 dst：先写同目录临时名，写完改名。→ dst"""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("s2a_pack_img", Path(c.engine) / "pack/img.py")
+    img = importlib.util.module_from_spec(spec); spec.loader.exec_module(img)
+    tmp = dst.with_name(f".{dst.name}.{os.getpid()}.part")
+    try:
+        with open(tmp, "wb") as f: img.emit(str(src), f)
+        os.replace(tmp, dst)
+    finally:
+        tmp.unlink(missing_ok=True)
+    return dst
 
 
 def _img_name(name, gid, used):
     """game.img 在导出文件夹里的名字：<游戏名>.img（玩家在「文件」App 里认得出）；名字不能做文件名 / 重名时带上游戏号。
     手机上按文件头认游戏（pack_apply.c s2a_img_scan 认 S2AIMG01 魔数与头里的游戏号），文件叫什么都行"""
-    base = _BAD_NAME.sub(" ", name or "").strip().strip(".") or gid
+    base = file_stem(name, gid)
     out = base + ".img"
     if out.lower() in used:
         out = f"{base} {gid}.img"
@@ -1685,8 +1740,11 @@ def readiness(c):
     文案都是定句（启动器按原句查英文），账号名、设备名另放 account / device。
     设备一项一项判（连上 → 信任 → 开发者模式），前一项没好，后面的标 waiting、不给误导的「没打开」"""
     gid = c.r.get("gameId") or ""
-    if os.name == "nt":
+    platform = host_platform()
+    if platform == "windows":
         return readiness_windows(c, gid)
+    if platform == "linux":
+        return readiness_linux(c, gid)
     items = []
     ipa_path = ""
     def item(key, ok, title, detail, who="human", waiting=False, note="", action=None, url=None):
@@ -1831,7 +1889,7 @@ def sign_and_install(c, ipa, team, dev, udid, bid, games, steps=True, standalone
         if r.returncode or not app:
             raise Failure("解不开 iPhone 包：" + (r.stderr.strip()[-200:] or str(ipa)), code="job_failed")  # 非玩家句
         info = app / "Info.plist"
-        pl = plistlib.loads(info.read_bytes()); pl["CFBundleIdentifier"] = bid
+        pl = bundle_mod(c).set_bundle_id(plistlib.loads(info.read_bytes()), bid)   # 包名连同后台任务标识前缀一起换（出壳按旧包名写的 <包名>.onphonepack.*）
         shown = container_display_name(app)
         if shown:
             pl["CFBundleDisplayName"] = shown
@@ -1912,6 +1970,17 @@ def widget_mod(c):
         sys.path.insert(0, str(root))
     from pack import widget_ext
     return widget_ext
+
+
+def bundle_mod(c):
+    """pack/app_bundle.py（改主包名的唯一入口 set_bundle_id：包名与后台任务标识前缀一起换）：同 widget_mod 按引擎树导入，单测的空引擎退回源码树"""
+    root = Path(c.engine)
+    if not (root / "pack" / "app_bundle.py").is_file():
+        root = Path(__file__).resolve().parents[2]
+    if str(root) not in sys.path:
+        sys.path.insert(0, str(root))
+    from pack import app_bundle
+    return app_bundle
 
 
 def widget_group(team_id):
@@ -2040,7 +2109,9 @@ def win_udid(c, W):
         try:
             links = W.mux_devices()
         except OSError as e:
-            raise Failure(f"连不上本机苹果设备服务（{e}）：从 Microsoft Store 装「Apple Devices」后重试。", code="device_pairing_required") from e
+            hint = ("随包 usbmuxd 没起来：重启 S2Arm 再试；仍不行把日志 logs/usbmuxd.log 发给我们"
+                    if sys.platform.startswith("linux") else "从 Microsoft Store 装「Apple 设备」后重试")
+            raise Failure(f"连不上本机苹果设备服务（{e}）：{hint}。", code="device_pairing_required") from e
         udids = list(dict.fromkeys(u for u, _, _ in links if u))
         if (want and match(udids)) or (not want and udids):
             break
@@ -2057,9 +2128,18 @@ def win_udid(c, W):
                   code="device_required" if not want else "device_not_connected")
 
 
-def readiness_windows(c, gid):
-    """装机前清单的 Windows 版：做好 iPhone 版 → Impactor（实测版本 + plumesign）→ 手机连着（设备服务里有且只有一台）；同 Mac 版的项格式"""
+def readiness_linux(c, gid):
+    """Linux 的装机前清单（隔离在 Windows 版之外）：不打开 Impactor 的窗口，Apple ID 在启动器自己的登录面板登（appleLogin 作业）；
+    设备（usbmuxd）与证书项与 Windows 同一套，只在传入 cli_linux=True 时换文案与登录项名。"""
+    return readiness_windows(c, gid, cli_linux=True)
+
+
+def readiness_windows(c, gid, cli_linux=False):
+    """装机前清单的 Windows / Linux 版：做好 iPhone 版 → 签名工具（实测版本 + plumesign）→ 手机连着（设备服务里有且只有一台）；同 Mac 版的项格式。
+    Linux（cli_linux=True）：不打开 Impactor 的窗口，Apple ID 在启动器自己的登录面板里登（appleLogin 作业），所以登录项与 Mac 同名 appleId。"""
     W = win_install_mod(c)
+    if cli_linux and not devcert.active(c):
+        mac_plume(c)   # Linux 用 XDG 默认的 plumesign 账号存档（~/.config/PlumeImpactor，与命令行共用）：下面 logged_in、plumesign_path 读它（同装机那条路）
     items = []
     ipa_path = ""
     def item(key, ok, title, detail, who="human", waiting=False, url=None, action=None):
@@ -2080,20 +2160,44 @@ def readiness_windows(c, gid):
     if use_cert:
         pass   # 证书模式不用 Impactor 账号（plumesign 只装不签，随包就有）；证书两项排在设备之后（要设备 UDID）
     elif st.get("bundled"):   # 发版启动器随包（11-07）：零跳转；第一次要在 Impactor 里登录 Apple ID（密码只在 Impactor 里输、只发给 Apple，我们不代输）
-        item("impactor", st["verdict"] == "ok", "签名工具 Impactor 已就绪（随 Raynex 附带的第三方开源工具）",
+        item("impactor", st["verdict"] == "ok",
+             "签名工具已就绪（随 Raynex 附带的命令行签名器）" if cli_linux else "签名工具 Impactor 已就绪（随 Raynex 附带的第三方开源工具）",
              recovery("impactor_missing", packaged=True))
         many = len(W.impactor.unselected_accounts()) > 1   # 存了多个 Apple ID 却没选中（D-ZM37）；只存一个的装机时替玩家选上，照常打勾
-        item("impactor_login", st["verdict"] != "ok" or (W.impactor.logged_in() and not many), "已在 Impactor 里登录 Apple ID（只需一次）",
-             "Impactor 里存着几个 Apple ID，但没有选中要用的那个：点「打开 Impactor」，在「设置」里选中它点「移除账号」，再「添加账号」重新登录（添加的就是选中的），回来这里自动打勾。"
-             if many else "点「打开 Impactor」，在「设置 → 添加账号」登录你的 Apple ID（免费的就行），登录好回来这里自动打勾。",
-             action="openImpactor")
+        if cli_linux:   # 登录面板在启动器里（AppleLoginDialog）：与 Mac 同一个清单项名、同一个落点
+            item("appleId", st["verdict"] != "ok" or (W.impactor.logged_in() and not many),
+                 "已登录 Apple ID（只需一次）",
+                 "存档里有几个 Apple ID 但没选中要用的那个：点「登录 Apple ID」重新登一次，登的就是这次要用的。"
+                 if many else "点「登录 Apple ID」，在 S2Arm 里输入你的 Apple ID、密码和手机上的验证码（免费的就行），回来这里自动打勾。",
+                 action="appleLogin")
+        else:
+            item("impactor_login", st["verdict"] != "ok" or (W.impactor.logged_in() and not many), "已在 Impactor 里登录 Apple ID（只需一次）",
+                 "Impactor 里存着几个 Apple ID，但没有选中要用的那个：点「打开 Impactor」，在「设置」里选中它点「移除账号」，再「添加账号」重新登录（添加的就是选中的），回来这里自动打勾。"
+                 if many else "点「打开 Impactor」，在「设置 → 添加账号」登录你的 Apple ID（免费的就行），登录好回来这里自动打勾。",
+                 action="openImpactor")
     else:
-        item("impactor", st["verdict"] == "ok" and bool(W.plumesign_path()), "Impactor 已装好并登录过 Apple ID",
-             recovery(st["code"] or "impactor_missing", packaged=False), url=st["download"])
+        if cli_linux:   # Linux 的签名器随包带，缺 = 安装包不完整（不指向 Impactor 的下载页）
+            item("impactor", bool(W.plumesign_path()), "签名工具已就绪（随 S2Arm 附带）", recovery("impactor_missing", packaged=True))
+        else:
+            item("impactor", st["verdict"] == "ok" and bool(W.plumesign_path()), "Impactor 已装好并登录过 Apple ID",
+                 recovery(st["code"] or "impactor_missing", packaged=False), url=st["download"])
     # 清单只看要装的那台、每次现查：请求带了 device（续签 = 当初那台）就只认它（USB 或同网都算）；没带就是唯一连着的那台（前端拿它的号去装）
     want = (c.r.get("device") or "").strip()
+    import usbmuxd
+    socket_path = usbmuxd.ensure(c, resources)   # 系统没有 /var/run/usbmuxd 时用随包那份（Linux）
     try:
         links = W.mux_devices()
+        if not links and socket_path and usbmuxd.apple_usb_unreadable():
+            # 手机插着、但 udev 还没把 USB 节点给登录用户 → 装一次 uaccess 规则，重启守护重新扫。
+            # 没插手机时不问管理员密码；弹不出 pkexec 就给出可复制的命令，不挡别的事（玩家操作原则）。
+            if usbmuxd.rule_install(c, resources):
+                usbmuxd.ensure(c, resources, restart=True)
+                links = W.mux_devices()
+            else:
+                hint = usbmuxd.manual_command(c, resources)
+                c.diagnostic("手机插着但当前用户没有 USB 权限：装一次 usbmuxd 的 udev 规则后重试。"
+                             + (f"\n在终端里运行：{hint}" if hint else "\n装发行版的 usbmuxd 包也会带上这条规则。"),
+                             code="device_pairing_required", severity="warning")
         udids = ([want] if want in {u for u, _, _ in links if u} else []) if want else win_udids(W)
     except OSError:
         links, udids = [], []
@@ -2339,12 +2443,14 @@ class WinPhone:
 
     def __init__(self, c):
         self.c, self.W = c, win_install_mod(c)
+        import usbmuxd
+        usbmuxd.ensure(c)   # 系统没有 /var/run/usbmuxd 时起随包那份（Linux；Windows 是空操作）
         self.udid = win_udid(c, self.W)
         self.key = self.udid
         devcert.bind(c, self.udid)   # 几张证书时按这台挑（#487）
         keep_installed_team(c, self.W, self.key)
         self.bid = devcert.state(c)["bundleId"] if devcert.active(c) else layout.load_device(c, self.key).get("bundleId") or None
-        self.devpush = c.engine / "Binaries/Prepare/devpush/s2a-devpush.exe"
+        self.devpush = c.engine / "Binaries/Prepare/devpush" / ("s2a-devpush.exe" if os.name == "nt" else "s2a-devpush")
         # Windows 设备服务给不出设备名，类型按 USB 产品号认（同装机前清单 deviceKind）；认不出写空，前端写「iPhone / iPad」
         kind = ""
         if hasattr(self.W, "device_kind"):
@@ -2560,17 +2666,23 @@ def sign_mode(c):
 
 
 def mac_plume(c):
-    """0.6.0 通用壳 Mac 的 Apple ID（11-17 方案 A）：改用随包 plumesign 登录、签名、自管私钥——系统 codesign 不给程序库 dylib 带权限，
+    """0.6.0 通用壳 Mac / Linux 的 Apple ID（11-17 方案 A）：改用随包 plumesign 登录、签名、自管私钥——系统 codesign 不给程序库 dylib 带权限，
     免费团队签的程序库手机不认；plumesign 的私钥在自己手里，程序库就能用 s2a-selfsign 按免费团队认的签法签，私钥也能交给手机自签。
-    Mac、没在用自己的开发者证书 → True，并把 plumesign 数据目录（账号存档 + keys/<团队>/key.pem）定在私有目录 plumesign/"""
-    if os.name == "nt" or devcert.active(c):
+    Mac / Linux、没在用自己的开发者证书 → True。Mac 把 plumesign 数据目录（账号存档 + keys/<团队>/key.pem）定在私有目录 plumesign/；
+    Linux 用 XDG 默认（~/.config/PlumeImpactor）：与命令行 plumesign、玩家以前登录过的账号共用一份，装完启动器不用重登。"""
+    if host_platform() == "windows" or devcert.active(c):
         return False
-    plume_home(c)
+    if host_platform() != "linux":
+        plume_home(c)
     return True
 
 
 def plume_home(c):
-    """Mac 的 plumesign 数据目录（账号存档 + keys/<团队>/key.pem）定在私有目录 plumesign/：作业进程内有效（impactor.data_base / plume_env 都认它）"""
+    """Mac 的 plumesign 数据目录（账号存档 + keys/<团队>/key.pem）定在私有目录 plumesign/：作业进程内有效（impactor.data_base / plume_env 都认它）。
+    Linux 不走这里：与命令行 plumesign 共用 XDG 默认 ~/.config/PlumeImpactor，登录一次后启动器 / 出包 / 装机读同一份账号；
+    Windows 用 Impactor 自己的 %APPDATA%\\PlumeImpactor。"""
+    if host_platform() != "mac":
+        return
     home = Path(c.private) / "plumesign"
     make_dirs(home, mode=0o700)
     os.environ[win_install_mod(c).impactor.PLUME_HOME_ENV] = str(home)
@@ -2659,14 +2771,15 @@ def mac_phone(c, team=None, dev=None, udid=None):
 
 
 def phone_for(c):
-    return WinPhone(c) if os.name == "nt" else mac_phone(c)
+    # Linux 没有 devicectl：签名装机、推包、备份全走 Windows 那条（plumesign + s2a-devpush），usbmuxd 走 /var/run/usbmuxd
+    return WinPhone(c) if host_platform() != "mac" else mac_phone(c)
 
 
 def push_phone(c):
     """推游戏（推到 iPhone / 更新这款 / 更新所选）用的手机对象（11-19 走查结构 4）：手机上装的是别的工具的 Raynex（external_s2arm）→ 推进那个包名
     （Mac：ExternalPhone，不要 Apple ID；Windows：WinPhone 换成那个包名），程序包不签、由手机用导入的证书签，不进签名 / 新建证书那条路（phone_signing）；
     否则同 phone_for。不读电脑的签名方式（sign_mode）：电脑选什么，手机上照样可能是 AltStore 装的"""
-    if os.name == "nt":
+    if host_platform() != "mac":
         ph = WinPhone(c)
         who, bid = owner_for_push(c, ph.udid, ph.key)
         if who == "external":
@@ -3079,6 +3192,8 @@ def await_import(c, ph, gid, want):
 UPDATE_SHADER_NO_TOOLS = "这款的着色器库这次没能重编：这台电脑没装 Metal 开发工具。在「准备这台电脑」装好后再点「更新这款」；「建议更新」会继续显示。"
 UPDATE_NEEDS_REPACK_SOURCE = "这款的着色器库这次没能重编：游戏库里重编要用的游戏文件不在了。原件还在，点「重新出包」可以从原件重新出整个包（时间较长）。"
 UPDATE_NEEDS_SOURCE = "这款的着色器库这次没能重编：游戏库里重编要用的游戏文件和这款的原件都不在了。点「重新添加原件…」选这款的原件，找回后再点「重新出包」从原件重新出整个包。"
+UPDATE_ALREADY_RUNNING = "这款已在更新中：等它做完就好，不用再点。"
+UPDATE_QUEUE_WAIT_S = 6 * 3600   # 同一游戏库的「更新这款」一单一单做：后点的排队等前一单（重编着色器库一单可能半小时以上），最多等这么久
 UPDATE_MAC_BUSY = "这款在这台 Mac 上正在运行，Mac 版的着色器库这次没更新：退出游戏后再点一次「更新这款」。"
 UPDATE_NEEDS_REPACK = "这款要整款重新出包才能更新完（运行环境的约定变了，只换着色器库不够）：原件还在，点「重新出包」可以从原件重新出整个包（时间较长）。"
 UPDATE_NEEDS_REPACK_NO_SOURCE = "这款要整款重新出包才能更新完（运行环境的约定变了，只换着色器库不够），但这款的原件不在了。点「重新添加原件…」选这款的原件，找回后再点「重新出包」从原件重新出整个包。"
@@ -3124,7 +3239,7 @@ def phone_signing(c, ph):
         if devcert.distribution(c):   # 玩家选了通用壳、证书却是分发的：照推，照实说起局会被系统拒（image_exec_cert）、换独立 App 就能玩
             c.diagnostic(SHELL_DISTRIBUTION, code="image_exec_cert", severity="warning")
         return devcert.team(c)["id"], devcert.state(c)["bundleId"], program_pack.devcert_signer(c)
-    if os.name == "nt" or isinstance(ph, PlumeMacPhone):   # Mac 通用壳 Apple ID 同 Windows：plumesign 的账号与私钥（mac_plume）
+    if host_platform() != "mac" or isinstance(ph, PlumeMacPhone):   # Windows / Linux 与 Mac 通用壳 Apple ID：plumesign 的账号与私钥（mac_plume）
         team = ph.W.impactor.selected_team() if hasattr(ph.W.impactor, "selected_team") else None
         if not team:
             if os.name != "nt":
@@ -3444,6 +3559,7 @@ def installed_s2arm_on(c, udid, rec=None):
         rows = devpush_client(c, udid, "-", w).apps()
     if rows is None:
         return None
+    c.__dict__.setdefault("_bids_on", {})[udid] = {str(r[0]).lower() for r in rows if r}   # 手机上实际装着的全部包名（总控台按它核独立 App 记录，host_update._app_rows）
     main = main_executable(c)
     skip = standalone_bids(rec)
     apps = []
@@ -3735,15 +3851,32 @@ def update_game(c):
     """作业 updateGame（11-21 维护者定：游戏页只有「更新」「导出」两件事）：「更新这款」只在电脑上做——重编这款的 iPhone 与 Mac 着色器库、
     按本版改写器刷新程序，不找设备、不推、不签名、不二次确认。做完再判一次 → {gameId, reasons}：还剩的「建议更新」原因，空 = 已是最新。
     做不齐（缺原料 / 约定号变了 / Mac 上正在运行）照实给黄字 update_incomplete，作业照常算成功。没做过 iPhone 版 → ios_pack 照实报"""
-    import ipa as packer, host_update
+    import host_update
     gid = (c.r.get("gameId") or "").upper()
     ios_pack(c, gid)
-    c.begin("更新这款的 iPhone 程序与着色器库", 1, 2)
-    with packer.program_locks(c, [gid]):
-        refresh_local(c, gid, game_page=True)
-    c.begin("更新这款的 Mac 着色器库", 2, 2)
-    update_mac_lib(c, gid)
+    update_local(c, gid)
     return dict(gameId=gid, reasons=host_update.game_reasons(c, gid))
+
+
+def update_local(c, gid, step=(1, 1)):
+    """「更新这款」在电脑上的那两步（updateGame 与设备没连上时的「更新所选」共用）：重编 / 刷新 iPhone 程序与着色器库，再更新 Mac 着色器库。
+    step = (第几款, 共几款)：几款连着做时步骤写成「第 k 款的…」，单款时按原来两步"""
+    import ipa as packer, filelock
+    from errors import library_lock_failure
+    k, n = step
+    # 12-09 #2875：Windows 3 分钟点 15 次（9 款）起了 10 个 worker、45 个 python 抢同一个库，metal 排队超过 180 秒整款失败。
+    #   这款已有一单在更新（在跑或在排队）→ 当场说「已在更新中」，不再起第二单；不同款按游戏库「update」锁一单一单做，后点的排队（进度写在等谁）
+    with contextlib.ExitStack() as stack:
+        try:
+            stack.enter_context(filelock.held(c.library / (".update-" + gid + ".lock"), holder=c.lock_holder()))
+        except filelock.Busy as busy:
+            raise library_lock_failure(busy.holder, UPDATE_ALREADY_RUNNING, f"{gid} 已有一单「更新这款」在跑或在排队") from None  # 非玩家句
+        stack.enter_context(c.lock("update", wait=UPDATE_QUEUE_WAIT_S))
+        c.begin("更新这款的 iPhone 程序与着色器库", 2 * k - 1, 2 * n)
+        with packer.program_locks(c, [gid]):
+            refresh_local(c, gid, game_page=n == 1)
+        c.begin("更新这款的 Mac 着色器库", 2 * k, 2 * n)
+        update_mac_lib(c, gid)
 
 
 def push_game(c, gid, ph, steps=True):
@@ -3826,20 +3959,35 @@ def push_game(c, gid, ph, steps=True):
 #   资源包照通用壳的位置推（ph.push / push_pack 不改）。设备记录 apps[游戏号] 记独立 App，games[游戏号] 只给通用壳用
 APP_STAGE = "组这款的独立 App"
 APP_BUNDLE_FIXED = "描述文件是显式 App ID，只能用它那一个包名 {0}：每款独立 App 和通用 Raynex 都装成它，装一个会顶掉另一个。"
-APP_BUNDLE_REPLACE_ASK = "装这款会顶掉手机上的{0}：你的描述文件只允许一个包名（{1}），装上后被顶掉的那个就打不开了。它的存档还留在手机上这个包名的数据里，以后换回来接着能玩。"
+APP_BUNDLE_REPLACE_ASK = "这次安装会顶掉手机上的{0}：你的描述文件只允许一个包名（{1}），装上后被顶掉的那个就打不开了。它的存档还留在手机上这个包名的数据里，以后换回来接着能玩。"
 SHELL_NAME = "通用 Raynex（里面的游戏都要重新推）"
 
 
-def bundle_replace_check(c, ph, gid, bid):
+def bids_on_phone(c, udid):
+    """这台手机上实际装着的全部包名（小写集合）；本作业现查过就用记下的，没查过现查一次；列不出 → None"""
+    got = c.__dict__.get("_bids_on", {}).get(udid)
+    if got is None and udid:
+        try:
+            installed_s2arm_on(c, udid)
+        except (Failure, OSError, subprocess.SubprocessError):
+            return None
+        got = c.__dict__.get("_bids_on", {}).get(udid)
+    return got
+
+
+def bundle_replace_check(c, ph, gid, bid, *, shell=False):
     """显式描述文件（只允许一个包名）装独立 App：手机上同包名已装着别的款或通用 Raynex → 先问玩家（#1941：原先装完才黄字说顶掉了，动森已经打不开）。
+    shell=True：装的是通用 Raynex 本身（install_shell，#2715：原先不问，装完才从记录里删掉被顶掉的独立 App），只问同包名的独立 App，gid 传空。
     玩家点继续（请求带 acceptBundleReplace）才装；设备记录里没有同包名的别的东西不问"""
     if c.r.get("acceptBundleReplace") is True:
         return
     rec = layout.load_device(c, ph.key)
     same = lambda b: str(b or "").lower() == bid.lower()
     names = [app_meta(c, g)[1] for g, v in (rec.get("apps") or {}).items() if g != gid and same((v or {}).get("bundleId"))]
-    if rec.get("shellId") and same(rec.get("bundleId")):
+    if not shell and rec.get("shellId") and same(rec.get("bundleId")):
         names.append(SHELL_NAME)
+    if names and bid.lower() not in (bids_on_phone(c, ph.key) or {bid.lower()}):
+        return   # 记录里有、手机上这个包名已经没了（玩家在手机上删了）：什么也顶不掉，不问（#2715）；列不出照问
     if names:
         raise Failure(APP_BUNDLE_REPLACE_ASK.format("、".join(f"「{n}」" for n in names), bid), code="app_bundle_replace_confirm")
 SHELL_DISTRIBUTION = "现在用的证书缺「调试权限（get-task-allow）」（分发证书），通用 Raynex 里的游戏打不开：在设置里把出法改成「独立 App」就能玩。"
@@ -3969,7 +4117,7 @@ def export_app(c, gid):
             devcert.stored(c)   # 证书缺件 → devcert_missing
             bid, _ = devcert.bundle_id(devcert.parse_profile(devcert.stored(c)[1]), gid)
             stage = tmp / "stage"
-            r = subprocess.run(["/usr/bin/ditto", "-x", "-k", str(ipa), str(stage)], capture_output=True, text=True) if os.name != "nt" else None
+            r = subprocess.run(["/usr/bin/ditto", "-x", "-k", str(ipa), str(stage)], capture_output=True, text=True) if sys.platform == "darwin" else None   # ditto 只有 Mac 有：Linux 原先也走它，FileNotFoundError
             if r is None:
                 import zipfile
                 with zipfile.ZipFile(ipa) as z:
@@ -4110,6 +4258,8 @@ def update_apps(c, ph, sid):
 
 PUSH_SELECTED = "push_selected.json"   # 「更新所选」这一轮的进度（私有目录）：{device, games, done, failed}，续推按它接着来
 # 换哪一款都一样做不下去的：手机上没装 / 壳不是本版、手机断开或没准备好——整轮停下报这个原因；别的失败只记这一款、接着推下一款
+PUSH_OFFLINE = ("device_not_connected", "device_not_ready", "device_pairing_required")   # 设备没连上 / 没就绪：「更新所选」改成只在电脑上更新（#2875）
+PUSH_OFFLINE_LOCAL = "设备没连上：所选 {0} 款已在电脑上更新好。连上设备后再点「更新所选」把它们推过去（只推变了的）。"
 PUSH_SELECTED_STOP = ("shell_install_required", "shell_update_required", "device_not_connected", "device_not_ready", "device_required")
 
 
@@ -4130,7 +4280,45 @@ def ensure_ios_pack(c, gid):
         raise Failure(out.get("message") or "这款的 iPhone 包没做成。", code=out.get("code") or "job_failed")
 
 
+class _Offline(Exception):
+    def __init__(self, games, why):
+        super().__init__(str(why)); self.games, self.why = games, why
+
+
 def push_selected(c):
+    """作业 pushSelected 的入口。12-09 #2875（11-21 维护者「游戏页只有更新与导出两件事」：更新本不绑设备，设备只属于导出 / 推送）：
+    设备没连上（PUSH_OFFLINE）时不再整单失败，改成把所选各款在电脑上更新好（同「更新这款」，一单一单），给一条黄字说连上后再推。续推（resume）照旧要设备"""
+    try:
+        return _push_selected(c)
+    except _Offline as off:
+        return update_selected_local(c, off.games, off.why)
+
+
+def update_selected_local(c, games, why):
+    """设备没连上时的「更新所选」：各款依次 update_local；一款失败记下接着做下一款（同推送）。→ {games, done, failed, remaining: 所选款数, local: True}"""
+    from core import Cancelled
+    trace(c, f"找设备没成（{getattr(why, 'code', '')}：{why}），所选 {len(games)} 款改为只在电脑上更新")  # 非玩家句
+    rows = []
+    for i, g in enumerate(games, 1):
+        c.check()
+        try:
+            ios_pack(c, g)
+            update_local(c, g, step=(i, len(games)))
+            rows.append(dict(gameId=g, ok=True))
+        except Cancelled:
+            raise
+        except Failure as e:
+            rows.append(dict(gameId=g, ok=False, code=e.code, message=str(e)))
+    ok = [r for r in rows if r["ok"]]
+    if ok:
+        c.diagnostic(PUSH_OFFLINE_LOCAL.format(len(ok)), code="device_offline_local", severity="warning", facts=dict(games=[r["gameId"] for r in ok]))
+    if len(ok) < len(rows):
+        first = next(r for r in rows if not r["ok"])
+        raise Failure(first["message"], code=first["code"], facts=dict(games=rows))
+    return dict(games=rows, done=0, failed=0, remaining=len(games), local=True)
+
+
+def _push_selected(c):
     """作业 pushSelected（总控台「更新所选」，0.6.0 通用壳）：所选几款按顺序各推一次（同单款「推到 iPhone」：push_game，只做这一款、要改写就前台改写）。
     一款失败记下原因、接着推下一款；换哪款都做不下去（PUSH_SELECTED_STOP）才整轮停。玩家点停 = 取消作业，推完的留着。
     每推完一款记一次进度：请求带 resume: true 就从上一轮没推成的（没推到的 + 失败的）接着推；带 gameIds 就开新一轮。
@@ -4152,7 +4340,12 @@ def push_selected(c):
         # 所选全是独立 App（0.6.3 起）：只要签名用的手机，不找通用壳——手机上装着几个 S2Arm、没选用哪个，也不挡独立 App；
         #   有推进通用壳的款才取 push_phone（别的工具装的 S2Arm 推进它自己的包名，结构 4）
         alone = bool(games) and all(chosen_layout(c, g) == "standalone" for g in games)
-        ph = phone_for(c) if alone else push_phone(c)
+        try:
+            ph = phone_for(c) if alone else push_phone(c)
+        except Failure as e:
+            if e.code in PUSH_OFFLINE and c.r.get("resume") is not True and games:
+                raise _Offline(games, e) from e
+            raise
         if c.r.get("resume") is True and old.get("device") != ph.key:
             games = []
         state = dict(device=ph.key, games=games, done=[], failed={})
@@ -4226,6 +4419,8 @@ def install_shell(c, ph, steps=True):
         tools = ph.W.impactor.bundled(c.r.get("resources")) or {}
         exe = ph.W.plumesign_path(tools.get("plumesign"))
         win_cert_gate(c, ph.W, exe)
+    if ph.bid:   # 显式描述文件只有一个包名：同包名装着独立 App 的话，装壳会顶掉它，先问（#2715，同 put_app）
+        bundle_replace_check(c, ph, "", ph.bid, shell=True)
     games = list(rec.get("games") or {})
     stages = 4 if games else 3
     backup = save_backup_wanted(c)
@@ -4589,8 +4784,16 @@ def _kept_pull_on(c, ph):
 
 
 def online_devices(c):
-    """现在连着的设备号（Windows 设备服务里 USB 或同网的都算；Mac 是 devicectl 里有线或隧道通的）；读不到 → 空集（调用方当「不知道」，照旧全列）"""
-    if os.name != "nt":
+    """现在连着的设备号（Windows 设备服务里 USB 或同网的都算；Linux 走随包 usbmuxd；Mac 是 devicectl 里有线或隧道通的）；读不到 → 空集（调用方当「不知道」，照旧全列）"""
+    platform = host_platform()
+    if platform == "linux":
+        import usbmuxd
+        usbmuxd.ensure(c)
+        try:
+            return {u for u, _, _ in win_install_mod(c).mux_devices() if u}
+        except OSError:
+            return set()
+    if platform == "mac":
         import target
         try:
             return {d["udid"] for d in target.devices(timeout=10) if d.get("udid") and (d.get("wired") or d.get("tunnel"))}
@@ -4624,6 +4827,23 @@ def update_prepare(c):
     return dict(prepared=[], updated=[], manual=True)
 
 
+def forget_gone_apps(c, ph, rec):
+    """设备记录里的独立 App，手机上已经没有了（玩家在手机上删了）→ 从记录里去掉并写回，返回新记录；列不出手机上的 App 照原记录。
+    #2715 D-HBWC：手机上壳和独立 App 都删了，记录里还留着独立 App、没有壳号，「安装 S2Arm」走「只装了独立 App → 只重签它们」那条，
+    0.6 秒报完成、什么都没装，玩家装不回去"""
+    apps = rec.get("apps") or {}
+    present = bids_on_phone(c, ph.key) if apps else None
+    if present is None:
+        return rec
+    keep = {g: v for g, v in apps.items() if str((v or {}).get("bundleId") or "").lower() in present}
+    if len(keep) == len(apps):
+        return rec
+    note(c, f"手机上已经没有这些独立 App，从设备记录里去掉：{', '.join(sorted(set(apps) - set(keep)))}")  # 非玩家句
+    rec = dict(rec, apps=keep)
+    layout.save_device(c, ph.key, rec)
+    return rec
+
+
 def update_phone(c):
     """「更新 iPhone 上的 Raynex」：用本版壳 + 手机上各款已有的程序模块组新容器 → 签名 → 只装 App；资源包（IMG）、直连库只推变了的（通常一个都不推），
     手机上的游戏库、存档不动。新壳认不得的款（要按新版重新出包）：没带 acceptStale 就停下报 container_stale 列出它们，玩家确认后不带它们装
@@ -4643,7 +4863,7 @@ def _update_phone(c):
         if hint:
             raise Failure(hint, code="device_not_connected") from e
         raise
-    rec = layout.load_device(c, ph.key)
+    rec = forget_gone_apps(c, ph, layout.load_device(c, ph.key))
     if rec.get("apps") and not rec.get("shellId") and not wants_shell(c):
         # 这台只装了独立 App、游戏库里也没有哪款选通用 S2Arm（分发证书玩家的常态）：「更新」只重签独立 App，不顺手装一个通用壳（占 App 名额，分发证书签的还打不开游戏）。
         #   有款选了通用 S2Arm 就照装（11-21 D-R23F：只装着独立 App 的手机推通用 S2Arm 的款报「先装 S2Arm」，点「安装 S2Arm」却 0.4 秒「完成」、什么都没装，死循环）

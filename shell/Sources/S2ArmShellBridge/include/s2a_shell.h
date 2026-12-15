@@ -35,6 +35,9 @@ int s2a_shell_game_install_state(const char *game_id);
 // 这款程序是按别的宿主约定号出的（runtime s2a_launch_ctx_game_needs_update / 点开被拒 S2A_SELECT_NEEDS_UPDATE）→ 1：库卡片标「需要在电脑上更新」。
 //   实现在宿主 ios/app.m（每款读一次清单后缓存，点开被拒的也记上；库每秒重判只查缓存）；弱缺省 0
 int s2a_shell_game_needs_host_update(const char *game_id);
+// 这款资源包里的 NVN 直连着色器库只有别的翻译链版本（runtime s2a_launch_ctx_game_direct_stale）→ 1：照样可玩（宿主退回通用、首遇现编），
+//   库里和「直连库是空的」说同一句。实现在宿主 ios/app.m；弱缺省 0
+int s2a_shell_game_direct_stale(const char *game_id);
 // 这款的签名状态（0.6.0：签名证书是游戏状态的一部分，库列出时就判，不等点开始；判据 ios/sign_state.m s2a_sign_state_at）：
 //   0 可玩 / 1 要手机签、手机上没有签名证书 / 2 手机上只有别的团队（Apple ID）的证书 / 3 装 App 用的证书已换或吊销 / 4 电脑签的签名本机不认、手机上没证书重签 /
 //   5 手机上有能用的证书、重签了仍被拒（只能电脑上对这款重装，库卡片「需要在电脑上更新」）/
@@ -134,6 +137,10 @@ int s2a_shell_delete_snapshot(const char *game_id);
 //     返回新链 / 改链的款数，文件夹打不开 → -1。实现在宿主 ios/app.m（pack_apply.c s2a_img_scan_source）；弱缺省 -1
 //   s2a_shell_forget_game_source：玩家移除这个来源 → 从它链来的款删掉 App 内的资源包根（外部文件不动），返回款数；弱缺省 0
 int s2a_shell_scan_game_source(const char *dir, const char *source_id, const char *skip);
+// 手机出包（0.8.0，游戏库设置「在这台 iPhone 上出包」）：实现在宿主 ios/onphone_pack_ui.m。ok = 这份 App 带不带出包组件（弱缺省 0：库里不出这一行）；
+//   s2a_shell_onphone_pack = 选原件（没有 prod.keys 先选密钥）→ 出包页，有一单在跑或上次没跑完时直接到出包页。主线程；弱缺省什么也不做
+int s2a_shell_onphone_pack_ok(void);
+void s2a_shell_onphone_pack(void);
 int s2a_shell_forget_game_source(const char *source_id);
 
 #ifdef __cplusplus

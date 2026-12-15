@@ -1,6 +1,9 @@
 #if !os(tvOS)   // tvOS 不编本文件：触屏横滑封面墙（电视版库界面见 TVLibraryView.swift，UPSTREAM.md「我方改动」）
 // S2Arm modification: add the sorting entry, keep transformed neighbours mounted and align the title during scrolling.
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#endif
 #if canImport(QuartzCore)
 import QuartzCore   // CADisplayLink for the deck momentum driver on macOS (the probe/test platform)
 #endif
@@ -110,6 +113,7 @@ struct CoverFlowView: View, Equatable {
                         .fill(.white.opacity(0.001))
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .gesture(deckDrag(stride: cover + cover * 0.04))
+                        .modifier(deckTrackpad(stride: cover + cover * 0.04))
                         .accessibilityHidden(true)
                 }
                 VStack(spacing: 0) {
@@ -298,6 +302,7 @@ struct CoverFlowView: View, Equatable {
         .frame(width: width, height: areaH)
         .contentShape(Rectangle())
         .gesture(deckDrag(stride: stride))
+        .modifier(deckTrackpad(stride: stride))
         .onAppear { snapDeckToFocus() }
         .onChange(of: games.map(\.id)) { _, _ in snapDeckToFocus() }
         .onDisappear { stopDeckMomentum() }
@@ -308,52 +313,54 @@ struct CoverFlowView: View, Equatable {
     /// drag crosses each midpoint, so the title, counter and backdrop crossfade while travelling.
     private func deckDrag(stride: CGFloat) -> some Gesture {
         DragGesture(minimumDistance: 10)
-            .onChanged { value in
-                if !deckDragging {
-                    deckDragging = true
-                    // A finger landing on a moving train stops the momentum driver first; the drag starts from
-                    // the offset of this very frame, no jump.
-                    stopDeckMomentum()
-                    deckDragStart = deckOffset
-                    deckDragSamples = [(time: value.time, logical: deckOffset)]
-                    beginDeckScroll()
-                }
-                let logical = deckDragStart - value.translation.width / stride
-                deckDragLogical = logical
-                deckDragSamples.append((time: value.time, logical: logical))
-                deckDragSamples.removeAll { value.time.timeIntervalSince($0.time) > 0.12 }
-                deckOffset = DeckMath.rubberBand(logical: logical, count: games.count)
-                let nearest = min(games.count - 1, max(0, Int(logical.rounded())))
-                if nearest != selectedIndex { select(games[nearest].id) }
+            .onChanged { value in deckDragMoved(translation: value.translation.width, time: value.time, stride: stride) }
+            .onEnded { value in deckDragEnded(velocity: value.velocity.width, time: value.time, stride: stride) }
+    }
+
+    /// Two fingers on a trackpad (iPad Magic Keyboard): iPadOS sends them as scroll events, which `DragGesture` never
+    /// sees, so without this the one-to-three-card train did not move (#2857; the carousel for more games is a
+    /// ScrollView and takes them already). The scroll drives the same drag, landing and momentum as a finger.
+    private func deckTrackpad(stride: CGFloat) -> DeckTrackpadScroll {
+        DeckTrackpadScroll(changed: { deckDragMoved(translation: $0, time: $1, stride: stride) },
+                           ended: { deckDragEnded(velocity: $0, time: $1, stride: stride) })
+    }
+
+    /// One step of a deck drag, from a finger (`deckDrag`) or two fingers on a trackpad (`DeckTrackpadScroll`):
+    /// the horizontal travel since the drag began, in points, positive to the right.
+    private func deckDragMoved(translation: CGFloat, time: Date, stride: CGFloat) {
+        if !deckDragging {
+            deckDragging = true
+            // A finger landing on a moving train stops the momentum driver first; the drag starts from
+            // the offset of this very frame, no jump.
+            stopDeckMomentum()
+            deckDragStart = deckOffset
+            deckDragSamples = [(time: time, logical: deckOffset)]
+            beginDeckScroll()
+        }
+        let logical = deckDragStart - translation / stride
+        deckDragLogical = logical
+        deckDragSamples.append((time: time, logical: logical))
+        deckDragSamples.removeAll { time.timeIntervalSince($0.time) > 0.12 }
+        deckOffset = DeckMath.rubberBand(logical: logical, count: games.count)
+        let nearest = min(games.count - 1, max(0, Int(logical.rounded())))
+        if nearest != selectedIndex { select(games[nearest].id) }
+    }
+
+    /// The drag lets go, with its horizontal velocity in points per second (positive to the right).
+    private func deckDragEnded(velocity: CGFloat, time: Date, stride: CGFloat) {
+        guard deckDragging else { return }
+        deckDragging = false
+        switch DeckMath.landing(logical: deckDragLogical, samples: deckDragSamples, endTime: time, velocityPoints: velocity,
+                                stride: stride, offset: deckOffset, count: games.count, reduceMotion: reduceMotion) {
+        case .momentum(let velocityPerSecond):
+            startDeckMomentum(velocityPerSecond: velocityPerSecond)
+        case .settle(let card, let velocityCards):
+            withAnimation(deckSettleAnimation(distanceCards: CGFloat(card) - deckOffset, releaseVelocityCards: velocityCards)) {
+                deckOffset = CGFloat(card)
             }
-            .onEnded { value in
-                deckDragging = false
-                // Release velocity toward the later cards, in card units (DragGesture's points/sec
-                // ÷ 1000 ÷ stride = cards/ms for the projection; ×1000 for the per-second tail estimate).
-                let velocity = -value.velocity.width / 1000 / stride
-                let card = DeckMath.cardSnap(logicalCards: deckDragLogical, velocityCards: velocity, count: games.count)
-                // The momentum gate and the driver's initial velocity use the tail-sampled true release
-                // velocity; the low-speed path below keeps the damped value verbatim.
-                let velocityPerSecond = DeckMath.releaseVelocity(samples: deckDragSamples, endTime: value.time,
-                                                                 endLogical: deckDragLogical, fallback: velocity * 1000)
-                let estimatedCard = DeckMath.cardSnap(logicalCards: deckDragLogical, velocityCards: velocityPerSecond / 1000,
-                                                      count: games.count)
-                let estimatedDistance = CGFloat(estimatedCard) - deckOffset
-                let projectedDistance = CGFloat(card) - deckOffset
-                if !reduceMotion,
-                   abs(velocityPerSecond) > DeckMath.momentumSnapVelocity,
-                   abs(estimatedDistance) > 1,
-                   deckOffset >= 0,
-                   deckOffset <= CGFloat(games.count - 1) {
-                    startDeckMomentum(velocityPerSecond: velocityPerSecond)
-                } else {
-                    withAnimation(deckSettleAnimation(distanceCards: projectedDistance, releaseVelocityCards: velocity)) {
-                        deckOffset = CGFloat(card)
-                    }
-                    if games.indices.contains(card) { select(games[card].id) }
-                    finishDeckScroll(epoch: deckEpoch)
-                }
-            }
+            if games.indices.contains(card) { select(games[card].id) }
+            finishDeckScroll(epoch: deckEpoch)
+        }
     }
 
     /// A tap on a train card, judged by the tap rule (with a frontal gate): the focus is read
@@ -749,6 +756,36 @@ enum DeckMath {
         return min(60, max(-60, slope))
     }
 
+    /// How a deck drag lets go: free momentum after a fast flick, otherwise an animated settle on one card.
+    enum Landing: Equatable {
+        case momentum(velocityPerSecond: CGFloat)
+        /// The card to settle on, and the release velocity in cards per millisecond for the settle curve.
+        case settle(card: Int, velocityCards: CGFloat)
+    }
+
+    /// The landing rule for a released drag, whatever drove it (a finger or a trackpad's two-finger scroll):
+    /// `velocityPoints` is the release velocity in points per second, positive to the right, and `offset` the
+    /// display offset at release.
+    static func landing(logical: CGFloat, samples: [(time: Date, logical: CGFloat)], endTime: Date, velocityPoints: CGFloat,
+                        stride: CGFloat, offset: CGFloat, count: Int, reduceMotion: Bool) -> Landing {
+        // Release velocity toward the later cards, in card units (points/sec ÷ 1000 ÷ stride = cards/ms for the
+        // projection; ×1000 for the per-second tail estimate).
+        let velocity = -velocityPoints / 1000 / stride
+        let card = cardSnap(logicalCards: logical, velocityCards: velocity, count: count)
+        // The momentum gate and the driver's initial velocity use the tail-sampled true release
+        // velocity; the low-speed path keeps the damped value verbatim.
+        let velocityPerSecond = releaseVelocity(samples: samples, endTime: endTime, endLogical: logical, fallback: velocity * 1000)
+        let estimatedCard = cardSnap(logicalCards: logical, velocityCards: velocityPerSecond / 1000, count: count)
+        if !reduceMotion,
+           abs(velocityPerSecond) > momentumSnapVelocity,
+           abs(CGFloat(estimatedCard) - offset) > 1,
+           offset >= 0,
+           offset <= CGFloat(count - 1) {
+            return .momentum(velocityPerSecond: velocityPerSecond)
+        }
+        return .settle(card: card, velocityCards: velocity)
+    }
+
     /// Momentum friction: v(t) = v₀·e^(−λt), total travel v₀/λ.
     static let momentumDecay: CGFloat = 2.6
     /// Below this speed (cards/sec) momentum hands over to the snap: the rest is at most half a card.
@@ -930,4 +967,43 @@ struct ShellSettingsChip: View {
             .shellTarget("lib.shellSettings", radius: 22, action: action)
     }
 }
+/// A two-finger trackpad scroll as a horizontal drag (#2857). The recognizer takes scroll events only, never a touch,
+/// so the finger's own `DragGesture`, the card buttons and the long-press menu are untouched. The travel and the
+/// release velocity are in points and points per second, positive to the right, as `DragGesture` reports them.
+struct DeckTrackpadScroll: ViewModifier {
+    var changed: (CGFloat, Date) -> Void
+    var ended: (CGFloat, Date) -> Void
+
+    func body(content: Content) -> some View {
+        #if canImport(UIKit)
+        content.gesture(Recognizer(changed: changed, ended: ended))
+        #else
+        content   // no trackpad scroll events off UIKit (the macOS test build)
+        #endif
+    }
+
+    #if canImport(UIKit)
+    struct Recognizer: UIGestureRecognizerRepresentable {
+        var changed: (CGFloat, Date) -> Void
+        var ended: (CGFloat, Date) -> Void
+
+        func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
+            let recognizer = UIPanGestureRecognizer()
+            recognizer.allowedScrollTypesMask = .continuous   // trackpad two-finger scroll, not a mouse wheel's steps
+            recognizer.allowedTouchTypes = []                 // no touch at all: fingers on the screen stay with DragGesture
+            return recognizer
+        }
+
+        func handleUIGestureRecognizerAction(_ recognizer: UIPanGestureRecognizer, context: Context) {
+            switch recognizer.state {
+            case .began, .changed: changed(recognizer.translation(in: recognizer.view).x, Date())
+            case .ended: ended(recognizer.velocity(in: recognizer.view).x, Date())
+            case .cancelled, .failed: ended(0, Date())   // lands on the nearest card, as a slow release would
+            default: break
+            }
+        }
+    }
+    #endif
+}
+
 #endif   // !os(tvOS)

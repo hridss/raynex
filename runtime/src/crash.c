@@ -80,6 +80,17 @@ static int mem_read(uint64_t a, void *out, size_t n) {
     return process_vm_readv(getpid(), &l, 1, &r, 1, 0) == (ssize_t)n;
 #endif
 }
+#include "reg_raw.inc"   // 崩溃时寄存器指向的原始内存（三端共用：苹果在下面完整报告里调 s2a_reg_raw，安卓 / 鸿蒙在 crash_android_fatal.inc 致命行之后）
+static int s2a_rr_in_module(uint64_t a) { return module_of((void *)(uintptr_t)a) != NULL; }
+#if !(defined(__ANDROID__) || defined(__OHOS__))
+static int s2a_rr_mem_read(uint64_t a, void *out, size_t n) { return mem_read(a, out, n); }
+// 苹果没有 /proc/self/maps：可读性由内核读（vm_read_overwrite）本身判，读不到回失败、不缺页
+void s2a_reg_raw(const uint64_t x[29], uint64_t sp) {
+    static char b[S2A_REG_RAW_CAP];
+    size_t n = s2a_reg_raw_fmt(b, sizeof b, x, sp, s2a_rr_in_module, NULL, s2a_rr_mem_read);
+    if (n) { ssize_t w = write(g_s2a_logfd, b, n); (void)w; }
+}
+#endif
 uint64_t s2a_call_target(uint64_t site, uint64_t *slot) {
     uint32_t w, st[2]; *slot = 0;
     if ((site & 3) || !mem_read(site, &w, 4) || (w & 0xFC000000u) != 0x94000000u) return 0;
@@ -110,7 +121,35 @@ const char *s2a_import_name(uint64_t slot) {
     }
     return NULL;
 }
+// 一处 blr 的目标（诊断#cfe5e1：崩在 C++ 虚调用的返回值上——ldr xT, [xB] 取虚表、ldr xT, [xT, #o] 取槽、blr xT——bl 解不出被调的是谁，
+//   空返回的条件只在被调函数里）：site 那条是 blr xT、前 7 条里倒着先找 ldr xT, [xT, #o]、再往前找 ldr xT, [xB]（偏移 0），
+//   xB 是被调用者保存寄存器（x19–x28，调用返回后仍是原值）时按崩溃时的 xB 复算 *(*(xB) + o)。认不出 / 读不到回 0。只经内核读；信号里可调
+uint64_t s2a_vcall_target(uint64_t site, const uint64_t *x, int *base, uint64_t *off) {
+    uint32_t w[8];
+    if ((site & 3) || site < 28 || !mem_read(site - 28, w, sizeof w) || (w[7] & 0xFFFFFC1Fu) != 0xD63F0000u) return 0;
+    uint32_t t = (w[7] >> 5) & 31;
+    for (int i = 6; i >= 1; i--) {
+        if ((w[i] & 0xFFC00000u) != 0xF9400000u || (w[i] & 31) != t) continue;        // 64 位 ldr（无符号偏移），写的是 xT
+        if (((w[i] >> 5) & 31) != t) return 0;                                         // 最后一次写 xT 不是「从 xT 取槽」：不是虚调用形状
+        uint64_t o = (uint64_t)((w[i] >> 10) & 0xFFF) * 8;
+        for (int j = i - 1; j >= 0; j--) {
+            if ((w[j] & 31) != t) continue;
+            if ((w[j] & 0xFFC00000u) != 0xF9400000u || ((w[j] >> 10) & 0xFFF)) return 0;   // 再前一次写 xT 要是 ldr xT, [xB]
+            int b = (int)((w[j] >> 5) & 31); uint64_t vt = 0, fn = 0;
+            if (b < 19 || b > 28 || !mem_read(x[b], &vt, 8) || !mem_read(vt + o, &fn, 8)) return 0;
+            if (base) *base = b; if (off) *off = o;
+            return fn;
+        }
+        return 0;
+    }
+    return 0;
+}
 #if defined(__APPLE__)
+// 一段代码原文：from 起 words 条指令字，每行 32 条（首条带 [ ]，行头写那一行的「模块+偏移」）；读不到的行写「读不到」
+static void code_block(const char *what, uint64_t from, int words) {
+    char b[400], at[160];
+    for (int o = 0; o < words; o += 32) { uint64_t a = (from & ~3ull) + 4ull * (uint64_t)o; where(a, at, sizeof at); s2a_code_words(a, 0, 31, b, sizeof b); LOG("指令 %s %s：%s", what, at, b); }
+}
 // 一处调用点的「被调的是谁」：「 → 导入 <名>，绑到 <宿主符号 / 模块+偏移>」或「 → 调 <模块+偏移>」；不是 bl 写空串
 static void callee_text(uint64_t site, char *b, size_t n) {
     uint64_t slot, t = s2a_call_target(site, &slot), v = 0; char at[160]; b[0] = 0;
@@ -122,18 +161,26 @@ static void callee_text(uint64_t site, char *b, size_t n) {
 }
 // 崩溃完整报告里的指令原文（只 Mac / iOS 的完整报告调；安卓走 crash_android_fatal.inc）：pc 前 8 条后 2 条；
 //   lr 那次调用（崩溃函数里最近一次调用，帧链里没有它：返回值是空的多半就是它）、帧链里落在游戏模块的前 8 个返回地址，各取调用那条（返回地址 −4）前 3 条到它本身，并写被调的是谁
-static void code_note(uint64_t pc, uint64_t lr0, uint64_t fp) {
+//   诊断#cfe5e1（93 张卡、无原件）：空指针是 lr 那次虚调用的返回值，几条指令看不出被调函数在什么条件下回空——游戏模块里再整段带上三处：
+//   lr 那次调用的被调函数开头 128 条（bl 直接算，blr 按虚调用形状复算）、崩溃函数 pc 前 124 条到后 3 条、帧链里第一个游戏帧调用点前 64 条，离线反汇编即可读
+static void code_note(uint64_t pc, uint64_t lr0, uint64_t fp, const uint64_t *x) {
     char b[400], at[160], ce[400];
     where(pc, at, sizeof at); s2a_code_words(pc & ~3ull, 8, 2, b, sizeof b); LOG("指令 pc %s：%s", at, b);
     uint64_t lr[32]; int k = s2a_frames(fp, lr, 32), shown = 0;
     if (module_of((void *)(uintptr_t)lr0) && (k == 0 || lr[0] != lr0)) {
-        where(lr0 - 4, at, sizeof at); s2a_code_words((lr0 - 4) & ~3ull, 3, 0, b, sizeof b); callee_text((lr0 - 4) & ~3ull, ce, sizeof ce);
+        uint64_t site = (lr0 - 4) & ~3ull;
+        where(lr0 - 4, at, sizeof at); s2a_code_words(site, 3, 0, b, sizeof b); callee_text(site, ce, sizeof ce);
         LOG("指令 lr 调用点 %s：%s%s", at, b, ce);
+        uint64_t slot, t = s2a_call_target(site, &slot); int vb = 0; uint64_t vo = 0;
+        if (!t && (t = s2a_vcall_target(site, x, &vb, &vo))) { where(t, at, sizeof at); LOG("指令 lr 调用点是虚调用：x%d 对象虚表 +%#llx 槽 → %s（按崩溃时 x%d 复算）", vb, (unsigned long long)vo, at, vb); }
+        if (t && !slot && module_of((void *)(uintptr_t)t)) code_block("lr 被调函数", t, 128);
     }
-    for (int i = 0; i < k && shown < 8; i++) {
+    if (module_of((void *)(uintptr_t)pc)) code_block("崩溃函数 pc 前", (pc & ~3ull) - 4 * 124, 128);
+    for (int i = 0, big = 0; i < k && shown < 8; i++) {
         if (!module_of((void *)(uintptr_t)lr[i])) continue;
         where(lr[i] - 4, at, sizeof at); s2a_code_words((lr[i] - 4) & ~3ull, 3, 0, b, sizeof b); callee_text((lr[i] - 4) & ~3ull, ce, sizeof ce);
         LOG("指令 #%d 调用点 %s：%s%s", i, at, b, ce); shown++;
+        if (!big++) { char w[24]; snprintf(w, sizeof w, "#%d 调用点前", i); code_block(w, ((lr[i] - 4) & ~3ull) - 4 * 63, 64); }
     }
 }
 #endif
@@ -250,6 +297,8 @@ static void on_crash(int sig, siginfo_t *si, void *context) {
     android_crash_fatal(sig, si, u);
 }
 static void android_install(void) {
+    s2a_fatal_in_module = s2a_rr_in_module;   // 寄存器原始内存一段：排除游戏模块地址、且只在 pc 落在游戏模块时打（crash_android_fatal.inc）
+    s2a_fatal_guest_pc = s2a_rr_in_module;
     s2a_android_fault_dispatch_reset();
     for (size_t i = 0; i < S2A_ANDROID_FATAL_SIGNAL_COUNT; ++i) {
         s2a_android_fatal_remember(s2a_android_fatal_signals[i], on_crash);
@@ -686,9 +735,10 @@ static void on_crash(int sig, siginfo_t *si, void *ctx) {
     for (int i = 0; i < 29; i += 4) LOG("  x%-2d %016llx %016llx %016llx %016llx", i, uc->uc_mcontext->__ss.__x[i], uc->uc_mcontext->__ss.__x[i + 1], i + 2 < 29 ? uc->uc_mcontext->__ss.__x[i + 2] : 0, i + 3 < 29 ? uc->uc_mcontext->__ss.__x[i + 3] : 0);
     er_report();
     s2a_backtrace(fp);
-    code_note(pc, lr, fp);
+    code_note(pc, lr, fp, uc->uc_mcontext->__ss.__x);
     fault_region_note(sig, si, uc);
     reg_objects(uc);
+    s2a_reg_raw(uc->uc_mcontext->__ss.__x, uc->uc_mcontext->__ss.__sp);
     null_jump_note(uc);
     { uint64_t ht, hl, fs, fh; int fn; s2a_low_holes(&ht, &hl); s2a_fd_usage(&fn, &fs, &fh);   // 资源耗尽类崩溃先看这两样：低区地址 / 文件句柄
       LOG("崩溃时余量：低区空洞合计 %llu MB、最大一块 %llu MB；文件句柄已开 %d 个，软上限 %llu、硬上限 %llu", (unsigned long long)(ht >> 20), (unsigned long long)(hl >> 20), fn, (unsigned long long)fs, (unsigned long long)fh);

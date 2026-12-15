@@ -6,6 +6,9 @@
 cd "$(dirname "$0")/.." || exit 2
 out=$(bash services/test.sh 2>&1); rc=$?
 echo "$out" | grep -E "✗" | head -20
+# 失败专项整段打进门禁日志（12-08：失败专项的末 30 行和崩溃栈在 test.sh 输出里排在 179 行「通过」前面，下面的「末 20 行」只剩通过行，
+#   --ro-rewrite-here rc=139 那次门禁日志里一行现场都没有）：从「服务专项 X：失败」到下一个专项行，每段至多 80 行
+echo "$out" | awk '/^服务专项 .*：失败（退出 /{p=1; n=0} /^服务专项 .*：通过$/ || /^服务专项汇总：/{p=0} p && n++ < 80' | sed 's/^/  | /'
 summary=$(echo "$out" | grep -E "^共 " | tail -1)
 solo=$(echo "$out" | grep -E "^服务专项汇总：" | tail -1); solo=${solo#服务专项汇总：}
 [ -n "$summary" ] || echo "$out" | tail -20 | sed 's/^/  | /'   # 没汇总行 = 编译或运行失败：打出末尾，门禁日志里就能看到原因

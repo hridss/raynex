@@ -73,3 +73,32 @@ private func pack(_ files: [String: Data], dirs: [String] = []) throws -> URL {
     model.refreshGameData()
     #expect(model.games.first { $0.id == a }?.game.libraryNotice == nil)
 }
+
+// 直连库只有别的翻译链版本（宿主 s2a_shell_game_direct_stale = 1）：库全的那款也挂同一句、照样「可玩」——
+//   12-08 真机：并进「需要在电脑上更新」时卡片写「打不开」、只给「如何更新」，同一份程序件原链号的包却能开始；所以单走说明，不改状态
+@MainActor @Test func staleDirectChainNoticeKeepsPlayable() throws {
+    let fm = FileManager.default
+    let root = fm.temporaryDirectory.appendingPathComponent("s2a-stalechain-model-\(UUID().uuidString)")
+    defer { try? fm.removeItem(at: root) }
+    let (a, b) = ("0100000000010000", "0100000000020000")
+    for id in [a, b] {
+        let idx = root.appendingPathComponent("\(id)/资源包/shaders/direct/b-0123456789ab/lib.idx")
+        try fm.createDirectory(at: idx.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try libIdx(records: 3).write(to: idx)
+    }
+    let suite = "s2a.test.stalechain.\(UUID().uuidString)"
+    let defaults = try #require(UserDefaults(suiteName: suite))
+    defer { defaults.removePersistentDomain(forName: suite) }
+    var stale: Set<String> = [a]
+    let data = Data(#"{"schema":1,"games":[{"title_id":"0100000000010000","name":"A"},{"title_id":"0100000000020000","name":"B"}]}"#.utf8)
+    let model = S2ArmShellHostModel(catalogue: Catalogue.parse(data, baseDirectory: URL(fileURLWithPath: "/")), play: { _ in },
+                                    stores: .init(game: { _ in nil }, app: defaults), installState: { _ in 1 }, gamesRoot: root,
+                                    needsHostUpdate: { _ in false }, directStale: { stale.contains($0) }, signState: { _ in 0 })
+    let want = "No prebuilt shaders—new scenes stutter the first time. If your computer offers “Update this game”, update, then “Export…” here."
+    #expect(model.games.first { $0.id == a }?.game.libraryNotice == want)
+    #expect(model.games.first { $0.id == a }?.game.state == .playable, "别链库照样能开始")
+    #expect(model.games.first { $0.id == b }?.game.libraryNotice == nil)
+    stale = []
+    model.refreshGameData()
+    #expect(model.games.first { $0.id == a }?.game.libraryNotice == nil, "电脑上更新成本链后说明消失")
+}

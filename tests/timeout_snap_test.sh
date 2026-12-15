@@ -2,6 +2,7 @@
 # 超时前抓现场包装单测（graphics/tools/timeout_snap.sh，约 45 秒）：bash tests/timeout_snap_test.sh
 # 期望（按规则手写）：没超时原样返回命令退出码（0 / 3）、不写现场文件；超时（上限 12 秒，6 秒时抓现场）退出 124，现场文件有进程组 / vm_stat / sample 栈，
 #   摘要一行能指出卡在 sleep 的 __semwait_signal；进程组里的孙进程（后台 sleep）一并被杀、不留残余
+[ "$(uname -s)" = Darwin ] && command -v xcrun > /dev/null || { echo "timeout_snap：要 macOS + Xcode（xcrun / Mac 框架 / Metal），本机 $(uname -s) 没跑（环境未就绪）"; exit 75; }   # 12-08 Linux 影子：需 Mac 声明
 set -u; H=$(cd "$(dirname "$0")/.." && pwd); T=$(mktemp -d); bad=0; trap 'rm -rf "$T"' EXIT
 ck() { if eval "$2"; then echo "通 $1"; else echo "不通 $1"; bad=1; fi; }
 S=$H/graphics/tools/timeout_snap.sh

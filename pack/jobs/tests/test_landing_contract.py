@@ -94,6 +94,38 @@ class Windows(unittest.TestCase):
                          "Windows 落点探针的清单不是后端当前真实产生的（手造的项 / 后端改了没重新生成）：S2A_REGEN_LANDING=1 重新生成")
 
 
+class Linux(unittest.TestCase):
+    """Linux 装机前清单：签名工具 / 登录都走命令行（plumesign），登录项与 Mac 同名 appleId、落在启动器自己的登录面板。"""
+    setUp = test_win_jobs.WinInstall.setUp   # 只借现成的造法（假环境），不继承它的用例
+
+    def real(self, w, pack_ok=True):
+        ps = [patch.object(self.m, "win_install_mod", return_value=w), patch.object(self.m, "host_platform", lambda: "linux")]
+        if not pack_ok:
+            ps.append(patch.object(self.m, "ios_pack", side_effect=self.m.Failure("没做好")))
+        for p in ps:
+            p.start()
+        try:
+            return self.m.readiness_windows(self.c, self.gid, cli_linux=True)["items"]
+        finally:
+            for p in reversed(ps):
+                p.stop()
+
+    def test_items_follow_table(self):
+        import impactor
+        scenes = {}
+        scenes["L1 没出包、随包签名器不在、没连手机"] = self.real(FakeW([], impactor="missing", plume=False), pack_ok=False)
+        res = self.t / "launcher"; d = res / impactor.BUNDLE_DIR; d.mkdir(parents=True, exist_ok=True)
+        (d / impactor.PLUMESIGN_LINUX).write_bytes(b"x")
+        self.c.r["resources"] = str(res)
+        w = FakeW([("U1", "USB", 3)], impactor="missing"); w.logged = False
+        scenes["L2 随包 plumesign 没登录"] = self.real(w)
+        self.c.r.pop("resources", None)
+        for name, items in scenes.items():
+            with self.subTest(name):
+                self.assertTrue(any(not i["ok"] for i in items), f"{name}：场景没造出没好的项")
+                self.assertEqual(violations(items, "linux"), [])
+
+
 class Mac(unittest.TestCase):
     setUp = test_install.FlowTests.setUp   # 只借现成的造法（假设备 / 账号），不继承它的用例
     _fixture, _ready, _dev = test_install.FlowTests._fixture, test_install.FlowTests._ready, staticmethod(test_install.FlowTests.__dict__["_dev"].__func__)

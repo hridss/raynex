@@ -64,6 +64,10 @@ final class NativeBridge {
      */
     static native int configureGpuDriver(String filesDir, String externalFilesDir);
     static native int configureFrameLogDir(String dir);
+    /** 这款资源根（&lt;revision&gt;）下的出包预编库和本版合不合（同引擎开库一处判据）：
+     *  {@link #LIBRARY_STALE} = 只有旧链号的库（App 更新换了链号，包要重新出，照样能玩）；其余见 libpack_vk.h S2A_LIBPACK_ROOT_*。 */
+    static native int libraryState(String revisionRoot);
+    static final int LIBRARY_STALE = 2;
     static native int configureLanDiscovery(Object provider);
     static native void lanSnapshot(long generation, String ownName, String[] names, String[] addresses, int[] ports);
     static native void lanUnavailable(long generation);
@@ -223,10 +227,11 @@ final class NativeBridge {
     static native void setDisplayRotation(int rotation);
     /**
      * Player 1's physical controller (native/phone_feedback.c, PadFeedback): whether its motor rumbles (it has one
-     * and controller rumble is on), its USB vendor id (picks the sensor axis convention), whether it has six-axis
-     * sensors, and whether this is a different controller than last time. Main thread; repeatable.
+     * and controller rumble is on), whether it has a motor at all (the phone motor takes over when it has none),
+     * its USB vendor id (picks the sensor axis convention), whether it has six-axis sensors, and whether this is a
+     * different controller than last time. Main thread; repeatable.
      */
-    static native void configurePadFeedback(boolean rumble, int vendorId, boolean motion, boolean changed);
+    static native void configurePadFeedback(boolean rumble, boolean hasMotor, int vendorId, boolean motion, boolean changed);
     /** One controller sensor event as Android reports it (gyro: rad/s, else accelerometer m/s²). Sensor thread. */
     static native void padSensor(boolean gyro, float x, float y, float z);
     /** Maps each rewritten module in an installed game's modules/ (load check; nothing runs). Any thread. */

@@ -62,6 +62,144 @@ def main():
         host_link.run(base + list(extra_flags) + [str(p) for p in src] + [strip, '-lm', '-o', str(exe)], check=True, timeout=60)
         return subprocess.run([str(exe), *args], capture_output=True, text=True, timeout=30, env=env)
 
+    if len(sys.argv) >= 2 and sys.argv[1] == '--input-sig':
+        mode = sys.argv[2:]
+        if mode not in ([], ['address'], ['thread'], ['mutants']):
+            raise ValueError('--input-sig [address|thread|mutants]')
+        flags = ['-DS2A_TEST_INPUT_SIG']
+        if mode in (['address'], ['thread']):
+            flags += ['-fsanitize=' + mode[0], '-fno-omit-frame-pointer', '-g']
+        fixture = ROOT/'android/tests/shader_input_sig_test.c'
+        result = run('input-sig', fixture,
+                     args=('--input-sig',), extra_flags=flags)
+        sys.stdout.write(result.stdout)
+        sys.stderr.write(result.stderr)
+        if result.returncode or mode != ['mutants']:
+            return result.returncode
+        variants = (
+            ('non-power-of-two', 'const int power_of_two = al && !(al & mask);',
+             'const int power_of_two = al != 0;', 'SSBO alignment matches modulo'),
+            ('last-ssbo-slot', '{ un = 1; um[st] |= 1u << i; }',
+             '{ un = 1; um[st] |= 1u << ((i + 1) & 15); }', 'used slot 15 unaligned'),
+            ('unshared-high-zero', '    if (!any) {\n        if (!g_high_zero_sig.ok',
+             '    if (0 && !any) {\n        if (!g_high_zero_sig.ok', 'zero high slots share one fact calculation'),
+            ('stale-high-zero', 'g_high_zero_sig.rg != rg',
+             '0', 'zero cache checks registry generation'),
+            ('last-combined-slot', 'handles_equal(c->h, rp_S.tex[st], 32)',
+             'handles_equal(c->h, rp_S.tex[st], 31)', 'combined cache sees low-ID zero nonzero handle'),
+            ('lost-zero-attributes', 'h *= sig_zero_run[16 - nattr];',
+             'h *= sig_zero_run[0];', 'input digest exactly matches prior field order'),
+        )
+        code = original.read_text()
+        print('【负对照开始】', flush=True)
+        for name, before, after, expected in variants:
+            assert code.count(before) == 1, name
+            source = out/f'input-sig-{name}.c'
+            source.write_text(code.replace(before, after))
+            harness = out/'input-sig-harness.c'
+            harness.write_text(fixture.read_text().replace('../native/gfx_plat/nvk_shader.c', str(source)))
+            result = run('input-sig-' + name, harness, args=('--input-sig',), extra_flags=flags)
+            assert result.returncode == 1 and 'FAIL: shader input signature: ' + expected in result.stderr, (
+                name, result.stdout, result.stderr)
+            print(f'{name}: expected assertion failure: {expected}', flush=True)
+        print('【负对照结束】', flush=True)
+        print(f'PASS: input signature and {len(variants)} targeted mutations')
+        return 0
+
+    if sys.argv[1:] == ['--graphics-canon']:
+        result = run('graphics-canon', original, args=('--graphics-canon',))
+        results = [result]
+        if result.returncode == 0:
+            for variant in ('off', 'note-off', 'check', 'c1-repair'):
+                results.append(subprocess.run([str(out / 'graphics-canon'), '--graphics-canon', variant],
+                                              capture_output=True, text=True, timeout=30))
+            results.append(subprocess.run([str(out / 'graphics-canon'), '--graphics-canon-alias'],
+                                          capture_output=True, text=True, timeout=30))
+        for result in results:
+            sys.stdout.write(result.stdout)
+            sys.stderr.write(result.stderr)
+        return int(any(result.returncode for result in results))
+
+    if sys.argv[1:] == ['--graphics-canon-mutants']:
+        collision = ('return nvn_hm_hash(bytes, len);', 'return 1;')
+        cases = (
+            ('collision-control', (collision,), None),
+            ('digest-only', (collision, ('e->len != n || memcmp(e->bytes, bytes, n)', 'e->len != n')),
+             'changed sampled texture format bypasses the warm identity'),
+            ('inactive-fs', (('if (!canon || (stages & 2u)) MIX(combined_fact_sig(1));', 'MIX(combined_fact_sig(1));'),),
+             'equivalent raw fields hit canonical L1'),
+            ('effective-writes', (('MIX(gfx_color_writes(q));', 'MIX(0);'),), 'effective colour writes split L1'),
+            ('native-rt', (('num_type_code(q->rt_format[i], 0) << (2 * i)', '(q->rt_format[i] & 0xffu) << (2 * i)'),),
+             'equivalent raw fields hit canonical L1'),
+            ('quad-topology', ((' | ((q->prim == 0x7u) << 4)', ''),), 'quad primitive ID rule keeps its own identity'),
+            ('ignore-ssbo', (('MIX(any); MIX(un | (unused << 1));', '(void)unused;'),),
+             'changed SSBO gate bypasses the aligned warm identity'),
+            ('ignore-registry', (('m->registry == registry && m->snap.id == id', 'm->snap.id == id'),),
+             'changed sampled texture format bypasses the warm identity'),
+            ('ignore-provider', (('e->session != pc->session || e->generation != pc->generation ||', ''),),
+             'old canonical index cannot cross provider generation'),
+            ('no-seed', (('if (from_warm && !e->failed) canon_publish_locked(identity, e);', ''),),
+             'first draw uses the preseeded canonical index'),
+            ('accept-retired', (('if (!p || p != pub->entry || p->failed || p->prog.lib_bad) continue;', 'if (!p || p != pub->entry || p->failed) continue;'),),
+             'canonical candidate is rejected before adoption'),
+        )
+        cases += (
+            ('ignore-c1-version', (('note->source_c1[st] == source->stamps[i].version', '((void)i, 1)'),),
+             'source version change requires C1 to be acquired again'),
+        )
+        for name, edits, expected in cases:
+            text = original.read_text()
+            for old, new in edits:
+                assert text.count(old) == 1, (name, old)
+                text = text.replace(old, new)
+            mutant = out / f'canon-{name}.c'
+            mutant.write_text(text)
+            args = ('--graphics-canon', 'c1-repair') if name == 'ignore-c1-version' else ('--graphics-canon',)
+            result = run('canon-' + name, mutant, args=args)
+            sys.stdout.write(result.stdout)
+            sys.stderr.write(result.stderr)
+            if expected is None:
+                assert result.returncode == 0, name
+                print('PASS: equal locator hashes still require exact canonical bytes', flush=True)
+            else:
+                assert result.returncode == 1 and 'FAIL: ' + expected in result.stderr, name
+                print('Mutation detected: ' + expected, flush=True)
+        return 0
+
+    if sys.argv[1:] == ['--graphics-epoch']:
+        result = run('graphics-epoch', original, args=('--graphics-epoch',))
+        results = [result]
+        if result.returncode == 0:
+            for variant in ('off', 'check'):
+                results.append(subprocess.run([str(out / 'graphics-epoch'), '--graphics-epoch', variant],
+                                              capture_output=True, text=True, timeout=30))
+        for result in results:
+            sys.stdout.write(result.stdout)
+            sys.stderr.write(result.stderr)
+        return int(any(result.returncode for result in results))
+
+    if sys.argv[1:] == ['--graphics-epoch-mutants']:
+        store = native/'direct/source_store.c'
+        for src, removed, replacement, expected in (
+            (original, 'nvn_plat_flag("nvk_prog_epoch_reval", 1)', 'nvn_plat_flag("nvk_prog_epoch_reval", 0)',
+             'unrelated source: expected 1 fast hit'),
+            (store, ' || e->seq != want->version', '',
+             'evicted and reinserted active source takes the slow path'),
+            (store, 'memcmp(e->content_sha, want->sha, sizeof want->sha)', '0',
+             'short key match cannot hide a full SHA mismatch'),
+        ):
+            contents = src.read_text()
+            assert contents.count(removed) == 1, removed
+            mutant = out / ('mutant-' + src.name)
+            mutant.write_text(contents.replace(removed, replacement))
+            result = run('graphics-epoch-mutant', mutant if src == original else original,
+                         extra_libs=[mutant if lib == src else lib for lib in libs], args=('--graphics-epoch',))
+            sys.stdout.write(result.stdout)
+            sys.stderr.write(result.stderr)
+            assert result.returncode == 1 and 'FAIL: ' + expected in result.stderr, expected
+            print('Mutation detected: ' + expected, flush=True)
+        return 0
+
     if sys.argv[1:] == ['--binding-index']:
         exe = out/'binding-index'
         tests = ROOT/'android/tests'
@@ -89,7 +227,7 @@ def main():
         assert identity.read_bytes() == bytes.fromhex((ROOT/'android/tests/golden/fill_facts_identity.hex').read_text(encoding='ascii'))
         return 0
 
-    if sys.argv[1:] == ['--lp-prepared']:
+    if sys.argv[1:] in (['--lp-prepared'], ['--lp-prepared-plain']):
         cases = [('scalar', 'sampler2D tex', '', 'texture(tex, uv)'),
                  ('array', 'sampler2D tex[2]', '', 'texture(tex[int(gl_FragCoord.x) & 1], uv)'),
                  ('alias', 'sampler2D tex', 'layout(set=0,binding=10) uniform sampler2D aliasTex;',
@@ -112,17 +250,46 @@ void main() {{
                 'glslangValidator', '-V', '--target-env', 'vulkan1.1']
             subprocess.run([*command, str(glsl), '-o', str(spv)], check=True)
             fixtures.append((str(spv), shape))
-        flags = ['-fsanitize=address,undefined']
-        first = run('libpack-prepared', original, args=('--lp-prepared',), extra_flags=flags)
+        sanitized = sys.argv[1:] == ['--lp-prepared']
+        flags = ['-DS2A_TEST_LP_PREPARED']
+        if sanitized:
+            flags += ['-fsanitize=address,undefined', '-fno-sanitize-recover=all']
+        unit = ROOT / 'android/tests/lp_prepared_facts_test.c'
+        name = 'libpack-prepared' if sanitized else 'libpack-prepared-plain'
+        first = run(name, unit, args=('--lp-prepared',), extra_flags=flags)
         results = [first]
-        arms = [('--lp-prepared-off',), *(('--lp-prepared', *fixture) for fixture in fixtures)]
+        arms = [('--lp-prepared-off',), ('--lp-prepared-facts',),
+                *(('--lp-prepared', *fixture) for fixture in fixtures)]
         for args in arms:
-            results.append(subprocess.run([str(out / 'libpack-prepared'), *args],
+            results.append(subprocess.run([str(out / name), *args],
                                           capture_output=True, text=True, timeout=30))
         for result in results:
             print(result.stdout, end='')
             print(result.stderr, end='', file=sys.stderr)
-        return int(any(result.returncode for result in results))
+        if any(result.returncode for result in results):
+            return 1
+        if not sanitized:
+            return 0
+
+        source = original.read_text()
+        variants = [
+            ('one-class', '    return fi.kind == NVN_FMT_UINT ? 2 : fi.kind == NVN_FMT_SINT ? 3 : 1;',
+             '    return 1;', 'prepared rejects cross-class R8Unorm -> R8Uint'),
+            ('skip-class-comparison', ' || memcmp(p->num_class, num_class, sizeof num_class)',
+             '', 'prepared rejects cross-class R8Uint -> R16Sint'),
+        ]
+        for variant, before, after, assertion in variants:
+            assert source.count(before) == 1, (variant, 'mutation anchor')
+            mutated = out / f'prepared-{variant}.c'
+            mutated.write_text(source.replace(before, after))
+            result = run(f'prepared-{variant}', unit, args=('--lp-prepared-facts',),
+                         extra_flags=(*flags, f'-DLP_PREPARED_SHADER_SOURCE="{mutated}"'))
+            assert result.returncode == 1 and f'FAIL: {assertion}' in result.stderr, (
+                variant, result.returncode, result.stdout, result.stderr)
+            assert 'AddressSanitizer' not in result.stderr and 'runtime error:' not in result.stderr, result.stderr
+            print(f'{variant}: expected assertion failure: {assertion}')
+        print(f'PASS: {len(variants)} prepared numeric negative controls')
+        return 0
 
     if sys.argv[1:] == ['--fu-reflection']:
         import base64
@@ -345,7 +512,7 @@ void main() {{
                 src = src.replace(anchor, off_thread_helper + anchor)
             mutant.write_text(src)
             result = run('live-mutant-' + name, mutant, args=(mode,))
-            assert result.returncode == 1 and expected in result.stderr, (name, result.stdout, result.stderr)
+            assert result.returncode == 1 and expected in result.stderr, (name, f'returncode={result.returncode}（负数 = 被信号杀）', result.stdout, result.stderr)
             print(f'{name}: expected assertion failure: {expected}', flush=True)
         print(f'PASS: {len(mutants)} live compile negative controls')
         return 0
@@ -379,7 +546,7 @@ void main() {{
                     assert baseline.returncode == 0, (name, baseline.stdout, baseline.stderr)
                     env['S2A_COMPUTE_WARM'] = '0'
                 result = run('cs-warm-' + name, path, args=(mode,), env=env)
-                assert result.returncode != 0 and expected in result.stderr, (name, result.stdout, result.stderr)
+                assert result.returncode != 0 and expected in result.stderr, (name, f'returncode={result.returncode}（负数 = 被信号杀）', result.stdout, result.stderr)
                 print(f'{name}: expected assertion failure: {expected}', flush=True)
         print(f'PASS: {len(mutants)} compute warm negative controls')
         return 0
@@ -447,7 +614,7 @@ void main() {{
             path = out / ('gs-libpack-mutant-' + name + '.c')
             path.write_text(mutant)
             result = run('gs-libpack-' + name, path, args=('--gs-libpack',))
-            assert result.returncode != 0 and expected in result.stderr, (name, result.stdout, result.stderr)
+            assert result.returncode != 0 and expected in result.stderr, (name, f'returncode={result.returncode}（负数 = 被信号杀）', result.stdout, result.stderr)
             print(f'{name}: expected assertion failure: {expected}', flush=True)
         guard = 'if (!e->prog.lib_sourced || e->numeric_checked) return 1;'
         assert code.count(guard) == 1
@@ -458,7 +625,7 @@ void main() {{
         expected = {f'FAIL: {path_kind} sampled numeric admission format {fmt}'
                     for path_kind in ('cold', 'warm') for fmt in (39, 40)}
         assert result.returncode == 1 and len(failures) == 4 and {
-            line.split(',')[0] for line in failures} == expected, (result.stdout, result.stderr)
+            line.split(',')[0] for line in failures} == expected, (f'returncode={result.returncode}（负数 = 被信号杀）', result.stdout, result.stderr)
         print('PASS: 7 libpack graphics negative controls, including cold and warm integer admission')
         return 0
 
@@ -567,7 +734,7 @@ void main() {{
             path = out / ('lp-gate-mutant-' + name + '.c')
             path.write_text(code.replace(old, new))
             result = run('lp-gate-' + name, path, args=('--lp-gate',))
-            assert result.returncode != 0 and expected in result.stderr, (name, result.stdout, result.stderr)
+            assert result.returncode != 0 and expected in result.stderr, (name, f'returncode={result.returncode}（负数 = 被信号杀）', result.stdout, result.stderr)
             print(f'{name}: expected assertion failure: {expected}', flush=True)
         print(f'PASS: {len(cases)} libpack state gate negative controls')
         return 0
@@ -594,7 +761,7 @@ void main() {{
             path = out / ('cs-libpack-mutant-' + name + '.c')
             path.write_text(code.replace(old, new))
             result = run('cs-libpack-' + name, path, args=('--cs-libpack',))
-            assert result.returncode != 0 and expected in result.stderr, (name, result.stdout, result.stderr)
+            assert result.returncode != 0 and expected in result.stderr, (name, f'returncode={result.returncode}（负数 = 被信号杀）', result.stdout, result.stderr)
             print(f'{name}: expected assertion failure: {expected}', flush=True)
         # 正控：把 why 文本清空（模拟改了报错文案 / 文案消失）备忘仍归对类——分类读的是码，不是文本
         text_gone = code.replace('pc->translator_closure, pf.max_shared, &g, bytes, len, lw, sizeof lw, &lwhy);',
@@ -603,7 +770,7 @@ void main() {{
         path = out / 'cs-libpack-text-gone.c'
         path.write_text(text_gone)
         result = run('cs-libpack-text-gone', path, args=('--cs-libpack',))
-        assert result.returncode == 0 and ' 0 failures' in result.stdout, ('text-independence control', result.stdout, result.stderr)
+        assert result.returncode == 0 and ' 0 failures' in result.stdout, ('text-independence control', f'returncode={result.returncode}（负数 = 被信号杀）', result.stdout, result.stderr)
         print('text-gone: PASS with the why text blanked (classification is by code)', flush=True)
         print('PASS: 9 libpack CS negative controls + 1 text-independence control')
         return 0
@@ -656,7 +823,7 @@ void main() {{
                 files = [fixture, *libs]
             host_link.run(base + [str(p) for p in files] + [strip, '-lm', '-o', str(exe)], check=True, timeout=120)
             result = subprocess.run([str(exe)], capture_output=True, text=True, timeout=30)
-            assert result.returncode != 0 and expected in result.stderr, (name, result.stdout, result.stderr)
+            assert result.returncode != 0 and expected in result.stderr, (name, f'returncode={result.returncode}（负数 = 被信号杀）', result.stdout, result.stderr)
             print(f'{name}: expected assertion failure: {expected}', flush=True)
         print(f'PASS: {len(cases)} graphics image negative controls')
         return 0
@@ -674,7 +841,7 @@ void main() {{
             path = out / ('cs-ubo-sampler-mutant-' + name + '.c')
             path.write_text(code.replace(guard, new))
             result = run('cs-ubo-sampler-' + name, path)
-            assert result.returncode != 0 and expected in result.stderr, (name, result.stdout, result.stderr)
+            assert result.returncode != 0 and expected in result.stderr, (name, f'returncode={result.returncode}（负数 = 被信号杀）', result.stdout, result.stderr)
             print(f'{name}: expected assertion failure: {expected}', flush=True)
         print('PASS: 2 compute UBO constant sampler negative controls')
         return 0
@@ -749,7 +916,7 @@ void main() {{
                 host_link.run(base + [str(p) for p in [fixture, *libs]] + [strip, '-lm', '-o', str(exe)], check=True, timeout=60)
                 result = subprocess.run([str(exe), gfx_result], capture_output=True, text=True, timeout=30)
                 expected = 'reflected TBUF prevents dependency identity reuse'
-            assert result.returncode == 1 and expected in result.stderr, (name, result.stdout, result.stderr)
+            assert result.returncode == 1 and expected in result.stderr, (name, f'returncode={result.returncode}（负数 = 被信号杀）', result.stdout, result.stderr)
             print('NEGATIVE CONTROL PASS: TBUF cache ' + name + ' guard -> ' + expected, flush=True)
         return 0
 
@@ -759,14 +926,21 @@ void main() {{
         return result.returncode
     if sys.argv[1:] == ['--withdraw']:
         text = original.read_text(encoding='utf-8')
+        legacy_gs = ('--gs-legacy-source-epoch',)
+        control = run('gs-legacy-source-epoch-control', original, args=legacy_gs)
+        assert control.returncode == 0, (control.stdout, control.stderr)
         changes = [
             # 出包预编库缺失 / 坏要说出来（--gs-libpack 单独进程；offline-shader-miss 修法）
             ('libpack-missing-silent', "                nvn_plat_log(NVN_PLAT_LOG_WARN, \"shader\", b);\n            }\n        }\n    }\n    return lp;",
              "                (void)b;\n            }\n        }\n    }\n    return lp;", 1, 'missing libpack directory is one yellow line', ('--gs-libpack',)),
             ('libpack-missing-every-call', 'else if (strcmp(said_root, root)) {', 'else if (1) {', 1, 'missing libpack directory is one yellow line', ('--gs-libpack',)),
-            ('libpack-state-not-set', 'atomic_store(&g_lp_state, orc < 0 ? LP_ST_BAD : LP_ST_MISSING);', '(void)0;', 1, 'libpack tally says the library is missing', ('--gs-libpack',)),
-            ('libpack-bad-as-missing', 'atomic_store(&g_lp_state, orc < 0 ? LP_ST_BAD : LP_ST_MISSING);', 'atomic_store(&g_lp_state, LP_ST_MISSING);', 1, 'broken container: tally says bad', ('--gs-libpack',)),
-            ('gs-source-epoch', 'MIX(s2a_source_epoch());\n    MIX(stages);', '(void)s2a_source_epoch();\n    MIX(stages);', 1, 'poisoned GS source cannot hit fast cache'),
+            ('libpack-state-not-set', 'atomic_store(&g_lp_state, orc == S2A_LIBPACK_ROOT_BAD ? LP_ST_BAD : orc == S2A_LIBPACK_ROOT_STALE ? LP_ST_STALE : LP_ST_MISSING);', '(void)0;', 1, 'libpack tally says the library is missing', ('--gs-libpack',)),
+            ('libpack-bad-as-missing', 'atomic_store(&g_lp_state, orc == S2A_LIBPACK_ROOT_BAD ? LP_ST_BAD : orc == S2A_LIBPACK_ROOT_STALE ? LP_ST_STALE : LP_ST_MISSING);', 'atomic_store(&g_lp_state, orc == S2A_LIBPACK_ROOT_STALE ? LP_ST_STALE : LP_ST_MISSING);', 1, 'broken container: tally says bad', ('--gs-libpack',)),
+            ('libpack-stale-as-missing', 'orc == S2A_LIBPACK_ROOT_STALE ? LP_ST_STALE : LP_ST_MISSING', 'LP_ST_MISSING', 1, 'stale libpack: tally says old', ('--gs-libpack',)),
+            ('gs-source-epoch', 'if (hit && reval) {', 'if (hit && reval && !(stages & 4u)) {',
+             1, 'poisoned GS source cannot hit fast cache'),
+            ('gs-legacy-source-epoch', 'MIX(prog_epoch_reval_on() ? 0 : s2a_source_epoch());', 'MIX(0);',
+             1, 'poisoned GS source cannot hit fast cache', legacy_gs),
             ('cs-query-proof-omitted', 'e->prog.sampler_unused[0][e->prog.nent[0]] = (uint8_t)s2a_spirv_sampler_unused(',
              'e->prog.sampler_unused[0][e->prog.nent[0]] = 0 && (uint8_t)s2a_spirv_sampler_unused(', 1,
              'production compute builder retains sampler use proof: query=1'),
@@ -779,8 +953,9 @@ void main() {{
              'g_ubo_learned = 1;\n            red1("compile_failed", oc.summary);', 1, 'a rejection that taught a coordinate is a learning step'),
             ('gs-wrong-stage', 'src.stage = (nvn_gpu_stage)st;',
              'src.stage = st == 2 ? NVN_GPU_SH_FS : (nvn_gpu_stage)st;', 1, 'result loads VS FS and GS'),
-            ('gs-key-omitted', 'if (stages & (1u << st)) { uint64_t k; memcpy(&k, stage_key((unsigned)st), 8); MIX(k); }',
-             'if (st != 2 && (stages & (1u << st))) { uint64_t k; memcpy(&k, stage_key((unsigned)st), 8); MIX(k); }', 1, 'changed GS key recompiles'),
+            ('gs-key-omitted', 'for (uint32_t active = stages; active; active &= active - 1) MIX(stage_keys[__builtin_ctz(active)]);',
+             'for (uint32_t active = stages & ~(1u << 2); active; active &= active - 1) MIX(stage_keys[__builtin_ctz(active)]);', 1,
+             'changed GS key recompiles'),
             ('gs-texture-omitted', 'MIX(rp_tex_fact_sig(rp_S.tex[st], 32, rp_S.tex_base, rp_S.tex_pool_n));',
              'if (st != 2) MIX(rp_tex_fact_sig(rp_S.tex[st], 32, rp_S.tex_base, rp_S.tex_pool_n));', 1, 'changed GS texture fact recompiles'),
             ('gs-separate-fast-omitted', 'MIX(sep_fact_sig(st));',
@@ -819,8 +994,8 @@ void main() {{
             ('drop-separate-fast-identity', 'MIX(sep_fact_sig(0));',
              '(void)rp_S.tex[0][128];', 1, 'separate texture rebind invalidates fast identity'),
             # 计算程序快路：摘要里每一项各去掉一次，对应的负对照用例必须变红；快路本身关掉，「换地址仍复用」那条必须变红。
-            ('cs-fast-path-disabled', 'struct last_ent *le = fast ? last_find(key, pc.session, pc.generation) : NULL;',
-             'struct last_ent *le = (fast && 0) ? last_find(key, pc.session, pc.generation) : NULL;', 1,
+            ('cs-fast-path-disabled', 'const struct rp_prog *hit = fast ? last_find(key, pc.session, pc.generation, bad_gen) : NULL;',
+             'const struct rp_prog *hit = (fast && 0) ? last_find(key, pc.session, pc.generation, bad_gen) : NULL;', 1,
              'CS new addresses and same-fact handles reuse the program without a request'),
             ('cs-epoch-omitted', 'MIX(0xC5C5C5C5C5C5C5C5ull); MIX(s2a_source_epoch());',
              'MIX(0xC5C5C5C5C5C5C5C5ull); (void)s2a_source_epoch();', 1, 'CS source poison advances the epoch'),
@@ -839,9 +1014,10 @@ void main() {{
             # 图形 / 计算共用的快表（#1146）：桶数退回 512，「同一旧桶里的 5 个键共存」必须变红；收尾不释放表，「会话收尾释放」必须变红；
             # 存项时不分配（表永远建不起来），所有访问都落空，同一条必须变红。
             ('last-table-512', 'enum { LAST_BITS = 12,', 'enum { LAST_BITS = 9,', 1, 'coexist in the fast table'),
-            ('last-table-kept', 'free(g_last_tab); g_last_tab = NULL;', '(void)g_last_tab;', 1, 'released at session retirement'),
-            ('last-table-never-built', 'if (!g_last_tab && !(g_last_tab = calloc(1, sizeof *g_last_tab))) return;',
-             'if (!g_last_tab) return;', 1, 'coexist in the fast table'),
+            ('last-table-kept', 'last_tab_free(g_last_tab); g_last_tab = NULL;',
+             '(void)g_last_tab;', 1, 'released at session retirement'),
+            ('last-table-never-built', 'if (posix_memalign(&p, 64, sizeof *t)) return 0;',
+             'if (1 || posix_memalign(&p, 64, sizeof *t)) return 0;', 1, 'coexist in the fast table'),
             # 结果合并（#1355）前台路径：每一道判据撤一次，对应的用例必须变红
             ('alias-fg-disabled', '    if (alias_on()) {\n        int a_adopted = 0;', '    if (0 && alias_on()) {\n        int a_adopted = 0;', 1,
              'same result -> same program object'),
@@ -849,16 +1025,16 @@ void main() {{
              'different result is not merged'),
             ('alias-c1-ignored', 's2a_sha256_update(&h, len4, 4); s2a_sha256_update(&h, k->c1[st], k->c1_len[st]);',
              '(void)len4;', 1, 'different c1 is not merged'),
-            ('alias-fact-registration-omitted', 'if (reusable && ae->fact_ok) fact_cache_keep_mask(&id, fact_base, ae->fact_mask, &ae->prog);',
+            ('alias-fact-registration-omitted', 'if (reusable && ae->fact_ok) fact_cache_keep_mask(&id, fact_base, ae->fact_mask, &ae->fact_probes, shape_ok, &ae->prog);',
              '(void)ae->fact_mask;', 1, 'reuses the program (no live compile'),
             # 预热线程建的那份也要算事实掩码：撤掉后，合并命中它的前台身份登记不上事实复用（真机现编 3 → 198 次的另一半）
             # 事实复用（#1187）：身份不同、编译器读到的事实相同 → 复用同一程序，不再编
-            ('fact-reuse-disabled', 'if (reusable && (*out = fact_cache_find(&id, fact_base))',
-             'if (0 && reusable && (*out = fact_cache_find(&id, fact_base))', 1, 'unqueried combined texture reuses compiled program'),
+            ('fact-reuse-disabled', 'if (reusable && (*out = fact_cache_find(&id, fact_base, shape_ok))',
+             'if (0 && reusable && (*out = fact_cache_find(&id, fact_base, shape_ok))', 1, 'unqueried combined texture reuses compiled program'),
             # 高槽（c2 字 72–86）事实、签名与图像优先：撤掉任一处，对应断言必须变红
             ('high-facts-withdraw', 'for (int slot = 0; slot < 8; slot++) {\n            long id = handles[slot]',
              'for (int slot = 0; slot < 0; slot++) {\n            long id = handles[slot]', 1, 'high-slot texture fact'),
-            ('high-signature-withdraw', 'MIX(graphics_high_fact_sig(st));', '(void)graphics_high_fact_sig;', 1,
+            ('high-signature-withdraw', 'MIX(graphics_high_fact_sig(st));', '(void)st; (void)graphics_high_fact_sig;', 1,
              'high-slot image precedence invalidates identity'),
             ('high-image-precedence-withdraw', 'rp_S.img[st][slot] ? rp_S.img[st][slot] : rp_S.tex[st][32 + slot]',
              'rp_S.tex[st][32 + slot]', 1, 'high-slot image precedence invalidates identity'),
@@ -868,7 +1044,7 @@ void main() {{
             ('inactive-ubo-withdraw', 'for (int st = 0; st < nst; st++) if (stages & (1u << st)) { uint32_t m = 0;',
              'for (int st = 0; st < 6; st++) { uint32_t m = 0;', 1,
              'inactive stage UBO keeps graphics identity'),
-            ('alias-bg-fact-mask-omitted', 'if (!compute && e && !e->failed && !(rec->stage_mask & 0x18u) && alias_on()) e->fact_ok = (uint8_t)fact_cache_mask(bytes, len, &e->prog, e->fact_mask);',
+            ('alias-bg-fact-mask-omitted', 'if (!compute && e && !e->failed && !(rec->stage_mask & 0x18u)) e->fact_ok = (uint8_t)fact_cache_mask(bytes, len, &e->prog, e->fact_mask, &e->fact_probes);',
              '(void)0;', 1, 'alias fact-bg[on] s2: identity differing only in an unread texture fact reuses the program'),
             # 开关关闭态（--alias-off 另起进程）：开关读了不用，关闭态下 B 就会被合并，「B 读自己的文件」必须变红
             ('alias-flag-ignored', 'if (v < 0) v = nvn_plat_flag("nvk_alias", 1) ? 1 : 0; return v;',
@@ -923,7 +1099,7 @@ void main() {{
             path = out/(name+'.c')
             path.write_text(text.replace(before, after), encoding='utf-8')
             result = run(name, path, args=(more[0] if more else ()))
-            assert result.returncode != 0 and expected in result.stderr, (name, result.stdout, result.stderr)
+            assert result.returncode != 0 and expected in result.stderr, (name, f'returncode={result.returncode}（负数 = 被信号杀）', result.stdout, result.stderr)
             print(f'{name}: expected assertion failure: {expected}', flush=True)
         print(f'PASS: {len(changes)} negative controls')
         return 0
@@ -954,13 +1130,33 @@ void main() {{
              '} else if (fact_wide() && !strncmp(text, "request:", 8)) {',
              wide + 'another request:* source keeps the exact identity path'),
             # 问过高槽句柄（没有这条事实）的程序不进复用
-            ('high-handle-guard-removed', 'header', 'fact_args_high_handle(text)) return 0;', 'fact_args_high_handle(text) && 0) return 0;',
+            ('high-handle-guard-removed', 'header', 'fact_args_high_handle(text)) pos_ok = 0;', 'fact_args_high_handle(text) && 0) pos_ok = 0;',
              wide + 'a handle-72 query is never answered from another identity (unbound'),
+            # 探查键（12-12）：键里不放查过位置上的事实 / 解析时丢掉分离表（cbuf 2）的查询记录 → 查过的位置换贴图也被复用，必红
+            ('probe-key-drops-fact', 'header', 'tex[selected.texture_count++] = *t; break;', 'break;',
+             'fact probe: a probed separate-table word stays in the key'),
+            ('probe-record-dropped', 'header', 'if (npb < g_fact_probe_hard && fact_grow((void **)&t_fp_pb, &t_fp_pb_cap, npb + 1, sizeof *t_fp_pb)) t_fp_pb[npb++] =', 'if (cb == 2 && handle == 90) {} else if (npb < g_fact_probe_hard && fact_grow((void **)&t_fp_pb, &t_fp_pb_cap, npb + 1, sizeof *t_fp_pb)) t_fp_pb[npb++] =',
+             'fact probe: a probed separate-table word stays in the key'),
+            ('bypass-source-accepted', 'header', 'strcmp(text, "first-version-four-sets") && strcmp(text, "first-version-no-transform-feedback")) {',
+             'strcmp(text, "first-version-four-sets") && strcmp(text, "first-version-no-transform-feedback") && strncmp(text, "texture-buffer-lengths:", 23)) {',
+             'fact probe: a non-probe fact source keeps the exact identity path'),
+            # 超硬顶：不计数 → 读数断言必红；硬顶不生效（用编译期常量）→ 超顶程序被复用，必红
+            ('probe-hard-uncounted', 'header', 'const unsigned long long k = atomic_fetch_add_explicit(&g_n_probe_hard, 1, memory_order_relaxed);',
+             'const unsigned long long k = 99;', 'fact probe hard cap: the tally counts the over-cap program'),
+            ('probe-hard-ignored', 'header', 'if (npb < g_fact_probe_hard && fact_grow(', 'if (npb < FACT_PROBE_HARD && fact_grow(',
+             'fact probe hard cap: an over-cap program is not reused'),
+            # v2 内容契约被整份拒收（12-12 前的行为）→ 带探查记录的 v2 程序不复用，必红；位置掩码收 v2 → 无探查的 v2 被复用，必红
+            ('probe-v2-rejected', 'header', '(strcmp(text, "s2a-direct-program-content-v1") && strcmp(text, "s2a-direct-program-content-v2"))',
+             'strcmp(text, "s2a-direct-program-content-v1")', 'fact probe v2: a v2 program with probes reuses for an unprobed word'),
+            ('pos-accepts-v2', 'header', '    if (contract_v2) {', '    if (0 && contract_v2) {',
+             'fact probe v2: a v2 program without probes keeps the exact identity path'),
+            ('probe-miss-dropped', 'header', 'if (npb < g_fact_probe_hard && fact_grow((void **)&t_fp_pb, &t_fp_pb_cap, npb + 1, sizeof *t_fp_pb)) t_fp_pb[npb++] =', 'if (cb == 2 && handle == 94) {} else if (npb < g_fact_probe_hard && fact_grow((void **)&t_fp_pb, &t_fp_pb_cap, npb + 1, sizeof *t_fp_pb)) t_fp_pb[npb++] =',
+             'fact probe: a probed-absent word that appears forces a recompile'),
             # 计数与读数
             ('fact-counter-not-counted', 'source', 'atomic_fetch_add_explicit(&g_n_fact, 1, memory_order_relaxed);', '(void)0;',
              wide + 'tally counts the 4 new identities served by reuse'),
-            ('fact-tally-not-printed', 'source', 'if (used + 1 < bn) snprintf(b + used, bn - used, "、事实复用 命中 %llu"',
-             'if (0) snprintf(b + used, bn - used, "、事实复用 命中 %llu"', wide + 'tally counts the 4 new identities served by reuse'),
+            ('fact-tally-not-printed', 'source', 'if (used + 1 < bn) snprintf(b + used, bn - used, "、事实复用 命中 %llu（预热登记 %llu；探查键 收 %llu / 超硬顶 %llu / 没覆盖 %llu，每程序探查 最大 %u / P99 %u）、',
+             'if (0) snprintf(b + used, bn - used, "、事实复用 命中 %llu（预热登记 %llu；探查键 收 %llu / 超硬顶 %llu / 没覆盖 %llu，每程序探查 最大 %u / P99 %u）、', wide + 'tally counts the 4 new identities served by reuse'),
             # 开关：读了不用（开关关闭态另起进程跑），以及头文件里每处放宽各自不看开关
             ('flag-ignored', 'source', 'if (v < 0) v = nvn_plat_flag("nvk_fact_wide", NVK_FACT_WIDE_DEFAULT) ? 1 : 0; return v;',
              'if (v < 0) { (void)nvn_plat_flag("nvk_fact_wide", NVK_FACT_WIDE_DEFAULT); v = 1; } return v;', 'fact wide off: the request-flag source still blocks reuse', ('--fact-wide-off',)),
@@ -983,12 +1179,12 @@ void main() {{
             shader.write_text(code.replace(before, after) if where == 'source' else code, encoding='utf-8')
             result = run('fact-wide-' + name, shader, args=(more[0] if more else ()))
             expected = (expected,) if isinstance(expected, str) else expected
-            assert result.returncode != 0 and all(e in result.stderr for e in expected), (name, result.stdout, result.stderr)
+            assert result.returncode != 0 and all(e in result.stderr for e in expected), (name, f'returncode={result.returncode}（负数 = 被信号杀）', result.stdout, result.stderr)
             print(f'{name}: expected assertion failure: {" / ".join(expected)}', flush=True)
         print(f'PASS: {len(changes)} negative controls')
         return 0
     if sys.argv[1:]:
-        raise ValueError('usage: nvk_shader_pool_test.py [--withdraw | --fact-wide-mutants | --gs-libpack-mutants | --lp-prepared | --cs-libpack-mutants | --lp-gate-mutants | --compute-warm-mutants | --diag-mutants | --live-compile-mutants | --graphics-image-mutants | --cs-ubo-sampler-mutants]'
+        raise ValueError('usage: nvk_shader_pool_test.py [--withdraw | --fact-wide-mutants | --gs-libpack-mutants | --lp-prepared | --lp-prepared-plain | --cs-libpack-mutants | --lp-gate-mutants | --compute-warm-mutants | --diag-mutants | --live-compile-mutants | --graphics-image-mutants | --cs-ubo-sampler-mutants]'
                          '（其余参数是 gs_compiler_chain_test.py / tbuf_compiler_chain_test.py 的子命令）')
     # 存储图像的声明（数值类 + SPIR-V Image Format）落程序记录：生产 sampled_decl，手搭 SPIR-V
     exe = out/'image-decl'

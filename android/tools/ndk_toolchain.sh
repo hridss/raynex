@@ -2,7 +2,7 @@
 # 以前每个脚本都写死 toolchains/llvm/prebuilt/linux-x86_64；换到 macOS 会直接找不到编译器。
 # 先认 $ANDROID_HOME / $ANDROID_SDK_ROOT / 常见 SDK 目录下的固定版本，没有再认
 # ANDROID_NDK_HOME / ANDROID_NDK / ANDROID_NDK_ROOT，最后 /opt/android-ndk；再按宿主实际存在的
-# prebuilt 目录选（darwin-arm64 / darwin-x86_64 / linux-x86_64），
+# prebuilt 目录选（darwin-arm64 / darwin-x86_64 / linux-x86_64 / windows-x86_64），
 # 找不到就返回非零，由调用方报红退出，不猜路径。
 #
 # 用法：
@@ -40,7 +40,7 @@ s2a_ndk_resolve() {
 
 s2a_ndk_prebuilt_tag() {
     local ndk=$1 tag
-    for tag in darwin-arm64 darwin-x86_64 linux-x86_64; do
+    for tag in darwin-arm64 darwin-x86_64 linux-x86_64 windows-x86_64; do
         [ -d "$ndk/toolchains/llvm/prebuilt/$tag" ] && { printf '%s\n' "$tag"; return 0; }
     done
     return 1

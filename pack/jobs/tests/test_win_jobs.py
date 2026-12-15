@@ -75,6 +75,18 @@ class RuntimeEnv(unittest.TestCase):
                           r"D:\S2Arm\Runtime\python", r"D:\S2Arm\Engine\Binaries\Prepare"))
         self.assertEqual(env["LC_ALL"], "C.UTF-8", "机器上 LANG=C / en_US 时 cygpath 在中文处截断路径（#85）")
 
+    def test_hook_dir_is_under_engine_env(self):
+        # #2892：启动器设 S2A_ENGINE=安装目录，作业实际跑库里 hosts\engine.noindex 的引擎副本（经短入口 %LOCALAPPDATA%\S2A\j\<号>）。
+        #   随包 Python 的 ._pth 隔离下只放行 S2A_ENGINE 之下的 PYTHONPATH 条目（bundle_runtime_win.py ENGINE_SITE 的 _under），
+        #   所以子进程环境里钩子目录必须落在 S2A_ENGINE 之下，否则 winlong 装不上。期望手写
+        import ntpath
+        hosted = r"D:\Local\S2A\j\qpf2\hosts\engine.noindex\c9c07d8a"
+        env = {"S2A_ENGINE": r"D:\Programs\S2Arm\Engine"}   # 启动器给作业进程的
+        env.update(core.win_runtime_env(r"D:\Programs\S2Arm\Runtime", hosted, r"C:\Windows"))
+        self.assertEqual(env["S2A_ENGINE"], hosted)
+        self.assertEqual(env["PYTHONPATH"], hosted + r"\pack\orch\site")
+        self.assertTrue(ntpath.normcase(env["PYTHONPATH"]).startswith(ntpath.normcase(env["S2A_ENGINE"]) + "\\"))
+
 
     def test_git_usr_bin_keeps_only_named_programs(self):
         # 安装包瘦身（11-16）：usr/bin 只带引擎脚本文本里叫得出名字的程序 + bash 等必带件；vim 一族照旧不带。期望手写
@@ -530,6 +542,7 @@ class WinInstall(unittest.TestCase):
         import install
         self.m = install
         self.t = Path(tempfile.mkdtemp()); self.addCleanup(lambda: __import__("shutil").rmtree(self.t, ignore_errors=True))
+        p = patch.object(install, "host_platform", lambda: "windows"); p.start(); self.addCleanup(p.stop)   # Windows 那条路的用例：跑在 Linux 开发机上也按 Windows 核
         p = patch.object(install, "phone_games", lambda c, ph: set()); p.start(); self.addCleanup(p.stop)   # 读手机游戏清单另有用例
         p = patch.object(install, "pick_pack_root", lambda c, ph, g: f"Library/Application Support/Raynex/games/{g}/资源包"); p.start(); self.addCleanup(p.stop)   # 选哪处另有用例（test_install）
         (self.t / "lib").mkdir(); (self.t / "logs").mkdir()

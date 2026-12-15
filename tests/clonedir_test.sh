@@ -5,6 +5,7 @@
 #   ① 同卷：克隆出的文件内容一致、顶层软链跟进去成实体（clonefile 行为）、目录里的软链照原样、跳过名单生效、只读目录补上属主写权限
 #   ② 跨卷（现建一个 4 MB APFS 镜像挂成第二个卷）：退出 0，与 ① 同样的结果（顶层软链成实体、目录里的软链照原样、跳过名单生效）
 set -u; H=$(cd "$(dirname "$0")/.." && pwd); T=$(mktemp -d); bad=0; MNT=
+[ "$(uname -s)" = Darwin ] && command -v hdiutil > /dev/null || { echo "clonedir：克隆语义（clonefile）与跨卷用例（hdiutil 建 APFS 卷）要 macOS，本机 $(uname -s) 没跑（环境未就绪）"; exit 75; }
 trap '[ -n "$MNT" ] && hdiutil detach -quiet -force "$MNT"; rm -rf "$T"' EXIT
 ck() { if eval "$2"; then echo "通 $1"; else echo "不通 $1"; bad=1; fi; }
 S=$T/src; mkdir -p "$S/a/b" "$S/ro" "$S/skipme"; echo hi > "$S/a/b/f"; ln -s a/b/f "$S/lnk"; ln -s b/f "$S/a/inner"; echo x > "$S/ro/g"; chmod 555 "$S/ro"

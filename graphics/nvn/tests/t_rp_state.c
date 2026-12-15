@@ -64,6 +64,8 @@ int main(void) {
     q_draw(&st_b);
     end(&st_b);
 
+    t_tex1_fast();
+    t_state_apply_bindings();
     st_gd0 = g_gdraws;
     pthread_t ta, tb;
     pthread_create(&ta, NULL, thr_a, NULL);

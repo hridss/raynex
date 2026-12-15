@@ -19,8 +19,12 @@
 extern "C" {
 #endif
 #define S2A_SOURCE_MAX_ENTRIES 4096      // 未 pin 条目的容量；淘汰只在这部分里选最旧
+// 活 program pin 的额外槽位。P5R 真机（2026-12-09）：16,384 个 pin 槽 + 4,096 个可淘汰槽在启动约 13 秒后全部占满
+//   （entries=20480 bytes=93204480 slots=20480/20480），之后注册的每个程序 keep 失败；绘制时算不出输入身份、整笔跳过
+//   （shader source_snapshot_missing → program_unresolved）。晚绑定的动态文字着色器全落在这之后，排版文字整屏不画
+//   （预烘焙的精灵字照常）。提到 65,536：槽位不再是瓶颈；内存仍由 S2A_SOURCE_HARD_BYTES 兜底（实测每条约 4.5 KB）。
 #ifndef S2A_SOURCE_MAX_PINNED
-#define S2A_SOURCE_MAX_PINNED 16384     // 活 program pin 的额外槽位（硬上限；字节预算另计）
+#define S2A_SOURCE_MAX_PINNED 65536     // 活 program pin 的额外槽位（硬上限；字节预算另计）
 #endif
 #define S2A_SOURCE_SLOTS (S2A_SOURCE_MAX_ENTRIES + S2A_SOURCE_MAX_PINNED)
 #define S2A_SOURCE_MAX_BYTES (64u * 1024u * 1024u)   // 软预算：只约束可淘汰（未 pin）的条目，超了先淘汰最旧的未 pin 条目
@@ -95,6 +99,17 @@ struct s2a_source_pin_stats {
 void s2a_source_pin_stats(struct s2a_source_pin_stats *out);
 // 内容/磁盘身份用：唯一命中返回 0 并给出完整摘要与真实长度；缺源返回 -1（调用方准确失败）。
 int s2a_source_identity(const uint8_t key[8], uint8_t sha[32], uint32_t *code_bytes, uint32_t *control_bytes);
+
+struct s2a_source_stamp {
+    uint8_t sha[32];
+    uint32_t code_bytes, control_bytes;
+    uint64_t version;
+};
+// 紧排的激活阶段，一次锁内取全部内容身份与源条目版本。缺源/歧义返回 -1。
+int s2a_source_stamp_read(const uint8_t keys[][8], unsigned count, struct s2a_source_stamp *out, uint64_t *epoch);
+// 用同一锁窗口复核完整身份，含重新入表的版本。成功给出这一窗口的全局代号。
+int s2a_source_stamp_verify(const struct s2a_source_stamp *stamps, unsigned count, uint64_t *epoch);
+
 // 快照内容代际：keep 成功/淘汰/清空时推进。身份备忘用它证明“key→内容”的映射没变，
 // 不能拿“上一次也命中”当证明。
 uint64_t s2a_source_epoch(void);
@@ -112,6 +127,8 @@ void s2a_source_drop_pending_stage(uint64_t prog_serial, uint32_t stage);   // �
 uint32_t s2a_source_pending_count(void);   // 现存自持控制段条数（单测 / 诊断用）
 
 void s2a_source_stats(uint32_t *entries, uint32_t *bytes, uint32_t *dropped);
+// 一行文本回执（呈现回执用）：调用方只依赖这一个符号，不依赖本文件的结构体布局
+void s2a_source_report(char *buf, size_t cap);
 void s2a_source_clear(void);
 #ifdef __cplusplus
 }

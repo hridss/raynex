@@ -2,6 +2,7 @@
 # 工作树换分支安全阀单测（tools/wt.sh，临时仓库，约 3 秒）：bash tests/wt_test.sh
 # 期望：有进程当前目录在树里 → busy 退出 0、switch 拒绝（退出 2、列出进程、分支不变）；只是命令行带树路径的进程也算；进程退了 → switch 照切
 set -u; H=$(cd "$(dirname "$0")/.." && pwd); T=$(mktemp -d); bad=0
+[ "$(uname -s)" = Darwin ] || { echo "wt：工作树换分支安全阀只在 Mac 上用（lsof +D 认占用），本机 $(uname -s) 没跑（环境未就绪）"; exit 75; }
 ck() { if eval "$2"; then echo "通 $1"; else echo "不通 $1"; bad=1; fi; }
 T=$(cd -P "$T" && pwd)
 (cd $T && git init -q m && cd m && git -c user.name=t -c user.email=t@t commit -q --allow-empty -m a && git branch b2 && git worktree add -q $T/w -b b1)

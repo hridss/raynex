@@ -54,10 +54,12 @@ public final class LibraryActivity extends Activity {
     private final Set<String> listed = new HashSet<>();
     private final Set<String> imageMissing = new HashSet<>();   // 装过、但 game.img 不见了的款：照常列着，点开说怎么放回
     private final java.util.Map<String, Integer> unusable = new java.util.HashMap<>();   // 装着、但包起不来的款 → 原因那句（R.string）：照常列着，点开说原因和办法
+    private final Set<String> libraryStale = new HashSet<>();   // 能玩、但出包预编库是给别的 App 版本出的款：状态点黄，开始时提示一句（不拦）
     private final java.util.Map<String, String> names = new java.util.HashMap<>();
     private final android.os.Handler ui = new android.os.Handler(android.os.Looper.getMainLooper());
     private static final int SAVE_DIAGNOSTICS = 4,
-        PICK_MOD_ZIP = 5, PICK_MOD_DIR = 6, PICK_SAVE = 7, EXPORT_SAVE = 8;
+        PICK_MOD_ZIP = 5, PICK_MOD_DIR = 6, PICK_SAVE = 7, EXPORT_SAVE = 8,
+        PICK_DRIVER_ZIP = 10, PICK_DRIVER_DIR = 11;
     private static final int REQUEST_GAME_NOTIFICATIONS = 9;
     private static final int PICK_GAME_DIR = 12;   // 设置「游戏目录」：ACTION_OPEN_DOCUMENT_TREE
     private static final String STATE_NOTIFICATION_LAUNCH = "pendingNotificationLaunch";
@@ -67,6 +69,9 @@ public final class LibraryActivity extends Activity {
     private boolean modsBusy;
     private TextView modsGame;
     private SettingsCards.Row modsRow;
+    private SettingsCards.Row readinessRow;
+    private SettingsCards.Row driverRow;
+    private SettingsCards.Row driverClearRow;
     private LinearLayout modsList;   // mod 弹窗里的列表（打开弹窗时才建）
     private java.util.List<GameMods.Mod> lastMods;
     private LinearLayout stallRow;   // 停帧救场关掉的帧率补丁：有标记才显示（StallOff）
@@ -161,6 +166,24 @@ public final class LibraryActivity extends Activity {
         gameSection.addView(stallRow);
         gameCards = buildGameCards();
         gameSection.addView(gameCards);
+        // 调试入口：am start -n <pkg>/.LibraryActivity --es s2arm.debug_gpu_driver_zip <绝对路径>（门开才认）
+        String cliZip = DebugGate.open() ? getIntent().getStringExtra("s2arm.debug_gpu_driver_zip") : null;
+        if (cliZip != null && !cliZip.isEmpty()) {
+            File picked = new File(cliZip);
+            new Thread(() -> {
+                GpuDriverImport.Result result = GpuDriverImport.importFile(this, picked);
+                runOnUiThread(() -> {
+                    showDriver();
+                    android.widget.Toast.makeText(this, driverMessage(result), android.widget.Toast.LENGTH_LONG).show();
+                });
+            }, "s2a-gpu-driver-cli").start();
+        }
+        // 调试入口：am start -n <pkg>/.LibraryActivity --es s2arm.debug_gpu_readiness true（把报告打进 logcat）
+        if (DebugGate.open() && getIntent().getBooleanExtra("s2arm.debug_gpu_readiness", false)) {
+            GpuReadiness.Report report = GpuReadiness.build(this);
+            for (String line : GpuReadiness.text(report).split("\n"))
+                android.util.Log.i("S2Arm", "gpu readiness| " + line);
+        }
         panelWidth = Math.round(320 * density);
         scrim = new android.view.View(this);
         scrim.setBackgroundColor(0x66000000);
@@ -212,6 +235,7 @@ public final class LibraryActivity extends Activity {
                 if (isDestroyed()) return;
                 if (imageMissing.remove(titleId)) { shelf.addGame(titleId, name, art); shelf.setReady(titleId, true); }   // 放回 / 重导以后恢复成能玩
                 if (unusable.remove(titleId) != null) { names.put(titleId, name); shelf.addGame(titleId, name, art); shelf.setReady(titleId, true); }   // 重新出包推过来以后恢复成能玩
+                if (libraryStale.remove(titleId)) shelf.setReady(titleId, true);   // 重新出包以后库对上了：恢复绿点（还旧会紧跟着再报 onGameLibraryStale）
                 if (!listed.add(titleId)) return;
                 names.put(titleId, name);
                 shelf.addGame(titleId, name, art);
@@ -232,6 +256,11 @@ public final class LibraryActivity extends Activity {
                 unusable.put(titleId, reasonRes);
                 imageMissing.remove(titleId);
                 shelf.setReady(titleId, false);
+            }); }
+            @Override public void onGameLibraryStale(String titleId) { runOnUiThread(() -> {
+                if (isDestroyed() || imageMissing.contains(titleId) || unusable.containsKey(titleId)) return;
+                libraryStale.add(titleId);
+                shelf.setReady(titleId, false);   // 照常能玩，只是状态点变黄：开始时提示一句、不拦
             }); }
             @Override public void onImportStart(String s2armName, String imgName, long bytes) { runOnUiThread(() -> {
                 if (isDestroyed()) return;   // 真开始解开这一对时才说「正在导入 X」；结论到了（importResult）就收掉
@@ -379,8 +408,18 @@ public final class LibraryActivity extends Activity {
                 getString(R.string.appsettings_controllers_note, ControllerList.names().size()), () -> ControllerList.show(this)),
             faceRow, gyroRow
         )));
+        // GPU 就绪检查：读原生写的 files/devprofile/*.json 与 files/capprobe 判定，整理成一页可复制的报告（Peanuts 的 readiness 同一思路）
+        readinessRow = SettingsCards.Row.action(getString(R.string.gpu_readiness_open), null, this::showReadiness);
+        // 第三方 Vulkan 驱动（Turnip 等）：状态写在说明行；原生读 <externalFilesDir>/gpu_drivers/selected.txt，下次起局生效
+        driverRow = SettingsCards.Row.action(getString(R.string.gpu_driver_import), null, this::showDriverImport);
+        driverClearRow = SettingsCards.Row.action(getString(R.string.gpu_driver_clear), null, () -> {
+            GpuDriverImport.clear(this);
+            showDriver();
+            android.widget.Toast.makeText(this, R.string.gpu_driver_cleared, android.widget.Toast.LENGTH_LONG).show();
+        });
         appSections.add(new SettingsCards.Section(getString(R.string.appsettings_group_diagnostics), java.util.List.of(
-            SettingsCards.Row.action(getString(R.string.appsettings_report), getString(R.string.appsettings_report_note), this::showReport)
+            SettingsCards.Row.action(getString(R.string.appsettings_report), getString(R.string.appsettings_report_note), this::showReport),
+            readinessRow, driverRow, driverClearRow
         )));
         if (BuildConfig.VERSION_NAME != null && !BuildConfig.VERSION_NAME.isEmpty()) {
             appSections.add(new SettingsCards.Section(getString(R.string.appsettings_group_about), java.util.List.of(
@@ -390,6 +429,7 @@ public final class LibraryActivity extends Activity {
 
         android.view.View cards = SettingsCards.build(this, appSections);
         fpsOverlay = fpsRow.toggle;
+        showDriver();   // 说明行显示当前驱动；「恢复系统驱动」只选了驱动才出现
         return cards;
     }
 
@@ -1004,6 +1044,80 @@ public final class LibraryActivity extends Activity {
 
     private void show(String text) { status.setText(text); status.setVisibility(android.view.View.VISIBLE); }
 
+    /** GPU 就绪检查：设备档案 + capprobe 判定，一页文本，可复制。 */
+    private void showReadiness() {
+        GpuReadiness.Report report = GpuReadiness.build(this);
+        if (report.empty) { show(getString(R.string.gpu_readiness_empty)); return; }
+        String text = GpuReadiness.text(report);
+        android.widget.TextView body = new android.widget.TextView(this);
+        body.setText(text);
+        body.setTextSize(12);
+        body.setTypeface(android.graphics.Typeface.MONOSPACE);
+        body.setTextIsSelectable(true);
+        int pad = Math.round(16 * getResources().getDisplayMetrics().density);
+        body.setPadding(pad, pad, pad, pad);
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        scroll.addView(body);
+        new android.app.AlertDialog.Builder(this)
+            .setTitle(R.string.gpu_readiness_title)
+            .setView(scroll)
+            .setPositiveButton(R.string.gpu_readiness_copy, (dialog, which) -> {
+                android.content.ClipboardManager clip = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                clip.setPrimaryClip(android.content.ClipData.newPlainText("S2Arm GPU", text));
+                android.widget.Toast.makeText(this, R.string.gpu_readiness_copied, android.widget.Toast.LENGTH_SHORT).show();
+            })
+            .setNegativeButton(R.string.panel_close, null)
+            .show();
+    }
+
+    /** 第三方 Vulkan 驱动：说明行显示当前驱动；「恢复系统驱动」只在选了驱动时出现。 */
+    private void showDriver() {
+        String name = GpuDriverImport.current(this);
+        if (driverRow != null)
+            driverRow.setNote(name == null ? getString(R.string.gpu_driver_none) : getString(R.string.gpu_driver_current, name));
+        if (driverClearRow != null) driverClearRow.setVisible(name != null);
+    }
+
+    /** 第三方驱动导入：压缩包 / 文件夹二选一（原按钮入口，挪进设置卡片行）。 */
+    private void showDriverImport() {
+        new android.app.AlertDialog.Builder(this)
+            .setTitle(R.string.gpu_driver_import)
+            .setItems(new CharSequence[] {getString(R.string.gpu_driver_zip), getString(R.string.gpu_driver_folder)},
+                (dialog, which) -> startActivityForResult(which == 0
+                    ? new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+                    : new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), which == 0 ? PICK_DRIVER_ZIP : PICK_DRIVER_DIR))
+            .show();
+    }
+
+    private void importDriver(boolean zip, android.net.Uri picked) {
+        if (driverRow != null) driverRow.setEnabled(false);
+        new Thread(() -> {
+            GpuDriverImport.Result result = zip ? GpuDriverImport.importZip(this, picked) : GpuDriverImport.importTree(this, picked);
+            runOnUiThread(() -> {
+                if (driverRow != null) driverRow.setEnabled(true);
+                showDriver();
+                android.widget.Toast.makeText(this, driverMessage(result), android.widget.Toast.LENGTH_LONG).show();
+            });
+        }, "s2a-gpu-driver-import").start();
+    }
+
+    private String driverMessage(GpuDriverImport.Result result) {
+        String text = driverMessageBase(result);
+        return result.warning == null ? text : text + "\n" + getString(R.string.gpu_driver_known_bad, result.warning);
+    }
+
+    private String driverMessageBase(GpuDriverImport.Result result) {
+        switch (result.reason) {
+            case OK: return getString(R.string.gpu_driver_ok, result.name);
+            case NOT_ARCHIVE: return getString(R.string.gpu_driver_not_archive);
+            case TOO_MANY_FILES: case TOO_LARGE: return getString(R.string.gpu_driver_too_big);
+            case NO_META: case NO_LIBRARY: return getString(R.string.gpu_driver_bad);
+            case NO_EXTERNAL: return getString(R.string.gpu_driver_no_external);
+            default: return result.detail == null ? getString(R.string.gpu_driver_io)
+                : getString(R.string.gpu_driver_io_detail, result.detail);
+        }
+    }
+
     // #528 item 15: the last game session died in the foreground or its shutdown never finished ("fg" / "end" in LastSession, the marker the :game process keeps).
     //   Asked once: the marker is cleared before the notice shows. Not while a game process lives (split screen can
     //   keep the game in front next to the library); "bg" or no marker never asks.
@@ -1061,24 +1175,28 @@ public final class LibraryActivity extends Activity {
     }
 
     private void confirmDelete(String titleId, String name) {
-        library.footprint(titleId, bytes -> runOnUiThread(() -> {
+        library.footprint(titleId, (freed, kept) -> runOnUiThread(() -> {
             if (isDestroyed()) return;
+            // 「同时删除存档」（#2915，同 iOS 删除框的开关）：缺省不勾，只删包、mod、金手指
+            CheckBox saves = new CheckBox(this);
+            saves.setText(R.string.library_delete_saves);
             new android.app.AlertDialog.Builder(this)
                 .setTitle(getString(R.string.library_delete_title, name))
-                .setMessage(getString(R.string.library_delete_message, GameMods.size(bytes)))
-                .setPositiveButton(R.string.library_delete, (d, w) -> deleteGame(titleId, name))
+                .setMessage(getString(R.string.library_delete_message, GameMods.size(freed), GameMods.size(kept)))
+                .setView(saves)
+                .setPositiveButton(R.string.library_delete, (d, w) -> deleteGame(titleId, name, saves.isChecked()))
                 .setNegativeButton(R.string.library_delete_cancel, null)
                 .show();
         }));
     }
 
-    private void deleteGame(String titleId, String name) {
-        library.uninstall(titleId, (bytes, error) -> runOnUiThread(() -> {
+    private void deleteGame(String titleId, String name, boolean saves) {
+        library.uninstall(titleId, saves, (bytes, error) -> runOnUiThread(() -> {
             if (isDestroyed()) return;
             if (error == null) {
-                listed.remove(titleId); names.remove(titleId); imageMissing.remove(titleId); unusable.remove(titleId);
+                listed.remove(titleId); names.remove(titleId); imageMissing.remove(titleId); unusable.remove(titleId); libraryStale.remove(titleId);
                 shelf.removeGame(titleId);
-                show(getString(R.string.library_deleted, name, GameMods.size(bytes)));
+                show(getString(saves ? R.string.library_deleted_with_saves : R.string.library_deleted, name, GameMods.size(bytes)));
             } else if (error instanceof GameStorage.Busy busy) {
                 show(getString(busy.otherProcess ? R.string.library_delete_busy_playing : R.string.library_delete_busy_import));
             } else {
@@ -1112,6 +1230,8 @@ public final class LibraryActivity extends Activity {
                 .show();
             return;
         }
+        if (libraryStale.contains(titleId) && GameActivity.runningPid(this) == 0)   // 预编库是旧版的：只说事实，不拦（12-08 拍板：退回现编照样能玩，只是新场景首次会卡）
+            android.widget.Toast.makeText(this, getString(R.string.library_stale_text, names.getOrDefault(titleId, titleId)), android.widget.Toast.LENGTH_LONG).show();
         Intent options = new Intent(getIntent());
         options.removeExtra(GameResume.EXTRA);
         options.removeExtra(GameActivity.SWITCH_EXTRA);
@@ -1587,6 +1707,8 @@ public final class LibraryActivity extends Activity {
             android.net.Uri picked = data.getData();
             mods(request == PICK_MOD_ZIP ? (home, id) -> importModZip(picked, home, id) : (home, id) -> importModTree(picked, home, id));
         }
+        if ((request == PICK_DRIVER_ZIP || request == PICK_DRIVER_DIR) && result == RESULT_OK && data != null && data.getData() != null)
+            importDriver(request == PICK_DRIVER_ZIP, data.getData());
         if (request == PICK_GAME_DIR) {
             if (result == RESULT_OK && data != null && data.getData() != null && GameDirs.add(this, data.getData())) {
                 rebuildAppCards();

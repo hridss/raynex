@@ -1,5 +1,6 @@
 #!/bin/bash
 set -euo pipefail
+[ "$(uname -s)" = Darwin ] && command -v xcrun > /dev/null || { echo "ios_layer：iOS 层编链要 macOS + Xcode，本机 $(uname -s) 没跑（环境未就绪）"; exit 75; }
 R=$(cd "$(dirname "$0")/.." && pwd -P)
 T=$(mktemp -d)
 trap 'rm -rf "$T"' EXIT

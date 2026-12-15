@@ -75,7 +75,7 @@ FAKE = textwrap.dedent('''\
 ''')
 
 
-@unittest.skipIf(os.name == "nt", "Mac 通用壳专用")
+@unittest.skipIf(os.name == "nt" or sys.platform.startswith("linux"), "Mac 通用壳专用：Linux 用 XDG 全局账号存档，行为另有覆盖")
 class AppleLogin(unittest.TestCase):
     def setUp(self):
         self.t = Path(tempfile.mkdtemp(prefix="s2arm-login ")); self.addCleanup(__import__("shutil").rmtree, self.t, True)
@@ -332,7 +332,7 @@ class BundlePlumesign(unittest.TestCase):
 
     def test_pinned_mac_hash_is_own_build(self):
         import impactor
-        self.assertEqual(impactor.BUNDLED_MAC, {"plumesign-macos-universal": "31b7aec61a5fa51c95393a901952dca2e8f015c20fe94d19af34ecfac3014780"})
+        self.assertEqual(impactor.BUNDLED_MAC, {"plumesign-macos-universal": "aca1d1fb1b9176a50c0847c6a222fa8d7b3c2caa4684825cb7f5df4440c6b637"})
 
 
 if __name__ == "__main__":

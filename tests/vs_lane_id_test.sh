@@ -14,6 +14,7 @@
 #   ⑤ 宽子组（CPU 按同一算法逐车道模拟，期望 = 真车道号）：32 / 64 / 128 宽 × 8 种分歧模式，新算法逐个等于真车道号；反证：只看第一个字（改前）在 64 / 128 宽对不上
 #   ④ 翻译器源码：EmulatedLaneId 里是 ballot(true)、四个字逐字累计 + 五步 BitCount 二分（防止源码退回旧公式而本测照绿）；LaneIdEmulated 覆盖顶点与域（TessellationEvaluation）两个阶段
 #      （域着色器在 Metal 是后曲面顶点函数，同样没有车道号输入：蓓优妮塔3 DS_Vanish05 两支原先 SPIRV-Cross「Subgroup builtins」失败）
+[ "$(uname -s)" = Darwin ] && command -v xcrun > /dev/null || { echo "vs_lane_id：要 macOS + Xcode（xcrun / Mac 框架 / Metal），本机 $(uname -s) 没跑（环境未就绪）"; exit 75; }   # 12-08 Linux 影子：需 Mac 声明
 set -u; H=$(cd "$(dirname "$0")/.." && pwd); T=$(mktemp -d "${TMPDIR:-/tmp}/vs_lane.XXXXXX"); trap 'rm -rf "$T"' EXIT; bad=0
 SRC=$H/compat/tree/src/Ryujinx.Graphics.Shader/CodeGen/Spirv/Instructions.cs
 body=$(awk '/private static SpvInstruction EmulatedLaneId/,/^        }$/' "$SRC")

@@ -98,10 +98,10 @@ ck "⑥ 生键 ds3/fixture（同类 3 样本、最大 2.0）：预留 3.0 GB = 2
 ck "⑥ 生键打【黄】写明按什么估：dsh/z 6.0、ds3/fixture 3.0、pk/q 7.0（类别下限）" 'grep -q "【黄】mem_admit dsh/z：生键（实测表、估值表都没有本键），按同类实测最大×1.5估 6.0 GB" "$M/mem/admit.log" && grep -q "【黄】mem_admit ds3/fixture：生键.*估 3.0 GB" "$M/mem/admit.log" && grep -q "【黄】mem_admit pk/q：生键.*类别下限.*估 7.0 GB" "$M/mem/admit.log"'
 ck "⑥ 本款有实测 / 估值表有本键的不打生键【黄】（dsh/k0）" '! grep -q "【黄】mem_admit dsh/k0" "$M/mem/admit.log"'
 # ⑥ 空实测表 + 仓库估值表（tools/mem_peak.tsv）的机器上，没实测过的直连库按实测模型随路数预留（tools/cores.sh s2a_direct_mb 缺省值）：
-#   2 路 = 1740 + 1065 + 1 × 420 = 3225 MB = 3.15 GB，向上取到 0.1 → 3.2 GB；不是核数比例 10 × 2 ÷ 4 = 5.0，也不是旧的类别下限 dsh * 7.8
+#   2 路 = 1740 + 256 + 1 × 128 = 2124 MB = 2.07 GB，向上取到 0.1 → 2.1 GB；不是核数比例 10 × 2 ÷ 4 = 5.0，也不是旧的类别下限 dsh * 7.8
 E=$T/empty; mkdir -p "$E/mem"
 S2A_MEM_DIR=$E/mem S2A_MEM_LOCK=$E/mem.flock S2A_MEM_SEED=$H/tools/mem_peak.tsv bash "$H/tools/mem_admit.sh" dsh new --cores 2 -- true > /dev/null 2>&1
-ck "⑥ 空实测表 + 仓库估值表：dsh/new 2 路预留 3.2 GB（生键·直连库实测模型），不是 7.8 / 5.0" 'grep -q "放行 dsh/new：预留 3.2 GB（生键·直连库实测模型（2 路" "$E/mem/admit.log"'
+ck "⑥ 空实测表 + 仓库估值表：dsh/new 2 路预留 2.1 GB（生键·直连库实测模型），不是 7.8 / 5.0" 'grep -q "放行 dsh/new：预留 2.1 GB（生键·直连库实测模型（2 路" "$E/mem/admit.log"'
 unset S2A_MEM_CORES_MAX
 
 # ⑦ 插空：上限 10。h（估 6）占着；big（估 8）排队首放不下（6 + 8 > 10）；small（估 1）后到、6 + 1 ≤ 10 → 先走，big 仍没起
@@ -154,14 +154,14 @@ xenv bash "$H/tools/mem_admit.sh" dsh huge -- python3 -c 'import os, sys, time; 
 waitg "$X/mem/admit.log" '【排队】mem_admit dsh/huge'; sleep 0.5
 ck "⑮ 估值 20 GB > 物理内存 8 GB、账里有 h：huge 排队等（命令没起、进程还在），不是退 125" '[ ! -e "$X/ran" ] && kill -0 "$xp" 2> /dev/null && grep "【排队】mem_admit dsh/huge" "$X/mem/admit.log" | grep -q "需 5.6 GB"'
 touch "$X/h.go"; wait "$xp"; xrc=$?
-ck "⑮ h 结束后 huge 按上限 5.6 GB 独占放行：退出 ${xrc}（期望 0）、命令起了、有封顶【黄】、无【红】" '[ "$xrc" = 0 ] && [ -e "$X/ran" ] && grep -q "【黄】mem_admit dsh/huge：估值 20.0 GB（估）超过上限 5.6 GB（本机物理内存 8.0 GB），估值不是实测：按上限预留、账空独占跑" "$X/mem/admit.log" && grep -q "放行 dsh/huge：预留 5.6 GB" "$X/mem/admit.log" && ! grep -q "【红】" "$X/mem/admit.log"'
+ck "⑮ h 结束后 huge 按上限 5.6 GB 独占放行：退出 ${xrc}（期望 0）、命令起了、有封顶黄行、无红行" '[ "$xrc" = 0 ] && [ -e "$X/ran" ] && grep -q "【黄】mem_admit dsh/huge：估值 20.0 GB（估）超过上限 5.6 GB（本机物理内存 8.0 GB），估值不是实测：按上限预留、账空独占跑" "$X/mem/admit.log" && grep -q "放行 dsh/huge：预留 5.6 GB" "$X/mem/admit.log" && ! grep -q "【红】" "$X/mem/admit.log"'
 ck "⑮ 跑完写回 dsh/huge 实测（来源实、第 7 列退出码 0），下次按实测、不再封顶" '[ "$(awk -F"\t" "\$2==\"huge\"{print \$4 \"|\" \$7}" "$X/mem/peak.tsv")" = "实|0" ]'
 wait
-# ⑮b #1229 的形状：物理内存 24 GiB、10 核，实测表 dsh 3 行：1.5、2.4（rc 0）、143.2（旧行没记退出码，跑飞）→ 剔除 143.2，生键 dsh/new 10 路估 6.5（直连库实测模型 1740 + 1065 + 9 × 420 = 6585 MB，向上取 0.1 GB；> 2.4 × 1.5）；
+# ⑮b #1229 的形状：物理内存 24 GiB、10 核，实测表 dsh 3 行：1.5、2.4（rc 0）、143.2（旧行没记退出码，跑飞）→ 剔除 143.2，生键 dsh/new 10 路估 6.5（直连库实测模型 1740 + 1065 + 9 × 420 = 6585 MB，向上取 0.1 GB；> 2.4 × 1.5；metal 两个数用环境钉成 1065 / 420，本例验剔除跑飞样本、不验缺省常数）；
 #   再加一行 dsh/killed 30.0（第 7 列 137，被 Jetsam 杀）也剔除。旧码：143.2 × 1.5 = 214.8 GB → 退 125
 Z=$T/poison; mkdir -p "$Z/mem"; : > "$Z/seed.tsv"
 printf 'dsh\ta\t1.5\t实\t2026-11-10\tx\t0\ndsh\tb\t2.4\t实\t2026-11-10\ndsh\tran\t143.2\t实\t2026-11-10\ndsh\tkilled\t30.0\t实\t2026-11-10\tx\t137\n' > "$Z/mem/peak.tsv"
-env -u S2A_MEM_TOTAL_GB S2A_MEM_DIR=$Z/mem S2A_MEM_LOCK=$Z/mem.flock S2A_MEM_SEED=$Z/seed.tsv S2A_MEM_PHYS_BYTES=25769803776 S2A_MEM_CORES_MAX=10 \
+env -u S2A_MEM_TOTAL_GB S2A_MEM_DIR=$Z/mem S2A_MEM_LOCK=$Z/mem.flock S2A_MEM_SEED=$Z/seed.tsv S2A_MEM_PHYS_BYTES=25769803776 S2A_MEM_CORES_MAX=10 S2A_DIRECT_METAL_PEAK_MB=1065 S2A_DIRECT_METAL_P90_MB=420 \
   bash "$H/tools/mem_admit.sh" dsh new --cores 10 -- touch "$Z/ran" > /dev/null 2>&1; zrc=$?
 ck "⑮b 跑飞 143.2 与退出码 137 的 30.0 不进同类最大值：dsh/new 退出 ${zrc}（期望 0）、预留 6.5 GB（直连库实测模型），不是 214.8 / 45.0" '[ "$zrc" = 0 ] && [ -e "$Z/ran" ] && grep -q "放行 dsh/new：预留 6.5 GB（生键·直连库实测模型（10 路" "$Z/mem/admit.log"'
 printf 'dsh\tc%s\t1.0\t实\t2026-11-10\tx\t0\n' 0 1 2 3 4 5 6 7 >> "$Z/mem/peak.tsv"   # 有效样本 10 条（a、b、c0–c7）：同类最大 2.4 × 1.5 = 3.6，来源写剔了 2 条
@@ -184,14 +184,14 @@ Y=$T/nosysctl; mkdir -p "$Y/mem" "$Y/bin"; printf 'dsh\tp\t6\t估\n' > "$Y/seed.
 PATH=$Y/bin:$PATH S2A_MEM_DIR=$Y/mem S2A_MEM_LOCK=$Y/mem.flock S2A_MEM_SEED=$Y/seed.tsv S2A_MEM_MEMINFO=$Y/meminfo bash "$H/tools/mem_admit.sh" dsh p -- touch "$Y/ran" > /dev/null 2>&1; yrc=$?
 ck "⑰ 没有 sysctl、MemTotal 16 GiB：估值 6 GB 放行，退出 ${yrc}（期望 0）、命令起了" '[ "$yrc" = 0 ] && [ -e "$Y/ran" ]'
 PATH=$Y/bin:$PATH env -u S2A_MEM_TOTAL_GB S2A_MEM_DIR=$Y/mem S2A_MEM_LOCK=$Y/mem.flock S2A_MEM_SEED=$Y/seed.tsv S2A_MEM_MEMINFO=$Y/none bash "$H/tools/mem_admit.sh" dsh p -- true > /dev/null 2>&1; nrc=$?
-ck "⑰ 负对照：没有 sysctl 也没有 meminfo、也没给 S2A_MEM_TOTAL_GB → 退出 ${nrc}（期望 125，读不到物理内存报【红】）" '[ "$nrc" = 125 ] && grep -q "【红】mem_admit dsh/p：读不到本机物理内存" "$Y/mem/admit.log"'
+ck "⑰ 负对照：没有 sysctl 也没有 meminfo、也没给 S2A_MEM_TOTAL_GB → 退出 ${nrc}（期望 125，读不到物理内存报红行）" '[ "$nrc" = 125 ] && grep -q "【红】mem_admit dsh/p：读不到本机物理内存" "$Y/mem/admit.log"'
 PATH=$Y/bin:$PATH S2A_MEM_TOTAL_GB=10 S2A_MEM_DIR=$Y/mem S2A_MEM_LOCK=$Y/mem.flock S2A_MEM_SEED=$Y/seed.tsv S2A_MEM_MEMINFO=$Y/none bash "$H/tools/mem_admit.sh" dsh p -- touch "$Y/ran2" > /dev/null 2>&1; trc=$?
 ck "⑰b 读不到物理内存但给了 S2A_MEM_TOTAL_GB=10：本款（实）照常放行，退出 ${trc}（期望 0）、命令起了" '[ "$trc" = 0 ] && [ -e "$Y/ran2" ]'
 
 # ⑯ 单测防线：门禁步内（GATE_IN_STEP=1）没给 S2A_MEM_DIR，缺省账本在 HOME 下 → 【红】退出 125、命令没起、缺省目录没建
 G=$T/guard; mkdir -p "$G/home"
 env -u S2A_MEM_DIR -u S2A_MEM_LOCK HOME="$G/home" GATE_IN_STEP=1 bash "$H/tools/mem_admit.sh" dsh fixture -- touch "$G/ran" > /dev/null 2> "$G/err"; grc=$?
-ck "⑯ 门禁步里没给 S2A_MEM_DIR：退出 ${grc}（期望 125）、命令没起、缺省账本目录没建、报【红】" '[ "$grc" = 125 ] && [ ! -e "$G/ran" ] && [ ! -e "$G/home/.s2arm" ] && grep -q "【红】mem_admit dsh/fixture：在门禁步" "$G/err"'
+ck "⑯ 门禁步里没给 S2A_MEM_DIR：退出 ${grc}（期望 125）、命令没起、缺省账本目录没建、报红行" '[ "$grc" = 125 ] && [ ! -e "$G/ran" ] && [ ! -e "$G/home/.s2arm" ] && grep -q "【红】mem_admit dsh/fixture：在门禁步" "$G/err"'
 env -u S2A_MEM_DIR -u S2A_MEM_LOCK -u GATE_IN_STEP HOME="$G/home" S2A_TEST_ROOT="$G" bash "$H/tools/mem_admit.sh" dsh fixture -- touch "$G/ran" > /dev/null 2>&1; grc=$?
 ck "⑯ 单测（S2A_TEST_ROOT）里没给 S2A_MEM_DIR：同样退出 ${grc}（期望 125）、缺省目录没建" '[ "$grc" = 125 ] && [ ! -e "$G/ran" ] && [ ! -e "$G/home/.s2arm" ]'
 GATE_IN_STEP=1 S2A_MEM_DIR=$G/mem S2A_MEM_LOCK=$G/mem.flock bash "$H/tools/mem_admit.sh" dsh fixture -- touch "$G/ran" > /dev/null 2>&1; grc=$?

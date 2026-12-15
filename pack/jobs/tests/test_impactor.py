@@ -175,3 +175,33 @@ class UnselectedAccountTests(unittest.TestCase):
 
     def test_no_account_selected_text(self):   # D-ZM37 原文
         self.assertEqual(impactor.explain("Error: No account selected. Please login first using 'plumesign account login'"), "apple_not_signed_in")   # #edc5f5：从没登录 / 没选中不再说成「登录已过期」
+
+
+class Bundled(unittest.TestCase):
+    """随包目录认哪一套：Windows 两份 / Linux 只有 plumesign（登录、签名走命令行，不打开 Impactor 的窗口）/ Mac 只有 plumesign。
+    按目录里实际有的认，不按运行平台分——单测在 Linux 上模拟 Windows 的包也能认（test_win_jobs / bundle_win 的夹具就是）。"""
+
+    def test_linux_bundle_needs_only_plumesign(self):
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t) / impactor.BUNDLE_DIR; d.mkdir(parents=True)
+            (d / impactor.PLUMESIGN_LINUX).write_bytes(b"x")
+            self.assertEqual(set(impactor.bundled(t)), {"plumesign"})
+            st = impactor.status(resources=t)
+            self.assertTrue(st["bundled"])
+            self.assertEqual(st["verdict"], "ok")
+            self.assertEqual(st["path"], str(d / impactor.PLUMESIGN_LINUX))   # 没有 AppImage 也报 ok：签名工具就是它
+
+    def test_windows_bundle_names_still_win(self):
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t) / impactor.BUNDLE_DIR; d.mkdir(parents=True)
+            for name in impactor.BUNDLED:
+                (d / name).write_bytes(b"x")
+            self.assertEqual(set(impactor.bundled(t)), {"impactor", "plumesign"})
+            self.assertEqual(impactor.status(resources=t)["path"], str(d / impactor.IMPACTOR_EXE))
+
+    def test_linux_bundle_with_appimage(self):
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t) / impactor.BUNDLE_DIR; d.mkdir(parents=True)
+            (d / impactor.PLUMESIGN_LINUX).write_bytes(b"x")
+            (d / impactor.IMPACTOR_LINUX).write_bytes(b"x")
+            self.assertEqual(set(impactor.bundled(t)), {"impactor", "plumesign"})

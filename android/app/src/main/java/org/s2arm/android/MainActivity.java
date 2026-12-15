@@ -91,7 +91,7 @@ public class MainActivity extends Activity
     private static final String VULKAN_DIRECT_EXTRA = "s2arm.experimental_vulkan_direct";
     /** Extras a running Activity handles in onNewIntent (requestOrientation / requestDebugLifecycle / updateFrameRate). */
     private static final java.util.Set<String> CONTROL_EXTRAS = new java.util.HashSet<>(java.util.Arrays.asList(
-        "s2arm.finish", "s2arm.fps", "s2arm.orientation", "s2arm.panel", "s2arm.touchpad", "s2arm.touchlog", "s2arm.gamemap",
+        "s2arm.finish", "s2arm.fps", "s2arm.fps_pos", "s2arm.orientation", "s2arm.panel", "s2arm.touchpad", "s2arm.touchlog", "s2arm.gamemap",
         DebugEnvironment.EXTRA, "s2arm.experimental_touch", "s2arm.release_stall_ms", "s2arm.stop_stall_ms", "s2arm.request_stop",
         GameActivity.ICON_RESUME_EXTRA));
     /** NativeBridge.load succeeded; otherwise the Activity only shows why, and nothing native runs. */
@@ -126,6 +126,14 @@ public class MainActivity extends Activity
     // 存档不能原子提交的提示（与 iOS dprompt 每秒轮询同一判定，文案 R.string.save_atomic_notice 口径同 S2A_DPROMPT_SAVE_ATOMIC_*，跟界面语言；
     // spec 检查只认共用头里的宏，安卓的展示件是 Toast 不是提示条）
     private final android.os.Handler saveAtomicProbe = new android.os.Handler(android.os.Looper.getMainLooper());
+    // 开局「正在准备图形」提示（P1，同 Peanuts 的 Preparing graphics）：复用已有的 warmProgress 进度，只在这局
+    //   预热清单没编完 / 首遇还在后台编时显示，编完自动消失（局内菜单里那行是同一份数据）。
+    private TextView warmNotice;
+    private FrameLayout.LayoutParams warmLayout;
+    private final android.os.Handler warmProbe = new android.os.Handler(android.os.Looper.getMainLooper());
+    private int warmTicks;
+    private long warmStartedAt;
+    private boolean warmSeen;
     private final Runnable saveAtomicSample = new Runnable() {
         @Override public void run() {
             if (!gameMode || gameStopping || !runtimeLoaded) return;
@@ -140,12 +148,15 @@ public class MainActivity extends Activity
     private SystemPowerSampler powerSampler;   // #48 A5：应用内电池净放电读数（仅游戏局）
     private PowerStateSampler powerState;      // #48 P8：热状态 / 省电模式进共用降档接缝（仅游戏局）
     private android.window.OnBackInvokedCallback gameBackCallback;
+    private final BackExitGuard backExitGuard = new BackExitGuard();
+    private android.widget.Toast backExitToast;
     /** #48 A3+A4：直连刷新率投票 + 省电档限帧；只有 :game 会话（gameMode）才起轮询。 */
     private SystemTuning systemTuning;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         DebugGate.scrub(getIntent());   // 调试参数两道门（DebugGate）：门没开，后面一律读不到
+        if (!(this instanceof GameActivity) && DebugStopForward.forwardStop(this, getIntent())) { finish(); return; }
         if (state != null) touchExport = state.getByteArray("touchLayoutExport");
         if (state != null) pendingDiagnosticSave = state.getString("pendingDiagnosticSave");
         gameMode = this instanceof GameActivity;
@@ -327,6 +338,17 @@ public class MainActivity extends Activity
             loadPage = buildLoadPage(getIntent().getStringExtra(GameActivity.NAME_EXTRA));
             root.addView(loadPage, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+            warmNotice = new TextView(this);
+            warmNotice.setTextColor(0xFFFFFFFF); warmNotice.setTextSize(12);
+            warmNotice.setBackgroundColor(0x99000000);
+            final int warmPad = Math.round(8 * getResources().getDisplayMetrics().density);   // 不另开花括号块：app_ui_wiring_test 按 gameMode 分支里不出现右花括号来核加载页接线
+            warmNotice.setPadding(warmPad * 2, warmPad, warmPad * 2, warmPad);
+            warmNotice.setVisibility(android.view.View.GONE);
+            warmLayout = new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT,
+                android.view.Gravity.TOP | android.view.Gravity.CENTER_HORIZONTAL);
+            warmLayout.topMargin = Math.round(8 * getResources().getDisplayMetrics().density);
+            root.addView(warmNotice, warmLayout);
             panel.bringToFront();
         }
         root.setOnApplyWindowInsetsListener((view, insets) -> {
@@ -336,6 +358,8 @@ public class MainActivity extends Activity
             panel.setPadding(pad + windowInsets[0], pad + windowInsets[1], pad + windowInsets[2], pad);
             if (touchPad != null) touchPad.setInsets(windowInsets[0], windowInsets[1], windowInsets[2], windowInsets[3]);
             if (ingameButtons != null) ingameButtons.setInsets(windowInsets[2], windowInsets[1]);
+            if (warmLayout != null) warmLayout.topMargin = windowInsets[1] + Math.round(8 * getResources().getDisplayMetrics().density);
+            if (warmNotice != null) warmNotice.setLayoutParams(warmLayout);
             placeFrameRate();
             publishSurface();   // insets are part of the window state the renderer sees
             return insets;
@@ -685,6 +709,7 @@ public class MainActivity extends Activity
                 gates[i] = module.gates; widen[i] = module.widen;
             }
             configureCapProbe();
+            prepareGuestDisk(frozen.titleId);
             // 直连安全网的宿主标识：dguard 记录按（程序号、出包指纹、宿主版本）认包，换宿主从 0 数
             NativeBridge.setHostBuild(BuildConfig.VERSION_NAME);
             int rc = NativeBridge.startGame(host, getAssets(), frozen.assetRoot,
@@ -695,6 +720,10 @@ public class MainActivity extends Activity
             if (rc != 0) throw new IllegalStateException("game launch rejected: " + rc);
             Log.i("S2Arm", "Game startup accepted: " + frozen.titleId + " session " + frozen.sessionId
                 + " consoleMode " + frozen.consoleMode.value);
+            // 逐驱动审计：已知坏驱动只在日志里点名，不阻断开局（同 Peanuts KnownDrivers 的口径）。
+            String badDriver = GpuDriverImport.knownBadSelected(this);
+            if (badDriver != null)
+                Log.w("S2Arm", "[auto] known-bad driver selected: " + badDriver + " (rendering may be broken)");
             if (gameSession.bootTiming != null && gameSession.bootTiming.readyNanos != 0)
                 Log.d("S2ArmBootTiming", "phase=ready_to_accepted ns="
                     + (System.nanoTime() - gameSession.bootTiming.readyNanos));
@@ -703,12 +732,43 @@ public class MainActivity extends Activity
             saveAtomicProbe.postDelayed(saveAtomicSample, 1000);   // 存档原子提交判定（共用 direct_prompt.c）
             panel.setVisibility(android.view.View.GONE);
             if (loadPage != null) loadPage.setVisibility(android.view.View.GONE);   // 起局已受理：收起加载页，接着出游戏画面
+            startWarmNotice();
         } catch (java.io.IOException | RuntimeException | LinkageError error) {
             Log.e("S2Arm", "Game startup failed", error);
             showFailure(PlayerError.text(this, R.string.player_err_start, error), "Startup failed: " + error);
             stopGame("game startup failed", false);
         }
     }
+
+    /** 开局预热提示：由已有的 warmProgress + WarmLine 出文本；编完（行变 null）自动收起，最长 3 分钟。 */
+    private void startWarmNotice() {
+        if (warmNotice == null) return;
+        warmTicks = 0;
+        warmSeen = false;
+        warmStartedAt = android.os.SystemClock.elapsedRealtime();
+        warmProbe.removeCallbacksAndMessages(null);
+        warmProbe.post(warmTick);
+    }
+
+    private final Runnable warmTick = new Runnable() {
+        @Override public void run() {
+            if (warmNotice == null || isFinishing() || isDestroyed()) return;
+            long[] p = null;
+            try { p = NativeBridge.warmProgress(); } catch (UnsatisfiedLinkError | RuntimeException ignored) { }
+            String line = WarmLine.line(p, getString(R.string.warm_progress), getString(R.string.warm_title),
+                getString(R.string.warm_eta_seconds), getString(R.string.warm_eta_minutes), getString(R.string.warm_first));
+            long alive = android.os.SystemClock.elapsedRealtime() - warmStartedAt;
+            if (line != null) {
+                warmSeen = true;
+                warmTicks++;
+                warmNotice.setText(line);
+                warmNotice.setVisibility(android.view.View.VISIBLE);
+            }
+            boolean more = line != null ? warmTicks < 180 : (!warmSeen && alive < 30_000);
+            if (more) warmProbe.postDelayed(this, 1000);
+            else { warmNotice.setVisibility(android.view.View.GONE); warmProbe.removeCallbacks(this); }
+        }
+    };
 
     /** 游戏局的加载页（同 iOS ios/loadpage.m 之后启动的样子）：黑底居中，游戏名 + 转圈 + 「正在启动…」；名字没带来就只有后两样。 */
     private LinearLayout buildLoadPage(String name) {
@@ -791,6 +851,37 @@ public class MainActivity extends Activity
         if (!gameMode || !runtimeLoaded || host == 0 || gameStopping) return;
         sessionMark(foreground ? LastSession.FOREGROUND : LastSession.BACKGROUND);
     }
+    // #3088：游戏内存后备（GuestDisk）。必须在 startGame 之前：原生侧第一次建后备时读 files/guest-disk.enabled。
+    //   读一次系统退出记录（一次 binder 调用）；取不到记录或写不了文件就照旧 memfd，不挡起局。
+    private void prepareGuestDisk(String titleId) {
+        String[] processes = new String[0];
+        long[] timestamps = new long[0];
+        int[] reasons = new int[0], importance = new int[0];
+        try {
+            android.app.ActivityManager am = getSystemService(android.app.ActivityManager.class);
+            java.util.List<android.app.ApplicationExitInfo> exits = am == null ? java.util.List.of()
+                : am.getHistoricalProcessExitReasons(getPackageName(), 0, DiagnosticExits.MAX_RECORDS);
+            int n = exits.size();
+            processes = new String[n]; timestamps = new long[n]; reasons = new int[n]; importance = new int[n];
+            for (int i = 0; i < n; i++) {
+                android.app.ApplicationExitInfo e = exits.get(i);
+                processes[i] = e.getProcessName(); timestamps[i] = e.getTimestamp();
+                reasons[i] = e.getReason(); importance[i] = e.getImportance();
+            }
+        } catch (RuntimeException unavailable) {
+            Log.w("S2Arm", "Exit records unavailable for the guest memory backing choice", unavailable);
+        }
+        try {
+            boolean file = GuestDisk.prepare(getFilesDir(), titleId, System.currentTimeMillis(),
+                getPackageName() + ":game", processes, timestamps, reasons, importance);
+            Log.i("S2Arm", "Guest memory backing requested: " + (file
+                ? "file (a previous session of this game was ended for low memory in the foreground)" : "memfd"));
+        } catch (java.io.IOException | RuntimeException error) {
+            Log.e("S2Arm", "Guest memory backing choice failed, memfd", error);
+            //noinspection ResultOfMethodCallIgnored: absent is the wanted state too
+            new java.io.File(getFilesDir(), GuestDisk.MARKER).delete();
+        }
+    }
     private void sessionMark(int state) {
         try { LastSession.mark(getFilesDir(), state); }
         catch (java.io.IOException | RuntimeException error) { Log.e("S2Arm", "Session mark failed", error); }
@@ -850,6 +941,8 @@ public class MainActivity extends Activity
     }
     @Override protected void onPause() {
         resumed = false;
+        backExitGuard.reset();
+        if (backExitToast != null) { backExitToast.cancel(); backExitToast = null; }
         markSession(false);
         if (gameAudioFocus != null) gameAudioFocus.pause();
         if (legacyTextInput != null) legacyTextInput.pause();
@@ -1011,6 +1104,7 @@ public class MainActivity extends Activity
     @Override protected void onNewIntent(android.content.Intent intent) {
         DebugGate.scrub(intent);
         super.onNewIntent(intent);
+        if (!gameMode && DebugStopForward.forwardStop(this, intent)) return;
         if (gameMode && intent != null && intent.hasExtra(GameResume.EXTRA)
                 && (gameStopping || gameSession == null || !gameSession.spec.sessionId.equals(intent.getStringExtra(GameResume.EXTRA)))) {
             android.widget.Toast.makeText(this, "Game resume refused: session is retiring or changed", android.widget.Toast.LENGTH_LONG).show();
@@ -1081,6 +1175,10 @@ public class MainActivity extends Activity
             String value = intent.getStringExtra("s2arm.fps");
             if ("on".equals(value) || "off".equals(value))
                 prefs.edit().putBoolean("fps", "on".equals(value)).apply();
+        }
+        if (intent != null && intent.hasExtra("s2arm.fps_pos")) {   // 0 上中 / 1 左上 / 2 右上 / 3 左下 / 4 右下，同库页位置下拉
+            String value = intent.getStringExtra("s2arm.fps_pos");
+            if (value != null && value.matches("[0-4]")) prefs.edit().putInt("fps_pos", Integer.parseInt(value)).apply();
         }
         frameRate.setEnabledForGame(gameMode && prefs.getBoolean("fps", false));
         placeFrameRate();
@@ -1319,6 +1417,15 @@ public class MainActivity extends Activity
     //   对话框（金手指、触屏菜单、报修）有自己的窗口，返回先落在对话框上，不会到这里
     private void onGameBack() {
         if (touchPad != null && touchPad.editing()) { endTouchEdit(); loadTouchLayout(); return; }
+        if (gameStopping) return;
+        if (!backExitGuard.onBack(android.os.SystemClock.elapsedRealtime())) {
+            if (backExitToast != null) backExitToast.cancel();
+            backExitToast = android.widget.Toast.makeText(
+                this, R.string.game_back_confirm, android.widget.Toast.LENGTH_SHORT);
+            backExitToast.show();
+            return;
+        }
+        if (backExitToast != null) { backExitToast.cancel(); backExitToast = null; }
         stopGame("back requested", true);
     }
 
@@ -1914,6 +2021,9 @@ public class MainActivity extends Activity
         return (source & InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD
             || (source & InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK;
     }
+    // 只收手柄 / 摇杆来源的键（其余照交系统，系统返回走上面登记的 OnBackInvokedCallback / onBackPressed）：手柄的 BACK 键是一颗游戏按键，
+    //   按 BackExitGuard.padBackBit 映射成 B 或吞掉，不是导航返回，lint 的 GestureBackNavigation 在这里不适用
+    @android.annotation.SuppressLint("GestureBackNavigation")
     @Override public boolean dispatchKeyEvent(KeyEvent event) {
         if (!controller(event.getSource()) || !resumed) return super.dispatchKeyEvent(event);
         int bit;
@@ -1936,6 +2046,13 @@ public class MainActivity extends Activity
             case KeyEvent.KEYCODE_DPAD_UP: bit = 13; break;
             case KeyEvent.KEYCODE_DPAD_RIGHT: bit = 14; break;
             case KeyEvent.KEYCODE_DPAD_DOWN: bit = 15; break;
+            case KeyEvent.KEYCODE_BACK: {   // 手柄的返回键不走「再按一次退出」（BackExitGuard.padBackBit）
+                InputDevice pad = event.getDevice();
+                boolean[] hasB = pad != null ? pad.hasKeys(KeyEvent.KEYCODE_BUTTON_B) : new boolean[] {false};
+                bit = BackExitGuard.padBackBit(hasB.length > 0 && hasB[0]);
+                if (bit < 0) return true;
+                break;
+            }
             default: return super.dispatchKeyEvent(event);
         }
         if (event.getKeyCode() == KeyEvent.KEYCODE_BUTTON_START) watchStartHold(event);

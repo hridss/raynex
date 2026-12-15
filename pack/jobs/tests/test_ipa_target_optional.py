@@ -49,6 +49,7 @@ class DirectTargetOptional(JobCase):
         """九成玩家包 0 份随包管线（12-02）：没选设备、配对过几台时原先整段跳过。改后：选了 / 恰好一台 → 那台；
         否则 = 这台电脑配对过的全部认得出 GPU 的设备（另报认不出的台数）；一台都没有 → 常见机型表。期望手写"""
         one = dict(gpuArch="applegpu_g18p", os=27)
+        p = patch.object(ipa, "LINUX", False); p.start(); self.addCleanup(p.stop)   # 读配对过的设备是 Mac 那条（devicectl）：跑在 Linux 开发机上也按 Mac 核
         with patch.object(target, "connected", side_effect=AssertionError("选了就不该再查")):
             self.assertEqual(ipa.pso_targets(self.c, one), ([one], 0, "selected"))
         devs = [dict(udid="A", gpuArch="applegpu_g19p", os=27), dict(udid="B", gpuArch="", os=27), dict(udid="C", gpuArch="applegpu_g16p", os=26)]
@@ -109,6 +110,26 @@ class DirectTargetOptional(JobCase):
         empty = self.root / "vk"; (empty / "shaders/direct/b-0123456789ab-vk").mkdir(parents=True); (empty / "shaders/direct/b-0123456789ab-vk/lib.idx").write_bytes(b"x")
         with patch.object(self.c, "diagnostic") as diag:
             ipa.base_pipelines_note(self.c, empty, [], 0); diag.assert_not_called()
+
+    def test_base_pipelines_partial(self):
+        """出了但没出全（出包阶段在产物根写 .stage_direct_cpso.count「目录名 \t 出 \t 共」，base_pipelines.py --count）→ 完成页明说「只出了一部分」带各大版本 x / y；
+        出全 / 计数文件读不出 → 不说。12-09 一款 23 对只出 2 对，原先包里有就不提。期望手写"""
+        root = self.root / "bppart"; d = root / "shaders/direct"
+        (d / "b-0123456789ab").mkdir(parents=True); (d / "b-0123456789ab/lib.idx").write_bytes(b"x")
+        for v in ("ios27", "ios26"):
+            (d / f"pipelines.{v}").mkdir(); (d / f"pipelines.{v}/pabc.mtl4archive").write_bytes(b"x")
+        tg = [dict(gpuArch="applegpu_g18p", os=27), dict(gpuArch="applegpu_g18p", os=26)]
+        cnt = root / ".stage_direct_cpso.count"; cnt.write_text("pipelines.ios27\t2\t23\npipelines.ios26\t23\t23\n")
+        with patch.object(self.c, "diagnostic") as diag:
+            ipa.base_pipelines_note(self.c, root, tg, 0, "paired", win=False)
+            diag.assert_called_once_with("这次随包管线只出了一部分（iOS 27: 2 / 23），没编成的画面第一次遇到要手机现编", code="base_pipelines_partial", severity="warning")
+        cnt.write_text("pipelines.ios27\t2\t23\npipelines.ios26\t5\t9\n")
+        with patch.object(self.c, "diagnostic") as diag:   # 两个大版本都缺：按目录名排序列出
+            ipa.base_pipelines_note(self.c, root, tg, 0, "paired", win=False)
+            diag.assert_called_once_with("这次随包管线只出了一部分（iOS 26: 5 / 9 · iOS 27: 2 / 23），没编成的画面第一次遇到要手机现编", code="base_pipelines_partial", severity="warning")
+        cnt.write_text("pipelines.ios27\t23\t23\npipelines.ios26\t坏\n")
+        with patch.object(self.c, "diagnostic") as diag:   # 出全的、读不出的：不说
+            ipa.base_pipelines_note(self.c, root, tg, 0, "paired", win=False); diag.assert_not_called()
 
 if __name__ == "__main__":
     unittest.main()

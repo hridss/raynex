@@ -20,10 +20,12 @@
 #   s2armctl onboarding open|finish|defer|step <n>
 #   s2armctl env | refresh | dismiss          环境检查 / 刷新游戏库 / 关掉提示
 #   s2armctl wait <游戏号> [--op build] [--timeout 秒]   等该游戏的任务结束，逐条打里程碑和进度，结尾打每个里程碑的耗时；失败退出 1
-# 公共参数：--data-root <目录>（与 App 的 --data-root 一致；缺省 ~/Library/Application Support/S2Arm，Windows 是 %LOCALAPPDATA%\S2Arm\WindowsLauncher）
+# 公共参数：--data-root <目录> 或 --data-root=<目录>（与 App 的 --data-root 一致；缺省 ~/Library/Application Support/S2Arm，Windows 是 %LOCALAPPDATA%\S2Arm\WindowsLauncher，Linux 是 $XDG_DATA_HOME/S2Arm（缺省 ~/.local/share/S2Arm））
 # Windows（11-08 启动器线）：协议和命令同一份，启动器自带 s2armctl.cmd；Windows 只出 iPhone / iPad 包，Mac 专属命令由启动器回 409。
 import argparse
-import glob, json, os, subprocess, sys, time, urllib.request, urllib.error
+import glob, json, os, re, subprocess, sys, time, urllib.request, urllib.error
+
+GAME_ID = re.compile(r'[0-9A-Fa-f]{16}')   # 游戏号：16 位十六进制（update 按它区分「更新这几款」与「更新 S2Arm 本身」restart / retry）
 
 USAGE = """s2armctl —— 让 AI 助手操作 Raynex（每条命令 = 玩家点了对应按钮，屏幕上看得到）
 
@@ -55,6 +57,7 @@ USAGE = """s2armctl —— 让 AI 助手操作 Raynex（每条命令 = 玩家点
   targets [--models|--json]         打 iPhone 包的目标设备：当前目标、连着的设备（含设备名）、可选系统；--models 列可选机型
   target probe | target <机型号> <系统大版本>   重新检测连着的设备 / 没连时选机型
   update [restart|retry]            新版后台下载的状态；restart = 重启并换上已下载好的新版，retry = 重试下载（出包中不能重启）
+  update <游戏号>...                更新这几款（同游戏库「更新这款」）：只在电脑上重编 / 刷新，不要设备；同库一单一单做，没出过 iPhone 包 / 无需更新的跳过
   library <目录> [--move]            换游戏库位置（外接盘也行）；--move 把现有游戏、成品、缓存和存档一起搬到这个空文件夹
   cloud-folder [<iCloud 云盘里的文件夹>]   开 iCloud 存档同步（不给路径 = 关闭）；iPhone / iPad 上选同一个文件夹
   cloud-sync <游戏号>   这款立即同步一次（开局前 / 退出后会自动做）
@@ -78,12 +81,23 @@ USAGE = """s2armctl —— 让 AI 助手操作 Raynex（每条命令 = 玩家点
 """
 
 WINDOWS = os.name == 'nt'
+LINUX = sys.platform.startswith('linux')
 
-def root():
-    if '--data-root' in sys.argv:
-        i = sys.argv.index('--data-root'); r = sys.argv[i + 1]; del sys.argv[i:i + 2]; return r, True
-    if WINDOWS: return os.path.join(os.environ.get('LOCALAPPDATA') or os.path.expanduser('~'), 'S2Arm', 'WindowsLauncher'), False
-    return os.path.expanduser('~/Library/Application Support/S2Arm'), False
+def standard_root():
+    # 与启动器缺省数据目录同一取法：Windows launchers/windows/launcher/Protocol/LibraryPaths.cs StandardPrivateRoot（Linux 走 XDG），Mac Store.dataRoot
+    if WINDOWS: return os.path.join(os.environ.get('LOCALAPPDATA') or os.path.expanduser('~'), 'S2Arm', 'WindowsLauncher')
+    if LINUX: return os.path.join(os.environ.get('XDG_DATA_HOME') or os.path.expanduser('~/.local/share'), 'S2Arm')
+    return os.path.expanduser('~/Library/Application Support/S2Arm')
+
+def root(argv=None):
+    # --data-root <目录> 与 --data-root=<目录> 两种写法等价（同三个前端）；给了开关没给目录就报红退出，不悄悄落回缺省目录
+    argv = sys.argv if argv is None else argv
+    for i, a in enumerate(argv):
+        if a == '--data-root' or a.startswith('--data-root='):
+            r = a[len('--data-root='):] if '=' in a else (argv[i + 1] if i + 1 < len(argv) else '')
+            if not r or r.startswith('-'): sys.exit('【红】--data-root 后面要跟数据目录（--data-root <目录> 或 --data-root=<目录>）')
+            del argv[i:i + (1 if '=' in a else 2)]; return r, True
+    return standard_root(), False
 ROOT, CUSTOM_ROOT = root()
 
 def info():
@@ -127,6 +141,7 @@ def default_app():
     # 在 App 里运行（Contents/Resources/s2armctl.py）就用这个 App；否则 /Applications，再退到 ~/Applications
     here = os.path.abspath(__file__)
     if WINDOWS: return os.path.join(os.path.dirname(here), 'S2Arm.exe')
+    if LINUX: return os.path.join(os.path.dirname(here), 'AppRun')   # Linux 发版目录：s2armctl.py 与 AppRun 同在目录根（launchers/linux/bundle_linux.py）
     if '/Contents/Resources/' in here: return here.split('/Contents/Resources/')[0]
     for a in ('/Applications/Raynex.app', os.path.expanduser('~/Applications/Raynex.app')):
         if os.path.isdir(a): return a
@@ -135,7 +150,7 @@ def default_app():
 def launch_args(app, root=None, custom=None):
     # 数据目录用整体写法 --data-root=<目录>：分开写时 macOS 把落单的 <目录> 当成要打开的文件交给 App，App 就不建窗口（11-02 坑记录）
     root, custom = (ROOT if root is None else root), (CUSTOM_ROOT if custom is None else custom)
-    if WINDOWS: return [app, '--control'] + ([f'--data-root={root}'] if custom else [])
+    if WINDOWS or LINUX: return [app, '--control'] + ([f'--data-root={root}'] if custom else [])
     # open -g：开在后台、不抢焦点（App 是普通 App，open 默认会把它带到前台）
     return ['open', '-g', app, '--args', '--control'] + ([f'--data-root={root}'] if custom else [])
 
@@ -160,6 +175,7 @@ def start(app):
     # 不加 -n：玩家的 S2Arm 已经开着就不再开第二个（已开着但没打开 AI 开关时，--control 不会生效，下面超时会提示）
     args = launch_args(app)
     if WINDOWS: subprocess.Popen(args, cwd=os.path.dirname(app), creationflags=0x00000008 | 0x00000200, close_fds=True)   # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP：窗口不随本命令退出
+    elif LINUX: subprocess.Popen(args, cwd=os.path.dirname(app), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)   # 新会话：启动器不随本命令所在终端退出
     else: subprocess.run(args, check=True)
     t = time.time()
     while time.time() - t < 60:
@@ -794,6 +810,8 @@ def main():
         print('可选系统大版本：' + '、'.join(map(str, t['osChoices'])) + f'；可选机型 {len(t["models"])} 种' + ('：' if '--models' in rest else '（加 --models 列全）'))
         if '--models' in rest: [print(f'  {m["productType"]:12} {m["model"]}（{m["gpuArch"]}）') for m in t['models']]
         return
+    if cmd == 'update' and rest and all(GAME_ID.fullmatch(x) for x in rest):   # #2875：update <游戏号…> = 点这几款的「更新这款」（只在电脑上做，不要设备）
+        print(json.dumps(call('POST', '/update-game', {'gameIds': [x.upper() for x in rest]}), ensure_ascii=False)); return
     if cmd == 'update':
         if rest: print(json.dumps(call('POST', '/update', {'action': rest[0]}), ensure_ascii=False))
         else: print(json.dumps(call('GET', '/state').get('update'), ensure_ascii=False))

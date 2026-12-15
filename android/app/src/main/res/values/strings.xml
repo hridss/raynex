@@ -37,12 +37,13 @@
     <string name="import_refresh">Refresh</string>
     <string name="import_how">How to copy them in</string>
     <string name="library_image_missing_title">Needs game data</string>
-    <string name="library_image_missing_text">%1$s's game data (its .img) is gone – it may have been moved or deleted. Put %1$s.s2arm and %1$s.img back into the game folder it was imported from; it imports again when you come back here.</string>
+    <string name="library_image_missing_text">%1$s\'s game data (its .img) is gone – it may have been moved or deleted. Put %1$s.s2arm and %1$s.img back into the game folder it was imported from; it imports again when you come back here.</string>
     <string name="library_unusable_title">Can\'t start this game</string>
     <string name="library_unusable_app_text">%1$s was made for a different version of this app, so it can\'t start. On your computer, export it again with the latest launcher and send it to your phone again.</string>
+    <string name="library_stale_text">%1$s: the shader library was made by an older version, so new scenes stutter the first time. Export this game again (on your computer or this phone) to fix it.</string>
     <string name="library_unusable_broken_text">%1$s can\'t be read – it may not have finished copying, or it\'s damaged. On your computer, send it to your phone again.</string>
     <string name="import_how_title">Import games</string>
-    <string name="import_how_text">Each game is two files: NAME.s2arm and NAME.img. First add a folder in Settings → Game folders, then put both files into one of those folders. Raynex scans added folders when it starts, returns to the foreground, or you tap Refresh; imported files stay where they are.\n\n• USB cable to a computer: on the phone choose "File transfer", open the game folder on the computer and drag the two files in.\n• File manager on the phone: move the two downloaded files into the game folder.\n• Raynex on your computer: with the phone connected by cable, Raynex can push the two files straight into the app after exporting.\n• Tapping a .s2arm in a chat or download app and choosing "Open with Raynex" also works; the .img still goes into a game folder.</string>
+    <string name="import_how_text">Each game is two files: NAME.s2arm and NAME.img. First add a folder in Settings → Game folders, then put both files into one of those folders. Raynex scans added folders when it starts, returns to the foreground, or you tap Refresh; imported files stay where they are.\n\n• USB cable to a computer: on the phone choose \"File transfer\", open the game folder on the computer and drag the two files in.\n• File manager on the phone: move the two downloaded files into the game folder.\n• Raynex on your computer: with the phone connected by cable, Raynex can push the two files straight into the app after exporting.\n• Tapping a .s2arm in a chat or download app and choosing \"Open with Raynex\" also works; the .img still goes into a game folder.</string>
     <string name="import_dismiss">OK</string>
     <string name="import_running">Importing %1$s (%2$s)…</string>
     <string name="import_opening">Importing %1$s…</string>
@@ -89,7 +90,10 @@
     <string name="nextendo_waiting">Complete sign-in in the browser, then return here.</string>
     <string name="nextendo_signed_out">Signed out. Fully exit the app and reopen to apply.</string>
     <string name="nextendo_error">Sign-in failed: %1$s</string>
-    <string name="nextendo_help">Sign in with a Nextendo account to play online. All players must use a game version that Nextendo supports. Tokens stay in this app&#8217;s private storage; the game refreshes them when it starts. Fully exit and reopen the app after changes.</string>
+    <string name="nextendo_error_timeout">the browser did not complete sign-in. If Authorize does nothing, open nextendo.network in the browser, sign in there again, then retry.</string>
+    <string name="nextendo_sign_in_channel">Nextendo sign-in</string>
+    <string name="nextendo_sign_in_waiting">Waiting for the browser to finish sign-in…</string>
+    <string name="nextendo_help">Sign in with a Nextendo account to play online. All players must use a game version that Nextendo supports. Tokens stay in this app&#8217;s private storage; the game refreshes them when it starts. If Authorize does nothing in the browser, open nextendo.network there, sign in again, then retry. Fully exit and reopen the app after changes.</string>
     <string name="fps_overlay_show">Show FPS, memory and temperature (FPS = successful frame submissions)</string>
     <string name="quality_high">High quality</string>
     <string name="quality_saver">Battery saver</string>
@@ -123,6 +127,8 @@
     <string name="save_diagnostics">Save diagnostics to file…</string>
     <string name="save_diagnostics_done">Diagnostics saved: %1$s</string>
     <string name="save_diagnostics_failed">Couldn\'t save the diagnostics file there. Choose another place, then try again.</string>
+    <!-- 私有目录（PrivateFilesProvider）：系统文件管理器侧边栏里这个根的标题 -->
+    <string name="private_files_root_title">S2Arm files</string>
     <!-- Report a problem (DiagReport / ReportDialog): wording from iOS diag.report.* / diag.upload.*; rejected / server error are player sentences without the error code or HTTP status (log only), so they differ from iOS -->
     <string name="report_problem">Report a Problem…</string>
     <string name="report_title">Report a Problem</string>
@@ -302,15 +308,17 @@
     <string name="library_delete">Delete game</string>
     <string name="library_delete_cancel">Cancel</string>
     <string name="library_delete_title">Delete “%1$s”?</string>
-    <string name="library_delete_message">This removes the game’s package and frees about %1$s.\n\nYour saves are kept: import the same game again later and you can pick up where you left off.\n\nThis can’t be undone.</string>
+    <string name="library_delete_message">This removes the game’s package along with its mods and cheats, and frees about %1$s.\n\nYour saves are kept (about %2$s): import the same game again later and you can pick up where you left off. Tick “Also delete saves” to remove them too.\n\nThis can’t be undone.</string>
     <string name="library_delete_busy_playing">This game is running. Quit the game, then delete it.</string>
     <string name="library_delete_busy_import">A game is being imported. Delete it after the import finishes.</string>
     <string name="library_deleted">Deleted “%1$s” and freed %2$s. Your saves are kept.</string>
+    <string name="library_deleted_with_saves">Deleted “%1$s” and its saves, and freed %2$s.</string>
+    <string name="library_delete_saves">Also delete saves</string>
     <string name="library_delete_failed">Couldn’t delete “%1$s”. Reopen Raynex and try again; if it still fails, report a problem in Settings.</string>
     <string name="library_your_games">YOUR GAMES</string>
     <string name="library_position">%1$d of %2$d</string>
     <string name="library_empty">No games yet</string>
-    <string name="library_empty_hint">Add a game folder in Settings → Game folders, put each game's two files (NAME.s2arm and NAME.img) in it, and they show up here automatically.</string>
+    <string name="library_empty_hint">Add a game folder in Settings → Game folders, put each game\'s two files (NAME.s2arm and NAME.img) in it, and they show up here automatically.</string>
     <!-- Playtime line under the library card (Playtime.java): verbatim from launchers/shared/experience.v1.json library.playtime.*; {0} is the placeholder -->
     <string name="library_playtime_minutes">Played {0} min</string>
     <string name="library_playtime_hours">Played {0} h</string>
@@ -566,7 +574,7 @@
     <string name="guide_art_code_hint">Paste this code in the group chat or a GitHub issue</string>
     <string name="odpack_entry">Pack on this phone (Beta)</string>
     <string name="odpack_beta_note">Beta: best tried by developers first. Feedback welcome so we can improve it together.</string>
-    <string name="odpack_how">Choose the folder on your phone that holds the game files (NSP / XCI: base game, update and DLC) and your prod.keys. The files are read where they are; nothing needs to be moved. Packing takes tens of minutes and keeps the screen on. Some phones (vivo, for example) pause it while Raynex is in the background and it picks up again when you come back; to keep it running in the background, allow Raynex to run in the background in the system settings. The finished game is imported into the library automatically.</string>
+    <string name="odpack_how">Choose the folder on your phone that holds the game files (NSP / XCI: base game, update and DLC, or one .nup container; a .nup needs no prod.keys) and your prod.keys. The files are read where they are; nothing needs to be moved. Packing takes tens of minutes and keeps the screen on. Some phones (vivo, for example) pause it while Raynex is in the background and it picks up again when you come back; to keep it running in the background, allow Raynex to run in the background in the system settings. The finished game is imported into the library automatically.</string>
     <string name="odpack_bg_settings">Allow running in the background</string>
     <string name="odpack_folder">Game folder: %1$s</string>
     <string name="odpack_folder_none">No game folder chosen yet</string>
@@ -574,7 +582,7 @@
     <string name="odpack_change_folder">Change folder</string>
     <string name="odpack_pick_keys_note">No prod.keys in this folder. Choose your prod.keys file.</string>
     <string name="odpack_scanning">Reading the game folder…</string>
-    <string name="odpack_no_games">No .nsp / .xci / .nsz / .xcz files in %1$s</string>
+    <string name="odpack_no_games">No .nsp / .xci / .nsz / .xcz / .nup files in %1$s</string>
     <string name="odpack_space">Your game files: %1$s. Packing needs about %2$s more free space while it runs (free now: %3$s). If space runs out, packing stops with an error.</string>
     <string name="odpack_no_folder">Choose the folder that holds the game files first.</string>
     <string name="odpack_start">Start packing</string>
@@ -596,4 +604,26 @@
     <!-- #2921 游戏库这款的「满屏」开关：逐字同 iOS settings.toggle.fullscreen / settings.fullscreen.patchNote -->
     <string name="settings_toggle_fullscreen">Full screen</string>
     <string name="settings_fullscreen_patch_note">Community full-screen patch</string>
+    <string name="game_back_confirm">Press Back again to exit the game</string>
+    <string name="gpu_driver_import">Import a third-party GPU driver…</string>
+    <string name="gpu_driver_zip">From a .zip package</string>
+    <string name="gpu_driver_folder">From a folder</string>
+    <string name="gpu_driver_clear">Use the system driver again</string>
+    <string name="gpu_driver_none">Current driver: system</string>
+    <string name="gpu_driver_current">Current driver: %1$s (takes effect the next time a game starts)</string>
+    <string name="gpu_driver_ok">Driver %1$s imported; it takes effect the next time a game starts</string>
+    <string name="gpu_driver_cleared">Back to the system driver; it takes effect the next time a game starts</string>
+    <string name="gpu_driver_not_archive">That file is not a .zip package</string>
+    <string name="gpu_driver_too_big">That driver package is too large (at most 256 files and 512 MB)</string>
+    <string name="gpu_driver_bad">That does not look like a driver package (it needs meta.json with libraryName and the library file)</string>
+    <string name="gpu_driver_no_external">This app has no external storage folder to record the selection in</string>
+    <string name="gpu_driver_io">Import failed; please try again</string>
+    <string name="gpu_driver_io_detail">Import failed: %1$s</string>
+    <string name="gpu_readiness_open">GPU readiness check…</string>
+    <string name="gpu_readiness_title">GPU readiness</string>
+    <string name="gpu_readiness_copy">Copy</string>
+    <string name="gpu_readiness_copied">Report copied</string>
+    <string name="gpu_readiness_system">System driver</string>
+    <string name="gpu_readiness_empty">No device profile yet. Start a game once, then open this again.</string>
+    <string name="gpu_driver_known_bad">Note: %1$s is a known problematic build (striped picture or broken menus on some Adreno phones). Imported anyway; pick another driver if the game draws wrong.</string>
 </resources>

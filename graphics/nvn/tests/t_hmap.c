@@ -1,5 +1,7 @@
 // nvn_hmap（graphics/nvn/gfx/nvn/nvn_hmap.h）对拍：8 字节键（10-29 起 nvn_hm_get 走按字比较的快路）和 20 字节键，随机 put / 覆盖 / del / clear，
 //   每步后对全部候选键查 get，与朴素模型（线性数组：有没有、值是多少）逐个比。期望不依赖被测实现：模型只做数组查找。
+//   控制字节（ctrl）：每一步操作后全表逐槽校验「ctrl 非 0 ⇔ value 非空」且占用槽的 ctrl = 0x80 | 该槽键哈希的高 7 位（删除回移、扩容、清空都在随机序列里）；
+//   另测调用方直接 nvn_hm_val_set 写 NULL / 改值（nvk_shader 收尾去重、nvn_mtl 换别名对象的真实写法）后 ctrl 仍一致。
 //   另测 8 字节键的「连续序号」形态（贴图序号集合 g_cpu_tex 的真实用法）：6442 个连续序号进表，100 万次查不在表里的序号全部未命中
 #include "../gfx/nvn/nvn_hmap.h"
 #include <stdio.h>
@@ -8,39 +10,75 @@ enum { NK = 512 };
 static int fails;
 #define CHECK(c, ...) do { if (!(c)) { fails++; if (fails < 20) { printf("✗ "); printf(__VA_ARGS__); printf("\n"); } } } while (0)
 
+// 逐槽核 ctrl 与 value：期望只用「value 非空 ⇔ 占用」的对外契约 + 文档规定的标签公式（哈希函数本身不在本次改动内）
+static uint64_t ctrl_checks;
+static void check_ctrl(const nvn_hmap *m, const char *where, uint32_t klen) {
+    uint32_t occ = 0;
+    for (uint32_t i = 0; i < m->cap; i++) {
+        const void *v = nvn_hm_val_at(m, i); const uint8_t c = m->ctrl[i];
+        CHECK((c != 0) == (v != NULL), "klen %u %s：槽 %u ctrl=%#x 而 value %s", klen, where, i, c, v ? "非空" : "为空");
+        if (v) { occ++; const uint8_t want = (uint8_t)(0x80u | (uint32_t)(nvn_hm_hash(nvn_hm_key_at_c(m, i), m->klen) >> 57)); CHECK(c == want, "klen %u %s：槽 %u 标签 %#x ≠ 键哈希高位 %#x", klen, where, i, c, want); }
+    }
+    CHECK(occ == m->n, "klen %u %s：占用槽 %u ≠ n %u", klen, where, occ, m->n);
+    ctrl_checks++;
+}
+
 static uint64_t rng = 0x243f6a8885a308d3ull;
 static uint64_t rnd(void) { rng ^= rng << 13; rng ^= rng >> 7; rng ^= rng << 17; return rng; }
 
 static void run(uint32_t klen) {
-    static uint8_t keys[NK][20]; static void *model[NK];
+    static uint8_t keys[NK][32]; static void *model[NK];
     for (int i = 0; i < NK; i++) { for (uint32_t b = 0; b < klen; b++) keys[i][b] = (uint8_t)rnd(); model[i] = NULL; }
     for (int i = 1; i < NK; i++) if (!memcmp(keys[i], keys[i - 1], klen)) keys[i][0] ^= 0x5a;   // 防随机撞键（撞了模型就不对）
     nvn_hmap m; nvn_hm_init(&m, klen); uint64_t steps = 0;
     for (int round = 0; round < 40; round++) {
         for (int op = 0; op < 400; op++, steps++) {
             int k = (int)(rnd() % NK); uint64_t r = rnd() % 10;
-            if (r < 6) { void *v = (void *)(uintptr_t)(rnd() | 1); void *old = nvn_hm_put(&m, keys[k], v); CHECK(old == model[k], "klen %u put 旧值不符（键 %d）", klen, k); model[k] = v; }
-            else { void *old = nvn_hm_del(&m, keys[k]); CHECK(old == model[k], "klen %u del 旧值不符（键 %d）", klen, k); model[k] = NULL; }
+            if (r < 6) { void *v = (void *)(uintptr_t)(rnd() | 1); void *old = nvn_hm_put(&m, keys[k], v); CHECK(old == model[k], "klen %u put 旧值不符（键 %d）", klen, k); model[k] = v; check_ctrl(&m, "put 后", klen); }
+            else { void *old = nvn_hm_del(&m, keys[k]); CHECK(old == model[k], "klen %u del 旧值不符（键 %d）", klen, k); model[k] = NULL; check_ctrl(&m, "del 后", klen); }
+            if (fails) { free(m.slots); printf("  klen %u：第 %llu 步起表已不一致，停止本组（坏表继续探测可能死循环）\n", klen, (unsigned long long)steps); return; }
         }
         uint32_t n = 0;
         for (int k = 0; k < NK; k++) { CHECK(nvn_hm_get(&m, keys[k]) == model[k], "klen %u 第 %d 轮 get 不符（键 %d）", klen, round, k); n += model[k] != NULL; }
         CHECK(m.n == n, "klen %u 第 %d 轮项数 %u ≠ 模型 %u", klen, round, m.n, n);
-        if (round == 20) { nvn_hm_clear(&m, NULL); for (int k = 0; k < NK; k++) model[k] = NULL; }
+        // 槽位布局：每个占用槽的 key / value 都能和模型对上，且每个模型项恰好出现一次（值偏移、扩容搬值、删除清值走错都会红）
+        static uint8_t seen[NK]; memset(seen, 0, sizeof seen); uint32_t occ = 0;
+        for (uint32_t i = 0; i < m.cap; i++) {
+            void *v = nvn_hm_val_at(&m, i); if (!v) continue;
+            occ++; int k = 0;
+            for (; k < NK; k++) if (!memcmp(nvn_hm_key_at_c(&m, i), keys[k], klen)) break;
+            CHECK(k < NK, "klen %u 第 %d 轮槽 %u 的键不在候选集里", klen, round, i);
+            if (k < NK) { CHECK(!seen[k], "klen %u 第 %d 轮键 %d 占了多个槽", klen, round, k); seen[k] = 1; CHECK(v == model[k], "klen %u 第 %d 轮槽 %u 的值不符（键 %d）", klen, round, i, k); }
+        }
+        CHECK(occ == n, "klen %u 第 %d 轮占用槽 %u ≠ 模型 %u", klen, round, occ, n);
+        for (int k = 0; k < NK; k++) CHECK(seen[k] == (model[k] != NULL), "klen %u 第 %d 轮键 %d 漏槽", klen, round, k);
+        if (round == 20) { nvn_hm_clear(&m, NULL); for (int k = 0; k < NK; k++) model[k] = NULL; check_ctrl(&m, "clear 后", klen); }
     }
-    free(m.keys); free(m.vals);
-    printf("  klen %u：%llu 步随机 put / del + 每轮全键对拍\n", klen, (unsigned long long)steps);
+    // 调用方直接写槽：改值（非空 → 非空）后 get 拿到新值；写 NULL（不回移，收尾去重的用法）后该槽 ctrl 清 0
+    uint32_t vs_new = 0, vs_null = 0;
+    for (uint32_t i = 0; i < m.cap; i++) if (nvn_hm_val_at(&m, i)) {
+        void *nv = (void *)(uintptr_t)((uintptr_t)nvn_hm_val_at(&m, i) + 2); nvn_hm_val_set(&m, i, nv);
+        CHECK(nvn_hm_get(&m, nvn_hm_key_at_c(&m, i)) == nv, "klen %u val_set 改值后 get 不是新值（槽 %u）", klen, i); vs_new++;
+    }
+    check_ctrl(&m, "val_set 改值后", klen);
+    for (uint32_t i = 0; i < m.cap; i += 2) if (nvn_hm_val_at(&m, i)) { nvn_hm_val_set(&m, i, NULL); m.n--; vs_null++; }
+    check_ctrl(&m, "val_set 写 NULL 后", klen);
+    CHECK(vs_new > 0 && vs_null > 0, "klen %u val_set 段没覆盖到（改值 %u、写 NULL %u）", klen, vs_new, vs_null);
+    free(m.slots);
+    printf("  klen %u：%llu 步随机 put / del + 每轮全键对拍；ctrl 全表校验累计 %llu 次（cap %u）\n", klen, (unsigned long long)steps, (unsigned long long)ctrl_checks, m.cap);
 }
 
 int main(void) {
-    run(8); run(20);
+    run(8); run(20); run(32);
     nvn_hmap s; nvn_hm_init(&s, 8);
     for (uint64_t v = 1000; v < 1000 + 6442; v++) nvn_hm_put(&s, &v, (void *)1);
     uint64_t hit = 0, miss_bad = 0;
     for (uint64_t v = 1000; v < 1000 + 6442; v++) hit += nvn_hm_get(&s, &v) != NULL;
     for (uint64_t i = 0; i < 1000000; i++) { uint64_t v = 1000 + 6442 + i; miss_bad += nvn_hm_get(&s, &v) != NULL; }
+    check_ctrl(&s, "连续序号", 8);
     CHECK(hit == 6442 && miss_bad == 0, "连续序号：命中 %llu（应 6442）、不在表里却命中 %llu（应 0）", (unsigned long long)hit, (unsigned long long)miss_bad);
-    free(s.keys); free(s.vals);
+    free(s.slots);
     if (fails) { printf("✗ t_hmap：%d 处不符\n", fails); return 1; }
-    printf("✓ t_hmap：8 / 20 字节键随机对拍全符；连续序号 6442 进表、100 万次未命中全对\n");
+    printf("✓ t_hmap：8 / 20 / 32 字节键随机对拍全符、ctrl 与 value 逐槽一致；连续序号 6442 进表、100 万次未命中全对\n");
     return 0;
 }

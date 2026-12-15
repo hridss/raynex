@@ -109,7 +109,14 @@ static class Program
         File.WriteAllLines(Path.Combine(prof, "shader_map.tsv"), map);
 
         var xc = new CliSpvCross(args[0], work);
+        string progf = Path.Combine(root, "progress.tsv"); Environment.SetEnvironmentVariable("S2A_PROGRESS", progf);
         var rows = VkLib.Build(pkg, prof, outDir, xc, work, imgLoadRaw: true);   // 目标档案 true：与下面两处参照调用同档（false = 最低档案形态另由 dsh_vk ⑬ 覆盖）
+        Environment.SetEnvironmentVariable("S2A_PROGRESS", null);
+        // ⑪ 逐键进度（#2816）：6 个键（ok / skipped / failed 都算一格）→ 首行 0/6、末行 6/6，阶段名「直连库·翻译成 Vulkan」，已完成数不倒退
+        var prog = File.Exists(progf) ? File.ReadAllLines(progf).Select(l => l.Split('\t')).Where(c => c.Length == 4 && c[1] == "直连库·翻译成 Vulkan").ToList() : new List<string[]>();
+        Check($"⑪ 进度文件「直连库·翻译成 Vulkan」{prog.Count} 行：首行 0/6、末行 6/6、不倒退",
+            prog.Count >= 2 && prog[0][2] == "0" && prog[^1][2] == "6" && prog.All(c => c[3] == "6") && prog.Zip(prog.Skip(1)).All(x => int.Parse(x.First[2]) <= int.Parse(x.Second[2])),
+            File.Exists(progf) ? File.ReadAllText(progf).Trim() : "没写进度文件");
         var tsv = File.ReadAllLines(Path.Combine(outDir, "vk_build.tsv")).Select(l => l.Split('\t')).ToDictionary(c => c[0], c => c[2]);
         Check($"① vk_build.tsv：{tsv.Count} 行，vs / ps / cs / 真几何 ok、顶点代码的 gs skipped、越界 failed", tsv.Count == 6 && expect.All(kv => tsv.GetValueOrDefault(kv.Key) == kv.Value),
             string.Join(" ", tsv.Select(kv => kv.Key + "=" + kv.Value)));

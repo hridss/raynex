@@ -81,7 +81,7 @@ STUBS = {
  public static Uri buildDocumentUriUsingTree(Uri u,String s){return u;}
  public static final String EXTRA_INITIAL_URI="android.provider.extra.INITIAL_URI";
  public static class Document { public static final String COLUMN_DOCUMENT_ID="id", COLUMN_DISPLAY_NAME="name", COLUMN_MIME_TYPE="type", MIME_TYPE_DIR="dir"; } }''',
-'android/util/Log.java': '''package android.util; public class Log { public static final int DEBUG=3; public static int d(String a,String b){return 0;} public static boolean isLoggable(String a,int b){return false;} public static final java.util.List<String> messages=new java.util.concurrent.CopyOnWriteArrayList<>(); public static final java.util.concurrent.BlockingQueue<String> queue=new java.util.concurrent.LinkedBlockingQueue<>(); public static int i(String a,String b){messages.add(b);queue.add(b);return 0;} public static int w(String a,String b,Throwable t){return 0;} public static int e(String a,String b){messages.add(b);queue.add(b);return 0;} }''',
+'android/util/Log.java': '''package android.util; public class Log { public static final int DEBUG=3; public static int d(String a,String b){return 0;} public static boolean isLoggable(String a,int b){return false;} public static final java.util.List<String> messages=new java.util.concurrent.CopyOnWriteArrayList<>(); public static final java.util.concurrent.BlockingQueue<String> queue=new java.util.concurrent.LinkedBlockingQueue<>(); public static int i(String a,String b){messages.add(b);queue.add(b);return 0;} public static int w(String a,String b){return 0;} public static int w(String a,String b,Throwable t){return 0;} public static int e(String a,String b){messages.add(b);queue.add(b);return 0;} }''',
 'android/util/DisplayMetrics.java': '''package android.util; public class DisplayMetrics { public float density=1; }''',
 'android/content/res/Resources.java': '''package android.content.res; public class Resources { public android.util.DisplayMetrics getDisplayMetrics(){return new android.util.DisplayMetrics();} }''',
 'android/os/Bundle.java': '''package android.os; public class Bundle {
@@ -578,6 +578,69 @@ def _augment_ui_stubs():
     STUBS['android/widget/Switch.java'] = STUBS['android/widget/Switch.java'].replace(
         'public void setThumbTintList',
         'public void setShowText(boolean show){} public void toggle(){setChecked(!isChecked());} public void setThumbTintList')
+
+
+    # —— dev 线独有的 GPU 就绪 / 驱动导入 / 剪贴板 / JSON 面（合并 main 后 main 版夹具缺这些；库页与导出流程引用）。
+    STUBS.update({
+        'android/widget/Toast.java':
+            'package android.widget; public class Toast { public static final int LENGTH_SHORT=0, LENGTH_LONG=1;'
+            ' public static Toast makeText(android.content.Context c, CharSequence s, int d){return new Toast();}'
+            ' public static Toast makeText(android.content.Context c, int id, int d){return new Toast();}'
+            ' public void show(){} }',
+        'android/content/ClipboardManager.java':
+            'package android.content; public class ClipboardManager { public void setPrimaryClip(ClipData d){} }',
+        'org/json/JSONObject.java':
+            'package org.json; public class JSONObject {'
+            ' public JSONObject(String s){} public JSONObject optJSONObject(String k){return null;}'
+            ' public String optString(String k){return null;} public String optString(String k,String d){return d;}'
+            ' public boolean optBoolean(String k){return false;} public boolean optBoolean(String k,boolean d){return d;}'
+            ' public int optInt(String k){return 0;} public int optInt(String k,int d){return d;}'
+            ' public JSONObject put(String k,Object v){return this;} public boolean has(String k){return false;}'
+            ' public java.util.Iterator<String> keys(){return java.util.Collections.emptyIterator();}'
+            ' public String toString(){return "{}";} }',
+        'org/s2arm/android/GpuReadiness.java':
+            'package org.s2arm.android; final class GpuReadiness { static final class Report { final boolean empty=true; }'
+            ' static Report build(android.content.Context c){return new Report();}'
+            ' static String text(Report r){return "GPU readiness";} }',
+        'org/s2arm/android/GpuDriverImport.java':
+            'package org.s2arm.android; final class GpuDriverImport {'
+            ' enum Reason { OK, NOT_ARCHIVE, TOO_MANY_FILES, TOO_LARGE, NO_META, NO_LIBRARY, NO_EXTERNAL, IO }'
+            ' static final class Result { final Reason reason; final String name, detail, warning;'
+            '  Result(Reason r,String n,String d,String w){reason=r;name=n;detail=d;warning=w;} }'
+            ' static Result importFile(android.content.Context c, java.io.File f){return new Result(Reason.OK,"stub",null,null);}'
+            ' static Result importZip(android.content.Context c, android.net.Uri u){return new Result(Reason.OK,"stub",null,null);}'
+            ' static Result importTree(android.content.Context c, android.net.Uri u){return new Result(Reason.OK,"stub",null,null);}'
+            ' static void clear(android.content.Context c){}'
+            ' static String current(android.content.Context c){return null;} }',
+    })
+    STUBS['android/app/Activity.java'] = STUBS['android/app/Activity.java'].replace(
+        'public class Activity extends Context { public static File testRoot;',
+        'public class Activity extends Context { public static final String CLIPBOARD_SERVICE="clipboard";'
+        ' public Object getSystemService(String name){return new android.content.ClipboardManager();}'
+        ' public static File testRoot;')
+    STUBS['android/content/Intent.java'] = STUBS['android/content/Intent.java'].replace(
+        'public String getStringExtra(String k){return values.get(k);}',
+        'public String getStringExtra(String k){return values.get(k);}'
+        ' public boolean getBooleanExtra(String k,boolean d){return Boolean.parseBoolean(values.getOrDefault(k,String.valueOf(d)));}')
+    STUBS['android/widget/TextView.java'] = STUBS['android/widget/TextView.java'].replace(
+        'public void setLetterSpacing(float f){}',
+        'public void setLetterSpacing(float f){} public void setTextIsSelectable(boolean b){}'
+        ' public void setTypeface(android.graphics.Typeface t){}')
+    STUBS['android/graphics/Typeface.java'] = STUBS['android/graphics/Typeface.java'].replace(
+        'public static final Typeface DEFAULT=new Typeface();',
+        'public static final Typeface DEFAULT=new Typeface(), MONOSPACE=new Typeface();')
+    STUBS['org/s2arm/android/NativeBridge.java'] = STUBS['org/s2arm/android/NativeBridge.java'].replace(
+        ' static byte[] saveTransfer(byte[] request){throw new AssertionError("save service unexpectedly called");}',
+        ' static final int LIBRARY_STALE=1; static int libraryState(String revision){return 0;}'
+        ' static byte[] saveTransfer(byte[] request){throw new AssertionError("save service unexpectedly called");}')
+    STUBS['android/app/AlertDialog.java'] = STUBS['android/app/AlertDialog.java'].replace(
+        'public Builder setItems(String[] items,DialogInterface.OnClickListener l){return this;}',
+        'public Builder setItems(String[] items,DialogInterface.OnClickListener l){return this;}'
+        ' public Builder setItems(CharSequence[] items,DialogInterface.OnClickListener l){return this;}')
+    STUBS['android/content/ClipData.java'] = STUBS['android/content/ClipData.java'].replace(
+        'public static ClipData newRawUri(CharSequence label,Uri uri){throw new AssertionError("diagnostic share unexpectedly called");}',
+        'public static ClipData newRawUri(CharSequence label,Uri uri){return new ClipData();}'
+        ' public static ClipData newPlainText(CharSequence label, CharSequence text){return new ClipData();}')
 
 
 _augment_ui_stubs()

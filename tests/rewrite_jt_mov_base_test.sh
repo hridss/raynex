@@ -9,6 +9,7 @@
 # 判据（手算）：苹果 / 安卓退出码 0、缺口 0；两处分派目标都 = 0x140,0x148,0x150。改前（有界识别 jt_targets 只认同一寄存器 adrp+add、
 #   跟拷贝的 jt_open 不设界读满 1024 项放弃）两处各记一个 br_x18 缺口、退出码 3
 # 指令用 clang 汇编（与被测改写器无关）
+[ "$(uname -s)" = Darwin ] && command -v xcrun > /dev/null || { echo "rewrite_jt_mov_base：要 macOS + Xcode（xcrun / Mac 框架 / Metal），本机 $(uname -s) 没跑（环境未就绪）"; exit 75; }   # 12-08 Linux 影子：需 Mac 声明
 set -u; H=$(cd "$(dirname "$0")/.." && pwd); T=$(mktemp -d); trap 'rm -rf "$T"' EXIT; bad=0
 ck() { if eval "$2"; then echo "通 $1"; else echo "不通 $1"; bad=1; fi; }
 PY=${PY:-${S2A_PY:-$HOME/.s2arm/venv/bin/python3}}

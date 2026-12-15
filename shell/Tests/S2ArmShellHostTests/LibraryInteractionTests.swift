@@ -199,3 +199,37 @@ import SwiftUI
     #expect(!CoverFlowView.phaseSettled(.decelerating, userScrolling: true))
     #expect(!CoverFlowView.phaseSettled(.tracking, userScrolling: false))
 }
+
+// 1–3 款牌组松手的落点规则（#2857）：手指拖动和触控板双指滑动都走 `DeckMath.landing`，同一组位移 / 速度落到同一张卡。
+// 期望按规则手算（步幅 100 点，3 款）：慢拖过半 → 下一张；不过半 → 回原卡；快甩 → 惯性（减弱动态效果时直接落卡、夹在末张）；拉过末端回弹 → 落末张。
+// 反证：把 `-velocityPoints` 改成 `velocityPoints`（速度方向反了）→ 快甩那几行变成往回落，本测试红。
+@MainActor @Test func deckLandingRuleIsTheSameForFingerAndTrackpad() {
+    let end = Date(timeIntervalSinceReferenceDate: 1000)
+    func samples(_ from: CGFloat, _ to: CGFloat) -> [(time: Date, logical: CGFloat)] {
+        [(time: end.addingTimeInterval(-0.1), logical: from), (time: end, logical: to)]
+    }
+    func land(_ logical: CGFloat, _ tail: [(time: Date, logical: CGFloat)], velocity: CGFloat, offset: CGFloat? = nil,
+              count: Int = 3, reduceMotion: Bool = false) -> DeckMath.Landing {
+        DeckMath.landing(logical: logical, samples: tail, endTime: end, velocityPoints: velocity, stride: 100,
+                         offset: offset ?? logical, count: count, reduceMotion: reduceMotion)
+    }
+    // 惯性初速来自时间差，比较时允许浮点误差
+    func momentum(_ landing: DeckMath.Landing, _ expected: CGFloat) -> Bool {
+        if case .momentum(let v) = landing { return abs(v - expected) < 1e-6 }
+        return false
+    }
+    // 慢慢往左拖了 0.6 张、停住松手：落到第 2 张
+    #expect(land(0.6, samples(0.58, 0.6), velocity: 0) == .settle(card: 1, velocityCards: 0))
+    // 只拖了 0.3 张：回到第 1 张
+    #expect(land(0.3, samples(0.29, 0.3), velocity: 0) == .settle(card: 0, velocityCards: 0))
+    // 往左快甩（每秒 2000 点）：交给惯性，初速取末段采样 5 张 / 秒
+    #expect(momentum(land(0.5, samples(0, 0.5), velocity: -2000), 5))
+    // 同样快甩、减弱动态效果：不走惯性，直接落卡，投影超出末张时夹在第 3 张
+    #expect(land(0.5, samples(0, 0.5), velocity: -2000, reduceMotion: true) == .settle(card: 2, velocityCards: 0.02))
+    // 往右快甩回第 1 张
+    #expect(momentum(land(1.5, samples(2, 1.5), velocity: 2000, offset: 1.5), -5))
+    // 拉过末张（显示位置已回弹到 2.175）：不起惯性，落在末张
+    #expect(land(2.5, samples(2, 2.5), velocity: -2000, offset: 2.175) == .settle(card: 2, velocityCards: 0.02))
+    // 只有 2 款：慢拖过半同样换到第 2 张
+    #expect(land(0.6, samples(0.58, 0.6), velocity: 0, count: 2) == .settle(card: 1, velocityCards: 0))
+}

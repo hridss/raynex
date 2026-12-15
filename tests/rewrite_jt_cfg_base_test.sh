@@ -13,6 +13,7 @@
 # 判据：新改写器苹果 / 安卓 0 缺口、退出码 0、br_tab_open 4、widen_asp 1；0x130 / 0x170 / 0x230 / 0x330 分派目标集 = 手算 0x140,0x148,0x150；widen.tsv = 「0 0x1a0 asp 0xd291c72c」；
 #   ④ 反例：asp 点两条不同宽（0x1b0 mov w13,#0x8e39 / movk x13,#0x3fe3,lsl#16）——11-02 起不计缺口：丢掉这个点、记黄、退出码 0
 # 指令用 clang 汇编（与被测改写器无关），表项与期望目标手算
+[ "$(uname -s)" = Darwin ] && command -v xcrun > /dev/null || { echo "rewrite_jt_cfg_base：要 macOS + Xcode（xcrun / Mac 框架 / Metal），本机 $(uname -s) 没跑（环境未就绪）"; exit 75; }   # 12-08 Linux 影子：需 Mac 声明
 set -u; H=$(cd "$(dirname "$0")/.." && pwd); T=$(mktemp -d); trap 'rm -rf "$T"' EXIT; bad=0
 ck() { if eval "$2"; then echo "通 $1"; else echo "不通 $1"; bad=1; fi; }
 PY=${PY:-${S2A_PY:-$HOME/.s2arm/venv/bin/python3}}

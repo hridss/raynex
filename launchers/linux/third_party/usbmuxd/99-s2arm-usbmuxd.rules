@@ -1,0 +1,4 @@
+# S2Arm: 让登录用户能打开 Apple 设备的 USB 节点（随包 usbmuxd 以用户身份运行，不装系统服务）
+#   系统自带的 extra/usbmuxd 包会装 39-usbmuxd.rules（OWNER=usbmux、拉起 systemd 服务）；我们只想用随包那份，
+#   所以只需要 uaccess（systemd-logind 把设备节点 ACL 给当前登录用户）。
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ENV{PRODUCT}=="5ac/12[9a][0-9a-f]/*|5ac/8600/*", TAG+="uaccess"

@@ -506,6 +506,40 @@ int s2a_source_identity(const uint8_t key[8], uint8_t sha[32], uint32_t *code_by
     return rc;
 }
 
+int s2a_source_stamp_read(const uint8_t keys[][8], unsigned count, struct s2a_source_stamp *out, uint64_t *epoch) {
+    if (!keys || !out || !epoch || !count || count > 6) return -1;
+    unsigned i = 0;
+    pthread_mutex_lock(&g_mu);
+    for (; i < count; i++) {
+        const struct entry *e = find_key_locked(keys[i]);
+        if (!e || !e->code || !e->control) break;
+        memcpy(out[i].sha, e->content_sha, sizeof out[i].sha);
+        out[i].code_bytes = e->code_bytes;
+        out[i].control_bytes = e->control_bytes;
+        out[i].version = e->seq;
+    }
+    if (i == count) *epoch = atomic_load_explicit(&g_epoch, memory_order_relaxed);
+    pthread_mutex_unlock(&g_mu);
+    return i == count ? 0 : -1;
+}
+
+int s2a_source_stamp_verify(const struct s2a_source_stamp *stamps, unsigned count, uint64_t *epoch) {
+    if (!stamps || !epoch || !count || count > 6) return -1;
+    unsigned i = 0;
+    pthread_mutex_lock(&g_mu);
+    for (; i < count; i++) {
+        const struct s2a_source_stamp *want = &stamps[i];
+        // 短键与完整摘要前 8 字节相同。查找会拒绝 poisoned、ambiguous 或 retired。
+        const struct entry *e = find_key_locked(want->sha);
+        if (!e || !e->code || !e->control || e->seq != want->version ||
+            e->code_bytes != want->code_bytes || e->control_bytes != want->control_bytes ||
+            memcmp(e->content_sha, want->sha, sizeof want->sha)) break;
+    }
+    if (i == count) *epoch = atomic_load_explicit(&g_epoch, memory_order_relaxed);
+    pthread_mutex_unlock(&g_mu);
+    return i == count ? 0 : -1;
+}
+
 uint64_t s2a_source_epoch(void) { return atomic_load(&g_epoch); }
 uint64_t s2a_source_rejected(void) { return atomic_load(&g_rejected); }
 
@@ -653,6 +687,23 @@ void s2a_source_stats(uint32_t *entries, uint32_t *bytes, uint32_t *dropped) {
     if (entries) *entries = n;
     if (bytes) *bytes = g_bytes;   // 含被引用/已 retired 但尚未回收的字节
     if (dropped) *dropped = g_dropped;
+    pthread_mutex_unlock(&g_mu);
+}
+
+// 一行文本回执（呈现回执用）：条数 / 字节 / 槽位 / 活 program pin / keep 失败次数 / 自持控制段。
+// 调用方（rp_present.c）只按符号名取这一个函数，不依赖本文件的结构体布局。
+void s2a_source_report(char *buf, size_t cap) {
+    if (!buf || !cap) return;
+    buf[0] = 0;
+    struct s2a_source_pin_stats ps;
+    s2a_source_pin_stats(&ps);   // 它自己取锁；这里之后再取锁
+    pthread_mutex_lock(&g_mu);
+    uint32_t n = 0;
+    for (uint32_t i = 0; i < g_count; i++) if (live(&g_entries[i])) n++;
+    snprintf(buf, cap, "源快照：%u 条 / %u KiB（淘汰 %u，槽位 %u/%u）；活 program pin %u 条共 %llu 次（调用 %llu、未命中 %llu、解 %llu）；keep 失败 槽位 %llu 次、字节 %llu 次；越过软预算 %llu 次；自持控制段 %u 条",
+             n, g_bytes >> 10, g_dropped, g_count, (unsigned)S2A_SOURCE_SLOTS, ps.pinned_entries,
+             (unsigned long long)ps.pins, (unsigned long long)ps.pin_calls, (unsigned long long)ps.pin_misses, (unsigned long long)ps.unpins,
+             (unsigned long long)ps.keep_fail_slots, (unsigned long long)ps.keep_fail_bytes, (unsigned long long)ps.keep_over_budget, g_pending_n);
     pthread_mutex_unlock(&g_mu);
 }
 

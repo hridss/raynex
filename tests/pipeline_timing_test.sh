@@ -2,6 +2,7 @@
 # 门禁显卡：共享（建 Metal 设备在本机显卡上跑、不按显示时钟判：取共享显卡锁，与按显示时钟判的独占步错开；11-20 读写锁）
 # 门禁覆盖：tools/pipeline_timing.m tests/fixtures/pipeline_timing/*
 set -eu
+[ "$(uname -s)" = Darwin ] && command -v xcrun > /dev/null || { echo "pipeline_timing：Metal 探针要 macOS + Xcode，本机 $(uname -s) 没跑（环境未就绪）"; exit 75; }
 H=$(cd "$(dirname "$0")/.." && pwd)
 T=$(mktemp -d)
 trap 'rm -rf "$T"' EXIT

@@ -4,6 +4,7 @@
 # 语料在 tests/rewrite_corpus/cases.py（20 种跳转表 / 改写窗口形态，每例旁写手算期望），执行器 tests/rewrite_corpus/run.py（clang 汇编 → 合成 NSO → 苹果 / 安卓各改写一遍 → 比落点集合）。
 #   ① 工作树改写器：没有「不通」；标了 known 的形态还是缺口时记「已知缺口」不判红，修好了记「已知缺口已修」（提示去掉 known 标记）
 # REW=<改写器> 可换被测改写器；STRICT=1 时 ① 也不放过已知缺口（在修复分支上用）
+[ "$(uname -s)" = Darwin ] && command -v xcrun > /dev/null || { echo "rewrite_corpus：要 macOS + Xcode（xcrun / Mac 框架 / Metal），本机 $(uname -s) 没跑（环境未就绪）"; exit 75; }   # 12-08 Linux 影子：需 Mac 声明
 set -u; H=$(cd "$(dirname "$0")/.." && pwd); T=$(mktemp -d); trap 'rm -rf "$T"' EXIT; bad=0
 ck() { if eval "$2"; then echo "通 $1"; else echo "不通 $1"; bad=1; fi; }
 PY=${PY:-${S2A_PY:-$HOME/.s2arm/venv/bin/python3}}   # 改写器钉死的解释器（tools/rewriter-requirements.txt）

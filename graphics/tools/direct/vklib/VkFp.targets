@@ -14,8 +14,8 @@
   </PropertyGroup>
   <ItemGroup>
     <VkFpInput Include="$(MSBuildThisFileDirectory)../dsh/DshVk.cs" />
-    <!-- __pycache__ 不算（12-04 Windows 出包机实测：发版打包脚本 import dsh_vklib.py 后多出 .pyc，同一份源码编出的内置件与随后现算的指纹不同，发版自检当场停） -->
-    <VkFpInput Include="$(MSBuildThisFileDirectory)**/*" Exclude="$(MSBuildThisFileDirectory)bin/**;$(MSBuildThisFileDirectory)obj/**;$(MSBuildThisFileDirectory)**/.*;$(MSBuildThisFileDirectory)**/__pycache__/**" />
+    <!-- VkProgress.cs 不算（#2816：只写出包进度、不碰产物，改进度写法不该让安卓整库重译；t_dsh_vklib ⑦ 核）。__pycache__ 不算（12-04 Windows 出包机实测：发版打包脚本 import dsh_vklib.py 后多出 .pyc，同一份源码编出的内置件与随后现算的指纹不同，发版自检当场停） -->
+    <VkFpInput Include="$(MSBuildThisFileDirectory)**/*" Exclude="$(MSBuildThisFileDirectory)bin/**;$(MSBuildThisFileDirectory)obj/**;$(MSBuildThisFileDirectory)**/.*;$(MSBuildThisFileDirectory)**/__pycache__/**;$(MSBuildThisFileDirectory)VkProgress.cs" />
     <VkFpInput Include="$(VkFpRepoRoot)graphics/metal/gal_abi.h;$(VkFpRepoRoot)graphics/dsx/dsx_abi.h;$(VkFpRepoRoot)graphics/dsx/gal_spvx.c;$(VkFpRepoRoot)graphics/dsx/gal_spvx.h;$(VkFpRepoRoot)graphics/dsx/gal_spill.c;$(VkFpRepoRoot)graphics/dsx/gal_spill.h;$(VkFpRepoRoot)graphics/dsx/gal_colorround.c;$(VkFpRepoRoot)graphics/dsx/gal_colorround.h" />
     <VkFpInput Include="$(VkFpRepoRoot)graphics/tools/direct/dsh/batch/PkgRead.cs;$(VkFpRepoRoot)graphics/tools/direct/dsh/batch/LibPack.cs" />
     <VkFpInput Include="$(VkFpRepoRoot)translator/dmsh_chain.lock;$(VkFpRepoRoot)graphics/third_party/spirv_cross/*.cpp;$(VkFpRepoRoot)graphics/third_party/spirv_cross/*.hpp;$(VkFpRepoRoot)graphics/third_party/spirv_cross/*.h" />

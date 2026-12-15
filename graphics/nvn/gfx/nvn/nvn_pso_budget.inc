@@ -9,7 +9,7 @@
 //   ① 常驻条数 = 三张表的条目数减去计算表的失败记录（提交线程上精确；预热线程读 g_pb_live_pub + 预热已建未领的条数）
 //   ② 每条记最后用到的帧（查表命中、插入时记）；提交线程每帧第一次查表时检查：超过额度就把 PB_KEEP_FRAMES 帧内没用过的按最旧先放，放到额度的 PB_LOW_PCT %；
 //      放掉的对象等 GPU 用完再释放（defer_obj_release）。放掉的键记下来，之后又建 = 「淘汰后重建」（首遇代价，按 #2044 口径看首遇长帧）
-//   ③ 预热按额度装：常驻到额度的 PB_WARM_PCT % 停止预热（剩下的照旧首遇时建），给游戏里的首遇留余量
+//   ③ 预热按额度装：常驻到额度的 PB_WARM_PCT % 停止预热（剩下的照旧首遇时建），给游戏里的首遇留余量；额度来自地址（⑤）时到额度本身才停（pb_warm_pct）
 //   ④ 额度按机型实测（pb_table），未知机型用缺省；DM_PSO_BUDGET=<条数> 覆盖、0 = 不设额度（不淘汰、预热不停，同改前；也不看下面的地址额度）
 //   ⑤ 地址额度（#2020，11-24）：每条活着的管线占宿主低区约 256 KB 地址（本机实测现编 / 存档取一样 240–316 KB；iPad M5 上 0400486024DEC000 一局预热全建全留约 2.5 万条，
 //      C# 初始化后低区空洞 6643 MB → 448 MB，各处分配失败、在 nvn_hm_grow / nvn_ft_poll 里 abort）。放掉的管线地址不还给系统，但新建的管线会接着用它
@@ -127,8 +127,8 @@ typedef struct { uint64_t at; nvn_hmap *tab, *use, *gone; uint32_t slot; } pb_ca
 static int pb_cand_cmp(const void *a, const void *b) { uint64_t x = ((const pb_cand *)a)->at, y = ((const pb_cand *)b)->at; return x < y ? -1 : x > y; }
 static void pb_collect(nvn_hmap *tab, nvn_hmap *use, nvn_hmap *gone, uint64_t now, pb_cand **v, size_t *n, size_t *cap) {
     for (uint32_t i = 0; i < tab->cap; i++) {
-        if (!tab->vals[i] || tab->vals[i] == (__bridge void *)NSNull.null || tab->vals[i] == (__bridge void *)g_pso_mtk_building) continue;   // NSNull：失败记录；网格表的在建占位：都不是管线
-        const void *k = tab->keys + (size_t)i * tab->klen; uintptr_t u = (uintptr_t)nvn_hm_get(use, k); uint64_t at = u ? u - 1 : 0;
+        if (!nvn_hm_val_at(tab, i) || nvn_hm_val_at(tab, i) == (__bridge void *)NSNull.null || nvn_hm_val_at(tab, i) == (__bridge void *)g_pso_mtk_building) continue;   // NSNull：失败记录；网格表的在建占位：都不是管线
+        const void *k = nvn_hm_key_at(tab, i); uintptr_t u = (uintptr_t)nvn_hm_get(use, k); uint64_t at = u ? u - 1 : 0;
         if (at + PB_KEEP_FRAMES > now) continue;
         if (*n == *cap) { *cap = *cap ? *cap * 2 : 1024; *v = realloc(*v, *cap * sizeof **v); }
         (*v)[(*n)++] = (pb_cand){at, tab, use, gone, i};
@@ -154,7 +154,7 @@ static void pb_tick(void) {
     qsort(v, n, sizeof *v, pb_cand_cmp);
     // 先拷键再删：删除会挪动表里后面的条目（开放寻址），槽号只在删之前有效
     size_t take = n < drop ? n : drop; uint8_t *keys = take ? malloc(take * PB_KMAX) : NULL;
-    for (size_t i = 0; i < take; i++) memcpy(keys + i * PB_KMAX, v[i].tab->keys + (size_t)v[i].slot * v[i].tab->klen, v[i].tab->klen);
+    for (size_t i = 0; i < take; i++) memcpy(keys + i * PB_KMAX, nvn_hm_key_at_c(v[i].tab, v[i].slot), v[i].tab->klen);
     for (size_t i = 0; i < take; i++) {
         const void *k = keys + i * PB_KMAX;
         void *obj = nvn_hm_del(v[i].tab, k); nvn_hm_del(v[i].use, k);
@@ -185,23 +185,27 @@ static void pb_footprint_line(uint64_t built, uint64_t hit, uint64_t compiled) {
          (unsigned long long)built, (unsigned long long)hit, (unsigned long long)compiled, (unsigned long long)(tab + unclaimed + bases), (unsigned long long)tab, (unsigned long long)unclaimed,
          (unsigned long long)bases, pb_budget(), (unsigned long long)bg_fp_mb(), (unsigned long long)(g_dev.currentAllocatedSize >> 20));
 }
+// 预热线占额度的比例：额度来自地址（⑤）时到额度本身才停（100%）——地址额度已给管线以外的分配留了 PB_VA_RESERVE，超额时再按最久没用放（②），
+//   不必再留三成。#502 D-56W4（12-09，iPhone19,4 同存档同路线）：地址额度 9142 × 70% 在 6400 条停预热，剩下的首遇现编 207 条共 9474 ms、提交线程等管线 38 次 5532 ms；
+//   同机 0.6.10 不设额度全建（9882 行）收局低区还剩 1941 MB、4 局不崩。70% 是给机型驱动额度（pb_table / DM_PSO_BUDGET）留首遇余量的，那条路照旧
+static int pb_warm_pct(uint32_t budget) { return !g_pb_env && budget == atomic_load(&g_pb_va) ? 100 : PB_WARM_PCT; }
 // 预热线程：再建一条会不会超过预热线（常驻 + 预热已建还没被领走的）
 static int pb_at_warm_line(uint64_t built_unclaimed, uint32_t *budget, uint64_t *est) {
     // 常驻（提交线程每帧发布一次；第一帧之前没发布过）+ 预热已建未领 + 发布之后新放进 g_pbase 的基础管线（预热工人在第一帧之前就在放，不补就漏算）
     *budget = pb_budget(); *est = atomic_load(&g_pb_live_pub) + built_unclaimed + pb_bases_since_pub();
-    return *budget && *est * 100 >= (uint64_t)*budget * PB_WARM_PCT;
+    return *budget && *est * 100 >= (uint64_t)*budget * pb_warm_pct(*budget);
 }
 static int pb_warm_full(uint64_t built_unclaimed) {
     atomic_store(&g_pb_unclaimed, built_unclaimed);   // 地址额度按活着的条数算（⑤）：预热已建未领的也活着
     uint32_t budget; uint64_t est;
     if (!pb_at_warm_line(built_unclaimed, &budget, &est)) return 0;
-    if (!atomic_fetch_add(&g_pb_warm_stopped, 1)) MLOG("pipeline budget: the prewarm stops at %llu pipelines (%d%% of the budget %u%s); the rest are built at their first use", (unsigned long long)est, PB_WARM_PCT, budget,
+    if (!atomic_fetch_add(&g_pb_warm_stopped, 1)) MLOG("pipeline budget: the prewarm stops at %llu pipelines (%d%% of the budget %u%s); the rest are built at their first use", (unsigned long long)est, pb_warm_pct(budget), budget,
                                                         budget == atomic_load(&g_pb_va) && !g_pb_env ? ", from the host low addresses" : "");
     return 1;
 }
 // ⑥ 先取拉取基础管线（hybrid_prefetch：预热工人 / 登记时）：到预热线就不取。同 pb_warm_full 的线，但不记「预热停了几行」
 static int pb_prefetch_full(void) {
     uint32_t budget; uint64_t est; int full = pb_at_warm_line((g_warm_rps + g_warm_cps) - (g_warm_claim_rps + g_warm_claim_cps), &budget, &est);
-    if (full) { static _Atomic int said; if (!atomic_exchange(&said, 1)) MLOG("pipeline budget: package pulling bases are no longer looked up ahead at %llu pipelines (%d%% of the budget %u); those pairs build their base at their first use", (unsigned long long)est, PB_WARM_PCT, budget); }
+    if (full) { static _Atomic int said; if (!atomic_exchange(&said, 1)) MLOG("pipeline budget: package pulling bases are no longer looked up ahead at %llu pipelines (%d%% of the budget %u); those pairs build their base at their first use", (unsigned long long)est, pb_warm_pct(budget), budget); }
     return full;
 }

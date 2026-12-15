@@ -80,6 +80,12 @@
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Keep the active local game session running when switching apps until the game exits." />
         </service>
+        <!-- 在线联机登录：切到浏览器后启动器是后台进程，回环回调（127.0.0.1）要进程不被冻结/回收 -->
+        <service android:name=".NextendoSignInService" android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keep the launcher process alive while the player finishes Nextendo sign-in in the browser." />
+        </service>
         <activity android:name=".GameActivity" android:exported="false" android:process=":game"
             android:preferMinimalPostProcessing="true"
             android:launchMode="singleTask" android:taskAffinity="${applicationId}.game"
@@ -93,6 +99,20 @@
         <!-- #528 item 15: the diagnostic bundle reaches the chosen app only through the share intent's one-off grant -->
         <provider android:name=".DiagnosticShareProvider" android:authorities="${applicationId}.diag"
             android:exported="false" android:grantUriPermissions="true" />
+        <!-- 私有目录入口（DocumentsProvider）：系统文件管理器的侧边栏多一个「S2Arm 文件」根。
+             只露白名单（PrivateFilesAccess）：games/ user/ logs/ 只读（浏览、复制出来），touch-layouts/
+             可增删改；keys/、pack-out/（出包时拷进去的 prod.keys）、App 会加载进自己进程的代码
+             （rootfs/ tool/ gpu_drivers/ dev-runtime/）和导入暂存一律不可见、不可达；
+             MANAGE_DOCUMENTS 是签名级权限，只有系统文档界面能挂根浏览，第三方应用只在玩家亲手
+             选中文件时拿到一次性授权。 -->
+        <provider android:name=".PrivateFilesProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="true" android:grantUriPermissions="true"
+            android:permission="android.permission.MANAGE_DOCUMENTS">
+            <intent-filter>
+                <action android:name="android.content.action.DOCUMENTS_PROVIDER" />
+            </intent-filter>
+        </provider>
     </application>
 </manifest>
 

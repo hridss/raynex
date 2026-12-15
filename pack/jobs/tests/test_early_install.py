@@ -38,6 +38,8 @@ class EarlyInstallCase(JobCase):
         import install
         from unittest.mock import patch as _patch
         p = _patch.object(install, "phone_games", lambda c, ph: set()); p.start(); self.addCleanup(p.stop)   # 读手机游戏清单另有用例
+        import ipa
+        p = _patch.object(ipa, "LINUX", False); p.start(); self.addCleanup(p.stop)   # 早装只在 Mac 出包上做：跑在 Linux 开发机上也按 Mac 核
 
     def run_ipa(self, suffix, *, install_after=True, signal=True, oneclick_fail=False, early_rc=0, push_s=0, pack_until_early=False):
         # pack_until_early：替身「编直连库」等到早期资源包推完才结束（至多 60 秒），不按固定 2 秒——验「早装都在出包结束之前」的那条

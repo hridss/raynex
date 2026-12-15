@@ -126,6 +126,8 @@ final class AndroidNextendoSettings {
         status.setText(R.string.nextendo_waiting);
         signIn.setEnabled(false);
         signOut.setEnabled(false);
+        // 切到浏览器后进程会进入后台；冻结/回收后回环回调就没人接。登录期间用前台服务保活。
+        NextendoSignInService.start(activity);
 
         new Thread(() -> {
             ServerSocket server = null;
@@ -143,6 +145,7 @@ final class AndroidNextendoSettings {
                 int port = server.getLocalPort();
                 String redirect = "http://127.0.0.1:" + port + "/callback";
                 String url = NextendoSettings.authorizeUrl(state.clientId, redirect, challenge, expectedState);
+                Log.i(LOG_TAG, "Nextendo sign-in waiting on 127.0.0.1:" + port);
 
                 activity.runOnUiThread(() -> activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))));
 
@@ -152,6 +155,7 @@ final class AndroidNextendoSettings {
                 if (code == null) {
                     throw new IOException("authorization was not completed");
                 }
+                Log.i(LOG_TAG, "Nextendo sign-in callback received");
 
                 String[] tokens = exchange(state.clientId, code, redirect, verifier);
                 state.accessToken = tokens[0];
@@ -180,9 +184,14 @@ final class AndroidNextendoSettings {
                 state.enabled = true;
                 state.generation++;
                 write(activity, state);
+            } catch (java.net.SocketTimeoutException timeout) {
+                error = activity.getString(R.string.nextendo_error_timeout);
+                Log.w(LOG_TAG, "Nextendo sign-in timed out waiting for the loopback callback");
             } catch (Exception exception) {
                 error = exception.getMessage() == null ? exception.getClass().getSimpleName() : exception.getMessage();
+                Log.w(LOG_TAG, "Nextendo sign-in failed: " + exception.getClass().getSimpleName());
             } finally {
+                NextendoSignInService.stop(activity.getApplicationContext());
                 try {
                     if (server != null) server.close();
                 } catch (IOException ignored) {
@@ -191,6 +200,7 @@ final class AndroidNextendoSettings {
 
             final String failure = error;
             activity.runOnUiThread(() -> {
+                if (activity.isDestroyed() || activity.isFinishing()) return;
                 signIn.setEnabled(true);
                 signOut.setEnabled(state.linked());
                 status.setText(failure == null ? statusText(activity, state) : activity.getString(R.string.nextendo_error, failure));

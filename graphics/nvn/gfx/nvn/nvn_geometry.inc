@@ -1157,15 +1157,27 @@ static id<MTLRenderPipelineState> mtk_build_with_opt(MTLMeshRenderPipelineDescri
     return p;
 }
 
+// 网格管线没有片元着色器时挂的空片元（#351）：普通管线可以不设片元函数（只写深度），Metal 的网格管线不行——描述符校验在 newRenderPipelineStateWithMeshDescriptor 里直接 abort
+//   （「fragmentFunction must not be nil」，D-R65A 四局闪退都是这一句）。空片元不写任何颜色，颜色附件的写掩码同时清零（不写的附件 Metal 内容未定义），效果与普通管线不设片元一致
+static id<MTLFunction> mtk_nofrag_fn(void) {
+    static id<MTLFunction> fn; static dispatch_once_t once;
+    dispatch_once(&once, ^{ NSError *e = nil; id<MTLLibrary> l = [g_dev newLibraryWithSource:@"#include <metal_stdlib>\nfragment void s2a_mesh_nofrag() {}\n" options:nil error:&e];
+        fn = [l newFunctionWithName:@"s2a_mesh_nofrag"]; if (!fn) MLOG("【红】 task / mesh: the empty fragment function failed to build: %s", e.localizedDescription.UTF8String); });
+    return fn;
+}
 // The pipeline descriptor of a task / mesh draw: the fragment function variant and the attachments as a vertex draw's (pso_desc, no vertex stage); pf: the padded mesh variant (#674) or nil.
-//   Shared by the draw (mtk_pso) and the prewarm (mtk_warm), so a pipeline the prewarm built is the one the draw would build
+//   Shared by the draw (mtk_pso) and the prewarm (mtk_warm), so a pipeline the prewarm built is the one the draw would build.
+//   nil: the program has a fragment shader but no function came out of it (as gal_state.m's pso_desc3, the pipeline is not built and the draw is skipped; the caller reports it)
 static MTLMeshRenderPipelineDescriptor *mtk_desc(pso_key *k, NvShader *ts, NvShader *ms, NvShader *fs, id<MTLFunction> pf, int merged, id<MTLFunction> fsfn) {
     MTLRenderPipelineDescriptor *d = pso_desc(k, nil, fs, fsfn, merged);
+    id<MTLFunction> ff = d.fragmentFunction; int nofrag = !ff;
+    if (nofrag && (fs || fsfn)) return nil;
+    if (nofrag && !(ff = mtk_nofrag_fn())) return nil;
     MTLMeshRenderPipelineDescriptor *m = [MTLMeshRenderPipelineDescriptor new];
-    m.meshFunction = pf ?: ms->fn; m.fragmentFunction = d.fragmentFunction; m.maxTotalThreadsPerMeshThreadgroup = ms->mesh_threads;
+    m.meshFunction = pf ?: ms->fn; m.fragmentFunction = ff; m.maxTotalThreadsPerMeshThreadgroup = ms->mesh_threads;
     if (ts) { m.objectFunction = ts->fn; m.payloadMemoryLength = ts->mesh_relay ? 16 : ((NSUInteger)ts->mesh_payload + 15) & ~(NSUInteger)15; m.maxTotalThreadsPerObjectThreadgroup = ts->mesh_threads; }   // relayed: object_data carries the task workgroup alone
-    m.rasterSampleCount = d.rasterSampleCount; m.alphaToCoverageEnabled = d.alphaToCoverageEnabled;
-    for (int i = 0; i < 8; i++) m.colorAttachments[i] = d.colorAttachments[i];
+    m.rasterSampleCount = d.rasterSampleCount; m.alphaToCoverageEnabled = nofrag ? NO : d.alphaToCoverageEnabled;
+    for (int i = 0; i < 8; i++) { m.colorAttachments[i] = d.colorAttachments[i]; if (nofrag) { m.colorAttachments[i].writeMask = MTLColorWriteMaskNone; m.colorAttachments[i].blendingEnabled = NO; } }
     m.depthAttachmentPixelFormat = d.depthAttachmentPixelFormat; m.stencilAttachmentPixelFormat = d.stencilAttachmentPixelFormat;
     return m;
 }
@@ -1191,6 +1203,7 @@ static id mtk_warm(const pso_skey *sk, NSString *mkey, NSString *fkey, NSString 
     mtk_key mk; mtk_warm_key(sk, ts, ms, fs, pad, &mk);
     if (mk.k.fc && fs && !se_warm(fs, mk.k.fc)) return nil;   // a sampler-emulation variant this device has not made yet (as R rows)
     MTLMeshRenderPipelineDescriptor *m = mtk_desc(&mk.k, ts, ms, fs, pf, 0, nil);
+    if (!m) return nil;   // a fragment shader without a function: the draw reports it (mtk_pso)
     NSError *e = nil; uint64_t t0 = bp_now();
     id<MTLRenderPipelineState> p = mtk_build_with_opt(m, &mk.k, ts, ms, fs, pad, 0, NO, 0, NULL, &e);
     if (!p) { MLOG("【红】 prewarm: task / mesh pipeline refused (task %s mesh %s fragment %s): %s", ts ? ts->key : "-", ms->key, fs ? fs->key : "-", e.localizedDescription.UTF8String); return nil; }
@@ -1230,8 +1243,10 @@ static void mtk_opt_upgrade(id m, pso_key pk_copy, NvShader *ts, NvShader *ms, N
                 hm_put_id(&g_pso_mtk, &kk, opt);
                 if (!g_mtk_names) g_mtk_names = [NSMapTable strongToStrongObjectsMapTable];
                 [g_mtk_names setObject:[names stringByAppendingString:@" (opt)"] forKey:opt];
+                // 只在基础那条已画过时把优化版记成画过（不重复打「first drawn」）。基础那条还没画就被换掉（12-12 起首遇都按急用编，优化版常在首笔取到之前就编好）：
+                //   原先也记成画过，首笔拿到优化版时既不打「first drawn」、也不进本提交的 GPU 出错嫌疑（quar_built，#1208）
                 if (!g_mtk_drawn) g_mtk_drawn = [NSMutableSet set];
-                [g_mtk_drawn addObject:opt];
+                if ([g_mtk_drawn containsObject:orig]) [g_mtk_drawn addObject:opt];
             }
             os_unfair_lock_unlock(&g_pso_mtk_lock);
         }
@@ -1268,40 +1283,35 @@ static void mtk_kick(id m, const pso_key *pk, NvShader *ts, NvShader *ms, NvShad
         if (p && need_up && !mtk_pace()) mtk_opt_upgrade(m, pk_copy, ts, ms, fs, merged, has_fsfn, names, kk, p);
     } });
 }
-// A draw that cannot be skipped waits on the submit thread for its pipeline's background build until it is ready, capped only by the stuck-compiler limit every other draw that cannot
-//   be skipped goes by (pso_unsafe_wait_ms, DM_NVN_PSO_UNSAFE_WAIT_MS, default 10 s; 0 = no cap); past that cap it is skipped with a red line. → the pipeline, nil (skipped)
-//   D-84J2（11-15，Mac M1 Max）：原先每帧共 250 ms 预算（DM_NVN_MESH_WAIT_MS），超了照跳——跳过的是「某阶段写存储」或「目标跨帧保留内容」的那笔，下游读到没写的数据，
-//   3 局 GPU 挂死 / 缺页都出在网格管线首用、紧挨着「没等到、本帧跳过」的那一帧。跳这种绘制在哪块芯片上都不对（老芯片更容易撞上）：不能跳过的就等到编好，
-//   只有可丢的（纯颜色输出、本帧新开的目标，mtk_sync_why 返回 NULL）才首用跳过、后台编。DM_NVN_MESH_WAIT_MS 只留作诊断对照：设了就回到每帧预算的旧做法
-static uint64_t g_mtk_waits, g_mtk_wait_ns, g_mtk_wait_max, g_mtk_wait_over, g_mtk_wait_frame = UINT64_MAX, g_mtk_wait_frame_ns;
-static int g_mtk_budget = -1;   // ms; -1: not read yet (t_nvn_mesh ④d sets it)
-static int mtk_budget_ms(void) { if (g_mtk_budget < 0) { const char *e = getenv("DM_NVN_MESH_WAIT_MS"); g_mtk_budget = e && *e ? atoi(e) : 0; } return g_mtk_budget; }   // 0 = no per-frame budget (wait per draw up to pso_unsafe_wait_ms)
+// A mesh draw whose pipeline is not built yet waits on the submit thread for that one background build until it is ready, capped only by the stuck-compiler limit every first use goes by
+//   (pso_unsafe_wait_ms, DM_NVN_PSO_UNSAFE_WAIT_MS, default 10 s; 0 = no cap); past that cap it is skipped with a red line (卡死阀, g_mtk_wait_over). → the pipeline, nil (skipped)
+//   D-84J2（11-15）：原先每帧共 250 ms 预算，超了照跳——跳过的是「某阶段写存储」或「目标跨帧保留内容」的那笔，下游读到没写的数据，3 局 GPU 挂死 / 缺页都出在网格管线首用、
+//   紧挨着「没等到、本帧跳过」的那一帧。12-12 起可丢的那笔也不再首用跳过（同普通管线），诊断用的每帧预算 DM_NVN_MESH_WAIT_MS 一并删
+static uint64_t g_mtk_waits, g_mtk_wait_ns, g_mtk_wait_max, g_mtk_wait_over;
 static id mtk_wait(const mtk_key *mk, const char *why) {
-    uint64_t f = atomic_load_explicit(&g_cur_frame, memory_order_relaxed); if (f != g_mtk_wait_frame) { g_mtk_wait_frame = f; g_mtk_wait_frame_ns = 0; }
-    uint64_t budget = (uint64_t)mtk_budget_ms() * 1000000ull, cap = (uint64_t)pso_unsafe_wait_ms() * 1000000ull, t0 = bp_now(); __unsafe_unretained id p = nil; int done = 0;
+    uint64_t cap = (uint64_t)pso_unsafe_wait_ms() * 1000000ull, t0 = bp_now(); __unsafe_unretained id p = nil; int done = 0;
     while (!mtk_pace()) {
         os_unfair_lock_lock(&g_pso_mtk_lock); p = hm_get_id(&g_pso_mtk, mk); os_unfair_lock_unlock(&g_pso_mtk_lock);
         if (p != g_pso_mtk_building) { done = 1; break; }
-        if (budget ? g_mtk_wait_frame_ns + (bp_now() - t0) >= budget : (cap && bp_now() - t0 >= cap)) break;
+        if (cap && bp_now() - t0 >= cap) break;
         usleep(200);
     }
-    uint64_t dt = bp_now() - t0; g_mtk_wait_frame_ns += dt; g_mtk_waits++; g_mtk_wait_ns += dt; if (dt > g_mtk_wait_max) g_mtk_wait_max = dt;
+    uint64_t dt = bp_now() - t0; g_mtk_waits++; g_mtk_wait_ns += dt; if (dt > g_mtk_wait_max) g_mtk_wait_max = dt;
     if (!done) g_mtk_wait_over++;
-    if (!(g_mtk_waits & (g_mtk_waits - 1)) || !done) MLOG("%stask / mesh draw that cannot be skipped (%s) waited for its background pipeline %.1f ms (%s); %llu waits so far, %.1f ms in all, longest %.1f ms, %llu not ready in time (skipped; %s %d ms)",
+    fuw_note(FUW_MESH, dt);   // (g)（诊断）
+    if (!(g_mtk_waits & (g_mtk_waits - 1)) || !done) MLOG("%stask / mesh first use (%s) waited for its background pipeline %.1f ms (%s); %llu waits so far, %.1f ms in all, longest %.1f ms, %llu not ready in time (skipped; stuck-compiler cap DM_NVN_PSO_UNSAFE_WAIT_MS %d ms)",
         done ? "" : "【红】 ", why, dt / 1e6, done ? "ready" : "not ready: skipped this frame", (unsigned long long)g_mtk_waits, g_mtk_wait_ns / 1e6, g_mtk_wait_max / 1e6, (unsigned long long)g_mtk_wait_over,
-        mtk_budget_ms() ? "per-frame budget DM_NVN_MESH_WAIT_MS" : "stuck-compiler cap DM_NVN_PSO_UNSAFE_WAIT_MS", mtk_budget_ms() ? mtk_budget_ms() : pso_unsafe_wait_ms());
+        pso_unsafe_wait_ms());
     return done && p != NSNull.null ? p : nil;
 }
-// Why a mesh draw whose pipeline is not built yet may not be skipped (nil: it may, its pipeline builds in the background); the same rules as skip_safe / first_skip_ok
+// What the mesh draw's targets / stages are (for the wait line): every first use waits for its pipeline now, whatever this says
 static const char *mtk_sync_why(NvShader *ts, NvShader *ms, NvShader *fs) {
-    if (!first_skip_on()) return "first-use skip off (DM_NVN_FIRST_SKIP=0)";
     if (shader_writes(ts) || shader_writes(ms) || shader_writes(fs)) return "a stage writes storage";
-    if (!zskip_vis_dead()) return "an occlusion query counts it";
     for (int i = 0; i < R.rt.n; i++) if (R.rt.color[i] && !rt_fresh_now(R.rt.color[i])) return "a target not started fresh this frame";
     if (R.rt.depth && !rt_fresh_now(R.rt.depth)) return "a target not started fresh this frame";
     for (int i = 0; i < R.rt.n; i++) if (R.rt.color[i] && !rt_seen_steady(R.rt.color[i])) return "a target not drawn in the last two frames";
     if (R.rt.depth && !rt_seen_steady(R.rt.depth)) return "a target not drawn in the last two frames";
-    return NULL;
+    return "targets redrawn every frame";
 }
 // 一条网格管线第一次画（两条路：已编好直接取 / 丢不起的那笔等后台编好）：记本机记录、打「first drawn」、进本提交的 GPU 出错嫌疑（quar_built）。
 //   #1208：网格管线多在后台编、晚几帧才第一次画，隔离原先只收「本提交当场新编的普通管线」，网格管线首画那次提交挂死时嫌疑为空、什么都不隔离，下一局挂在同一处；
@@ -1342,7 +1352,7 @@ static id<MTLRenderPipelineState> mtk_pso(NvProg *raster) {
     }
     if (ps == NSNull.null) return nil;
     if (ps && ps != g_pso_mtk_building) return ps;
-    // Not built yet: skipping this draw is only allowed under the rules every other first use goes by (skip_safe, first_skip_ok): no stage writes storage, every target is started
+    // Not built yet: every first use waits for its own background build (12-12; this used to skip a draw when no stage writes storage and every target is started
     //   fresh this frame and was drawn in the last two. 11-13 0400486024DEC000 on Duo: the mesh draws of the opening scene were skipped for 10–20 s while 54 mesh pipelines built one
     //   after another in the background, and the scene came out washed white until the last of them was ready. A draw that cannot be skipped waits for its background build, within
     //   a per-frame budget (mtk_wait). Building it here instead held the submit thread 19 s in all (one pipeline 3.1 s) and a cross-queue GPU event wait timed out into a GPU hang
@@ -1350,12 +1360,14 @@ static id<MTLRenderPipelineState> mtk_pso(NvProg *raster) {
     if (!ps) {
         id m;
         if (mk.emu) { MTLRenderPipelineDescriptor *d = pso_desc(k, nil, fs, g_pso_fsfn, merged); d.vertexFunction = g_mtk.emu_fn; d.inputPrimitiveTopology = MTLPrimitiveTopologyClassTriangle; m = d; }
-        else m = mtk_desc(k, ts, ms, fs, pf, merged, g_pso_fsfn);
+        else if (!(m = mtk_desc(k, ts, ms, fs, pf, merged, g_pso_fsfn))) {   // #351: never hand Metal a mesh descriptor without a fragment function (it aborts the process)
+            os_unfair_lock_lock(&g_pso_mtk_lock); mtk_put_locked(&mk, NSNull.null); os_unfair_lock_unlock(&g_pso_mtk_lock);
+            MLOG("【红】 task / mesh pipeline (task %s mesh %s fragment %s): the fragment shader has no function, not built; its draws are skipped", ts ? ts->key : "-", ms->key, fs ? fs->key : "-");
+            return nil; }
         NSString *names = [NSString stringWithFormat:@"task %s mesh %s%s fragment %s", ts ? ts->key : "-", ms->key, mk.emu ? " (host stages)" : pf ? " (padded)" : "", fs ? fs->key : "-"];
-        mtk_kick(m, k, ts, ms, fs, merged, g_pso_fsfn != nil, names, &mk, why != NULL);
+        mtk_kick(m, k, ts, ms, fs, merged, g_pso_fsfn != nil, names, &mk, 1);
         if (!mk.emu) mtk_record(&mk, ts, ms, fs, merged);   // 请求编译时就记：只在一小段画面里用到、又编得慢的管线（0400486024DEC000 一段事件里那条 2 秒的），等它编好那笔已不再画，「第一次画出」时记就永远进不了种子
     }
-    if (!why) return nil;   // building in the background, and this draw may wait for it
     __unsafe_unretained id p = mtk_wait(&mk, why);
     if (p) { if (!g_mtk_drawn) g_mtk_drawn = [NSMutableSet set];
         if (![g_mtk_drawn containsObject:p]) mtk_first_drawn(p, &mk, ts, ms, fs, merged); }
