@@ -600,4 +600,7 @@
     <string name="gpu_readiness_system">システムのドライバー</string>
     <string name="gpu_readiness_empty">デバイスプロファイルがまだありません。一度ゲームを起動してから、もう一度開いてください。</string>
     <string name="gpu_driver_known_bad">注意：%1$s は問題が知られているビルドです（一部の Adreno 端末で縞模様の画面やメニューの崩れ）。そのまま読み込みました。表示がおかしい場合は別のドライバーを選んでください。</string>
+    <string name="nextendo_error_timeout">ブラウザで認証が完了しませんでした。「認証」を押しても何も起きない場合は、ブラウザで nextendo.network を開いてもう一度サインインしてから、もう一度お試しください。</string>
+    <string name="nextendo_sign_in_channel">Nextendo サインイン</string>
+    <string name="nextendo_sign_in_waiting">ブラウザでのサインイン完了を待っています…</string>
 </resources>

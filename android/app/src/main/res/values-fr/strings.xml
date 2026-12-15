@@ -600,4 +600,7 @@
     <string name="gpu_readiness_system">Pilote du système</string>
     <string name="gpu_readiness_empty">Pas encore de profil d\'appareil. Lancez un jeu une fois, puis rouvrez cette page.</string>
     <string name="gpu_driver_known_bad">Remarque : %1$s est une version connue pour poser problème (image rayée ou menus cassés sur certains téléphones Adreno). Importé quand même ; choisissez un autre pilote si le jeu s\'affiche mal.</string>
+    <string name="nextendo_error_timeout">le navigateur n’a pas terminé la connexion. Si « Autoriser » ne fait rien, ouvre nextendo.network dans le navigateur, reconnecte-toi là-bas, puis réessaie.</string>
+    <string name="nextendo_sign_in_channel">Connexion Nextendo</string>
+    <string name="nextendo_sign_in_waiting">En attente de la fin de la connexion dans le navigateur…</string>
 </resources>

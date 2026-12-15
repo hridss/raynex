@@ -600,4 +600,7 @@
     <string name="gpu_readiness_system">系統驅動程式</string>
     <string name="gpu_readiness_empty">還沒有裝置檔案：先啟動一次遊戲，再回來查看。</string>
     <string name="gpu_driver_known_bad">注意：%1$s 是已知有問題的版本（部分 Adreno 機型會出現條紋畫面或選單破損）。仍已匯入；遊戲畫面不對時請換一個驅動程式。</string>
+    <string name="nextendo_error_timeout">瀏覽器裡沒有完成授權。如果點「授權」沒反應，請在瀏覽器開啟 nextendo.network 重新登入後再試。</string>
+    <string name="nextendo_sign_in_channel">Nextendo 登入</string>
+    <string name="nextendo_sign_in_waiting">等待瀏覽器完成登入…</string>
 </resources>

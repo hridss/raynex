@@ -600,4 +600,7 @@
     <string name="gpu_readiness_system">Controlador del sistema</string>
     <string name="gpu_readiness_empty">Aún no hay perfil del dispositivo. Inicia un juego una vez y vuelve a abrir esto.</string>
     <string name="gpu_driver_known_bad">Aviso: %1$s es una versión con problemas conocidos (imagen a rayas o menús rotos en algunos teléfonos Adreno). Se ha importado igualmente; elige otro controlador si el juego se ve mal.</string>
+    <string name="nextendo_error_timeout">el navegador no completó el inicio de sesión. Si «Autorizar» no hace nada, abre nextendo.network en el navegador, inicia sesión allí de nuevo y vuelve a intentarlo.</string>
+    <string name="nextendo_sign_in_channel">Inicio de sesión de Nextendo</string>
+    <string name="nextendo_sign_in_waiting">Esperando a que el navegador termine el inicio de sesión…</string>
 </resources>
