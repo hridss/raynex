@@ -17,6 +17,9 @@
 #include <stdint.h>
 #include <sys/mman.h>
 #include <unistd.h>
+#if defined(__APPLE__)
+#include <libkern/OSCacheControl.h>
+#endif
 
 #ifndef MAP_FIXED_NOREPLACE
 #define MAP_FIXED_NOREPLACE 0x100000
@@ -109,7 +112,11 @@ static void install_hook(uint64_t main) {
     c[8] = 0x14000000u | (uint32_t)(((back - ((uint64_t)(uintptr_t)tramp + 32)) >> 2) & 0x3FFFFFFu);   // b back
     c[10] = (uint32_t)ctx; c[11] = (uint32_t)(ctx >> 32);
     c[12] = (uint32_t)fn;  c[13] = (uint32_t)(fn >> 32);
+#if defined(__APPLE__)
+    sys_icache_invalidate(tramp, 0x1000);
+#else
     __builtin___clear_cache((char *)tramp, (char *)tramp + 0x1000);
+#endif
     uintptr_t page = vfr & ~0xFFFULL;
     if (mprotect((void *)page, 0x1000, PROT_READ | PROT_WRITE | PROT_EXEC)) {
         LOG("mod P0：VFR 代码页改可写失败（errno=%d）", errno);
@@ -117,7 +124,11 @@ static void install_hook(uint64_t main) {
         return;
     }
     *(volatile uint32_t *)vfr = 0x14000000u | ((uint32_t)(((uint64_t)(uintptr_t)tramp - vfr) >> 2) & 0x3FFFFFFu);
+#if defined(__APPLE__)
+    sys_icache_invalidate((void *)vfr, 4);
+#else
     __builtin___clear_cache((char *)vfr, (char *)vfr + 4);
+#endif
     mprotect((void *)page, 0x1000, PROT_READ | PROT_EXEC);
     g_hooked = 1;
     LOG("mod P0：VFR hook 已装 vfr=%#llx tramp=%p", (unsigned long long)vfr, tramp);
