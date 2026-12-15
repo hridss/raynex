@@ -629,6 +629,8 @@ class ResumablePushTests(unittest.TestCase):
             out = "package:/data/app/org.s2arm.android/base.apk\n"
         elif argv[0] in ("mkdir", "monkey"):
             pass
+        elif argv[0] == "touch":     # 「放这里导入/.raynex-push」标记：建个空文件（只在手机上记账，不参与传输核对）
+            self.fs.setdefault(argv[1], bytearray())
         elif argv[0] == "stat":
             f = self.fs.get(argv[-1]); out, rc = (f"{len(f)}\n", 0) if f is not None else ("stat: No such file\n", 1)
         elif argv[0] == "dd":     # dd if=路径 bs=1048576 skip=K | head -c N | sha256sum
