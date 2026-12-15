@@ -1,0 +1,31 @@
+[
+ {
+  "slug": "example-game",
+  "titleId": "0000000000000000",
+  "title": {
+   "zh-Hans": "示例游戏",
+   "en": "Example Game"
+  },
+  "cover": "/dl/covers/example-game.jpg",
+  "tags": [
+   "60fps"
+  ],
+  "badges": [
+   "fullscreen"
+  ],
+  "size": 4096,
+  "updatedAt": "2026-12-16T00:00:00Z",
+  "variants": [
+   {
+    "variantId": "base",
+    "kind": "base",
+    "version": 0,
+    "target": "ios",
+    "size": 4096,
+    "sha256": "f88dea4139d3e39f526def056edbf27455ed074191a876e207733675d039c064",
+    "packId": "0000000000000000000000000000000000000000000000000000000000000000",
+    "ready": true
+   }
+  ]
+ }
+]
