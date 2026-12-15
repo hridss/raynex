@@ -2,14 +2,13 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 S2Arm contributors
 """游戏内菜单入口按 iOS 补齐（读源码与资源核，不跑真机、不渲染布局）：
-- 齿轮 + 报修两颗钮（iOS vpad.m _gear / _reportBtn）：只在游戏局、运行库载入后建，压在虚拟手柄上、加载页下；
-  齿轮开 showTouchMenu，报修开 ReportDialog.show，导出 / 保存两条退路与游戏库同一份（DiagnosticExportFlow，不复制）；
-  同一套样式：36 见方、黑 45% 底、圆角 18、间隔 8；位置跟窗口安全区（系统栏 + 挖孔）。
+- 齿轮钮（iOS vpad.m _gear）：只在游戏局、运行库载入后建，压在虚拟手柄上、加载页下；开 showTouchMenu；
+  样式：36 见方、黑 45% 底、圆角 18；位置跟窗口安全区（系统栏 + 挖孔）。
 - 淡出同 iOS wakeGear：显示时 0.9，3 秒后 0.4 秒淡到 0.35，点一下回 0.9。
 - 手柄长按「+」（KEYCODE_BUTTON_START）1.5 秒开同一个菜单（iOS diag.m s2a_diag_menu_hold）：按下照常发给游戏，抬起前取消计时。
-- 编辑按键位置期间收起两颗钮，结束后回来（iOS layoutSubviews：hidden = _editing）。
-- 无障碍名走资源（齿轮新加 ingame_settings，报修复用 report_title），values 与 values-zh 都有。
-期望值按 iOS 的数值手写（0.9 / 0.35 / 3 s / 0.4 s / 1.5 s / 黑 45% / 18 / 36 / 8），不从被测代码推。
+- 编辑按键位置期间收起齿轮钮，结束后回来（iOS layoutSubviews：hidden = _editing）。
+- 无障碍名走资源（ingame_settings），values 与 values-zh 都有。
+期望值按 iOS 的数值手写（0.9 / 0.35 / 3 s / 0.4 s / 1.5 s / 黑 45% / 18 / 36），不从被测代码推。
 负对照：每条各改坏一次，必须红在对应那一条。
 """
 from pathlib import Path
@@ -27,8 +26,6 @@ RES = ANDROID / 'app/src/main/res'
 FILES = {
     'main': JAVA / 'MainActivity.java',
     'buttons': JAVA / 'InGameButtons.java',
-    'flow': JAVA / 'DiagnosticExportFlow.java',
-    'library': JAVA / 'LibraryActivity.java',
     'touchpad': JAVA / 'TouchPadView.java',
     'en': RES / 'values/strings.xml',
     'zh': RES / 'values-zh/strings.xml',
@@ -38,7 +35,7 @@ FILES = {
 SHOWN, IDLE, IDLE_AFTER_MS, FADE_MS = 0.9, 0.35, 3000, 400
 HOLD_MS = 1500
 BLACK_45 = round(0.45 * 255)   # 115 = 0x73
-CORNER, SIZE, GAP = 18, 36, 8
+CORNER, SIZE = 18, 36
 
 
 def num(text, name):
@@ -60,43 +57,32 @@ def problems(src):
         if not ok:
             bad.append(what)
 
-    main, btn, flow, lib = src['main'], src['buttons'], src['flow'], src['library']
+    main, btn = src['main'], src['buttons']
     create = body(main, 'public void onCreate(Bundle state)')
 
-    # —— 1. 两颗钮存在、接线 ——
+    # —— 1. 齿轮钮存在、接线 ——
     loaded = create[create.index('if (runtimeLoaded) {'):]
-    built = 'ingameButtons = new InGameButtons(this, this::showTouchMenu, this::showReport);'
+    built = 'ingameButtons = new InGameButtons(this, this::showTouchMenu);'
     need(re.search(r'if \(gameMode\) \{[^}]*' + re.escape(built), loaded) is not None and create.count('new InGameButtons(') == 1,
-         'buttons: built only in game mode with the runtime loaded, gear -> showTouchMenu, report -> showReport')
+         'buttons: built only in game mode with the runtime loaded, gear -> showTouchMenu')
     pad_at, add_at, load_at = create.find('root.addView(touchPad,'), create.find('root.addView(ingameButtons,'), create.find('root.addView(loadPage,')
     need(-1 < pad_at < add_at < load_at, 'buttons: above the touch pad, below the load page')
     need('android.view.Gravity.TOP | android.view.Gravity.END' in create[add_at:add_at + 300], 'buttons: top-right corner')
-    need(re.search(r'addView\(button\(context, Glyph\.REPORT, R\.string\.\w+, openReport\)\);', btn) is not None
-         and re.search(r'View gear = button\(context, Glyph\.GEAR, R\.string\.\w+, openMenu\);', btn) is not None
-         and re.search(r'addView\(gear, gap\);', btn) is not None,
-         'buttons: the report button left, the gear at the right edge, each opening its own action')
+    need('addView(button(context, Glyph.GEAR, R.string.ingame_settings, openMenu));' in btn
+         and 'Glyph.REPORT' not in btn and 'openReport' not in btn and 'ReportDialog' not in code(main) and 'DiagnosticExport' not in code(main),
+         'buttons: only the gear button, no report entry')
     need('b.setOnClickListener(v -> { wake(); open.run(); });' in body(btn, 'private View button('), 'buttons: a tap wakes and opens')
-    report = body(main, 'private void showReport()')
-    need('ReportDialog.show(this, () -> exportDiagnostics(false), () -> exportDiagnostics(true));' in report,
-         'buttons: report opens ReportDialog.show with export / save')
-    game_export, lib_export = body(main, 'private void exportDiagnostics(boolean saveToFile)'), body(lib, 'private void exportDiagnostics(Button button, boolean saveToFile)')
-    need('DiagnosticExportFlow.export(this, saveToFile, SAVE_DIAGNOSTICS,' in game_export and 'DiagnosticExportFlow.export(this, saveToFile, SAVE_DIAGNOSTICS,' in lib_export
-         and 'DiagnosticExport.run(' not in code(main) + code(lib) and 'DiagnosticExport.run(app)' in flow,
-         'buttons: export / save shared with the library (DiagnosticExportFlow), not a copy')
-    result = body(main, 'protected void onActivityResult(')
-    need('if (request == SAVE_DIAGNOSTICS) {' in result and 'DiagnosticExportFlow.save(this, data.getData(), name, this::toast);' in result,
-         'buttons: Save to file comes back to the shared save')
-    # 同一套样式（iOS：黑 45% 底、圆角 18、36 见方、间隔 8，两颗共用）
+    # 同一套样式（iOS：黑 45% 底、圆角 18、36 见方）
     need(num(btn, 'BACKGROUND') is not None and (int(num(btn, 'BACKGROUND')) >> 24) == BLACK_45 and (int(num(btn, 'BACKGROUND')) & 0xFFFFFF) == 0,
          'style: black 45% background')
-    need(num(btn, 'CORNER_DP') == CORNER and num(btn, 'SIZE_DP') == SIZE and num(btn, 'GAP_DP') == GAP, 'style: corner 18, size 36, gap 8')
+    need(num(btn, 'CORNER_DP') == CORNER and num(btn, 'SIZE_DP') == SIZE, 'style: corner 18, size 36')
     make = body(btn, 'private View button(')
     need(btn.count('setBackground(') == 1 and 'b.setBackground(bg);' in make and 'bg.setColor(BACKGROUND);' in make
-         and 'bg.setCornerRadius(CORNER_DP * dp);' in make, 'style: both buttons from one button() with the same background')
+         and 'bg.setCornerRadius(CORNER_DP * dp);' in make, 'style: the button background is the shared one')
     # 安全区
     insets = create[create.index('root.setOnApplyWindowInsetsListener('):]
     need('android.view.WindowInsets.Type.displayCutout()' in insets and 'ingameButtons.setInsets(windowInsets[2], windowInsets[1]);' in insets,
-         'safe area: the buttons follow system bars and cutouts')
+         'safe area: the button follows system bars and cutouts')
     place = body(btn, 'void setInsets(int right, int top)')
     need('lp.rightMargin = right + inset;' in place and 'lp.topMargin = top + inset;' in place, 'safe area: margins = inset + system inset')
 
@@ -133,7 +119,7 @@ def problems(src):
     # —— 5. 文案走资源 ——
     en, zh = strings(src['en']), strings(src['zh'])
     labels = re.findall(r'button\(context, Glyph\.\w+, R\.string\.(\w+),', btn)
-    need(len(labels) == 2 and all(en.get(k) and zh.get(k) for k in labels), 'strings: both accessibility names in values and values-zh: %s' % labels)
+    need(labels == ['ingame_settings'] and all(en.get(k) and zh.get(k) for k in labels), 'strings: accessibility name in values and values-zh: %s' % labels)
     need(not re.findall(r'"((?:[^"\\]|\\.)*)"', code(btn)), 'strings: no hard-coded text in InGameButtons')
     return bad
 
@@ -144,8 +130,8 @@ class InGameGearTest(unittest.TestCase):
 
     def test_wiring(self):
         self.assertEqual(problems(self.sources()), [])
-        print('in-game gear: gear -> showTouchMenu, report -> ReportDialog.show (shared export / save); one style (black 45%%, r18, 36, gap 8); '
-              'safe area; fade 0.9 -> 3 s -> 0.4 s -> 0.35; + held %d ms opens the menu, release cancels; hidden while editing; strings in en + zh' % HOLD_MS)
+        print('in-game gear: gear -> showTouchMenu only; one style (black 45%%, r18, 36); safe area; fade 0.9 -> 3 s -> 0.4 s -> 0.35; '
+              '+ held %d ms opens the menu, release cancels; hidden while editing; strings in en + zh' % HOLD_MS)
 
     def test_negative_controls(self):
         print('【负对照开始】', flush=True)   # 变异按设计红的输出不进门禁红步摘要（tools/test_wired_lint.py 负对照标记）
@@ -153,19 +139,15 @@ class InGameGearTest(unittest.TestCase):
         for key, old, new, want in [
             # 1. 存在与接线
             ('main', '            if (gameMode) {   // 屏上的菜单入口', '            if (true) {   // 屏上的菜单入口', 'buttons: built only in game mode'),
-            ('main', 'new InGameButtons(this, this::showTouchMenu, this::showReport)', 'new InGameButtons(this, this::showReport, this::showTouchMenu)',
-             'buttons: built only in game mode'),
-            ('main', 'ReportDialog.show(this, () -> exportDiagnostics(false), () -> exportDiagnostics(true));', 'showTouchMenu();',
-             'buttons: report opens ReportDialog.show'),
+            ('main', 'new InGameButtons(this, this::showTouchMenu)', 'new InGameButtons(this)', 'buttons: built only in game mode'),
             ('buttons', 'b.setOnClickListener(v -> { wake(); open.run(); });', 'b.setOnClickListener(v -> wake());', 'buttons: a tap wakes and opens'),
-            ('main', '        DiagnosticExportFlow.export(this, saveToFile, SAVE_DIAGNOSTICS, new DiagnosticExportFlow.Host() {\n            @Override public void busy(boolean busy) { }',
-             '        java.nio.file.Path copy = null; try { copy = DiagnosticExport.run(getApplicationContext()); } catch (java.io.IOException e) { }\n'
-             '        DiagnosticExportFlow.export(this, saveToFile, 0, new DiagnosticExportFlow.Host() {\n            @Override public void busy(boolean busy) { }',
-             'buttons: export / save shared with the library'),
+            ('buttons', '        addView(button(context, Glyph.GEAR, R.string.ingame_settings, openMenu));',
+             '        addView(button(context, Glyph.GEAR, R.string.ingame_settings, openMenu));\n        View report = new View(context); // openReport',
+             'buttons: only the gear button, no report entry'),
             ('buttons', 'BACKGROUND = 0x73000000', 'BACKGROUND = 0x80000000', 'style: black 45% background'),
             ('buttons', 'CORNER_DP = 18', 'CORNER_DP = 8', 'style: corner 18'),
             ('main', '            if (ingameButtons != null) ingameButtons.setInsets(windowInsets[2], windowInsets[1]);\n', '',
-             'safe area: the buttons follow system bars and cutouts'),
+             'safe area: the button follows system bars and cutouts'),
             # 2. 淡出
             ('buttons', 'IDLE_ALPHA = 0.35f', 'IDLE_ALPHA = 0.5f', 'fade: 0.9 shown, 0.35 idle'),
             ('buttons', 'SHOWN_ALPHA = 0.9f', 'SHOWN_ALPHA = 1f', 'fade: 0.9 shown, 0.35 idle'),
@@ -188,7 +170,7 @@ class InGameGearTest(unittest.TestCase):
             ('main', '        if (ingameButtons != null) ingameButtons.setShown(false);', '', 'editing: hidden while editing'),
             ('main', '        if (ingameButtons != null) ingameButtons.setShown(true);', '', 'editing: back after editing'),
             # 5. 文案
-            ('zh', '    <string name="ingame_settings">设置</string>\n', '', 'strings: both accessibility names'),
+            ('zh', '    <string name="ingame_settings">设置</string>\n', '', 'strings: accessibility name'),
         ]:
             with self.subTest(mutant=key + ': ' + (new or old).strip()[:60]):
                 src = self.sources()
@@ -197,7 +179,7 @@ class InGameGearTest(unittest.TestCase):
                 bad = problems(src)
                 hit = [b for b in bad if b.startswith(want)]
                 self.assertTrue(hit, '%s: not red at %r; got %s' % ((new or old).strip(), want, bad))
-                print('  %s → %s' % ((new or old).strip()[:60], hit[0]), flush=True)
+                print('  %s → %s' % ((new or old).strip()[:60], hit[0][:70]), flush=True)
 
 
 if __name__ == '__main__':

@@ -85,10 +85,10 @@ final class BackendTextTests: XCTestCase {
 
     /// 叠加语言（11-14 加繁中）：资源包里的 l10n.zh-Hant.json 生效；没有文件的语言整表回落英文
     func testOverlayLanguages() {
-        XCTAssertEqual(BackendText.launcherText("report.button", language: "zh-Hant"), "故障報修")
+        XCTAssertEqual(BackendText.launcherText("game.display", language: "zh-Hant"), "啟動設定")
         XCTAssertEqual(BackendText.translate("游戏已停止。", language: "zh-Hant"), "遊戲已停止。")
         XCTAssertEqual(BackendText.translate("游戏已停止。", language: "xx"), "Game stopped.")
-        XCTAssertEqual(BackendText.launcherText("report.button", language: "xx"), BackendText.launcherText("report.button", language: "en"))
+        XCTAssertEqual(BackendText.launcherText("game.display", language: "xx"), BackendText.launcherText("game.display", language: "en"))
     }
 
     func testWholeSentenceAndSharedLabels() {

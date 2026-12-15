@@ -566,7 +566,6 @@ struct ExportSessionView: View {
             if pushFailed {
                 androidPushFailure(outcome, folder: folder)
             } else if !outcome.suggestion.isEmpty { Text(loc.backend(outcome.suggestion)).font(.manrope(13)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
-            ReportHint()
             HStack(spacing: 14) {
                 if outcome.code == "disk_full" {
                     Button(x("fix.space")) { freeSpace(session.gameID ?? "") }.controllerButtonStyle(LauncherSecondaryButtonStyle(prominent: true))
@@ -597,7 +596,6 @@ struct ExportSessionView: View {
             }
             .frame(maxWidth: .infinity, alignment: .trailing)
             HStack(spacing: 10) {
-                Text(x("fail.feedback")).font(.manrope(12.5)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 Link(x("fail.github"), destination: URL(string: "https://github.com/jhaizhou-ops/S2Arm/issues")!).font(.manrope(12.5, .semibold))
                 Link(x("fail.x"), destination: URL(string: "https://x.com/happyjoejiang")!).font(.manrope(12.5, .semibold))
             }

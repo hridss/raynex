@@ -34,7 +34,7 @@ import org.s2arm.android.pack.PackPayload;
  * 内存与核数读数、GlibcProcess 执行、通知、给界面（{@link PackActivity}）的状态。
  *
  * <p>整个出包的逐行输出写进 &lt;media&gt;/出包日志.txt（每次覆盖）：玩家在文件管理器里看得到、能直接发给我们（Beta），
- * 诊断包也带上它（DiagnosticExport → logs/unpack.log）。
+ * 运行日志写进 user/0/logs/unpack.log（供出包页与日志排查）。
  */
 public final class PackService extends Service {
     private static final String CHANNEL = "pack";

@@ -38,7 +38,6 @@ public final class LibraryActivity extends Activity {
     static final int PANEL_APP = 0, PANEL_GAME = 1;
     private LinearLayout appSection, gameSection;
     private android.view.View appCardsView;   // App 设置卡片容器（加 / 删游戏目录后原地重建）
-    private Button exportButton;   // 报修忙碌状态锚点（不上屏；进度走状态行）
     private int panelShown = -1;   // 开着的那一节；-1 = 面板收着
     // 面板开着时系统返回键先收面板（#2535：原先返回键直接关掉游戏库）；面板收着不登记，返回照系统缺省。
     //   清单里本页声明 enableOnBackInvokedCallback="true"：不声明时 vivo Android 16（API 36）真机上回调不被询问、返回直接关页（12-05 实测）
@@ -57,8 +56,7 @@ public final class LibraryActivity extends Activity {
     private final Set<String> libraryStale = new HashSet<>();   // 能玩、但出包预编库是给别的 App 版本出的款：状态点黄，开始时提示一句（不拦）
     private final java.util.Map<String, String> names = new java.util.HashMap<>();
     private final android.os.Handler ui = new android.os.Handler(android.os.Looper.getMainLooper());
-    private static final int SAVE_DIAGNOSTICS = 4,
-        PICK_MOD_ZIP = 5, PICK_MOD_DIR = 6, PICK_SAVE = 7, EXPORT_SAVE = 8,
+    private static final int PICK_MOD_ZIP = 5, PICK_MOD_DIR = 6, PICK_SAVE = 7, EXPORT_SAVE = 8,
         PICK_DRIVER_ZIP = 10, PICK_DRIVER_DIR = 11;
     private static final int REQUEST_GAME_NOTIFICATIONS = 9;
     private static final int PICK_GAME_DIR = 12;   // 设置「游戏目录」：ACTION_OPEN_DOCUMENT_TREE
@@ -78,9 +76,6 @@ public final class LibraryActivity extends Activity {
     private LinearLayout gameHead;
     private android.widget.ImageView gameHeadArt;
     private TextView gameHeadName;
-    // Bundle name waiting for the system file picker (kept across activity recreation).
-    private String pendingSave;
-    private static final String STATE_PENDING_SAVE = "pendingDiagnosticSave";
     private static final String STATE_SAVE_TITLE = "pendingSaveTitle";
     private String pendingSaveTitle;
     // #528 第 12 项：导出存档（SaveExport）。交给系统「保存到文件」的那份路径、是不是缓存里的临时副本（拷完要删）
@@ -115,7 +110,6 @@ public final class LibraryActivity extends Activity {
         super.onCreate(state);
         if (state != null) {
             pendingNotificationLaunch = state.getString(STATE_NOTIFICATION_LAUNCH);
-            pendingSave = state.getString(STATE_PENDING_SAVE);
             pendingSaveTitle = state.getString(STATE_SAVE_TITLE);
             pendingExportPath = state.getString(STATE_EXPORT_PATH);
             pendingExportTemporary = state.getBoolean(STATE_EXPORT_TEMP);
@@ -195,13 +189,10 @@ public final class LibraryActivity extends Activity {
         notice.setPadding(pad, pad / 2, pad, pad / 2); notice.setBackgroundColor(0xE6332A12);
         noticeText = new TextView(this); noticeText.setTextColor(0xFFFFFFFF);
         notice.addView(noticeText);
-        // 「故障报修…」直接打开报修页：与 App 设置里那颗钮同一条路（上传拿短码，导出 / 保存在报修页里），忙碌状态也在那颗钮上
         LinearLayout noticeActions = new LinearLayout(this);
-        Button noticeReport = new Button(this); noticeReport.setText(R.string.report_problem);
-        noticeReport.setOnClickListener(v -> { hideNotice(); showReport(); });
         Button noticeDismiss = new Button(this); noticeDismiss.setText(R.string.last_session_dismiss);
         noticeDismiss.setOnClickListener(v -> hideNotice());
-        noticeActions.addView(noticeReport); noticeActions.addView(noticeDismiss);
+        noticeActions.addView(noticeDismiss);
         notice.addView(noticeActions);
         noticeParams = new LinearLayout.LayoutParams(-1, -2);
         column.addView(notice, noticeParams);
@@ -224,7 +215,7 @@ public final class LibraryActivity extends Activity {
         opening.addView(openingActions);
         root.addView(opening, new android.widget.FrameLayout.LayoutParams(Math.round(420 * density), -2, android.view.Gravity.CENTER));
         setContentView(root);
-        guide = FirstRunGuide.showIfFirst(this);   // 第一次显示库页：三页引导（设置 / 金手指 / 故障报修在哪），看过不再弹
+        guide = FirstRunGuide.showIfFirst(this);   // 第一次显示库页：两页引导（设置 / 金手指在哪），看过不再弹
         library = new GameLibrary(getApplicationContext(), new GameLibrary.Listener() {
             @Override public void onStatus(String text) { runOnUiThread(() -> {
                 if (isDestroyed()) return;   // 库清单只进日志（GameLibrary.logLibrary），这里收到的都是给玩家看的状态
@@ -340,11 +331,10 @@ public final class LibraryActivity extends Activity {
         return row;
     }
 
-    /** App 设置那一节：分组卡片（游戏与数据 / 联机 / 画面与性能 / 界面 / 控制设备 / 诊断与报修 / 平台与关于）。 */
+    /** App 设置那一节：分组卡片（游戏与数据 / 联机 / 画面与性能 / 界面 / 控制设备 / 诊断 / 平台与关于）。 */
     private android.view.View buildAppCards() {
         android.content.SharedPreferences display = getSharedPreferences("display", MODE_PRIVATE);
         android.content.SharedPreferences s2a = getSharedPreferences("s2a", MODE_PRIVATE);
-        exportButton = new Button(this);   // 报修忙碌状态锚点（不上屏；进度走状态行）
 
         java.util.List<SettingsCards.Section> appSections = new java.util.ArrayList<>();
         appSections.add(new SettingsCards.Section(getString(R.string.appsettings_group_data), java.util.List.of(
@@ -418,7 +408,6 @@ public final class LibraryActivity extends Activity {
             android.widget.Toast.makeText(this, R.string.gpu_driver_cleared, android.widget.Toast.LENGTH_LONG).show();
         });
         appSections.add(new SettingsCards.Section(getString(R.string.appsettings_group_diagnostics), java.util.List.of(
-            SettingsCards.Row.action(getString(R.string.appsettings_report), getString(R.string.appsettings_report_note), this::showReport),
             readinessRow, driverRow, driverClearRow
         )));
         if (BuildConfig.VERSION_NAME != null && !BuildConfig.VERSION_NAME.isEmpty()) {
@@ -1332,23 +1321,10 @@ public final class LibraryActivity extends Activity {
         ui.postDelayed(() -> waitThenLaunch(titleId, tries + 1), 500);
     }
 
-    private void showReport() {
-        ReportDialog.show(this, () -> exportDiagnostics(exportButton, false), () -> exportDiagnostics(exportButton, true));
-    }
-
-    private void exportDiagnostics(Button button, boolean saveToFile) {
-        // 同游戏内报修页（MainActivity.exportDiagnostics）走 DiagnosticExportFlow；忙碌状态显示在这颗钮上
-        DiagnosticExportFlow.export(this, saveToFile, SAVE_DIAGNOSTICS, new DiagnosticExportFlow.Host() {
-            @Override public void busy(boolean busy) { button.setEnabled(!busy); }
-            @Override public void say(String text) { show(text); }
-            @Override public void pendingSave(String name) { pendingSave = name; }
-        });
-    }
-
     @Override protected void onResume() {
         super.onResume();
         fpsOverlay.setChecked(getSharedPreferences("display", MODE_PRIVATE).getBoolean("fps", false));
-        // 回到页面先收起上一轮的状态行（启动中、切换等待、诊断已导出、导入结果…），再重新扫描。
+        // 回到页面先收起上一轮的状态行（启动中、切换等待、导入结果…），再重新扫描。
         status.setVisibility(android.view.View.GONE);
         importLines.clear();
         if (shelf != null) shelf.refreshPlaytime();   // 刚玩完回来：重读游玩时间
@@ -1390,7 +1366,6 @@ public final class LibraryActivity extends Activity {
     @Override protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);
         if (pendingNotificationLaunch != null) state.putString(STATE_NOTIFICATION_LAUNCH, pendingNotificationLaunch);
-        if (pendingSave != null) state.putString(STATE_PENDING_SAVE, pendingSave);
         if (pendingSaveTitle != null) state.putString(STATE_SAVE_TITLE, pendingSaveTitle);
         if (pendingExportPath != null) {
             state.putString(STATE_EXPORT_PATH, pendingExportPath);
@@ -1398,9 +1373,6 @@ public final class LibraryActivity extends Activity {
             state.putBoolean(STATE_EXPORT_RUNNING, pendingExportWhileRunning);
         }
     }
-
-    /** Copies the exported bundle into the document the player created in the system file picker. */
-    private void saveDiagnostics(android.net.Uri target, String name) { DiagnosticExportFlow.save(this, target, name, this::show); }
 
     @Override protected void onNewIntent(Intent intent) { super.onNewIntent(intent); setIntent(intent); }
 
@@ -1717,11 +1689,6 @@ public final class LibraryActivity extends Activity {
             } else if (result == RESULT_OK) {
                 show(getString(R.string.game_dirs_unsupported));
             }
-        }
-        if (request == SAVE_DIAGNOSTICS) {
-            String name = pendingSave;
-            pendingSave = null;
-            if (result == RESULT_OK && data != null && data.getData() != null && name != null) saveDiagnostics(data.getData(), name);
         }
         if (request == EXPORT_SAVE) {
             String path = pendingExportPath;

@@ -1017,7 +1017,7 @@ import S2ArmAppleAdapter
         }
     }
 
-    func testReportRemainsAvailableOnWelcomeExportAndJobPages() async throws {
+    func testReportEntryIsGoneFromWelcomeExportAndJobPages() async throws {
         let fixture = try SettingsFixture()
         defer { fixture.remove() }
         fixture.model.refresh()
@@ -1033,7 +1033,7 @@ import S2ArmAppleAdapter
             default: fixture.model.playSession = JobSession(kind: .play, gameID: "fixture", name: "Original session")
             }
             try await settle(window, fixture.model.gamepad)
-            XCTAssertTrue(fixture.model.gamepad.controlTargets(in: window).contains { $0.id == "top.report" }, "\(page) 页面应直接看到全局故障报修")
+            XCTAssertFalse(fixture.model.gamepad.controlTargets(in: window).contains { $0.id == "top.report" }, "\(page) 页面不应再有故障报修入口")
             if page != "welcome" {
                 fixture.model.gamepad.handle(.back)
                 try await settle(window, fixture.model.gamepad)
@@ -1057,14 +1057,12 @@ import S2ArmAppleAdapter
                 // The native titlebar has its own hosting view; it registers its controls on a later main-loop pass.
                 try await waitUntil {
                     let ids = Set(fixture.model.gamepad.controlTargets(in: window).map(\.id))
-                    return ids.contains("top.report") && ids.contains("home.more")
+                    return ids.contains("top.settings") && ids.contains("home.more")
                 }
                 let targets = fixture.model.gamepad.controlTargets(in: window)
-                let report = try XCTUnwrap(targets.first { $0.id == "top.report" })
                 let more = try XCTUnwrap(targets.first { $0.id == "home.more" })
                 let bounds = window.convertToScreen(host.bounds)
-                print("titlebar-right-edge \(language.code)/\(width): report=\(bounds.maxX - report.frame.maxX), home=\(bounds.maxX - more.frame.maxX)")
-                XCTAssertEqual(bounds.maxX - report.frame.maxX, 6, accuracy: 0.5, "保留已确认的标题栏右侧 6 pt 留白")
+                print("titlebar-right-edge \(language.code)/\(width): home=\(bounds.maxX - more.frame.maxX)")
                 XCTAssertEqual(bounds.maxX - more.frame.maxX, 48, accuracy: 0.5, "首页控制栏继续使用原边距")
                 XCTAssertFalse(targets.contains { $0.id == "home.refresh" }, "刷新保留在更多菜单中")
                 try snapshot(host, "titlebar-alignment-\(language.code)-\(Int(width))")
@@ -2333,7 +2331,6 @@ import S2ArmAppleAdapter
                 ("install", AnyView(InstallView(model: fixture.model, gameID: "fixture"))),
                 ("update", AnyView(UpdatePopupView(model: fixture.model, language: uiLanguage))),
                 ("messages", AnyView(MessagesPanel(model: fixture.model, language: uiLanguage))),
-                ("diagnostics", AnyView(UploadDiagnosticsSheet(model: fixture.model, gameID: nil, operations: nil, fallback: "") {})),
                 ("upgrade", AnyView(SGradeUpgradeBody(games: [], failure: nil, zh: language == .zh,
                     x: { BackendText.launcherText("sgrade.upgrade." + $0, language: uiLanguage) }, upgrade: { _ in }, close: {})))
             ]

@@ -119,7 +119,7 @@ rt() { RD=$((RD + ${1:-1})); prog_tick 刷新各阶段 "$RD" "$RN"; }
 #   旁路（后台，与关键链并行）：改写 ‖ 系统数据 → 能力表 → 宽屏自动出表；RomFS 索引（界面布局之后）。各段照旧提交（声明了 ROOT_REPLAY，并发提交时重放到新现行），
 #     旁路的输出与红行在关键链末尾汇合打出，任一段红照旧退 1；直连库开工前旁路已红就当场停（不白编十几分钟）。
 #   Spare-host 0100C2500FC20000 基线（重排前串行）：直连库前的串行关键路径 184 秒（改写 52 + 能力表 11 + 配置推导 23 + RomFS 索引 26 + 抽取 72）
-dred() { echo "【红】$G 直连单轨停在 $1：$2；请导出诊断包反馈，现行 = $(basename "$(root_cur "$G")")"; exit 1; }
+dred() { echo "【红】$G 直连单轨停在 $1：$2；现行 = $(basename "$(root_cur "$G")")"; exit 1; }
 st1() { local out rc t=$SECONDS; out=$(bash "$H/stage_$1.sh" "$G" 2>&1); rc=$?; tm "$1" $((SECONDS - t)); echo "$out" | tail -1
   [ $rc = 0 ] || { echo "【红】$G 刷新停在 $1 阶段（rc=${rc}），现行 = $(basename "$(root_cur "$G")")"; exit 1; }; }
 run_profile() {   # 直连配置推导（零配置，#220）：退 3 = 本款不支持 → 直连单轨报红；其余非 0 = 出包内部出错

@@ -102,37 +102,10 @@
         <item>Abajo a la izquierda</item>
         <item>Abajo a la derecha</item>
     </string-array>
-    <string name="export_diagnostics">Exportar diagnóstico…</string>
-    <string name="export_diagnostics_running">Exportando diagnóstico…</string>
-    <string name="export_diagnostics_done">Diagnóstico listo: %1$s</string>
-    <string name="export_diagnostics_failed">No se pudo crear el archivo de diagnóstico. Comprueba el espacio libre del teléfono y vuelve a intentarlo.</string>
-    <string name="save_diagnostics">Guardar diagnóstico en un archivo…</string>
-    <string name="save_diagnostics_done">Diagnóstico guardado: %1$s</string>
-    <string name="save_diagnostics_failed">No se pudo guardar ahí el archivo de diagnóstico. Elige otro lugar y vuelve a intentarlo.</string>
     <!-- 私有目录（PrivateFilesProvider）：系统文件管理器侧边栏里这个根的标题 -->
     <string name="private_files_root_title">Archivos de S2Arm</string>
-    <string name="report_problem">Informar de un problema…</string>
-    <string name="report_title">Informar de un problema</string>
-    <string name="report_message">Subiremos los registros y la información de este dispositivo para encontrar la causa, y te daremos un código corto. Indica qué juego, qué hiciste y qué viste.</string>
-    <string name="report_placeholder">Obligatorio: qué juego, qué hiciste, qué viste</string>
-    <string name="report_upload">Subir</string>
-    <string name="report_packing">Empaquetando el diagnóstico…</string>
-    <string name="report_uploading">Subiendo…</string>
-    <string name="report_done_message">Toca Publicar en GitHub y el código se rellena automáticamente, o copia el código en tu reporte o en el grupo. Es válido durante 7 días.\nRepositorio: %1$s</string>
-    <string name="report_copy">Copiar código</string>
-    <string name="report_post">Publicar en GitHub</string>
-    <string name="report_retry">Reintentar</string>
-    <string name="report_close">Cerrar</string>
-    <string name="report_fallback">Si la subida no funciona, exporta el paquete de diagnóstico o guárdalo en un archivo y envíanoslo tú mismo:</string>
-    <string name="report_fail_title">La subida no funcionó</string>
-    <string name="report_fail_network">No se pudo conectar al servidor de diagnóstico. Revisa tu red y pulsa Reintentar, o guarda el paquete de diagnóstico en un archivo y envíanoslo tú mismo.</string>
-    <string name="report_fail_timeout">La subida no terminó en %1$d segundos (la red es lenta o la conexión se bloqueó) y se canceló. Puedes reintentar o exportar el paquete de diagnóstico.</string>
-    <string name="report_fail_busy">Demasiadas subidas en poco tiempo. Espera un minuto e inténtalo de nuevo, o exporta el paquete de diagnóstico y envíanoslo tú mismo.</string>
-    <string name="report_fail_rejected">El servidor de diagnóstico no aceptó este paquete de diagnóstico. Expórtalo o guárdalo en un archivo y envíanoslo tú mismo.</string>
-    <string name="report_fail_server">El servidor de diagnóstico tuvo un problema. Vuelve a intentarlo en unos minutos, o exporta el paquete de diagnóstico y envíanoslo tú mismo.</string>
-    <string name="report_cancelled">Subida cancelada. Puedes exportar el paquete de diagnóstico y enviárnoslo tú mismo.</string>
-    <string name="last_session_abnormal">La última sesión de juego terminó de forma anómala. Toca \"Informar de un problema…\" para subir el diagnóstico y envíanos el código; nos ayuda a averiguar la causa.</string>
-    <string name="last_session_abnormal_reason">La última sesión de juego terminó de forma anómala (%1$s). Toca \"Informar de un problema…\" para subir el diagnóstico y envíanos el código; nos ayuda a averiguar la causa.</string>
+    <string name="last_session_abnormal">La última sesión de juego terminó de forma anómala.</string>
+    <string name="last_session_abnormal_reason">La última sesión de juego terminó de forma anómala (%1$s).</string>
     <string name="last_session_crash">cierre inesperado de la app</string>
     <string name="last_session_native_crash">fallo nativo, señal %1$d</string>
     <string name="last_session_not_responding">no responde</string>
@@ -267,7 +240,7 @@
     <string name="player_err_pack">El paquete de juego está incompleto o dañado.</string>
     <string name="player_err_pack_next">Copia de nuevo el paquete de juego desde tu ordenador e impórtalo.</string>
     <string name="player_err_other">Algo salió mal de forma inesperada.</string>
-    <string name="player_err_other_next">Toca \"Informar de un problema…\" en la biblioteca para subir el diagnóstico y envíanos el código que recibas.</string>
+    <string name="player_err_other_next">Vuelve a intentarlo o reinicia la app.</string>
     <string name="player_err_vulkan10">La GPU de este dispositivo solo admite Vulkan 1.0, que queda fuera del rango compatible con Raynex para Android.</string>
     <string name="player_err_vulkan10_next">Compatibles: Snapdragon 8 Gen 2 o Dimensity 9000 y posteriores con Android 14+ (Vulkan 1.1+); Adreno 6xx–7xx, serie Dimensity 8000, Turnip y Samsung Xclipse se admiten en la medida de lo posible.</string>
     <string name="library_game_starting">El juego todavía se está iniciando; se abrirá en un momento…</string>
@@ -287,7 +260,7 @@
     <string name="library_deleted">Se eliminó «%1$s» y se liberaron %2$s. Tus partidas guardadas se conservan.</string>
     <string name="library_deleted_with_saves">Se eliminaron «%1$s» y sus partidas guardadas, y se liberaron %2$s.</string>
     <string name="library_delete_saves">Eliminar también las partidas guardadas</string>
-    <string name="library_delete_failed">No se pudo eliminar «%1$s». Vuelve a abrir Raynex e inténtalo de nuevo; si sigue fallando, informa del problema en Ajustes.</string>
+    <string name="library_delete_failed">No se pudo eliminar «%1$s». Vuelve a abrir Raynex e inténtalo de nuevo.</string>
     <string name="library_your_games">TUS JUEGOS</string>
     <string name="library_position">%1$d de %2$d</string>
     <string name="library_empty">Aún no hay juegos</string>
@@ -446,15 +419,14 @@
     <string name="in_place_progress">Comprobando archivos del juego: %1$s / %2$s</string>
     <string name="mods_err_io">no se pudieron leer o escribir los archivos del mod. Comprueba el espacio libre del teléfono y vuelve a importar el mod.</string>
     <string name="export_save_write_failed">No se pudo escribir la copia de seguridad en el lugar elegido. Elige otro lugar y vuelve a intentarlo.</string>
-    <string name="export_save_other">Cierra el juego si está en marcha y vuelve a intentarlo. Si sigue fallando, exporta el diagnóstico y envíanoslo.</string>
+    <string name="export_save_other">Cierra el juego si está en marcha y vuelve a intentarlo.</string>
     <string name="storage_write_retry">Comprueba el espacio libre del teléfono y vuelve a intentarlo.</string>
     <string name="file_picker_missing">Este teléfono no tiene ninguna app para elegir archivos. Instala o activa un gestor de archivos y vuelve a intentarlo.</string>
     <string name="touch_layout_err_overlap">los dos sticks se superponen. Sepáralos y vuelve a guardar.</string>
     <string name="touch_layout_err_place">algunos controles no pueden quedarse donde están. Devuélvelos a la pantalla, sepáralos entre sí y vuelve a guardar.</string>
     <string name="touch_layout_err_storage">no se pudo escribir en el almacenamiento del teléfono. Comprueba el espacio libre y vuelve a intentarlo.</string>
     <string name="dguard_title">Este juego no ha arrancado las últimas veces</string>
-    <string name="dguard_message">Actualiza Raynex a la última versión y vuelve a abrir este juego. Si sigue sin funcionar, toca \"Copiar diagnóstico\" y envíanoslo.</string>
-    <string name="dguard_copy">Copiar diagnóstico</string>
+    <string name="dguard_message">Actualiza Raynex a la última versión y vuelve a abrir este juego.</string>
     <string name="dguard_go">Iniciar de todos modos</string>
     <string name="save_atomic_notice">Aviso sobre las partidas guardadas: este almacenamiento no puede guardar de forma segura; forzar el cierre mientras se guarda puede dejar una partida a medio escribir. Espera a que el juego termine de guardar antes de salir.</string>
     <string name="keyboard_title">Introducir texto</string>
@@ -467,7 +439,7 @@
     <string name="appsettings_group_link">Multijugador</string>
     <string name="appsettings_group_picture">Imagen y rendimiento</string>
     <string name="appsettings_group_controls">Mandos</string>
-    <string name="appsettings_group_diagnostics">Diagnóstico y soporte</string>
+    <string name="appsettings_group_diagnostics">Diagnóstico</string>
     <string name="appsettings_group_about">Plataforma y acerca de</string>
     <string name="appsettings_import">Importar juegos</string>
     <string name="appsettings_import_note">Pon los dos archivos en la carpeta de importación; se escanean al iniciar y al volver.</string>
@@ -483,8 +455,6 @@
     <string name="appsettings_quality">Calidad global</string>
     <string name="appsettings_controllers">Mandos</string>
     <string name="appsettings_controllers_note">%1$d conectados</string>
-    <string name="appsettings_report">Informar de un problema</string>
-    <string name="appsettings_report_note">Sube los registros y obtén un código corto.</string>
     <string name="appsettings_version">Versión</string>
     <string name="appsettings_group_interface">Interfaz</string>
     <string name="appsettings_interface_language">Idioma de la interfaz</string>
@@ -528,23 +498,17 @@
     <!-- 首次进入游戏库的引导（FirstRunGuide，同 iOS RaynexGuideView 三页） -->
     <string name="guide_kicker_settings">Ajustes</string>
     <string name="guide_kicker_cheats">Trucos</string>
-    <string name="guide_kicker_report">Informar de un problema</string>
     <string name="guide_title_settings">Dónde encontrar los ajustes</string>
     <string name="guide_title_cheats">Activa los trucos uno por uno</string>
-    <string name="guide_title_report">¿Problemas? Envíanos un informe</string>
-    <string name="guide_settings_app">**Engranaje arriba a la derecha**: ajustes de toda la app, como calidad de imagen, conexión inalámbrica local e informar de un problema.</string>
+    <string name="guide_settings_app">**Engranaje arriba a la derecha**: ajustes de toda la app, como calidad de imagen y conexión inalámbrica local.</string>
     <string name="guide_settings_game">**Selecciona un juego y luego el botón de controles deslizantes arriba (Ajustes del juego)**: partidas guardadas, parches de la comunidad, idioma y mods de este juego.</string>
     <string name="guide_settings_ingame">**En un juego, el engranaje arriba a la derecha** abre el menú del juego en cualquier momento: posición de los botones, trucos y más.</string>
     <string name="guide_cheats_import">Añade archivos de trucos con **Importar .txt** en el panel de trucos; están **desactivados** por defecto.</string>
     <string name="guide_cheats_ingame">En un juego: **engranaje arriba a la derecha → Trucos**, luego activa los que quieras. Cada uno surte efecto en aproximadamente un segundo.</string>
-    <string name="guide_report_where">**Engranaje arriba a la derecha → Informar de un problema** al final.</string>
-    <string name="guide_report_code">Añade una frase sobre lo que ocurrió (obligatorio) y sube. Obtendrás un código corto que empieza con **D-**; pégalo en el chat del grupo o en un issue de GitHub.</string>
-    <string name="guide_report_ingame">En un juego: **el botón de informe a la izquierda del engranaje arriba a la derecha**.</string>
     <string name="guide_skip">Omitir</string>
     <string name="guide_back">Atrás</string>
     <string name="guide_next">Siguiente</string>
     <string name="guide_start">Empezar a jugar</string>
-    <string name="guide_art_code_hint">Pega este código en el chat del grupo o en un issue de GitHub</string>
     <string name="odpack_entry">Empaquetar en este teléfono (Beta)</string>
     <string name="odpack_beta_note">Beta: mejor que lo prueben primero los desarrolladores. Se agradecen comentarios para mejorarlo juntos.</string>
     <string name="odpack_how">Elige la carpeta del teléfono donde están los archivos del juego (NSP / XCI: juego base, actualización y DLC) y tu prod.keys. Se leen donde están; no hace falta moverlos. Tarda decenas de minutos y la pantalla se mantiene encendida. Algunos teléfonos (vivo, por ejemplo) lo pausan cuando Raynex pasa a segundo plano y sigue al volver; para que continúe en segundo plano, permite que Raynex se ejecute en segundo plano en los ajustes del sistema. El juego terminado se importa a la biblioteca automáticamente.</string>

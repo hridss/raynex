@@ -78,7 +78,7 @@ s2a_gate_step javac -encoding UTF-8 -d "$out/java" \
     "$android_dir/app/src/main/java/org/s2arm/android/BackExitGuard.java" \
     "$android_dir/tests/BackExitGuardTest.java"
 s2a_gate_step java -ea -cp "$out/java" org.s2arm.android.BackExitGuardTest
-# Diagnostic archive preflight: synthetic names and sizes only; never reads logs.
+# Session marker / guest-disk backing: synthetic temporary dirs only; never reads logs.
 s2a_gate_step bash "$android_dir/tests/diagnostics/run.sh"
 # Capacity selection is shared by the production Android host implementation.
 s2a_gate_step "${CXX:-c++}" -std=c++17 -Wall -Wextra -Werror "$android_dir/tests/capacity/policy_test.cpp" -o "$out/capacity-policy-test"
@@ -734,17 +734,14 @@ s2a_gate_step "$PY" "$android_dir/tests/cheats_panel_test.py"
 # App 界面按 iOS 收口（读源码 / 资源核，含负对照）：右上三钮各开各的、手柄数跟设备表、设置面板分「App 设置 / 游戏设置」、空库给导入入口、
 #   游戏局加载页（调试面板只给诊断应用和调试构建）、玩家句不附原始异常串、写死文案收进资源、每个 R.string 中英都有
 s2a_gate_step "$PY" "$android_dir/tests/app_ui_wiring_test.py"
-# 游戏内菜单入口按 iOS 补齐（读源码 / 资源核，含负对照）：左上角齿轮开 showTouchMenu、右边报修钮开 ReportDialog（导出 / 保存与游戏库共用 DiagnosticExportFlow）、
+# 游戏内菜单入口按 iOS 补齐（读源码 / 资源核，含负对照）：右上角齿轮开 showTouchMenu（无报修钮）、
 #   同一套样式与安全区、淡出 0.9 → 3 s → 0.4 s → 0.35、手柄长按「+」1.5 s 开菜单且抬起前取消、编辑按键位置时收起
 s2a_gate_step "$PY" "$android_dir/tests/ingame_gear_test.py"
-# 首次进入游戏库的引导（同 iOS S2ArmGuideView，读源码 / 资源核，含负对照）：三页键六语齐、iOS 译文逐字、看过不再弹（guide_seen_v1）、
+# 首次进入游戏库的引导（同 iOS S2ArmGuideView，读源码 / 资源核，含负对照）：两页键六语齐、iOS 译文逐字、看过不再弹（guide_seen_v1）、
 #   跳过 / 开始玩 / 返回键 / 手柄 B 记看过、onCreate 首次弹、手柄左右 / A / B、高度不到 520 dp 左图右文
 s2a_gate_step "$PY" "$android_dir/tests/first_run_guide_test.py"
 # 两件套导入的游戏库界面：结果码 → 玩家句、空库导入说明与刷新、回前台扫描、用 S2Arm 打开的过场、导入中状态行
 s2a_gate_step "$PY" "$android_dir/tests/import_ui_test.py"
-# 故障报修（ReportDialog / DiagReport，同 iOS 上传换短码）：入口接线、必填、后台线程、日志不记说明原文、协议常量 / 文案对 iOS；
-#   对 DiagReport 做变异（短码、必填、重试、429、总时限、被拒分类）跑 diagnostics/DiagReportTest 必须红（本机假服务器，不连外网）
-s2a_gate_step "$PY" "$android_dir/tests/report_dialog_test.py"
 # 随包金手指原文放进金手指目录（runtime/src/cpatch.c 核心 + 安卓读面取法 / iOS 目录取法）：假读面用 game_asset_names.h 本身的名字规则；
 #   名单、同名不覆盖、删过不放回、同内容不改时间、S2A_CHEATS_DIR；名字规则读面 = make_pack = GameSession（含负对照）
 s2a_gate_step "$PY" "$android_dir/tests/cheat_seed_test.py"

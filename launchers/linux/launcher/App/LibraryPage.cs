@@ -473,8 +473,6 @@ public sealed partial class EnvironmentWindow
         menu.Items.Add(new Separator());
         Add(T("install.remove_game"), "remove", () => { libraryFolder = libraryFolderBox.Text ?? ""; selectedGame = game.Id; Navigate("install"); _ = ConfirmRemoveAsync(game); },
             !libraryBusy && !PhoneQueued(game.Id));
-        // 上传诊断只读日志：出包这款时照样能传（不看出包作业）
-        Add(T("game.diag"), "diag", () => _ = UploadDiagnosticsAsync(game.Id, null, () => ""), !jobs.Any(j => j.Kind != JobKind.Pack && j.Blocks(game.Id)));   // 同 Mac「更多 → 上传给开发者」；上传没成在弹窗里退回导出
         Add(T("game.delete"), "delete", () => _ = ConfirmDeleteAsync(game), idle);
         return menu;
     }
@@ -548,24 +546,6 @@ public sealed partial class EnvironmentWindow
     private bool deleteOpen;
 
     /// <summary>「删除这款游戏」确认（同 Mac 的 game.delete 弹窗）：确认后跑 delete 作业。</summary>
-    /// <summary>导出诊断包（diagnostics 作业，同 Mac / 控制口 /diagnostics export）：「上传给开发者」没成时退回这里（DiagUpload.cs），玩家选保存位置，作业层脱敏打包。</summary>
-    private async Task ExportDiagnosticsAsync()
-    {
-        if (connectedFolder is null || libraryId is null || libraryBusy) return;
-        var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions { Title = T("diag.upload.export"), SuggestedFileName = $"S2Arm-{T("diag.fileWord")}-{DateTime.Now:MMdd-HHmm}.zip", DefaultExtension = "zip" });
-        if (file?.TryGetLocalPath() is not { } output) return;
-        var front = BeginJob(JobKind.Library); librarySummary = "library.working"; Render();
-        try
-        {
-            var job = await LibraryJobClient.RunAsync(paths, privateRoot, connectedFolder, libraryId, "diagnostics", [output], front.Token, jobId: front.Next());
-            DisplayJob(job);
-            librarySummary = job.Report.Succeeded ? "library.completed" : "library.failed";
-        }
-        catch (Exception error) when (error is LibraryProtocolException or IOException or UnauthorizedAccessException or ArgumentException or
-            InvalidOperationException or OperationCanceledException or System.ComponentModel.Win32Exception)
-        { librarySummary = "library.failed"; libraryDiagnostics += "\n" + error.Message; }
-        finally { EndJob(front); Render(); }
-    }
 
     private async Task ConfirmDeleteAsync(LibraryGame game)
     {

@@ -15,7 +15,7 @@ import { touchFeedbackSupported, touchPulse, stopTouchFeedback } from '../contro
 import { importGamePackage, graphicsMode, keepOriginalAspect, allowTallScreen, setGraphicsMode, ImportProgress, ImportResult } from '../controls/TarImport';
 import { picker } from '@kit.CoreFileKit';
 import { str } from '../ui/Strings';
-import { markSessionStart, markSessionEnd, takeUnfinishedSession, lastFailureLines, exportReport, SessionInfo } from '../controls/Diagnostics';
+import { markSessionStart, markSessionEnd, takeUnfinishedSession, SessionInfo } from '../controls/Diagnostics';
 
 interface KeyboardRequest {
   version: number;
@@ -135,9 +135,6 @@ struct Index {
   @State showFps: boolean = false;
   @State fpsText: string = '';
   @State crashTitle: string = '';
-  @State crashLines: string[] = [];
-  @State diagnosticsVisible: boolean = false;
-  @State diagnosticsStatus: string = '';
   private fpsLastCount: number = -1;
   private fpsLastTime: number = 0;
   private player: PlayerSettings = defaultPlayerSettings();
@@ -163,7 +160,6 @@ struct Index {
     const unfinished: SessionInfo | undefined = takeUnfinishedSession(this.files);
     if (unfinished !== undefined) {
       this.crashTitle = str($r('app.string.title_with_mode'), unfinished.title, str(unfinished.mode === 'direct' ? $r('app.string.gfx_direct') : $r('app.string.gfx_generic')));
-      this.crashLines = lastFailureLines(this.files, 4);
     }
     AppStorage.setOrCreate<boolean>('s2armTouchFeedback', this.touchFeedback);
     this.touchFeedbackAvailable = touchFeedbackSupported();
@@ -287,7 +283,6 @@ struct Index {
     if (this.playerSettingsVisible) { this.closePlayerSettings(); return true; }
     if (this.editPreview) { this.editPreview = false; return true; }
     if (this.importGuide) { this.importGuide = false; return true; }
-    if (this.diagnosticsVisible) { this.diagnosticsVisible = false; return true; }
     if (this.displaySettingsVisible) { this.saveDisplay(); return true; }
     if (this.touchEditing) return true;
     if (this.playing) { this.showGameMenu(!this.gameMenu); return true; }
@@ -634,7 +629,7 @@ struct Index {
     if (result.length > 0) { this.message = result; return; }
     this.player.lastGame = game.key; this.persistPlayer();
     markSessionStart(this.files, { key: game.key, title: game.title, titleId: game.titleId, mode: this.gfxMode, started: Date.now() });
-    this.crashTitle = ''; this.crashLines = [];
+    this.crashTitle = '';
     this.controls = !(this.controllerAvailable && this.controllerConnected) || !this.hideTouchWithController;
     this.firstFrame = false; this.launchFailed = false; this.launchStarted = Date.now();
     this.playing = true; this.gameMenu = false; this.returning = false;
@@ -664,13 +659,6 @@ struct Index {
   }
   private toast(text: ResourceStr): void {
     try { this.getUIContext().getPromptAction().showToast({ message: text, duration: 1500 }); } catch (error) {}
-  }
-  private async exportDiagnostics(): Promise<void> {
-    this.diagnosticsStatus = str($r('app.string.diagnostics_collecting'));
-    try {
-      const name = await exportReport(getContext(this) as common.UIAbilityContext, this.files, this.appVersion());
-      this.diagnosticsStatus = name.length > 0 ? str($r('app.string.diagnostics_saved'), name) : '';
-    } catch (error) { this.diagnosticsStatus = str($r('app.string.diagnostics_save_failed'), (error as Error).message ?? String(error)); }
   }
   private send() { engine.input(this.buttons, this.leftX, this.leftY, this.rightX, this.rightY); }
   private tint(alpha: string): string { return '#' + alpha + this.accent.substring(1); }
@@ -762,7 +750,6 @@ struct Index {
       onSettings: () => this.playerSettingsVisible = true,
       onDisplay: () => this.displaySettingsVisible = true,
       onControls: () => this.editPreview = true,
-      onDiagnostics: () => this.diagnosticsVisible = true,
       onFavorite: () => this.toggleFavorite() })
   }
   @Builder importDialog() {
@@ -776,27 +763,6 @@ struct Index {
         this.pill($r('app.string.rescan'), 's2arm-rescan', () => { if (!this.importing) { this.loadGames(); this.importGuide = false; } })
         this.pill($r('app.string.close'), 's2arm-import-close', () => { if (!this.importing) this.importGuide = false; })
         this.primary(this.importing ? $r('app.string.importing') : $r('app.string.choose_package'), 's2arm-import-tar', () => { this.pickAndImport(); })
-      }.width('100%').margin({ top: 4 })
-    }.padding({ left: 26, right: 26, top: 22, bottom: 20 }).width('100%')
-  }
-  @Builder diagnosticsDialog() {
-    Column({ space: 12 }) {
-      this.sheet($r('app.string.diagnostics_title'))
-      if (this.crashTitle.length > 0) Text($r('app.string.crash_last_session', this.crashTitle)).fontSize(13).fontColor('#FFB4A8')
-      if (this.crashLines.length > 0) {
-        Column({ space: 4 }) {
-          ForEach(this.crashLines, (line: string) => {
-            Text(line).fontSize(11).fontColor('#C9CDD4').fontFamily('monospace').maxLines(3)
-          }, (line: string, index: number) => index.toString())
-        }.alignItems(HorizontalAlign.Start).width('100%').padding(12).borderRadius(12).backgroundColor('#0AFFFFFF')
-      } else {
-        Text($r('app.string.diagnostics_no_errors')).fontSize(12).fontColor(MUTED)
-      }
-      if (this.diagnosticsStatus.length > 0) Text(this.diagnosticsStatus).fontSize(12).fontColor(this.accent)
-      Row({ space: 10 }) {
-        Blank()
-        this.pill($r('app.string.close'), 's2arm-diag-close', () => { this.diagnosticsVisible = false; this.diagnosticsStatus = ''; })
-        this.primary($r('app.string.export_logs'), 's2arm-diag-export', () => { this.exportDiagnostics(); })
       }.width('100%').margin({ top: 4 })
     }.padding({ left: 26, right: 26, top: 22, bottom: 20 }).width('100%')
   }
@@ -890,9 +856,6 @@ struct Index {
   @Builder settingsSheet() {
     Scroll() { this.playerSettingsDialog() }.width('100%').height('100%')
   }
-  @Builder diagnosticsSheet() {
-    Scroll() { this.diagnosticsDialog() }.width('100%').height('100%')
-  }
   @Builder importSheet() {
     Scroll() { this.importDialog() }.width('100%').height('100%')
   }
@@ -961,10 +924,6 @@ struct Index {
         height: SheetSize.MEDIUM, dragBar: true, backgroundColor: IMMERSIVE ? Color.Transparent : PANEL,
         systemMaterial: Glass.sheet,
         shouldDismiss: (action: SheetDismiss) => { this.saveDisplay(); action.dismiss(); }
-      })
-      Column().width(0).height(0).bindSheet($$this.diagnosticsVisible, this.diagnosticsSheet, {
-        height: SheetSize.MEDIUM, dragBar: true, backgroundColor: IMMERSIVE ? Color.Transparent : PANEL,
-        systemMaterial: Glass.sheet, onDisappear: () => { this.diagnosticsStatus = ''; }
       })
       Column().width(0).height(0).bindSheet($$this.playerSettingsVisible, this.settingsSheet, {
         height: SheetSize.LARGE, dragBar: true, backgroundColor: IMMERSIVE ? Color.Transparent : PANEL,

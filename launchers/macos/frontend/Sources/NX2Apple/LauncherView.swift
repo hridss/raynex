@@ -172,9 +172,6 @@ struct LauncherView: View {
         })) { target in
             InputSettingsSheet(model: model, gameID: target.id).environmentObject(loc)
         }
-        .sheet(item: Binding(get: { model.diagUploadFor.map(OptionsTarget.init) }, set: { model.diagUploadFor = $0?.id })) { target in   // 上传给开发者（游戏库菜单 / 控制口）
-            UploadDiagnosticsSheet(model: model, gameID: target.id.isEmpty ? nil : target.id, operations: nil, fallback: "") { model.diagUploadFor = nil }.environmentObject(loc)
-        }
         .background(DownstreamPromptHost(model: model))   // 下游深度方案确认页（DownstreamConfirmSheet.swift）
         .background(CrashPromptHost(model: model))
         .background(PreviousSavePromptHost(model: model))   // 上一局读存档出事：开始前问要不要回到上一份存档；回过去后提示可以换回来       // 上次开着金手指 / 补丁时异常退出：已当场关掉，开局时通知关了哪几条
@@ -383,7 +380,7 @@ struct LauncherView: View {
                 updateButton
                 HStack(spacing: 4) {
                     // 0.6.0 动态窗口（通用壳开关后面，iPhone 总控台「五」）：有和 App 相关的作业时出现一颗圆钮——外圈进度环 + 一行小字，做完闪 ✓，
-                    //   失败 / 停下留橙色「!」，点它到总控台；没有作业、开关关着：不出现（顶栏照 #1402 只留玩家 → 手柄 → 消息 → 设置 → 报修）
+                    //   失败 / 停下留橙色「!」，点它到总控台；没有作业、开关关着：不出现（顶栏照 #1402 只留玩家 → 手柄 → 消息 → 设置）
                     if consoleEnabled && (model.dynamicJob != nil || model.dynamicDone || model.dynamicAlert) {
                         Button { installFor = nil; model.openConsoleFromTopBar() } label: {
                             HStack(spacing: 6) {
@@ -423,12 +420,6 @@ struct LauncherView: View {
                     .accessibilityValue(environmentNeedsAction ? loc.t("s2arm.env.missing") : "")
                     .controllerID("top.settings")
                 }
-                // 报错页的 ReportHint 指向这里：所有页面保持同一个全局入口。
-                Button { model.diagUploadFor = "" } label: {
-                    Label(txt("report.button"), systemImage: "exclamationmark.bubble")
-                }
-                .controllerButtonStyle(ConsoleIconButtonStyle(backgroundless: true)).launcherTooltip(txt("report.button"), placement: .below)
-                .controllerID("top.report").accessibilityIdentifier("top.report")
         }
         .padding(.trailing, 6)
         .fixedSize()   // 放在标题栏里没有宽度约束，不固定的话按钮文字会被压成省略号

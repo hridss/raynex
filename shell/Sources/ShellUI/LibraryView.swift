@@ -539,7 +539,6 @@ public struct LibraryView: View {
         a.onClearShellCloud = o.onClearShellCloud.map { act in { if !echo() { act() } } }
         a.onAddGameSource = o.onAddGameSource.map { act in { if !echo() { act() } } }
         a.onRemoveGameSource = o.onRemoveGameSource.map { act in { if !echo() { act($0) } } }
-        a.onReportProblem = o.onReportProblem.map { act in { if !echo() { act() } } }
         a.onPackOnPhone = o.onPackOnPhone.map { act in { if !echo() { act() } } }
         a.signingCertStatus = o.signingCertStatus
         a.onImportSigningCert = o.onImportSigningCert.map { act in { if !echo() { act() } } }

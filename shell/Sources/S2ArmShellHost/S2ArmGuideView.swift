@@ -1,14 +1,14 @@
 import ShellUI
 import SwiftUI
 
-/// 首次进入游戏库的引导（11-14 维护者：「ios 也做个首次进入弹窗，分三页可滑动，展示一下从哪进入设置、金手指和故障报修」）。
-///   三页横滑：① 设置在哪（右上角齿轮 = App 设置；选中游戏点「游戏设置」= 这款的设置；游戏里左上角齿轮）② 金手指在哪开 ③ 故障报修。
+/// 首次进入游戏库的引导（11-14 维护者：「ios 也做个首次进入弹窗，可滑动，展示一下从哪进入设置、金手指」）。
+///   两页横滑：① 设置在哪（右上角齿轮 = App 设置；选中游戏点「游戏设置」= 这款的设置；游戏里左上角齿轮）② 金手指在哪开。
 ///   示意图用 SwiftUI 现画（不带图片资源，文字跟 App 语言走）。看过一次就不再弹（UserDefaults seenKey）；关掉 / 跳过 / 最后一页「开始玩」都算看过。
 ///   手柄：开着时宿主把手柄输入转给这里（S2ArmShellHostModel.guideInput）：左右翻页、A 下一页 / 完成、B 关。
 struct S2ArmGuideView: View {
     @Binding var page: Int
     let close: () -> Void
-    static let pages = 3
+    static let pages = 2
 
     private static let gold = Color(red: 0.96, green: 0.83, blue: 0.55)
 
@@ -52,8 +52,7 @@ struct S2ArmGuideView: View {
         Group {
             switch i {
             case 0: SettingsArt()
-            case 1: CheatsArt()
-            default: ReportArt()
+            default: CheatsArt()
             }
         }
         .background(LinearGradient(colors: [Color(red: 0.16, green: 0.12, blue: 0.10), Color(red: 0.07, green: 0.09, blue: 0.12)], startPoint: .topLeading, endPoint: .bottomTrailing))
@@ -94,26 +93,22 @@ struct S2ArmGuideView: View {
     private static func rich(_ s: String) -> AttributedString { (try? AttributedString(markdown: s)) ?? AttributedString(s) }
 
     private func kicker(_ i: Int) -> String.LocalizationValue {
-        switch i { case 0: "Settings"; case 1: "Cheats"; default: "Report a problem" }
+        switch i { case 0: "Settings"; default: "Cheats" }
     }
     private func title(_ i: Int) -> String.LocalizationValue {
         switch i {
         case 0: "Where to find the settings"
-        case 1: "Turn cheats on one by one"
-        default: "Stuck? Send us a report"
+        default: "Turn cheats on one by one"
         }
     }
     private func lines(_ i: Int) -> [String.LocalizationValue] {
         switch i {
-        case 0: ["**Gear at the top right**: settings for the whole app, such as interface, sound and reporting a problem.",
+        case 0: ["**Gear at the top right**: settings for the whole app, such as interface and sound.",
                  "**Select a game, then the sliders button at the top (Game settings)**: this game's picture, controls, community patches and cheats.",
                  "**In a game, the gear at the top left** opens the same game settings at any time."]
-        case 1: ["Cheats matched to your game's version come built in, and they start **off**.",
-                 "In a game: **top-left gear → S-grade enhancements → Cheats**, then switch on the ones you want. Each takes effect in about a second.",
-                 "Or set them up before playing: **select a game → sliders button at the top → Cheats**."]
-        default: ["**Gear at the top right → Report a problem** at the bottom.",
-                  "Add a sentence about what happened (optional) and upload. You get a short code starting with **D-**; paste it in the group chat or a GitHub issue.",
-                  "In a game: **top-left gear → Report a problem**."]
+        default: ["Cheats matched to your game's version come built in, and they start **off**.",
+                  "In a game: **top-left gear → S-grade enhancements → Cheats**, then switch on the ones you want. Each takes effect in about a second.",
+                  "Or set them up before playing: **select a game → sliders button at the top → Cheats**."]
         }
     }
 
@@ -265,42 +260,5 @@ private struct CheatsArt: View {
             if chevron { Image(systemName: "chevron.right").font(.system(size: 7)) }
         }
         .foregroundStyle(gold ? Color(red: 0.96, green: 0.83, blue: 0.55) : .white).padding(.horizontal, 8).frame(height: 18)
-    }
-}
-
-/// 第 3 页：游戏库设置最下面的「故障报修」→ 拿到的短码（设计尺寸 300×146）
-private struct ReportArt: View {
-    var body: some View {
-        PhoneFrame {
-            ZStack(alignment: .topLeading) {
-                Color(red: 0.07, green: 0.07, blue: 0.08)
-                VStack(alignment: .leading, spacing: 5) {
-                    ForEach([shellText("Interface"), shellText("Sound")], id: \.self) { t in
-                        Text(t).font(.system(size: 7.5, weight: .semibold)).foregroundStyle(ShellPalette.muted)
-                        RoundedRectangle(cornerRadius: 5).fill(Color.white.opacity(0.07)).frame(height: 14)
-                    }
-                    HStack(spacing: 5) {
-                        Image(systemName: "exclamationmark.bubble").font(.system(size: 8.5))
-                        Text(shellText("Report a problem")).font(.system(size: 8.5, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7)
-                        Spacer(minLength: 4)
-                        Text(shellText("Report…")).font(.system(size: 7.5, weight: .bold)).foregroundStyle(.black).lineLimit(1)
-                            .padding(.horizontal, 7).frame(height: 15).background(ShellPalette.cream, in: Capsule())
-                    }
-                    .foregroundStyle(.white).padding(.horizontal, 7).frame(height: 24)
-                    .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 6)).modifier(Ring())
-                }
-                .frame(width: 150).padding(.leading, 12).padding(.top, 14)
-                Image(systemName: "arrow.right").font(.system(size: 11, weight: .bold)).foregroundStyle(Color(red: 0.96, green: 0.83, blue: 0.55))
-                    .padding(.leading, 172).padding(.top, 96)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(verbatim: "D-96EB").font(.system(size: 17, weight: .heavy, design: .rounded)).foregroundStyle(.white)
-                    Text(shellText("Paste this code in the group chat or a GitHub issue")).font(.system(size: 7.5)).foregroundStyle(ShellPalette.muted)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .padding(8).frame(width: 96, alignment: .leading)
-                .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 8))
-                .padding(.leading, 192).padding(.top, 72)
-            }
-        }
     }
 }

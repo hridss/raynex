@@ -387,9 +387,7 @@ public sealed partial class EnvironmentWindow
             panel.Children.Add(Muted(T("welcome.win.step.pc.unknownDetail")));
             var again = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 8, 0, 0) };
             again.Children.Add(Action("action.recheck", () => _ = CheckAsync(), !busy));
-            again.Children.Add(CopyReportButton(null, null, EnvironmentSummary));
             panel.Children.Add(again);
-            panel.Children.Add(ReportHintText());
             return panel;
         }
         if (report is null)
@@ -405,9 +403,7 @@ public sealed partial class EnvironmentWindow
             panel.Children.Add(CheckRow(item));
         var pcButtons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 8, 0, 0) };
         pcButtons.Children.Add(Action("action.recheck", () => _ = CheckAsync(), !busy));
-        pcButtons.Children.Add(CopyReportButton(null, null, EnvironmentSummary));
         panel.Children.Add(pcButtons);
-        panel.Children.Add(ReportHintText());
         return panel;
     }
 
@@ -417,7 +413,7 @@ public sealed partial class EnvironmentWindow
         var row = new StackPanel { Spacing = 4, Margin = new Thickness(0, 8, 0, 0) };
         row.Children.Add(new TextBlock { Text = B(item.Name), FontSize = 14.5, FontWeight = FontWeight.SemiBold,
             Foreground = Ink, TextWrapping = TextWrapping.Wrap });
-        // 有玩家句的检查项（welcome.win.check.<id>）写玩家句，作业层原文（查过哪些端口 / 服务）放悬停里、「故障报修」照带（走查：Apple 驱动那行直接露出 usbmux 端口号）
+        // 有玩家句的检查项（welcome.win.check.<id>）写玩家句，作业层原文（查过哪些端口 / 服务）放悬停里（走查：Apple 驱动那行直接露出 usbmux 端口号）
         var plain = item.Id == "metal" && item.Status == "missing" ? T("welcome.win.metal.detail")
             : text.Has("welcome.win.check." + item.Id) ? T("welcome.win.check." + item.Id) : item.Message;
         var detail = new TextBlock { Text = plain, FontSize = 13, Foreground = Brush.Parse("#A8A6A1"), TextWrapping = TextWrapping.Wrap };

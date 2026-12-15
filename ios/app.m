@@ -310,14 +310,14 @@ static void s2a_ios_suspend_enqueue(int on, const char *why) {
 }
 // 提示 / 出错页（notice.m 画；11-02 维护者：满屏、一句人话 + 下一步、和加载页同一套样子、技术细节进诊断包不上屏）。窗口还没建时只记下，建窗口时显示
 static NSString *g_msg;   // 正在屏上（或待显示）的提示，s2a_ios_clear_message 按它认
-static NSArray *g_note;   // 待显示 / 正显示的提示页参数：@[符号, 标题, 正文, 进度, 进度小字, 是否给「故障报修」, (可选) 它是否主按钮]
+static NSArray *g_note;   // 待显示 / 正显示的提示页参数：@[符号, 标题, 正文, 进度, 进度小字, 0, 0]（后两位留作接口兼容）
 static NSArray *g_note_alt;   // 第二个按钮：@[按钮字, 点了调的块]（GPU 卡住页的「退出」；别的提示页清掉）
 static NSArray *g_note_go;   // 提示页上的「仍要启动」这类继续按钮：@[按钮字, 点了调的块]（s2a_ios_ask_continue 设，别的提示页清掉）
 static UIView *g_note_view;
 #if TARGET_OS_TV
 static __weak UIButton *g_note_focus;   // 提示页上遥控器焦点先落的按钮（主按钮，没有主按钮取第一颗），S2AGameVC preferredFocusEnvironments 读
 #endif
-// 电视（#1758）：提示页上的按钮遥控器按不到，玩家只能强退。tvOS 模拟器实测：缺省首焦点不在页上，按一下落到左上角报修小按钮，
+// 电视（#1758）：提示页上的按钮遥控器按不到，玩家只能强退。tvOS 模拟器实测：缺省首焦点不在页上，
 //   从那里再怎么按方向也走不到页中间的主按钮，确认键也不触发；另外游戏根控制器关着系统接管（controllerUserInteractionEnabled = NO，
 //   B 键不退桌面，见 play_layout.h），Siri 遥控器在系统里也算手柄，实机上方向 / 确认键可能不交给 UIKit（模拟器遥控器不受这个开关影响，实机待证）。
 //   提示页在屏上时打开系统接管、焦点落到主按钮（S2AGameVC preferredFocusEnvironments）；收起时关回去。g_note_view 每次变动（建 / 收）后调；iPhone / iPad 不编
@@ -332,21 +332,14 @@ static void note_focus_sync(void) {
 }
 static void note_drop(void) { [g_note_view removeFromSuperview]; g_note_view = nil; note_focus_sync(); }
 static UIView *g_help; static NSArray *g_help_args; static void (*g_help_recheck)(void);   // 缺资源包说明页（见 s2a_ios_show_pack_help）
-void s2a_diag_report(void);
 static void note_build(void) {
     [g_note_view removeFromSuperview]; g_note_view = nil;
     if (!g_root || !g_note) { note_focus_sync(); return; }
     NSMutableArray *bs = [NSMutableArray array]; UIButton *lead = nil;   // lead：主按钮（电视上焦点先落它）
     if (g_note_go) { void (^go)(void) = g_note_go[1]; [bs addObject:lead = s2a_notice_button(g_note_go[0], YES, ^(UIButton *b) { b.enabled = NO; go(); })]; }
     if (g_note_alt) { void (^alt)(void) = g_note_alt[1]; [bs addObject:s2a_notice_button(g_note_alt[0], NO, ^(UIButton *b) { b.enabled = NO; alt(); })]; }
-    // 「故障报修」（诊断一键上传，11-13：取代原「复制诊断」「导出诊断包」两个按钮；上传失败时弹窗里退回导出）。
-    //   初启失败页（g_note[6] 为真）它是主按钮：那页的诊断文字 host_main.c 已写进 host.log，随诊断包一起传
-    if ([g_note[5] boolValue]) { BOOL primary = g_note.count > 6 && [g_note[6] boolValue];
-        UIButton *r = s2a_notice_button(S2AL(@"diag.report.title"), primary, ^(UIButton *b) { (void)b; s2a_diag_report(); });
-        [bs addObject:r]; if (primary && !lead) lead = r; }
     g_note_view = s2a_notice_page(g_root.bounds, g_note[0], g_note[1], g_note[2], [g_note[3] floatValue], [g_note[4] length] ? g_note[4] : nil, bs);
     [g_root addSubview:g_note_view];
-    { void s2a_report_gear_attach(UIView *); s2a_report_gear_attach(g_note_view); }   // 左上角「故障报修」按钮
 #if TARGET_OS_TV   // 焦点先落主按钮，没有主按钮取第一颗：缺省会落到最靠左上的那颗（上面的左上角按钮），不是这页该按的
     g_note_focus = lead ?: bs.firstObject;
 #else
@@ -379,8 +372,9 @@ static void after_diag_prompt(void (^show)(void)) {
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC / 2), dispatch_get_main_queue(), ^{ after_diag_prompt(show); }); return; }
     show();
 }
-// 可从任意线程调（导入资源的后台线程用它刷进度）：主线程上直接改，别的线程派回主线程。done / total：total > 0 时画进度条；diag：给「导出诊断包」按钮
+// 可从任意线程调（导入资源的后台线程用它刷进度）：主线程上直接改，别的线程派回主线程。done / total：total > 0 时画进度条；diag：保留签名兼容，不再挂报修按钮
 void s2a_ios_show_notice(const char *symbol, const char *title, const char *body, int done, int total, int diag) {
+    (void)diag;
     title = host_text(title); body = host_text(body);
     NSString *sy = @(symbol), *t = @(title), *b = @(body ?: ""), *key = [NSString stringWithFormat:@"%@\n\n%@", t, b];
     NSArray *n = @[sy, t, b, @(total > 0 ? (float)done / total : -1.0f), total > 0 ? [NSString stringWithFormat:S2AL(@"notice.batch"), done < total ? done + 1 : total, total] : @"", @(diag != 0)];
@@ -397,7 +391,7 @@ static int ask_continue(const char *symbol, const char *title, const char *body,
     dispatch_semaphore_t done = dispatch_semaphore_create(0);
     NSString *sy = @(symbol), *t = @(title), *b = @(body ?: ""), *label = @(go), *key = [NSString stringWithFormat:@"%@\n\n%@", t, b];
     NSString *backLabel = back ? @(back) : nil, *noteTitle = t;
-    NSArray *n = @[sy, t, b, @(-1.0f), @"", @YES];
+    NSArray *n = @[sy, t, b, @(-1.0f), @"", @NO];
     __block int picked = 0;   // 两颗按钮只认第一次点（ios/ask_pick.h）：点了「返回」后「仍然试试」再被点到也不放宿主线程
     dispatch_async(dispatch_get_main_queue(), ^{ after_diag_prompt(^{
         g_msg = key; g_note = n; g_note_alt = nil; [g_help removeFromSuperview]; g_help = nil; g_help_args = nil;
@@ -481,7 +475,6 @@ static void help_build(NSString *title, NSString *detail, NSString *app) {
     UIButton *btn = s2a_notice_button(S2AL(@"app.packHelp.recheckPlaced"), YES, ^(UIButton *b) { b.enabled = NO; [b setTitle:S2AL(@"app.packHelp.checking") forState:UIControlStateDisabled];
         void (*f)(void) = g_help_recheck; if (f) f(); });
     g_help = s2a_notice_help_page(g_root.bounds, title, detail, app, btn); [g_root addSubview:g_help];
-    { void s2a_report_gear_attach(UIView *); s2a_report_gear_attach(g_help); }   // 左上角「故障报修」按钮
     // 测试开关（真机验收没法点屏）：S2A_PACK_RECHECK_AUTO=<秒> 每隔这么久代按一次「重新检查」，说明页收起即停
     { static int armed; const char *e = getenv("S2A_PACK_RECHECK_AUTO"); double sec = e ? atof(e) : 0;
       if (sec > 0 && !armed) { armed = 1; LOG("说明页：测试开关 S2A_PACK_RECHECK_AUTO=%s，每 %.0f 秒代按「重新检查」", e, sec);
@@ -504,7 +497,7 @@ void s2a_ios_hide_notice(void) {
 }
 // Called on the render thread only for attach failure, before GPU emulation.
 // Leave UIKit and diagnostic export alive instead of throwing across NativeAOT.
-// 直连安全网提示页（host_main.c 起游戏主线程前、本款直连已连续失败满 3 次时调，宿主线程）：同一套提示页样子（notice.m），一句话 + 「导出诊断包」「仍然启动」。
+// 直连安全网提示页（host_main.c 起游戏主线程前、本款直连已连续失败满 3 次时调，宿主线程）：同一套提示页样子（notice.m），一句话 + 「仍然启动」。
 //   诊断信息（失败记录）进 host.log、随诊断包带走，不上屏（11-02 维护者：内部词不上屏）。阻塞到玩家点「仍然启动」才返回；宿主在主线程上时也一样等（审计 P2-16），见 s2a_ios_wait_ui_signal
 @interface S2ADguardTarget : NSObject { @public dispatch_semaphore_t go; UIView *page; BOOL pending, device; } @end
 @implementation S2ADguardTarget
@@ -513,11 +506,10 @@ static S2ADguardTarget *g_dguard_target;
 // 提示页（主线程，g_root 已建）
 static void dguard_build(S2ADguardTarget *t) {
     __weak S2ADguardTarget *w = t;
-    UIButton *diag = s2a_notice_button(S2APICK(S2A_DGUARD_DIAG), NO, ^(UIButton *b) { (void)b; s2a_diag_report(); });
     UIButton *go = s2a_notice_button(S2APICK(S2A_DGUARD_GO), YES, ^(UIButton *b) { (void)b; S2ADguardTarget *x = w; if (!x) return; [x->page removeFromSuperview]; x->page = nil; dispatch_semaphore_signal(x->go); });
     UIView *page = t->device   // 上一局已知不是直连（这台设备给不了这款要的内存）：换说明，「仍然启动」照常
-        ? s2a_notice_page(g_root.bounds, @"memorychip", S2APICK(S2A_DGUARD_DEVICE_TITLE), S2APICK(S2A_DGUARD_DEVICE_MSG), -1, nil, @[diag, go])
-        : s2a_notice_page(g_root.bounds, @"exclamationmark.triangle.fill", S2APICK(S2A_DGUARD_TITLE), S2APICK(S2A_DGUARD_MSG), -1, nil, @[diag, go]);
+        ? s2a_notice_page(g_root.bounds, @"memorychip", S2APICK(S2A_DGUARD_DEVICE_TITLE), S2APICK(S2A_DGUARD_DEVICE_MSG), -1, nil, @[go])
+        : s2a_notice_page(g_root.bounds, @"exclamationmark.triangle.fill", S2APICK(S2A_DGUARD_TITLE), S2APICK(S2A_DGUARD_MSG), -1, nil, @[go]);
     t->page = page; [g_root addSubview:page]; [g_root bringSubviewToFront:page];
     LOG("直连安全网：提示页已显示");
 }
@@ -536,7 +528,7 @@ void s2a_ios_dguard_prompt(const char *diag, int device) {   // device = 1：上
     s2a_ios_wait_ui_signal(t->go);
 }
 void s2a_ios_render_init_failed(void) {
-    LOG("【红】iOS 渲染初始化失败：请求暂停游戏并显示错误，保留日志与诊断入口");
+    LOG("【红】iOS 渲染初始化失败：请求暂停游戏并显示错误，保留日志");
     // Serialize the terminal state with UIKit foreground notifications, so a
     // foreground callback cannot undo the failure's guest freeze.
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -639,18 +631,17 @@ static NSString *init_fail_reason(NSString *cid, unsigned long long need_mb, uns
     return S2AL(@"initFail.reason.generic");   // dguard_limit、unknown 与码表外
 }
 // 初启失败页（host_main.c failed_session，宿主线程；审计 #1534 P1-4）：初启失败 = 本进程终局，不在本进程重试。
-//   原先直接 _exit，玩家只看到 App 自己消失；现在停在提示页：玩家话术一句 +「故障报修」，请玩家从后台划掉再打开（新进程是唯一干净的重置）。
-//   上屏只有玩家话术（标题 + 按码的一句原因 + 下一步）；内部摘要只在诊断里（11-02 维护者：内部词不上屏），诊断文字 host_main.c 已写进 host.log、随「故障报修」的诊断包带走。
+//   原先直接 _exit，玩家只看到 App 自己消失；现在停在提示页：玩家话术一句，请玩家从后台划掉再打开（新进程是唯一干净的重置）。
+//   上屏只有玩家话术（标题 + 按码的一句原因 + 下一步）；内部摘要只在诊断里（11-02 维护者：内部词不上屏），诊断文字 host_main.c 已写进 host.log、随诊断包带走。
 //   复用渲染失败的终局标记：回前台不恢复游戏、不再碰服务层焦点 / GPU 闸门（s2a_ios_suspend）
 void s2a_ios_init_failed(const char *code_id, unsigned long long need_mb, unsigned long long have_mb) {
     NSString *t = S2AL(@"initFail.title");
-    NSString *b = [NSString stringWithFormat:@"%@\n%@", init_fail_reason(@(code_id ?: "unknown"), need_mb, have_mb),
-                   [NSString stringWithFormat:S2AL_TV(@"initFail.next"), S2AL(@"diag.report.title")]];
+    NSString *b = [NSString stringWithFormat:@"%@\n%@", init_fail_reason(@(code_id ?: "unknown"), need_mb, have_mb), S2AL_TV(@"initFail.next")];
     NSString *key = [NSString stringWithFormat:@"%@\n\n%@", t, b];
     dispatch_async(dispatch_get_main_queue(), ^{
         atomic_store(&g_render_failed, 1);
         s2a_controller_set_foreground(0); s2a_guest_freeze(1);
-        g_msg = key; g_note = @[@"exclamationmark.triangle.fill", t, b, @(-1.0f), @"", @YES, @YES];
+        g_msg = key; g_note = @[@"exclamationmark.triangle.fill", t, b, @(-1.0f), @"", @NO, @NO];
         [g_help removeFromSuperview]; g_help = nil; g_help_args = nil; note_build();
         if (g_note_view) [g_root bringSubviewToFront:g_note_view];
         LOG("初启失败页（码 %s）：%s", code_id ?: "unknown", g_note_view ? "已显示" : "窗口还没建，建好窗口再画");
@@ -898,7 +889,7 @@ void s2a_mic_notice(int reason) {
     audio_category_apply();
     [NSNotificationCenter.defaultCenter addObserverForName:NSUserDefaultsDidChangeNotification object:nil queue:nil usingBlock:^(NSNotification *n) { (void)n;
         if (audio_choice() != atomic_load(&g_audio_play)) audio_category_apply(); }];   // 游戏库设置页里改的
-    { void s2a_diag_boot(void); s2a_diag_boot(); }   // 导出诊断包（diag.m）：订阅 MetricKit、设置页开关回前台时检查
+    { void s2a_diag_boot(void); s2a_diag_boot(); }   // 诊断初始化（diag.m）：订阅 MetricKit、设置页开关回前台时检查
 #if !TARGET_OS_TV   // 电视没有电池
     UIDevice.currentDevice.batteryMonitoringEnabled = YES;
     void (^battery)(NSTimer *) = ^(NSTimer *t) { (void)t; UIDevice *d = UIDevice.currentDevice; UIDeviceBatteryState st = d.batteryState;
@@ -1052,11 +1043,9 @@ void s2a_brightness_hold_log(void) {
 // 主屏长按快捷操作（Info.plist UIApplicationShortcutItems，定义在 ios/shortcuts.json，runtime/build.mk 写入）：
 //   维护者 11-02「App 不是可以在主界面摁住弹出快捷设置么」——10-27 runtime/home-actions 分支做过、没合入 main；这里只接 main 现成的三条流程
 //   冷启动（App 没开时选）：置开关，走原有打开流程；热启动（游戏开着时选）：就地执行
-void s2a_diag_export(void);
 void s2a_diag_open_menu(void);
-// 主屏快捷操作（ios/shortcuts.json）。多款容器打开先是游戏库、游戏界面点了 Play 才建，原先三项都挂在游戏界面上，
-//   在库里要么没反应、要么弹游戏内的退出框（11-11 宿主梳理）。现在：诊断包不依赖游戏界面、点了就导出分享；设置在库里直达
-//   游戏库设置（单款壳仍开游戏内设置）；「存档管理」删掉（库里不知道是哪款），改在长按游戏卡片里
+// 主屏快捷操作（ios/shortcuts.json）：只有「设置」。多款容器打开先是游戏库、游戏界面点了 Play 才建，
+//   设置在库里直达游戏库设置（单款壳仍开游戏内设置）；「存档管理」删掉（库里不知道是哪款），改在长按游戏卡片里
 static _Atomic int g_game_picked;   // 本进程已选过游戏（选上之后才放行 sceneDidBecomeActive 起宿主）
 static _Atomic int g_open_shell_settings;   // 冷启动点了「设置」：游戏库出现时打开游戏库设置（S2ArmShellHostView 经 s2a_shell_take_open_settings 取走）
 int s2a_shell_take_open_settings(void) { return atomic_exchange(&g_open_shell_settings, 0); }   // s2a_shell.h；主线程
@@ -1065,11 +1054,7 @@ static void home_shortcut(NSString *type, BOOL cold, UIViewController *presenter
     (void)presenter;
     LOG("主屏快捷操作：%s（%s）", type.UTF8String, cold ? "冷启动" : "运行中");
     BOOL library = s2a_launch_ctx_container() && !atomic_load(&g_game_picked);
-    if ([type isEqualToString:@"dev.s2arm.diag"]) {
-        // 冷启动等窗口和界面起来（1 秒）再导出；运行中直接导出。diag.m 在库里取游戏库窗口弹分享面板
-        if (cold) dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC), dispatch_get_main_queue(), ^{ s2a_diag_export(); });
-        else s2a_diag_export();
-    } else if ([type isEqualToString:@"dev.s2arm.settings"]) {
+    if ([type isEqualToString:@"dev.s2arm.settings"]) {
         if (library) {
             // 游戏库设置：冷启动记下、库界面出现时打开；运行中直接通知库界面（ShellUI LibraryView 收 S2AShellOpenSettings）
             if (cold) atomic_store(&g_open_shell_settings, 1);
@@ -1096,7 +1081,7 @@ static void library_play_go(const char *gid, S2ASceneDelegate *sd);
 // 崩了能恢复（11-13 维护者改定：补丁 / 金手指是玩家主动开的，开局前不再问；崩了下次进来自动关掉、告诉玩家关了什么，想用去设置里再开）：
 //   上一局死在前台、死的就是这一款（会话标记是整个 App 一份，runtime/src/sesdiag.c；靠上次点开始的那款 S2ALastGameId 认）、当时开着金手指 /
 //   玩家开的未验证社区补丁（ios/game_options.m）→ 启动这一局之前关掉它们（社区补丁要在装载前关才不再带进这一局），进游戏后横幅告诉玩家。
-//   记下已处理，进游戏后 diag.m 不再处理一遍（只问发诊断）
+//   记下已处理，进游戏后 diag.m 不再处理一遍
 //   v0.4.1：只关出事的那份（game_options.m s2a_ios_crash_pick_for），并记下这局开着的（s2a_ios_crash_session_begin）。
 //   多款容器一律在这里处理（g_s2a_crash_asked 先置上）：原先上一局死的是别的游戏时这里提前返回、没置标记，进游戏后 diag.m 会把这一款开着的关掉
 NSArray<NSDictionary *> *s2a_ios_crash_decide_for(NSString *gid);
@@ -1115,7 +1100,7 @@ static void crash_auto_off(const char *gid) {
     if (!items.count) return;
     NSString *names = [[items valueForKey:@"name"] componentsJoinedByString:S2AL(@"common.listSeparator")];
     LOG("崩溃恢复：%s 上一局开着 %s 时死在前台，这一局启动前已关掉（玩家可在设置里再开）", gid, names.UTF8String);
-    { void s2a_diag_note_crash_off(NSString *); s2a_diag_note_crash_off(names); }   // 进游戏后诊断询问（diag.m，上次死在前台必问）一并说，不另弹横幅
+    { void s2a_diag_note_crash_off(NSString *); s2a_diag_note_crash_off(names); }   // 进游戏后提示条（diag.m）说
 }
 // ---------- 0.6.0 快照：游戏库长按卡片「回到上次存下的这一刻」 ----------
 // 有没有：这款快照目录里有完整清单，且玩家开着快照、或这一局只是因地址放不下关了快照（照样能恢复，snapsw.c s2a_snap_restore_offered）；玩家关了快照一律 0
@@ -1828,7 +1813,7 @@ static void widget_open(NSURL *url, void *ctx) {
     if (!s2a_shell_library_vc || !s2a_shell_set_play_handler) {
         UIViewController *vc = [S2AGameVC new]; vc.view.backgroundColor = UIColor.blackColor; g_root = vc.view; self.window.rootViewController = vc;
         LOG("【红】多款容器：这个壳没带游戏库界面（出壳要 make ios S2A_SHELLUI=1），不起游戏");
-        s2a_ios_show_notice("exclamationmark.triangle.fill", S2AL(@"app.noLibrary.title").UTF8String, S2AL(@"app.noLibrary.body").UTF8String, 0, 0, 1);
+        s2a_ios_show_notice("exclamationmark.triangle.fill", S2AL(@"app.noLibrary.title").UTF8String, S2AL(@"app.noLibrary.body").UTF8String, 0, 0, 0);
         return;
     }
     NSString *cat = [@(s2a_launch_ctx_bundle_dir()) stringByAppendingPathComponent:@"s2a_catalogue.json"];

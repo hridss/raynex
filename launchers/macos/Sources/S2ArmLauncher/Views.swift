@@ -410,7 +410,6 @@ struct SettingsView: View {
     var body: some View {
         WorkspacePage {
             WorkspaceHeading(title:"设置",subtitle:"",symbol:"slider.horizontal.3") {
-                Button(L("导出诊断包…"),action:store.exportDiagnostics).platformButtonStyle()
             }
             HStack(alignment:.top,spacing:WorkspaceLayout.sectionSpacing) {
                 GlassPanel(title:"语言与外观",symbol:"paintpalette") {

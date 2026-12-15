@@ -704,7 +704,6 @@
 文件	pack/jobs/core.py
 文件	pack/jobs/devcert.py
 文件	pack/jobs/diag.py
-文件	pack/jobs/diag_upload.py
 文件	pack/jobs/diagcode.py
 文件	pack/jobs/downstream.py
 文件	pack/jobs/early.py

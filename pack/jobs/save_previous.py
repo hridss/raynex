@@ -135,7 +135,7 @@ def restore(c):
                     except OSError:
                         stuck.append(back.name)
                 print(f"回到上一份存档失败：{d.name}：{error!r}；换不回的：{stuck}", flush=True)  # 非玩家句
-                fail(c, "没能回到上一份存档，存档保持原样。" if not stuck else "没能回到上一份存档，而且有存档没能换回原样，请导出诊断包。",
+                fail(c, "没能回到上一份存档，存档保持原样。" if not stuck else "没能回到上一份存档，而且有存档没能换回原样。",
                      "previous_failed")
         _outcome_path(c, game["id"]).unlink(missing_ok=True)   # 回过去了：这次的提示已处理，下一局按新结果再判
         return dict(restored=len(done), saveIds=[d.name for d in done])

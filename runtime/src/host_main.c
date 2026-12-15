@@ -199,7 +199,7 @@ static void failed_session(int code, unsigned long long need_mb, unsigned long l
         static char diag[8192]; char lp[1100];
         snprintf(lp, sizeof lp, "%s/host.log", s2a_launch_ctx_get()->log_dir);   // main 开头已核上下文可用
         s2a_init_fail_diag_file(diag, sizeof diag, code, s2a_main_build_id(), DMSH_CHAIN, lp);
-        LOG("初启失败诊断（随「故障报修」的诊断包带走）：\n%s", diag);
+        LOG("初启失败诊断（随诊断包带走）：\n%s", diag);
         if (need_mb || have_mb) LOG("初启失败：这款要 %llu MB，这次给了 %llu MB（提示页原因句带这两个数）", need_mb, have_mb);
         s2a_logcon_flush();
         // 上屏文案在 iOS 字符串表（initFail.*，六种界面语言）：这里只交码 id 和两个数，ios/app.m 按码 id 取句、拼数字

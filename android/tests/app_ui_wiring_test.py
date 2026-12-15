@@ -33,7 +33,7 @@ FILES = {
     'en': RES / 'values/strings.xml',
     'zh': RES / 'values-zh/strings.xml',
 }
-APP_ITEMS = ['importButton', 'fpsOverlay', 'quality', 'qualityNote', 'ldnButton', 'exportButton']   # exportButton = 故障报修（保存到文件在报修页里）
+APP_ITEMS = ['importButton', 'fpsOverlay', 'quality', 'qualityNote', 'ldnButton']
 GAME_ITEMS = ['modsGame', 'stallRow', 'importSaveButton', 'exportSaveButton', 'exportBackupButton', 'patchesButton', 'languageButton',
               'languageNote', 'modsHeader', 'modsZip', 'modsFolder', 'modsList', 'modsNote']
 
@@ -101,7 +101,7 @@ def problems(src):
     # 面板两节：分组卡片（SettingsCards）。App 项只出现在 buildAppCards，本款项只出现在 buildGameCards
     app_cards = body(lib, 'private android.view.View buildAppCards()')
     game_cards = body(lib, 'private android.view.View buildGameCards()')
-    for call in ('this::showImportHelp', 'this::openPack', 'this::showReport',
+    for call in ('this::showImportHelp', 'this::openPack',
                  'AndroidLdnSettings.show(this)', 'AndroidNextendoSettings.show(this)'):
         need(call in app_cards and call not in game_cards, 'sections: %s is an App setting' % call)
     for call in ('this::showSaveManage', 'showModsDialog()',
@@ -194,15 +194,15 @@ class AppUiWiringTest(unittest.TestCase):
             ('shelf', 'controllerCount.setText(String.valueOf(ControllerList.names().size()));', 'controllerCount.setText(String.valueOf(0));',
              'controller count: real connected controllers'),
             ('shelf', 'if (inputs != null) inputs.registerInputDeviceListener(padWatch, null);\n', '', 'controller count: follows plug / unplug'),
-            ('library', 'this::showImportHelp', 'this::showReport', 'sections: this::showImportHelp is an App setting'),
-            ('library', 'this::showSaveManage', 'this::showReport', 'sections: this::showSaveManage is a Game setting'),
+            ('library', 'this::showImportHelp', 'this::showSaveManage', 'sections: this::showImportHelp is an App setting'),
+            ('library', 'this::showSaveManage', 'this::showImportHelp', 'sections: this::showSaveManage is a Game setting'),
             ('library', 'gameSection.setVisibility(section == PANEL_GAME ?', 'gameSection.setVisibility(true ?', 'sections: opening one hides the other'),
             ('library', 'appSection.addView(appCardsView);', 'gameSection.addView(appCardsView);', 'sections: both sections fill from card builders'),
             ('library', 'close.setOnClickListener(v -> closePanel());', 'close.setOnClickListener(v -> { });', 'sections: the close button uses closePanel'),
             ('shelf', 'refreshImports.setOnClickListener(v -> listener.refreshImports());', 'refreshImports.setOnClickListener(v -> { });',
              'empty library: Refresh and How to copy them in buttons'),
             ('library', 'SettingsCards.Row.action(getString(R.string.appsettings_import), getString(R.string.appsettings_import_note), this::showImportHelp)',
-             'SettingsCards.Row.action(getString(R.string.appsettings_import), getString(R.string.appsettings_import_note), this::showReport)',
+             'SettingsCards.Row.action(getString(R.string.appsettings_import), getString(R.string.appsettings_import_note), this::openPack)',
              'empty library: same import help as the settings button'),
             ('main', 'debugPanel = !gameMode || BuildConfig.DEBUG;', 'debugPanel = true;', 'load page: the debug panel is for the diagnostic app'),
             ('main', '            if (loadPage != null) loadPage.setVisibility(android.view.View.GONE);   // 起局已受理', '            // 起局已受理',

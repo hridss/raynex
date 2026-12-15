@@ -194,7 +194,6 @@ void s2a_loadpage_attach(UIView *root) {
 static void page_build(UIView *root, int first) {
     g_page = [[S2ALoadPage alloc] initWithFrame:root.bounds firstRun:first];
     [root addSubview:g_page]; [g_page refresh];
-    { void s2a_report_gear_attach(UIView *); s2a_report_gear_attach(g_page); }   // 左上角「故障报修」按钮（加载 / 解包时也找得到上传入口）
     __weak S2ALoadPage *w = g_page;
     g_page.timer = [NSTimer scheduledTimerWithTimeInterval:0.25 repeats:YES block:^(NSTimer *t) { (void)t;
         S2ALoadPage *pg = w; if (!pg) return;

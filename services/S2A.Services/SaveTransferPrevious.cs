@@ -52,7 +52,7 @@ public static partial class SaveTransfer
                 if (S2ASaveTransaction.RestorePrevious(back) is string undo) { stuck.Add(Path.GetFileName(back)); System.Console.Error.WriteLine("换回失败：" + Path.GetFileName(back) + "：" + undo); }
             throw new Failure("save_previous_failed", stuck.Count == 0
                 ? T("没能回到上一份存档，存档保持原样。", "Couldn’t go back to the previous save. Your save is unchanged.")
-                : T("没能回到上一份存档，而且有存档没能换回原样，请导出诊断包。", "Couldn’t go back to the previous save, and some saves couldn’t be switched back. Please export a diagnostic report."));
+                : T("没能回到上一份存档，而且有存档没能换回原样。", "Couldn’t go back to the previous save, and some saves couldn’t be switched back."));
         }
         return new() { ["restored"] = done.Count, ["saveIds"] = new JsonArray(done.Select(d => (JsonNode)Path.GetFileName(d)).ToArray()) };
     }

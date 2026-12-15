@@ -517,7 +517,6 @@ public final class S2ArmShellHostModel {
                      onDeleteGame: { [weak self] id, saves in self?.deleteGame(id, saves: saves) },
                      onManageSaves: { [weak self] id in self?.manageSaves(id) })
         actions.onReorderGames = { [weak self] sources, before in self?.reorderGames(sources, before: before) ?? false }
-        actions.onReportProblem = { s2a_shell_report_problem() }
         actions.onManageStorage = { [weak self] in self?.storageOpen = true }   // 设置 →「存储」（#1606）：只读总览
         #if !os(tvOS)
         actions.signingCertStatus = { String(cString: s2a_shell_cert_status()) }   // 签名证书（0.6.0，宿主 ios/cert_import.m）：手机上自己签导入的游戏用哪张
@@ -539,7 +538,7 @@ public final class S2ArmShellHostModel {
         actions.snapshotAvailable = { id in s2a_shell_snapshot_available(id) != 0 }
         actions.onRestoreSnapshot = { [weak self] id in
             guard let self, let g = self.allGames.first(where: { $0.id == id }), g.game.state == .playable else { return }
-            s2a_shell_restore_snapshot(id) }   // 故障报修（宿主 ios/diag.m：可不填的一句说明 + 打包上传、给短码）
+            s2a_shell_restore_snapshot(id) }   // 存档恢复完成
         actions.onDeleteSnapshot = { [weak self] id in self?.deleteSnapshot(id) }   // 游戏库长按「删除这一刻」（玩家确认过）
         return actions
     }

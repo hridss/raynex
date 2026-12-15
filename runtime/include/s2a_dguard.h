@@ -1,5 +1,5 @@
 // 直连安全网（玩家包，10-30 维护者 拍板）：同一款直连连续起局失败 3 次（首帧前崩，或首帧后 60 秒内崩 / 被系统杀），下次起局先弹提示，
-//   请玩家先更新 S2Arm 重新出包（重新出包指纹变了、从 0 数），仍失败就导出诊断包反馈（11-07 拆通用模式：不再有兼容模式重出这条退路）。包里不带通用产物，所以只提示、不切换；运行时不判断画面。
+//   请玩家更新 S2Arm 后重新出包（重新出包指纹变了、从 0 数）（11-07 拆通用模式：不再有兼容模式重出这条退路）。包里不带通用产物，所以只提示、不切换；运行时不判断画面。
 // 计数口径（11-02 改：只数有失败证据的局）：直连起局时把「本次」记成待定行落盘；有失败证据才转正——崩溃（crash.c 崩溃处理）、
 //   前台收到内存告警（之后被系统按内存杀掉不会再有机会写盘）、出图停住看门打现场（帧又走了撤回）。下次起局待定行丢掉：被外部结束、
 //   玩家在长预热里退出、进后台被回收都不是直连失败（11-02 怪猎：64 秒预热中退出 / 被工具结束攒满 3 次，误弹提示页）。
@@ -17,10 +17,8 @@ extern "C" {
 #define S2A_DGUARD_OK_NS 60000000000ull    // 首帧后前台累计多久算成功玩过
 #define S2A_DGUARD_TITLE "这款游戏最近几次都没能启动"
 #define S2A_DGUARD_TITLE_EN "This game hasn't started the last few times"
-#define S2A_DGUARD_MSG "请先把 电脑上的 S2Arm 更新到最新版，再对这款游戏点「装到 iPhone」重新装一次；还是不行，请点「上传给开发者」，把显示的短码发给我们。"
-#define S2A_DGUARD_MSG_EN "Update S2Arm on your computer to the latest version, then choose \"Install on iPhone\" for this game to reinstall it. If it still doesn't work, tap \"Upload to developers\" and send us the code it shows."
-#define S2A_DGUARD_DIAG "故障报修"
-#define S2A_DGUARD_DIAG_EN "Report a problem"
+#define S2A_DGUARD_MSG "请先把 电脑上的 S2Arm 更新到最新版，再对这款游戏点「装到 iPhone」重新装一次。"
+#define S2A_DGUARD_MSG_EN "Update S2Arm on your computer to the latest version, then choose \"Install on iPhone\" for this game to reinstall it."
 #define S2A_DGUARD_GO "仍然启动"
 #define S2A_DGUARD_GO_EN "Start anyway"
 // 已知归因、不是直连的失败（D-GYNE：游戏要的堆超出宿主给的地址窗口、svc 回了内存不足，游戏没理会照样访问崩出 SIGBUS——重新出包没用）：

@@ -13,7 +13,7 @@ final class PlayerError {
 
     private PlayerError() { }
 
-    /** 只看异常本身归类：认不出的归 OTHER（下一步是导出诊断包），不猜。 */
+    /** 只看异常本身归类：认不出的归 OTHER，不猜。 */
     static Reason reason(Throwable error) {
         String m = String.valueOf(error == null ? null : error.getMessage());
         if (m.contains("No space left") || m.contains("ENOSPC")) return Reason.NO_SPACE;

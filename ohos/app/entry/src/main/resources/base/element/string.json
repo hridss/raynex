@@ -217,18 +217,6 @@
       "value": "锐利"
     },
     {
-      "name": "diagnostics_collecting",
-      "value": "正在整理日志…"
-    },
-    {
-      "name": "diagnostics_saved",
-      "value": "已保存：%s。把这个文件发给开发者即可。"
-    },
-    {
-      "name": "diagnostics_save_failed",
-      "value": "没能保存：%s"
-    },
-    {
       "name": "display_title",
       "value": "画面"
     },
@@ -283,22 +271,6 @@
     {
       "name": "choose_package",
       "value": "选择游戏包"
-    },
-    {
-      "name": "diagnostics_title",
-      "value": "运行诊断"
-    },
-    {
-      "name": "crash_last_session",
-      "value": "上次 %s 没有正常结束。"
-    },
-    {
-      "name": "diagnostics_no_errors",
-      "value": "日志里没有找到明确的错误行；导出完整日志更有帮助。"
-    },
-    {
-      "name": "export_logs",
-      "value": "导出日志"
     },
     {
       "name": "controller_connected",
@@ -491,10 +463,6 @@
     {
       "name": "touchscreen",
       "value": "触屏"
-    },
-    {
-      "name": "runtime_logs",
-      "value": "运行日志"
     },
     {
       "name": "back",
@@ -791,10 +759,6 @@
     {
       "name": "package_exists",
       "value": "手机上已有「%s」，为保护资源和存档未覆盖；如需重装请先在游戏库删除"
-    },
-    {
-      "name": "diagnostics_file_name",
-      "value": "Raynex-诊断-%s.txt"
     }
   ]
 }

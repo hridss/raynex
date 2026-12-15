@@ -543,7 +543,7 @@ class LogCauses(JobCase):
         error, d = self.mac_refresh(["【黄】直连缺口：配置推导不支持本款：unsupported graphics API: unknown（没有 NVN / Vulkan / OpenGL 任一接口的证据）",
                                      "【红】05F42564C82B0000 直连单轨停在 直连配置推导：直连缺口：配置推导不支持本款（direct_profile rc=3）"])
         self.assertEqual(error.code, "graphics_api_unsupported")
-        self.assertEqual(d["summary"], "这款游戏暂时出不了包：没认出它用的图形接口（NVN / Vulkan / OpenGL）。请把诊断发给我们，我们会核对是不是没认出来。")
+        self.assertEqual(d["summary"], "这款游戏暂时出不了包：没认出它用的图形接口（NVN / Vulkan / OpenGL）。")
         self.assertEqual(d["suggestion"], RECOVERY["graphics_api_unsupported"])
 
     def test_base_shell_only_says_incomplete_base(self):
@@ -618,10 +618,10 @@ class LogCauses(JobCase):
             self.assertNotIn(internal, d["summary"])
 
     def test_direct_stage_without_readable_cause_asks_for_summary(self):
-        # 子日志读不到（已清 / 路径截断）：说不清是 direct 的哪一步，不猜——package_failed，下一步请玩家点「故障报修」
+        # 子日志读不到（已清 / 路径截断）：说不清是 direct 的哪一步，不猜——package_failed，下一步请玩家查看本任务日志
         error, d = self.mac_refresh(self.direct_refresh_lines(self.root / "gone/work.stage.1/build.log"))
         self.assertEqual(error.code, "package_failed")
-        self.assertIn("「故障报修」", d["suggestion"])
+        self.assertIn("查看本任务日志", d["suggestion"])
 
     def test_unclassified_failure_carries_subcommand_text_into_summary(self):
         # #1725 / #1730 / #1744（Mac 0.5.8 玩家）：判不出原因落 package_failed，错误摘要只剩「出包未完成。」。直连库子命令以 1 退出、stderr 带特征串：
@@ -832,7 +832,7 @@ class LogCauses(JobCase):
         error, d = self.mac_refresh(["【红】fixture 刷新停在 sysdata 阶段（rc=1），现行 = fixture@ex-1"])
         self.assertEqual(d["code"], "package_failed")
         self.assertEqual(d["summary"], "出包未完成。")
-        self.assertIn("「故障报修」", d["suggestion"])
+        self.assertIn("查看本任务日志", d["suggestion"])
         self.assertIn("刷新停在 sysdata 阶段", d["detail"])
 
 

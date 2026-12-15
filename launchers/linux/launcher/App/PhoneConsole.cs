@@ -512,10 +512,9 @@ public sealed partial class EnvironmentWindow
         }
         page.Children.Add(ConsoleSection("console.section.sync", sync));
 
-        // ⑥ 帮助：重看第一次的引导、故障报修（同顶栏那颗）
+        // ⑥ 帮助：重看第一次的引导
         var help = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
         help.Children.Add(Action("console.help.guide", () => { welcomeHome = true; Render(); }));
-        help.Children.Add(Action("console.help.report", () => _ = UploadDiagnosticsAsync(null, null, () => "")));
         page.Children.Add(ConsoleSection("console.section.help", help));
         Avalonia.Automation.AutomationProperties.SetAutomationId(page, "console.panel");
         return Card(page, 24);

@@ -102,37 +102,10 @@
         <item>左下</item>
         <item>右下</item>
     </string-array>
-    <string name="export_diagnostics">匯出診斷包…</string>
-    <string name="export_diagnostics_running">正在匯出診斷包…</string>
-    <string name="export_diagnostics_done">診斷包已產生：%1$s</string>
-    <string name="export_diagnostics_failed">診斷包沒產生出來。請確認手機還有空間，再試一次。</string>
-    <string name="save_diagnostics">儲存診斷包到檔案…</string>
-    <string name="save_diagnostics_done">診斷包已儲存：%1$s</string>
-    <string name="save_diagnostics_failed">診斷包沒能存到那裡。請換個位置再試一次。</string>
     <!-- 私有目录（PrivateFilesProvider）：系统文件管理器侧边栏里这个根的标题 -->
     <string name="private_files_root_title">S2Arm 檔案</string>
-    <string name="report_problem">故障報修…</string>
-    <string name="report_title">故障報修</string>
-    <string name="report_message">會上傳這台裝置的日誌和裝置資訊，幫我們找原因，然後給你一個短碼。請寫清哪款遊戲、做了什麼、看到了什麼。</string>
-    <string name="report_placeholder">必填：哪款遊戲、做了什麼、看到了什麼</string>
-    <string name="report_upload">上傳</string>
-    <string name="report_packing">正在打包診斷…</string>
-    <string name="report_uploading">正在上傳…</string>
-    <string name="report_done_message">點「前往 GitHub 發文」，診斷碼會自動填好；也可以複製短碼貼到討論串或群組裡，7 天內有效。\n儲存庫網址：%1$s</string>
-    <string name="report_copy">複製短碼</string>
-    <string name="report_post">前往 GitHub 發文</string>
-    <string name="report_retry">再試一次</string>
-    <string name="report_close">關閉</string>
-    <string name="report_fallback">上傳不了時，可以匯出診斷包或儲存到檔案，再手動傳給我們：</string>
-    <string name="report_fail_title">上傳失敗</string>
-    <string name="report_fail_network">無法連上診斷伺服器。檢查網路後點「再試一次」；也可以用「儲存診斷包到檔案…」存下來，再手動傳給我們。</string>
-    <string name="report_fail_timeout">上傳超過 %1$d 秒還沒完成（網路太慢或連線卡住），已停止。可以再試一次，或改用匯出診斷包。</string>
-    <string name="report_fail_busy">剛才上傳太頻繁，請等一分鐘再試；也可以改為匯出診斷包，手動傳給我們。</string>
-    <string name="report_fail_rejected">診斷伺服器沒收下這份診斷包。請改用匯出診斷包或儲存到檔案，手動傳給我們。</string>
-    <string name="report_fail_server">診斷伺服器暫時出了問題。過幾分鐘再試一次；也可以改用匯出診斷包，手動傳給我們。</string>
-    <string name="report_cancelled">上傳已取消。可以改用匯出診斷包，手動發給我們。</string>
-    <string name="last_session_abnormal">上一局異常結束。點「故障報修…」上傳診斷，把拿到的短碼傳給我們，能幫我們查原因。</string>
-    <string name="last_session_abnormal_reason">上一局異常結束（%1$s）。點「故障報修…」上傳診斷，把拿到的短碼傳給我們，能幫我們查原因。</string>
+    <string name="last_session_abnormal">上一局異常結束。</string>
+    <string name="last_session_abnormal_reason">上一局異常結束（%1$s）。</string>
     <string name="last_session_crash">App 當機</string>
     <string name="last_session_native_crash">原生當機，訊號 %1$d</string>
     <string name="last_session_not_responding">沒有回應</string>
@@ -267,7 +240,7 @@
     <string name="player_err_pack">遊戲包不完整或已損毀。</string>
     <string name="player_err_pack_next">從電腦重新複製一份遊戲包再匯入。</string>
     <string name="player_err_other">發生了意外。</string>
-    <string name="player_err_other_next">在遊戲庫點「故障報修…」上傳診斷，再把拿到的短碼傳給我們。</string>
+    <string name="player_err_other_next">再試一次，或重新開啟 App。</string>
     <string name="player_err_vulkan10">這台裝置的 GPU 只支援 Vulkan 1.0，不在 Raynex 安卓版支援範圍內。</string>
     <string name="player_err_vulkan10_next">支援範圍：驍龍 8 Gen 2、天璣 9000 及以上，Android 14+（Vulkan 1.1+）；Adreno 6xx–7xx、天璣 8000 系、Turnip、三星 Xclipse 盡力支援。</string>
     <string name="library_game_starting">遊戲正在啟動，稍候就會開啟…</string>
@@ -287,7 +260,7 @@
     <string name="library_deleted">已刪除「%1$s」，騰出 %2$s，存檔已保留。</string>
     <string name="library_deleted_with_saves">已刪除「%1$s」和它的存檔，騰出 %2$s。</string>
     <string name="library_delete_saves">同時刪除存檔</string>
-    <string name="library_delete_failed">沒刪成「%1$s」。重新打開 Raynex 再試一次；還是不行請在設定裡回報問題。</string>
+    <string name="library_delete_failed">沒刪成「%1$s」。重新打開 Raynex 再試一次。</string>
     <string name="library_your_games">你的遊戲</string>
     <string name="library_position">第 %1$d 個，共 %2$d</string>
     <string name="library_empty">還沒有遊戲</string>
@@ -446,15 +419,14 @@
     <string name="in_place_progress">正在核對遊戲檔案：%1$s / %2$s</string>
     <string name="mods_err_io">mod 檔案讀寫沒成功。請確認手機還有空間，再重新匯入。</string>
     <string name="export_save_write_failed">備份沒能寫到選的位置。請換個位置再試一次。</string>
-    <string name="export_save_other">請關閉正在執行的遊戲後再試一次；還是不行，請匯出診斷包傳給我們。</string>
+    <string name="export_save_other">請關閉正在執行的遊戲後再試一次。</string>
     <string name="storage_write_retry">請確認手機還有空間，再試一次。</string>
     <string name="file_picker_missing">這支手機上沒有能選檔案的 App。請安裝或開啟一個檔案管理員，再試一次。</string>
     <string name="touch_layout_err_overlap">兩個搖桿疊在一起了。把它們移開，再儲存。</string>
     <string name="touch_layout_err_place">有的按鍵放的位置不行。把它們移回螢幕內、彼此分開，再儲存。</string>
     <string name="touch_layout_err_storage">沒能寫進手機儲存空間。請確認手機還有空間，再試一次。</string>
     <string name="dguard_title">這款遊戲最近幾次都沒能啟動</string>
-    <string name="dguard_message">請把 Raynex 更新到最新版再進入這款遊戲；還是不行，請點「複製診斷資訊」把診斷資訊傳給我們。</string>
-    <string name="dguard_copy">複製診斷資訊</string>
+    <string name="dguard_message">請把 Raynex 更新到最新版再進入這款遊戲。</string>
     <string name="dguard_go">仍要啟動</string>
     <string name="save_atomic_notice">存檔提醒：目前的儲存空間不能安全儲存：儲存過程中強制結束，可能留下寫了一半的存檔。請等遊戲存完再結束。</string>
     <string name="keyboard_title">輸入</string>
@@ -467,7 +439,7 @@
     <string name="appsettings_group_link">連線</string>
     <string name="appsettings_group_picture">畫面與效能</string>
     <string name="appsettings_group_controls">控制裝置</string>
-    <string name="appsettings_group_diagnostics">診斷與報修</string>
+    <string name="appsettings_group_diagnostics">診斷</string>
     <string name="appsettings_group_about">平台與關於</string>
     <string name="appsettings_import">匯入遊戲</string>
     <string name="appsettings_import_note">放進「放這裡匯入」，啟動 / 回前景自動掃描。</string>
@@ -483,8 +455,6 @@
     <string name="appsettings_quality">全域畫質</string>
     <string name="appsettings_controllers">控制器</string>
     <string name="appsettings_controllers_note">已連接 %1$d 個</string>
-    <string name="appsettings_report">故障報修</string>
-    <string name="appsettings_report_note">上傳日誌，拿一個短碼。</string>
     <string name="appsettings_version">版本</string>
     <string name="appsettings_group_interface">介面</string>
     <string name="appsettings_interface_language">介面語言</string>
@@ -528,23 +498,17 @@
     <!-- 首次进入游戏库的引导（FirstRunGuide，同 iOS RaynexGuideView 三页） -->
     <string name="guide_kicker_settings">設定</string>
     <string name="guide_kicker_cheats">金手指</string>
-    <string name="guide_kicker_report">故障報修</string>
     <string name="guide_title_settings">設定在哪</string>
     <string name="guide_title_cheats">金手指，進遊戲逐條開啟</string>
-    <string name="guide_title_report">遇到問題，一鍵報修</string>
-    <string name="guide_settings_app">**右上角齒輪**：整個 App 的設定，畫質、連線、故障報修都在這裡。</string>
+    <string name="guide_settings_app">**右上角齒輪**：整個 App 的設定，畫質、連線都在這裡。</string>
     <string name="guide_settings_game">**選中一款遊戲，點頂欄的調節圖示（遊戲設定）**：這款的存檔、社群補丁、語言和 mod。</string>
     <string name="guide_settings_ingame">**遊戲裡右上角的齒輪**，隨時開啟遊戲內選單：按鍵位置、金手指等。</string>
     <string name="guide_cheats_import">在金手指面板點**「匯入 txt」**放進金手指檔案，**預設是關的**。</string>
     <string name="guide_cheats_ingame">遊戲裡：**右上角齒輪 → 金手指**，想用哪條就開啟哪條，約 1 秒生效。</string>
-    <string name="guide_report_where">**右上角齒輪 → 最下面的「故障報修」**。</string>
-    <string name="guide_report_code">寫一句發生了什麼（必填），點上傳，會拿到一個 **D-** 開頭的短碼，貼到群裡或 GitHub 帖子就行。</string>
-    <string name="guide_report_ingame">遊戲裡：**右上角齒輪左邊的報修鈕**。</string>
     <string name="guide_skip">跳過</string>
     <string name="guide_back">返回</string>
     <string name="guide_next">下一步</string>
     <string name="guide_start">開始玩</string>
-    <string name="guide_art_code_hint">把這個碼貼到群裡或 GitHub 帖子</string>
     <string name="odpack_entry">在手機上出包（Beta）</string>
     <string name="odpack_beta_note">Beta：建議開發者先試，歡迎回饋一起完善</string>
     <string name="odpack_how">選你手機上放遊戲原件（NSP / XCI：本體、更新、DLC）和 prod.keys 的資料夾。原件原地讀取，不用搬移。出包要幾十分鐘，期間螢幕保持常亮；有的手機（如 vivo）切到背景會被系統暫停，回到這頁接著跑，想切背景照常跑就在系統設定裡允許 Raynex 背景執行。出好後自動匯入遊戲庫。</string>

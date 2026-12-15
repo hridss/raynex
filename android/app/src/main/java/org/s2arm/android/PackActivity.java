@@ -16,21 +16,20 @@ import android.widget.TextView;
 /**
  * 在手机上出包（Beta）的页面：玩家用系统目录选择器选自己放原件和 prod.keys 的目录（记住，下次直接用；{@link PackSource}），
  * 目录里没有 prod.keys 再单独选那个文件；「开始出包」、进度条 + 当前步骤 + 最新一行输出、「取消」；
- * 失败显示真实原因，附「导出诊断」（DiagnosticExportFlow，诊断包带出包日志）；成功说「正在导入」，回游戏库由
+ * 失败显示真实原因；成功说「正在导入」，回游戏库由
  * TwoFileImport 接手装库并转到这款。出包本身在 {@link PackService}（前台服务），离开本页照常跑，回来接着看。
  */
 public final class PackActivity extends Activity {
-    private static final int SAVE_DIAGNOSTICS = 41, ASK_NOTIFICATIONS = 42, PICK_FOLDER = 43, PICK_KEYS = 44;
+    private static final int ASK_NOTIFICATIONS = 42, PICK_FOLDER = 43, PICK_KEYS = 44;
     private TextView folderText, stepText, lineText, resultText;
     private ProgressBar bar;
     private ScrollView scroll;
     // 上一次把页面滚到状态区时的状态（开始出包 / 出错 / 出好）：只在这三种变化的那一刻滚一次，平时不和玩家的手动滚动抢
     private String shownPhase = "";
-    private Button pick, start, cancel, export, back;
+    private Button pick, start, cancel, back;
     /** 点「开始出包」时缺目录 / 缺 prod.keys，选完接着开始（重建后接上）。 */
     private boolean startAfterPick;
     private static final String START_AFTER_PICK = "startAfterPick";
-    private String pendingSave;
     private static final String WAITING_ANSWER = "notifyAskWaiting", PREFS = "pack", ASKED = "notifyAsked";
     /** 通知权限只问一次、等回答再开始、重建后接上（判定在 NotifyAsk，宿主单测 android/tests/notify_ask_test.py）。 */
     private final NotifyAsk ask = new NotifyAsk(new NotifyAsk.Host() {
@@ -117,10 +116,6 @@ public final class PackActivity extends Activity {
         cancel.setText(R.string.odpack_cancel);
         cancel.setOnClickListener(v -> PackService.cancel());
         actions.addView(cancel);
-        export = new Button(this);
-        export.setText(R.string.export_diagnostics);
-        export.setOnClickListener(v -> ReportDialog.show(this, () -> exportDiagnostics(false), () -> exportDiagnostics(true)));
-        actions.addView(export);
         back = new Button(this);
         back.setText(R.string.odpack_back);
         back.setOnClickListener(v -> finish());
@@ -259,7 +254,6 @@ public final class PackActivity extends Activity {
         // 出包期间屏幕常亮：有的系统（vivo fast_freezer）把不可见的 App 连同子进程整个冻住，前台服务与唤醒锁都不豁免，熄屏也算不可见
         if (s.running) getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         else getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        export.setVisibility(!s.running && s.error != null ? View.VISIBLE : View.GONE);
         bar.setVisibility(s.running ? View.VISIBLE : View.GONE);
         bar.setIndeterminate(s.percent < 0);
         if (s.percent >= 0) bar.setProgress(s.percent);
@@ -288,14 +282,6 @@ public final class PackActivity extends Activity {
         }
     }
 
-    private void exportDiagnostics(boolean saveToFile) {
-        DiagnosticExportFlow.export(this, saveToFile, SAVE_DIAGNOSTICS, new DiagnosticExportFlow.Host() {
-            @Override public void busy(boolean busy) { export.setEnabled(!busy); }
-            @Override public void say(String text) { lineText.setText(text); }
-            @Override public void pendingSave(String name) { pendingSave = name; }
-        });
-    }
-
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
         if ((request == PICK_FOLDER || request == PICK_KEYS) && result == RESULT_OK && data != null && data.getData() != null) {
@@ -313,9 +299,5 @@ public final class PackActivity extends Activity {
             return;
         }
         if (request == PICK_FOLDER || request == PICK_KEYS) { startAfterPick = false; return; }
-        if (request == SAVE_DIAGNOSTICS && result == RESULT_OK && data != null && data.getData() != null && pendingSave != null) {
-            DiagnosticExportFlow.save(this, data.getData(), pendingSave, text -> lineText.setText(text));
-            pendingSave = null;
-        }
     }
 }

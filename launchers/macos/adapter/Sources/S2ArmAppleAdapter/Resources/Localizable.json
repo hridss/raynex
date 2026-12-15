@@ -2856,8 +2856,8 @@
   "en": "Review this task's log and failed stage, follow the repair instructions and retry. Copy the error summary when reporting the problem."
  },
  {
-  "source": "查看本任务的具体日志，修复提示的问题后重试；反馈时复制已脱敏的错误摘要。",
-  "en": "Open this task's log, fix the reported problem and retry. Copy the redacted error summary when reporting it."
+  "source": "查看本任务的具体日志，修复提示的问题后重试。",
+  "en": "Check this task's log, fix the problem it reports, and try again."
  },
  {
   "source": "核对游戏版本与引擎配置，并确认使用完整的兼容引擎源码；保留日志中的失败着色器信息反馈上游。",
@@ -4968,12 +4968,12 @@
   "en": "This deletes the game's iPhone package (IPA), resource pack, build intermediates and caches, and removes it from the library. Saves and original game files are kept."
  },
  {
-  "source": "检查当前阶段的配置推导错误，保留原始游戏输入；更新完整引擎后重新准备，仍失败时反馈错误摘要。",
-  "en": "Check the configuration inference error and keep the original input. Update the complete engine and prepare again; report the error summary if it persists."
+  "source": "检查当前阶段的配置推导错误，保留原始游戏输入；更新完整引擎后重新准备。",
+  "en": "Check the configuration derivation error for this stage and keep the original game input; update to a complete engine and prepare again."
  },
  {
-  "source": "检查着色器抽取的具体错误；确认游戏输入完整且版本一致，重新准备后仍失败时反馈摘要。",
-  "en": "Check the shader extraction error. Confirm complete, matching game inputs, prepare again, and report the summary if it persists."
+  "source": "检查着色器抽取的具体错误；确认游戏输入完整且版本一致，重新准备。",
+  "en": "Check the specific shader extraction error; make sure the game input is complete and matches the version, then prepare again."
  },
  {
   "source": "保留着色器翻译错误摘要并更新完整引擎后重试；翻译未支持的输入不能通过重新签名解决。",
@@ -4984,16 +4984,16 @@
   "en": "Check Xcode, Metal components, and the .NET SDK against the compiler error. Recheck the environment and retry; keep the previous working version and saves."
  },
  {
-  "source": "检查程序改写的首个错误；保留原始游戏文件，更新完整引擎后重试，仍失败时反馈摘要。",
-  "en": "Check the first program rewriting error. Keep the original game files, update the complete engine, and report the summary if retrying fails."
+  "source": "检查程序改写的首个错误；保留原始游戏文件，更新完整引擎后重试。",
+  "en": "Check the first program rewriting error; keep the original game files, update to a complete engine and try again."
  },
  {
   "source": "检查资源准备错误和输入目录权限，确认资源完整后重新准备；不要删除存档或上次成功的包。",
   "en": "Check resource preparation errors and input permissions, then prepare complete resources again. Do not delete saves or the last successful package."
  },
  {
-  "source": "这一步的失败还没归类：错误摘要里有失败阶段、退出码和错误原文，点「复制错误摘要」发给我们。",
-  "en": "This failure is not classified yet: the error summary has the failed stage, exit code and error text. Click \"Copy error summary\" and send it to us."
+  "source": "这一步的失败还没归类；请查看本任务日志。",
+  "en": "This step's failure hasn't been classified yet; check this task's log."
  },
  {
   "source": "磁盘空间不够：准备这个游戏需要更多空余空间。",
@@ -5240,8 +5240,8 @@
   "en": "Check the signing error in the job log. Confirm that Xcode can sign for this {0} with your account, or install with AltStore."
  },
  {
-  "source": "本体已出好，照常安装即可；没解出的追加内容不在包里，游戏里用不到那部分内容。请导出诊断反馈，解码支持后重新打包即可带上。",
-  "en": "The base game was packaged and can be installed as usual; the add-on content that could not be extracted is not in the package, so that content is unavailable in game. Please export a diagnostic report; repackage once decoding is supported to include it."
+  "source": "本体已出好，照常安装即可；没解出的追加内容不在包里，游戏里用不到那部分内容。",
+  "en": "The base game has been built and can be installed as usual; the add-on content that couldn't be unpacked isn't in the package, and the game won't need that part."
  },
  {
   "source": "已改从解包目录准备，本次照常完成，只是多花一些时间；游戏库放在 APFS 格式的磁盘上（Mac 内置盘或格式化为 APFS 的外接盘）时，各平台导出可以共用已准备好的游戏数据。",
@@ -5920,8 +5920,8 @@
   "en": "Check your network and try again. If it still fails, download the new version from the download page and install it over this one. Your current version and saves are not affected."
  },
  {
-  "source": "之前已经装到 iPhone 上的这款可以照常接着玩。点「复制错误摘要」发给我们，修好后更新 Raynex 再出一次包。",
-  "en": "If this game is already on your iPhone, you can keep playing that copy. Click Copy error summary and send it to us; after the fix, update Raynex and build again."
+  "source": "之前已经装到 iPhone 上的这款可以照常接着玩。更新 Raynex 后再出一次包。",
+  "en": "The copy of this game already installed on your iPhone keeps working. Update Raynex and export the package again."
  },
  {
   "source": "这款游戏的着色器编译目前只能在 Mac 上完成，Windows 版暂不支持；请改用 Mac 版 Raynex 出包。",
@@ -6552,8 +6552,8 @@
   "en": "Unlock the phone, check the cable, and remove it again; other games are not affected."
  },
  {
-  "source": "路径太长：把游戏库搬到盘符根目录附近的短路径（比如 D:\\Raynex），再打一次包；反馈时请带上错误摘要。",
-  "en": "Path too long: move your game library to a short path near the drive root (for example D:\\Raynex), then build again. Include the error summary when reporting."
+  "source": "路径太长：把游戏库搬到盘符根目录附近的短路径（比如 D:\\Raynex），再打一次包。",
+  "en": "Path too long: move the game library to a short path near the drive root (for example D:\\Raynex) and pack again."
  },
  {
   "source": "检查文件和票据是否完整；若另行确认 Switch 密钥版本不足，可重新导出并到「设置 → 玩家密钥」重新导入。",
@@ -6712,20 +6712,20 @@
   "en": "Recording the version now on iPhone"
  },
  {
-  "source": "这款暂时打不了包，换一款官方游戏试试；如果确定是正版游戏，点「复制错误摘要」发给我们。",
-  "en": "This game can't be packaged yet. Try an official game; if you are sure this is a retail game, click \"Copy error summary\" and send it to us."
+  "source": "这款暂时打不了包，换一款官方游戏试试。",
+  "en": "This game can't be packaged yet. Try an official game instead."
  },
  {
-  "source": "这款还没适配，点「复制错误摘要」发给我们，我们按它补上。",
-  "en": "This game isn't supported yet. Click \"Copy error summary\" and send it to us, and we'll add support."
+  "source": "这款还没适配，暂时打不了包。",
+  "en": "This game isn't supported yet and can't be packaged for now."
  },
  {
   "source": "正在传输资源",
   "en": "Transferring resources"
  },
  {
-  "source": "苹果拒绝注册这个包名（Apple 错误 9401：同一个包名在苹果那边已被占用）。请在 Impactor（Mac 上是 Xcode）里确认登录的是当初装 Raynex 用的那个 Apple ID 再装；付费开发者账号也可以到 developer.apple.com 的「Certificates, Identifiers & Profiles → Identifiers」删掉 io.s2arm.games 开头的旧包名后重试。还不行请导出诊断包反馈。",
-  "en": "Apple refused to register this App ID (Apple error 9401: the identifier is already taken on Apple's side). In Impactor (Xcode on a Mac), make sure you are signed in with the Apple ID you first installed Raynex with, then install again. With a paid developer account you can also delete the old identifier starting with io.s2arm.games under \"Certificates, Identifiers & Profiles > Identifiers\" on developer.apple.com and try again. If it still fails, export a diagnostics package and report it."
+  "source": "苹果拒绝注册这个包名（Apple 错误 9401：同一个包名在苹果那边已被占用）。请在 Impactor（Mac 上是 Xcode）里确认登录的是当初装 Raynex 用的那个 Apple ID 再装；付费开发者账号也可以到 developer.apple.com 的「Certificates, Identifiers & Profiles → Identifiers」删掉 io.s2arm.games 开头的旧包名后重试。",
+  "en": "Apple refused to register this App ID (Apple error 9401: the identifier is already taken on Apple's side). In Impactor (Xcode on a Mac), make sure you are signed in with the Apple ID you first installed Raynex with, then install again. With a paid developer account you can also delete the old identifier starting with io.s2arm.games under \"Certificates, Identifiers & Profiles > Identifiers\" on developer.apple.com and try again."
  },
  {
   "source": "机上有推完、还没解开的推送包 {0} 个：其中 {1} 个文件算已推，不重推",
@@ -6940,8 +6940,8 @@
   "en": "This computer cannot build for this platform"
  },
  {
-  "source": "游戏照常能玩，但着色器都要在游戏里现编，会明显更费电、更卡（编过的会记住）。请导出诊断反馈给我们，修好后重新出包就能提前编好。",
-  "en": "The game still runs, but every shader has to be compiled while you play, so it will use noticeably more power and stutter more (compiled shaders are remembered). Please export diagnostics and send them to us; once it is fixed, packaging again will prebuild them."
+  "source": "游戏照常能玩，但着色器都要在游戏里现编，会明显更费电、更卡（编过的会记住）。",
+  "en": "The game plays as usual, but shaders will be compiled in-game, which uses noticeably more battery and causes more stutter (compiled ones are remembered)."
  },
  {
   "source": "没说要装到哪台设备：在装机页选好 iPhone / iPad 再装。",
@@ -7064,8 +7064,8 @@
   "en": "Waiting for “{0}” to finish…"
  },
  {
-  "source": "再启动一次试试；还是这样，就在「环境检查」导出诊断包，到 GitHub 发帖附上，我们按崩溃现场修。",
-  "en": "Try starting it again. If it happens again, export a diagnostics package from Environment Check and attach it to a GitHub issue so we can fix the crash."
+  "source": "再启动一次试试；还是这样，检查游戏文件是否完整后重新导入，或更新 Raynex 后再试。",
+  "en": "Try starting the game again. If it still happens, check that the game files are complete and import them again, or update Raynex and try again."
  },
  {
   "source": "没找到要装的那台设备（{0}）：它还没和这台电脑配对过——插上数据线并解锁，在设备上点「信任」（配对过以后也可以连同一个 Wi-Fi 装）。",
@@ -7092,24 +7092,24 @@
   "en": "Install to iPhone from the computer again."
  },
  {
-  "source": "重新打开 Raynex 后点「重试」；还不行就导出诊断包发给我们。",
-  "en": "Reopen Raynex and tap Retry. If it still fails, export a diagnostics package and send it to us."
+  "source": "重新打开 Raynex 后点「重试」；还不行就重新安装 Raynex 再试。",
+  "en": "Reopen Raynex and tap Retry. If it still fails, reinstall Raynex and try again."
  },
  {
   "source": "清出空间后，重新打开 Raynex 再导入一次。",
   "en": "Free up some space, then reopen Raynex and import it again."
  },
  {
-  "source": "重新打开 Raynex 后再导入一次；还不行就导出诊断包发给我们。",
-  "en": "Reopen Raynex and import it again. If it still fails, export a diagnostics package and send it to us."
+  "source": "重新打开 Raynex 后再导入一次；还不行就重新安装 Raynex 再试。",
+  "en": "Reopen Raynex and import it again. If it still fails, reinstall Raynex and try again."
  },
  {
   "source": "检查文件是否拷完整，再打开 Raynex。",
   "en": "Check that the file was copied completely, then open Raynex again."
  },
  {
-  "source": "导出诊断包发给我们。",
-  "en": "Export a diagnostics package and send it to us."
+  "source": "重新安装 Raynex 后再试。",
+  "en": "Reinstall Raynex and try again."
  },
  {
   "source": "这个包名之前被别的签名用过（多半是你自己签名装 Raynex 时用了同一个包名），这次已自动换成新包名装好。手机上可能有两个 Raynex：新装的这个里有这台电脑装的游戏；旧的那个不再需要的话可以删掉（先导出存档）。",
@@ -8696,12 +8696,12 @@
   "en": "Package: {0} v{1} {2} {3}"
  },
  {
-  "source": "本地任务失败：Raynex 自己的文件读写不了，请导出诊断发给我们。",
-  "en": "The task failed: Raynex couldn't read or write its own files. Export diagnostics and send them to us."
+  "source": "本地任务失败：Raynex 自己的文件读写不了，请重试。",
+  "en": "Local task failed: Raynex couldn't read or write its own files. Try again."
  },
  {
-  "source": "本地任务失败：Raynex 自己的文件找不到了，请重试；还不行请导出诊断发给我们。",
-  "en": "The task failed: Raynex couldn't find its own files. Try again; if it still fails, export diagnostics and send them to us."
+  "source": "本地任务失败：Raynex 自己的文件找不到了，请重试。",
+  "en": "Local task failed: Raynex couldn't find its own files. Try again."
  },
  {
   "source": "用 {0}",
@@ -9924,8 +9924,8 @@
   "en": "Click “Start again” and you can usually keep playing; your save is as of the last time the game saved."
  },
  {
-  "source": "游戏照常能玩、能装；只是这款的程序件里混进了不该有的大文件，多占电脑空间、装机多推一些。请导出诊断反馈给我们。",
-  "en": "The game still installs and plays normally; this game's program files just picked up a large file that does not belong there, which takes extra disk space and makes installs push more data. Please export a diagnostic report and send it to us."
+  "source": "游戏照常能玩、能装；只是这款的程序件里混进了不该有的大文件，多占电脑空间、装机多推一些。",
+  "en": "The game plays and installs as usual; some large files that shouldn't be there ended up in this game's program files, using extra disk space and transfer time."
  },
  {
   "source": "有几张开发者证书，这台设备还没选用哪一张：在启动器里给这台选一张证书再装。",
@@ -10388,8 +10388,8 @@
   "en": "Couldn’t go back to the previous save. Your save is unchanged."
  },
  {
-  "source": "没能回到上一份存档，而且有存档没能换回原样，请导出诊断包。",
-  "en": "Couldn’t go back to the previous save, and some saves couldn’t be switched back. Please export a diagnostic report."
+  "source": "没能回到上一份存档，而且有存档没能换回原样。",
+  "en": "Couldn't go back to the previous save, and some saves couldn't be switched back."
  },
  {
   "source": "仅设备类型为「内置扬声器」时可用。",
@@ -10824,8 +10824,8 @@
   "en": "Export got stuck: one step made no progress for a long time, so Raynex stopped it."
  },
  {
-  "source": "点「重试」，已完成的阶段会核对后跳过；同一步反复卡住就导出诊断包发给我们，并关掉其他占内存的程序再试。",
-  "en": "Click Retry; finished stages are checked and skipped. If the same step keeps getting stuck, export a diagnostic package and send it to us, and close other memory-hungry apps before trying again."
+  "source": "点「重试」，已完成的阶段会核对后跳过；同一步反复卡住就关掉其他占内存的程序再试。",
+  "en": "Tap Retry — completed stages are checked and skipped. If the same step keeps stalling, close other memory-hungry programs and try again."
  },
  {
   "source": "打开「Windows 安全中心 → 应用和浏览器控制 → 漏洞利用保护设置 → 系统设置」，把「强制映像随机化（强制性 ASLR）」改回「使用默认值（关）」，再打一次包。",
@@ -10932,8 +10932,8 @@
   "en": "This game can't be packed yet: we couldn't identify which graphics API it uses (NVN / Vulkan / OpenGL). Please send us a diagnostic so we can check whether we missed it."
  },
  {
-  "source": "苹果的登录服务器拒收了这次登录请求（回了「服务暂不可用」，还没到核对账号密码那一步），不是这台电脑的网络、Apple ID 或密码的问题，换网络、换 DNS 也没用。多半是苹果又调整了对第三方签名工具的规则：把 Raynex 更新到最新版后再登录；最新版仍这样，点「复制错误摘要」发给我们。手机、已装的 App 和存档都没动。",
-  "en": "Apple's sign-in server refused this sign-in request (it answered \"service unavailable\" before checking your account). This is not a problem with this computer's network, your Apple ID or your password, and switching networks or DNS will not help. Apple most likely changed its rules for third-party signing tools: update Raynex to the latest version and sign in again. If the latest version still shows this, click \"Copy error summary\" and send it to us. Your phone, installed apps and saves were not touched."
+  "source": "苹果的登录服务器拒收了这次登录请求（回了「服务暂不可用」，还没到核对账号密码那一步），不是这台电脑的网络、Apple ID 或密码的问题，换网络、换 DNS 也没用。多半是苹果又调整了对第三方签名工具的规则：把 Raynex 更新到最新版后再登录。手机、已装的 App 和存档都没动。",
+  "en": "Apple's sign-in server rejected this sign-in request (it returned “service unavailable” before checking your account or password). This isn't a problem with this computer's network, your Apple ID or password, and changing networks or DNS won't help. Apple has likely changed its rules for third-party signing tools again: update Raynex to the latest version and sign in again. Your phone, installed apps and saves are untouched."
  },
  {
   "source": "开发者证书设置文件夹被系统锁住、Raynex 进不去（多半是以前用管理员身份运行过 Raynex），已把它挪到一边、建了新的：如果你用过自己的开发者证书，请在设置里重新导入一次。",
@@ -11192,8 +11192,8 @@
   "en": "Diagnostic code cleared."
  },
  {
-  "source": "诊断码已写进 iPhone：下一局生效一次，玩完请在 Raynex 里导出诊断包。",
-  "en": "Diagnostic code written to your iPhone: it takes effect once in the next session. Afterwards, export a diagnostic package in Raynex."
+  "source": "诊断码已写进 iPhone：下一局生效一次。",
+  "en": "Diagnostic code written to your iPhone: it takes effect once in the next session."
  },
  {
   "source": "不支持的诊断码操作。",
@@ -11208,20 +11208,20 @@
   "en": "Install a general Raynex (the \"Raynex\" card at the front of the game library) and push again; if it really is a general Raynex, reinstall this version's Raynex.ipa with the tool you originally used, then click Retry for this device."
  },
  {
-  "source": "你的 Apple ID 在多个团队里，签名时没能定下用哪一个，所以没签。重新登录没有用。先把 Raynex 更新到最新版再试；最新版仍这样，点「复制错误摘要」发给我们，或者换一个只在一个团队里的 Apple ID。手机、已装的 App 和存档都没动。",
-  "en": "Your Apple ID is in more than one team and it was not possible to tell which one to sign with, so nothing was signed. Signing in again will not help. Update Raynex to the latest version and try again; if the latest version still shows this, click \"Copy error summary\" and send it to us, or use an Apple ID that is in only one team. Your phone, installed apps and saves were not touched."
+  "source": "你的 Apple ID 在多个团队里，签名时没能定下用哪一个，所以没签。重新登录没有用。先把 Raynex 更新到最新版再试；最新版仍这样，就换一个只在一个团队里的 Apple ID。手机、已装的 App 和存档都没动。",
+  "en": "Your Apple ID belongs to multiple teams and signing couldn't pick one, so nothing was signed. Signing in again won't help. Update Raynex to the latest version and try again; if it still happens after updating, use an Apple ID that belongs to a single team. Your phone, installed apps and saves are untouched."
  },
  {
-  "source": "你的 Apple ID 在多个团队里，签名时没能定下用哪一个，所以没签。重新登录没有用。在导出页点「打开 Impactor」→「设置」，给你的 Apple ID 选一次团队，再点这台的「重试」；还不行就把 Raynex 更新到最新版，或点「复制错误摘要」发给我们。手机、已装的 App 和存档都没动。",
-  "en": "Your Apple ID is in more than one team and it was not possible to tell which one to sign with, so nothing was signed. Signing in again will not help. On the export page click \"Open Impactor\", go to Settings, pick a team for your Apple ID once, then click Retry for this device; if it still fails, update Raynex to the latest version, or click \"Copy error summary\" and send it to us. Your phone, installed apps and saves were not touched."
+  "source": "你的 Apple ID 在多个团队里，签名时没能定下用哪一个，所以没签。重新登录没有用。在导出页点「打开 Impactor」→「设置」，给你的 Apple ID 选一次团队，再点这台的「重试」；还不行就把 Raynex 更新到最新版。手机、已装的 App 和存档都没动。",
+  "en": "Your Apple ID belongs to multiple teams and signing couldn't pick one, so nothing was signed. Signing in again won't help. On the export page, click Open Impactor → Settings, pick a team once for your Apple ID, then tap Retry for this device; if it still fails, update Raynex to the latest version. Your phone, installed apps and saves are untouched."
  },
  {
-  "source": "苹果那边没有给这个 Apple ID 建签名团队，签不了。重新登录没有用。在浏览器打开 developer.apple.com/account，用这个 Apple ID 登录一次，同意开发者协议（免费，不用付费加入），再点「重试」；还不行就换一个 Apple ID，或点「复制错误摘要」发给我们。手机、已装的 App 和存档都没动。",
-  "en": "Apple has not set up a signing team for this Apple ID, so it cannot sign. Signing in again will not help. Open developer.apple.com/account in a browser, sign in with this Apple ID once and accept the developer agreement (free, no paid membership needed), then click \"Retry\"; if it still fails, use another Apple ID, or click \"Copy error summary\" and send it to us. Your phone, installed apps and saves are untouched."
+  "source": "苹果那边没有给这个 Apple ID 建签名团队，签不了。重新登录没有用。在浏览器打开 developer.apple.com/account，用这个 Apple ID 登录一次，同意开发者协议（免费，不用付费加入），再点「重试」；还不行就换一个 Apple ID。手机、已装的 App 和存档都没动。",
+  "en": "Apple hasn't created a signing team for this Apple ID, so it can't be signed. Signing in again won't help. Open developer.apple.com/account in a browser, sign in once with this Apple ID and accept the developer agreement (free, no paid membership needed), then tap Retry; if it still fails, use another Apple ID. Your phone, installed apps and saves are untouched."
  },
  {
-  "source": "签名工具停在一个要人选的问题上，Raynex 没法替你回答，所以没签。和登录、手机连接没有关系。先把 Raynex 更新到最新版再试；最新版仍这样，点「复制错误摘要」发给我们。手机、已装的 App 和存档都没动。",
-  "en": "The signing tool stopped at a question that needs a person's answer; Raynex cannot answer it for you, so nothing was signed. It has nothing to do with the sign-in or the phone connection. Update Raynex to the latest version and try again; if the latest version still shows this, click \"Copy error summary\" and send it to us. Your phone, installed apps and saves are untouched."
+  "source": "签名工具停在一个要人选的问题上，Raynex 没法替你回答，所以没签。和登录、手机连接没有关系。先把 Raynex 更新到最新版再试。手机、已装的 App 和存档都没动。",
+  "en": "The signing tool stopped at a question that needs a person to answer it; Raynex can't answer for you, so nothing was signed. This has nothing to do with your sign-in or phone connection. Update Raynex to the latest version and try again. Your phone, installed apps and saves are untouched."
  },
  {
   "source": "手机上的 Raynex 是用另一个签名团队（{0}）装的，这个 Apple ID 现在用不了那个团队。继续的话，会用团队 {1} 另装一个：手机上会有两个 Raynex，旧存档留在原来那个里，不会删，但新的里看不见。",
@@ -11240,8 +11240,8 @@
   "en": "The shader library could not be updated this time, so the one already on your device is kept ({0})"
  },
  {
-  "source": "不用做什么，照常玩；手机上原来那份着色器库没动。想知道这次为什么没更新成，可以导出诊断反馈给我们。",
-  "en": "Nothing to do; just play as usual. The shader library already on your device was left as it was. If you want to know why it could not be updated this time, export diagnostics and send them to us."
+  "source": "不用做什么，照常玩；手机上原来那份着色器库没动。",
+  "en": "Nothing to do — keep playing as usual; the existing shader library on your phone is untouched."
  },
  {
   "source": "这款有 {0} 处用了兼容写法，个别场景可能不稳定，遇到请反馈",
@@ -11296,8 +11296,8 @@
   "en": "This is an internal device-test check: the S-grade optimization patches did not go into the program, so this run was not started. Fix the patch or the rewriter and run it again."
  },
  {
-  "source": "推到手机没成功：按原因处理后点「重新推到手机」（没允许调试 → 在手机上允许这台电脑的 USB 调试；断开或没找到 → 检查数据线、重新连上；空间不足 → 在手机上腾出空间，游戏有几 GB；没装 Raynex → 先在手机上装一次 Raynex-Android 安装包（.apk）；其他 → 也可以手动把两个文件拷进手机的「放这里导入」文件夹，或复制错误摘要发给我们）。",
-  "en": "Sending to the phone failed. Fix the cause, then click Send to phone again (USB debugging not allowed → allow USB debugging from this computer on the phone; disconnected or not found → check the cable and reconnect; out of space → free up space on the phone, a game takes several GB; Raynex not installed → install the Raynex-Android .apk on the phone once; anything else → copy the two files into the phone's 放这里导入 folder yourself, or copy the error summary and send it to us)."
+  "source": "推到手机没成功：按原因处理后点「重新推到手机」（没允许调试 → 在手机上允许这台电脑的 USB 调试；断开或没找到 → 检查数据线、重新连上；空间不足 → 在手机上腾出空间，游戏有几 GB；没装 Raynex → 先在手机上装一次 Raynex-Android 安装包（.apk）；其他 → 也可以手动把两个文件拷进手机的「放这里导入」文件夹）。",
+  "en": "Sending to the phone failed. Fix the cause, then click Send to phone again (USB debugging not allowed → allow USB debugging from this computer on the phone; disconnected or not found → check the cable and reconnect; out of space → free up space on the phone, a game takes several GB; Raynex not installed → install the Raynex-Android .apk on the phone once; anything else → copy the two files into the phone's 放这里导入 folder yourself)."
  },
  {
   "source": "adb 出错：{0}: {0}",
@@ -11624,8 +11624,8 @@
   "en": "Prebuilt pipelines were only partly made this time ({0}); scenes that were not compiled are compiled on the device the first time they appear"
  },
  {
-  "source": "游戏照常能玩，只是没编成的那部分画面第一次遇到要手机现编，开头会卡一下、更费电（编过的会记住）。请导出诊断反馈给我们，修好后重新出包就能带全。",
-  "en": "The game still works; only the scenes that were not compiled are compiled on the device the first time they appear, so the start stutters a little and uses more power (compiled ones are remembered). Please export diagnostics and send them to us; once fixed, exporting again will include them all."
+  "source": "游戏照常能玩，只是没编成的那部分画面第一次遇到要手机现编，开头会卡一下、更费电（编过的会记住）。",
+  "en": "The game plays as usual, but the shaders that weren't precompiled will be compiled on the phone the first time those scenes appear, causing a brief stutter and extra battery use (compiled ones are remembered)."
  },
  {
   "source": "{0} 里的 metal / air-lld 不是 MetalToolchain {1}（{2}）；需要重新下载",
@@ -11644,56 +11644,16 @@
   "en": "This game is already updating: wait for it to finish, no need to click again."
  },
  {
-  "source": "查看本任务日志和失败阶段，按提示修复后重试；还不行就点「故障报修」发给我们。",
-  "en": "Review this task's log and failed stage, follow the repair instructions and retry. If it still fails, click \"Report a problem\" to send it to us."
+  "source": "查看本任务日志和失败阶段，按提示修复后重试。",
+  "en": "Check this task's log and the failed stage, fix the problem as described, and try again."
  },
  {
-  "source": "检查原始游戏文件是否完整，重新导入后再试；仍失败就点「故障报修」发给我们。",
-  "en": "Check that the original game files are complete, then import and retry. If it still fails, click \"Report a problem\" to send it to us."
+  "source": "检查原始游戏文件是否完整，重新导入后再试。",
+  "en": "Check that the original game files are complete, import them again, and try again."
  },
  {
-  "source": "这一步的失败还没归类：点「故障报修」把诊断发给我们，里面带着失败阶段、退出码和错误原文。",
-  "en": "This failure is not classified yet: click \"Report a problem\" to send us the diagnostics; they include the failed stage, exit code and error text."
- },
- {
-  "source": "确认游戏文件所在磁盘已连接、文件没有损坏（换一个位置拷一份再放），然后重试；还不行就点「故障报修」发给我们。",
-  "en": "Make sure the drive holding the game file is connected and the file isn't damaged (copy it to another location and add it again), then try again. If it still fails, click \"Report a problem\" to send it to us."
- },
- {
-  "source": "之前已经装到 iPhone 上的这款可以照常接着玩。点「故障报修」发给我们，修好后更新 Raynex 再出一次包。",
-  "en": "If this game is already on your iPhone, you can keep playing that copy. Click \"Report a problem\" to send it to us; after the fix, update Raynex and build again."
- },
- {
-  "source": "这款暂时打不了包，换一款官方游戏试试；如果确定是正版游戏，点「故障报修」发给我们。",
-  "en": "This game can't be packaged yet. Try an official game; if you are sure this is a retail game, click \"Report a problem\" and send it to us."
- },
- {
-  "source": "这款还没适配，点「故障报修」发给我们，我们按它补上。",
-  "en": "This game isn't supported yet. Click \"Report a problem\" and send it to us, and we'll add support."
- },
- {
-  "source": "苹果的登录服务器拒收了这次登录请求（回了「服务暂不可用」，还没到核对账号密码那一步），不是这台电脑的网络、Apple ID 或密码的问题，换网络、换 DNS 也没用。多半是苹果又调整了对第三方签名工具的规则：把 Raynex 更新到最新版后再登录；最新版仍这样，点「故障报修」发给我们。手机、已装的 App 和存档都没动。",
-  "en": "Apple's sign-in server refused this sign-in request (it answered \"service unavailable\" before checking your account). This is not a problem with this computer's network, your Apple ID or your password, and switching networks or DNS will not help. Apple most likely changed its rules for third-party signing tools: update Raynex to the latest version and sign in again. If the latest version still shows this, click \"Report a problem\" and send it to us. Your phone, installed apps and saves were not touched."
- },
- {
-  "source": "你的 Apple ID 在多个团队里，签名时没能定下用哪一个，所以没签。重新登录没有用。先把 Raynex 更新到最新版再试；最新版仍这样，点「故障报修」发给我们，或者换一个只在一个团队里的 Apple ID。手机、已装的 App 和存档都没动。",
-  "en": "Your Apple ID is in more than one team and it was not possible to tell which one to sign with, so nothing was signed. Signing in again will not help. Update Raynex to the latest version and try again; if the latest version still shows this, click \"Report a problem\" and send it to us, or use an Apple ID that is in only one team. Your phone, installed apps and saves were not touched."
- },
- {
-  "source": "你的 Apple ID 在多个团队里，签名时没能定下用哪一个，所以没签。重新登录没有用。在导出页点「打开 Impactor」→「设置」，给你的 Apple ID 选一次团队，再点这台的「重试」；还不行就把 Raynex 更新到最新版，或点「故障报修」发给我们。手机、已装的 App 和存档都没动。",
-  "en": "Your Apple ID is in more than one team and it was not possible to tell which one to sign with, so nothing was signed. Signing in again will not help. On the export page click \"Open Impactor\", go to Settings, pick a team for your Apple ID once, then click Retry for this device; if it still fails, update Raynex to the latest version, or click \"Report a problem\" and send it to us. Your phone, installed apps and saves were not touched."
- },
- {
-  "source": "苹果那边没有给这个 Apple ID 建签名团队，签不了。重新登录没有用。在浏览器打开 developer.apple.com/account，用这个 Apple ID 登录一次，同意开发者协议（免费，不用付费加入），再点「重试」；还不行就换一个 Apple ID，或点「故障报修」发给我们。手机、已装的 App 和存档都没动。",
-  "en": "Apple has not set up a signing team for this Apple ID, so it cannot sign. Signing in again will not help. Open developer.apple.com/account in a browser, sign in with this Apple ID once and accept the developer agreement (free, no paid membership needed), then click \"Retry\"; if it still fails, use another Apple ID, or click \"Report a problem\" and send it to us. Your phone, installed apps and saves are untouched."
- },
- {
-  "source": "签名工具停在一个要人选的问题上，Raynex 没法替你回答，所以没签。和登录、手机连接没有关系。先把 Raynex 更新到最新版再试；最新版仍这样，点「故障报修」发给我们。手机、已装的 App 和存档都没动。",
-  "en": "The signing tool stopped at a question that needs a person's answer; Raynex cannot answer it for you, so nothing was signed. It has nothing to do with the sign-in or the phone connection. Update Raynex to the latest version and try again; if the latest version still shows this, click \"Report a problem\" and send it to us. Your phone, installed apps and saves are untouched."
- },
- {
-  "source": "推到手机没成功：按原因处理后点「重新推到手机」（没允许调试 → 在手机上允许这台电脑的 USB 调试；断开或没找到 → 检查数据线、重新连上；空间不足 → 在手机上腾出空间，游戏有几 GB；没装 Raynex → 先在手机上装一次 Raynex-Android 安装包（.apk）；其他 → 也可以手动把两个文件拷进手机的「放这里导入」文件夹，或点「故障报修」发给我们）。",
-  "en": "Sending to the phone failed. Fix the cause, then click Send to phone again (USB debugging not allowed → allow USB debugging from this computer on the phone; disconnected or not found → check the cable and reconnect; out of space → free up space on the phone, a game takes several GB; Raynex not installed → install the Raynex-Android .apk on the phone once; anything else → copy the two files into the phone's 放这里导入 folder yourself, or click \"Report a problem\" to send it to us)."
+  "source": "确认游戏文件所在磁盘已连接、文件没有损坏（换一个位置拷一份再放），然后重试。",
+  "en": "Make sure the drive holding the game file is connected and the file is not damaged (copy it somewhere else and add it again), then try again."
  },
  {
   "source": "这次安装会顶掉手机上的{0}：你的描述文件只允许一个包名（{1}），装上后被顶掉的那个就打不开了。它的存档还留在手机上这个包名的数据里，以后换回来接着能玩。",
@@ -11746,5 +11706,13 @@
  {
   "source": "DLC %s 不带程序，代码补丁没收",
   "en": "DLC %s has no program of its own, so its code patches weren't imported"
+ },
+ {
+  "source": "这款游戏暂时出不了包：没认出它用的图形接口（NVN / Vulkan / OpenGL）。",
+  "en": "This game can't be packed yet: we couldn't identify which graphics API it uses (NVN / Vulkan / OpenGL)."
+ },
+ {
+  "source": "这款游戏暂不支持：出包工具还没适配这款游戏的程序结构。",
+  "en": "This game is not supported yet: the packer doesn't handle how this game's program is built yet."
  }
 ]

@@ -20,12 +20,12 @@ RECOVERY = {
     "ios_install_pack_truncated": "重新连电脑推送，会自动补齐。",   # iOS 端装机 / 导入失败：手机上的 S2Arm 报码、按码显示（11-11 维护者「补上说人话的原因」）
     "ios_install_files_missing": "从电脑重新装到 iPhone。",   # iOS 端装机 / 导入失败：手机上的 S2Arm 报码、按码显示（11-11 维护者「补上说人话的原因」）
     "ios_install_manifest_bad": "从电脑重新装到 iPhone。",   # iOS 端装机 / 导入失败：手机上的 S2Arm 报码、按码显示（11-11 维护者「补上说人话的原因」）
-    "ios_install_write_failed": "重新打开 Raynex 后点「重试」；还不行就导出诊断包发给我们。",   # iOS 端装机 / 导入失败：手机上的 S2Arm 报码、按码显示（11-11 维护者「补上说人话的原因」）
+    "ios_install_write_failed": "重新打开 Raynex 后点「重试」；还不行就重新安装 Raynex 再试。",   # iOS 端装机 / 导入失败：手机上的 S2Arm 报码、按码显示（11-11 维护者「补上说人话的原因」）
     "ios_import_update_no_base": "先把导出文件夹里这款的完整 .img（不带「着色器更新包」字样的那个）放进「放这里导入」，导好后再放更新包。",   # 着色器更新包认领时本机没有本体（pack_apply.c img_update）
     "ios_import_update_mismatch": "把电脑上这次导出的完整 .img 放进「放这里导入」重新导一遍（游戏版本换过，只换着色器套不上）。",   # 更新包的资源包号和本机本体不一致
     "ios_import_img_failed": "检查文件是否拷完整，再打开 Raynex。",   # iOS 端装机 / 导入失败：手机上的 S2Arm 报码、按码显示（11-11 维护者「补上说人话的原因」）
-    "ios_install_unknown": "导出诊断包发给我们。",   # iOS 端装机 / 导入失败：手机上的 S2Arm 报码、按码显示（11-11 维护者「补上说人话的原因」）
-    "rewrite_gap": "之前已经装到 iPhone 上的这款可以照常接着玩。点「复制错误摘要」发给我们，修好后更新 Raynex 再出一次包。",
+    "ios_install_unknown": "重新安装 Raynex 后再试。",   # iOS 端装机 / 导入失败：手机上的 S2Arm 报码、按码显示（11-11 维护者「补上说人话的原因」）
+    "rewrite_gap": "之前已经装到 iPhone 上的这款可以照常接着玩。更新 Raynex 后再出一次包。",
     "update_incomplete": "按黄字里写的补上缺的那一项，再点一次「更新这款」；其余部分这次已经更新好了。",   # 「更新这款」做不齐（缺原料 / 宿主约定号变了 / Mac 上正在运行），黄字说明哪一项
     "device_offline_local": "连上设备、解锁并信任这台电脑后，再点一次「更新所选」：只推这次更新过的部分。",   # 设备没连上时「更新所选」只在电脑上更新（#2875）
     "update_failed": "检查网络后重试；还是不行就到下载页下载新版覆盖安装，当前版本和存档不受影响。",
@@ -45,9 +45,9 @@ RECOVERY = {
     "two_factor_wrong": "两步验证码不对或已过期：重新获取验证码后输入；短信收码目前常失败，用受信任设备上弹出的验证码。",   # Windows 签装交给玩家自装的 Impactor（11-04 维护者）；引导 pack/jobs/impactor_guide.json
     "login_identity_rejected": "密码已通过，但苹果拒绝了这台电脑的登录身份：在 Impactor「设置」里点「Reset Anisette Data」后重新添加账号；仍不行就换一台电脑或稍后再试。",   # Windows 签装交给玩家自装的 Impactor（11-04 维护者）；引导 pack/jobs/impactor_guide.json
     "ipa_needs_repack": "这个包是旧版 Raynex 出的（zip64 或中文显示名），侧载工具读不了：更新 Raynex 后重新出包再装。",   # Windows 签装交给玩家自装的 Impactor（11-04 维护者）；引导 pack/jobs/impactor_guide.json
-    "job_failed": "查看本任务的具体日志，修复提示的问题后重试；反馈时复制已脱敏的错误摘要。",
-    "tool_exit": "查看本任务日志和失败阶段，按提示修复后重试；还不行就点「故障报修」发给我们。",
-    "game_crashed": "再启动一次试试；还是这样，就在「环境检查」导出诊断包，到 GitHub 发帖附上，我们按崩溃现场修。",   # Mac 起局：游戏进程中途非 0 退出（build.launch）
+    "job_failed": "查看本任务的具体日志，修复提示的问题后重试。",
+    "tool_exit": "查看本任务日志和失败阶段，按提示修复后重试。",
+    "game_crashed": "再启动一次试试；还是这样，检查游戏文件是否完整后重新导入，或更新 Raynex 后再试。",   # Mac 起局：游戏进程中途非 0 退出（build.launch）
     "game_heap_learned": "再点一次「开始」就能进：这一局已记下这款要的内存，下次起局按它给。",   # Mac 起局：普通堆超出堆区、已记下（runtime svc_mem.c heap_need，build.launch）
     "game_gpu_stopped": "点「再启动一次」一般能接着玩，存档停在游戏上次保存的地方。",   # Mac 起局：显卡挂死、运行时安全停（退出码 86，build.launch）
     "keys_missing": "在「设置 → 玩家密钥」导入自行导出的 prod.keys，然后重新导入游戏。",
@@ -59,13 +59,13 @@ RECOVERY = {
     "input_type_unsupported": "选择 NSP、XCI 文件或包含它们的文件夹，然后重新导入。",
     "input_empty": "确认所选文件夹包含 NSP 或 XCI 文件，再重新导入。",
     "input_permission": "打开「系统设置 › 隐私与安全性 › 文件与文件夹」（外接盘看「可移除的宗卷」），允许本应用读取游戏文件所在位置，或把游戏文件拷到「下载」之外的本机文件夹，然后重试。",
-    "input_unreadable": "确认游戏文件所在磁盘已连接、文件没有损坏（换一个位置拷一份再放），然后重试；还不行就点「故障报修」发给我们。",
+    "input_unreadable": "确认游戏文件所在磁盘已连接、文件没有损坏（换一个位置拷一份再放），然后重试。",
     "input_missing": "接上游戏原件所在的磁盘，确认文件仍在原位置且可读取；原件挪了位置就把它重新放进来一次。",
     "input_wrong_game": "选这一款的原件（nsp / xci 等）再试：选错的那份没有记进游戏库。",   # 「重新添加原件…」带 expectGameId（#1961）
     "input_base_missing": "将对应的游戏本体 NSP 或 XCI 一并导入；仅更新或 DLC 不能单独打包。",
     "input_update_missing": "在导出工具里把这款连同提示里写的那一版更新一起导出（同一个 NUP 里要有更新包），再重新导入。",
     "guest_isa_unsupported": "这款游戏的 32 位 ARM 程序暂不支持，重试无法解决；请选择 64 位 ARM 游戏。",
-    "content_invalid": "检查原始游戏文件是否完整，重新导入后再试；仍失败就点「故障报修」发给我们。",
+    "content_invalid": "检查原始游戏文件是否完整，重新导入后再试。",
     "library_not_apfs": "游戏原件放哪块盘都行，导出时的工作数据（游戏库）要放在 APFS 或 exFAT 格式的磁盘上：在「设置 → 游戏库与玩家数据」改用这台 Mac 上的默认位置（内置盘），或选一块 APFS / exFAT 外接盘，再重试；FAT32 等格式不适合做游戏库。游戏原件不用挪。",
     "library_in_cloud": "游戏库在云盘同步目录里（iCloud 云盘、OneDrive、Dropbox 等）：出包时会写几十 GB 中间文件，云盘会上传它们、换成占位文件，出包中途会读不到。在「设置 → 游戏库与玩家数据」把游戏库改到本机磁盘上不同步的位置（例如默认位置），再重试；游戏原件放在哪都行。",
     "library_offline": "接上游戏库所在的磁盘，或把挪走的游戏库文件夹放回原处，再试一次；文件夹换了地方，就到设置里重新选游戏库。",   # 游戏库（存放位置根）在作业中途或开始前就不在了：不替玩家把它建回来（core.make_dirs，11-29）
@@ -79,7 +79,6 @@ RECOVERY = {
     "library_lock_stuck": "原任务进程已不在，但游戏库的锁仍被占用。重新连接或重新挂载游戏库所在磁盘后再试；不要手动删除锁文件。本次没有改动游戏文件。",
     "downstream_ineligible": "这个下游方案只支持某一版更新（上面写了是哪一版）：导入那一版更新后再导出；不换更新就在确认页选「仍用原版方案」。",
     "download_failed": "检查这台电脑的网络（能打开 s2arm.com）后再点一次；下了一半的不会被当成好的用。",
-    "diag_upload_failed": "导出诊断包，手动发到 GitHub 帖子或群里；网络恢复后也可以再点一次「故障报修」。",   # 上传诊断没成（服务没开通 / 连不上 / 被拒收，diag_upload.py）：界面退回导出
     "disk_io_error": "这块盘读写出了错（硬件或连接问题）：插稳数据线、换个接口，或用系统自带的磁盘检查工具查一下这块盘；也可以把游戏库搬到别的盘再试。存档和已出好的版本不受影响。",
     "disk_full": "释放任务所在磁盘的空间，检查游戏库和应用数据所在磁盘后重试；不要删除存档或上次成功的运行版本。",
     "out_of_memory": "关掉其它占内存的程序（浏览器、游戏等）后重试；还不行就在 Windows 设置里调大虚拟内存（页面文件），或换一台内存更大的电脑出包。已做完的步骤下次会复用。",
@@ -102,14 +101,14 @@ RECOVERY = {
     "adb_failed": "重新插好数据线，在手机上允许 USB 调试，然后点「刷新」再试。",
     "android_install_failed": "推到手机没成功：按原因处理后点「重新推到手机」（没允许调试 → 在手机上允许这台电脑的 USB 调试；断开或没找到 → 检查数据线、重新连上；"
                               "空间不足 → 在手机上腾出空间，游戏有几 GB；没装 Raynex → 先在手机上装一次 Raynex-Android 安装包（.apk）；"
-                              "其他 → 也可以手动把两个文件拷进手机的「放这里导入」文件夹，或复制错误摘要发给我们）。",
+                              "其他 → 也可以手动把两个文件拷进手机的「放这里导入」文件夹）。",
     "android_signature_conflict": "先备份存档再卸载：打开手机上那个 App，把存档备份出来（它的文档里写了怎么备份），再从手机设置里卸载它，然后点「重新推到手机」。"
                                   "同一个包名、不同签名不能覆盖安装，卸载会把 App 里的存档一起删掉，所以这一步不替你点。",
     "reader_unavailable": "重新安装完整的 Raynex，然后重新导入游戏。",
     "engine_incomplete": "重新安装完整的 Raynex，然后点「重新检查」。",
     "engine_toolchain_newer": "把 Raynex 更新到最新版（新版认得你的 Xcode），然后再点一次。",
-    "graphics_api_unsupported": "这款暂时打不了包，换一款官方游戏试试；如果确定是正版游戏，点「复制错误摘要」发给我们。",   # #222：同人移植把图形库静态链进程序，判不出图形接口   # 11-07 联合开发者：beta.4 遇 Xcode 27.2（metal 比锁新）直连库「链号前后不一」
-    "game_structure_unsupported": "这款还没适配，点「复制错误摘要」发给我们，我们按它补上。",   # v0.3.1：直连配置推导不认这款的程序结构（⑪ 照停、说人话）
+    "graphics_api_unsupported": "这款暂时打不了包，换一款官方游戏试试。",   # #222：同人移植把图形库静态链进程序，判不出图形接口   # 11-07 联合开发者：beta.4 遇 Xcode 27.2（metal 比锁新）直连库「链号前后不一」
+    "game_structure_unsupported": "这款还没适配，暂时打不了包。",   # v0.3.1：直连配置推导不认这款的程序结构（⑪ 照停、说人话）
     "tool_missing": "重新安装完整的 Raynex，点「重新检查」后重试。",
     "target_unsupported": "这台设备的 GPU 或系统不在当前支持范围内，重试无法解决；需要 A14 / M1 或更新芯片及 iOS / iPadOS 18 或更新系统。",
     "xcode_sdk_too_old": "把 Xcode 更新到最新版，装好打开一次，回来点「重新检查」，再打 iPhone 包。",
@@ -134,7 +133,7 @@ RECOVERY = {
     "free_app_limit": "免费 Apple ID 在每台设备上最多同时装 3 个自签 App，这台 {0} 已经装满：在设备上长按删掉一个不再玩的自签 App 后重试；或改用付费 Apple 开发者账号（没有这个上限）。",
     "signing_identity_invalid": "这台 {0} 不认这次签名用的开发证书（手机说它已失效）。常见原因：在 AltStore、SideStore、iloader 等别的工具里新建或撤销过这个 Apple ID 的证书，把 Raynex 在用的那张顶掉了；或者这台 {0} 的日期时间不对。办法：在 {0} 上打开「设置 → 通用 → 日期与时间」里的「自动设置」，再点一次重试：Raynex 签名前会重新向 Apple 核这张证书，已被撤掉的会换一张新的（要撤别的工具的证书时会先问你）。手机上已装的 App 和存档都不受影响。",   # D-7VBE：installd 0xe8008018（impactor.EXPLAIN / install.SIGN_ERRORS）
     "free_appid_limit": "这是 Apple 对免费 Apple ID 的限制：7 天内最多注册 10 个包名，这个账号已经用满；在手机上删 App 不会退还额度。办法：等几天，最早那批包名注册满 7 天就会恢复；或换一个 Apple ID 登录后再装（Mac 在 Raynex 里登录，Windows 在 Impactor 里登录）；或改用付费 Apple 开发者账号（没有这个限制）。",   # Apple 错误 9120；与 free_app_limit（设备上同时 3 个）是两件事，删 App 无效
-    "app_id_taken": "苹果拒绝注册这个包名（Apple 错误 9401：同一个包名在苹果那边已被占用）。请在 Impactor（Mac 上是 Xcode）里确认登录的是当初装 Raynex 用的那个 Apple ID 再装；付费开发者账号也可以到 developer.apple.com 的「Certificates, Identifiers & Profiles → Identifiers」删掉 io.s2arm.games 开头的旧包名后重试。还不行请导出诊断包反馈。",   # Apple 错误 9401；Windows 装机先用大小写两种包名各试一次（install_win.install_app），都被拒才报这个码
+    "app_id_taken": "苹果拒绝注册这个包名（Apple 错误 9401：同一个包名在苹果那边已被占用）。请在 Impactor（Mac 上是 Xcode）里确认登录的是当初装 Raynex 用的那个 Apple ID 再装；付费开发者账号也可以到 developer.apple.com 的「Certificates, Identifiers & Profiles → Identifiers」删掉 io.s2arm.games 开头的旧包名后重试。",   # Apple 错误 9401；Windows 装机先用大小写两种包名各试一次（install_win.install_app），都被拒才报这个码
     "app_other_signer": "手机上已经有一个用别的签名装的 Raynex（包名相同、签名不同），系统不让覆盖。二选一：继续用你原来的签名工具更新它；或者在 iPhone 上长按 Raynex 删掉它（里面的存档会一起删，先在 Raynex 里导出存档），再点「推到 iPhone」。",   # 玩家先自签装过同包名的 S2Arm（11-11 反馈）：installation_proxy MismatchedApplicationIdentifierEntitlement
     "bundle_id_switched": "这个包名之前被别的签名用过（多半是你自己签名装 Raynex 时用了同一个包名），这次已自动换成新包名装好。手机上可能有两个 Raynex：新装的这个里有这台电脑装的游戏；旧的那个不再需要的话可以删掉（先导出存档）。",   # 包名被占（9401）时 Mac 自动换 <包名>.s2 装好（install.MacPhone.install），黄字说明
     "team_changed": "想接着用原来那个：先不继续，用当初装它的 Apple ID 登录再装。要换到新的：趁原来那个还能打开，先在它的存档管理里导出存档，再点「仍然继续」，装好后在新的里导入。",
@@ -149,21 +148,21 @@ RECOVERY = {
     "save_carry_failed": "手机连稳（数据线插好、解锁）后，对这款再导出到这台手机一次，会重新复制。",   # install.carry_saves / saves_elsewhere（黄字）
     "signing_server_unreachable": "这台电脑连不上 Impactor 签名要用的登录辅助服务器（mac-ani.jkcoxson.com，Impactor 内置、改不了），已自动重试过一次。检查这台电脑的网络：浏览器能打开这个地址就再点一次「推到 iPhone」；打不开就换个 DNS（如 223.5.5.5 或 1.1.1.1）或开 / 关代理后再装。手机、已装的 App 和存档都不受影响。",   # #3fc02b：plumesign 取 anisette（mac-ani.jkcoxson.com，Impactor v2.7.3 omnisette 写死）时 DNS / 连接失败（impactor.explain）
     "apple_session_expired": "Apple ID 登录已过期，请重新登录后再装：在导出页点「打开 Impactor」→「设置」，选中你的 Apple ID 点「移除账号」，再点「添加账号」用同一个 Apple ID 重新登录（邮箱、密码、手机上的验证码，输入前切到英文输入法），然后回来点这台的「重试」。密码只在 Impactor 里输，Raynex 不经手。",   # Windows plumesign 恢复保存的会话时 Apple 1100（impactor.explain）；Mac 同类原文归 xcode_account_missing（去 Xcode 重新登录）
-    "apple_team_not_chosen": "你的 Apple ID 在多个团队里，签名时没能定下用哪一个，所以没签。重新登录没有用。先把 Raynex 更新到最新版再试；最新版仍这样，点「复制错误摘要」发给我们，或者换一个只在一个团队里的 Apple ID。手机、已装的 App 和存档都没动。",   # plumesign 多团队（D-QH77）
-    "apple_no_team": "苹果那边没有给这个 Apple ID 建签名团队，签不了。重新登录没有用。在浏览器打开 developer.apple.com/account，用这个 Apple ID 登录一次，同意开发者协议（免费，不用付费加入），再点「重试」；还不行就换一个 Apple ID，或点「复制错误摘要」发给我们。手机、已装的 App 和存档都没动。",   # plumesign 账号没有团队
-    "signing_tool_prompted": "签名工具停在一个要人选的问题上，Raynex 没法替你回答，所以没签。和登录、手机连接没有关系。先把 Raynex 更新到最新版再试；最新版仍这样，点「复制错误摘要」发给我们。手机、已装的 App 和存档都没动。",   # plumesign 在别处要终端
+    "apple_team_not_chosen": "你的 Apple ID 在多个团队里，签名时没能定下用哪一个，所以没签。重新登录没有用。先把 Raynex 更新到最新版再试；最新版仍这样，就换一个只在一个团队里的 Apple ID。手机、已装的 App 和存档都没动。",   # plumesign 多团队（D-QH77）
+    "apple_no_team": "苹果那边没有给这个 Apple ID 建签名团队，签不了。重新登录没有用。在浏览器打开 developer.apple.com/account，用这个 Apple ID 登录一次，同意开发者协议（免费，不用付费加入），再点「重试」；还不行就换一个 Apple ID。手机、已装的 App 和存档都没动。",   # plumesign 账号没有团队
+    "signing_tool_prompted": "签名工具停在一个要人选的问题上，Raynex 没法替你回答，所以没签。和登录、手机连接没有关系。先把 Raynex 更新到最新版再试。手机、已装的 App 和存档都没动。",   # plumesign 在别处要终端
     "apple_not_signed_in": "还没用 Apple ID 登录：点「登录 Apple ID」（导出页和失败那一行都有，也可以在设置 →「签名身份」下面点），在弹出的「用 Apple ID 签名」里填邮箱和密码（你的苹果设备上会弹出验证码），再点这台的「重试」。密码只用于这次向 Apple 登录，Raynex 不保存。",   # Mac 通用壳：随包 plumesign 自己的登录面板（launchers/macos AppleLoginViews，按钮名 / 面板名与界面逐字一致；Windows 的 Impactor 说法在 WINDOWS_RECOVERY）
-    "apple_login_refused": "苹果的登录服务器拒收了这次登录请求（回了「服务暂不可用」，还没到核对账号密码那一步），不是这台电脑的网络、Apple ID 或密码的问题，换网络、换 DNS 也没用。多半是苹果又调整了对第三方签名工具的规则：把 Raynex 更新到最新版后再登录；最新版仍这样，点「复制错误摘要」发给我们。手机、已装的 App 和存档都没动。",   # 苹果 GSA 回 5xx（11-20 起拒收系统名写 macOS; 的请求：随包 plumesign 补丁 0002 曾这样拼，D-6NB2 / D-KRNJ / #1798）：不是网络问题
+    "apple_login_refused": "苹果的登录服务器拒收了这次登录请求（回了「服务暂不可用」，还没到核对账号密码那一步），不是这台电脑的网络、Apple ID 或密码的问题，换网络、换 DNS 也没用。多半是苹果又调整了对第三方签名工具的规则：把 Raynex 更新到最新版后再登录。手机、已装的 App 和存档都没动。",   # 苹果 GSA 回 5xx（11-20 起拒收系统名写 macOS; 的请求：随包 plumesign 补丁 0002 曾这样拼，D-6NB2 / D-KRNJ / #1798）：不是网络问题
     "devcert_reclaimed": "用过自己的开发者证书的，在设置里重新导入一次证书；以后不用管理员身份打开 Raynex。没用过开发者证书可以不管这条。",   # 开发者证书文件夹本人进不去（D-FNC6 / D-QDTV：旧版管理员身份建的受保护目录），已挪开重建
     "devcert_unreadable": "要用自己的开发者证书：检查杀毒软件或 Windows 安全中心的「受控文件夹访问」有没有拦 Raynex（把 Raynex 加进允许的应用），然后在设置里重新导入证书。没启用过开发者证书可以不管这条。",   # 开发者证书设置读不了（D-BW75 Windows 拒绝访问）：照常按 Apple ID 签名，只说清楚
     "apple_server_unreachable": "这台电脑连不上苹果的服务器（Impactor 登录和签名都要连），不是 Apple ID 或密码的问题。检查这台电脑的网络：浏览器能打开 appleid.apple.com 就再点一次「推到 iPhone」；打不开就换个 DNS（如 223.5.5.5 或 1.1.1.1）或开 / 关代理后再装。手机、已装的 App 和存档都没动。",   # 连不上 *.apple.com（#edc5f5 拆分：网络问题，不让玩家去重登 Apple ID）
     "crash_restored": "照常玩就行；如果又崩溃，会再自动关掉，也可以在启动设置里自己关。",
-    "aoc_missing": "本体已出好，照常安装即可；没解出的追加内容不在包里，游戏里用不到那部分内容。请导出诊断反馈，解码支持后重新打包即可带上。",
-    "kit_oversized": "游戏照常能玩、能装；只是这款的程序件里混进了不该有的大文件，多占电脑空间、装机多推一些。请导出诊断反馈给我们。",   # 程序件（除改写产物）超过 300 MB：资源镜像混进同层（library.loud_if_kit_oversized），出包不拦、当场看见
-    "direct_offline_empty": "游戏照常能玩，但着色器都要在游戏里现编，会明显更费电、更卡（编过的会记住）。请导出诊断反馈给我们，修好后重新出包就能提前编好。",
-    "direct_kept_previous": "不用做什么，照常玩；手机上原来那份着色器库没动。想知道这次为什么没更新成，可以导出诊断反馈给我们。",
+    "aoc_missing": "本体已出好，照常安装即可；没解出的追加内容不在包里，游戏里用不到那部分内容。",
+    "kit_oversized": "游戏照常能玩、能装；只是这款的程序件里混进了不该有的大文件，多占电脑空间、装机多推一些。",   # 程序件（除改写产物）超过 300 MB：资源镜像混进同层（library.loud_if_kit_oversized），出包不拦、当场看见
+    "direct_offline_empty": "游戏照常能玩，但着色器都要在游戏里现编，会明显更费电、更卡（编过的会记住）。",
+    "direct_kept_previous": "不用做什么，照常玩；手机上原来那份着色器库没动。",
     "base_pipelines_missing": "游戏照常能玩，只是第一次遇到的画面要手机现编，开头会卡一下、更费电（编过的会记住）。导出时勾上要装的设备，或先把设备连到这台电脑一次，再重新出包就能带上。",   # 随包基础管线一份都没出（ipa.base_pipelines_note，12-02）
-    "base_pipelines_partial": "游戏照常能玩，只是没编成的那部分画面第一次遇到要手机现编，开头会卡一下、更费电（编过的会记住）。请导出诊断反馈给我们，修好后重新出包就能带全。",   # 随包基础管线出了但没出全（ipa.base_pipelines_note，12-09）
+    "base_pipelines_partial": "游戏照常能玩，只是没编成的那部分画面第一次遇到要手机现编，开头会卡一下、更费电（编过的会记住）。",   # 随包基础管线出了但没出全（ipa.base_pipelines_note，12-09）
     "base_pipelines_default": "不用做什么。想让你的设备也不卡：导出时勾上它，或先把它连到这台电脑一次，再重新出包。",   # 一台设备都没见过、按常见机型表出的（ipa.base_pipelines_note）
     "sibling_clone_failed": "已改从解包目录准备，本次照常完成，只是多花一些时间；游戏库放在 APFS 格式的磁盘上（Mac 内置盘或格式化为 APFS 的外接盘）时，各平台导出可以共用已准备好的游戏数据。",
     "iml_missing": "按你装 Raynex 的方式补上：\n· 电脑上的 Raynex（免费或付费 Apple ID）：点游戏库第一格「Raynex」里的「续签 Raynex」重装一次；重装后还看到这条提示，就用下面的 GetMoreRam 补上，再点一次「续签 Raynex」。\n· 自己的开发者证书（.p12 + 描述文件）：在苹果开发者网站给 Raynex 的 App ID（苹果给每个 App 登记的身份）打开「Increased Memory Limit」，重新生成描述文件，用新描述文件重签再装。\n· AltStore：用 AltStore Classic 2.2 或更新版重装（不是刷新）。\n· SideStore 0.7.0：签名会丢这项权限，用下面的 GetMoreRam 补上后，在 SideStore 里重装。\n· Sideloadly：暂不支持，它没说免费账号会保留这项权限，自定义权限要付费开发者账号。\n· GetMoreRam：用装 Raynex 的同一个 Apple ID 把它自签装到手机（占免费账号一个 App 名额，用完可删），登录后打开 App IDs、点刷新、选 Raynex、点「Add Increased Memory Limit」，再用原来的方式重装 Raynex。",
@@ -183,12 +182,12 @@ RECOVERY = {
     "source_integrity_skipped": "能玩就照常用；出包或游戏里出现花屏、闪退时，换一份原版完整的文件（本体与更新 / DLC 分开的那种）再试。",   # 维护者 11-17：校验不过不再拒收（#1467）
     "widget_skipped": "App 已装好、游戏照常玩。想要主屏小组件：用 Apple ID 签名（不是自己的开发者证书）再装一次；免费 Apple ID 包名额度满了就等几天再装。",   # 主屏小组件（install.widget_skip，11-16）
     "shell_sdk_old": "装好的包能用；要在 iPhone Duo 等新机型上铺满全屏，把 Xcode 更新到不低于这台 iPhone 系统大版本的版本（如 iOS 27 用 Xcode 27），在启动器里选它后重新打 iPhone 包再装。",
-    'configuration_failed': '检查当前阶段的配置推导错误，保留原始游戏输入；更新完整引擎后重新准备，仍失败时反馈错误摘要。',
-    'shader_extract_failed': '检查着色器抽取的具体错误；确认游戏输入完整且版本一致，重新准备后仍失败时反馈摘要。',
+    'configuration_failed': '检查当前阶段的配置推导错误，保留原始游戏输入；更新完整引擎后重新准备。',
+    'shader_extract_failed': '检查着色器抽取的具体错误；确认游戏输入完整且版本一致，重新准备。',
     'compilation_failed': '按编译错误检查 Xcode、Metal 组件和 .NET SDK；完成环境检查后重试，保留原有成功版本与存档。',
-    'rewrite_failed': '检查程序改写的首个错误；保留原始游戏文件，更新完整引擎后重试，仍失败时反馈摘要。',
+    'rewrite_failed': '检查程序改写的首个错误；保留原始游戏文件，更新完整引擎后重试。',
     'resource_preparation_failed': '检查资源准备错误和输入目录权限，确认资源完整后重新准备；不要删除存档或上次成功的包。',
-    'package_failed': '这一步的失败还没归类：点「故障报修」把诊断发给我们，里面带着失败阶段、退出码和错误原文。',   # 11-07 维护者：失败摘要不再带阶段 / 红行原文（只进复制诊断），原句「看摘要里的阶段」已无从看起
+    'package_failed': '这一步的失败还没归类；请查看本任务日志。',   # 11-07 维护者：失败摘要不再带阶段 / 红行原文（只进复制诊断），原句「看摘要里的阶段」已无从看起
     'device_install_failed': '按安装错误检查设备连接与包的有效性；保持手机解锁后重试，保留原 App 和存档。',
     'resource_transfer_failed': '解锁手机并检查数据线及剩余空间后重试资源传输；保留已有 App、存档和电脑上的资源包。',
     'developer_mode_required': '在 iPhone「设置 → 隐私与安全性 → 开发者模式」按系统提示开启开发者模式，再重新安装。',
@@ -228,9 +227,9 @@ RECOVERY = {
     'game_files_mismatch': '用原版游戏文件重新导入这款：先在游戏库里移除它，再把原版文件拖进来。',
     'container_purge_failed': '手机解锁、数据线插稳后再删一次；不影响其他游戏。',
     'keychain_prompt': '在这台 Mac 屏幕上的钥匙串弹窗里点「始终允许」（需要的话输入 Mac 登录密码），再点一次「推到 iPhone」。',
-    'build_stalled': '点「重试」，已完成的阶段会核对后跳过；同一步反复卡住就导出诊断包发给我们，并关掉其他占内存的程序再试。',
+    'build_stalled': '点「重试」，已完成的阶段会核对后跳过；同一步反复卡住就关掉其他占内存的程序再试。',
     'windows_mandatory_aslr': '打开「Windows 安全中心 → 应用和浏览器控制 → 漏洞利用保护设置 → 系统设置」，把「强制映像随机化（强制性 ASLR）」改回「使用默认值（关）」，再打一次包。',
-    'windows_path_too_long': '路径太长：把游戏库搬到盘符根目录附近的短路径（比如 D:\\Raynex），再打一次包；反馈时请带上错误摘要。',
+    'windows_path_too_long': '路径太长：把游戏库搬到盘符根目录附近的短路径（比如 D:\\Raynex），再打一次包。',
     'pack_missing': '没找到这款的资源包目录：重新「打 iPhone 包」后再装到 iPhone。',
     'game_folder_missing': '在启动器里重新添加这款游戏、打一次 iPhone 包，再装到 iPhone 或续签；手机上已装的 App 和存档不受影响。',
     'save_recovery_overridden': '已按你的确认跳过存档回退启动游戏；事务记录保留，下次启动会再试恢复。',
@@ -250,7 +249,7 @@ RECOVERY = {
 #   launchers/shared/experience_strings.py 生成成 error.<码>.nextAlert；手机端只在提示框里用它，卡片照旧用 .next
 PHONE_ALERT_RECOVERY = {
     "ios_install_no_space": "清出空间后，重新打开 Raynex 再导入一次。",
-    "ios_install_write_failed": "重新打开 Raynex 后再导入一次；还不行就导出诊断包发给我们。",
+    "ios_install_write_failed": "重新打开 Raynex 后再导入一次；还不行就重新安装 Raynex 再试。",
 }
 
 
@@ -267,9 +266,9 @@ DEVELOPMENT_RECOVERY = {
 #   Windows 上「拒绝访问」多半是文件 / 文件夹正被别的程序拿着（资源管理器开着、自签工具还拿着上次的 Raynex.ipa、杀毒软件在扫），
 #   其次是「受控文件夹访问」（Windows 安全中心 → 病毒和威胁防护 → 勒索软件防护）拦了往文档 / 桌面写
 WINDOWS_RECOVERY = {
-    "apple_team_not_chosen": "你的 Apple ID 在多个团队里，签名时没能定下用哪一个，所以没签。重新登录没有用。在导出页点「打开 Impactor」→「设置」，给你的 Apple ID 选一次团队，再点这台的「重试」；还不行就把 Raynex 更新到最新版，或点「复制错误摘要」发给我们。手机、已装的 App 和存档都没动。",
-    "apple_no_team": "苹果那边没有给这个 Apple ID 建签名团队，签不了。重新登录没有用。在浏览器打开 developer.apple.com/account，用这个 Apple ID 登录一次，同意开发者协议（免费，不用付费加入），再点「重试」；还不行就换一个 Apple ID，或点「复制错误摘要」发给我们。手机、已装的 App 和存档都没动。",   # plumesign 账号没有团队
-    "signing_tool_prompted": "签名工具停在一个要人选的问题上，Raynex 没法替你回答，所以没签。和登录、手机连接没有关系。先把 Raynex 更新到最新版再试；最新版仍这样，点「复制错误摘要」发给我们。手机、已装的 App 和存档都没动。",   # plumesign 在别处要终端
+    "apple_team_not_chosen": "你的 Apple ID 在多个团队里，签名时没能定下用哪一个，所以没签。重新登录没有用。在导出页点「打开 Impactor」→「设置」，给你的 Apple ID 选一次团队，再点这台的「重试」；还不行就把 Raynex 更新到最新版。手机、已装的 App 和存档都没动。",
+    "apple_no_team": "苹果那边没有给这个 Apple ID 建签名团队，签不了。重新登录没有用。在浏览器打开 developer.apple.com/account，用这个 Apple ID 登录一次，同意开发者协议（免费，不用付费加入），再点「重试」；还不行就换一个 Apple ID。手机、已装的 App 和存档都没动。",   # plumesign 账号没有团队
+    "signing_tool_prompted": "签名工具停在一个要人选的问题上，Raynex 没法替你回答，所以没签。和登录、手机连接没有关系。先把 Raynex 更新到最新版再试。手机、已装的 App 和存档都没动。",   # plumesign 在别处要终端
     "apple_not_signed_in": "Impactor 里还没登录 Apple ID：在导出页点「打开 Impactor」→「设置」→「添加账号」，用你的 Apple ID 登录（邮箱、密码、手机上的验证码，输入前切到英文输入法）；已经存了几个账号的，选中要用的那个（或移除后重新添加）。然后回来点这台的「重试」。密码只在 Impactor 里输，Raynex 不经手。",   # Impactor 里没有选中的 Apple ID（从没登录 / 存了几个没选中，#edc5f5 从登录过期拆出）
     "permission_denied": "关掉打开着这个文件夹的资源管理器窗口和自签工具（如 Sideloadly），稍等杀毒软件扫完再重试；"
                          "若开了「受控文件夹访问」（Windows 安全中心 → 病毒和威胁防护 → 勒索软件防护），把 Raynex 加进「允许的应用」。",
@@ -317,7 +316,7 @@ def recovery(code, *, packaged, windows=None, tv=False, device=""):
 
 
 class Failure(Exception):
-    """message 是上屏的那句；internal 是只进诊断 detail（「故障报修」带走）的内部原文：阶段、rc、构建号、红行。"""
+    """message 是上屏的那句；internal 是只进诊断 detail 的内部原文：阶段、rc、构建号、红行。"""
     def __init__(self, message, *, code="job_failed", internal="", holder=None, facts=None, advice=None):
         super().__init__(message)
         self.advice = advice   # 这一次的「下一步」（带当场读数的，如磁盘满点名哪块盘、差多少）；None = 按码查 RECOVERY
@@ -394,14 +393,14 @@ def explain(error, sources=(), library=None):
         if error.errno in (errno.EACCES, errno.EPERM, errno.EROFS):
             if any(_under(p, [*sources, *([library] if library else [])]) for p in paths):
                 return Failure("文件或目录不可访问或不可写。", code="permission_denied", internal=internal)
-            return Failure("本地任务失败：Raynex 自己的文件读写不了，请导出诊断发给我们。", internal=internal)
+            return Failure("本地任务失败：Raynex 自己的文件读写不了，请重试。", internal=internal)
         if error.errno == errno.ENOENT:
             library_is_dir = _is_directory(library) if library is not None else True
             if any(_under(p, sources) for p in paths) or library_is_dir is False:
                 return Failure("任务所需的文件或目录不存在。", code="input_missing", internal=internal)
-            return Failure("本地任务失败：Raynex 自己的文件找不到了，请重试；还不行请导出诊断发给我们。", internal=internal)
+            return Failure("本地任务失败：Raynex 自己的文件找不到了，请重试。", internal=internal)
         return Failure("本地任务失败，请检查日志和输入。", internal=internal)
-    # 不是 OSError 的（多是我们自己的代码缺陷，如 #372 / #854 Windows 报修打包 AttributeError）：上屏原句不改（旧前端按它做本地化匹配），
+    # 不是 OSError 的（多是我们自己的代码缺陷，如 #372 / #854 Windows 打包 AttributeError）：上屏原句不改（旧前端按它做本地化匹配），
     #   但异常类型、原文和出在我们哪个文件哪一行进 internal——原先整个丢掉，玩家复制的错误摘要里只剩「本地任务失败」，定不了因
     return Failure("本地任务失败，请检查日志和输入。", internal=_where(error))
 
@@ -427,7 +426,7 @@ STAGE_CODES = {
     "host": "compilation_failed", "sign": "signing_failed",
     "install": "device_install_failed", "seed": "resource_preparation_failed",
     # direct（直连库：.NET 翻译 + Metal 编库 + 打包写库）不设阶段默认码：根因日志读不到时说不清是哪一步，
-    #   按 package_failed 让玩家点「故障报修」发给我们（11-07 维护者：判不出不猜；发版应用也已不要 .NET SDK，「检查 SDK」会误导）
+    #   按 package_failed 让玩家查看本任务日志（11-07 维护者：判不出不猜；发版应用也已不要 .NET SDK，「检查 SDK」会误导）
 }
 
 # 出包 / 准备失败上屏的那一句（11-07 维护者：阶段 id、rc、构建号、红行原文不上屏，只进复制诊断）。
@@ -444,8 +443,8 @@ PLAYER_REASON = {
     "package_verify_mismatch": "资源包核对没通过：出包最后核对资源包时，有文件前后两次读出的内容对不上。多见于磁盘或内存读写不稳定，或有杀毒、云同步软件在改游戏库里的文件。",
     "ios_platform_missing": "缺少 iOS 平台组件：Xcode 的 iOS 平台还没装，打不了 iPhone 包。",
     "engine_toolchain_newer": "这版 Raynex 不认识你的 Xcode：你的 Xcode 比这版 Raynex 新。",
-    "graphics_api_unsupported": "这款游戏暂时出不了包：没认出它用的图形接口（NVN / Vulkan / OpenGL）。请把诊断发给我们，我们会核对是不是没认出来。",
-    "game_structure_unsupported": "这款游戏暂不支持：出包工具还没适配这款游戏的程序结构。请把诊断发给我们，我们按它补上。",
+    "graphics_api_unsupported": "这款游戏暂时出不了包：没认出它用的图形接口（NVN / Vulkan / OpenGL）。",
+    "game_structure_unsupported": "这款游戏暂不支持：出包工具还没适配这款游戏的程序结构。",
     "tool_missing": "缺少工具：这条链上有个工具没装。",
     "content_invalid": "文件内容不对：文件结构校验没通过，可能没下完整。",
     "volume_ops_unsupported": "存放位置所在磁盘格式不支持：这块盘不支持出包需要的文件操作（常见于 exFAT / FAT 格式的外接盘）。",
@@ -857,7 +856,7 @@ def classify_failure(phase, log, texts=()):
         return code, "归因 %s：%s 里「%s」%s；读过 %s" % (code, label, line, "（" + why + "）" if why else "", read)  # 非玩家句
     # 解包工具（.NET）自己崩了（12-06 诊断#24fb13 / D-TK5G 等：0.7.2 Windows 解包「Unhandled exception. System.InvalidOperationException:
     #   'overlapped' has already been freed」，退出码 0xC0000409）：原先按阶段落 content_invalid「文件结构校验没通过」，玩家被告知原件坏了，
-    #   原件其实好好的。日志里认不出更确凿的原因（上面写满 / 内存 / 盘坏等先判）时，未处理异常 = 我们的工具出错，按 package_failed 让玩家复制错误摘要发给我们
+    #   原件其实好好的。日志里认不出更确凿的原因（上面写满 / 内存 / 盘坏等先判）时，未处理异常 = 我们的工具出错，按 package_failed 归因并让玩家查看本任务日志
     if phase == "unpack" and any(re.search(r"(?m:^Unhandled exception\. System\.)", text) for _, text in chunks):
         return "package_failed", "归因 package_failed：解包工具未处理异常崩溃（不是原件内容问题）；读过 %s" % read  # 非玩家句
     code = STAGE_CODES.get(phase, "package_failed")
@@ -967,6 +966,6 @@ def build_tool_failure(args, milestone, log):
     said, advice = player_words(code, log)
     cause = cause_line(log)   # 失败阶段自己的红行（带子命令原文）：终止转述行之外另记一行，错误摘要按「失败原文：」取（report.build）
     more = "\n失败原文：" + cause if cause and cause != reason else ""  # 非玩家句
-    # 上屏只放玩家话术；阶段 / rc / 构建号 / 红行原文进 internal → 诊断 detail（「复制错误摘要」带走）；机读事实进 facts（前端按字段显示）
+    # 上屏只放玩家话术；阶段 / rc / 构建号 / 红行原文进 internal → 诊断 detail（随错误摘要带走）；机读事实进 facts（前端按字段显示）
     return Failure(said, code=code, advice=advice, internal="Mac 准备失败（" + (phase or "未识别阶段") + "）：" + reason + more + "\n" + why,  # 非玩家句
                    facts=cause_facts(code, log))

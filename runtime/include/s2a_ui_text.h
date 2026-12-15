@@ -28,8 +28,8 @@ int s2a_ui_zh(void);
 #define S2A_UI_IMPORT_READY_TITLE_EN    "Game resources are in place"
 #define S2A_UI_IMPORT_FAIL_TITLE        "游戏资源没导入成功"
 #define S2A_UI_IMPORT_FAIL_TITLE_EN     "Game resources couldn’t be imported"
-#define S2A_UI_IMPORT_FAIL_BODY         "请在 电脑上的 S2Arm 里对这款游戏再点一次「装到 iPhone」，它会把缺的补上。还是不行的话，点下面「导出诊断包」发给我们。"
-#define S2A_UI_IMPORT_FAIL_BODY_EN      "In S2Arm on your computer, click “Install on iPhone” for this game again to add what’s missing. If it still doesn’t work, tap “Export diagnostics” below and send it to us."
+#define S2A_UI_IMPORT_FAIL_BODY         "请在 电脑上的 S2Arm 里对这款游戏再点一次「装到 iPhone」，它会把缺的补上。"
+#define S2A_UI_IMPORT_FAIL_BODY_EN      "In S2Arm on your computer, click “Install on iPhone” for this game again to add what’s missing."
 #define S2A_UI_IMPORT_PROGRESS_TITLE    "正在导入游戏资源"
 #define S2A_UI_IMPORT_PROGRESS_TITLE_EN "Importing game resources"
 #define S2A_UI_IMPORT_PROGRESS_BODY     "第一次要几分钟，请让本 App 留在前台、不要锁屏。"
@@ -55,8 +55,8 @@ int s2a_ui_zh(void);
 #define S2A_UI_PACK_NONE_DETAIL_EN      "This app is only the game’s “shell”; the game’s data isn’t on the phone yet. Do either of the steps below."
 
 // ---------- 画面停住提示（runtime/src/ap_host.c → ios/app.m s2a_ios_show_message：第一段当标题） ----------
-#define S2A_UI_STALL_EXIT               "游戏画面卡住了\n\n请从后台划掉本 App，再重新打开。还是卡住的话，四指长按屏幕打开设置，导出诊断包发给我们。"
-#define S2A_UI_STALL_EXIT_EN            "The game picture is stuck\n\nSwipe this app away in the app switcher and open it again. If it’s still stuck, hold four fingers on the screen to open Settings, then export diagnostics and send them to us."
+#define S2A_UI_STALL_EXIT               "游戏画面卡住了\n\n请从后台划掉本 App，再重新打开。"
+#define S2A_UI_STALL_EXIT_EN            "The game picture is stuck\n\nSwipe this app away in the app switcher and open it again."
 // 停帧救场（runtime/src/cpatch.c s2a_cpatch_stall_rescue）：画面停住时帧率补丁开着，当场关掉后给的一句（第一段当标题）
 #define S2A_UI_STALL_PATCH_OFF          "帧率补丁让画面卡住了，已为你关掉\n\n画面还是不动的话，请关掉游戏重新打开。想再用，可以在设置里重新打开「帧率」。"
 #define S2A_UI_STALL_PATCH_OFF_EN       "The frame-rate patch froze the picture, so it’s been turned off\n\nIf the picture still doesn’t move, close the game and open it again. You can turn Frame Rate back on in Settings."

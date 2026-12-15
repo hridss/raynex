@@ -125,7 +125,7 @@ import LauncherPadBridge
         let secondCard = try XCTUnwrap(cards.first { $0.id == "card." + String(format: "%016X", 1) })
         XCTAssertGreaterThan(firstCard.frame.width, secondCard.frame.width * 1.2, "选中封面必须明显放大")
         XCTAssertFalse(targets.contains { $0.id == "top.library" }, "回库由各页返回和欢迎页入口提供，标题栏不重复放置")
-        for id in ["top.settings", "top.report", "top.controller", "top.messages", "top.player"] {
+        for id in ["top.settings", "top.controller", "top.messages", "top.player"] {
             let target = try XCTUnwrap(targets.first { $0.id == id }, id)
             XCTAssertLessThanOrEqual(target.frame.width, 44, "顶栏操作尽量图标化：\(id)")
             XCTAssertGreaterThanOrEqual(target.frame.height, 32)

@@ -5,7 +5,7 @@
 两条取法，产物相同：
   debug 包：   python3 android/tools/device_profile.py --out <目录> [--serial <序列号>] [--package <包名>]
                （adb run-as 读私有目录；包名缺省 org.s2arm.android）
-  release 包： 先在游戏库里点「导出诊断包…」（LibraryActivity → DiagnosticExport，包里带 devprofile/<名>.json），再
+  release 包： 从诊断包（zip，含 devprofile/<名>.json）里取出，再
                python3 android/tools/device_profile.py --out <目录> --bundle <诊断包.zip>
                或 --bundle-on-device <手机上诊断包的路径>（先 adb pull 到临时目录）
 取到后过 tools/devprofile_lint.py（白名单外的键 / factsDigest 不符都拒绝、不写），写 <目录>/<名>.json（--name 指定，

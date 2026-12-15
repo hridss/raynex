@@ -37,7 +37,7 @@ int main(int argc, char **argv) { @autoreleasepool {
     NSDictionary *zh=plist([path stringByAppendingPathComponent:@"zh-Hans.lproj/Root.strings"]);
     NSDictionary *defaults=@{@"S2APhoneGyro":@YES,@"S2APhoneHaptics":@YES,@"S2ADockedMode":@NO,
         @"S2AResolutionScale":@"1",@"S2AAntiAliasing":@"None",@"S2AScalingFilter":@"Bilinear",@"S2AFrameRateLimit":@"0",
-        @"S2ANS2ProAdapterEnabled":@NO,@"S2APlayInSilentMode":@NO,@"S2AMixWithOthers":@NO,@"splitScreen":@"auto",@"screenOrientation":@"auto",@"S2ASaveManageOnOpen":@NO,@"S2ADiagExportOnOpen":@NO,@"S2ADevHUD":@NO,@"MetalHUDForceEnabled":@NO,
+        @"S2ANS2ProAdapterEnabled":@NO,@"S2APlayInSilentMode":@NO,@"S2AMixWithOthers":@NO,@"splitScreen":@"auto",@"screenOrientation":@"auto",@"S2ASaveManageOnOpen":@NO,@"S2ADevHUD":@NO,@"MetalHUDForceEnabled":@NO,
         @"S2AGraphicsModeText":@"unknown",@"S2ADirectLibVersionText":@"unknown",@"S2APackTimeText":@"unknown",@"S2ABuildIDText":@"unknown"};
     NSDictionary *values=@{@"S2AResolutionScale":@[@"0.5",@"0.75",@"1",@"1.5",@"2"],@"S2AAntiAliasing":@[@"None",@"SmaaMedium",@"SmaaHigh"],
         @"S2AScalingFilter":@[@"Bilinear",@"Nearest",@"MetalFX",@"Fsr"],@"S2AFrameRateLimit":@[@"30",@"60",@"120",@"0"],

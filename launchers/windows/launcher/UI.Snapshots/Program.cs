@@ -26,8 +26,6 @@ if (flickerProbe) args = args[1..];
 // --settings-probe <目录>：全新窗口在几种引导状态下点顶栏设置键，任何异常都算不通（玩家反馈：引导页点设置闪退，SettingsProbe.cs）
 var settingsProbe = args.Length > 0 && args[0] == "--settings-probe";
 if (settingsProbe) args = args[1..];
-// --report-probe <目录>：各页 / 各引导状态下顶栏最右都有「故障报修」键（11-13，ReportProbe.cs），每页存帧图
-var reportProbe = args.Length > 0 && args[0] == "--report-probe";
 // --build-route-probe <目录>：A 在出包时打开 B 的出包页，停在 B 自己的页、说清排在 A 后面（玩家反馈，BuildRouteProbe.cs）
 var buildRouteProbe = args.Length > 0 && args[0] == "--build-route-probe";
 // --dismiss-probe <目录>：控制口 /dismiss（s2armctl dismiss）关得掉新功能大窗 / 更新弹窗（DismissProbe.cs）
@@ -58,7 +56,7 @@ var androidCardsProbe = args.Length > 0 && args[0] == "--android-cards-probe";
 var welcomeMetalProbe = args.Length > 0 && args[0] == "--welcome-metal-probe";
 // --android-entry-probe <目录>：安卓入口（游戏库导出… / 欢迎页下一步进出包页、批量出包安卓一栏，AndroidEntryProbe.cs）
 var androidEntryProbe = args.Length > 0 && args[0] == "--android-entry-probe";
-if (androidEntryProbe || welcomeMetalProbe || reportProbe || buildRouteProbe || dismissProbe || installActionProbe || detailsProbe || consoleProbe || updateExportProbe || walkProbe || confirmProbe || coverProbe || endJobProbe || packMutexProbe || controlBuildProbe) args = args[1..];
+if (androidEntryProbe || welcomeMetalProbe || buildRouteProbe || dismissProbe || installActionProbe || detailsProbe || consoleProbe || updateExportProbe || walkProbe || confirmProbe || coverProbe || endJobProbe || packMutexProbe || controlBuildProbe) args = args[1..];
 var outDir = args.Length > 0 ? args[0] : Path.Combine(
     Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
     ".s2arm/run/s2arm/cmdr/evidence/launcher/win");
@@ -75,7 +73,6 @@ AppBuilder.Configure<SnapshotApp>()
 if (scrollProbe) { Environment.Exit(ScrollProbe.Run(outDir)); }
 if (flickerProbe) { Environment.Exit(FlickerProbe.Run(outDir)); }
 if (settingsProbe) { Environment.Exit(SettingsProbe.Run(outDir)); }
-if (reportProbe) { Environment.Exit(ReportProbe.Run(outDir)); }
 if (buildRouteProbe) { Environment.Exit(BuildRouteProbe.Run(outDir)); }
 if (dismissProbe) { Environment.Exit(DismissProbe.Run(outDir)); }
 if (confirmProbe) { Environment.Exit(ConfirmProbe.Run(outDir)); }

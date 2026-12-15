@@ -119,40 +119,10 @@
         <item>Bottom left</item>
         <item>Bottom right</item>
     </string-array>
-    <!-- #528 item 15: player diagnostic bundle (library screen) -->
-    <string name="export_diagnostics">Export diagnostics…</string>
-    <string name="export_diagnostics_running">Exporting diagnostics…</string>
-    <string name="export_diagnostics_done">Diagnostics ready: %1$s</string>
-    <string name="export_diagnostics_failed">Couldn\'t create the diagnostics file. Check the free space on this phone, then try again.</string>
-    <string name="save_diagnostics">Save diagnostics to file…</string>
-    <string name="save_diagnostics_done">Diagnostics saved: %1$s</string>
-    <string name="save_diagnostics_failed">Couldn\'t save the diagnostics file there. Choose another place, then try again.</string>
     <!-- 私有目录（PrivateFilesProvider）：系统文件管理器侧边栏里这个根的标题 -->
     <string name="private_files_root_title">S2Arm files</string>
-    <!-- Report a problem (DiagReport / ReportDialog): wording from iOS diag.report.* / diag.upload.*; rejected / server error are player sentences without the error code or HTTP status (log only), so they differ from iOS -->
-    <string name="report_problem">Report a Problem…</string>
-    <string name="report_title">Report a Problem</string>
-    <string name="report_message">We’ll upload this device’s logs and device info to help find the cause, then give you a short code. Please tell us which game, what you did and what you saw.</string>
-    <string name="report_placeholder">Required: which game, what you did, what you saw</string>
-    <string name="report_upload">Upload</string>
-    <string name="report_packing">Packing diagnostics…</string>
-    <string name="report_uploading">Uploading…</string>
-    <string name="report_done_message">Tap Post on GitHub and the code is filled in for you, or copy the code into your issue or the group. It’s valid for 7 days.\nRepository: %1$s</string>
-    <string name="report_copy">Copy code</string>
-    <string name="report_post">Post on GitHub</string>
-    <string name="report_retry">Try again</string>
-    <string name="report_close">Close</string>
-    <string name="report_fallback">If uploading doesn’t work, export the diagnostics bundle or save it to a file and send it to us yourself:</string>
-    <string name="report_fail_title">Upload didn’t work</string>
-    <string name="report_fail_network">Couldn’t reach the diagnostics server. Check your network and tap Try again, or save the diagnostics bundle to a file and send it to us yourself.</string>
-    <string name="report_fail_timeout">The upload didn\'t finish within %1$d seconds (the network is slow or the connection stalled), so it was stopped. You can try again or export the diagnostics package instead.</string>
-    <string name="report_fail_busy">Too many uploads just now. Wait a minute and try again, or export the diagnostics bundle and send it to us yourself.</string>
-    <string name="report_fail_rejected">The diagnostics server didn’t accept this diagnostics bundle. Export it or save it to a file instead, and send it to us yourself.</string>
-    <string name="report_fail_server">The diagnostics server ran into a problem. Try again in a few minutes, or export the diagnostics bundle and send it to us yourself.</string>
-    <string name="report_cancelled">Upload cancelled. You can export the diagnostics package and send it to us yourself.</string>
-    <!-- #528 item 15: last game session died in the foreground (LastSession); shown once in the library's status area -->
-    <string name="last_session_abnormal">The last game session ended abnormally. Tap \"Report a Problem…\" to upload diagnostics and send us the code; it helps us find out why.</string>
-    <string name="last_session_abnormal_reason">The last game session ended abnormally (%1$s). Tap \"Report a Problem…\" to upload diagnostics and send us the code; it helps us find out why.</string>
+    <string name="last_session_abnormal">The last game session ended abnormally.</string>
+    <string name="last_session_abnormal_reason">The last game session ended abnormally (%1$s).</string>
     <string name="last_session_crash">app crash</string>
     <string name="last_session_native_crash">native crash, signal %1$d</string>
     <string name="last_session_not_responding">not responding</string>
@@ -294,7 +264,7 @@
     <string name="player_err_pack">The game package is incomplete or damaged.</string>
     <string name="player_err_pack_next">Copy the game package from your computer again, then import it.</string>
     <string name="player_err_other">Something unexpected went wrong.</string>
-    <string name="player_err_other_next">Tap \"Report a Problem…\" in the library to upload diagnostics, then send us the code you get.</string>
+    <string name="player_err_other_next">Try again, or restart the app.</string>
     <string name="player_err_vulkan10">This device\'s GPU only supports Vulkan 1.0, which is outside the range Raynex for Android supports.</string>
     <string name="player_err_vulkan10_next">Supported: Snapdragon 8 Gen 2 or Dimensity 9000 and newer on Android 14+ (Vulkan 1.1+); Adreno 6xx–7xx, Dimensity 8000 series, Turnip and Samsung Xclipse are best effort.</string>
     <string name="library_game_starting">The game is still starting; it opens in a moment…</string>
@@ -314,7 +284,7 @@
     <string name="library_deleted">Deleted “%1$s” and freed %2$s. Your saves are kept.</string>
     <string name="library_deleted_with_saves">Deleted “%1$s” and its saves, and freed %2$s.</string>
     <string name="library_delete_saves">Also delete saves</string>
-    <string name="library_delete_failed">Couldn’t delete “%1$s”. Reopen Raynex and try again; if it still fails, report a problem in Settings.</string>
+    <string name="library_delete_failed">Couldn’t delete “%1$s”. Reopen Raynex and try again.</string>
     <string name="library_your_games">YOUR GAMES</string>
     <string name="library_position">%1$d of %2$d</string>
     <string name="library_empty">No games yet</string>
@@ -481,15 +451,14 @@
     <string name="in_place_progress">Checking game files: %1$s / %2$s</string>
     <string name="mods_err_io">the mod files couldn\'t be read or written. Check the free space on this phone, then import the mod again.</string>
     <string name="export_save_write_failed">Couldn\'t write the backup to the chosen place. Choose another place, then try again.</string>
-    <string name="export_save_other">Close the game if it is running, then try again. If it still fails, export diagnostics and send them to us.</string>
+    <string name="export_save_other">Close the game if it is running, then try again.</string>
     <string name="storage_write_retry">Check the free space on this phone, then try again.</string>
     <string name="file_picker_missing">This phone has no app for choosing files. Install or turn on a file manager, then try again.</string>
     <string name="touch_layout_err_overlap">the two sticks overlap. Move them apart, then save again.</string>
     <string name="touch_layout_err_place">some controls can\'t stay where they are. Move them back onto the screen and apart from each other, then save again.</string>
     <string name="touch_layout_err_storage">it couldn\'t be written to this phone\'s storage. Check the free space, then try again.</string>
     <string name="dguard_title">This game hasn\'t started the last few times</string>
-    <string name="dguard_message">Update Raynex to the latest version, then open this game again. If it still doesn\'t work, tap \"Copy diagnostics\" and send them to us.</string>
-    <string name="dguard_copy">Copy diagnostics</string>
+    <string name="dguard_message">Update Raynex to the latest version, then open this game again.</string>
     <string name="dguard_go">Start anyway</string>
     <string name="save_atomic_notice">Save warning: This storage can\'t save safely: force-quitting while saving may leave a half-written save. Wait for the game to finish saving before you quit.</string>
     <string name="keyboard_title">Enter text</string>
@@ -503,7 +472,7 @@
     <string name="appsettings_group_link">Multiplayer</string>
     <string name="appsettings_group_picture">Picture &amp; performance</string>
     <string name="appsettings_group_controls">Controllers</string>
-    <string name="appsettings_group_diagnostics">Diagnostics &amp; support</string>
+    <string name="appsettings_group_diagnostics">Diagnostics</string>
     <string name="appsettings_group_about">Platform &amp; about</string>
     <string name="appsettings_import">Import games</string>
     <string name="appsettings_import_note">Put the two files in the import folder; scanned on launch and resume.</string>
@@ -519,8 +488,6 @@
     <string name="appsettings_quality">Global quality</string>
     <string name="appsettings_controllers">Controllers</string>
     <string name="appsettings_controllers_note">%1$d connected</string>
-    <string name="appsettings_report">Report a problem</string>
-    <string name="appsettings_report_note">Upload logs and get a short code.</string>
     <string name="appsettings_version">Version</string>
     <string name="appsettings_group_interface">Interface</string>
     <string name="appsettings_interface_language">Interface language</string>
@@ -555,23 +522,17 @@
     <!-- 首次进入游戏库的引导（FirstRunGuide，同 iOS RaynexGuideView 三页） -->
     <string name="guide_kicker_settings">Settings</string>
     <string name="guide_kicker_cheats">Cheats</string>
-    <string name="guide_kicker_report">Report a problem</string>
     <string name="guide_title_settings">Where to find the settings</string>
     <string name="guide_title_cheats">Turn cheats on one by one</string>
-    <string name="guide_title_report">Stuck? Send us a report</string>
-    <string name="guide_settings_app">**Gear at the top right**: settings for the whole app, such as picture quality, local wireless and reporting a problem.</string>
+    <string name="guide_settings_app">**Gear at the top right**: settings for the whole app, such as picture quality and local wireless.</string>
     <string name="guide_settings_game">**Select a game, then the sliders button at the top (Game settings)**: this game\'s saves, community patches, language and mods.</string>
     <string name="guide_settings_ingame">**In a game, the gear at the top right** opens the in-game menu at any time: button positions, cheats and more.</string>
     <string name="guide_cheats_import">Add cheat files with **Import .txt** in the Cheats panel; they start **off**.</string>
     <string name="guide_cheats_ingame">In a game: **top-right gear → Cheats**, then switch on the ones you want. Each takes effect in about a second.</string>
-    <string name="guide_report_where">**Gear at the top right → Report a problem** at the bottom.</string>
-    <string name="guide_report_code">Add a sentence about what happened (required) and upload. You get a short code starting with **D-**; paste it in the group chat or a GitHub issue.</string>
-    <string name="guide_report_ingame">In a game: **the report button left of the top-right gear**.</string>
     <string name="guide_skip">Skip</string>
     <string name="guide_back">Back</string>
     <string name="guide_next">Next</string>
     <string name="guide_start">Start playing</string>
-    <string name="guide_art_code_hint">Paste this code in the group chat or a GitHub issue</string>
     <string name="odpack_entry">Pack on this phone (Beta)</string>
     <string name="odpack_beta_note">Beta: best tried by developers first. Feedback welcome so we can improve it together.</string>
     <string name="odpack_how">Choose the folder on your phone that holds the game files (NSP / XCI: base game, update and DLC, or one .nup container; a .nup needs no prod.keys) and your prod.keys. The files are read where they are; nothing needs to be moved. Packing takes tens of minutes and keeps the screen on. Some phones (vivo, for example) pause it while Raynex is in the background and it picks up again when you come back; to keep it running in the background, allow Raynex to run in the background in the system settings. The finished game is imported into the library automatically.</string>

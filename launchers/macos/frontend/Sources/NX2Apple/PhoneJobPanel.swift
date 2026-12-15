@@ -361,7 +361,6 @@ struct PhoneJobPanel: View {
             if let choice = model.pushChoice, session.failureCode == PhoneOverview.choiceRequiredCode, session.kind == .install || session.kind == .pushSelected {
                 chooser(choice)
             }
-            ReportHint()
             LauncherFlowRow(spacing: 12, rowSpacing: 10) {
                 // 还没用 Apple ID 登录 / 登录过期（0.6.0 Mac：S2Arm 自己登录）：就在这里登录，登录好再点一次（RECOVERY 的「登录 Apple ID」指的就是它）
                 if let code = session.failureCode, let reason = S2ArmLauncherModel.appleLoginCodes[code] {
@@ -387,7 +386,6 @@ struct PhoneJobPanel: View {
                     Button { model.switchToSelfSign(session, language: language) } label: { Label(t("phone.switch_export"), systemImage: "square.and.arrow.up") }
                         .controllerButtonStyle(LauncherSecondaryButtonStyle(size: .prominent)).disabled(model.phoneBusy).controllerID("phone.switchExport")
                 }
-                CopyReportButton(model: model, gameID: session.gameID, operations: [session.kind.rawValue], fallback: session.message, size: .prominent)
             }
         }
         .accessibilityIdentifier("phone.failed")

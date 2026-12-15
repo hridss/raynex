@@ -1,12 +1,11 @@
 #!/bin/bash
-# 门禁覆盖：tools/diag_contract/* ios/diagcollect.* ios/diagzip.* ios/diagredact.* ios/diag.m pack/jobs/library.py pack/jobs/diag_upload.py android/app/src/main/java/org/s2arm/android/DiagnosticBundlePolicy.java
+# 门禁覆盖：tools/diag_contract/* ios/diagcollect.* ios/diagzip.* ios/diagredact.* ios/diag.m pack/jobs/library.py
 # 诊断收件契约单测（约 10 秒）：bash tests/diag_contract_test.sh
 #   诊断包每一个可能出现的成员都要被收件服务（diag.s2arm.com）收下：收件规则只有一份（tools/diag_contract/diag_contract.json，Worker 用它的逐字节拷贝），
 #   发包端新增成员类型而没登记，红在这里，不等上线后玩家整包被拒（11-16 shader_miss/<号>.tar、shaders/<键>.slow.metal 两次事故）。
 #   ① 共用用例表 tools/diag_contract/cases.json（Worker 单测跑同一份）过 Python 解释器，期望手写在表里
 #   ② iOS：Mac 上编生产同源的 ios/diagcollect.m + diagzip.m + diagredact.m，Documents 夹具每一类都放（含不该收的），真打包，逐个成员过契约
-#   ③ Mac / Windows：真跑「上传给开发者」作业（pack/jobs/diag_upload.py → library.diagnostics，本机回环假上传服务收包），夹具每一类都放，逐个成员过契约
-#   ④ 安卓：DiagnosticBundlePolicy.java 的允许名单（安卓还没有上传端，不打包）逐个过契约
+#   ③ Mac / Windows：真跑内部诊断导出作业（library.diagnostics），夹具每一类都放，逐个成员过契约
 #   期望（每端应出现的成员清单）按各端收集规则手写；收下的成员一律还要过契约，清单外多出来的也照判
 [ "$(uname -s)" = Darwin ] && command -v xcrun > /dev/null || { echo "diag_contract：要 macOS + Xcode（xcrun / Mac 框架 / Metal），本机 $(uname -s) 没跑（环境未就绪）"; exit 75; }   # 12-08 Linux 影子：需 Mac 声明
 set -u
@@ -140,20 +139,12 @@ if r.returncode == 0:
     ck("② 中文日志带一处截断的半个汉字：其余行逐字节不变、坏的那截换成一个 U+FFFD（不再整份二次编码）",
        got_cn == cn_ok1 + "[dm] 写回原\ufffd\n".encode() + cn_ok2, repr(got_cn[:160]))
 
-# ③ Mac / Windows：真跑上传作业，本机回环假服务收包（同 pack/jobs/tests/test_diag_upload.py 的做法，不联外网）
+# ③ Mac / Windows：真跑内部诊断导出作业（library.diagnostics），夹具每一类都放，逐个成员过契约
 sys.path.insert(0, str(H / "pack/jobs/tests")); sys.path.insert(0, str(H / "pack/jobs"))
-import http.server, threading
 from jobcase import JobCase   # 私有目录 / 游戏库在临时目录；本机崩溃报告目录、系统应用登记都换成临时 / 不存在的
 from core import atomic
-import diag_upload, layout, library
-got = []
-class Svc(http.server.BaseHTTPRequestHandler):
-    def do_POST(self):
-        got.append(self.rfile.read(int(self.headers["Content-Length"])))
-        self.send_response(200); self.end_headers(); self.wfile.write(b'{"code": "D-7K3Q"}')
-    def log_message(self, *a):
-        pass
-mac_want = ["manifest.json", "jobs/setup.txt", "logs/launcher.log", "logs/sub/deep.log", "logs/long-session.log", "logs/error-summary.log",
+import layout, library
+mac_want = ["manifest.json", "jobs/setup.txt", "logs/launcher.log", "logs/sub/deep.log", "logs/long-session.log",
             "phone/host.log", "phone/frames.tsv", "phone/threads.txt", "phone/logs/host-20261116-120000.log", "phone/diag/run.json",
             "phone/metrickit/m.json", "phone/crash.ips", "phone/table.csv", "phone/notes.txt", "phone/shot.png",
             f"diagrun/{A}_shot.png", f"pso/{A}.tsv", f"shader_miss/{A}.tar"]
@@ -180,18 +171,15 @@ class Mac(JobCase):
         (wire / "pso_user.tsv").write_text("S\t0123456789abcdef_b\t1\n")
         for n in ("index.tsv", "0123456789abcdef.ctl", "0123456789abcdef.code"):
             (wire / "shader_miss" / n).write_bytes(b"x")
-        c.r["summary"] = "环境检查没过：示例摘要"   # 没有作业记录的失败：界面交来的摘要放进 logs/error-summary.log
-        srv = http.server.HTTPServer(("127.0.0.1", 0), Svc); threading.Thread(target=srv.serve_forever, daemon=True).start()
-        try:
-            with mock.patch.dict(os.environ, {"S2A_DIAG_UPLOAD_URL": f"http://127.0.0.1:{srv.server_port}/v1/upload"}):
-                self.result = diag_upload.upload(c)
-        finally:
-            srv.shutdown(); srv.server_close()
+        out = T / "mac_diag.zip"
+        c.r["path"] = str(out)
+        self.result = library.diagnostics(c)
 case = Mac(); res = unittest.TestResult(); case.run(res)
 problems = [t for _, t in res.errors + res.failures]
-ck("③ Mac / Windows 上传作业跑完、假服务收到一份包", not problems and len(got) == 1, (problems[0][-600:] if problems else f"收到 {len(got)} 份"))
-if got:
-    judge_zip("③ Mac / Windows（pack/jobs/library.py diagnostics + diag_upload）", got[0], mac_want)
+ck("③ 电脑端诊断导出作业跑完、写出包", not problems and (T / "mac_diag.zip").is_file(),
+   (problems[0][-600:] if problems else "没有写出包"))
+if (T / "mac_diag.zip").is_file():
+    judge_zip("③ Mac / Windows（pack/jobs/library.py diagnostics）", (T / "mac_diag.zip").read_bytes(), mac_want)
 # 电脑端单份日志上限与收件单个成员上限的关系（期望手写：上限 + 中间心跳 / 现场段 + 每 1 MB 留 1/4 的脱敏与非法字节替换余量 ≤ member_bytes）
 cap = library.DIAGNOSTIC_LOG_LIMIT + library.DIAGNOSTIC_LOG_BEATS + library.DIAGNOSTIC_LOG_SCENE + 4096
 ck("③ 电脑端单份日志上限留够余量、截后成品不会超收件单个成员上限", cap + library.DIAGNOSTIC_LOG_LIMIT // 4 <= contract["limits"]["member_bytes"],
@@ -200,18 +188,6 @@ ck("③ 电脑端单份日志上限留够余量、截后成品不会超收件单
 ck("③b 电脑端诊断包整包预算留出 manifest 余量后不超收件整包上限", library.DIAGNOSTIC_ZIP_BUDGET + (1 << 20) <= contract["limits"]["zip_bytes"],
    f"预算 {library.DIAGNOSTIC_ZIP_BUDGET} + 余量 {1 << 20} 对 zip_bytes {contract['limits']['zip_bytes']}")
 
-# ④ 安卓：DiagnosticBundlePolicy.validate 的允许名单（还没有上传端，不打包）：字面量全名 + 归档日志正则的两个样例，逐个过契约
-src = (H / "android/app/src/main/java/org/s2arm/android/DiagnosticBundlePolicy.java").read_text(encoding="utf-8")
-lits = re.findall(r'"(manifest\.json|logs/[A-Za-z0-9_.-]+)"', src)
-# 每条名字正则（归档日志、设备档案 devprofile/<事实摘要前 16 位>.json）都要有手写样例认得它，样例再逐个过契约
-pats = [p.replace("\\\\", "\\") for p in re.findall(r'name\.matches\("([^"]+)"\)', src)]
-samples = ["logs/host-20261116-120000.log", "logs/host-20261116-120000_02.log", "devprofile/0123456789abcdef.json"]
-ck("④ 安卓每条名字正则都有手写样例认得、每个样例都有正则认得", len(pats) == 2 and all(any(re.fullmatch(p, n) for n in samples) for p in pats)
-   and all(any(re.fullmatch(p, n) for p in pats) for n in samples), "、".join(pats))
-names = sorted(set(lits)) + samples
-want = {"manifest.json", "logs/host.log", "logs/frames.tsv", "logs/threads.txt", "logs/unpack.log"}
-rej = [n for n in names if dc.judge(contract, n, 1, {})[1]]
-ck(f"④ 安卓允许名单 {len(names)} 个成员名全部被收件契约收下", want <= set(names) and not rej, ("拒：" + "、".join(rej)) if rej else "、".join(names))
 print("诊断收件契约单测" + ("全过" if not fails else f"：{fails} 项不通"))
 sys.exit(1 if fails else 0)
 P

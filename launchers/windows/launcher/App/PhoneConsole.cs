@@ -415,12 +415,11 @@ public sealed partial class EnvironmentWindow
         return box;
     }
 
-    /// <summary>⑥ 帮助：重看第一次的引导、故障报修（同顶栏那颗）</summary>
+    /// <summary>⑥ 帮助：重看第一次的引导</summary>
     private Control ConsoleHelp()
     {
         var help = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
         help.Children.Add(Action("console.help.guide", () => { welcomeHome = true; Render(); }));
-        help.Children.Add(Action("console.help.report", () => _ = UploadDiagnosticsAsync(null, null, () => "")));
         return help;
     }
 

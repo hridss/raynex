@@ -15,9 +15,7 @@ import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
-import android.text.Layout;
 import android.text.SpannableStringBuilder;
-import android.text.StaticLayout;
 import android.text.TextPaint;
 import android.text.TextUtils;
 import android.text.style.StyleSpan;
@@ -39,23 +37,22 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 /**
- * 首次进入游戏库的引导，照 iOS shell/Sources/S2ArmShellHost/S2ArmGuideView.swift 搭：三页横滑，① 设置在哪 ② 金手指在哪开 ③ 故障报修。
+ * 首次进入游戏库的引导，照 iOS shell/Sources/S2ArmShellHost/S2ArmGuideView.swift 搭：两页横滑，① 设置在哪 ② 金手指在哪开。
  * 每页上面示意图（Canvas 现画，不带图片资源，字跟 App 语言走）、下面文字：金色页眉小字、标题、几条带金点的说明（「**…**」加粗）。
  * 手机横屏（高度不到 520 dp）左图右文。底栏：页码点、第一页「跳过」其余「返回」、「下一步」，最后一页变「开始玩」。
  * 看过一次就不再弹（SharedPreferences guide / guide_seen_v1）：跳过、开始玩、返回键、手柄 B 都算看过。
- * 手柄（同 iOS guideInput）：左右翻页、A 下一页 / 最后一页完成、B 关。说明文字按安卓真实界面写：库页右上三颗圆钮、游戏内右上角齿轮与报修钮。
+ * 手柄（同 iOS guideInput）：左右翻页、A 下一页 / 最后一页完成、B 关。说明文字按安卓真实界面写：库页右上三颗圆钮、游戏内右上角齿轮。
  */
 final class FirstRunGuide {
     static final String PREFS = "guide", SEEN = "guide_seen_v1";
-    static final int PAGES = 3;
+    static final int PAGES = 2;
     static final float COMPACT_BELOW_DP = 520;   // 同 iOS：高度不到 520 点左图右文
 
-    static final int[] KICKERS = {R.string.guide_kicker_settings, R.string.guide_kicker_cheats, R.string.guide_kicker_report};
-    static final int[] TITLES = {R.string.guide_title_settings, R.string.guide_title_cheats, R.string.guide_title_report};
+    static final int[] KICKERS = {R.string.guide_kicker_settings, R.string.guide_kicker_cheats};
+    static final int[] TITLES = {R.string.guide_title_settings, R.string.guide_title_cheats};
     static final int[][] LINES = {
         {R.string.guide_settings_app, R.string.guide_settings_game, R.string.guide_settings_ingame},
         {R.string.guide_cheats_import, R.string.guide_cheats_ingame},
-        {R.string.guide_report_where, R.string.guide_report_code, R.string.guide_report_ingame},
     };
 
     // iOS 的颜色：金 (0.96, 0.83, 0.55)、ShellPalette.cream / muted / surface、底色黑 72%
@@ -382,7 +379,7 @@ final class FirstRunGuide {
             Path screen = new Path(); screen.addRoundRect(6, 6, 6 + W, 6 + H, 14, 14, Path.Direction.CW);
             k.clipPath(screen);
             k.translate(6, 6);
-            if (kind == 0) library(k); else if (kind == 1) inGame(k); else report(k);
+            if (kind == 0) library(k); else inGame(k);
             k.restore();
         }
 
@@ -398,11 +395,11 @@ final class FirstRunGuide {
             r.set(120, 111, 180, 116); k.drawRoundRect(r, 2.5f, 2.5f, p);
         }
 
-        /** 第 2 页：游戏里——右上角齿轮（圈出）和左边的报修钮；齿轮开的游戏内菜单里「金手指」→ 金手指面板逐条开关。 */
+        /** 第 2 页：游戏里——右上角齿轮（圈出）；齿轮开的游戏内菜单里「金手指」→ 金手指面板逐条开关。 */
         private void inGame(Canvas k) {
             scene(k);
-            float gearX = W - 10 - 20, reportX = gearX - 4 - 20;   // 同 InGameButtons：报修在左、齿轮贴右边缘
-            button(k, reportX, 8, false); button(k, gearX, 8, true);
+            float gearX = W - 10 - 20;   // 同 InGameButtons：齿轮贴右边缘
+            button(k, gearX, 8);
             ring(k, gearX, 8, gearX + 20, 28, 10);
             panel(k, 9, 34, 124, 4 * 18 + 4, 0xF5292929, false);
             label(k, activity.getString(R.string.touch_menu_title), 17, 47, 108, 8.5f, 0xFFFFFFFF, true);
@@ -417,26 +414,6 @@ final class FirstRunGuide {
                 r.set(150, ry + 4, 230, ry + 8); k.drawRoundRect(r, 2, 2, p);
                 toggle(k, 262, ry + 1, i == 0);
             }
-        }
-
-        /** 第 3 页：App 设置最下面的「故障报修…」（圈出）→ 拿到的短码。 */
-        private void report(Canvas k) {
-            fill(k, 0xFF1A1A1C);
-            label(k, activity.getString(R.string.settings_app_section), 12, 20, 150, 9, 0xFFFFFFFF, true);
-            int[] rows = {R.string.import_games, R.string.quality_high, R.string.ldn_settings};
-            for (int i = 0; i < rows.length; i++) row(k, 12, 28 + i * 23, activity.getString(rows[i]), false);
-            row(k, 12, 99, activity.getString(R.string.report_problem), true);
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2); p.setColor(GOLD);
-            k.drawLine(170, 111, 184, 111, p); k.drawLine(179, 106, 184, 111, p); k.drawLine(179, 116, 184, 111, p);
-            p.setStyle(Paint.Style.FILL); p.setColor(0x12FFFFFF);
-            r.set(192, 72, 288, 136); k.drawRoundRect(r, 8, 8, p);
-            tp.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD)); tp.setTextSize(17); tp.setColor(0xFFFFFFFF);
-            k.drawText("D-96EB", 200, 96, tp);
-            tp.setTypeface(Typeface.DEFAULT); tp.setTextSize(7.5f); tp.setColor(MUTED);
-            StaticLayout hint = StaticLayout.Builder.obtain(activity.getString(R.string.guide_art_code_hint), 0,
-                    activity.getString(R.string.guide_art_code_hint).length(), tp, 80)
-                .setAlignment(Layout.Alignment.ALIGN_NORMAL).setMaxLines(4).setEllipsize(TextUtils.TruncateAt.END).build();
-            k.save(); k.translate(200, 102); hint.draw(k); k.restore();
         }
 
         // ---- 零件 ----
@@ -517,17 +494,10 @@ final class FirstRunGuide {
             p.setColor(0xFF3B2954); k.drawPath(hills, p);
         }
 
-        /** 游戏内右上角的钮（同 InGameButtons：黑 45% 圆底，白色线条图标）：齿轮或报修气泡。 */
-        private void button(Canvas k, float x, float y, boolean isGear) {
+        /** 游戏内右上角的齿轮钮（同 InGameButtons：黑 45% 圆底，白色线条图标）。 */
+        private void button(Canvas k, float x, float y) {
             p.setStyle(Paint.Style.FILL); p.setColor(0x73000000); k.drawCircle(x + 10, y + 10, 10, p);
-            float cx = x + 10, cy = y + 10, s = 11;
-            if (isGear) { gear(k, cx, cy, s); return; }
-            p.setStyle(Paint.Style.STROKE); p.setColor(0xFFFFFFFF); p.setStrokeWidth(0.9f);
-            float l = cx - s * 0.45f, t = cy - s * 0.4f, rr = cx + s * 0.45f, b = cy + s * 0.22f;
-            r.set(l, t, rr, b); k.drawRoundRect(r, s * 0.16f, s * 0.16f, p);
-            k.drawLine(l + s * 0.2f, b, l + s * 0.12f, cy + s * 0.42f, p);
-            k.drawLine(l + s * 0.12f, cy + s * 0.42f, l + s * 0.42f, b, p);
-            k.drawLine(cx, t + s * 0.13f, cx, b - s * 0.24f, p);
+            gear(k, x + 10, y + 10, 11);
         }
 
         private void panel(Canvas k, float x, float y, float w, float h, int color, boolean goldEdge) {
@@ -540,14 +510,6 @@ final class FirstRunGuide {
             r.set(x, y, x + 20, y + 11);
             p.setStyle(Paint.Style.FILL); p.setColor(on ? 0xFF43A047 : 0x40FFFFFF); k.drawRoundRect(r, 5.5f, 5.5f, p);
             p.setColor(0xFFFFFFFF); k.drawCircle(on ? x + 14.5f : x + 5.5f, y + 5.5f, 4.2f, p);
-        }
-
-        /** App 设置里的一颗按钮（一行字），要点的那颗圈出来。 */
-        private void row(Canvas k, float x, float y, String s, boolean ringed) {
-            r.set(x, y, x + 150, y + 18);
-            p.setStyle(Paint.Style.FILL); p.setColor(0x12FFFFFF); k.drawRoundRect(r, 5, 5, p);
-            label(k, s, x + 7, y + 12, 136, 8, ringed ? 0xFFFFFFFF : 0xB3FFFFFF, ringed);
-            if (ringed) ring(k, x, y, x + 150, y + 18, 5);
         }
     }
 }

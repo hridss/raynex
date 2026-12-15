@@ -367,7 +367,7 @@ def _info(handle):
     mode = stat.S_IFDIR if info.attributes & 0x10 else stat.S_IFREG
     if info.attributes & 0x400:
         mode = stat.S_IFLNK
-    # st_mtime：诊断包按任务记录改动时间挑最近 50 个（library.diagnostics）要用；原先没给，Windows 上「故障报修」打包即 AttributeError（#854）
+    # st_mtime：诊断包按任务记录改动时间挑最近 50 个（library.diagnostics）要用；原先没给，Windows 上诊断包导出即 AttributeError（#854）
     return SimpleNamespace(st_mode=mode, st_dev=info.volume, st_ino=(info.index_high << 32) | info.index_low,
                            st_size=(info.size_high << 32) | info.size_low, attributes=info.attributes,
                            st_mtime=_unix_time(info.written))

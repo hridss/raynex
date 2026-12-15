@@ -26,9 +26,6 @@
 "Saves" = "存档";
 "Save in the game first, then close and reopen the app. Save management opens before the game starts, where you can export a backup or import a .s2asave file from a Mac. Your current save is kept before restoring. The switch turns off once the game starts." = "先在游戏内保存，再关闭并重新打开 App。存档管理会在游戏启动前打开，可导出备份或导入 Mac 的 .s2asave 文件。恢复前会保留原存档。开始游戏后开关自动关闭。";
 "Manage Saves on Next Open" = "下次打开时管理存档";
-"Diagnostics" = "诊断";
-"Turn this on and switch back to the game: Raynex packs the logs from the last few runs into a diagnostics bundle and opens the share sheet (AirDrop, Save to Files, WeChat). The bundle contains no saves, keys or game files. The switch turns off after export. You can also export in game by holding four fingers on the screen for 1.5 seconds." = "打开这个开关后切回游戏，Raynex 会把最近几次运行的日志打成诊断包，弹出分享面板（隔空投送、存到文件、微信）。诊断包不含存档、密钥和游戏文件。导出后开关会自动关上。游戏中四指同时长按屏幕 1.5 秒也能导出。";
-"Export Diagnostics When the App Opens" = "打开 App 时导出诊断包";
 "About This Build (Read-Only)" = "关于本包（只读）";
 "Fixed when the package was built and can’t be changed: graphics mode, direct library version and build time." = "出包时就定下来了，改不了：画面模式、直连库是哪一版、什么时候出的包。";
 "Graphics Mode" = "画面模式";

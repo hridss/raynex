@@ -51,7 +51,7 @@ public struct S2ArmShellHostView: View {
             .sheet(isPresented: Binding(get: { model.storageOpen }, set: { model.storageOpen = $0 })) {
                 S2ArmStorageView(names: model.storageNames, root: S2ArmStorage.liveRoot)
             }
-            // 首次进入引导（三页横滑：设置 / 金手指 / 故障报修），盖在最上面；看过一次就不再弹
+            // 首次进入引导（两页横滑：设置 / 金手指），盖在最上面；看过一次就不再弹
             .overlay {
                 if model.guideOpen {
                     S2ArmGuideView(page: Binding(get: { model.guidePage }, set: { model.guidePage = $0 }), close: { model.closeGuide() })

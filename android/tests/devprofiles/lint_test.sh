@@ -74,7 +74,7 @@ echo "负对照·预期：PASS: 反例 $n 种全部按预期变红（其中隐�
 # 导出工具：诊断包取法
 name=$(basename "$base" .json)
 gen=0123456789abcdef
-# 诊断包的样子：manifest.json + logs/host.log + devprofile/<名>.json（DiagnosticBundleWriter）
+# 诊断包的样子：manifest.json + logs/host.log + devprofile/<名>.json
 "$PY" -c "import sys, zipfile
 with zipfile.ZipFile(sys.argv[1], 'w') as z:
     z.writestr('manifest.json', '{}'); z.writestr('logs/host.log', 'x'); z.write(sys.argv[2], 'devprofile/$gen.json')" "$out/bundle.zip" "$base"

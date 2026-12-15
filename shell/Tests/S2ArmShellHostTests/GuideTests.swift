@@ -13,8 +13,8 @@ import ShellUI
     let model = S2ArmShellHostModel(catalogue: cat, play: { _ in }, stores: stores, installState: { _ in 1 })
     #expect(model.guideOpen && model.guidePage == 0)
     model.guideInput(.left); #expect(model.guidePage == 0)            // 第一页往左不越界
-    model.guideInput(.right); model.guideInput(.activate); #expect(model.guidePage == 2)
-    model.guideInput(.right); #expect(model.guidePage == 2)           // 最后一页往右不越界
+    model.guideInput(.right); model.guideInput(.activate); #expect(model.guidePage == 1)
+    model.guideInput(.right); #expect(model.guidePage == 1)           // 最后一页往右不越界
     model.guideInput(.up); #expect(model.guideOpen)                    // 不认识的键不关
     model.guideInput(.activate); #expect(!model.guideOpen)             // 最后一页 A = 开始玩，记看过
     let reopened = S2ArmShellHostModel(catalogue: cat, play: { _ in }, stores: stores, installState: { _ in 1 })

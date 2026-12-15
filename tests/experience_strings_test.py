@@ -29,7 +29,7 @@ class ExperienceStrings(unittest.TestCase):
         # 繁中按简中原句查 experience_zh_hant.json（手写台港用语）；对照表少一句 → 退出 1 并点名那句，不出半套
         out = run("--lang", "zh-Hant").stdout
         self.assertIn('"error.ios_install_no_space.title" = "手機空間不足";', out)
-        self.assertIn('"error.ios_install_unknown.next" = "匯出診斷包傳給我們。";', out)
+        self.assertIn('"error.ios_install_unknown.next" = "重新安裝 Raynex 後再試。";', out)
         table = ROOT / "launchers/shared/experience_zh_hant.json"
         saved = table.read_text(encoding="utf-8")
         try:

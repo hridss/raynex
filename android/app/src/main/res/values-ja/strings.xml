@@ -102,37 +102,10 @@
         <item>左下</item>
         <item>右下</item>
     </string-array>
-    <string name="export_diagnostics">診断をエクスポート…</string>
-    <string name="export_diagnostics_running">診断をエクスポート中…</string>
-    <string name="export_diagnostics_done">診断の準備ができました：%1$s</string>
-    <string name="export_diagnostics_failed">診断ファイルを作成できませんでした。スマホの空き容量を確認して、もう一度お試しください。</string>
-    <string name="save_diagnostics">診断をファイルに保存…</string>
-    <string name="save_diagnostics_done">診断を保存しました：%1$s</string>
-    <string name="save_diagnostics_failed">そこには診断ファイルを保存できませんでした。別の場所を選んで、もう一度お試しください。</string>
     <!-- 私有目录（PrivateFilesProvider）：系统文件管理器侧边栏里这个根的标题 -->
     <string name="private_files_root_title">S2Arm のファイル</string>
-    <string name="report_problem">問題を報告…</string>
-    <string name="report_title">問題を報告</string>
-    <string name="report_message">このデバイスのログとデバイス情報をアップロードして原因を調べ、短いコードをお渡しします。どのゲームで、何をして、何が起きたかを書いてください。</string>
-    <string name="report_placeholder">必須：どのゲーム・何をした・何が起きた</string>
-    <string name="report_upload">アップロード</string>
-    <string name="report_packing">診断をまとめています…</string>
-    <string name="report_uploading">アップロードしています…</string>
-    <string name="report_done_message">「GitHub に投稿」をタップするとコードが自動入力されます。またはコードをコピーして issue やグループに貼り付けてください。7日間有効です。\nリポジトリ: %1$s</string>
-    <string name="report_copy">コードをコピー</string>
-    <string name="report_post">GitHub に投稿</string>
-    <string name="report_retry">再試行</string>
-    <string name="report_close">閉じる</string>
-    <string name="report_fallback">アップロードできない場合は、診断パッケージをエクスポートするかファイルに保存して、手動でお送りください：</string>
-    <string name="report_fail_title">アップロード失敗</string>
-    <string name="report_fail_network">診断サーバーに接続できません。ネットワークを確認して「再試行」をタップするか、診断パッケージをファイルに保存して手動でお送りください。</string>
-    <string name="report_fail_timeout">アップロードが %1$d 秒以内に完了しませんでした（ネットワークが遅いか接続が停滞）。中止されました。再試行するか、診断パッケージをエクスポートしてください。</string>
-    <string name="report_fail_busy">アップロードが頻繁すぎます。1分待ってから再試行するか、診断バンドルをエクスポートして手動で送信してください。</string>
-    <string name="report_fail_rejected">診断サーバーがこの診断パッケージを受け付けませんでした。エクスポートするかファイルに保存して、手動でお送りください。</string>
-    <string name="report_fail_server">診断サーバーで問題が発生しました。数分後にもう一度試すか、診断パッケージをエクスポートして手動でお送りください。</string>
-    <string name="report_cancelled">アップロードをキャンセルしました。診断パッケージをエクスポートして手動でお送りいただけます。</string>
-    <string name="last_session_abnormal">前回のゲームが異常終了しました。「問題を報告…」をタップして診断をアップロードし、表示されたコードを送ってください。原因の調査に役立ちます。</string>
-    <string name="last_session_abnormal_reason">前回のゲームが異常終了しました（%1$s）。「問題を報告…」をタップして診断をアップロードし、表示されたコードを送ってください。原因の調査に役立ちます。</string>
+    <string name="last_session_abnormal">前回のゲームが異常終了しました。</string>
+    <string name="last_session_abnormal_reason">前回のゲームが異常終了しました（%1$s）。</string>
     <string name="last_session_crash">App のクラッシュ</string>
     <string name="last_session_native_crash">ネイティブクラッシュ、シグナル %1$d</string>
     <string name="last_session_not_responding">応答なし</string>
@@ -267,7 +240,7 @@
     <string name="player_err_pack">ゲームパッケージが不完全か、壊れています。</string>
     <string name="player_err_pack_next">パソコンからゲームパッケージをもう一度コピーして、取り込んでください。</string>
     <string name="player_err_other">予期しない問題が発生しました。</string>
-    <string name="player_err_other_next">ライブラリで「問題を報告…」をタップして診断をアップロードし、表示されたコードを送ってください。</string>
+    <string name="player_err_other_next">もう一度お試しいただくか、App を再起動してください。</string>
     <string name="player_err_vulkan10">このデバイスの GPU は Vulkan 1.0 までしか対応しておらず、Raynex Android 版の対応範囲外です。</string>
     <string name="player_err_vulkan10_next">対応：Snapdragon 8 Gen 2 または Dimensity 9000 以降、Android 14 以降（Vulkan 1.1 以上）。Adreno 6xx–7xx、Dimensity 8000 シリーズ、Turnip、Samsung Xclipse はベストエフォートで対応します。</string>
     <string name="library_game_starting">ゲームを起動しています。まもなく開きます…</string>
@@ -287,7 +260,7 @@
     <string name="library_deleted">「%1$s」を削除し、%2$s を空けました。セーブデータは残っています。</string>
     <string name="library_deleted_with_saves">「%1$s」とそのセーブデータを削除し、%2$s を空けました。</string>
     <string name="library_delete_saves">セーブデータも削除</string>
-    <string name="library_delete_failed">「%1$s」を削除できませんでした。Raynex を開き直してもう一度試してください。それでもだめなら設定から問題を報告してください。</string>
+    <string name="library_delete_failed">「%1$s」を削除できませんでした。Raynex を開き直してもう一度試してください。</string>
     <string name="library_your_games">あなたのゲーム</string>
     <string name="library_position">%1$d / %2$d</string>
     <string name="library_empty">ゲームがありません</string>
@@ -446,15 +419,14 @@
     <string name="in_place_progress">ゲームファイルを確認中：%1$s / %2$s</string>
     <string name="mods_err_io">Mod ファイルの読み書きに失敗しました。スマホの空き容量を確認して、もう一度読み込んでください。</string>
     <string name="export_save_write_failed">選んだ場所にバックアップを書き込めませんでした。別の場所を選んで、もう一度お試しください。</string>
-    <string name="export_save_other">ゲームが起動中なら終了して、もう一度お試しください。それでも失敗する場合は、診断をエクスポートして送ってください。</string>
+    <string name="export_save_other">ゲームが起動中なら終了して、もう一度お試しください。</string>
     <string name="storage_write_retry">スマホの空き容量を確認して、もう一度お試しください。</string>
     <string name="file_picker_missing">このスマホにはファイルを選ぶアプリがありません。ファイル管理アプリをインストールするか有効にして、もう一度お試しください。</string>
     <string name="touch_layout_err_overlap">2 つのスティックが重なっています。離してから、もう一度保存してください。</string>
     <string name="touch_layout_err_place">一部のボタンをその位置に置けません。画面内に戻して互いに離してから、もう一度保存してください。</string>
     <string name="touch_layout_err_storage">スマホのストレージに書き込めませんでした。空き容量を確認して、もう一度お試しください。</string>
     <string name="dguard_title">このゲームは最近何度か起動できていません</string>
-    <string name="dguard_message">Raynex を最新バージョンに更新してから、もう一度このゲームを開いてください。それでも起動しない場合は「診断情報をコピー」をタップして送ってください。</string>
-    <string name="dguard_copy">診断情報をコピー</string>
+    <string name="dguard_message">Raynex を最新バージョンに更新してから、もう一度このゲームを開いてください。</string>
     <string name="dguard_go">それでも起動</string>
     <string name="save_atomic_notice">セーブに関する注意：このストレージは安全に保存できません。保存中に強制終了すると、書きかけのセーブデータが残ることがあります。ゲームの保存が終わってから終了してください。</string>
     <string name="keyboard_title">テキスト入力</string>
@@ -467,7 +439,7 @@
     <string name="appsettings_group_link">マルチプレイ</string>
     <string name="appsettings_group_picture">画面と性能</string>
     <string name="appsettings_group_controls">コントローラー</string>
-    <string name="appsettings_group_diagnostics">診断とサポート</string>
+    <string name="appsettings_group_diagnostics">診断</string>
     <string name="appsettings_group_about">プラットフォームとこのアプリ</string>
     <string name="appsettings_import">ゲームをインポート</string>
     <string name="appsettings_import_note">2 つのファイルを「ここに置いてインポート」に入れると、起動時と復帰時に自動で走査します。</string>
@@ -483,8 +455,6 @@
     <string name="appsettings_quality">全体画質</string>
     <string name="appsettings_controllers">コントローラー</string>
     <string name="appsettings_controllers_note">%1$d 個接続中</string>
-    <string name="appsettings_report">問題を報告</string>
-    <string name="appsettings_report_note">ログを送信して短いコードを受け取ります。</string>
     <string name="appsettings_version">バージョン</string>
     <string name="appsettings_group_interface">インターフェース</string>
     <string name="appsettings_interface_language">表示言語</string>
@@ -528,23 +498,17 @@
     <!-- 首次进入游戏库的引导（FirstRunGuide，同 iOS RaynexGuideView 三页） -->
     <string name="guide_kicker_settings">設定</string>
     <string name="guide_kicker_cheats">チート</string>
-    <string name="guide_kicker_report">問題を報告</string>
     <string name="guide_title_settings">設定の場所</string>
     <string name="guide_title_cheats">チートは 1 つずつオンにする</string>
-    <string name="guide_title_report">困ったら問題を報告</string>
-    <string name="guide_settings_app">**右上の歯車**：アプリ全体の設定。画質、ローカル通信、問題報告など。</string>
+    <string name="guide_settings_app">**右上の歯車**：アプリ全体の設定。画質、ローカル通信など。</string>
     <string name="guide_settings_game">**ゲームを選択 → 上部のスライダーボタン（ゲーム設定）**：このゲームのセーブデータ、コミュニティパッチ、言語、Mod。</string>
     <string name="guide_settings_ingame">**ゲーム中、右上の歯車**でいつでもゲーム内メニューを開けます。ボタン位置、チートなど。</string>
     <string name="guide_cheats_import">チート画面の**「txt をインポート」**でチートファイルを追加します。デフォルトでは**オフ**です。</string>
     <string name="guide_cheats_ingame">ゲーム中：**右上の歯車 → チート**で、使いたいものをオンに。各チートは約 1 秒で有効になります。</string>
-    <string name="guide_report_where">**右上の歯車 → 一番下の「問題を報告」**。</string>
-    <string name="guide_report_code">何が起きたかを一言書いて（必須）アップロード。**D-** で始まる短いコードが発行されるので、グループチャットや GitHub の Issue に貼り付けてください。</string>
-    <string name="guide_report_ingame">ゲーム中：**右上の歯車の左にある報告ボタン**。</string>
     <string name="guide_skip">スキップ</string>
     <string name="guide_back">戻る</string>
     <string name="guide_next">次へ</string>
     <string name="guide_start">プレイを開始</string>
-    <string name="guide_art_code_hint">このコードをグループチャットまたは GitHub の Issue に貼り付けてください</string>
     <string name="odpack_entry">このスマホでパック作成（Beta）</string>
     <string name="odpack_beta_note">Beta：まずは開発者向け。改善のためのフィードバックを歓迎します</string>
     <string name="odpack_how">ゲームファイル（NSP / XCI：本体・アップデート・DLC）と prod.keys を入れているスマホのフォルダーを選んでください。ファイルはその場で読み込むので、移動は不要です。数十分かかり、その間は画面がつけたままになります。一部のスマホ（vivo など）ではバックグラウンドに回すとシステムが一時停止し、この画面に戻ると再開します。バックグラウンドでも続けるには、システム設定で Raynex のバックグラウンド実行を許可してください。完成したゲームは自動でライブラリに取り込まれます。</string>

@@ -188,7 +188,7 @@ DIAG_RUN_TOTAL_LIMIT = 40 << 20  # 诊断局 PNG：总量上限（#438 定）
 #   日志与任务记录先写、优先；后面的可选成员（手机诊断、本机崩溃报告、诊断局截图、管线记录、着色器补料）放之前估压缩后大小，放不下就跳过，
 #   日志本身快到预算时余下的日志也跳过；跳过的都记进 manifest budget.skipped，不悄悄丢
 DIAGNOSTIC_ZIP_BUDGET = (30 << 20) - (1 << 20)
-# 整包成员数预算（12-03 #2390 Windows 玩家「故障报修」传不上去、重装也一样：收件端 tools/diagnostic_report.py MAX_FILES = 1000，
+# 整包成员数预算（12-03 #2390 Windows 诊断包导出失败、重装也一样：收件端 tools/diagnostic_report.py MAX_FILES = 1000，
 #   日志目录里不归哪个任务的文件、被选中任务的子目录都是整目录收、不限个数，用久了超 1000 个，整包被拒）：同字节预算，按写入顺序收到上限为止，
 #   余下的跳过、记进 manifest budget.skipped（日志与任务记录先写、优先）。留 10 个给 manifest.json 与余量
 DIAGNOSTIC_ZIP_MEMBERS = 990
@@ -2073,7 +2073,7 @@ DIAG_JOBS = 50   # 诊断包只带最近这么多个任务（记录 + 各自的�
 DIAG_FAILED = 20
 DIAG_PACK_GAMES = 20
 DIAG_PACK_OPS = ("ipa", "updateGame", "install", "pushSelected", "sgradeUpgradeGame", "sgradeMac", "android", "tvInstall", "tvExport")
-# 游戏局（launch 作业，日志 <任务>-game.log）：导出带了所选游戏（gameId，「故障报修」从选中的那款传进来）时，只收这款的局、最近 DIAG_GAME_SESSIONS 局
+# 游戏局（launch 作业，日志 <任务>-game.log）：导出带了所选游戏（gameId，内部诊断导出按选中的那款传进来）时，只收这款的局、最近 DIAG_GAME_SESSIONS 局
 #   不跟最近 50 个抢名额；别款的局一局不收（11-29 #2354 D-3W2B：最近 50 个里 45 个是 phoneKeptPull，选的塞尔达无双那几局被挤掉，
 #   包里只剩最近一局逆转裁判 123，定因拿别款的红行顶了）。manifest.gameSessions 逐局写明属于哪款、哪一局；所选这款一局没有就写明「无本款日志」
 DIAG_GAME_SESSIONS = 5
@@ -4017,14 +4017,14 @@ def diagnostics(c):
                         continue
                     archive.writestr(f"shader_miss/{gid}.tar", buf.getvalue())
                     salvage_used += game_used
-                manifest = dict(schema=1,   # 诊断上传服务收件要它（维护方方案「上传协议」：没有 schema 判 not_diag 拒收）；iOS ios/diag.m 同字段
+                manifest = dict(schema=1,   # 诊断收件契约要它（tools/diag_contract：没有 schema 判 not_diag 拒收）；iOS ios/diag.m 同字段
                                 launcher_version=launcher_version(),
                                 macos_version=platform.mac_ver()[0] or {"error": "macOS 版本不可用"},  # 非玩家句
                                 xcode_version=probe(["/usr/bin/xcodebuild", "-version"]),
                                 mac_model=probe(["/usr/sbin/sysctl", "-n", "hw.model"]),
                                 xcode_signing=signing_status())
                 # 这份包是哪款游戏的（同 iOS ios/diag.m 的 game.title_id，diagnostic_report 读它）：只认导出请求带的游戏号——
-                #   启动器「故障报修」从玩家当时选中的那款传进来。没带就不写、不猜（猜最近任务会把 A 的问题记到 B 头上，
+                #   内部诊断导出从当时选中的那款传进来。没带就不写、不猜（猜最近任务会把 A 的问题记到 B 头上，
                 #   11-14 诊断#e68047 就是报告级程序号「-」把两款的停帧并成一单），取件按包里每一局自己的程序号分
                 gid = c.r.get("gameId")
                 if isinstance(gid, str) and re.fullmatch(r"[0-9A-Fa-f]{16}", gid):
@@ -4059,7 +4059,7 @@ def diagnostics(c):
                 step = "读手机上 Raynex 的版本"  # 非玩家句
                 manifest["phone_apps"] = phone_apps(c)
                 manifest = redact_fields(manifest)
-                # 玩家在「故障报修」里写的一句「发生了什么」（选填，11-13 维护者）：原样放进 manifest.json 的 note（iOS ios/diag.m 同字段）；
+                # 内部诊断导出请求里的一句说明（选填，11-13 维护者）：原样放进 manifest.json 的 note（iOS ios/diag.m 同字段）；
                 #   收件服务去控制字符、截 200 字后存进元数据，取件把它放在定位卡最上面。是玩家自己要交的原话，不过脱敏、不设必填
                 note = c.r.get("note")
                 if isinstance(note, str) and note.strip():

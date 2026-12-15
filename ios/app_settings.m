@@ -37,12 +37,8 @@ UIView *s2a_ios_root_view(void) __attribute__((weak_import));
 #include "s2a_direct_prompt.h"   // 「切换游戏」文案（与 launchers/shared/experience.v1.json prompts 逐字一致；按 App 语言只显示一种，S2APICK）
 #include <math.h>
 
-void s2a_diag_report(void);
 // 弱链接[lab]：s2a_console_mode_set（runtime/src/os.c 接口 v2.15 提供；输入工作台不链原生核，取不到就不切）
 void s2a_console_mode_set(int docked) __attribute__((weak_import));
-BOOL s2a_diag_is_exporting(void);
-BOOL s2a_diag_is_uploading(void);   // diag.m：正在传（这一行改成「正在上传…点按取消」）
-void s2a_diag_cancel_upload(void);
 @implementation S2ASettingsRuntime
 @end
 static S2ASettingsRuntime *g_runtime;
@@ -76,10 +72,10 @@ static void s2a_brightness_apply_live(id value) {
 @end
 
 static NSArray *toggleKeys(void) {
-    return @[@"S2ANS2ProAdapterEnabled", @"S2APhoneGyro", @"S2APhoneHaptics", @"S2ADiagExportOnOpen", @"S2ADevHUD", @"MetalHUDForceEnabled", @"S2AWidescreen", @"S2AFps60", @"S2A.touchHud", @"S2ADockedMode", @"S2ADiagRunNext", @"S2APerfHUD", @"S2ASnapshot"];
+    return @[@"S2ANS2ProAdapterEnabled", @"S2APhoneGyro", @"S2APhoneHaptics", @"S2ADevHUD", @"MetalHUDForceEnabled", @"S2AWidescreen", @"S2AFps60", @"S2A.touchHud", @"S2ADockedMode", @"S2ADiagRunNext", @"S2APerfHUD", @"S2ASnapshot"];
 }
 static NSArray *toggleTitles(void) {
-    return @[S2AL(@"vpad.menu.ns2pro"), S2AL(@"vpad.menu.gyro"), S2AL(@"settings.toggle.phoneHaptics"), S2AL(@"settings.toggle.diagOnOpen"), S2AL(@"settings.toggle.devHud"), S2AL(@"settings.toggle.metalHud"), S2AL(@"settings.toggle.fullscreen"), S2AL(@"cpatch.group.fps"), S2AL(@"settings.toggle.touchHud"), S2AL(@"settings.toggle.docked"), S2AL(@"settings.toggle.diagRun"), S2AL(@"vpad.menu.hud"), S2AL(@"settings.toggle.snapshot")];
+    return @[S2AL(@"vpad.menu.ns2pro"), S2AL(@"vpad.menu.gyro"), S2AL(@"settings.toggle.phoneHaptics"), S2AL(@"settings.toggle.devHud"), S2AL(@"settings.toggle.metalHud"), S2AL(@"settings.toggle.fullscreen"), S2AL(@"cpatch.group.fps"), S2AL(@"settings.toggle.touchHud"), S2AL(@"settings.toggle.docked"), S2AL(@"settings.toggle.diagRun"), S2AL(@"vpad.menu.hud"), S2AL(@"settings.toggle.snapshot")];
 }
 static UILabel *textLabel(UIFontTextStyle style) {
     UILabel *label = [UILabel new]; label.font = [UIFont preferredFontForTextStyle:style];
@@ -173,7 +169,7 @@ static UILabel *textLabel(UIFontTextStyle style) {
     [NSLayoutConstraint activateConstraints:@[
         [_columns.centerXAnchor constraintEqualToAnchor:safe.centerXAnchor], (_maxWidth = [_columns.widthAnchor constraintLessThanOrEqualToConstant:620]), fill,
         [_columns.topAnchor constraintEqualToAnchor:safe.topAnchor], [_columns.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor]]];
-    // 标题长按 1.5 秒进「开发者」页（诊断局、触屏诊断、打开时导出、两个开发浮层：玩家用不到，不放在主页面）；
+    // 标题长按 1.5 秒进「开发者」页（诊断局、触屏诊断、两个开发浮层：玩家用不到，不放在主页面）；
     //   列表末尾另有看得见的一行「开发与诊断」（组 10，#1160：帮忙复测的玩家找不到长按入口）
     UILabel *titleLabel = [UILabel new]; titleLabel.text = self.title; titleLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleHeadline];
     titleLabel.userInteractionEnabled = YES; titleLabel.accessibilityIdentifier = @"settings.title";
@@ -183,7 +179,6 @@ static UILabel *textLabel(UIFontTextStyle style) {
     self.navigationItem.rightBarButtonItem.accessibilityIdentifier = @"settings.done";
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(refresh) name:NSUserDefaultsDidChangeNotification object:nil];
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(refresh) name:UIApplicationDidBecomeActiveNotification object:nil];
-    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(refresh) name:@"S2ADiagExportChanged" object:nil];
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(updateMaterial) name:UIAccessibilityReduceTransparencyStatusDidChangeNotification object:nil];
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(updateColumns) name:UIContentSizeCategoryDidChangeNotification object:nil];
     [self updateMaterial]; [self updateColumns];
@@ -205,7 +200,7 @@ static UILabel *textLabel(UIFontTextStyle style) {
 }
 - (void)updateColumns {
     // 11-14 重做：设置页只放低频、改了要重启的——屏幕（6）/ 画面（0）/ S 级优化（8）/ 语言（7）。
-    //   局内随手调、当场生效的（布局、摇杆、震动、手柄与体感、性能浮层、存档、切换游戏、故障报修）都在齿轮菜单（vpad.m），这里不再重复一份；
+    //   局内随手调、当场生效的（布局、摇杆、震动、手柄与体感、性能浮层、存档、切换游戏）都在齿轮菜单（vpad.m），这里不再重复一份；
     //   开发项（组 2）在标题长按进的「开发者」页
     //   宽屏（安全区宽 ≥ 900 点、不是辅助功能大字号）分两栏（#1160，同 0.3.9 自适应）：左 屏幕 / 画面，右 S 级优化 / 语言 / 开发与诊断入口；
     //   iPhone 横屏扣掉安全区不到 900 点，仍单栏
@@ -259,7 +254,7 @@ static UILabel *textLabel(UIFontTextStyle style) {
 }
 - (void)refresh {
     if (!NSThread.isMainThread) { dispatch_async(dispatch_get_main_queue(), ^{ [self refresh]; }); return; }
-    self.navigationItem.rightBarButtonItem.enabled = !_restarting && !s2a_diag_is_exporting();
+    self.navigationItem.rightBarButtonItem.enabled = !_restarting;
     // Do not replace a UISlider while it is tracking a finger.
     for (UITableViewCell *cell in _left.tableView.visibleCells) {
         if ([cell.contentView viewWithTag:100] && [(UISlider *)[cell.contentView viewWithTag:100] isTracking]) return;
@@ -491,7 +486,7 @@ static NSString *recommended_note(NSString *key, NSString *note) {
     if (group == 6) return (s2a_ios_play_resizable() ? 1 : 2) + 3;   // 末三行：静音模式下也出声、与其他 App 混音（#2303：App 级，同游戏库「声音」与系统设置；1 App 1 游戏进不了游戏库、LiveContainer 里没有系统设置页）、即时快照   // 末行：即时快照（全部游戏共用，0.6.0）   // 自由窗口（Duo 内屏 / iPad）方向交给系统，「方向」那行不列（#1364）
     if (group == 7) return 2;   // 界面语言、游戏语言
     if (group == 8) return 1 + (_patchGroups.count > 0);   // S 级优化：社区补丁（这款有才列）+ 金手指
-    if (group == 2) return 5;   // 开发者页：打开时导出 / 诊断局 / 触屏诊断 / S2Arm 浮层 / Metal 浮层
+    if (group == 2) return 4;   // 开发者页：诊断局 / 触屏诊断 / S2Arm 浮层 / Metal 浮层
     if (group == 10) return 1;   // 主页面末尾「开发与诊断」入口（#1160）
     if (group == 11) return 1;   // 资源 Mod 入口（vpad_mods.m）
     return group == 0 ? (NSInteger)[self graphicsRows].count : 0;
@@ -633,8 +628,8 @@ static NSString *recommended_note(NSString *key, NSString *note) {
             [s2a_ios_settings_defaults() setObject:values[index] forKey:option[@"key"]]; [weakSelf refresh];
         } identifier:@"settings.filter"];
     }
-    static const NSInteger dev[] = {3, 10, 8, 4, 5};   // toggleKeys 下标
-    return [self toggleCell:dev[MIN(MAX(row, 0), 4)]];
+    static const NSInteger dev[] = {9, 7, 3, 4};   // toggleKeys 下标
+    return [self toggleCell:dev[MIN(MAX(row, 0), 3)]];
 }
 - (void)selectGroup:(NSInteger)group row:(NSInteger)row {
     if (group == 10) { [self openDeveloper]; return; }
@@ -666,7 +661,7 @@ static NSString *recommended_note(NSString *key, NSString *note) {
     [self.navigationController dismissViewControllerAnimated:!UIAccessibilityIsReduceMotionEnabled() completion:^{ s2a_vpad_set_settings_open(NO); }];
 }
 - (void)done {
-    if (_restarting || s2a_diag_is_exporting() || self.navigationController.topViewController.presentedViewController) return;
+    if (_restarting || self.navigationController.topViewController.presentedViewController) return;
     // 掌机 / 主机改成运行中直接切（缺口扫描族 2，接口 v2.15）：服务层调 ChangeDockedModeState，按游戏的通知开关发模式消息、点亮分辨率事件；
     //   不再算进「要重启才生效」的画面设置
     BOOL graphicsRestart = NO;

@@ -354,7 +354,7 @@ public static partial class SaveTransfer
         if (e is 28 or 69 or 122 or 112) return ("save_space", T("设备存储空间不足，存档操作没有完成。请清理空间后重试。", "Not enough storage on the device, so the save operation didn’t finish. Free up space and try again.") + keep);
         if (ex is UnauthorizedAccessException || e is 1 or 13) return ("save_invalid", T("没有权限读写存档目录，存档操作没有完成。请关闭 App 重新打开后再试。", "No permission to read or write the save folder, so the save operation didn’t finish. Close and reopen the app, then try again.") + keep);
         if (ex is InvalidDataException or JsonException or OverflowException) return ("save_invalid", T("备份文件已损坏或格式不对。请重新导出一份备份再试。", "The backup file is damaged or in the wrong format. Export a new backup and try again.") + keep);
-        if (ex is IOException) return ("save_invalid", T("读写存档时出错，存档操作没有完成。请关闭 App 重新打开后再试；仍失败可导出诊断包。", "An error occurred while reading or writing the save, so the save operation didn’t finish. Close and reopen the app, then try again; if it still fails, export diagnostics.") + keep);
+        if (ex is IOException) return ("save_invalid", T("读写存档时出错，存档操作没有完成。请关闭 App 重新打开后再试。", "An error occurred while reading or writing the save, so the save operation didn’t finish. Close and reopen the app, then try again.") + keep);
         return ("save_internal", T("存档操作遇到内部错误，这次操作没有完成。", "An internal error prevented the save operation from finishing.") + keep);
     }
     internal static string Error(string code, string message) => new JsonObject { ["ok"] = false,

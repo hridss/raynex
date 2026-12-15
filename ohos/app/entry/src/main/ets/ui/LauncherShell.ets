@@ -29,7 +29,6 @@ export struct LauncherShell {
   onSettings: () => void = () => {};
   onDisplay: () => void = () => {};
   onControls: () => void = () => {};
-  onDiagnostics: () => void = () => {};
   onFavorite: () => void = () => {};
   @State sortIndex: number = 0;
   @State query: string = '';
@@ -219,10 +218,8 @@ export struct LauncherShell {
           Row({ space: 8 }) {
             SymbolGlyph($r('sys.symbol.xmark')).fontSize(14).fontColor([C.error])
             Text($r('app.string.last_run_interrupted')).fontSize(14).fontColor(C.error)
-            Blank()
-            SymbolGlyph($r('sys.symbol.chevron_right')).fontSize(14).fontColor([C.tertiary])
-          }.width('100%').height(L.target).padding({ left: 16, right: 12 }).borderRadius(R.lg)
-            .backgroundColor('#1AFF453A').onClick(this.onDiagnostics)
+          }.width('100%').height(L.target).padding({ left: 16, right: 16 }).borderRadius(R.lg)
+            .backgroundColor('#1AFF453A')
         }
         if (this.message.length > 0) Text(this.message).fontColor(C.error).fontSize(14).maxLines(3)
         Row({ space: 12 }) {
@@ -289,9 +286,6 @@ export struct LauncherShell {
             Divider().color(C.separator).margin({ left: 50 })
             this.settingsRow($r('sys.symbol.square_grid_2x2'), $r('app.string.touch_layout'), this.touchValue, 's2arm-settings-touch', this.onControls)
           }
-        }.borderRadius(R.lg).backgroundColor(C.elevated).clip(true).margin({ left: this.inset(), right: this.inset() })
-        Column() {
-          this.settingsRow($r('sys.symbol.arrow_down_to_line'), $r('app.string.runtime_logs'), '', 's2arm-settings-diag', this.onDiagnostics)
         }.borderRadius(R.lg).backgroundColor(C.elevated).clip(true).margin({ left: this.inset(), right: this.inset() })
         if (this.version.length > 0) {
           Text(this.version).fontSize(12).fontColor(C.tertiary).width('100%').textAlign(TextAlign.Center)

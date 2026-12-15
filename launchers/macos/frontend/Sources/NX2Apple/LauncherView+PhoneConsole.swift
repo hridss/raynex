@@ -447,12 +447,11 @@ extension LauncherView {
         .onAppear { model.loadAndroidPhones(games: true) }
     }
 
-    /// ⑥ 帮助：重看第一次的引导（欢迎页）、故障报修（同顶栏那颗：全局「上传给开发者」）
+    /// ⑥ 帮助：重看第一次的引导（欢迎页）
     private var consoleHelpSection: some View {
         consoleSection(sx("console.section.help")) {
             LauncherFlowRow(spacing: 12, rowSpacing: 8) {
                 Button(sx("console.help.guide")) { model.welcomeHome = true }.controllerButtonStyle(LauncherSecondaryButtonStyle()).accessibilityIdentifier("console.help.guide")
-                Button(sx("console.help.report")) { model.diagUploadFor = "" }.controllerButtonStyle(LauncherSecondaryButtonStyle()).accessibilityIdentifier("console.help.report")
             }
         }
     }

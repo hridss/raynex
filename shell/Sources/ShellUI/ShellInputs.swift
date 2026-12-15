@@ -343,8 +343,6 @@ public struct ShellActions {
     public var onRemoveGameSource: ((_ sourceID: String) -> Void)? = nil
     /// S2Arm: settings → "Storage" (read-only breakdown of the space S2Arm's data uses on this device). Nil hides the row.
     public var onManageStorage: (() -> Void)?
-    /// S2Arm: settings → "Report a problem" (the host packs the logs, uploads them and shows a short code). Nil hides the row.
-    public var onReportProblem: (() -> Void)?
     /// S2Arm: settings → "Signing certificate" (0.6.0): the certificate this iPhone signs imported games with ("" = none yet),
     /// importing a .p12 (the host picks the file and asks for its password) and getting SideStore's. All nil hides the group.
     public var signingCertStatus: (() -> String)? = nil

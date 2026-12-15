@@ -20731,86 +20731,6 @@
         }
       }
     },
-    "Report a problem": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Report a problem"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Informar de un problema"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Signaler un problème"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "問題を報告"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "故障报修"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "故障報修"
-          }
-        }
-      }
-    },
-    "Report…": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Report…"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Informar…"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Signaler…"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "報告…"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "报修…"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "報修…"
-          }
-        }
-      }
-    },
     "Signing doesn’t match the bundle ID": {
       "localizations": {
         "en": {
@@ -21091,82 +21011,42 @@
         }
       }
     },
-    "Stuck? Send us a report": {
+    "**Gear at the top right**: settings for the whole app, such as interface and sound.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stuck? Send us a report"
+            "value": "**Gear at the top right**: settings for the whole app, such as interface and sound."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Problemas? Envíanos un informe"
+            "value": "**Engranaje arriba a la derecha**: ajustes de toda la app, como interfaz y sonido."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bloqué ? Envoyez-nous un rapport"
+            "value": "**Roue dentée en haut à droite** : réglages de l'ensemble de l'app, comme l'interface et le son."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "困ったら問題を報告"
+            "value": "**右上の歯車**：アプリ全体の設定。インターフェース、サウンドなど。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "遇到问题，一键报修"
+            "value": "**右上角齿轮**：整个 App 的设置，界面、声音都在这里。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "遇到問題，一鍵報修"
-          }
-        }
-      }
-    },
-    "**Gear at the top right**: settings for the whole app, such as interface, sound and reporting a problem.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "**Gear at the top right**: settings for the whole app, such as interface, sound and reporting a problem."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "**Engranaje arriba a la derecha**: ajustes de toda la app, como interfaz, sonido e informar de un problema."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "**Roue dentée en haut à droite** : réglages de l'ensemble de l'app, comme l'interface, le son et signaler un problème."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "**右上の歯車**：アプリ全体の設定。インターフェース、サウンド、問題報告など。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "**右上角齿轮**：整个 App 的设置，界面、声音、故障报修都在这里。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "**右上角齒輪**：整個 App 的設定，介面、聲音、故障報修都在這裡。"
+            "value": "**右上角齒輪**：整個 App 的設定，介面、聲音都在這裡。"
           }
         }
       }
@@ -21371,46 +21251,6 @@
         }
       }
     },
-    "**Gear at the top right → Report a problem** at the bottom.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "**Gear at the top right → Report a problem** at the bottom."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "**Engranaje arriba a la derecha → Informar de un problema** al final."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "**Roue dentée en haut à droite → Signaler un problème** en bas."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "**右上の歯車 → 一番下の「問題を報告」**。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "**右上角齿轮 → 最下面的「故障报修」**。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "**右上角齒輪 → 最下面的「故障報修」**。"
-          }
-        }
-      }
-    },
     "Add a sentence about what happened (optional) and upload. You get a short code starting with **D-**; paste it in the group chat or a GitHub issue.": {
       "localizations": {
         "en": {
@@ -21447,46 +21287,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "寫一句發生了什麼（可以不寫），點上傳，會拿到一個 **D-** 開頭的短碼，貼到群裡或 GitHub 帖子就行。"
-          }
-        }
-      }
-    },
-    "In a game: **top-left gear → Report a problem**.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "In a game: **top-left gear → Report a problem**."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En un juego: **engranaje arriba a la izquierda → Informar de un problema**."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dans un jeu : **roue dentée en haut à gauche → Signaler un problème**."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ゲーム中：**左上の歯車 → 問題を報告**。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "游戏里：**左上角齿轮 → 故障报修**。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "遊戲裡：**左上角齒輪 → 故障報修**。"
           }
         }
       }
@@ -21807,46 +21607,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "金手指…"
-          }
-        }
-      }
-    },
-    "Paste this code in the group chat or a GitHub issue": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Paste this code in the group chat or a GitHub issue"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pega este código en el chat del grupo o en un issue de GitHub"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Collez ce code dans le groupe de discussion ou une issue GitHub"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "このコードをグループチャットまたは GitHub の Issue に貼り付けてください"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "把这个码贴到群里或 GitHub 帖子"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "把這個碼貼到群裡或 GitHub 帖子"
           }
         }
       }
@@ -24065,46 +23825,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "這份快照約佔 %@。刪掉後就回不到那一刻了，遊戲存檔不受影響。"
-          }
-        }
-      }
-    },
-    "Sends this device's logs to the developers and gives you a short code. Tell us which game, what you did and what you saw.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sends this device's logs to the developers and gives you a short code. Tell us which game, what you did and what you saw."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Envía los registros de este dispositivo a los desarrolladores y te da un código corto. Indica qué juego, qué hiciste y qué viste."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Envoie les journaux de cet appareil aux développeurs et vous donne un code court. Indiquez quel jeu, ce que vous avez fait et ce que vous avez vu."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "このデバイスのログを開発者に送り、短いコードをお渡しします。どのゲームで、何をして、何が起きたかを書いてください。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "把这台设备的日志发给开发者，给你一个短码。请写清哪款游戏、做了什么、看到了什么。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "把這台裝置的日誌發給開發者，給你一個短碼。請寫清哪款遊戲、做了什麼、看到了什麼。"
           }
         }
       }

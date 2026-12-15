@@ -1817,15 +1817,8 @@ public sealed partial class EnvironmentWindow
                 var proceed = Action("export.fix.continue", () => StartPack(game, spaceOverride: true), !BusyFor(game));
                 proceed.Margin = new Thickness(0, 0, 12, 0); buttons.Children.Add(proceed);
             }
-            if (packState == "failed")
-            {
-                var copy = CopyReportButton(game.Id, [AndroidResult.ReportOperation(packPlatform)], () => ErrorSummary(game));
-                buttons.Children.Add(copy);
-            }
             result.Children.Add(buttons);
-            if (packState == "failed") result.Children.Add(ReportHintText());
             var feedback = new WrapPanel { Orientation = Orientation.Horizontal };
-            feedback.Children.Add(Muted(T("export.fail.feedback"), 12));
             var gh = new Button { Content = T("export.fail.github"), Background = Transparent,
                 Foreground = Accent, Padding = new Thickness(6, 0), FontSize = 12 };
             gh.Click += async (_, _) => await OpenOfficialAsync(new Uri("https://github.com/jhaizhou-ops/S2Arm/issues"));
@@ -1845,25 +1838,6 @@ public sealed partial class EnvironmentWindow
     }
 
 
-    // ---- error summary for clipboard (only when the job left no record) ----
-
-    private string ErrorSummary(LibraryGame game)
-    {
-        var lines = new List<string>
-        {
-            T("failcopy.title"), "",
-            T("failcopy.game").Replace("{0}", game.Name),
-            T("failcopy.version").Replace("{0}", game.Version),
-            T("failcopy.titleId").Replace("{0}", game.Id),
-            T("failcopy.size").Replace("{0}", FormatBytes(game.TotalBytes)),
-            "",
-            T("failcopy.parts").Replace("{0}", game.BaseVersion ?? "-").Replace("{1}", game.UpdateVersion ?? "-").Replace("{2}", game.DlcCount.ToString()),
-            "",
-            T("failcopy.error"), B(packSummary),
-            "", packDiagnostics
-        };
-        return string.Join("\n", lines);
-    }
 
     /// <summary>界面上的大小：按 1000 进位（同 Mac / iOS 的 ByteCountFormatter .file），同一份包三端同一个数（12-05 前按 1024，Mac 4.08 GB 这边写 3.8 GB）</summary>
     internal static string FormatBytes(long bytes)

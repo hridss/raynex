@@ -29,7 +29,6 @@ import S2ArmAppleAdapter
                 Button(L("导出")) {store.selection="platforms"}.keyboardShortcut("3")
                 Button(L("设置")) {store.selection="settings"}.keyboardShortcut("4")
             }
-            CommandGroup(after:.appInfo){Button(L("导出诊断包…"),action:store.exportDiagnostics)}
         }
     }
 }

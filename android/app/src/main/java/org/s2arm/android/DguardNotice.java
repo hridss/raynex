@@ -2,8 +2,6 @@ package org.s2arm.android;
 
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.content.ClipData;
-import android.content.ClipboardManager;
 import android.content.Context;
 import android.util.Log;
 import java.util.concurrent.CountDownLatch;
@@ -36,6 +34,7 @@ final class DguardNotice {
 
     /** Blocks the caller (game thread) until the player taps Start anyway (dguard_go) or the Activity pauses. */
     void show(String diag) {
+        Log.i("S2Arm", "dguard: " + diag);
         if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) return;   // 主线程等闩死锁，不该到这里
         final CountDownLatch done = new CountDownLatch(1);
         synchronized (lock) {
@@ -53,18 +52,12 @@ final class DguardNotice {
                 AlertDialog d = new AlertDialog.Builder(activity)
                     .setTitle(R.string.dguard_title)
                     .setMessage(R.string.dguard_message)
-                    .setNeutralButton(R.string.dguard_copy, null)   // 复制不关页：下面覆盖成不 dismiss 的按钮
                     .setPositiveButton(R.string.dguard_go, (which, button) -> done.countDown())
                     .create();
                 d.setOnDismissListener(which -> { dialog = null; done.countDown(); });
                 d.setCancelable(false);
                 dialog = d;
                 d.show();
-                d.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
-                    ClipboardManager clipboard = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
-                    if (clipboard != null) clipboard.setPrimaryClip(ClipData.newPlainText("S2Arm dguard", diag));
-                    android.widget.Toast.makeText(activity, R.string.dguard_copy, android.widget.Toast.LENGTH_SHORT).show();
-                });
             } catch (RuntimeException error) {
                 dialog = null;
                 done.countDown();

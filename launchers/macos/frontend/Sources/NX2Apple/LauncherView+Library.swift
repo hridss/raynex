@@ -89,7 +89,6 @@ extension LauncherView {
             moreRow(txt("game.display"), "slider.horizontal.3") { displayFor = game.id }
             moreRow(txt("game.saves"), "tray.full") { saveFor = game.id }
             moreRow(txt("game.input"), "gamecontroller") { inputFor = game.id }
-            moreRow(txt("game.diag"), "paperplane") { model.diagUploadFor = game.id }   // 上传给开发者；上传没成在弹窗里退回导出
             if !game.location.path.isEmpty {
                 moreRow(txt("library.menu.reveal"), "folder") { model.reveal(game) }
             }
