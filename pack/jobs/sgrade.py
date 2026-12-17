@@ -437,7 +437,7 @@ def _match(c, gid):
     keep = getattr(c, "r", None)
     try:
         c.r = dict(keep or {}, gameId=gid)
-        return patches.match(c)
+        return patches.match(c, local_only=True)
     except Exception:   # noqa: BLE001 —— 状态只读展示，查不到版本对照不挡别的类
         return {}
     finally:

@@ -56,21 +56,38 @@ def _get(url, tick=None):
             getattr(tick, "size", lambda n: None)(len(data)); tick(len(data))
         return data
     # 要压缩传输（12-05 Windows 出包机所在网络：清单 index.json 原样 824 KB 要 5.7 秒，压缩后 318 KB 2.2 秒）；解压同样封 MAX_BYTES
+    # urlopen 的 timeout 不覆盖 DNS 解析（getaddrinfo 卡住时能等几十秒甚至无限）：放到后台线程里按总时限等，超时直接放弃
     req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Encoding": "gzip"})
-    with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
-        if tick is None:
-            data = r.read(MAX_BYTES + 1)
-        else:
-            getattr(tick, "size", lambda n: None)(int(r.headers.get("Content-Length") or 0))
-            parts, got = [], 0
-            while got <= MAX_BYTES:
-                part = r.read(min(64 << 10, MAX_BYTES + 1 - got))
-                if not part:
-                    break
-                parts.append(part); got += len(part); tick(len(part))
-            data = b"".join(parts)
-        if (r.headers.get("Content-Encoding") or "").strip().lower() == "gzip":
-            data = zlib.decompressobj(16 + zlib.MAX_WBITS).decompress(data, MAX_BYTES + 1)
+    got = {}
+
+    def fetch():
+        try:
+            with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
+                if tick is None:
+                    data = r.read(MAX_BYTES + 1)
+                else:
+                    getattr(tick, "size", lambda n: None)(int(r.headers.get("Content-Length") or 0))
+                    parts, n = [], 0
+                    while n <= MAX_BYTES:
+                        part = r.read(min(64 << 10, MAX_BYTES + 1 - n))
+                        if not part:
+                            break
+                        parts.append(part); n += len(part); tick(len(part))
+                    data = b"".join(parts)
+                if (r.headers.get("Content-Encoding") or "").strip().lower() == "gzip":
+                    data = zlib.decompressobj(16 + zlib.MAX_WBITS).decompress(data, MAX_BYTES + 1)
+            got["data"] = data
+        except Exception as e:   # noqa: BLE001 —— 原样交给调用方
+            got["error"] = e
+
+    worker = threading.Thread(target=fetch, name="patches-get", daemon=True)
+    worker.start()
+    worker.join(TIMEOUT)
+    if worker.is_alive():
+        raise TimeoutError("下载站超时")  # 非玩家句
+    if "error" in got:
+        raise got["error"]
+    data = got.get("data", b"")
     if len(data) > MAX_BYTES:
         raise ValueError("太大")  # 非玩家句
     return data
@@ -760,12 +777,12 @@ def _version_label(it):
     return found[-1] if found else ""
 
 
-def match(c):
+def match(c, local_only=False):
     """出包页「S 级优化（Beta）」（11-13 维护者）：这款在补丁库里命中了什么 → {build, exact: {类: 条数}, others: [{version, cats}], total}。
     build = 实际运行的主程序构建号前 16 位（解过包才知道；没解过 = ''，exact 为空，出包时再自动匹配，完成页 boost 列实际打进去的）；
     exact = 这个版本命中的各类条数（帧率 / 满屏 / 画面 / 金手指；按构建号精确对，同 pack/cpatch.py）；
     others = 只命中游戏、版本不同的：按上游路径里的版本号归并、各支持哪几类（只告知，不给勾选：版本不对补丁原字节核不上、一个字节都不写）。
-    读本地补丁库、云端增量同出包（items_for）"""
+    local_only：只读随包快照 + 增量缓存、不联网（启动设置等界面读它：下载站不通 / DNS 卡住时不能把整页拖住）"""
     import community
     gid = (c.r.get("gameId") or "").upper()
     game = community.game_of(c, gid)
@@ -773,7 +790,7 @@ def match(c):
     build = cheats.main_build(c, game)
     version = display_version(c, game) if build else ""
     exact, others, foreign_ws = {k: 0 for k in CATS}, {}, False
-    for it, _ in items_for(c, gid, build):
+    for it, _ in items_for(c, gid, build, (None,) + _snapshot(c) if local_only else None):
         if it.get("kind") == "pso":   # 管线种子不是玩家可选的补丁，不列
             continue
         cat = it.get("cat") if it.get("cat") in CATS else "gfx"
@@ -798,6 +815,11 @@ def match(c):
     exact["mod"] = sum(m["code"] for m in mods.listing(c, game))
     return dict(build=build, version=version, exact=exact, total=sum(exact.values()), port=port, portVersions=port_versions, ownWiden=own_widen(c, gid, build),
                 others=[dict(version=v, cats=[k for k in CATS if k in cs]) for v, cs in sorted(others.items(), key=key)])
+
+
+def match_local(c):
+    """作业 patchMatch（Mac 启动器 S 级卡片）：只读本地补丁库，不联网"""
+    return match(c, local_only=True)
 
 
 def own_widen(c, gid, build):
