@@ -300,14 +300,15 @@ struct LauncherView: View {
     private var wordmark: some View {
         Image(nsImage: BrandArt.wordmark).resizable().interpolation(.high).frame(width: 108, height: 28)
     }
-    /// Switch HOME 顶栏品牌：raynex 字标 + MACOS LAUNCHER 副标题。
+    /// Switch HOME 顶栏品牌：raynex 字标 + MACOS LAUNCHER 副标题（原型 .brand-logo：高约 26–28，青色 drop-shadow 发光）。
     /// 字标 PNG 左侧有约 10.8% 透明留白（字标像素 x=103..863 / 宽 957），向左平移让字标左缘和副标题的 M 对齐。
     private var brandLockup: some View {
-        let wordmarkWidth: CGFloat = 128
-        let wordmarkHeight: CGFloat = 33
+        let wordmarkWidth: CGFloat = 108
+        let wordmarkHeight: CGFloat = 28
         let glyphInset = wordmarkWidth * 103 / 957
         return VStack(alignment: .leading, spacing: 0) {
             Image(nsImage: BrandArt.wordmark).resizable().interpolation(.high).frame(width: wordmarkWidth, height: wordmarkHeight)
+                .shadow(color: Color(red: 0, green: 0.765, blue: 0.89).opacity(0.28), radius: 10)
                 .offset(x: -glyphInset)
             Text(verbatim: "MACOS LAUNCHER").font(.manrope(8.5, .semibold)).tracking(1.2)
                 .foregroundStyle(.secondary).lineLimit(1).fixedSize()
@@ -345,9 +346,9 @@ struct LauncherView: View {
 
     private var topBar: some View {
         GeometryReader { proxy in
-            topBarRow(compact: proxy.size.width < 900)
+            topBarRow(compact: proxy.size.width < 900).frame(height: 64)
         }
-        .frame(height: 52)
+        .frame(height: 64)
         .onChange(of: model.showInstallFor) { id in if let id { installFor = id; model.showInstallFor = nil } }
         .appleLoginSheet(model, host: "main")   // 主窗口上没有别的弹层时（欢迎页、手机总控台的失败页）从这里弹登录面板
     }   // 控制口 /show install（单独一层：挂在 body 长链上编译器类型检查超时）
