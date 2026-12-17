@@ -30,8 +30,9 @@ Use this skill whenever editing SwiftUI views in `launchers/macos/frontend/Sourc
 
 ### Switch-style Palette & Focus Ring
 - `LauncherPalette.background` = `#2d2d2f` (canvas), `LauncherPalette.surface` = `#3a3a3d` (panels / secondary buttons), `LauncherPalette.cream` = `#f5f5f7` (neutral white fill for primary actions / selected rings), `LauncherPalette.accent` = `#00c3e3` (focus glow, active selection, switch / slider on-state).
-- Primary hero buttons use the white fill with `LauncherPalette.background` content and an `accent` outer ring / glow; secondary hero pills and 42×42 icon buttons use `LauncherPalette.surface`.
-- Gamepad focus: white 2 pt ring (`#f5f5f7`) wrapped by a soft `accent` glow. Focused cover cards use a 3 pt white ring plus a 2 pt accent outer glow; unfocused cards are slightly dimmed (`saturation(0.88)` / `brightness(-0.04)`).
+- Primary hero buttons use the white fill with `LauncherPalette.background` content (a dark circular `A` key badge plus the `home.launch` title) and an `accent` outer ring / glow; secondary hero pills and 42×42 icon buttons use `LauncherPalette.surface`.
+- Gamepad focus: white 2 pt ring (`#f5f5f7`) wrapped by a soft `accent` glow. Focused cover cards use a 4 pt white ring plus a 4 pt `accent` outer glow; unfocused cards are slightly dimmed (`saturation(0.88)` / `brightness(-0.04)`). Cards show a status dot at the bottom-left.
+- Home keeps a 52 pt top bar (raynex wordmark + `MACOS LAUNCHER` subtitle on the left, clock and date on the right) and a 54 pt always-visible button hint bar (`A` launch / `X` all games / `Y` favorites / `+` options, plus the `← →` switch-game hint on the right). Hero badges (game ID, display group, S grade, status, size) use 11 pt bold pills, 23 pt high.
 
 ## 2. Standard Layout Patterns
 

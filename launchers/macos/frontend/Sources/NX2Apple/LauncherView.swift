@@ -303,6 +303,27 @@ struct LauncherView: View {
     private var wordmark: some View {
         Image(nsImage: BrandArt.wordmark).resizable().interpolation(.high).frame(width: 108, height: 28)
     }
+    /// Switch HOME 顶栏品牌：raynex 字标 + MACOS LAUNCHER 副标题
+    private var brandLockup: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Image(nsImage: BrandArt.wordmark).resizable().interpolation(.high).frame(width: 100, height: 25)
+            Text(verbatim: "MACOS LAUNCHER").font(.manrope(7, .semibold)).tracking(1.6)
+                .foregroundStyle(.secondary).lineLimit(1).fixedSize()
+        }
+    }
+    /// 顶栏右侧时钟与日期（Switch HOME 风格）
+    private var titleClock: some View {
+        TimelineView(.periodic(from: .now, by: 20)) { context in
+            VStack(alignment: .trailing, spacing: 0) {
+                Text(context.date, format: .dateTime.hour().minute())
+                    .font(.manrope(13, .bold)).monospacedDigit().foregroundStyle(LauncherTheme.Colors.text)
+                Text(context.date, format: .dateTime.month().day())
+                    .font(.manrope(9, .medium)).foregroundStyle(.secondary)
+            }
+            .lineLimit(1).fixedSize()
+        }
+        .accessibilityHidden(true)
+    }
     // 界面作者署名；名字带作者主页链接，不加提示，当小彩蛋
     private var credit: some View {
         Text(Self.uiCredit).font(.manrope(9, .medium)).foregroundStyle(.secondary).tint(.secondary)
@@ -348,7 +369,7 @@ struct LauncherView: View {
                 Button { installFor = nil; model.goToLibrary(); model.welcomeHome = true } label: {
                     // Raynex 字标只有文字：右侧按钮太宽（法语窄窗口）时缩成 App 图标（R），不被挤到红绿灯上
                     ViewThatFits(in: .horizontal) {
-                        wordmark
+                        brandLockup
                         Image(nsImage: NSApp.applicationIconImage).resizable().interpolation(.high).frame(width: 28, height: 28)
                     }
                 }
@@ -361,6 +382,7 @@ struct LauncherView: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            titleClock
         }
         .padding(.leading, 90).padding(.trailing, max(24, titlebarActionsWidth + LauncherTheme.Space.medium))
         .frame(height: 52)   // = a unified toolbar's title bar: the system centres the traffic lights in it, so they share this bar's midline

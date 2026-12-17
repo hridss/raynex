@@ -40,6 +40,8 @@ struct HomeBackdrop: View {
                     ], startPoint: .top, endPoint: .bottom)
                     RadialGradient(colors: [LauncherPalette.accent.opacity(0.12), .clear], center: .topTrailing,
                                    startRadius: 0, endRadius: 560)
+                    RadialGradient(colors: [Color(red: 1, green: 0.27, blue: 0.33).opacity(0.07), .clear], center: .bottomLeading,
+                                   startRadius: 0, endRadius: 520)
                 }
             }
             .frame(width: geometry.size.width, height: geometry.size.height)
