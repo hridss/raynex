@@ -40,12 +40,11 @@ extension LauncherView {
         }
     }
 
-    /// 游戏库首位「在 iPhone 上玩」卡：9:16 手机竖屏比例（高度与游戏封面一致），设备图标在上、raynex 字标在下
+    /// 游戏库首位「在 iPhone 上玩」卡：方形卡片，设备图标在上、raynex 字标在下
     func consoleCard(side: CGFloat) -> some View {
         let selected = model.consoleSelected
         let focused = navigation.visible && navigation.focusedID == "card." + S2ArmLauncherModel.consoleID
-        let artworkHeight = selected ? side * 1.4 : side
-        let artworkWidth = artworkHeight * 9 / 16
+        let artworkSide = selected ? side * 1.4 : side
         let status = model.consoleStatus()
         // 手机图标同一时刻只画一个（动画 1：选中时从卡片升到下方页顶）。原先卡片里那个一直在、只把 isSource 让给页顶，
         //   matchedGeometryEffect 就把它摆到页顶图标的位置：面板一滚动，它压在卡片边框上或飘到卡片外（玩家录屏 0.6.2）
@@ -63,19 +62,19 @@ extension LauncherView {
                     RoundedRectangle(cornerRadius: 15).fill(LinearGradient(colors: [Color(white: 0.16), Color(white: 0.07)], startPoint: .top, endPoint: .bottom))
                     // 图标在上、字在下（#1967：原先「S2Arm」叠在轮廓正中，比手机屏宽，两边压在边框上看不清）；只挪位置不改视图结构（套 VStack 离屏渲染崩在 HomeCardSurface）
                     if !headerShown {
-                        Image(systemName: S2ArmLauncherModel.deviceSymbol(model.consolePhone?.kind)).font(.system(size: artworkWidth * 0.44, weight: .thin)).foregroundStyle(.white.opacity(0.9))
-                            .matchedGeometryEffect(id: "console.phone", in: consoleSpace).offset(y: -artworkHeight * 0.06)
-                    } else {   // #1967：设备图标升到页顶后卡片不空着，放 App 图标
+                        Image(systemName: S2ArmLauncherModel.deviceSymbol(model.consolePhone?.kind)).font(.system(size: artworkSide * 0.34, weight: .thin)).foregroundStyle(.white.opacity(0.9))
+                            .matchedGeometryEffect(id: "console.phone", in: consoleSpace).offset(y: -artworkSide * 0.08)
+                    } else {   // #1967：设备图标升到页顶后卡片不空着，放 S2Arm 的 App 图标
                         Image(nsImage: NSApplication.shared.applicationIconImage).resizable().interpolation(.high)
-                            .frame(width: artworkWidth * 0.54, height: artworkWidth * 0.54).offset(y: -artworkHeight * 0.06).accessibilityHidden(true)
+                            .frame(width: artworkSide * 0.4, height: artworkSide * 0.4).offset(y: -artworkSide * 0.08).accessibilityHidden(true)
                     }
-                    consoleWordmark(width: artworkWidth * 0.82).offset(y: artworkHeight * 0.26)
+                    consoleWordmark(width: artworkSide * 0.55).offset(y: artworkSide * 0.25)
                     if case .updating(let done, let total) = status {   // 动画 3 / 4：外圈进度环（更新所选 / 装 App 时）
                         Circle().trim(from: 0, to: CGFloat(done) / CGFloat(max(total, 1))).stroke(.orange, style: StrokeStyle(lineWidth: 3, lineCap: .round))
-                            .rotationEffect(.degrees(-90)).padding(artworkWidth * 0.12)
+                            .rotationEffect(.degrees(-90)).padding(artworkSide * 0.12)
                     }
                 }
-                .frame(width: artworkWidth, height: artworkHeight)
+                .frame(width: artworkSide, height: artworkSide)
                 .animation(reduceMotion ? nil : .spring(response: 0.30, dampingFraction: 0.84), value: selected)
             }
         }.controllerButtonStyle(.plain)

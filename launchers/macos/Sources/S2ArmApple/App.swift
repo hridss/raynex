@@ -58,6 +58,48 @@ enum AppSetup {
     }
 }
 
+/// 主窗口锁定内容区宽高比（16:9）：拖动缩放、双击标题栏缩放、恢复旧窗口尺寸都回到这个比例。
+private struct WindowAspectLock: NSViewRepresentable {
+    let ratio: NSSize
+    func makeNSView(context: Context) -> AspectWindowView { AspectWindowView(ratio: ratio) }
+    func updateNSView(_ nsView: AspectWindowView, context: Context) {}
+}
+
+private final class AspectWindowView: NSView {
+    let ratio: NSSize
+    private var observer: NSObjectProtocol?
+    private weak var lockedWindow: NSWindow?
+
+    init(ratio: NSSize) { self.ratio = ratio; super.init(frame: .zero) }
+    required init?(coder: NSCoder) { nil }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if let observer { NotificationCenter.default.removeObserver(observer); self.observer = nil }
+        lockedWindow = nil
+        guard let window else { return }
+        lockedWindow = window
+        window.contentAspectRatio = ratio
+        let enforce: () -> Void = { [weak self] in self?.clamp() }
+        observer = NotificationCenter.default.addObserver(forName: NSWindow.didResizeNotification, object: window, queue: .main) { _ in enforce() }
+        DispatchQueue.main.async(execute: enforce)
+    }
+
+    deinit { if let observer { NotificationCenter.default.removeObserver(observer) } }
+
+    private func clamp() {
+        guard let window = lockedWindow, window.frame.width > 0 else { return }
+        let content = window.contentRect(forFrameRect: window.frame)
+        let height = (content.width * ratio.height / ratio.width).rounded()
+        guard height > 0, abs(content.height - height) > 1.5 else { return }
+        let frame = window.frame
+        var target = window.frameRect(forContentRect: NSRect(x: content.minX, y: content.minY, width: content.width, height: height))
+        target.origin.x = frame.minX
+        target.origin.y = frame.maxY - target.height
+        window.setFrame(target, display: true)
+    }
+}
+
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         BackendText.preload()   // 文案资源启动时一次读完：Sparkle「更新并重启」换盘上 .app 时不再去读（0.5.1 退出崩溃）
@@ -98,6 +140,7 @@ struct S2ArmAppleApp: App {
     var body: some Scene {
         WindowGroup(Brand.name, id: "launcher") {
             S2ArmAppleRootView(model: model, brand: Brand.name)
+                .background(WindowAspectLock(ratio: NSSize(width: 16, height: 9)).allowsHitTesting(false))
         }
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentMinSize)
