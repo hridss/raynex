@@ -241,10 +241,6 @@ extension LauncherView {
 
     private func homeControls(size: CGSize) -> some View {
         HStack(spacing: 10) {
-            homeGroups(compact: size.width < 1200)
-            Text("\(homeGames.count) / \(model.games.count)").font(.manrope(11.5)).monospacedDigit()
-                .foregroundStyle(.white.opacity(0.78)).shadow(color: .black.opacity(0.35), radius: 4, y: 1)
-                .fixedSize().accessibilityIdentifier("home.count").padding(.leading, 24)
             Spacer(minLength: 16)
             HomeSearchControl(isExpanded: $showHomeSearch, text: $home.search,
                               width: size.width < 1000 ? min(LauncherControl.width, max(140, size.width - 660))
@@ -315,8 +311,9 @@ extension LauncherView {
         .id(homeGames.map(\.id))
     }
 
-    private func homeGroups(compact: Bool) -> some View {
-        HStack(spacing: compact ? 8 : 6) {
+    /// 首页顶栏分组标签（原型 .home-tabs）：透明胶囊按钮，选中浅底 + 2px 蓝色描边，图标 14 / 文字 13 semibold
+    func homeGroups(compact: Bool) -> some View {
+        HStack(spacing: compact ? 8 : 4) {
             ForEach(HomeGroup.allCases, id: \.self) { group in
                 let on = home.group == group
                 Button { home.group = group } label: {
@@ -325,16 +322,21 @@ extension LauncherView {
                             Image(systemName: group.symbol)
                                 .frame(width: 40, height: 40)
                         } else {
-                            Label(loc.t("home.group." + group.rawValue), systemImage: group.symbol)
-                                .lineLimit(1).fixedSize(horizontal: true, vertical: false)
+                            HStack(spacing: 6) {
+                                Image(systemName: group.symbol)
+                                    .font(.system(size: 14, weight: .semibold)).frame(width: 14, height: 14)
+                                Text(loc.t("home.group." + group.rawValue))
+                                    .font(.manrope(13, .semibold))
+                                    .lineLimit(1).fixedSize(horizontal: true, vertical: false)
+                            }
+                            .padding(.horizontal, 14).padding(.vertical, 7)
                         }
                     }
-                    .font(.manrope(compact ? 15 : 13, on ? .bold : .semibold))
-                    .foregroundStyle(on ? LauncherTheme.Colors.text : Color.white.opacity(0.6))
-                    .padding(.horizontal, compact ? 0 : 14)
-                    .frame(height: compact ? 40 : 34)
-                    .background(on ? LauncherTheme.Colors.pressed : Color.clear, in: Capsule(style: .circular))
-                    .overlay(Capsule(style: .circular).strokeBorder(on ? LauncherPalette.accent.opacity(0.6) : .clear, lineWidth: 2))
+                    .font(.manrope(compact ? 15 : 13, .semibold))
+                    .foregroundStyle(on ? LauncherTheme.Colors.text : Color.white.opacity(0.64))
+                    .frame(height: compact ? 40 : nil)
+                    .background(on ? Color.white.opacity(0.13) : Color.clear, in: Capsule(style: .circular))
+                    .overlay(Capsule(style: .circular).strokeBorder(on ? LauncherPalette.accent.opacity(0.55) : .clear, lineWidth: 2))
                     .contentShape(Capsule(style: .circular))
                 }.controllerButtonStyle(.plain).controllerRingRadius(.infinity, outset: 0)
                     .controllerID("home.group." + group.rawValue)

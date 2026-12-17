@@ -344,11 +344,15 @@ struct LauncherView: View {
     }
 
     private var topBar: some View {
-        topBarRow.onChange(of: model.showInstallFor) { id in if let id { installFor = id; model.showInstallFor = nil } }
-            .appleLoginSheet(model, host: "main")   // 主窗口上没有别的弹层时（欢迎页、手机总控台的失败页）从这里弹登录面板
+        GeometryReader { proxy in
+            topBarRow(compact: proxy.size.width < 900)
+        }
+        .frame(height: 52)
+        .onChange(of: model.showInstallFor) { id in if let id { installFor = id; model.showInstallFor = nil } }
+        .appleLoginSheet(model, host: "main")   // 主窗口上没有别的弹层时（欢迎页、手机总控台的失败页）从这里弹登录面板
     }   // 控制口 /show install（单独一层：挂在 body 长链上编译器类型检查超时）
 
-    private var topBarRow: some View {
+    private func topBarRow(compact: Bool) -> some View {
         HStack(spacing: 12) {
             // 点品牌字标回欢迎页（社区贡献者补丁 #2）
             Button { installFor = nil; model.goToLibrary(); model.welcomeHome = true } label: {
@@ -359,12 +363,12 @@ struct LauncherView: View {
                 }
             }
             .controllerButtonStyle(.plain).controllerID("top.brand").accessibilityLabel(brand).layoutPriority(1)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            if showingHome { homeGroups(compact: compact) }
+            Spacer(minLength: 12)
             topActions
             titleClock
         }
         .padding(.horizontal, 30)
-        .frame(height: 52)
     }
 
     /// 顶栏右侧的按钮放进标题栏本身：工具栏盖在窗口内容上，内容里的按钮收不到真实点击（11-08 维护者）。
