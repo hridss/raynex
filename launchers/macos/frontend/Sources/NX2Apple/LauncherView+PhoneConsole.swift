@@ -68,7 +68,7 @@ extension LauncherView {
                         Image(nsImage: NSApplication.shared.applicationIconImage).resizable().interpolation(.high)
                             .frame(width: artworkSide * 0.4, height: artworkSide * 0.4).offset(y: -artworkSide * 0.08).accessibilityHidden(true)
                     }
-                    consoleWordmark(width: artworkSide * 0.52).offset(y: artworkSide * 0.25)
+                    consoleWordmark(width: artworkSide * 0.42).offset(y: artworkSide * 0.25)
                     if case .updating(let done, let total) = status {   // 动画 3 / 4：外圈进度环（更新所选 / 装 App 时）
                         Circle().trim(from: 0, to: CGFloat(done) / CGFloat(max(total, 1))).stroke(.orange, style: StrokeStyle(lineWidth: 3, lineCap: .round))
                             .rotationEffect(.degrees(-90)).padding(artworkSide * 0.12)
