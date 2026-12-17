@@ -1101,7 +1101,7 @@ import S2ArmAppleAdapter
                     let bounds = window.convertToScreen(host.bounds)
                     print("titlebar-heading \(language.code)/\(width)/\(backgroundTask): gap=\(action.frame.minX - brand.frame.maxX), fitting=\(host.fittingSize.width)")
                     XCTAssertLessThanOrEqual(host.fittingSize.width, width + 1)
-                    XCTAssertGreaterThanOrEqual(brand.frame.minX - bounds.minX, 89)
+                    XCTAssertGreaterThanOrEqual(brand.frame.minX - bounds.minX, 29)   // 原型顶栏左边距 30，不再给系统窗口按钮留空
                     XCTAssertLessThanOrEqual(brand.frame.maxX + 12, action.frame.minX, "长品牌名不能覆盖原生标题栏操作")
                     XCTAssertGreaterThan(brand.frame.width, 2)
                     try snapshot(host, "titlebar-long-\(language.code)-\(Int(width))-\(backgroundTask)")

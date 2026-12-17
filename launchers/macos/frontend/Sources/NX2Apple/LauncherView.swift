@@ -9,8 +9,8 @@
 // change library (JobSessionView, setup job) sit beside them.
 // Switch 2 Pro: the top bar adds the controller button and popover (Switch2ProConnectionPopover), and the library starts the
 //   controller connection on appear when the user enabled it (NS2LauncherController).
-// Console Home: selected banners fill the window behind the titlebar; toolbar actions use compact, labeled icons.
-// Headings: brand and version share a baseline, reserving the native titlebar actions' measured width.
+// Console Home: selected banners fill the window; the top bar holds the brand, actions and clock in one row.
+// Headings: brand and version share a baseline.
 import AppKit
 import SwiftUI
 import UniformTypeIdentifiers
@@ -46,7 +46,6 @@ struct LauncherView: View {
     @State private var dropTargeted = false
     @State private var showMessages = false
     @State private var updateErrorDismissed = false   // 更新失败 toast 按 × 关掉；状态一变（重试 / 再失败）就重置
-    @State private var titlebarActionsWidth: CGFloat = 0
     @State var showHomeSearch = false
     @State var showHomeMore = false
     @State private var returnToInstallFromEnv: String?
@@ -115,7 +114,6 @@ struct LauncherView: View {
         .padScope("main", padFocus)
         .environmentObject(padFocus)
         .launcherDropdownHost()
-        .ignoresSafeArea(.container, edges: .top)
         .background {
             if showingHome {
                 HomeBackdrop(game: homeSelected, covers: covers).ignoresSafeArea()
@@ -125,7 +123,6 @@ struct LauncherView: View {
                 LauncherWindowMaterial().ignoresSafeArea()
             }
         }
-        .background(LauncherWindowChrome())
         .background(LauncherPadHost(navigation: navigation, update: configurePadNavigation))
         .onReceive(model.controller.$deviceCount.dropFirst()) { _ in
             DispatchQueue.main.async { navigation.source.refreshPresentation() }
@@ -367,7 +364,7 @@ struct LauncherView: View {
             // 点品牌字标回欢迎页（社区贡献者补丁 #2）
             HStack(alignment: .center, spacing: LauncherTheme.Space.medium) {
                 Button { installFor = nil; model.goToLibrary(); model.welcomeHome = true } label: {
-                    // Raynex 字标只有文字：右侧按钮太宽（法语窄窗口）时缩成 App 图标（R），不被挤到红绿灯上
+                    // Raynex 字标只有文字：右侧按钮太宽（法语窄窗口）时缩成 App 图标（R），不被挤到窗口边缘
                     ViewThatFits(in: .horizontal) {
                         brandLockup
                         Image(nsImage: NSApp.applicationIconImage).resizable().interpolation(.high).frame(width: 28, height: 28)
@@ -382,12 +379,11 @@ struct LauncherView: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            topActions
             titleClock
         }
-        .padding(.leading, 90).padding(.trailing, max(24, titlebarActionsWidth + LauncherTheme.Space.medium))
-        .frame(height: 52)   // = a unified toolbar's title bar: the system centres the traffic lights in it, so they share this bar's midline
-        .background(TitlebarDoubleClick())
-        .background(UnifiedTitlebar(actions: topActions, actionsWidth: $titlebarActionsWidth))
+        .padding(.horizontal, 30)
+        .frame(height: 52)
     }
 
     /// 顶栏右侧的按钮放进标题栏本身：工具栏盖在窗口内容上，内容里的按钮收不到真实点击（11-08 维护者）。
@@ -451,69 +447,6 @@ struct LauncherView: View {
         .environment(\.padControls, navigation)
         .controllerButtonStyle(DefaultButtonStyle())
         .toggleStyle(PadToggleStyle(SwitchToggleStyle()))
-    }
-
-    /// A unified toolbar makes the (transparent) title bar as tall as the top bar, and macOS then centres the close / minimise / zoom
-    /// buttons vertically in it. The right-hand actions are its one item, so real clicks reach them.
-    private struct UnifiedTitlebar<Actions: View>: NSViewRepresentable {
-        let actions: Actions
-        @Binding var actionsWidth: CGFloat
-
-        final class ActionsHost: NSHostingView<Actions> {
-            var didLayout: (() -> Void)?
-            override func layout() { super.layout(); didLayout?() }
-        }
-
-        final class Coordinator: NSObject, NSToolbarDelegate {
-            let host: ActionsHost
-            @Binding private var width: CGFloat
-            init(_ actions: Actions, width: Binding<CGFloat>) {
-                host = ActionsHost(rootView: actions); _width = width
-                super.init()
-                host.didLayout = { [weak self] in self?.reportWidth() }
-            }
-            func update(_ actions: Actions, width: Binding<CGFloat>) {
-                _width = width; host.rootView = actions
-                reportWidth()
-            }
-            private func reportWidth() {
-                guard host.bounds.width > 0, abs(host.bounds.width - width) > 0.5 else { return }
-                // This hosting view lives outside the page's SwiftUI preference tree.
-                // Publish its actual AppKit width after layout, using the latest value.
-                DispatchQueue.main.async { [weak self] in
-                    guard let self, self.host.window != nil else { return }
-                    let value = self.host.bounds.width
-                    if value > 0, abs(value - self.width) > 0.5 { self.width = value }
-                }
-            }
-            func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] { [.flexibleSpace] }
-            func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] { [.flexibleSpace] }
-            func toolbar(_ toolbar: NSToolbar, itemForItemIdentifier id: NSToolbarItem.Identifier, willBeInsertedIntoToolbar flag: Bool) -> NSToolbarItem? { nil }
-        }
-
-        final class Host: NSView {
-            var coordinator: Coordinator?
-            override func viewDidMoveToWindow() {
-                super.viewDidMoveToWindow()
-                guard let window, window.toolbar == nil else { return }
-                let toolbar = NSToolbar(identifier: "s2arm.titlebar")
-                toolbar.delegate = coordinator
-                toolbar.displayMode = .iconOnly
-                toolbar.allowsUserCustomization = false
-                window.toolbar = toolbar
-                window.toolbarStyle = .unified
-                window.titlebarSeparatorStyle = .none
-                // 工具栏只负责标题栏高度。按钮直接放进标题栏：放进工具栏项时 macOS 26 会在整组下面再垫一层玻璃胶囊，和按钮自己的胶囊叠在一起
-                guard let close = window.standardWindowButton(.closeButton), let bar = close.superview, let host = coordinator?.host else { return }
-                host.translatesAutoresizingMaskIntoConstraints = false
-                bar.addSubview(host)
-                NSLayoutConstraint.activate([host.trailingAnchor.constraint(equalTo: bar.trailingAnchor), host.centerYAnchor.constraint(equalTo: close.centerYAnchor)])
-            }
-        }
-
-        func makeCoordinator() -> Coordinator { Coordinator(actions, width: $actionsWidth) }
-        func makeNSView(context: Context) -> NSView { let h = Host(); h.coordinator = context.coordinator; return h }
-        func updateNSView(_ nsView: NSView, context: Context) { context.coordinator.update(actions, width: $actionsWidth) }
     }
 
     private struct OptionsTarget: Identifiable { let id: String }

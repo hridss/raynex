@@ -16,6 +16,8 @@ enum Brand {
 }
 
 enum AppSetup {
+    static let windowTitle = "raynex - 游戏库"
+
     static func defaultWindowSize(displaySize: CGSize, visibleSize: CGSize) -> CGSize {
         // Use the whole screen's height; only shrink further when a narrow display cannot fit 16:9.
         let height = min(displaySize.height * 0.6, min(visibleSize.height, visibleSize.width * 9 / 16))
@@ -79,7 +81,17 @@ private final class AspectWindowView: NSView {
         lockedWindow = nil
         guard let window else { return }
         lockedWindow = window
-        window.contentAspectRatio = ratio
+        // 按原型显示窗口标题栏：关闭 / 最小化 / 最大化按钮、居中标题「raynex - 游戏库」、下方分隔线；窗口保持普通层级，不置顶。
+        window.level = .normal
+        window.title = AppSetup.windowTitle
+        window.titleVisibility = .visible
+        window.titlebarAppearsTransparent = false
+        window.titlebarSeparatorStyle = .line
+        for kind in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
+            window.standardWindowButton(kind)?.isHidden = false
+            window.standardWindowButton(kind)?.isEnabled = true
+        }
+        window.aspectRatio = ratio
         let enforce: () -> Void = { [weak self] in self?.clamp() }
         observer = NotificationCenter.default.addObserver(forName: NSWindow.didResizeNotification, object: window, queue: .main) { _ in enforce() }
         DispatchQueue.main.async(execute: enforce)
@@ -89,11 +101,11 @@ private final class AspectWindowView: NSView {
 
     private func clamp() {
         guard let window = lockedWindow, window.frame.width > 0 else { return }
-        let content = window.contentRect(forFrameRect: window.frame)
-        let height = (content.width * ratio.height / ratio.width).rounded()
-        guard height > 0, abs(content.height - height) > 1.5 else { return }
+        let height = (window.frame.width * ratio.height / ratio.width).rounded()
+        guard height > 0, abs(window.frame.height - height) > 1.5 else { return }
         let frame = window.frame
-        var target = window.frameRect(forContentRect: NSRect(x: content.minX, y: content.minY, width: content.width, height: height))
+        var target = frame
+        target.size.height = height
         target.origin.x = frame.minX
         target.origin.y = frame.maxY - target.height
         window.setFrame(target, display: true)
@@ -142,7 +154,6 @@ struct S2ArmAppleApp: App {
             S2ArmAppleRootView(model: model, brand: Brand.name)
                 .background(WindowAspectLock(ratio: NSSize(width: 16, height: 9)).allowsHitTesting(false))
         }
-        .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentMinSize)
         // 启动时一定开主窗口，不按上次退出时的窗口状态恢复：AppKit 的窗口状态恢复按签名身份记，记着「上次没有窗口」时（这份状态怎么留下的没复现出来），
         //   下次启动 WindowGroup 不建主窗口、激活也不补；控制口挂在窗口出现后的 startup() 上，control.json 就一直不出
@@ -169,7 +180,7 @@ struct S2ArmAppleApp: App {
 
     private func activateLauncherWindow() {
         NSApp.activate()
-        if let window = NSApp.windows.first(where: { $0.title == Brand.name && ($0.isVisible || $0.isMiniaturized) }) {
+        if let window = NSApp.windows.first(where: { ($0.title == Brand.name || $0.title == AppSetup.windowTitle) && ($0.isVisible || $0.isMiniaturized) }) {
             if window.isMiniaturized { window.deminiaturize(nil) }
             window.makeKeyAndOrderFront(nil)
         } else {
