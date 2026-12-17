@@ -5,18 +5,18 @@ import XCTest
 @testable import S2ArmApple
 
 final class LauncherWindowSizeTests: XCTestCase {
-    func testLaptopUsesSeventyPercentOfFullScreenHeight() {
+    func testLaptopUsesSixtyPercentOfFullScreenHeight() {
         let size = AppSetup.defaultWindowSize(displaySize: CGSize(width: 1440, height: 900),
                                              visibleSize: CGSize(width: 1440, height: 838))
-        XCTAssertEqual(size.width, 1120, accuracy: 0.001)
-        XCTAssertEqual(size.height, 630, accuracy: 0.001)
+        XCTAssertEqual(size.width, 960, accuracy: 0.001)
+        XCTAssertEqual(size.height, 540, accuracy: 0.001)
     }
 
     func testExternalDisplayUsesItsOwnDimensions() {
         let size = AppSetup.defaultWindowSize(displaySize: CGSize(width: 2560, height: 1440),
                                              visibleSize: CGSize(width: 2560, height: 1380))
-        XCTAssertEqual(size.width, 1792, accuracy: 0.001)
-        XCTAssertEqual(size.height, 1008, accuracy: 0.001)
+        XCTAssertEqual(size.width, 1536, accuracy: 0.001)
+        XCTAssertEqual(size.height, 864, accuracy: 0.001)
     }
 
     func testPortraitDisplayFitsWidthWithoutDistortingAspectRatio() {

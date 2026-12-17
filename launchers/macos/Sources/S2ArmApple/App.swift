@@ -18,7 +18,7 @@ enum Brand {
 enum AppSetup {
     static func defaultWindowSize(displaySize: CGSize, visibleSize: CGSize) -> CGSize {
         // Use the whole screen's height; only shrink further when a narrow display cannot fit 16:9.
-        let height = min(displaySize.height * 0.7, min(visibleSize.height, visibleSize.width * 9 / 16))
+        let height = min(displaySize.height * 0.6, min(visibleSize.height, visibleSize.width * 9 / 16))
         return CGSize(width: height * 16 / 9, height: height)
     }
 
