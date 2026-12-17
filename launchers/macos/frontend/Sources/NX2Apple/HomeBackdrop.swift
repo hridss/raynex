@@ -20,36 +20,34 @@ struct HomeBackdrop: View {
                         .id(game?.id)
                         .transition(.opacity)
                         .blur(radius: 42, opaque: true)
-                    Color(red: 0.13, green: 0.13, blue: 0.14).opacity(0.46)
+                        .opacity(0.5)
+                    LauncherPalette.background.opacity(0.58)
                     LinearGradient(stops: [
-                        .init(color: Color(red: 0.10, green: 0.10, blue: 0.11).opacity(0.24), location: 0),
-                        .init(color: Color(red: 0.08, green: 0.08, blue: 0.09).opacity(0.08), location: 0.45),
-                        .init(color: Color(red: 0.08, green: 0.08, blue: 0.09).opacity(0.32), location: 1)
+                        .init(color: LauncherPalette.surface.opacity(0.28), location: 0),
+                        .init(color: LauncherPalette.background.opacity(0.16), location: 0.45),
+                        .init(color: LauncherPalette.background.opacity(0.42), location: 1)
                     ], startPoint: .top, endPoint: .bottom)
                 } else {
                     artwork(size: geometry.size)
                         .id(game?.id)
                         .transition(.opacity)
+                        .blur(radius: 58, opaque: true)
+                        .opacity(0.32)
                     LinearGradient(stops: [
-                        .init(color: .black.opacity(0.65), location: 0),
-                        .init(color: .black.opacity(0.28), location: 0.38),
-                        .init(color: .clear, location: 0.75)
-                    ], startPoint: .leading, endPoint: .trailing)
-                    LinearGradient(stops: [
-                        .init(color: .black.opacity(0.62), location: 0),
-                        .init(color: .black.opacity(0.32), location: 0.18),
-                        .init(color: .black.opacity(0.08), location: 0.42),
-                        .init(color: .black.opacity(0.30), location: 0.62),
-                        .init(color: .black.opacity(0.88), location: 1)
+                        .init(color: LauncherPalette.background.opacity(0.34), location: 0),
+                        .init(color: LauncherPalette.background.opacity(0.62), location: 0.5),
+                        .init(color: LauncherPalette.background.opacity(0.8), location: 1)
                     ], startPoint: .top, endPoint: .bottom)
+                    RadialGradient(colors: [LauncherPalette.accent.opacity(0.12), .clear], center: .topTrailing,
+                                   startRadius: 0, endRadius: 560)
                 }
             }
             .frame(width: geometry.size.width, height: geometry.size.height)
             .overlay(alignment: .topTrailing) {
                 // 柔和暗角衬出无底色的标题栏图标，浅色海报也能看清。
-                RadialGradient(colors: [.black.opacity(0.38), .clear], center: .topTrailing,
-                               startRadius: 0, endRadius: 360)
-                    .frame(width: 360, height: 360)
+                RadialGradient(colors: [.black.opacity(0.28), .clear], center: .topTrailing,
+                               startRadius: 0, endRadius: 320)
+                    .frame(width: 320, height: 320)
             }
             .clipped()
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.32), value: game?.id)

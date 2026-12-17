@@ -44,7 +44,7 @@ extension LauncherView {
     func consoleCard(side: CGFloat) -> some View {
         let selected = model.consoleSelected
         let focused = navigation.visible && navigation.focusedID == "card." + S2ArmLauncherModel.consoleID
-        let artworkSide = selected ? side * 1.36 : side
+        let artworkSide = selected ? side * 1.4 : side
         let status = model.consoleStatus()
         // 手机图标同一时刻只画一个（动画 1：选中时从卡片升到下方页顶）。原先卡片里那个一直在、只把 isSource 让给页顶，
         //   matchedGeometryEffect 就把它摆到页顶图标的位置：面板一滚动，它压在卡片边框上或飘到卡片外（玩家录屏 0.6.2）

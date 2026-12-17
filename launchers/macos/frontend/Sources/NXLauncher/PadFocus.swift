@@ -116,6 +116,7 @@ private struct PadTargetModifier: ViewModifier {
         let on = focus.visible && focus.focused == id
         return content
             .overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(LauncherPalette.cream, lineWidth: on ? LauncherTheme.Focus.lineWidth : 0).padding(ringStyle == .hug ? 0 : -4).allowsHitTesting(false))
+            .overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(LauncherPalette.accent.opacity(on ? 0.45 : 0), lineWidth: on ? 2 : 0).padding(ringStyle == .hug ? -1 : -6).allowsHitTesting(false))
             .background(GeometryReader { g in
                 Color.clear.preference(key: PadTargetKey.self, value: [.init(id: id, frame: g.frame(in: .named("pad." + scope)))])
             })

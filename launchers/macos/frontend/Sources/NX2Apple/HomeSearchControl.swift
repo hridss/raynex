@@ -59,9 +59,9 @@ struct HomeSearchControl: View {
         .frame(width: width, height: 40, alignment: .leading)
         .frame(width: isExpanded ? width : 40, height: 40, alignment: .leading)
         .foregroundStyle(LauncherTheme.Colors.text)
-        .background(.thinMaterial, in: Capsule())
-        .overlay(Capsule().strokeBorder(.white.opacity(focused || hovered ? 0.4 : 0.12)))
-        .clipShape(Capsule())
+        .background(LauncherPalette.surface.opacity(0.9), in: Capsule(style: .circular))
+        .overlay(Capsule(style: .circular).strokeBorder(.white.opacity(focused ? 0.5 : (hovered ? 0.26 : 0.12)), lineWidth: focused ? 1.5 : 1))
+        .clipShape(Capsule(style: .circular))
         .background(HomeSearchDismissal(isExpanded: isExpanded && !editingWithController) {
             guard !editingWithController else { return }
             focused = false; isExpanded = false

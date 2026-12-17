@@ -17,16 +17,21 @@ Use this skill whenever editing SwiftUI views in `launchers/macos/frontend/Sourc
 | UI Surface | Shape (`ButtonShape`) | Size (`ButtonSize`) | Style / Component |
 | --- | --- | --- | --- |
 | Main window toolbar status / task pills | `.capsule` | `.compact` (`30 pt`) | `LauncherSecondaryButtonStyle(size: .compact, shape: .capsule)` |
-| Home Hero primary / secondary actions | `.capsule` | `.hero` (`52 pt`) | `ConsolePlayButtonStyle()` / `ConsolePillButtonStyle()` |
+| Home Hero primary / secondary actions | `.capsule` | `.hero` (`58 pt` primary / `42 pt` secondary) | `ConsolePlayButtonStyle()` / `ConsolePillButtonStyle()` |
 | Sheets, settings, forms, cards, console panels | `.rounded` (`r = 10`) | `.regular` (`36 pt`) | `LauncherPrimaryButtonStyle()` / `LauncherSecondaryButtonStyle()` |
 | Job / failure / risk-confirmation pages | `.rounded` (`r = 10`) | `.prominent` (`48 pt`) | `LauncherPrimaryButtonStyle(size: .prominent)` / `LauncherSecondaryButtonStyle(size: .prominent)` |
 | Update popup (`UpdatePopupView`) | `.capsule` | `.regular` (`36 pt`) | `LauncherPrimaryButtonStyle(shape: .capsule)` / `LauncherSecondaryButtonStyle(shape: .capsule)` |
 | Square icon button (forms / popovers / list rows) | `.rounded` | `36×36, r=10` or `28×28, r=8` | `LauncherIconButtonStyle(size:cornerRadius:)` |
-| Circular icon button (toolbar / Hero / sheet `×`) | Circle | `32` / `40` / `52` | `ConsoleIconButtonStyle(size:backgroundless:accent:)` |
+| Circular icon button (toolbar / Hero / sheet `×`) | Circle | `32` / `40` / `42` (Hero) / `52` | `ConsoleIconButtonStyle(size:backgroundless:accent:)` |
 | Status / version / `BETA` pill tags | `.circular` capsule | `18–24 pt` | `LauncherBadge(_:...)` |
 | Switch / Checkbox / Standalone Radio | — | — | `LauncherSwitchStyle()` / `PadToggleStyle(.checkbox)` / `LauncherRadioRow` |
 
 > All button heights, horizontal paddings, fonts, icon sizes, icon spacings, and min widths come from `LauncherTheme.buttonSpec(_:primary:)`. To restyle the entire app, edit `LauncherTheme.swift` instead of individual views.
+
+### Switch-style Palette & Focus Ring
+- `LauncherPalette.background` = `#2d2d2f` (canvas), `LauncherPalette.surface` = `#3a3a3d` (panels / secondary buttons), `LauncherPalette.cream` = `#f5f5f7` (neutral white fill for primary actions / selected rings), `LauncherPalette.accent` = `#00c3e3` (focus glow, active selection, switch / slider on-state).
+- Primary hero buttons use the white fill with `LauncherPalette.background` content and an `accent` outer ring / glow; secondary hero pills and 42×42 icon buttons use `LauncherPalette.surface`.
+- Gamepad focus: white 2 pt ring (`#f5f5f7`) wrapped by a soft `accent` glow. Focused cover cards use a 3 pt white ring plus a 2 pt accent outer glow; unfocused cards are slightly dimmed (`saturation(0.88)` / `brightness(-0.04)`).
 
 ## 2. Standard Layout Patterns
 

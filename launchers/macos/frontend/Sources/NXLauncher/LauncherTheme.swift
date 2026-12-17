@@ -88,9 +88,11 @@ package enum LauncherTheme {
             return ButtonSpec(height: Metrics.prominentControlHeight, horizontalPadding: Space.large,
                               font: .manrope(16, .semibold), iconSize: 16, iconSpacing: Space.small, minWidth: Metrics.actionMinWidth)
         case .hero:
-            return ButtonSpec(height: 52, horizontalPadding: primary ? 24 : 20,
-                              font: primary ? .manrope(16, .bold) : .manrope(15, .semibold),
-                              iconSize: 17, iconSpacing: Space.small, minWidth: primary ? 92 : 0)
+            return ButtonSpec(height: primary ? 58 : 42,
+                              horizontalPadding: primary ? 32 : Space.large,
+                              font: primary ? .manrope(17, .bold) : .manrope(12.5, .semibold),
+                              iconSize: primary ? 18 : 14, iconSpacing: primary ? 10 : Space.small,
+                              minWidth: primary ? 156 : 0)
         }
     }
     package enum TypeStyle {
@@ -103,13 +105,13 @@ package enum LauncherTheme {
         package static let button = Font.manrope(13, .semibold)
     }
     package enum Colors {
-        package static let text = Color.white.opacity(0.94)
-        package static let secondary = Color.white.opacity(0.65)
-        package static let border = Color.white.opacity(0.10)
-        package static let card = Color.white.opacity(0.045)
-        package static let control = Color.white.opacity(0.065)
+        package static let text = Color.white.opacity(0.95)
+        package static let secondary = Color.white.opacity(0.64)
+        package static let border = Color.white.opacity(0.09)
+        package static let card = Color.white.opacity(0.055)
+        package static let control = Color.white.opacity(0.07)
         package static let hover = Color.white.opacity(0.11)
-        package static let pressed = Color.white.opacity(0.15)
+        package static let pressed = Color.white.opacity(0.16)
     }
 }
 
@@ -583,7 +585,7 @@ package struct LauncherIconButtonStyle: ButtonStyle {
         configuration.label.font(.system(size: 14, weight: .medium))
             .frame(width: size, height: size)
             .foregroundStyle(enabled ? Color.white.opacity(0.92) : .gray)
-            .background(configuration.isPressed ? LauncherTheme.Colors.pressed : hovered ? LauncherTheme.Colors.hover : LauncherTheme.Colors.control,
+            .background(configuration.isPressed ? LauncherTheme.Colors.pressed : hovered ? LauncherTheme.Colors.hover : LauncherPalette.surface,
                         in: shape)
             .overlay(shape.strokeBorder(LauncherTheme.Colors.border))
             .contentShape(shape)

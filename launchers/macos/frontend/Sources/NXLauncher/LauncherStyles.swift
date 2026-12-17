@@ -222,7 +222,7 @@ package struct LauncherRadioRow<Label: View>: View {
                 Image(systemName: selected ? "largecircle.fill.circle" : "circle")
                     .font(.system(size: 15, weight: .semibold))
                     .frame(width: 16, height: 16)
-                    .foregroundStyle(selected ? LauncherPalette.cream : .secondary)
+                    .foregroundStyle(selected ? LauncherPalette.accent : .secondary)
             }
             .controllerButtonStyle(.plain)
             .controllerRingRadius(.infinity, outset: LauncherTheme.Focus.radioOutset)
@@ -237,15 +237,15 @@ package struct LauncherRadioRow<Label: View>: View {
     }
 }
 
-/// The launcher's switch: a cream track when on, a dim one when off.
+/// The launcher's switch: a Switch blue track when on, a dim one when off.
 package struct LauncherSwitchStyle: ToggleStyle {
     package init() {}
     @Environment(\.isEnabled) private var enabled
     package func makeBody(configuration: Configuration) -> some View {
         Button { withAnimation(.spring(response: 0.25, dampingFraction: 0.8)) { configuration.isOn.toggle() } } label: {
             ZStack(alignment: configuration.isOn ? .trailing : .leading) {
-                Capsule().fill(configuration.isOn ? LauncherPalette.cream : Color.white.opacity(0.14))
-                Circle().fill(configuration.isOn ? LauncherPalette.background : Color.white.opacity(0.85))
+                Capsule().fill(configuration.isOn ? LauncherPalette.accent : Color.white.opacity(0.22))
+                Circle().fill(Color.white.opacity(0.95))
                     .padding(3)
                     .shadow(color: .black.opacity(0.3), radius: 2, y: 1)
             }
@@ -253,7 +253,7 @@ package struct LauncherSwitchStyle: ToggleStyle {
             .contentShape(Capsule())
         }
         .controllerButtonStyle(.plain)
-        .controllerRingRadius(.infinity, outset: LauncherTheme.Focus.creamOutset)   // 胶囊开关：焦点框也是胶囊，画在外侧（开着时整条奶油色，贴边的框看不见）
+        .controllerRingRadius(.infinity, outset: LauncherTheme.Focus.creamOutset)   // 胶囊开关：焦点框也是胶囊，画在外侧（开着时整条青蓝，贴边的框看不见）
         .opacity(enabled ? 1 : 0.45)
         .accessibilityAddTraits(configuration.isOn ? .isSelected : [])
         .accessibilityRepresentation { Toggle(isOn: configuration.$isOn) { configuration.label }.toggleStyle(.switch) }
@@ -263,11 +263,11 @@ package struct LauncherSwitchStyle: ToggleStyle {
 /// The cream button of the library's hero (Play, Build game, Open on a device). It has one size in every state and language, so
 /// the button does not change size when a game goes from not built to built. A long label shrinks, then ends in an ellipsis.
 package enum LauncherHeroAction {
-    package static let width: CGFloat = 200
-    package static let height: CGFloat = 54
-    package static let horizontalPadding: CGFloat = 24
-    package static let iconSlot: CGFloat = 28
-    package static let iconSpacing: CGFloat = 8
+    package static let width: CGFloat = 156
+    package static let height: CGFloat = 58
+    package static let horizontalPadding: CGFloat = 32
+    package static let iconSlot: CGFloat = 24
+    package static let iconSpacing: CGFloat = 10
     package static let labelWidth = width - 2 * horizontalPadding - iconSlot - iconSpacing
 }
 
@@ -281,8 +281,8 @@ package struct LauncherHeroActionLabel: View {
             Image(systemName: symbol).frame(width: LauncherHeroAction.iconSlot)
             Text(title).lineLimit(1).fixedSize()
         }
-        .font(.manrope(18, .bold))
-        .foregroundStyle(.black)
+        .font(.manrope(17, .bold))
+        .foregroundStyle(LauncherPalette.background)
         .padding(.horizontal, LauncherHeroAction.horizontalPadding)
         // 最小这么宽、字长就撑宽（11-14 加日 / 西 / 法：固定宽 + 缩字仍放不下，被截成「Installer sur l'iPh…」）
         .frame(minWidth: LauncherHeroAction.width, minHeight: LauncherHeroAction.height, maxHeight: LauncherHeroAction.height)
@@ -360,9 +360,9 @@ package struct LauncherSlider: View {
             let fraction = span > 0 ? (min(max(value, range.lowerBound), range.upperBound) - range.lowerBound) / span : 0
             let knob: CGFloat = 16, track = g.size.width - knob
             ZStack(alignment: .leading) {
-                Capsule().fill(Color.white.opacity(0.14)).frame(height: 4).padding(.horizontal, knob / 2)
-                Capsule().fill(LauncherPalette.cream).frame(width: track * fraction + knob / 2, height: 4).padding(.leading, knob / 2)
-                Circle().fill(LauncherPalette.cream).frame(width: knob, height: knob)
+                Capsule().fill(Color.white.opacity(0.18)).frame(height: 4).padding(.horizontal, knob / 2)
+                Capsule().fill(LauncherPalette.accent).frame(width: track * fraction + knob / 2, height: 4).padding(.leading, knob / 2)
+                Circle().fill(LauncherPalette.accent).frame(width: knob, height: knob)
                     .shadow(color: .black.opacity(0.35), radius: 3, y: 1)
                     .offset(x: track * fraction)
             }
@@ -378,7 +378,7 @@ package struct LauncherSlider: View {
         .frame(height: LauncherControl.height)
         .focusable(enabled).focused($focused)
         .overlay(RoundedRectangle(cornerRadius: LauncherTheme.Metrics.controlRadius, style: .continuous)
-            .strokeBorder(focused ? LauncherPalette.cream.opacity(0.7) : .clear, lineWidth: LauncherTheme.Focus.lineWidth).allowsHitTesting(false))
+            .strokeBorder(focused ? LauncherPalette.accent.opacity(0.8) : .clear, lineWidth: LauncherTheme.Focus.lineWidth).allowsHitTesting(false))
         .onMoveCommand { direction in
             if direction == .left { adjust(-1) } else if direction == .right { adjust(1) }
         }

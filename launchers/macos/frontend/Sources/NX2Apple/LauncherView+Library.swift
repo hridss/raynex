@@ -347,7 +347,7 @@ struct HeroUpdateButton: View {
             } else if case .update = state {
                 // 0.7.3：窄窗 / 长译文放不下整句收成图标（同「导出…」），不截成半句；让位优先于「导出…」（layoutPriority 1）
                 Button { model.updateGame(game) } label: { HeroFitLabel(title: txt("update.hint.button"), symbol: "arrow.triangle.2.circlepath") }
-                    .controllerButtonStyle(ConsolePlayButtonStyle()).layoutPriority(1).accessibilityLabel(txt("update.hint.button"))
+                    .controllerButtonStyle(ConsolePillButtonStyle()).layoutPriority(1).accessibilityLabel(txt("update.hint.button"))
                     .disabled(model.entryBlockKey(game) != nil)
                     .blockHint(model.entryBlockKey(game).map(txt))   // 0.7.3：灰时悬停说为什么（在玩 / 在出这款 / 在推这款）
                     .controllerID("hero.update").accessibilityIdentifier("hero.update")

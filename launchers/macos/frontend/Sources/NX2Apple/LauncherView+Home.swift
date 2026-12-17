@@ -75,10 +75,34 @@ extension LauncherView {
 
     private func homePreview(_ game: GameSummary, size: CGSize) -> some View {
         let compact = size.height < 740
-        return VStack(alignment: .leading, spacing: compact ? 10 : 16) {
-            Text(game.name).font(.manrope(compact ? 34 : min(48, size.width * 0.04), .bold)).tracking(-1)
+        let wide = size.width >= 1080
+        return VStack(alignment: .leading, spacing: compact ? 8 : 12) {
+            if wide {
+                // Switch HOME：标题 / 状态 / 游玩时间在左，操作区在右并与左侧最后一排文字底部对齐
+                HStack(alignment: .bottom, spacing: 28) {
+                    homeHeroInfo(game, size: size, compact: compact)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    homeHeroActions(game, compact: compact)
+                }
+            } else {
+                homeHeroInfo(game, size: size, compact: compact)
+                homeHeroActions(game, compact: compact).padding(.top, compact ? 4 : 8)
+            }
+            deviceSigningStatus(game)
+            HeroUpdateLines(model: model, game: game)
+            // 安卓那一格（0.7.3）：「出安卓包」/ 安卓「更新这款」/「无需更新」同一个位置，单独一行、不和 iPhone 那排挤（法语两颗「更新这款」并排会叠在一起）+ 原因
+            HeroAndroidButton(model: model, game: game)
+            HeroAndroidUpdateLines(model: model, game: game)
+        }
+        .frame(maxWidth: wide ? .infinity : min(920, size.width * 0.78), alignment: .leading)
+        .accessibilityElement(children: .contain).accessibilityIdentifier("home.preview")
+    }
+
+    @ViewBuilder private func homeHeroInfo(_ game: GameSummary, size: CGSize, compact: Bool) -> some View {
+        VStack(alignment: .leading, spacing: compact ? 6 : 10) {
+            Text(game.name).font(.manrope(compact ? 32 : min(40, size.width * 0.035), .bold)).tracking(-1)
                 .lineLimit(1).minimumScaleFactor(0.62)
-                .shadow(color: .black.opacity(0.3), radius: 14, y: 2)
+                .shadow(color: .black.opacity(0.3), radius: 12, y: 2)
             VStack(alignment: .leading, spacing: 8) {
                 if !compact {
                     Text(game.id).font(.manrope(12, .medium)).monospaced().tracking(1.5).foregroundStyle(.white.opacity(0.65))
@@ -99,15 +123,20 @@ extension LauncherView {
             if let error = model.actionError(for: game.id) {
                 Text(loc.backend(error)).font(.manrope(12)).foregroundStyle(LauncherPalette.danger).lineLimit(2)
             }
-            HStack(spacing: 14) {
-                Button { homePrimary(game) } label: { Label(homePrimaryTitle(game), systemImage: homePrimarySymbol(game)) }
-                    .controllerButtonStyle(ConsolePlayButtonStyle()).layoutPriority(2)   // 0.7.3：窄窗先保主按钮整句，「更新这款」（1）其次，放不下的收成图标
-                    .disabled(model.cloudSyncing || model.sgradeUpgrading(game.id))
-                    .overlay(alignment: .bottom) { if model.sgradeUpgrading(game.id) { SGradeUpgradeBar(progress: model.sgradeProgress(game.id)).padding(.horizontal, 14).padding(.bottom, 5) } }
-                    .keyboardShortcut(.return, modifiers: [])
-                    .launcherTooltip(homePrimaryTitle(game), placement: .above).accessibilityLabel(homePrimaryTitle(game))
-                    .controllerID(Self.homePrimaryID(game)).controllerShortcut(.rightTrigger)
-                // 0.6.4 维护者：iPhone 这一侧只有「更新」「导出」两件事。更新只在电脑上做（没做过 iPhone 版不出这颗）；导出 = 导出确认页（签名 → 出法 → 设备多选）
+        }
+    }
+
+    private func homeHeroActions(_ game: GameSummary, compact: Bool) -> some View {
+        VStack(alignment: .trailing, spacing: 10) {
+            Button { homePrimary(game) } label: { Label(homePrimaryTitle(game), systemImage: homePrimarySymbol(game)) }
+                .controllerButtonStyle(ConsolePlayButtonStyle()).layoutPriority(2)   // 0.7.3：窄窗先保主按钮整句，「更新这款」（1）其次，放不下的收成图标
+                .disabled(model.cloudSyncing || model.sgradeUpgrading(game.id))
+                .overlay(alignment: .bottom) { if model.sgradeUpgrading(game.id) { SGradeUpgradeBar(progress: model.sgradeProgress(game.id)).padding(.horizontal, 14).padding(.bottom, 5) } }
+                .keyboardShortcut(.return, modifiers: [])
+                .launcherTooltip(homePrimaryTitle(game), placement: .above).accessibilityLabel(homePrimaryTitle(game))
+                .controllerID(Self.homePrimaryID(game)).controllerShortcut(.rightTrigger)
+            // 0.6.4 维护者：iPhone 这一侧只有「更新」「导出」两件事。更新只在电脑上做（没做过 iPhone 版不出这颗）；导出 = 导出确认页（签名 → 出法 → 设备多选）
+            HStack(spacing: 10) {
                 HeroUpdateButton(model: model, game: game)
                 if Self.homePrimaryID(game) != "hero.exportSheet" {   // 主按钮已经是「导出…」/「续签」的款不重复出
                     Button { model.openExportSheet(game.id) } label: {
@@ -116,11 +145,9 @@ extension LauncherView {
                     .controllerButtonStyle(ConsolePillButtonStyle()).controllerID("hero.exportSheet")   // 只开确认页：别的作业在跑也能点，开始后排队
                     .launcherTooltip(txt("exportsheet.open.help"), placement: .above).accessibilityLabel(txt("exportsheet.open"))
                 }
-                // 出包页（Mac / Apple TV / 安卓等其它平台）不再并排放在这里：游戏页只有「更新」「导出」两件事（维护者 11-21 定），
-                //   出包从「…」菜单和右键菜单进；还没准备的款主按钮「准备游戏」照旧去出包页
-                // 只留两个人人认得的圆钮（…、♡）；「查看出包结果」「启动设置」收进「…」菜单（11-16 维护者：三条横杠看不出是启动设置，一行三种形状不统一）
+                // 只留两个人人认得的圆钮（…、♡）；「查看出包结果」「启动设置」收进「…」菜单
                 Button { moreFor = game.id } label: { Image(systemName: "ellipsis") }
-                    .controllerButtonStyle(ConsoleIconButtonStyle(size: 52)).controllerID("hero.more")
+                    .controllerButtonStyle(ConsoleIconButtonStyle(size: 42)).controllerID("hero.more")
                     .launcherTooltip(loc.t("home.details"), placement: .above).accessibilityLabel(loc.t("home.details"))
                     .popover(isPresented: Binding(get: { moreFor == game.id }, set: { if !$0 { moreFor = nil } }), arrowEdge: .bottom) { moreMenu(game) }
                 let favorited = home.favorites.contains(game.id)
@@ -128,21 +155,15 @@ extension LauncherView {
                     Image(systemName: favorited ? "heart.fill" : "heart")
                         .scaleEffect(favorited ? 1.04 : 1)
                 }
-                .controllerButtonStyle(ConsoleIconButtonStyle(size: 52, accent: favorited ? LauncherPalette.favorite : nil))
+                .controllerButtonStyle(ConsoleIconButtonStyle(size: 42, accent: favorited ? LauncherPalette.favorite : nil))
                 .controllerID("hero.favorite")
                 .animation(.spring(response: 0.26, dampingFraction: 0.72), value: favorited)
                 .launcherTooltip(loc.t(favorited ? "home.unfavorite" : "home.favorite"), placement: .above)
                 .accessibilityLabel(loc.t(favorited ? "home.unfavorite" : "home.favorite"))
                 .accessibilityAddTraits(favorited ? .isSelected : [])
-            }.padding(.top, compact ? 4 : 10)
-            deviceSigningStatus(game)
-            HeroUpdateLines(model: model, game: game)
-            // 安卓那一格（0.7.3）：「出安卓包」/ 安卓「更新这款」/「无需更新」同一个位置，单独一行、不和 iPhone 那排挤（法语两颗「更新这款」并排会叠在一起）+ 原因
-            HeroAndroidButton(model: model, game: game)
-            HeroAndroidUpdateLines(model: model, game: game)
+            }
         }
-        .frame(maxWidth: min(920, size.width * 0.78), alignment: .leading)
-        .accessibilityElement(children: .contain).accessibilityIdentifier("home.preview")
+        .padding(.top, compact ? 0 : 4)
     }
 
     /// 游戏卡次按钮的标签：整句放得下就带字，放不下（窄窗、法语这类长译文）只留图标，不截成半句（W1 同一原则：放不下就收成图标）；说明在 .help 里
@@ -190,18 +211,18 @@ extension LauncherView {
     }
 
     private func homeCoverStrip(size: CGSize) -> some View {
-        let side = min(148, max(106, size.width * 0.105))
+        let side = min(136, max(112, size.width * 0.11))
         return ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(alignment: .top, spacing: 14) {
+                LazyHStack(alignment: .bottom, spacing: 16) {
                     if consoleEnabled { consoleCard(side: side).id("card." + S2ArmLauncherModel.consoleID) }   // 首位固定，不算进游戏数
                     ForEach(homeGames) { game in
                         homeCard(game, side: side).id("card." + game.id)
                     }
-                }.padding(.horizontal, LauncherTheme.Metrics.libraryInset).padding(.top, 6).padding(.bottom, 20)
+                }.padding(.horizontal, LauncherTheme.Metrics.libraryInset).padding(.top, 10).padding(.bottom, 14)
                     .background(HorizontalWheelScroll())
             }
-            .frame(height: side * 1.36 + 36, alignment: .top)
+            .frame(height: side * 1.4 + 44, alignment: .bottom)
             .accessibilityIdentifier("home.covers")
             .onAppear { if let game = homeSelected { proxy.scrollTo("card." + game.id, anchor: .center) } }
             .onChange(of: model.selectedID) { id in
@@ -230,8 +251,9 @@ extension LauncherView {
     }
 
     private func homeGroups(compact: Bool) -> some View {
-        HStack(spacing: compact ? 8 : 24) {
+        HStack(spacing: compact ? 8 : 6) {
             ForEach(HomeGroup.allCases, id: \.self) { group in
+                let on = home.group == group
                 Button { home.group = group } label: {
                     Group {
                         if compact {
@@ -242,14 +264,17 @@ extension LauncherView {
                                 .lineLimit(1).fixedSize(horizontal: true, vertical: false)
                         }
                     }
-                        .font(.manrope(14, home.group == group ? .bold : .medium))
-                        .foregroundStyle(.white.opacity(home.group == group ? 1 : 0.6))
-                        .padding(.vertical, compact ? 0 : 10)
-                        .overlay(alignment: .bottom) { Capsule().fill(.white.opacity(home.group == group ? 0.9 : 0)).frame(height: 2) }
-                        .contentShape(Rectangle())
-                }.controllerButtonStyle(.plain).controllerID("home.group." + group.rawValue)
+                    .font(.manrope(compact ? 15 : 13, on ? .bold : .semibold))
+                    .foregroundStyle(on ? LauncherTheme.Colors.text : Color.white.opacity(0.6))
+                    .padding(.horizontal, compact ? 0 : 14)
+                    .frame(height: compact ? 40 : 34)
+                    .background(on ? LauncherTheme.Colors.pressed : Color.clear, in: Capsule(style: .circular))
+                    .overlay(Capsule(style: .circular).strokeBorder(on ? LauncherPalette.accent.opacity(0.6) : .clear, lineWidth: 2))
+                    .contentShape(Capsule(style: .circular))
+                }.controllerButtonStyle(.plain).controllerRingRadius(.infinity, outset: 0)
+                    .controllerID("home.group." + group.rawValue)
                     .help(loc.t("home.group." + group.rawValue)).accessibilityLabel(loc.t("home.group." + group.rawValue))
-                    .accessibilityAddTraits(home.group == group ? .isSelected : [])
+                    .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
     }
@@ -260,7 +285,7 @@ extension LauncherView {
     private func homeCard(_ game: GameSummary, side: CGFloat) -> some View {
         let selected = homeSelected?.id == game.id
         let focused = navigation.visible && navigation.focusedID == "card." + game.id
-        let artworkSide = selected ? side * 1.36 : side
+        let artworkSide = selected ? side * 1.4 : side
         return Button {
             model.selectedID = game.id
             navigation.focus("card." + game.id)
@@ -370,7 +395,7 @@ extension LauncherView {
         if homeReturnSlot(game) != nil { return "arrow.up.forward.app" }
         if game.playable { return model.cloudSyncing ? "arrow.triangle.2.circlepath" : "play.fill" }
         if game.iphoneReady { return "square.and.arrow.up" }
-        return "shippingbox"
+        return "play.fill"
     }
     func homePrimaryTitle(_ game: GameSummary) -> String {
         if model.sgradeQueued(game.id) { return txt("sgrade.upgrade.queued") }   // 排在队里还没轮到：写「排队中」，不冒充在升
@@ -378,7 +403,7 @@ extension LauncherView {
         if homeReturnSlot(game) != nil { return loc.t("home.currentTask") }
         if game.playable { return loc.t(model.cloudSyncing ? "s2arm.cloud.syncing" : "library.play") }
         if game.iphoneReady { return txt(Self.renews(game) ? "library.hero.renew" : "exportsheet.open") }
-        return loc.t("home.prepare")
+        return loc.t("library.play")   // 还没准备运行文件也统一显示「启动」：按下进准备 / 出包流程（Switch 风格主操作）
     }
     /// 主按钮的手柄 id：能玩 → 开始游戏；做过 iPhone 版 → 导出（免费账号装过的是续签）；都没有 → 准备（出包页）。
     ///   续签单独一个 id：主按钮是「续签」时旁边照样给「导出…」（续签只预勾原来那台，要装到另一台的玩家得有导出入口）
@@ -517,20 +542,28 @@ struct HomeCardSurface<Label: View>: View {
     @State private var hovered = false
 
     var body: some View {
-        // 选中卡片无论当前是否持有控制器/鼠标焦点，保持完全一致的清晰奶油色边框与层次感；
-        // 避免「点击时亮白框、一失焦边框就消失」的割裂感。
+        // 选中 / 聚焦卡片：白色焦点环 + 青蓝外光（Switch HOME 方块），未选中的压暗降饱和。
         let active = selected || focused
-        let rimOpacity = active ? 0.82 : (hovered ? 0.45 : 0.14)
-        let rimWidth: CGFloat = active ? 1.5 : (hovered ? 1.25 : 1.0)
-        let rimColor: Color = active ? LauncherPalette.cream : .white
         label()
             .overlay(
                 RoundedRectangle(cornerRadius: 15)
-                    .strokeBorder(rimColor.opacity(rimOpacity), lineWidth: rimWidth)
+                    .strokeBorder(.white.opacity(active ? 0 : (hovered ? 0.42 : 0.12)), lineWidth: hovered ? 1.25 : 1)
             )
+            .overlay {
+                if active {
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .strokeBorder(LauncherPalette.cream, lineWidth: 3)
+                        .padding(-4)
+                    RoundedRectangle(cornerRadius: 21, style: .continuous)
+                        .strokeBorder(LauncherPalette.accent.opacity(0.5), lineWidth: 2)
+                        .padding(-7)
+                }
+            }
             .scaleEffect(!reduceMotion && hovered && !active ? 1.03 : 1)
-            .shadow(color: active ? LauncherPalette.cream.opacity(0.18) : .clear, radius: 10, y: 2)
-            .shadow(color: .black.opacity(active ? 0.48 : (hovered ? 0.34 : 0.22)), radius: active ? 18 : (hovered ? 10 : 6), y: active ? 9 : 5)
+            .saturation(active ? 1 : 0.88)
+            .brightness(active ? 0 : -0.04)
+            .shadow(color: active ? LauncherPalette.accent.opacity(0.32) : .clear, radius: 14, y: 4)
+            .shadow(color: .black.opacity(active ? 0.5 : (hovered ? 0.34 : 0.22)), radius: active ? 20 : (hovered ? 10 : 6), y: active ? 10 : 5)
             .padding(5)
             .contentShape(RoundedRectangle(cornerRadius: 20))
             .animation(reduceMotion ? nil : .spring(response: 0.30, dampingFraction: 0.84), value: active)

@@ -546,18 +546,32 @@ private final class LauncherPadRing: NSView {
         NSGraphicsContext.saveGraphicsState()
         defer { NSGraphicsContext.restoreGraphicsState() }
         if let clip { NSBezierPath(rect: clip).addClip() }
-        NSColor(srgbRed: 1, green: 0.94, blue: 0.84, alpha: 1).setStroke()
+        // 白圈 + 青蓝外光：外圈先画一层半透明青蓝，再压白色焦点环
         let width = LauncherTheme.Focus.lineWidth
-        guard let radius else {
+        if let radius {
+            // 有边框的控件：焦点框画在它自己的边框上（同一外缘、同一圆角），与按钮边框对齐
+            let edge = target.insetBy(dx: -outset, dy: -outset)
+            let r = max(0, min(radius, target.height / 2, target.width / 2) + outset - width / 2)
+            let halo = NSBezierPath(roundedRect: edge.insetBy(dx: width / 2 - 2, dy: width / 2 - 2), xRadius: r + 2, yRadius: r + 2)
+            halo.lineWidth = width + 2
+            NSColor(srgbRed: 0, green: 0.765, blue: 0.89, alpha: 0.45).setStroke()
+            halo.stroke()
+            let ring = NSBezierPath(roundedRect: edge.insetBy(dx: width / 2, dy: width / 2), xRadius: r, yRadius: r)
+            ring.lineWidth = width
+            NSColor(srgbRed: 0.96, green: 0.96, blue: 0.969, alpha: 1).setStroke()
+            ring.stroke()
+        } else {
             let r = LauncherTheme.Focus.plainRadius
-            let ring = NSBezierPath(roundedRect: target.insetBy(dx: -LauncherTheme.Focus.plainPaddingX, dy: -LauncherTheme.Focus.plainPaddingY), xRadius: r, yRadius: r)
-            ring.lineWidth = width; ring.stroke(); return
+            let outer = target.insetBy(dx: -LauncherTheme.Focus.plainPaddingX, dy: -LauncherTheme.Focus.plainPaddingY)
+            let halo = NSBezierPath(roundedRect: outer.insetBy(dx: -2, dy: -2), xRadius: r + 2, yRadius: r + 2)
+            halo.lineWidth = width + 2
+            NSColor(srgbRed: 0, green: 0.765, blue: 0.89, alpha: 0.45).setStroke()
+            halo.stroke()
+            let ring = NSBezierPath(roundedRect: outer, xRadius: r, yRadius: r)
+            ring.lineWidth = width
+            NSColor(srgbRed: 0.96, green: 0.96, blue: 0.969, alpha: 1).setStroke()
+            ring.stroke()
         }
-        // 有边框的控件：焦点框画在它自己的边框上（同一外缘、同一圆角），与按钮边框对齐
-        let edge = target.insetBy(dx: -outset, dy: -outset)
-        let r = max(0, min(radius, target.height / 2, target.width / 2) + outset - width / 2)
-        let ring = NSBezierPath(roundedRect: edge.insetBy(dx: width / 2, dy: width / 2), xRadius: r, yRadius: r)
-        ring.lineWidth = width; ring.stroke()
     }
 }
 

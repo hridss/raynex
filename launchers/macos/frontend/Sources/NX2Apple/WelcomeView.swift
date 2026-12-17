@@ -246,7 +246,7 @@ struct WelcomeView: View {
     }
 
     @ViewBuilder private func toolRow(_ tool: Tool) -> some View {
-        HStack(alignment: .top, spacing: 12) {
+        HStack(alignment: .top, spacing: 20) {
             Image(systemName: tool.symbol).font(.system(size: 18, weight: .light)).foregroundStyle(LauncherPalette.cream)
                 .frame(width: 24)
             VStack(alignment: .leading, spacing: 3) {
