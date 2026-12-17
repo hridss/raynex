@@ -300,10 +300,15 @@ struct LauncherView: View {
     private var wordmark: some View {
         Image(nsImage: BrandArt.wordmark).resizable().interpolation(.high).frame(width: 108, height: 28)
     }
-    /// Switch HOME 顶栏品牌：raynex 字标 + MACOS LAUNCHER 副标题
+    /// Switch HOME 顶栏品牌：raynex 字标 + MACOS LAUNCHER 副标题。
+    /// 字标 PNG 左侧有约 10.8% 透明留白（字标像素 x=103..863 / 宽 957），向左平移让字标左缘和副标题的 M 对齐。
     private var brandLockup: some View {
-        VStack(alignment: .leading, spacing: 1) {
-            Image(nsImage: BrandArt.wordmark).resizable().interpolation(.high).frame(width: 100, height: 25)
+        let wordmarkWidth: CGFloat = 128
+        let wordmarkHeight: CGFloat = 33
+        let glyphInset = wordmarkWidth * 103 / 957
+        return VStack(alignment: .leading, spacing: 0) {
+            Image(nsImage: BrandArt.wordmark).resizable().interpolation(.high).frame(width: wordmarkWidth, height: wordmarkHeight)
+                .offset(x: -glyphInset)
             Text(verbatim: "MACOS LAUNCHER").font(.manrope(8.5, .semibold)).tracking(1.2)
                 .foregroundStyle(.secondary).lineLimit(1).fixedSize()
         }
@@ -321,27 +326,11 @@ struct LauncherView: View {
         }
         .accessibilityHidden(true)
     }
-    // 界面作者署名；名字带作者主页链接，不加提示，当小彩蛋
-    private var credit: some View {
-        Text(Self.uiCredit).font(.manrope(9, .medium)).foregroundStyle(.secondary).tint(.secondary)
-            .lineLimit(1).fixedSize().accessibilityIdentifier("topbar.credit")
-    }
-    private var version: some View {
+    /// 版本号放在窗口最右下角（首页底栏右端）
+    var versionBadge: some View {
         Text(verbatim: Self.displayVersion).font(.manrope(8.5, .medium)).monospacedDigit().foregroundStyle(.tertiary)
-            .lineLimit(1).fixedSize().textSelection(.enabled).help(Self.displayVersion).accessibilityIdentifier("topbar.version")
+            .lineLimit(1).fixedSize().textSelection(.enabled).help(Self.displayVersion).accessibilityIdentifier("bottom.version")
     }
-    /// 「UI by NX2Apple, SkyRiN & shenxianmq」：两位界面作者的名字各自链到主页，样式与正文一样（shenxianmq：11-17 首页 / 出包页 / 更新流程交互设计，#1498）。
-    static let uiCredit: AttributedString = {
-        var text = AttributedString("UI by NX2Apple, ")
-        var skyrin = AttributedString("SkyRiN")
-        skyrin.link = URL(string: "https://x.com/skyrin1008")
-        text.append(skyrin)
-        text.append(AttributedString(" & "))
-        var shen = AttributedString("shenxianmq")
-        shen.link = URL(string: "https://github.com/shenxianmq")
-        text.append(shen)
-        return text
-    }()
 
     /// 非首页（出包页、批量出包、游玩/作业进度与结果页）复用当前游戏的高斯模糊背景，保持与首页一致的磨砂质感。
     private var backdropGame: GameSummary? {
@@ -362,22 +351,14 @@ struct LauncherView: View {
     private var topBarRow: some View {
         HStack(spacing: 12) {
             // 点品牌字标回欢迎页（社区贡献者补丁 #2）
-            HStack(alignment: .center, spacing: LauncherTheme.Space.medium) {
-                Button { installFor = nil; model.goToLibrary(); model.welcomeHome = true } label: {
-                    // Raynex 字标只有文字：右侧按钮太宽（法语窄窗口）时缩成 App 图标（R），不被挤到窗口边缘
-                    ViewThatFits(in: .horizontal) {
-                        brandLockup
-                        Image(nsImage: NSApp.applicationIconImage).resizable().interpolation(.high).frame(width: 28, height: 28)
-                    }
-                }
-                .controllerButtonStyle(.plain).controllerID("top.brand").accessibilityLabel(brand).layoutPriority(1)
-                // 窄窗口先收版本号、再收署名，不压右侧按钮
+            Button { installFor = nil; model.goToLibrary(); model.welcomeHome = true } label: {
+                // Raynex 字标只有文字：右侧按钮太宽（法语窄窗口）时缩成 App 图标（R），不被挤到窗口边缘
                 ViewThatFits(in: .horizontal) {
-                    HStack(spacing: LauncherTheme.Space.medium) { credit; version }
-                    credit
-                    Color.clear.frame(width: 0, height: 0)
+                    brandLockup
+                    Image(nsImage: NSApp.applicationIconImage).resizable().interpolation(.high).frame(width: 28, height: 28)
                 }
             }
+            .controllerButtonStyle(.plain).controllerID("top.brand").accessibilityLabel(brand).layoutPriority(1)
             .frame(maxWidth: .infinity, alignment: .leading)
             topActions
             titleClock

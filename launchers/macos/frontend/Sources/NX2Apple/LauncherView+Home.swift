@@ -448,6 +448,7 @@ extension LauncherView {
             Spacer(minLength: 8)
             Text(loc.t("home.hint.switchGame")).font(.manrope(10.5, .medium)).foregroundStyle(.white.opacity(0.42))
                 .lineLimit(1).minimumScaleFactor(0.75).layoutPriority(0)
+            versionBadge
         }
         .padding(.horizontal, 30)
         .frame(height: 54)
