@@ -1735,6 +1735,8 @@
   "home.launch": "Launch",
   "home.options": "Options",
   "home.playtime.last": "Last played · {0}",
+  "home.playtime.played": "Played",
+  "home.badge.newVersion": "New version",
   "home.group.favorites": "Favorites",
   "home.favorite": "Add to favorites",
   "home.unfavorite": "Remove from favorites",

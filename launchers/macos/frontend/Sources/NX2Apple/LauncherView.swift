@@ -307,7 +307,7 @@ struct LauncherView: View {
     private var brandLockup: some View {
         VStack(alignment: .leading, spacing: 1) {
             Image(nsImage: BrandArt.wordmark).resizable().interpolation(.high).frame(width: 100, height: 25)
-            Text(verbatim: "MACOS LAUNCHER").font(.manrope(7, .semibold)).tracking(1.6)
+            Text(verbatim: "MACOS LAUNCHER").font(.manrope(8.5, .semibold)).tracking(1.2)
                 .foregroundStyle(.secondary).lineLimit(1).fixedSize()
         }
     }
@@ -316,9 +316,9 @@ struct LauncherView: View {
         TimelineView(.periodic(from: .now, by: 20)) { context in
             VStack(alignment: .trailing, spacing: 0) {
                 Text(context.date, format: .dateTime.hour().minute())
-                    .font(.manrope(13, .bold)).monospacedDigit().foregroundStyle(LauncherTheme.Colors.text)
+                    .font(.manrope(14, .bold)).monospacedDigit().foregroundStyle(LauncherTheme.Colors.text)
                 Text(context.date, format: .dateTime.month().day())
-                    .font(.manrope(9, .medium)).foregroundStyle(.secondary)
+                    .font(.manrope(10.5, .regular)).foregroundStyle(.secondary)
             }
             .lineLimit(1).fixedSize()
         }

@@ -1736,6 +1736,8 @@
   "home.launch": "启动",
   "home.options": "选项",
   "home.playtime.last": "上次游玩 · {0}",
+  "home.playtime.played": "已游玩",
+  "home.badge.newVersion": "有新版本",
   "home.group.favorites": "收藏",
   "home.favorite": "收藏游戏",
   "home.unfavorite": "取消收藏",

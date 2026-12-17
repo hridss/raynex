@@ -90,8 +90,8 @@ package enum LauncherTheme {
         case .hero:
             return ButtonSpec(height: primary ? 58 : 42,
                               horizontalPadding: primary ? 32 : Space.large,
-                              font: primary ? .manrope(17, .bold) : .manrope(12.5, .semibold),
-                              iconSize: primary ? 18 : 14, iconSpacing: primary ? 10 : Space.small,
+                              font: primary ? .manrope(17, .heavy) : .manrope(12.5, .bold),
+                              iconSize: primary ? 18 : 16, iconSpacing: primary ? 10 : Space.small,
                               minWidth: primary ? 156 : 0)
         }
     }

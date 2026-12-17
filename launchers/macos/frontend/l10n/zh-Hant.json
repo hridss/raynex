@@ -1738,6 +1738,8 @@
   "home.launch": "啟動",
   "home.options": "選項",
   "home.playtime.last": "上次遊玩 · {0}",
+  "home.playtime.played": "已遊玩",
+  "home.badge.newVersion": "有新版本",
   "home.group.favorites": "收藏",
   "home.favorite": "收藏遊戲",
   "home.unfavorite": "取消收藏",

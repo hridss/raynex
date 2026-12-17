@@ -20,12 +20,12 @@ extension LauncherView {
                 homeEmptyPreview
             } else {
                 homeCoverStrip(size: size)
-                Spacer(minLength: 12)
                 if consoleEnabled && model.consoleSelected {
-                    consolePanel(size: size).padding(.horizontal, LauncherTheme.Metrics.libraryInset).padding(.bottom, size.height < 740 ? 24 : 40)
+                    consolePanel(size: size).padding(.horizontal, LauncherTheme.Metrics.libraryInset).padding(.top, size.height < 740 ? 8 : 12)
                 } else if let game = homeSelected {
-                    homePreview(game, size: size).padding(.horizontal, LauncherTheme.Metrics.libraryInset).padding(.bottom, size.height < 740 ? 52 : 74)
+                    homePreview(game, size: size).padding(.horizontal, LauncherTheme.Metrics.libraryInset).padding(.top, size.height < 740 ? 6 : 10)
                 }
+                Spacer(minLength: 12)
             }
             homeFooter
         }
@@ -47,7 +47,7 @@ extension LauncherView {
         }.frame(maxWidth: .infinity, maxHeight: .infinity).padding(24)
     }
 
-    /// 游玩时间：玩家在意的数——数字大号加粗，单位与「哪天」小一号；规则同 iPhone 游戏库（GamePlaytime）
+    /// 游玩时间：玩家在意的数——时长（数字 + 单位）大号加粗，后面跟「已游玩」与上次游玩日期；规则同 iPhone 游戏库（GamePlaytime）
     private func playtimeBadge(_ playtime: GamePlaytime) -> some View {
         let p = playtime.parts(now: Date(), calendar: .current, locale: Locale(identifier: uiLanguage), text: txt)
         let template = txt(p.template)
@@ -55,16 +55,18 @@ extension LauncherView {
         let prefix = (split.first ?? "").trimmingCharacters(in: .whitespaces)
         let suffix = split.dropFirst().joined(separator: "{0}").trimmingCharacters(in: .whitespaces)
         let unit = suffix.isEmpty ? prefix : suffix
+        let duration = p.number + (unit.isEmpty ? "" : " " + unit)
+        let played = loc.t("home.playtime.played")
         let last = loc.t("home.playtime.last").replacingOccurrences(of: "{0}", with: p.when)
-        return HStack(alignment: .firstTextBaseline, spacing: 6) {
-            Text(p.number).font(.manrope(22, .bold)).monospacedDigit().foregroundStyle(LauncherPalette.cream)
-            if !unit.isEmpty { Text(unit).font(.manrope(13, .medium)).foregroundStyle(.white.opacity(0.72)) }
-            Text(last).font(.manrope(11.5, .medium)).foregroundStyle(.white.opacity(0.5)).lineLimit(1)
+        return HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(duration).font(.manrope(22, .heavy)).monospacedDigit().foregroundStyle(LauncherPalette.cream)
+            Text(played).font(.manrope(12.5, .medium)).foregroundStyle(.white.opacity(0.65))
+            Text(last).font(.manrope(11.5, .medium)).foregroundStyle(.white.opacity(0.48)).lineLimit(1)
                 .padding(.leading, 4)
         }
         .fixedSize()
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(p.number + (unit.isEmpty ? "" : " " + unit) + " " + last)
+        .accessibilityLabel(duration + " " + played + " " + last)
         .accessibilityIdentifier("hero.playtime")
     }
 
@@ -85,9 +87,6 @@ extension LauncherView {
             }
             deviceSigningStatus(game)
             HeroUpdateLines(model: model, game: game)
-            // 安卓那一格（0.7.3）：「出安卓包」/ 安卓「更新这款」/「无需更新」同一个位置，单独一行、不和 iPhone 那排挤（法语两颗「更新这款」并排会叠在一起）+ 原因
-            HeroAndroidButton(model: model, game: game)
-            HeroAndroidUpdateLines(model: model, game: game)
         }
         .frame(maxWidth: wide ? .infinity : min(920, size.width * 0.78), alignment: .leading)
         .accessibilityElement(children: .contain).accessibilityIdentifier("home.preview")
@@ -95,13 +94,13 @@ extension LauncherView {
 
     @ViewBuilder private func homeHeroInfo(_ game: GameSummary, size: CGSize, compact: Bool) -> some View {
         VStack(alignment: .leading, spacing: compact ? 6 : 10) {
-            Text(game.name).font(.manrope(compact ? 32 : min(40, size.width * 0.035), .bold)).tracking(-1)
+            Text(game.name).font(.manrope(compact ? 32 : min(40, size.width * 0.035), .heavy)).tracking(-1.2)
                 .lineLimit(1).minimumScaleFactor(0.62)
                 .shadow(color: .black.opacity(0.3), radius: 12, y: 2)
             VStack(alignment: .leading, spacing: 8) {
                 homeHeroBadges(game)
             }
-            if let playtime = game.playtime { playtimeBadge(playtime) }
+            if let playtime = game.playtime { playtimeBadge(playtime).padding(.top, compact ? 0 : 4) }
             if game.playable, game.hostUpdate == "incompatible" {
                 // 新版改了宿主读产物的约定、换不了宿主：旧版本照常能玩，重新出一次 Mac 版才能用上新版修复（host_update.py；主线游戏库同一句）
                 HStack(spacing: 10) {
@@ -121,23 +120,25 @@ extension LauncherView {
         let (text, color) = statusLine(game)
         let statusText = game.playable ? loc.t("home.group.ready") : text
         let statusColor = game.playable ? LauncherPalette.ready : color
-        LauncherFlowRow(spacing: 8, rowSpacing: 6) {
-            Text(game.id).font(.manrope(11, .medium)).monospaced().tracking(1.4).foregroundStyle(.white.opacity(0.55))
+        LauncherFlowRow(spacing: 10, rowSpacing: 6) {
+            Text(game.id).font(.manrope(11, .regular)).monospaced().tracking(0.9).foregroundStyle(.white.opacity(0.48))
                 .shadow(color: .black.opacity(0.35), radius: 4, y: 1).fixedSize()
-            if !game.display.isEmpty {
-                heroPill(color: .white.opacity(0.72)) { Text(game.display).monospacedDigit() }
-            }
             if game.sgrade {
                 heroPill(color: SGradeCardView.gold, border: SGradeCardView.gold.opacity(0.45)) {
-                    HStack(spacing: 4) {
+                    HStack(spacing: 5) {
                         Image(systemName: "star.fill").font(.system(size: 9, weight: .bold))
                         Text(BackendText.launcherText("display.group.sgrade", language: loc.lang.sharedCode))
                     }
                 }
             }
             heroPill(color: statusColor, border: statusColor.opacity(0.42)) { Text(statusText).lineLimit(1) }
+            if !model.updateReasons(game).isEmpty {
+                heroPill(color: LauncherPalette.building, border: LauncherPalette.building.opacity(0.45)) {
+                    Text(loc.t("home.badge.newVersion")).lineLimit(1)
+                }
+            }
             if let size = homeHeroSize(game) {
-                heroPill(color: .white.opacity(0.72)) { Text(size).monospacedDigit() }
+                heroPill(color: .white.opacity(0.65)) { Text(size).monospacedDigit() }
             }
         }
         if game.integritySkipped {
@@ -194,6 +195,11 @@ extension LauncherView {
                 .keyboardShortcut(.return, modifiers: [])
                 .launcherTooltip(homePrimaryTitle(game), placement: .above).accessibilityLabel(homePrimaryTitle(game))
                 .controllerID(Self.homePrimaryID(game)).controllerShortcut(.rightTrigger)
+            // 安卓那一格（0.7.3）：原型要求放到「启动」下面；没出过 → 次按钮「出安卓包」，出过 → 同一位置换安卓「更新这款 / 无需更新」三态 + 原因
+            if model.androidEntry(game) != .hidden {
+                HeroAndroidButton(model: model, game: game)
+                HeroAndroidUpdateLines(model: model, game: game)
+            }
             // 0.6.4 维护者：iPhone 这一侧只有「更新」「导出」两件事。更新只在电脑上做（没做过 iPhone 版不出这颗）；导出 = 导出确认页（签名 → 出法 → 设备多选）
             HStack(spacing: 10) {
                 HeroUpdateButton(model: model, game: game)
