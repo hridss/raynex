@@ -1,0 +1,1234 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Raynex · Android 设置规划（App 设置 / 游戏设置 / 局内菜单）</title>
+<style>
+  :root{
+    --bg:#0b0b0d;
+    --panel:#141417;
+    --card:#202024;
+    --card-2:#25252a;
+    --ink:#f3f1ec;
+    --muted:#9a9aa2;
+    --muted-2:#6f6f78;
+    --cream:#fff0d6;
+    --cream-dim:rgba(255,240,214,.62);
+    --line:rgba(255,255,255,.075);
+    --line-strong:rgba(255,255,255,.14);
+    --danger:#ff8a7a;
+    --gold:#ffc73d;
+    --green:#9fe3b2;
+    --shadow:0 30px 90px rgba(0,0,0,.55);
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;min-height:100%;
+    background:
+      radial-gradient(900px 520px at 12% -8%, rgba(255,240,214,.075), transparent 60%),
+      radial-gradient(700px 480px at 92% 8%, rgba(100,150,180,.08), transparent 62%),
+      var(--bg);
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  button,input,textarea{font:inherit}
+  button{color:inherit}
+  .sprite{position:absolute;width:0;height:0;overflow:hidden}
+  .icon{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+
+  .page{max-width:1240px;margin:0 auto;padding:30px 24px 60px}
+  .page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:24px}
+  .kicker{margin:0 0 8px;font-size:10px;font-weight:700;letter-spacing:.2em;color:var(--cream-dim)}
+  h1{margin:0;font-size:28px;line-height:1.15;letter-spacing:-.02em}
+  .sub{margin:8px 0 0;max-width:660px;color:var(--muted);font-size:12.5px;line-height:1.65}
+  .toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:6px}
+  .seg{display:flex;align-items:center;gap:2px}
+  .seg button{border:0;background:transparent;color:var(--muted);border-radius:10px;padding:7px 11px;font-size:12px;white-space:nowrap;cursor:pointer;transition:.16s ease;display:inline-flex;align-items:center;gap:6px}
+  .seg button:hover{color:var(--ink);background:rgba(255,255,255,.05)}
+  .seg button.is-active{color:#1a1a1c;background:var(--cream);font-weight:700}
+  .seg .icon{width:15px;height:15px}
+  .tool-sep{width:1px;height:22px;background:var(--line)}
+  .preview-toggle{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:11.5px;cursor:pointer;user-select:none;padding:0 6px}
+  .preview-toggle input{accent-color:var(--cream);width:13px;height:13px}
+
+  .device-wrap{display:flex;flex-direction:column;align-items:center;gap:10px}
+  .device{
+    width:844px;height:390px;flex:none;border-radius:46px;padding:8px;background:#050506;border:1px solid #2a2a2f;
+    box-shadow:0 0 0 1px rgba(255,255,255,.04) inset, var(--shadow);position:relative;
+  }
+  .device::before{content:"";position:absolute;inset:auto 122px 15px;height:2px;border-radius:2px;background:rgba(255,255,255,.05)}
+  .screen{position:relative;width:100%;height:100%;border-radius:39px;overflow:hidden;background:#000;isolation:isolate}
+  .device-caption{color:var(--muted-2);font-size:11px;letter-spacing:.04em;text-align:center;line-height:1.6}
+  .device-caption b{color:var(--muted);font-weight:600}
+
+  .statusbar{position:absolute;left:0;right:0;top:0;height:30px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;color:rgba(255,255,255,.8);font-size:10.5px;z-index:30;pointer-events:none}
+  .status-right{display:flex;align-items:center;gap:6px}
+  .status-right .icon{width:13px;height:13px;stroke-width:1.8}
+  .battery{width:19px;height:9px;border:1px solid currentColor;border-radius:2.5px;position:relative;opacity:.8}
+  .battery::before{content:"";position:absolute;left:1.5px;top:1.5px;bottom:1.5px;width:11px;border-radius:1px;background:currentColor}
+  .battery::after{content:"";position:absolute;right:-3px;top:2.5px;width:2px;height:4px;border-radius:0 1px 1px 0;background:currentColor}
+  .screen.on-dark .statusbar{color:rgba(255,255,255,.86)}
+  .screen.on-light .statusbar{color:#1b1b1d}
+  .screen.on-light .battery{border-color:#1b1b1d}
+  .screen.on-light .battery::before,.screen.on-light .battery::after{background:#1b1b1d}
+
+  /* ------- stable ------- */
+  .stable{position:absolute;inset:0;display:none;flex-direction:column;padding:44px 26px 22px;gap:14px}
+  .skin-light .stable{background:linear-gradient(160deg,#f6f1e6 0%,#efe7d8 46%,#e6dccb 100%);color:#1b1b1d}
+  .skin-dark .stable{background:linear-gradient(160deg,#1b1b1f 0%,#17171a 50%,#121215 100%);color:var(--ink)}
+  .stable.visible{display:flex}
+  .stable-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  .stable-head .brand{font-size:10px;font-weight:700;letter-spacing:.24em;opacity:.55}
+  .stable-head h2{margin:4px 0 0;font-size:26px;letter-spacing:-.02em;line-height:1.1}
+  .stable-head .meta{font-size:10.5px;opacity:.6;text-align:right;line-height:1.6}
+  .scene{flex:1;position:relative;overflow:hidden;border-radius:18px;min-height:0}
+  .card{background:transparent;transition:background .28s ease,opacity .28s ease}
+  .skin-light .card{--row-line:rgba(0,0,0,.07);--row-sub:rgba(0,0,0,.52);--row-val:rgba(0,0,0,.6);--chip-bg:rgba(0,0,0,.06);--chip-on:#1b1b1d;--icon-bg:rgba(0,0,0,.06);--switch-off:rgba(0,0,0,.16)}
+  .skin-dark .card{--row-line:rgba(255,255,255,.07);--row-sub:rgba(255,255,255,.55);--row-val:rgba(255,255,255,.6);--chip-bg:rgba(255,255,255,.07);--chip-on:#fff0d6;--icon-bg:rgba(255,240,214,.07);--switch-off:rgba(255,255,255,.16)}
+  .columns{position:absolute;top:0;bottom:0;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.15fr) minmax(0,1fr);gap:16px;padding:2px}
+  /* 抽屉打开时底座让出抽屉的 440px，封面不被切 */
+  .screen:has(.drawer.open) .shelf{padding-right:456px}
+  .screen:has(.drawer.open) .game{padding-right:440px}
+
+  /* drawer (opaque, carded) */
+  .drawer{position:absolute;top:0;right:0;bottom:0;left:auto;width:440px;max-width:88%;z-index:20;display:flex;flex-direction:column;
+    background:rgba(22,22,25,.94);backdrop-filter:blur(22px) saturate(120%);
+    border-left:1px solid rgba(255,255,255,.08);box-shadow:-24px 0 70px rgba(0,0,0,.55);
+    transform:translateX(106%);transition:transform .44s cubic-bezier(.22,1,.36,1)}
+  .level2 .drawer{border-radius:24px 0 0 24px}
+  .drawer .card{background:#202024}
+  .drawer.open{transform:translateX(0)}
+  .drawer::before{content:"";position:absolute;left:4px;top:50%;width:3px;height:44px;margin-top:-22px;border-radius:999px;background:rgba(255,255,255,.16)}
+  .grabber{display:flex;justify-content:center;padding:8px 0 0;flex:none}
+  .grabber i{display:block;width:38px;height:4px;border-radius:999px;background:rgba(255,255,255,.22)}
+  .d-head{display:flex;align-items:flex-start;gap:8px;padding:10px 16px 10px;flex:none;border-bottom:1px solid var(--line)}
+  .d-head .back{border:0;background:transparent;color:var(--cream);width:28px;height:28px;display:none;place-items:center;border-radius:8px;cursor:pointer;padding:0;margin-top:2px}
+  .d-head .back:hover{background:rgba(255,255,255,.06)}
+  .d-head.sub .back{display:grid}
+  .d-title{flex:1;min-width:0}
+  .eyebrow{margin:0 0 2px;font-size:8px;font-weight:700;letter-spacing:.2em;color:var(--cream-dim)}
+  .d-head h3{margin:0;font-size:19px;letter-spacing:-.01em;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .d-sub{margin:4px 0 0;font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .d-head .close{margin-top:4px;border:1px solid rgba(255,240,214,.26);border-radius:999px;background:rgba(255,240,214,.09);color:var(--cream);
+    font-size:11px;font-weight:700;padding:6px 11px;cursor:pointer;white-space:nowrap;flex:none}
+  .d-head .close:hover{background:rgba(255,240,214,.16)}
+  .d-body{flex:1;overflow-y:auto;padding:6px 14px 14px;scrollbar-width:none}
+  .d-body::-webkit-scrollbar{display:none}
+
+  .section-label{margin:10px 4px 5px;font-size:9px;font-weight:700;letter-spacing:.15em;color:var(--cream-dim);display:flex;align-items:center;justify-content:space-between}
+  .section-label .scope{letter-spacing:.06em;font-weight:600;color:var(--muted-2);font-size:8.5px}
+  .group{border:1px solid var(--line);border-radius:13px;background:var(--card);overflow:hidden}
+  .chips{display:flex;gap:4px;flex-wrap:nowrap;margin:5px 2px 0;align-items:center;min-width:0;overflow:hidden}
+  .chips .tool-chip{flex:none;padding:2px 7px;font-size:9px}
+  .d-body .group{margin-top:4px}
+  .d-body .group + .group{margin-top:4px}
+  .group.danger{background:linear-gradient(180deg,rgba(58,28,30,.72),rgba(38,23,24,.72));border-color:rgba(255,138,122,.2)}
+  .row{display:flex;align-items:center;gap:9px;width:100%;padding:6px 10px;min-height:42px;border:0;border-bottom:1px solid var(--line);background:transparent;text-align:left;cursor:pointer;transition:background .14s ease}
+  .row:last-child{border-bottom:0}
+  .row:hover{background:rgba(255,255,255,.04)}
+  .row.static{cursor:default}
+  .row.static:hover{background:transparent}
+  .row-icon{width:27px;height:27px;flex:none;border-radius:8px;display:grid;place-items:center;background:var(--icon-bg);color:var(--cream)}
+  .skin-light .row-icon{color:#9a7a3c}
+  .drawer .row-icon{background:rgba(255,240,214,.065);color:var(--cream)}
+  .row-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+  .row-title{display:flex;align-items:center;gap:6px;font-size:12.5px;line-height:1.25;color:var(--ink)}
+  .skin-light .row-title{color:#1b1b1d}
+  .drawer .row-title{color:#fff}
+  .row-sub{font-size:9.5px;line-height:1.3;color:var(--row-sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .row-sub.warn{color:var(--danger)}
+  .row-value{flex:none;font-size:11.5px;color:var(--row-val);white-space:nowrap}
+  .row .chev{flex:none;color:rgba(255,255,255,.28);display:grid;place-items:center}
+  .skin-light .row .chev{color:rgba(0,0,0,.26)}
+  .row .chev .icon{width:15px;height:15px}
+  .row.danger-row .row-title{color:var(--danger)}
+  .row.danger-row .row-icon{background:rgba(255,138,122,.1);color:var(--danger)}
+  .switch{flex:none;width:40px;height:23px;border:0;border-radius:999px;background:var(--switch-off);position:relative;cursor:pointer;padding:0;transition:background .2s ease}
+  .switch::after{content:"";position:absolute;left:3px;top:3px;width:17px;height:17px;border-radius:50%;background:var(--cream);box-shadow:0 1px 4px rgba(0,0,0,.3);transition:transform .2s cubic-bezier(.22,1,.36,1),background .2s ease}
+  .switch[aria-checked="true"]{background:var(--cream)}
+  .switch[aria-checked="true"]::after{transform:translateX(17px);background:#202024}
+  .skin-light .switch[aria-checked="true"]{background:#1b1b1d}
+  .skin-light .switch[aria-checked="true"]::after{background:var(--cream)}
+  .seg-choice{display:flex;gap:2px;padding:3px;border-radius:9px;background:var(--chip-bg);flex:none}
+  .seg-choice button{border:0;background:transparent;color:var(--ink);font-size:11px;padding:4px 9px;border-radius:7px;cursor:pointer;white-space:nowrap}
+  .skin-light .seg-choice button{color:#1b1b1d}
+  .seg-choice button{opacity:.45}
+  .seg-choice button.on{background:var(--chip-on);color:#1b1b1d;font-weight:700;opacity:1}
+  .skin-light .seg-choice button.on{color:var(--cream)}
+  .badge{font-size:8px;font-weight:700;letter-spacing:.06em;padding:3px 5px;border-radius:999px;color:var(--gold);background:rgba(255,199,61,.1);border:1px solid rgba(255,199,61,.16);white-space:nowrap}
+  .note{margin:8px 3px 0;font-size:10px;line-height:1.55;color:var(--muted-2)}
+
+  /* ------- game scene (in game) ------- */
+  .game{position:absolute;inset:0;overflow:hidden;background:linear-gradient(180deg,#162a31 0%,#203c3c 42%,#46382e 78%,#1b1512 100%)}
+  .game::after{content:"";position:absolute;inset:0;background:radial-gradient(120% 70% at 50% 10%,rgba(255,240,214,.06),transparent 55%),linear-gradient(180deg,transparent 56%,rgba(0,0,0,.4) 100%)}
+  .sky-orb{position:absolute;width:150px;height:150px;border-radius:50%;right:200px;top:36px;background:radial-gradient(circle at 35% 35%,#ffe6b0,#d69b55 38%,rgba(214,155,85,0) 70%);opacity:.55}
+  .ridge{position:absolute;left:-15%;width:130%;height:180px;background:#182b2b;clip-path:polygon(0 70%,12% 52%,24% 64%,40% 35%,54% 55%,70% 30%,86% 58%,100% 44%,100% 100%,0 100%);bottom:0;opacity:.82}
+  .ridge.r2{bottom:-40px;background:#101d1e;opacity:.95;transform:scaleY(.9)}
+  .ridge.r3{bottom:-92px;background:#0a1112}
+  .game-hud{position:absolute;left:18px;top:40px;display:grid;gap:4px;text-shadow:0 1px 8px rgba(0,0,0,.6);z-index:2}
+  .game-hud .k{font-size:8.5px;letter-spacing:.18em;color:rgba(255,255,255,.55);font-weight:700}
+  .game-hud .q{font-size:12px;color:rgba(255,255,255,.82)}
+  .minimap{position:absolute;left:18px;bottom:18px;width:62px;height:62px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:radial-gradient(circle at 50% 45%,rgba(255,240,214,.16),rgba(10,20,22,.55) 60%);z-index:2}
+  .gear{position:absolute;right:14px;top:38px;width:38px;height:38px;border-radius:50%;z-index:6;border:1px solid rgba(255,255,255,.16);
+    background:rgba(0,0,0,.42);backdrop-filter:blur(10px);display:grid;place-items:center;cursor:pointer;color:#fff}
+  .gear .icon{width:19px;height:19px}
+  .gear.wiggle{animation:wiggle .6s ease 2}
+  @keyframes wiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(14deg)}75%{transform:rotate(-10deg)}}
+  .sheet-scrim{position:absolute;inset:0;background:rgba(0,0,0,.36);z-index:8;opacity:0;pointer-events:none;transition:opacity .35s ease}
+  .ig-open .sheet-scrim{opacity:1;pointer-events:auto}
+  .quick-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:4px}
+  .quick{min-width:0;border:1px solid var(--line);border-radius:13px;background:linear-gradient(180deg,#242429,#1e1e22);
+    padding:7px 9px;display:grid;grid-template-columns:26px minmax(0,1fr);grid-template-rows:auto auto;column-gap:8px;align-items:center;min-height:50px;cursor:pointer;text-align:left}
+  .quick:hover{background:#28282d}
+  .quick.on{border-color:rgba(255,240,214,.28);background:linear-gradient(180deg,#2c2b27,#23231f)}
+  .quick .row-icon{grid-row:1/3;width:26px;height:26px}
+  .quick .qlabel{font-size:10px;color:var(--muted);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .quick .qstate{font-size:13.5px;font-weight:700;color:var(--ink);line-height:1.1}
+  .quick.on .qstate{color:var(--cream)}
+  .ig-note{margin:6px 3px 0;font-size:9.5px;line-height:1.45;color:var(--muted)}
+  .ig-note b{color:var(--cream-dim);font-weight:600}
+  .confirm{position:absolute;inset:0;z-index:40;background:rgba(0,0,0,.62);display:none;place-items:center;padding:26px}
+  .confirm.show{display:grid}
+  .confirm-card{width:100%;max-width:310px;border-radius:21px;border:1px solid rgba(255,138,122,.2);background:linear-gradient(180deg,#242120,#1b1919);padding:20px}
+  .confirm-card h4{margin:0 0 7px;font-size:17px}
+  .confirm-card p{margin:0;color:var(--muted);font-size:11.5px;line-height:1.65}
+  .toast{position:absolute;left:50%;bottom:26px;transform:translate(-50%,10px);z-index:50;background:var(--cream);color:#1b1b1d;font-size:11.5px;font-weight:600;
+    border-radius:999px;padding:8px 14px;opacity:0;pointer-events:none;transition:.24s ease;max-width:80%;text-align:center}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  /* ------- in-game drawer bits ------- */
+  .ig-drawer{width:420px}
+  .ig-drawer .d-head{padding-top:34px}
+  .ig-section-tools{display:flex;gap:4px;flex-wrap:wrap;margin:2px 3px 6px}
+  .tool-chip{border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:var(--muted);border-radius:999px;font-size:9.5px;
+    padding:3px 8px;cursor:pointer;white-space:nowrap;transition:.14s ease}
+  .tool-chip:hover{color:var(--ink)}
+  .tool-chip.on{color:#1b1b1d;background:var(--cream);border-color:var(--cream);font-weight:700}
+  .ig-drawer .d-head{padding:24px 16px 8px}
+  .tool-chip .badge{margin-left:4px}
+
+  .text-input{flex:none;width:150px;border:1px solid rgba(255,240,214,.22);background:rgba(255,255,255,.05);border-radius:9px;color:var(--cream);
+    font-size:11.5px;padding:6px 9px;outline:none;font-variant-numeric:tabular-nums}
+  .text-input:focus{border-color:rgba(255,240,214,.5)}
+  .text-input.invalid{border-color:rgba(255,138,122,.6);color:var(--danger)}
+  .text-input::placeholder{color:var(--muted-2)}
+  .note.warn{color:var(--danger)}
+  /* 行里放了输入框 / 分段选择就不该点：指针恢复普通，避免看起来能点 */
+  .row:has(.text-input),.row:has(.seg-choice){cursor:default}
+
+  /* library scene */
+  .shelf{position:absolute;inset:0;display:flex;flex-direction:column;padding:12px 20px 0}
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none;padding:2px 0 8px}
+  .top-left{display:flex;align-items:center;gap:12px}
+  .app-mark{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:linear-gradient(160deg,#2b2b31,#1a1a1e);border:1px solid rgba(255,255,255,.08);color:var(--cream);font-weight:800;font-size:14px}
+  .tab{font-size:11.5px;color:var(--muted);padding:5px 9px;border-radius:8px;cursor:default}
+  .tab.on{color:var(--ink);background:rgba(255,255,255,.07)}
+  #tabOnline{cursor:pointer}
+  #tabOnline:hover{color:var(--ink)}
+  .top-right{display:flex;gap:7px}
+  .circle{border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);width:31px;height:31px;border-radius:50%;display:grid;place-items:center;cursor:pointer;transition:.14s ease;color:var(--ink)}
+  .circle:hover{background:rgba(255,255,255,.11)}
+  .circle.active{color:#1b1b1d;background:var(--cream);border-color:var(--cream)}
+  .coverflow{flex:1;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;perspective:900px}
+  .cover{position:absolute;border-radius:10px;background:linear-gradient(160deg,#33414a,#1c2428);border:1px solid rgba(255,255,255,.1);overflow:hidden;transition:.3s ease;box-shadow:0 18px 40px rgba(0,0,0,.5)}
+  .cover::after{content:"";position:absolute;inset:0;background:radial-gradient(70% 50% at 50% 30%,rgba(255,240,214,.24),transparent 70%)}
+  .cover.mid{width:168px;height:168px;z-index:3;border-radius:14px}
+  .cover.l1,.cover.r1{width:132px;height:132px;z-index:2;top:calc(50% - 66px)}
+  .cover.l1{left:calc(50% - 210px);transform:rotateY(35deg) scale(.95);opacity:.85}
+  .cover.r1{left:calc(50% + 78px);transform:rotateY(-35deg) scale(.95);opacity:.85}
+  .cover.l2,.cover.r2{width:104px;height:104px;z-index:1;top:calc(50% - 52px);opacity:.55}
+  .cover.l2{left:calc(50% - 320px);transform:rotateY(45deg)}
+  .cover.r2{left:calc(50% + 216px);transform:rotateY(-45deg)}
+  .cover .name{position:absolute;left:10px;right:10px;bottom:9px;font-size:11px;font-weight:700;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+  .cover.mid .name{font-size:13px}
+  .clock{color:var(--cream);border:none;background:transparent;font-size:18px;width:32px;height:32px;cursor:pointer;opacity:.75}
+  .screen.menu-open .shelf-grid{filter:blur(2px) brightness(.55)}
+  .shelf-grid{position:absolute;inset:0;display:none;flex-direction:column;padding:16px 20px 12px;gap:12px}
+  .grid-head{display:flex;align-items:center;gap:10px;flex:none}
+  .grid-head h3{margin:0;font-size:16px;flex:1}
+  .mini-btn{border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);border-radius:9px;font-size:11px;padding:5px 10px;cursor:pointer;white-space:nowrap}
+  .grid{flex:1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;align-content:start;overflow:hidden}
+  .grid-item{display:flex;flex-direction:column;gap:5px;cursor:pointer;min-width:0}
+  .grid-item .thumb{aspect-ratio:1;border-radius:9px;background:linear-gradient(160deg,#33414a,#1c2428);position:relative;overflow:hidden;border:1px solid rgba(255,255,255,.08)}
+  .grid-item .thumb::after{content:"";position:absolute;inset:0;background:radial-gradient(70% 50% at 50% 30%,rgba(255,240,214,.22),transparent 70%)}
+  .grid-item .thumb.long{background:linear-gradient(160deg,#4a3b33,#241c18)}
+  .grid-item .label{font-size:9.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .grid-item .state{position:absolute;right:5px;top:5px;width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 0 2px rgba(0,0,0,.35)}
+  .grid-item .state.warn{background:var(--gold)}
+  .stable-menu{display:none;position:absolute;inset:0;background:linear-gradient(160deg,#f6f1e6 0%,#efe7d8 46%,#e6dccb 100%);color:#1b1b1d;padding:18px 26px}
+  .stable-menu.visible{display:block}
+  .whole-cards{position:absolute;top:0;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:12px}
+  .whole-card{background:rgba(255,255,255,.55);border:1px solid rgba(0,0,0,.07);border-radius:16px;padding:14px 15px;display:flex;flex-direction:column;gap:6px;min-height:0;overflow:hidden}
+  .whole-card h4{margin:0;font-size:13px;display:flex;align-items:center;gap:6px}
+  .whole-card p{margin:0;font-size:10.5px;line-height:1.5;color:rgba(0,0,0,.55)}
+  .whole-card .keys{display:flex;flex-wrap:wrap;gap:5px;margin-top:auto}
+  .kbd{font-size:9.5px;padding:3px 7px;border-radius:7px;background:rgba(0,0,0,.06);border:1px solid rgba(0,0,0,.08);white-space:nowrap}
+  .whole-card .go{margin-top:6px;align-self:flex-start;border:0;border-radius:9px;background:#1b1b1d;color:var(--cream);font-size:11px;font-weight:700;padding:6px 11px;cursor:pointer}
+
+  /* ------- notes ------- */
+  .notes{margin-top:26px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:stretch}
+  .note-card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px 19px}
+  .note-card h2{margin:0 0 11px;font-size:13.5px;color:var(--cream);letter-spacing:.02em}
+  .note-card p{margin:0;color:var(--muted);font-size:12.5px;line-height:1.7}
+  .note-card p + p{margin-top:9px}
+  .note-card b{color:var(--ink);font-weight:600}
+  .kv{list-style:none;margin:0;padding:0;display:grid;gap:9px}
+  .kv li{position:relative;padding-left:18px;color:var(--muted);font-size:12.3px;line-height:1.6}
+  .kv li::before{content:"";position:absolute;left:3px;top:7px;width:6px;height:6px;border-radius:50%;background:var(--cream);box-shadow:0 0 0 4px rgba(255,240,214,.08)}
+  table.map{width:100%;border-collapse:collapse;font-size:11.5px}
+  table.map th,table.map td{text-align:left;padding:6px 7px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.45}
+  table.map th{color:var(--cream-dim);font-weight:600;font-size:10.5px}
+  table.map td{color:var(--muted)}
+  table.map td b{color:var(--ink);font-weight:600}
+  .tag{display:inline-block;font-size:9px;padding:1px 5px;border-radius:5px;background:rgba(255,240,214,.1);color:var(--cream-dim);margin-right:3px;white-space:nowrap}
+  .tag.m{background:rgba(255,199,61,.12);color:var(--gold)}
+  .tag.k{background:rgba(159,227,178,.1);color:var(--green)}
+
+  .tip{position:fixed;left:0;top:0;z-index:999;max-width:250px;background:#26262b;border:1px solid rgba(255,255,255,.14);color:var(--ink);
+    font-size:11px;line-height:1.5;padding:7px 9px;border-radius:9px;pointer-events:none;opacity:0;transform:translateY(4px);transition:opacity .12s ease,transform .12s ease;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+  .tip.show{opacity:1;transform:translateY(0)}
+  .tip .k{color:var(--cream);font-weight:700;margin-right:4px}
+
+  @media (max-width:900px){
+    .device{--k:calc((100vw - 48px) / 844);transform:scale(var(--k));transform-origin:top center;margin-bottom:calc(-(390px * (1 - var(--k))))}
+    .notes{grid-template-columns:1fr;max-width:680px;margin-left:auto;margin-right:auto}
+  }
+  @media (max-width:460px){
+    .device{--k:calc((100vw - 36px) / 844)}
+    .page{padding:20px 14px 44px}
+    h1{font-size:23px}
+  }
+</style>
+</head>
+<body>
+
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.1M12 19.1v2.1M2.8 12h2.1M19.1 12h2.1M5.5 5.5l1.5 1.5M17 17l1.5 1.5M18.5 5.5 17 7M7 17l-1.5 1.5"/><circle cx="12" cy="12" r="7.1"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h16M4 17h16M8 7v3M16 17v3"/><circle cx="8" cy="7" r="2.2"/><circle cx="16" cy="17" r="2.2"/></symbol>
+  <symbol id="i-gamepad" viewBox="0 0 24 24"><path d="M7.8 7.8h8.4a5.2 5.2 0 0 1 4.1 8.4l-.6.8a2.4 2.4 0 0 1-3.7.2l-1.2-1.3H9.2L8 17.2a2.4 2.4 0 0 1-3.7-.2l-.6-.8a5.2 5.2 0 0 1 4.1-8.4Z"/><path d="M8 11.2v2.4M6.8 12.4h2.4"/><circle cx="16" cy="11.6" r=".8"/><circle cx="17.6" cy="13.2" r=".8"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 7.5h6l2 2.2h9v8.8a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 18.5v-11Z"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M8 8l4-4 4 4"/><path d="M4.5 15.5v3A1.5 1.5 0 0 0 6 20h12a1.5 1.5 0 0 0 1.5-1.5v-3"/></symbol>
+  <symbol id="i-package" viewBox="0 0 24 24"><path d="M12 3 20 7.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10.2 13.8a4.4 4.4 0 0 0 6.2 0l1.5-1.5a4.4 4.4 0 0 0-6.2-6.2l-.9.9"/><path d="M13.8 10.2a4.4 4.4 0 0 0-6.2 0l-1.5 1.5a4.4 4.4 0 0 0 6.2 6.2l.9-.9"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.2 2.2 3.2 5 3.2 8s-1 5.8-3.2 8c-2.2-2.2-3.2-5-3.2-8s1-5.8 3.2-8Z"/></symbol>
+  <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M4.2 17a8.6 8.6 0 1 1 15.6 0"/><path d="m12 12 3.6-2.7"/><circle cx="12" cy="12" r="1.3"/></symbol>
+  <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="11" rx="1.6"/><path d="M9 20h6M12 16v4"/></symbol>
+  <symbol id="i-language" viewBox="0 0 24 24"><path d="M4 6h9M8.5 4v2M6 6c0 4 3 7 7 8M11 6c0 4-3 7-7 8"/><path d="m13 20 3.4-8 3.4 8M14.2 17.2h4.6"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2.8" width="10" height="18.4" rx="2.2"/><path d="M10.4 5.2h3.2M11 18.6h2"/></symbol>
+  <symbol id="i-vibrate" viewBox="0 0 24 24"><rect x="8.5" y="5" width="7" height="14" rx="1.8"/><path d="M4.8 8.5v7M2.8 10.5v3M19.2 8.5v7M21.2 10.5v3"/></symbol>
+  <symbol id="i-hand" viewBox="0 0 24 24"><path d="M8 12.2V6.8a1.4 1.4 0 0 1 2.8 0v4.1-5.4a1.4 1.4 0 0 1 2.8 0v5.2-4.4a1.4 1.4 0 0 1 2.8 0v5.1-3.2a1.4 1.4 0 0 1 2.8 0v5.2c0 4.1-2.4 6.4-6 6.4-2.7 0-4.3-1.3-5.6-3.4L4.8 13a1.5 1.5 0 0 1 2.3-1.9L8 12.2Z"/></symbol>
+  <symbol id="i-move" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></symbol>
+  <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="3" y="6.5" width="18" height="11" rx="1.8"/><path d="M6.5 10h.1M9.5 10h.1M12.5 10h.1M15.5 10h.1M18 10h.1M6.5 13h.1M9.5 13h.1M12.5 13h.1M15.5 13h.1M8 16h8"/></symbol>
+  <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 9.5h3.2L12 6v12l-4.8-3.5H4z"/><path d="M15.5 9.2a4 4 0 0 1 0 5.6M18 7a7.4 7.4 0 0 1 0 10"/></symbol>
+  <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="1.8"/><path d="M10 3v3.5M14 3v3.5M10 17.5V21M14 17.5V21M3 10h3.5M3 14h3.5M17.5 10H21M17.5 14H21"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 10.5v5M12 7.4v.2"/></symbol>
+  <symbol id="i-archive" viewBox="0 0 24 24"><path d="M4 7.5 6 4h12l2 3.5M4 7.5h16V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7.5Z"/><path d="M9.5 11h5"/></symbol>
+  <symbol id="i-snapshot" viewBox="0 0 24 24"><path d="M4 8.5h3l1.5-2h7l1.5 2h3V19a1.2 1.2 0 0 1-1.2 1.2H5.2A1.2 1.2 0 0 1 4 19V8.5Z"/><circle cx="12" cy="13.6" r="3.4"/></symbol>
+  <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="m12 3 1.4 4.1L17.5 8.5l-4.1 1.4L12 14l-1.4-4.1L6.5 8.5l4.1-1.4L12 3Z"/><path d="m18.2 14 .7 2.1 2.1.7-2.1.7-.7 2.1-.7-2.1-2.1-.7 2.1-.7.7-2.1Z"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></symbol>
+  <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3v8.2"/><path d="M7.2 5.5a8 8 0 1 0 9.6 0"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3"/><path d="M3.8 19a5.2 5.2 0 0 1 10.4 0"/><path d="M15.5 5.8a3 3 0 0 1 0 5.4M16.8 14.2A5.2 5.2 0 0 1 20.2 19"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M3.5 8.5a13 13 0 0 1 17 0M6.5 12a9 9 0 0 1 11 0M9.5 15.5a4 4 0 0 1 5 0"/><circle cx="12" cy="19" r=".8" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-signal" viewBox="0 0 24 24"><path d="M4 19v-3M9 19v-6M14 19V9M19 19V5"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.6"/><rect x="13" y="4" width="7" height="7" rx="1.6"/><rect x="4" y="13" width="7" height="7" rx="1.6"/><rect x="13" y="13" width="7" height="7" rx="1.6"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.2 5.2l1.6 1.6M17.2 17.2l1.6 1.6M18.8 5.2l-1.6 1.6M6.8 17.2l-1.6 1.6"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2.5 5 13.5h6l-1 8 8-11h-6l1-8Z"/></symbol>
+</svg>
+
+<div class="page">
+  <header class="page-head">
+    <div>
+      <p class="kicker">RAYNEX · ANDROID · 设置规划</p>
+      <h1>App 设置、游戏设置、局内菜单一起规划</h1>
+      <p class="sub">三处设置用一套「作用范围」语言：<b>全部游戏</b>只在 App 设置里改；<b>本款游戏</b>在游戏库的这款设置里改；<b>本局</b>在游戏内齿轮菜单里改。每行都标范围，鼠标停上去写清楚存在哪、什么时候生效、还有哪一处能改。虚线框是三处共用的那一行。</p>
+    </div>
+    <div class="toolbar" aria-label="原型页面切换">
+      <div class="seg" role="group" aria-label="页面">
+        <button type="button" data-page="app" class="is-active"><svg class="icon"><use href="#i-gear"/></svg>App 设置</button>
+        <button type="button" data-page="game"><svg class="icon"><use href="#i-sliders"/></svg>游戏设置</button>
+        <button type="button" data-page="ingame"><svg class="icon"><use href="#i-gamepad"/></svg>局内菜单</button>
+      </div>
+      <div class="tool-sep"></div>
+      <label class="preview-toggle" title="打开后显示尚未接入的规划行，并画出真正属于本页的行">
+        <input type="checkbox" id="showPlanned" checked> 开发预览
+      </label>
+    </div>
+  </header>
+
+  <section class="device-wrap">
+    <div class="device">
+      <div class="screen" id="screen">
+        <div class="statusbar" aria-hidden="true"><span>21:42</span><span class="status-right"><svg class="icon"><use href="#i-signal"/></svg><svg class="icon"><use href="#i-wifi"/></svg><span class="battery"></span></span></div>
+
+        <!-- ===== 游戏库（有 App 设置 / 游戏设置时的底座） ===== -->
+        <div class="shelf" id="shelf">
+          <div class="topbar">
+            <div class="top-left">
+              <span class="app-mark">R</span>
+              <span class="tab on">游戏库</span>
+              <span class="tab" id="tabOnline">联机</span>
+              <button class="clock" data-tip="app.settings" aria-label="App 设置"><svg class="icon"><use href="#i-gear"/></svg></button>
+            </div>
+            <div class="top-right">
+              <button class="circle" data-tip="controllers.quick" aria-label="手柄"><svg class="icon"><use href="#i-gamepad"/></svg></button>
+              <button class="circle" data-tip="game.settings" aria-label="游戏设置"><svg class="icon"><use href="#i-sliders"/></svg></button>
+            </div>
+          </div>
+          <div class="coverflow" id="coverflow">
+            <div class="cover l2"></div>
+            <div class="cover l1"><span class="name">星露谷物语</span></div>
+            <div class="cover mid"><span class="name">塞尔达传说 王国之泪</span></div>
+            <div class="cover r1"><span class="name">马力欧卡丁车 8</span></div>
+            <div class="cover r2"></div>
+          </div>
+          <div class="shelf-grid" id="shelfGrid">
+            <div class="grid-head">
+              <h3>全部游戏</h3>
+              <button class="mini-btn" id="gridDone">封面流</button>
+              <button class="mini-btn" data-tip="app.settings"><svg class="icon" style="width:13px;height:13px;vertical-align:-2px"><use href="#i-gear"/></svg> 设置</button>
+            </div>
+            <div class="grid">
+              <div class="grid-item"><div class="thumb"><span class="state"></span></div><span class="label">王国之泪</span></div>
+              <div class="grid-item"><div class="thumb long"><span class="state"></span></div><span class="label">马力欧卡丁车 8</span></div>
+              <div class="grid-item"><div class="thumb"><span class="state warn"></span></div><span class="label">异度神剑 3</span></div>
+              <div class="grid-item"><div class="thumb"></div><span class="label">星露谷物语</span></div>
+              <div class="grid-item"><div class="thumb long"><span class="state"></span></div><span class="label">斯普拉遁 3</span></div>
+              <div class="grid-item"><div class="thumb"></div><span class="label">空洞骑士</span></div>
+              <div class="grid-item"><div class="thumb long"></div><span class="label">火焰纹章 风花雪月</span></div>
+              <div class="grid-item"><div class="thumb"><span class="state"></span></div><span class="label">动物森友会</span></div>
+            </div>
+          </div>
+          <div class="stable-menu" id="stableMenu" data-tip="stable.menu"></div>
+        </div>
+
+        <!-- ===== 游戏画面（局内菜单的底座） ===== -->
+        <div class="game" id="gameScene" aria-hidden="true">
+          <div class="sky-orb"></div>
+          <div class="ridge"></div><div class="ridge r2"></div><div class="ridge r3"></div>
+          <div class="game-hud"><span class="k">探索</span><span class="q">起始高地 · 游戏画面占位</span></div>
+          <div class="minimap"></div>
+          <button class="gear" id="gearBtn" data-tip="ingame.gear" aria-label="打开游戏内菜单"><svg class="icon"><use href="#i-gear"/></svg></button>
+          <div class="sheet-scrim" id="igScrim"></div>
+          <div class="confirm" id="exitConfirm">
+            <div class="confirm-card">
+              <h4>退出游戏？</h4>
+              <p>请先在游戏内保存进度；尚未保存的进度会丢失。</p>
+              <div style="display:flex;gap:8px;margin-top:16px">
+                <button class="mini-btn" id="exitCancel" style="flex:1;padding:9px">取消</button>
+                <button class="mini-btn" id="exitOk" style="flex:1;padding:9px;background:var(--danger);border-color:var(--danger);color:#241414;font-weight:700">退出游戏</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===== 右侧抽屉（App 设置 / 游戏设置 / 局内菜单 共用） ===== -->
+        <aside class="drawer" id="drawer" aria-label="设置抽屉">
+          <div class="grabber" aria-hidden="true"><i></i></div>
+          <header class="d-head" id="drawerHead">
+            <button class="back" id="drawerBack" aria-label="返回上一级"><svg class="icon"><use href="#i-back"/></svg></button>
+            <div class="d-title">
+              <p class="eyebrow" id="drawerEyebrow">App 设置</p>
+              <h3 id="drawerTitle">全部游戏</h3>
+              <p class="d-sub" id="drawerSub">所有游戏共用</p>
+            </div>
+            <button class="close" id="drawerClose">关闭</button>
+          </header>
+          <div class="d-body" id="drawerBody"></div>
+        </aside>
+
+        <div class="toast" id="toast"></div>
+      </div>
+    </div>
+    <div class="device-caption"><b>可交互原型</b> · 844×390 横屏 · 右上齿轮开 App 设置，调节图标开游戏设置；局内页面里点齿轮开菜单 · 鼠标停在任意一行看它的归属</div>
+  </section>
+
+  <section class="notes">
+    <article class="note-card">
+      <h2>现在的问题</h2>
+      <ul class="kv">
+        <li><b>同一件事在两处各拨一次。</b>帧率浮层（App 设置的开关+位置、局内菜单的开关）、手机陀螺仪（App 设置、局内）、面键布局（App 设置、局内）、本地无线 / Nextendo（App 设置、局内）都各画了一次。</li>
+        <li><b>按款的项混进了 App 设置。</b>画质现在是 App 全局一行；引擎侧（<code>game_settings.v1.json</code>）画质提升、帧率、满屏都是按款。</li>
+        <li><b>游戏设置里找不到东西。</b>补丁、金手指、mod、帧率、满屏、画面分在优化 / 画面 / 声效 / 语言 / 存档 / 控制 6 组里；控制只在局内能改。</li>
+        <li><b>局内菜单和游戏设置对不上。</b>局内有「按键 / 操控 / 画面 / 优化 / 联机 / 存档」六组，游戏设置是另外六组；同一个开关名字、顺序都不一样。</li>
+        <li><b>「临时」占位 8 行。</b>游戏设置里 60 帧、帧率档位、亮度、长按 ZL/ZR、按键不透明度、金手指都是标了「临时」的死行。</li>
+      </ul>
+    </article>
+
+    <article class="note-card">
+      <h2>怎么改：一格只放一处，其余是入口</h2>
+      <table class="map">
+        <tr><th>作用范围</th><th>只在这里改</th><th>别处怎么出现</th></tr>
+        <tr><td><b>全部游戏</b></td><td>App 设置（游戏库齿轮）</td><td>游戏设置 / 局内菜单只给一行「去 App 设置」，带当前值</td></tr>
+        <tr><td><b>本款游戏</b></td><td>游戏设置（封面右上调节图标）</td><td>局内菜单里同一项：只读显示值 +「在游戏设置里改」；下一次起局生效的不放进局内可点</td></tr>
+        <tr><td><b>本局</b></td><td>局内菜单（齿轮 / 四指）</td><td>先改的都存下来：虚拟按键、音量、亮度、震动、体感、浮层开关、摇杆固定；游戏设置里显示成「上次改的值」</td></tr>
+      </table>
+      <p style="margin-top:10px"><b>面板统一成右侧抽屉</b>，三处都是 440dp 宽、全高、从右滑出，左侧保留画面 / 封面；子页在同一抽屉里推进去，带返回。分组顺序统一为：<span class="tag">画面</span><span class="tag">声音</span><span class="tag">操控</span><span class="tag">联机</span><span class="tag">增强</span><span class="tag">存档</span>。</p>
+      <p><b>一刀切掉的重复：</b>App 设置不再有画质（改成按款）；局内菜单不再有面键布局、本地无线 / Nextendo、帧率浮层位置；这三样只保留一行指路。新加「声音」组（静音时出声、混音、输出设备、虚拟环绕），键名和 iOS 整页设置对齐。</p>
+    </article>
+
+    <article class="note-card">
+      <h2>新版图</h2>
+      <ul class="kv">
+        <li><b>App 设置</b> <span class="tag">全部游戏</span>：游戏库（游戏目录 / 导入 / 在手机上出包 / 数据夹）· 界面（主题、语言）· 性能浮层（开关、位置）· 性能（全局画质偏好、GPU 驱动、就绪检查）· 联机（Nextendo 账号、本地无线默认）· 手柄（已连接、面键、按键触感）· 帮助与进阶 · 关于。</li>
+        <li><b>游戏设置</b> <span class="tag">本款游戏</span>：概览（上次玩、时长、存档时间）· 画面（画质提升、帧率 + 档位、满屏、主机模式）· 声音（音量、输出设备、虚拟环绕）· 操控（体感、震动、长按 ZL/ZR、按键布局入口、灵敏度）· 联机（本地无线 / Nextendo 的本款连接状态）· 增强（社区补丁、金手指、Mod、即时快照）· 存档与数据（存档管理、截图、游戏数据）· 危险区（删除）。</li>
+        <li><b>局内菜单</b> <span class="tag">本局</span>：3 个快捷（虚拟按键、音量、亮度）+ 画面浮层 / 摇杆固定两行 + 联机、操控与按键、画面入口 + 退出。<b>行上带搜索框</b>，找不到就输关键词：命中分「本局」「本款」「全部游戏」三段，点后面的跳过去。</li>
+        <li><b>状态写着「生效时机」</b>：本局 / 下一次起局 / 立即；只读行不画成能点的样子。</li>
+      </ul>
+      <p style="margin-top:9px;font-size:11px;color:var(--muted-2)">原型按 844×390 dp 横屏手机画；虚线框 = 三处共用的同一行，开发预览关掉后只留已完成的行。行表见 <code>docs/设计_安卓设置.md</code>（第 8 节是 iPhone / iPad 现状对照）。</p>
+    </article>
+  </section>
+</div>
+
+<div class="tip" id="tip" role="tooltip"></div>
+
+<script>
+(function () {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+
+  const state = {
+    page: 'app',
+    sub: null,                 // 'enhance' | 'readiness' | 'online' | 'ingame-search' | ...
+    drawerOpen: true,
+    planned: true,
+    theme: 'dark',
+    grid: false,
+    stableMenu: false,
+    ingameOpen: true,
+    values: {
+      libraryView: 'cover', theme: 'dark', uiLang: 'system',
+      hud: true, hudPos: '左上', quality: '标准', driver: '系统驱动',
+      nextendo: '未登录', padFace: '自动', touchHaptics: true,
+      gamesDir: 2,
+      // 联机（全部游戏共用；与 macOS 启动器同一套键 S2ALdnMode / S2ALdnHost / S2ALdnAddress）
+      ldnMode: '自动', ldnHost: false, ldnAddress: '', relayStatus: 'idle',
+      fps60: true, fpsPick: '自动', fullscreen: true, docked: '掌机', volume: 80,
+      audioDevice: '自动', vsSpeakers: false, vsHeadphones: true,
+      motion: true, rumble: true, rumbleLevel: '标准', holdLock: true,
+      patchCount: 3, cheatCount: 2, modCount: 1, snapshot: true,
+      brightness: 65, virtualPad: true, stickLock: false
+    },
+    toggles: {
+      fps60: true, fullscreen: true, motion: true, rumble: true, holdLock: true, snapshot: true,
+      hud: true, touchHaptics: true, vsSpeakers: false, vsHeadphones: true, virtualPad: true, stickLock: false,
+      gyro: true, phoneRumble: true, padRumble: false, silentMode: true, mixOthers: false
+    }
+  };
+
+  // ---------- 行数据 ----------
+  // kind: toggle / value(只读) / action / choice / slider / link / login
+  // scope: global / game / session
+  // done: 现在已接入；todo: 规划中（开发预览才出现）
+  const HEADERS = {
+    app:  { eyebrow: 'App 设置', title: '全部游戏', sub: '所有游戏共用 · 改完立即存' },
+    game: { eyebrow: '游戏设置', title: '塞尔达传说 王国之泪', sub: 'TOTK · 32 小时 10 分 · 存档 21:38' },
+    ingame: { eyebrow: '局内', title: '游戏内菜单', sub: '只放本局调整' }
+  };
+
+  function R(kind, label, sub, extra) { return Object.assign({ kind, label, sub }, extra || {}); }
+
+  const PAGES = {
+    app: () => [
+      { title: '游戏库', scope: 'global', note: '游戏只从这些目录导入；文件原地不动。', rows: [
+        R('action', '游戏目录', state.values.gamesDir + ' 个目录 · 本机存储、SD 卡', { icon: 'i-folder', scope: 'global', done: true }),
+        R('action', '导入游戏', '放进「放这里导入」，启动 / 回前台自动扫描', { icon: 'i-upload', scope: 'global', done: true }),
+        R('action', '在手机上出包', '从手机上的资源包生成可玩的包（测试中）', { icon: 'i-package', scope: 'global', done: true }),
+        R('value', '游戏库视图', '', { icon: 'i-grid', scope: 'global', todo: true, note: '规划：封面流 / 网格一键切换；现在封面流和网格都在库页顶部' })
+      ]},
+      { title: '界面', scope: 'global', rows: [
+        R('choice', '主题', '深色 / 浅色 / 跟随系统', { icon: 'i-sun', scope: 'global', todo: true, options: ['跟随系统', '深色', '浅色'], valueKey: 'theme', values: { '深色': 'dark', '浅色': 'light', '跟随系统': 'dark' }, note: '规划：现在只有深色' }),
+        R('value', '界面语言', '跟随系统', { icon: 'i-language', scope: 'global', done: true })
+      ]},
+      { title: '性能浮层', scope: 'global', note: '局内菜单里也有一行同一个开关，就地切；位置只在这里改。', rows: [
+        R('toggle', '显示性能浮层', 'FPS、内存和温度；FPS 为成功提交速率', { icon: 'i-gauge', scope: 'global', done: true, key: 'hud', also: '局内菜单「画面」里也是这一个开关' }),
+        R('action', '浮层位置', '上中或四角', { icon: 'i-move', scope: 'global', done: true, value: '左上', also: '局内菜单只读显示位置' })
+      ]},
+      { title: '性能', scope: 'global', note: '画质现在是所有游戏共用的默认值；每款不同就在游戏设置里改，改过的游戏也不再跟这里走。', rows: [
+        R('action', '默认画质', '高画质 / 更省电；各款没单独设过就用这个', { icon: 'i-sliders', scope: 'global', done: true, value: '标准', sub2: '画质提升在引擎里是按款的，这里只是默认值' }),
+        R('action', '导入第三方驱动', 'Turnip 等 Vulkan 驱动，下次起局生效', { icon: 'i-cpu', scope: 'global', done: true, value: '系统驱动' }),
+        R('action', 'GPU 就绪检查', '整理一页可复制的报告', { icon: 'i-info', scope: 'global', done: true })
+      ]},
+      { title: '联机', scope: 'global', note: '房间仍由游戏内创建 / 加入；这里只管模式和账号。点进去改：Mac 启动器「本地无线」里是同一套键。', rows: [
+        R('action', '本地无线', '自动 / 指定 IP · 本机托管 · 中继地址', { icon: 'i-link', scope: 'global', done: true, value: ldnStatusText(), goto: 'online' }),
+        R('action', '在线联机（Nextendo）', '登录 / 退出 / 账号', { icon: 'i-globe', scope: 'global', done: true, valueKey: 'nextendo', goto: 'online' })
+      ]},
+      { title: '手柄', scope: 'global', rows: [
+        R('action', '已连接的手柄', '列出已连接手柄与电量', { icon: 'i-gamepad', scope: 'global', done: true, value: '2 个' }),
+        R('choice', '手柄按键布局', '所有手柄共用；自定义在游戏内改', { icon: 'i-keyboard', scope: 'global', done: true, options: ['自动', 'Switch', 'Xbox'], valueKey: 'padFace', also: '局内菜单「操控」里同一项，改哪边都生效' }),
+        R('toggle', '按键触感', '按虚拟按键时轻震一下', { icon: 'i-hand', scope: 'global', done: true, key: 'touchHaptics' })
+      ]},
+      { title: '声音', scope: 'global', note: '和 iOS 整页设置的「屏幕」组同两个键，三端对齐。', rows: [
+        R('toggle', '静音模式下也播放声音', '设备静音时游戏照常出声', { icon: 'i-volume', scope: 'global', todo: true, key: 'silentMode' }),
+        R('toggle', '与其他 App 混音', '别的 App 的音乐、播客和游戏一起放', { icon: 'i-volume', scope: 'global', todo: true, key: 'mixOthers' }),
+        R('action', '输出设备', '自动 / 扬声器 / 耳机 / 外部', { icon: 'i-phone', scope: 'global', todo: true, value: '自动', sub2: 'iOS 现在在按款的画面组；对齐前先不放进本款' }),
+        R('toggle', '扬声器虚拟环绕', '', { icon: 'i-volume', scope: 'global', todo: true, key: 'vsSpeakers' }),
+        R('toggle', '耳机虚拟环绕', '', { icon: 'i-volume', scope: 'global', todo: true, key: 'vsHeadphones' })
+      ]},
+      { title: '帮助与进阶', scope: 'global', note: '诊断相关的入口都在这里，默认收起，不混进日常设置。', rows: [
+        R('action', '排错指南', '游戏起不来 / 画面异常时先看这里', { icon: 'i-info', scope: 'global', done: true }),
+        R('toggle', '开发工具', '诊断导出、调试页、性能浮层里没有的技术信息', { icon: 'i-cpu', scope: 'global', done: true, value: '关' })
+      ]},
+      { title: '关于', scope: 'global', rows: [
+        R('value', '版本', '', { icon: 'i-info', scope: 'global', done: true, value: '0.6.13' })
+      ]}
+    ],
+    game: () => [
+      { title: '概览', rows: [
+        R('value', '上次游玩', '今天 21:12 · 32 小时 10 分', { icon: 'i-clock', scope: 'game', done: true }),
+        R('value', '存档', '最近保存 21:38', { icon: 'i-archive', scope: 'game', done: true }),
+        R('action', '新增游戏目录…', '这款的资源包从哪个文件夹来', { icon: 'i-folder', scope: 'global', done: true })
+      ]},
+      { title: '画面', scope: 'game', note: '这一组都按这款存，改了下次起局生效。', rows: [
+        R('action', '画质提升', '标准 / 2D 专用 / 锐利放大 / FSR', { icon: 'i-layers', scope: 'game', done: true, value: '标准', also: 'App 设置的「默认画质」只在这款没设过时生效' }),
+        R('toggle', '帧率', '开着用社区帧率补丁，关掉回游戏原帧率', { icon: 'i-bolt', scope: 'game', done: true, key: 'fps60', also: '补丁打开后这也是一行补丁开关' }),
+        R('choice', '帧率档位', '60 / 120 帧；跑不满 120 会变慢', { icon: 'i-gauge', scope: 'game', done: true, options: ['自动', '60', '120'], valueKey: 'fpsPick', onlyIf: 'fps60' }),
+        R('toggle', '满屏', '按屏幕比例铺满；没有补丁时走我方通用满屏', { icon: 'i-monitor', scope: 'game', done: true, key: 'fullscreen', also: '有满屏补丁时这也是一行补丁开关' }),
+        R('choice', '运行模式', '主机模式分辨率更高，掌机更省电', { icon: 'i-cpu', scope: 'game', done: true, options: ['掌机', '主机'], valueKey: 'docked', also: '局内菜单「画面」可当场热切' })
+      ]},
+      { title: '声音', scope: 'game', rows: [
+        R('slider', '游戏音量', '本款音量，0–100', { icon: 'i-volume', scope: 'game', done: true, valueKey: 'volume', also: '局内快捷块里同一个值' }),
+        R('action', '输出设备与虚拟环绕', '', { icon: 'i-phone', scope: 'global', todo: true, value: '自动', goto: 'app', sub2: '全部游戏共用；在 App 设置的「声音」里改' })
+      ]},
+      { title: '操控', scope: 'game', rows: [
+        R('toggle', '体感', '使用手机陀螺仪或手柄响应体感操作', { icon: 'i-phone', scope: 'game', done: true, key: 'motion', also: '局内菜单「操控」里同一项，当场生效' }),
+        R('toggle', '震动', '随游戏反馈驱动手柄震动', { icon: 'i-vibrate', scope: 'game', done: true, key: 'rumble' }),
+        R('choice', '震动强度', '弱 / 标准 / 强 / 震爆我', { icon: 'i-vibrate', scope: 'game', todo: true, options: ['弱', '标准', '强'], valueKey: 'rumbleLevel' }),
+        R('toggle', '按住锁定 ZL / ZR', '长按锁定为按住，再点一下松开', { icon: 'i-lock', scope: 'game', todo: true, key: 'holdLock' }),
+        R('action', '虚拟按键布局', '编辑位置、大小、透明度', { icon: 'i-move', scope: 'game', done: true, value: '默认', also: '局内菜单「操控」里同一入口' }),
+        R('action', '摇杆', '固定摇杆 / 灵敏度 / 死区', { icon: 'i-gamepad', scope: 'game', todo: true, value: '浮动' }),
+        R('action', '游戏语言', '跟随系统', { icon: 'i-language', scope: 'game', done: true, value: '简体中文' })
+      ]},
+      { title: '联机', scope: 'game', note: '这一组全是全部游戏共用的；点进来只改共用的那份，改完这款也一起变。', rows: [
+        R('action', '本地无线', '自动 / 指定 IP · 本机托管 · 中继地址', { icon: 'i-link', scope: 'global', done: true, value: ldnStatusText(), goto: 'online' }),
+        R('action', '在线联机（Nextendo）', '登录 / 退出 / 账号', { icon: 'i-globe', scope: 'global', done: true, valueKey: 'nextendo', goto: 'online' })
+      ]},
+      { title: '增强', scope: 'game', rows: [
+        R('action', '社区补丁', '画面与帧率补丁，同组限选一个', { icon: 'i-sparkles', scope: 'game', done: true, value: '3 项', goto: 'enhance' }),
+        R('toggle', '金手指', 'Breeze 格式，逐条开关，约 1 秒生效', { icon: 'i-sparkles', scope: 'game', done: true, value: '2 / 5', also: '局内菜单「增强」里同一页，开着游戏也能改' }),
+        R('action', 'Mod（资源替换）', 'romfs 资源替换，下次起局生效', { icon: 'i-package', scope: 'game', done: true, value: '1 个' }),
+        R('toggle', '即时快照', '保存 / 读取一帧现场', { icon: 'i-snapshot', scope: 'game', todo: true, key: 'snapshot' })
+      ]},
+      { title: '存档与数据', scope: 'game', rows: [
+        R('action', '存档管理', '导入 / 导出 / 备份', { icon: 'i-archive', scope: 'game', done: true }),
+        R('action', '截图文件夹', '游戏内截图存这里', { icon: 'i-snapshot', scope: 'game', todo: true }),
+        R('value', '游戏数据', '本机', { icon: 'i-folder', scope: 'game', done: true })
+      ]},
+      { title: '危险区', scope: 'game', danger: true, rows: [
+        R('action', '删除游戏', '保留存档；不会恢复', { icon: 'i-power', scope: 'game', done: true, danger: true })
+      ]}
+    ],
+    ingame: () => {
+      const quick = { quick: true, rows: [
+        { kind: 'quickToggle', label: '虚拟按键', key: 'virtualPad', icon: 'i-gamepad', scope: 'session', done: true },
+        { kind: 'quickSlider', label: '游戏音量', valueKey: 'volume', icon: 'i-volume', scope: 'session', done: true },
+        { kind: 'quickSlider', label: '亮度', valueKey: 'brightness', icon: 'i-sun', scope: 'session', done: true }
+      ]};
+      return [quick,
+      { title: '画面', scope: 'session', rows: [
+        R('toggle', '性能浮层', 'App 设置里同一个开关', { icon: 'i-gauge', scope: 'global', done: true, key: 'hud', goto: 'app' }),
+        R('toggle', '摇杆固定', '拇指停住时摇杆不回收', { icon: 'i-gamepad', scope: 'session', todo: true, key: 'stickLock' })
+      ]},
+      { title: '', scope: 'session', rows: [
+        R('action', '联机', '本地无线 · 在线联机', { icon: 'i-link', scope: 'global', done: true, value: ldnStatusText() + ' · ' + state.values.nextendo, goto: 'online', sub2: '全部游戏共用；在这里也能改' }),
+        R('action', '操控与按键', '陀螺仪 · 震动 · 震动强度 · 虚拟按键 · 摇杆', { icon: 'i-sliders', scope: 'session', done: true }),
+        R('action', '画面', '主机模式 · 按键透明度 · 外接屏', { icon: 'i-monitor', scope: 'session', done: true }),
+        R('action', '增强', '金手指 · 社区补丁', { icon: 'i-sparkles', scope: 'session', done: true })
+      ]},
+      { title: '游戏设置里改（本款）', scope: 'game', note: '这几行只读；要改就去游戏设置，或者搜到那一项按提示跳过去。', rows: [
+        R('value', '画质提升', '', { icon: 'i-layers', scope: 'game', done: true, value: '标准', jump: true }),
+        R('value', '满屏', '', { icon: 'i-monitor', scope: 'game', done: true, value: '开', jump: true }),
+        R('value', '帧率', '', { icon: 'i-bolt', scope: 'game', done: true, value: '60 帧 · 自动', jump: true })
+      ]},
+      { title: '全部游戏（App 设置）', scope: 'global', note: '下面这些不在局内改，只指路。', rows: [
+        R('action', '性能浮层位置', '', { icon: 'i-move', scope: 'global', done: true, value: '左上', goto: 'app' }),
+        R('action', '手柄按键布局', '', { icon: 'i-keyboard', scope: 'global', done: true, value: '自动', goto: 'app' })
+      ]},
+      { title: '危险区', scope: 'session', danger: true, rows: [
+        R('action', '退出游戏', '请先在游戏内保存进度', { icon: 'i-power', scope: 'session', done: true, danger: true, exit: true })
+      ]}];
+    }
+  };
+
+  // 联机子页：照 macOS 启动器「本地无线」组（ShellSettingsView.ldnModeRow / ldnHostRow / showsLdnAddress）+
+  //   Mac 设置定义的 nextendo（在线联机 Nextendo 登录）；安卓现有 AndroidLdnSettings / AndroidNextendoSettings 直接搬进来
+  function onlinePage() {
+    const v = state.values;
+    const mode = v.ldnMode;
+    const out = [];
+    out.push({ title: '本地无线', scope: 'global', note: 'Mac、iPhone、安卓用同一套：所有玩家填同一个中继；中继端游戏保持前台。中继 TCP 30456；不收 IPv6。改完完整退出 App 重开才生效。', rows: [
+      R('choice', '联机模式', '自动：游戏要联机时自动加入局域网，并探测同网 Switch 房间；指定 IP：中继地址由玩家填', { icon: 'i-link', scope: 'global', done: true, options: ['自动', '指定 IP', '与 Switch 联机'], valueKey: 'ldnMode' })
+    ]});
+    if (mode === '与 Switch 联机') {
+      out.push({ title: '与 Switch 联机', scope: 'global', note: '走 ldn_mitm 局域网协议（UDP / TCP 11452）；Mac 启动器的下拉里有这一项，但引擎只认 S2A_LDN_MITM，选了游戏仍按自动模式联网。三端先在 Host 里认这个值才能上。', rows: [
+        R('value', '现在选了这一项', '按自动模式联网；联机设置里的托管 / 地址都不生效', { icon: 'i-gamepad', scope: 'global', todo: true, value: '未接入', warn: true })
+      ]});
+    }
+    if (mode === '指定 IP') {
+      const rows = [
+        R('toggle', '由本机托管中继', '这台机器开着 App 就在所有网卡监听 30456；只在信任的网络里用', { icon: 'i-cpu', scope: 'global', done: true, key: 'ldnHost' })
+      ];
+      if (!v.ldnHost) {
+        rows.push(R('text', '中继 IPv4 地址', '所有玩家填同一个可达 IPv4（局域网、公网或 VPN 里），不带端口', { icon: 'i-globe', scope: 'global', done: true, key: 'ldnAddress', placeholder: '192.168.1.2' }));
+        const check = ipv4Check(v.ldnAddress);
+        if (check) rows.push(R('value', '地址不对', check.text, { icon: 'i-info', scope: 'global', done: true, warn: true }));
+        rows.push(R('test', '测试连接', check ? '先填对地址，或用它连一下试试' : '连一下这个中继的 30456，确认网络可达', { icon: 'i-bolt', scope: 'global', done: true, value: v.relayStatus === 'ok' ? '已连上' : v.relayStatus === 'fail' ? '连不上' : '' }));
+        rows[rows.length - 1].label = v.relayStatus === 'ok' ? '重新测试' : '测试连接';
+      } else {
+        rows.push(R('value', '我的 IPv4', '托管时把这一行地址告诉其他玩家；下面这串是原型示例', { icon: 'i-info', scope: 'global', done: true, value: localIp() }));
+      }
+      out.push({ title: '中继', scope: 'global', rows });
+    }
+    out.push({ title: '在线联机（Nextendo）', scope: 'global', note: '登录后即可在线联机；所有人的游戏版本要和 Nextendo 支持的一致。改完请完全退出 App 再打开。', rows: [
+      R('toggle', '启用在线联机', '关掉时游戏照常离线玩', { icon: 'i-globe', scope: 'global', done: true, key: 'nextendoEnabled' }),
+      Object.assign(R('login', v.nextendo === '未登录' ? '登录 Nextendo' : '已登录：' + v.nextendo, v.nextendo === '未登录' ? '跳到浏览器授权，回到 App 自动登录' : '账号、好友码；点一下退出登录',
+        { icon: 'i-globe', scope: 'global', done: true, value: v.nextendo === '未登录' ? '' : v.nextendo }), { login: true })
+    ]});
+    out.push({ title: '和 macOS 启动器的差别', scope: 'global', note: '这里以 macOS「本地无线」组为准做结构；下面两条是 Mac 那边现在对不上的地方，三端对齐前先按这里说的做。', rows: [
+      R('value', 'Mac 下拉只有两项', '自动 / 指定 IP；「与 Switch 联机」在 Mac 那版不出现', { icon: 'i-info', scope: 'global', todo: true, value: 'Mac 两项' }),
+      R('value', 'Mac 没有 Nextendo 界面', '键有定义，启动器设置里没有这一行', { icon: 'i-globe', scope: 'global', todo: true, value: 'Mac 无入口' })
+    ]});
+    return out;
+  }
+
+  function ipv4Check(addr) {
+    const a = (addr || '').trim();
+    if (!a) return { empty: true, text: '还没填；留空不会自动回到自动模式，游戏会连不上联机' };
+    const parts = a.split('.');
+    if (parts.length !== 4) return { text: '「' + a + '」不是 IPv4；要四个 0–255 的数字，用点隔开，不带端口' };
+    for (const p of parts) {
+      if (!/^\d{1,3}$/.test(p) || (p.length > 1 && p[0] === '0') || Number(p) > 255) return { text: '「' + a + '」不是 IPv4；要四个 0–255 的数字，用点隔开，不带端口' };
+    }
+    return null;
+  }
+  function localIp() { return '192.168.1.23'; }
+
+  function ldnStatusText() {
+    const v = state.values;
+    if (v.ldnMode === '自动') return '自动';
+    if (v.ldnMode === '与 Switch 联机') return '与 Switch 联机 · 未接入';
+    if (v.ldnHost) return '指定 IP · 托管 ' + localIp();
+    return '指定 IP · ' + (ipv4Check(v.ldnAddress) ? '未填地址' : v.ldnAddress);
+  }
+
+  // 子页（游戏设置里的增强）
+  const ENHANCE = [
+    { title: '社区补丁', scope: 'game', note: '同组限选一个，下次启动生效。', rows: [
+      R('toggle', '满屏补丁（按屏幕比例自动选）', '社区 · 我方已验', { icon: 'i-monitor', scope: 'game', done: true, key: 'fullscreen' }),
+      R('toggle', '60 帧（分屏）', '社区 · 未经验证', { icon: 'i-bolt', scope: 'game', done: true, key: 'fps60' }),
+      R('value', '分辨率 2560×1440（主机模式）', '社区 · 我方已验', { icon: 'i-layers', scope: 'game', done: true, value: '关' })
+    ]},
+    { title: '金手指', scope: 'game', note: '开着游戏也能改，约 1 秒生效。', rows: [
+      R('toggle', '无限卢比', 'Breeze', { icon: 'i-sparkles', scope: 'game', done: true, key: 'fps60' }),
+      R('toggle', '不消耗耐力', 'Breeze', { icon: 'i-sparkles', scope: 'game', done: true, key: 'fullscreen' }),
+      R('toggle', '满血', 'Breeze', { icon: 'i-sparkles', scope: 'game', done: true, key: 'motion' })
+    ]},
+    { title: 'Mod（资源替换）', scope: 'game', rows: [
+      R('action', '导入 Mod（zip / 文件夹）', '要带 romfs/；按文件夹名顺序叠', { icon: 'i-upload', scope: 'game', done: true }),
+      R('action', '已导入的 Mod', '1 个 · 下次起局生效', { icon: 'i-package', scope: 'game', done: true, value: '1' })
+    ]}
+  ];
+
+  const TIPS = {
+    'app.settings': 'App 设置：全部游戏共用的项只在这里改。',
+    'game.settings': '游戏设置：正中这一款自己的画质、帧率、满屏、声音、操控、补丁、存档。',
+    'controllers.quick': '手柄圆钮：列出已连接手柄；面键、触感在 App 设置的「手柄」里。',
+    'ingame.gear': '游戏内齿轮 / 四指：只放本局能改的；本款和全部游戏的行只读并指路。',
+    'stable.menu': '平板 / 大屏进设置时没有「右侧抽屉」这一层：四项分两列铺满，触屏区域做大。',
+  };
+  const SCOPES = { global: '全部游戏', game: '本款游戏', session: '本局' };
+  const SCOPE_TIP = {
+    global: v => '作用范围：全部游戏。只在 App 设置里改' + (v ? '；当前「' + v + '」' : '') + '。',
+    game: v => '作用范围：本款游戏。存在这款的设置里' + (v ? '；当前「' + v + '」' : '') + '；改了下次起局生效（标了立即的除外）。',
+    session: v => '作用范围：本局。改了当场生效，下次进游戏沿用你上次改的值' + (v ? '；当前「' + v + '」' : '') + '。'
+  };
+  const KIND_DESC = {
+    toggle: '开关', value: '只读', action: '点开', choice: '分段选择', slider: '滑条', login: '登录', text: '输入', test: '测试'
+  };
+  const INGAME_SCOPES_TIP = {
+    quickToggle: v => '本局开关，当场生效；游戏设置里显示上次改的值。',
+    quickSlider: v => '本局改，当场生效；游戏设置里同一个值。'
+  };
+
+  let current = 'app';
+
+  function byKey(key) {
+    for (const pg of ['app', 'game']) for (const g of PAGES[pg]()) for (const r of g.rows) if (r.key === key) return r;
+    return null;
+  }
+
+  function tipFor(page, row) {
+    if (row.kind === 'quickToggle' || row.kind === 'quickSlider') return INGAME_SCOPES_TIP[row.kind](row.label);
+    let v = row.value;
+    if (v == null && row.valueKey) v = state.values[row.valueKey];
+    if (v == null && row.key) v = state.toggles[row.key] ? '开' : '关';
+    if (row.key === 'hud') v = state.toggles.hud ? '开' : '关';
+    const parts = [];
+    parts.push('<span class="k">[' + SCOPES[row.scope] + ']</span>' + row.label + (KIND_DESC[row.kind] ? ' · ' + KIND_DESC[row.kind] : ''));
+    if (row.todo) parts.push('规划中，这一版没有接入；开发预览关掉就不显示。');
+    else parts.push(SCOPE_TIP[row.scope](v));
+    if (row.also) parts.push('另一处：' + row.also + '。');
+    if (row.note) parts.push(row.note);
+    if (page === 'game' && row.scope === 'game' && row.sub) parts.push(row.sub);
+    return parts.join('<br>');
+  }
+
+  // ---------- 渲染 ----------
+  function el(tag, cls, html) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (html != null) n.innerHTML = html;
+    return n;
+  }
+  function icon(id) { return '<svg class="icon"><use href="#' + id + '"/></svg>'; }
+
+  function renderRow(page, row) {
+    const isQuick = row.kind === 'quickToggle' || row.kind === 'quickSlider';
+    let node;
+    if (isQuick) {
+      node = el('button', 'quick' + (row.kind === 'quickToggle' && state.toggles[row.key] ? ' on' : ''));
+      node.type = 'button';
+      node.innerHTML = '<span class="row-icon">' + icon(row.icon) + '</span><span class="qlabel">' + row.label + '</span>' +
+        '<span class="qstate">' + (row.kind === 'quickToggle' ? (state.toggles[row.key] ? '开' : '关') : state.values[row.valueKey] + '%') + '</span>';
+      if (row.kind === 'quickToggle') node.dataset.toggle = row.key;
+      else node.dataset.slider = row.valueKey;
+    } else {
+      const readonly = row.kind === 'value';
+      node = el('button', 'row' + (readonly ? ' static' : '') + (row.danger ? ' danger-row' : ''));
+      node.type = 'button';
+      if (row.goto) node.dataset.goto = row.goto;
+      if (row.exit) node.dataset.exit = '1';
+      if (row.jump) node.dataset.jump = '1';
+      if (row.goto === 'enhance') node.dataset.enhance = '1';
+      if (row.login) node.dataset.login = '1';
+      if (row.toggle || row.kind === 'toggle') node.dataset.rowToggle = row.key;
+      let value = '';
+      if (row.kind === 'toggle' && row.key && page === 'ingame') value = ''; // 局内开关只读显示在右侧文字
+      if (row.kind === 'toggle' && row.key && page !== 'ingame') {
+        // 开关
+      } else if (row.kind === 'toggle' && row.key) {
+        value = '';
+      }
+      if (row.kind === 'choice') {
+        const opts = row.options || [];
+        const cur = row.valueKey ? state.values[row.valueKey] : opts[0];
+        value = '<span class="seg-choice">' + opts.map(o => '<button type="button" class="' + (o === cur ? 'on' : '') + '"' + (row.todo ? ' disabled' : ' data-choice="' + row.valueKey + '" data-opt="' + o + '"') + '>' + o + '</button>').join('') + '</span>';
+      } else if (row.kind === 'slider') {
+        value = '<span class="row-value">' + state.values[row.valueKey] + '%</span>';
+      } else if (row.kind === 'text') {
+        const bad = ipv4Check(state.values[row.key]);
+        value = '<input class="text-input' + (bad ? ' invalid' : '') + '" id="in-' + row.key + '" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="' +
+          (row.placeholder || '') + '" value="' + (state.values[row.key] || '') + '" data-text="' + row.key + '">';
+      } else if (row.kind === 'test') {
+        value = (row.value ? '<span class="row-value">' + row.value + '</span>' : '') + '<span class="chev">' + icon('i-chevron') + '</span>';
+      } else if (row.kind === 'value') {
+        value = (row.value != null ? row.value : row.valueKey ? state.values[row.valueKey] : '') + '';
+        value = value ? '<span class="row-value">' + value + '</span>' : '';
+        if (row.jump) value += '<span class="chev">' + icon('i-chevron') + '</span>';
+      } else if (row.kind === 'toggle') {
+        const on = !!state.toggles[row.key];
+        if (page === 'ingame') {
+          value = '<span class="row-value">' + (on ? '开' : '关') + '</span><span class="chev">' + icon('i-chevron') + '</span>';
+        } else {
+          value = '<button class="switch" type="button" role="switch" aria-checked="' + on + '"' + (row.todo ? ' disabled' : '') + ' data-toggle="' + row.key + '"></button>';
+        }
+      } else {
+        const v = row.value || (row.valueKey ? state.values[row.valueKey] : '') || '';
+        if (v) value += '<span class="row-value">' + v + '</span>';
+        value += '<span class="chev">' + icon('i-chevron') + '</span>';
+      }
+      const sub = row.todo && !row.sub ? '规划中' : (row.sub2 || row.sub || '');
+      node.innerHTML = '<span class="row-icon">' + icon(row.icon || 'i-info') + '</span><span class="row-main"><span class="row-title">' + row.label +
+        (row.todo ? ' <span class="badge">规划</span>' : '') + '</span>' + (sub ? '<span class="row-sub' + (row.warn ? ' warn' : '') + '">' + sub + '</span>' : '') + '</span>' + value;
+    }
+    if (row.todo) node.classList.add('todo');
+    node.dataset.tip = (page) + ':' + row.label;
+    node._row = row;
+    node._page = page;
+    return node;
+  }
+
+  function renderHeader(page) {
+    const h = HEADERS[page];
+    const sub = current === 'enhance' ? { eyebrow: '游戏设置 · 增强', title: '增强', sub: '社区补丁 · 金手指 · Mod' }
+      : current === 'online' ? { eyebrow: 'App 设置 · 联机', title: '联机', sub: '本地无线 · 中继 · Nextendo（全部游戏共用）' }
+      : h;
+    $('#drawerEyebrow').textContent = sub.eyebrow;
+    $('#drawerTitle').textContent = sub.title;
+    $('#drawerSub').textContent = sub.sub;
+    $('#drawer').classList.toggle('ig-drawer', page === 'ingame');
+    $('#drawerBack').style.display = current === 'enhance' || current === 'online' ? '' : 'none';
+    $('#drawerHead').classList.toggle('sub', current === 'enhance' || current === 'online');
+  }
+
+  function render() {
+    current = state.sub === 'enhance' ? 'enhance' : state.sub === 'online' ? 'online' : state.page;
+    const page = current === 'online' ? 'app' : state.page;
+    renderHeader(page);
+    const body = $('#drawerBody');
+    body.innerHTML = '';
+
+    if (current === 'enhance') {
+      ENHANCE.forEach(sec => body.appendChild(section(page, sec)));
+      return;
+    }
+    if (current === 'online') {
+      onlinePage().forEach(sec => body.appendChild(section('app', sec)));
+      return;
+    }
+
+    if (page === 'ingame') renderSearch(body);
+
+    const groups = PAGES[page]();
+    groups.forEach(sec => {
+      if (sec.quick) {
+        const grid = el('div', 'quick-grid');
+        sec.rows.forEach(r => grid.appendChild(renderRow('ingame', r)));
+        body.appendChild(grid);
+        const note = el('p', 'ig-note');
+        note.innerHTML = '这里只放<b>本局</b>调整。画质、满屏、语言、补丁、存档在游戏库的「游戏设置」里，用上面的搜索或下面的「游戏设置里改（本款）」跳过去。';
+        body.appendChild(note);
+        return;
+      }
+      body.appendChild(section(page, sec));
+    });
+  }
+
+  function section(page, sec) {
+    const wrap = el('div');
+    if (sec.title || sec.scope) {
+      const label = el('p', 'section-label');
+      label.innerHTML = '<span>' + (sec.title || '') + '</span>' + (sec.scope && page !== 'ingame' ? '' : '<span class="scope">' + (sec.scope ? SCOPES[sec.scope] : '') + '</span>');
+      if (page === 'game' && sec.scope === 'game') label.querySelector('.scope').textContent = '本款';
+      wrap.appendChild(label);
+    }
+    const group = el('div', 'group' + (sec.danger ? ' danger' : ''));
+    sec.rows.forEach(r => { if (r.onlyIf && !state.toggles[r.onlyIf]) return; group.appendChild(renderRow(page, r)); });
+    // 局内：本款 / 全部游戏 两组换成工具条
+    if (page === 'ingame' && sec.scope && sec.scope !== 'session' && sec.title) {
+      const tools = el('div', 'ig-section-tools');
+      sec.rows.forEach(r => {
+        const c = el('button', 'tool-chip');
+        c.type = 'button';
+        c.innerHTML = r.label + '<span class="badge">' + SCOPES[r.scope] + '</span>';
+        c.dataset.tip = 'ingame:' + r.label;
+        c._row = r; c._page = 'ingame';
+        if (r.goto) c.dataset.goto = r.goto;
+        tools.appendChild(c);
+      });
+      wrap.appendChild(tools);
+      return wrap;
+    }
+    wrap.appendChild(group);
+    if (sec.note) {
+      const n = el('p', 'note', sec.note);
+      wrap.appendChild(n);
+    }
+    return wrap;
+  }
+
+  const SEARCH = ['满屏', '帧率', '60 帧', '画质', '音量', '亮度', '震动', '体感', '金手指', '补丁', '手柄', '面键', '浮层', '存档', '语言', '驱动', '联机', '快照', '摇杆', '主题'];
+
+  function renderSearch(body) {
+    const box = el('div', 'search-row');
+    box.style.cssText = 'display:flex;gap:6px;align-items:center;margin:4px 2px 2px';
+    box.innerHTML = '<input id="searchInput" placeholder="搜索设置：满屏、帧率、震动…" style="flex:1;min-width:0;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:7px 10px;color:#fff;font-size:12px;outline:none">';
+    body.appendChild(box);
+    const chips = el('div', 'chips');
+    chips.innerHTML = '<span style="font-size:9px;color:#6f6f78;margin-right:2px">常搜</span>' + SEARCH.slice(0, 6).map(k => '<button class="tool-chip" type="button" data-search="' + k + '">' + k + '</button>').join('');
+    body.appendChild(chips);
+    const out = el('div');
+    out.id = 'searchOut';
+    body.appendChild(out);
+    setTimeout(() => {
+      const input = $('#searchInput');
+      if (!input) return;
+      input.addEventListener('input', () => showResults(out, input.value));
+    }, 0);
+  }
+
+  function showResults(out, q) {
+    q = (q || '').trim();
+    out.innerHTML = '';
+    if (!q) return;
+    const hits = [];
+    const scan = (page, groups) => groups.forEach(g => g.rows.forEach(r => {
+      if (r.quick || r.kind === 'value' && !r.jump) return;
+      const hay = r.label + (r.sub || '') + (r.sub2 || '') + (r.note || '');
+      if (!hay.includes(q)) return;
+      if (page === 'game' && hits.some(h => h.r.label === r.label)) return;
+      hits.push({ page, r });
+    }));
+    scan('ingame', PAGES.ingame());
+    scan('game', PAGES.game());
+    scan('app', PAGES.app());
+    if (!hits.length) { out.innerHTML = '<p class="note" style="margin:8px 3px">没有找到「' + q + '」。试试「满屏」「帧率」「震动」。</p>'; return; }
+
+    const order = [['ingame', '本局'], ['game', '本款'], ['app', '全部游戏']];
+    order.forEach(([pg, label]) => {
+      const list = hits.filter(h => h.page === pg);
+      if (!list.length) return;
+      const sec = el('div');
+      const l = el('p', 'section-label');
+      l.innerHTML = '<span>搜索 · ' + label + '</span><span class="scope">' + list.length + ' 项</span>';
+      sec.appendChild(l);
+      const g = el('div', 'group');
+      list.forEach(h => {
+        const node = renderRow('ingame', h.r);
+        // 搜索结果统一成动作行：写明去哪改
+        if (pg === 'ingame') node.dataset.searchJump = '1';
+        else node.dataset.searchJump = pg;
+        node._row = h.r;
+        node._page = pg;
+        g.appendChild(node);
+      });
+      sec.appendChild(g);
+      out.appendChild(sec);
+    });
+  }
+
+  // ---------- 页面底座 ----------
+  function applyPage() {
+    const screen = $('#screen');
+    screen.classList.toggle('on-dark', state.page === 'ingame');
+    screen.classList.toggle('on-light', state.page !== 'ingame' && state.theme === 'light');
+    screen.classList.remove('skin-light', 'skin-dark');
+    // 浅色主题只作用于 App / 游戏设置里的非抽屉部分；抽屉保持深色（同 iOS 弹层）
+    screen.classList.add(state.page === 'ingame' ? 'skin-dark' : (state.theme === 'light' ? 'skin-light' : 'skin-dark'));
+    $('#shelf').style.display = state.page === 'ingame' ? 'none' : '';
+    $('#gameScene').style.display = state.page === 'ingame' ? '' : 'none';
+    $('#shelfGrid').style.display = state.grid && state.page === 'app' ? 'flex' : 'none';
+    $('#coverflow').style.display = state.grid && state.page === 'app' ? 'none' : '';
+    $('#shelf').classList.toggle('menu-open', state.stableMenu);
+    $('#stableMenu').classList.toggle('visible', state.stableMenu);
+    if (state.stableMenu) {
+      $('#stableMenu').innerHTML = wholeCards();
+    }
+    screen.classList.toggle('ig-open', state.ingameOpen && state.page === 'ingame');
+    $('#drawer').classList.toggle('open', state.drawerOpen);
+    screen.classList.toggle('level2', current === 'enhance' || current === 'online');
+    const gear = $('#gearBtn');
+    gear.style.display = state.page === 'ingame' ? '' : 'none';
+    gear.classList.toggle('wiggle', state.page === 'ingame' && !state.ingameOpen && !state.values.__wiggled);
+    $$('[data-page]').forEach(b => b.classList.toggle('is-active', b.dataset.page === state.page));
+    $$('.circle[data-tip="game.settings"]').forEach(b => b.classList.toggle('active', state.page === 'game' && state.drawerOpen));
+    $$('.circle[data-tip="controllers.quick"]').forEach(b => b.classList.toggle('active', state.page === 'app' && state.drawerOpen && state.sub === 'controllers'));
+    document.body.classList.toggle('show-planned', state.planned);
+  }
+
+  function wholeCards() {
+    return '<div class="whole-cards">' +
+      card('画面', '画质提升、帧率、满屏、运行模式 · 本款游戏') +
+      card('操控', '体感、震动、震动强度、长按 ZL/ZR · 本款游戏') +
+      card('声音', '音量、输出设备、虚拟环绕 · 本款游戏') +
+      card('存档与数据', '导入 / 导出 / 备份 · 本款游戏') +
+      '</div>';
+  }
+  function card(name, desc) {
+    return '<div class="whole-card"><h4>' + name + '</h4><p>' + desc + '</p><div class="keys"><span class="kbd">返回</span><span class="kbd">Esc</span></div></div>';
+  }
+
+  function renderAll() {
+    applyPage();
+    render();
+  }
+
+  // ---------- 交互 ----------
+  function toast(t) {
+    const n = $('#toast');
+    n.textContent = t;
+    n.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => n.classList.remove('show'), 1700);
+  }
+
+  function goPage(p) {
+    state.page = p;
+    state.sub = null;
+    state.drawerOpen = true;
+    state.drawerOpen = true;
+    if (p === 'ingame') state.ingameOpen = true;
+    if (p === 'game') { state.values.__wiggled = false; }
+    if (p === 'app') { state.values.__wiggled = false; }
+    renderAll();
+  }
+
+  document.addEventListener('click', e => {
+    const pageBtn = e.target.closest('[data-page]');
+    if (pageBtn) { goPage(pageBtn.dataset.page); return; }
+
+    // 联机子页：测试连接、Nextendo 登录 / 退出
+    const test = e.target.closest('.row');
+    if (test && test._row && test._row.kind === 'test' && !e.target.closest('[data-goto]')) {
+      const check = ipv4Check(state.values.ldnAddress);
+      if (check) { state.values.relayStatus = check.empty ? 'fail' : 'idle'; render(); toast(check.text); return; }
+      state.values.relayStatus = 'ok';
+      render();
+      toast('已连上 ' + state.values.ldnAddress + ':30456（原型，不真的连）');
+      return;
+    }
+    const login = e.target.closest('[data-login]');
+    if (login) {
+      const out = state.values.nextendo !== '未登录';
+      state.values.nextendo = out ? '未登录' : 'Ryu#4821';
+      render();
+      toast(out ? '已退出 Nextendo（原型）' : '已登录 Nextendo：Ryu#4821（原型，不真的跳浏览器）');
+      return;
+    }
+
+    const choice = e.target.closest('[data-choice]');
+    if (choice) {
+      const key = choice.dataset.choice;
+      state.values[key] = choice.dataset.opt;
+      if (key === 'ldnMode') { state.values.relayStatus = 'idle'; }
+      if (key === 'theme') {
+        // 主题只在深 / 浅 / 跟随系统之间切换；这里浅色仅示意
+      }
+      render();
+      return;
+    }
+
+    const toggle = e.target.closest('[data-toggle]');
+    if (toggle) { const k = toggle.dataset.toggle; state.toggles[k] = !state.toggles[k]; if (k === 'ldnHost') state.values.relayStatus = 'idle'; render(); return; }
+
+    const rowT = e.target.closest('[data-row-toggle]');
+    if (rowT) { state.toggles[rowT.dataset.rowToggle] = !state.toggles[rowT.dataset.rowToggle]; render(); return; }
+
+    const slider = e.target.closest('[data-slider]');
+    if (slider) {
+      const key = slider.dataset.slider;
+      state.values[key] = state.values[key] >= 100 ? 0 : Math.min(100, Math.round((state.values[key] + 20) / 20) * 20 || 20);
+      render();
+      toast(key === 'volume' ? '游戏音量 ' + state.values.volume + '%（原型：点一下 +20%）' : '亮度 ' + state.values.brightness + '%（原型：点一下 +20%）');
+      return;
+    }
+
+    const addDir = e.target.closest('.row');
+    if (addDir && addDir._row && addDir._row.label === '游戏目录') { state.values.gamesDir += 1; render(); toast('已添加一个游戏目录（原型）'); return; }
+    if (addDir && addDir._row && addDir._row.label === '已连接的手柄') { toast('原型：打开已连接手柄列表'); return; }
+    if (addDir && addDir._row && addDir._row.label === '游戏库视图') { state.grid = true; renderAll(); toast('原型：游戏库切到网格'); return; }
+    if (addDir && addDir._row && addDir._row.label === '社区补丁') { state.sub = 'enhance'; renderAll(); return; }
+
+    const spill = e.target.closest('[data-enhance]');
+    if (spill) { state.sub = 'enhance'; state.page = 'game'; renderAll(); return; }
+
+    const goto = e.target.closest('[data-goto]');
+    if (goto) {
+      const target = goto.dataset.goto;
+      if (target === 'app') { state.page = 'app'; state.sub = null; state.drawerOpen = true; renderAll(); toast('已跳到 App 设置（全部游戏）：' + (goto._row ? goto._row.label : '')); return; }
+      if (target === 'game') { state.page = 'game'; state.sub = null; state.drawerOpen = true; renderAll(); return; }
+      if (target === 'online') { state.page = state.page === 'ingame' ? 'ingame' : 'app'; state.sub = 'online'; state.drawerOpen = true; state.ingameOpen = state.page === 'ingame' || state.ingameOpen; renderAll(); return; }
+    }
+
+    const jump = e.target.closest('[data-jump], [data-search-jump]');
+    if (jump) {
+      const r = jump._row || {};
+      if (jump.dataset.searchJump && jump.dataset.searchJump !== 'ingame') {
+        state.page = jump.dataset.searchJump; state.sub = null; state.drawerOpen = true; renderAll();
+        toast((jump.dataset.searchJump === 'app' ? 'App 设置（全部游戏）' : '游戏设置（本款）') + '：「' + (r.label || '') + '」');
+        return;
+      }
+      if (jump.dataset.searchJump === 'ingame') { toast('这一项在本局就能改'); return; }
+      toast('「' + (r.label || '') + '」在本款游戏设置里改：游戏库封面右上角调节图标 → ' + (r.label || ''));
+      return;
+    }
+
+    const exit = e.target.closest('[data-exit]');
+    if (exit) { $('#exitConfirm').classList.add('show'); return; }
+    if (e.target.closest('#exitCancel')) { $('#exitConfirm').classList.remove('show'); return; }
+    if (e.target.closest('#exitOk')) { $('#exitConfirm').classList.remove('show'); state.ingameOpen = false; renderAll(); toast('已退出游戏（原型）'); return; }
+
+    if (e.target.closest('#drawerClose')) { state.drawerOpen = false; if (state.page === 'ingame') state.ingameOpen = false; state.values.__wiggled = false; renderAll(); return; }
+    if (e.target.closest('#drawerBack')) { state.sub = null; renderAll(); return; }
+    if (e.target.closest('#gearBtn')) { state.drawerOpen = true; state.ingameOpen = true; state.page = 'ingame'; renderAll(); return; }
+    if (e.target.closest('#igScrim')) { state.drawerOpen = false; state.ingameOpen = false; renderAll(); return; }
+    if (e.target.closest('#gridDone')) { state.grid = false; renderAll(); return; }
+    if (e.target.closest('#shelfGrid') && e.target.closest('[data-tip="app.settings"]')) { state.page = 'app'; state.drawerOpen = true; renderAll(); return; }
+
+    const searchChip = e.target.closest('[data-search]');
+    if (searchChip) {
+      const input = $('#searchInput');
+      if (input) { input.value = searchChip.dataset.search; showResults($('#searchOut'), input.value); }
+      return;
+    }
+
+    // 点底座：App 设置的齿轮、游戏设置的调节图标
+    if (e.target.closest('#tabOnline')) { state.page = 'app'; state.sub = 'online'; state.drawerOpen = true; renderAll(); return; }
+    if (e.target.closest('.clock')) { state.page = 'app'; state.sub = null; state.drawerOpen = true; renderAll(); return; }
+    if (e.target.closest('.circle[data-tip="game.settings"]')) { state.page = 'game'; state.sub = null; state.drawerOpen = true; renderAll(); return; }
+    if (e.target.closest('.circle[data-tip="controllers.quick"]')) { state.page = 'app'; state.sub = 'controllers'; state.drawerOpen = true; renderAll(); toast('原型：手柄列表'); return; }
+
+    // 点遮罩收抽屉
+    if (!e.target.closest('#drawer') && state.page !== 'ingame' && state.drawerOpen) {
+      if (e.target.closest('#coverflow')) { state.drawerOpen = false; renderAll(); }
+    }
+  });
+
+  // 文本输入：输入时不整页重绘，只改值、输入框描边和「地址不对」这一行，所以光标不丢
+  document.addEventListener('input', e => {
+    const t = e.target.closest('[data-text]');
+    if (!t) return;
+    const key = t.dataset.text;
+    state.values[key] = t.value;
+    state.values.relayStatus = 'idle';
+    const bad = key === 'ldnAddress' ? ipv4Check(t.value) : null;
+    t.classList.toggle('invalid', !!bad && !bad.empty);
+    const grp = t.closest('.group');
+    if (!grp) return;
+    const warn = [...grp.querySelectorAll('.row')].find(n => n._row && n._row.label === '地址不对');
+    if (bad && !warn) {
+      const r = R('value', '地址不对', bad.text, { icon: 'i-info', scope: 'global', done: true, warn: true });
+      const row = renderRow('app', r);
+      row.dataset.tip = 'app:' + r.label;
+      grp.insertBefore(row, t.closest('.row').nextSibling);
+    } else if (!bad && warn) {
+      warn.remove();
+    } else if (bad && warn) {
+      warn.querySelector('.row-sub').textContent = bad.text;
+    }
+  });
+
+  $('#showPlanned').addEventListener('change', e => { state.planned = e.target.checked; renderAll(); });
+
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    if ($('#exitConfirm').classList.contains('show')) { $('#exitConfirm').classList.remove('show'); return; }
+    if (state.sub) { state.sub = null; renderAll(); return; }
+    if (state.drawerOpen) { state.drawerOpen = false; if (state.page === 'ingame') state.ingameOpen = false; renderAll(); }
+  });
+
+  // ---------- 提示 ----------
+  const tip = $('#tip');
+  function showTip(target, evt) {
+    let html = '';
+    if (target._row) html = tipFor(target._page, target._row);
+    else if (target.dataset.tip && TIPS[target.dataset.tip]) html = TIPS[target.dataset.tip];
+    if (!html) return false;
+    tip.innerHTML = html;
+    tip.classList.add('show');
+    return true;
+  }
+  document.addEventListener('mouseover', e => {
+    const t = e.target.closest('[data-tip]');
+    if (!t) { tip.classList.remove('show'); return; }
+    if (!showTip(t, e)) return;
+    const r = t.getBoundingClientRect();
+    const w = tip.offsetWidth, h = tip.offsetHeight;
+    let x = Math.min(window.innerWidth - w - 10, Math.max(10, r.left));
+    let y = r.bottom + 6;
+    if (y + h > window.innerHeight - 10) y = Math.max(10, r.top - h - 6);
+    tip.style.left = x + 'px';
+    tip.style.top = y + 'px';
+  });
+  document.addEventListener('scroll', () => tip.classList.remove('show'), true);
+  document.addEventListener('click', () => tip.classList.remove('show'));
+
+  renderAll();
+})();
+</script>
+</body>
+</html>

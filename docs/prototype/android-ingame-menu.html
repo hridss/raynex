@@ -1,0 +1,1031 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Raynex · Android 横屏游戏内菜单原型</title>
+<style>
+  :root{
+    --bg:#0b0b0d;
+    --panel:#141417;
+    --panel-2:#1a1a1e;
+    --card:#202024;
+    --card-2:#25252a;
+    --ink:#f3f1ec;
+    --muted:#9a9aa2;
+    --muted-2:#6f6f78;
+    --cream:#fff0d6;
+    --cream-dim:rgba(255,240,214,.62);
+    --line:rgba(255,255,255,.075);
+    --line-strong:rgba(255,255,255,.14);
+    --danger:#ff8a7a;
+    --danger-dim:rgba(255,138,122,.13);
+    --gold:#ffc73d;
+    --green:#9fe3b2;
+    --radius:18px;
+    --shadow:0 30px 90px rgba(0,0,0,.55);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    background:
+      radial-gradient(900px 520px at 12% -8%, rgba(255,240,214,.075), transparent 60%),
+      radial-gradient(700px 480px at 92% 8%, rgba(100,150,180,.08), transparent 62%),
+      var(--bg);
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  button,input{font:inherit}
+  button{color:inherit}
+  .sprite{position:absolute;width:0;height:0;overflow:hidden}
+  .icon{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+
+  .page{max-width:1240px;margin:0 auto;padding:34px 28px 70px}
+  .page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-bottom:26px}
+  .page-head > div:first-child{min-width:0;flex:1 1 360px}
+  .kicker{margin:0 0 10px;font-size:10.5px;font-weight:700;letter-spacing:.2em;color:var(--cream-dim)}
+  h1{margin:0;font-size:30px;line-height:1.15;letter-spacing:-.02em}
+  .sub{margin:9px 0 0;max-width:620px;color:var(--muted);font-size:13px;line-height:1.65}
+  .toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:7px}
+  .seg{display:flex;align-items:center;gap:3px}
+  .seg button{
+    border:0;background:transparent;color:var(--muted);border-radius:10px;padding:8px 11px;
+    font-size:12.5px;white-space:nowrap;cursor:pointer;transition:.18s ease;
+  }
+  .seg button:hover{color:var(--ink);background:rgba(255,255,255,.05)}
+  .seg button.is-active{color:#1a1a1c;background:var(--cream);font-weight:700}
+  .preview-toggle{display:flex;align-items:center;gap:7px;border-left:1px solid var(--line);margin-left:4px;padding:6px 5px 6px 13px;color:var(--muted);font-size:12px;cursor:pointer;user-select:none}
+  .preview-toggle input{accent-color:var(--cream);width:14px;height:14px}
+
+  .layout{display:flex;flex-direction:column;align-items:center;gap:30px}
+  .notes{width:100%;max-width:1180px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(0,1.05fr);gap:14px;align-items:start}
+  .note-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:19px 20px}
+  .note-card h2{margin:0 0 12px;font-size:14px;color:var(--cream);letter-spacing:.02em}
+  .note-card p{margin:0;color:var(--muted);font-size:12.5px;line-height:1.7}
+  .problem-list{list-style:none;margin:0;padding:0;display:grid;gap:11px;counter-reset:p}
+  .problem-list li{counter-increment:p;position:relative;padding-left:31px;color:var(--muted);font-size:12.5px;line-height:1.62}
+  .problem-list li::before{
+    content:counter(p);position:absolute;left:0;top:1px;display:grid;place-items:center;width:22px;height:22px;border-radius:7px;
+    background:rgba(255,240,214,.08);color:var(--cream);font-size:10.5px;font-weight:700;
+  }
+  .problem-list b{color:var(--ink);font-weight:600}
+  .solution-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+  .solution-list li{position:relative;padding-left:20px;color:var(--muted);font-size:12.5px;line-height:1.62}
+  .solution-list li::before{content:"";position:absolute;left:4px;top:8px;width:6px;height:6px;border-radius:50%;background:var(--cream);box-shadow:0 0 0 4px rgba(255,240,214,.08)}
+  .solution-list b{color:var(--ink);font-weight:600}
+  .tree{
+    margin:2px 0 0;padding:14px 15px;border-radius:13px;background:#101013;border:1px solid var(--line);
+    color:var(--muted);font-family:"SFMono-Regular",ui-monospace,Menlo,monospace;font-size:11px;line-height:1.8;white-space:pre;overflow:auto;
+  }
+  .tree em{font-style:normal;color:var(--cream)}
+  .tree .dim{color:var(--muted-2)}
+  .tiny{font-size:11px;color:var(--muted-2);line-height:1.6;margin:11px 0 0}
+
+  .device-wrap{order:-1;display:flex;flex-direction:column;align-items:center;gap:12px}
+  .device{
+    width:844px;height:390px;flex:none;border-radius:46px;padding:8px;background:#050506;
+    border:1px solid #2a2a2f;
+    box-shadow:0 0 0 1px rgba(255,255,255,.04) inset, var(--shadow);
+    position:relative;
+  }
+  .device::before{content:"";position:absolute;inset:auto 122px 15px;height:2px;border-radius:2px;background:rgba(255,255,255,.05)}
+  .screen{position:relative;width:100%;height:100%;border-radius:39px;overflow:hidden;background:#000;isolation:isolate}
+  .device-caption{color:var(--muted-2);font-size:11px;letter-spacing:.04em;text-align:center;line-height:1.6}
+  .device-caption b{color:var(--muted);font-weight:600}
+
+  /* ------- game scene ------- */
+  .game{position:absolute;inset:0;overflow:hidden;background:linear-gradient(180deg,#162a31 0%,#203c3c 42%,#46382e 78%,#1b1512 100%)}
+  .game::after{content:"";position:absolute;inset:0;background:radial-gradient(120% 70% at 50% 10%,rgba(255,240,214,.06),transparent 55%),linear-gradient(180deg,transparent 56%,rgba(0,0,0,.40) 100%)}
+  .sky-orb{position:absolute;width:150px;height:150px;border-radius:50%;right:200px;top:36px;background:radial-gradient(circle at 35% 35%,#ffe6b0,#d69b55 38%,rgba(214,155,85,0) 70%);filter:blur(.4px);opacity:.55}
+  .ridge{position:absolute;left:-15%;width:130%;height:180px;background:#182b2b;clip-path:polygon(0 70%,12% 52%,24% 64%,40% 35%,54% 55%,70% 30%,86% 58%,100% 44%,100% 100%,0 100%);bottom:0;opacity:.82}
+  .ridge.r2{bottom:-40px;background:#101d1e;opacity:.95;transform:scaleY(.9)}
+  .ridge.r3{bottom:-92px;background:#0a1112;opacity:1}
+  .mist{position:absolute;left:-10%;right:-10%;bottom:70px;height:130px;background:radial-gradient(ellipse at 50% 100%,rgba(220,240,230,.12),transparent 65%);filter:blur(18px)}
+  .game-hud{position:absolute;left:18px;top:40px;display:grid;gap:4px;text-shadow:0 1px 8px rgba(0,0,0,.6);z-index:2}
+  .game-hud .quest-kicker{font-size:8.5px;letter-spacing:.18em;color:rgba(255,255,255,.55);font-weight:700}
+  .game-hud .quest{font-size:12px;color:rgba(255,255,255,.82)}
+  .minimap{position:absolute;left:18px;bottom:18px;width:62px;height:62px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:radial-gradient(circle at 50% 45%,rgba(255,240,214,.16),rgba(10,20,22,.55) 60%);box-shadow:0 6px 30px rgba(0,0,0,.35);z-index:2}
+  .minimap::before,.minimap::after{content:"";position:absolute;background:rgba(255,255,255,.18);border-radius:99px}
+  .minimap::before{left:50%;top:12px;bottom:12px;width:1px}
+  .minimap::after{top:50%;left:12px;right:12px;height:1px}
+  .game-caption{position:absolute;left:92px;bottom:24px;font-size:9px;letter-spacing:.14em;color:rgba(255,255,255,.32);z-index:2}
+
+  /* ------- status + gear ------- */
+  .statusbar{position:absolute;left:0;right:0;top:0;height:30px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;color:rgba(255,255,255,.86);font-size:10.5px;letter-spacing:.02em;z-index:6;pointer-events:none}
+  .status-right{display:flex;align-items:center;gap:6px}
+  .status-right .icon{width:14px;height:14px;stroke-width:1.8}
+  .battery{width:19px;height:9px;border:1px solid currentColor;border-radius:2.5px;position:relative;opacity:.8}
+  .battery::before{content:"";position:absolute;left:1.5px;top:1.5px;bottom:1.5px;width:11px;border-radius:1px;background:currentColor}
+  .battery::after{content:"";position:absolute;right:-3px;top:2.5px;width:2px;height:4px;border-radius:0 1px 1px 0;background:currentColor}
+  .gear{
+    position:absolute;right:14px;top:40px;width:36px;height:36px;border-radius:50%;z-index:7;
+    border:1px solid rgba(255,255,255,.16);background:rgba(0,0,0,.42);backdrop-filter:blur(10px);
+    display:grid;place-items:center;cursor:pointer;box-shadow:0 4px 18px rgba(0,0,0,.28);
+    transition:transform .18s ease,background .18s ease,opacity .25s ease;
+  }
+  .gear:hover{background:rgba(0,0,0,.58);transform:rotate(12deg)}
+  .gear .icon{width:19px;height:19px;stroke-width:1.65;color:rgba(255,255,255,.92)}
+  .sheet-open .gear{opacity:.28;pointer-events:none}
+
+  /* ------- sheet ------- */
+  .sheet-scrim{position:absolute;inset:0;background:rgba(0,0,0,.36);z-index:8;opacity:0;pointer-events:none;transition:opacity .35s ease}
+  .sheet-open .sheet-scrim{opacity:1;pointer-events:auto}
+  .sheet{
+    position:absolute;top:0;right:0;bottom:0;left:auto;width:440px;max-width:90%;z-index:10;display:flex;flex-direction:column;
+    background:linear-gradient(270deg,#1a1a1e 0%,#141416 40%,#121214 100%);
+    border-radius:24px 0 0 24px;border-left:1px solid rgba(255,255,255,.08);
+    box-shadow:-24px 0 70px rgba(0,0,0,.55);
+    transform:translateX(106%);transition:transform .44s cubic-bezier(.22,1,.36,1);
+  }
+  .sheet-open .sheet{transform:translateX(0)}
+  .grabber{display:none}
+  .sheet::before{content:"";position:absolute;left:4px;top:50%;width:3px;height:44px;margin-top:-22px;border-radius:999px;background:rgba(255,255,255,.16)}
+  .sheet-head{display:flex;align-items:flex-start;gap:8px;padding:26px 16px 4px;flex:none}
+  .back-btn{
+    width:30px;height:30px;flex:none;border-radius:9px;border:1px solid transparent;background:transparent;
+    display:grid;place-items:center;cursor:pointer;color:var(--cream);visibility:hidden;margin-top:1px;
+  }
+  .back-btn:hover{background:rgba(255,255,255,.06);border-color:var(--line)}
+  .back-btn .icon{width:19px;height:19px}
+  .head-copy{flex:1;min-width:0}
+  .eyebrow{margin:0 0 2px;font-size:8px;font-weight:700;letter-spacing:.2em;color:var(--cream-dim)}
+  .sheet-head h2{margin:0;font-size:19px;line-height:1.15;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .meta-row{display:flex;align-items:center;gap:5px;margin-top:5px;flex-wrap:wrap}
+  .chip{font-size:9px;line-height:1;padding:3px 6px;border-radius:999px;background:rgba(255,240,214,.075);color:var(--cream-dim);border:1px solid rgba(255,240,214,.10)}
+  .chip-live{color:var(--green);background:rgba(159,227,178,.07);border-color:rgba(159,227,178,.16)}
+  .sheet-head.sub .meta-row{display:none}
+  .sheet-head.sub .back-btn{visibility:visible}
+  .continue-btn{
+    flex:none;margin-top:2px;border:1px solid rgba(255,240,214,.26);border-radius:999px;
+    background:rgba(255,240,214,.09);color:var(--cream);font-size:11px;font-weight:700;
+    padding:6px 11px;cursor:pointer;transition:.18s ease;white-space:nowrap;
+  }
+  .continue-btn:hover{background:rgba(255,240,214,.16)}
+
+  .sheet-body{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:0 14px 12px;scrollbar-width:none}
+  .sheet-body::-webkit-scrollbar{display:none}
+  .view{display:none;animation:view-in .24s ease both}
+  .view.active{display:block}
+  @keyframes view-in{from{opacity:0;transform:translateX(10px)}to{opacity:1;transform:translateX(0)}}
+
+  .section-label{margin:10px 4px 5px;font-size:9px;font-weight:700;letter-spacing:.15em;color:var(--cream-dim)}
+  .view[data-view="main"] .section-label{display:none}
+  .menu-note{margin:6px 3px 0;color:var(--muted);font-size:9.5px;line-height:1.45}
+  .view-lead{margin:3px 3px 0;color:var(--muted);font-size:11.5px;line-height:1.62}
+  .foot-note{margin:12px 3px 0;color:var(--muted-2);font-size:10px;line-height:1.55}
+  .view[data-view="main"] .foot-note{display:none}
+
+  .quick-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:4px}
+  .quick{
+    min-width:0;border:1px solid var(--line);border-radius:13px;background:linear-gradient(180deg,#242429,#1e1e22);
+    padding:7px 9px;display:grid;grid-template-columns:26px minmax(0,1fr);grid-template-rows:auto auto;
+    column-gap:8px;align-items:center;min-height:50px;cursor:pointer;
+    text-align:left;transition:transform .16s ease,border-color .16s ease,background .16s ease;
+  }
+  .quick:hover{transform:translateY(-1px);border-color:var(--line-strong);background:#28282d}
+  .quick:active{transform:translateY(0) scale(.985)}
+  .quick.on{border-color:rgba(255,240,214,.28);background:linear-gradient(180deg,#2c2b27,#23231f)}
+  .quick-icon{grid-row:1 / 3;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:rgba(255,240,214,.075);color:var(--cream)}
+  .quick-icon .icon{width:15px;height:15px}
+  .quick-label{font-size:10px;color:var(--muted);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .quick-state{font-size:13.5px;font-weight:700;color:var(--ink);line-height:1.1}
+  .quick.on .quick-state{color:var(--cream)}
+
+  .volume-pop{margin-top:7px;border:1px solid var(--line);border-radius:13px;background:var(--card);padding:8px 12px 9px}
+  .volume-pop[hidden]{display:none}
+  .slider-top{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:11.5px;color:var(--muted)}
+  .slider-top output{color:var(--cream);font-size:12px;font-weight:700}
+  input[type=range]{width:100%;height:20px;margin:4px 0 0;accent-color:var(--cream);background:transparent;cursor:pointer}
+  .volume-foot{display:none}
+
+  .group{border:1px solid var(--line);border-radius:13px;background:var(--card);overflow:hidden}
+  .group + .group{margin-top:6px}
+  .group.danger-group{margin-top:6px;background:linear-gradient(180deg,rgba(58,28,30,.72),rgba(38,23,24,.72));border-color:rgba(255,138,122,.20)}
+  .nav-row{
+    width:100%;display:flex;align-items:center;gap:9px;padding:6px 10px;min-height:42px;border:0;border-bottom:1px solid var(--line);
+    background:transparent;text-align:left;cursor:pointer;transition:background .16s ease;
+  }
+  .nav-row:last-child{border-bottom:0}
+  .nav-row:hover{background:rgba(255,255,255,.035)}
+  .nav-row:active{background:rgba(255,255,255,.06)}
+  .row-icon{width:27px;height:27px;flex:none;border-radius:8px;display:grid;place-items:center;background:rgba(255,240,214,.065);color:var(--cream)}
+  .row-icon .icon{width:15px;height:15px}
+  .row-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+  .row-title{display:flex;align-items:center;gap:6px;font-size:12.5px;line-height:1.25;color:var(--ink)}
+  .row-sub{font-size:9.5px;line-height:1.3;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .row-value{flex:none;font-size:11.5px;color:var(--cream-dim);white-space:nowrap}
+  .chev{flex:none;color:rgba(255,255,255,.28);display:grid;place-items:center}
+  .chev .icon{width:16px;height:16px}
+  .nav-row.danger .row-title{color:var(--danger)}
+  .nav-row.danger .row-icon{background:rgba(255,138,122,.10);color:var(--danger)}
+  .nav-row.danger .row-sub{color:rgba(255,138,122,.62)}
+  .badge{font-size:8px;font-weight:700;letter-spacing:.06em;padding:3px 5px;border-radius:999px;color:var(--gold);background:rgba(255,199,61,.10);border:1px solid rgba(255,199,61,.15);white-space:nowrap}
+
+  .setting-row{display:flex;align-items:center;gap:9px;padding:6px 10px;min-height:42px;border-bottom:1px solid var(--line)}
+  .setting-row:last-child{border-bottom:0}
+  .setting-row[data-row-toggle]{cursor:pointer}
+  .setting-row[data-row-toggle]:hover{background:rgba(255,255,255,.035)}
+  .setting-row .row-title{font-size:12.5px}
+  .switch{
+    flex:none;width:40px;height:23px;border:0;border-radius:999px;background:rgba(255,255,255,.16);
+    position:relative;cursor:pointer;transition:background .2s ease;padding:0;
+  }
+  .switch::after{
+    content:"";position:absolute;left:3px;top:3px;width:17px;height:17px;border-radius:50%;
+    background:var(--cream);box-shadow:0 1px 4px rgba(0,0,0,.35);transition:transform .2s cubic-bezier(.22,1,.36,1),background .2s ease;
+  }
+  .switch[aria-checked="true"]{background:var(--cream)}
+  .switch[aria-checked="true"]::after{transform:translateX(17px);background:#202024}
+  .switch:disabled{opacity:.38;cursor:not-allowed}
+  .switch:focus-visible,.quick:focus-visible,.nav-row:focus-visible,.continue-btn:focus-visible,.back-btn:focus-visible,.gear:focus-visible{
+    outline:2px solid var(--cream);outline-offset:2px;
+  }
+
+  .slider-row{padding:8px 12px;border-bottom:1px solid var(--line)}
+  .slider-row:last-child{border-bottom:0}
+  .slider-row .slider-top{font-size:12.5px;color:var(--ink)}
+  .slider-row .slider-top output{font-size:11.5px}
+  .slider-row input[type=range]{margin:2px 0 0}
+
+  .planned{display:none!important}
+  body.show-planned .planned{display:flex!important}
+  body.show-planned .planned.block{display:block!important}
+  body.show-planned .seg .planned{display:inline-flex!important}
+  .planned .row-title,.planned .row-sub{opacity:.78}
+
+  .confirm{position:absolute;inset:0;z-index:25;background:rgba(0,0,0,.62);display:none;place-items:center;padding:26px}
+  .confirm.show{display:grid}
+  .confirm-card{width:100%;max-width:310px;border-radius:21px;border:1px solid rgba(255,138,122,.20);background:linear-gradient(180deg,#242120,#1b1919);padding:20px;box-shadow:0 24px 60px rgba(0,0,0,.55)}
+  .confirm-icon{width:42px;height:42px;border-radius:13px;background:var(--danger-dim);color:var(--danger);display:grid;place-items:center;margin-bottom:13px}
+  .confirm-icon .icon{width:21px;height:21px}
+  .confirm-card h3{margin:0 0 7px;font-size:17px}
+  .confirm-card p{margin:0;color:var(--muted);font-size:11.5px;line-height:1.65}
+  .confirm-actions{display:flex;gap:8px;margin-top:17px}
+  .confirm-actions button{flex:1;border-radius:11px;padding:10px 12px;font-size:12px;font-weight:700;cursor:pointer;border:1px solid var(--line)}
+  .confirm-actions .cancel{background:rgba(255,255,255,.05);color:var(--ink)}
+  .confirm-actions .danger{background:var(--danger);border-color:var(--danger);color:#241414}
+  .confirm-actions button:hover{filter:brightness(1.08)}
+
+  .toast{
+    position:absolute;left:50%;bottom:92px;transform:translate(-50%,10px);z-index:30;
+    background:var(--cream);color:#1b1b1d;font-size:11.5px;font-weight:600;border-radius:999px;
+    padding:9px 14px;box-shadow:0 12px 30px rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:.24s ease;
+    max-width:78%;text-align:center;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  @media (max-width:1000px){
+    .layout{gap:24px}
+    .notes{grid-template-columns:1fr;max-width:680px;margin:0 auto}
+    .page-head{align-items:flex-start}
+  }
+  @media (max-width:900px){
+    .device{--k:calc((100vw - 48px) / 844);transform:scale(var(--k));transform-origin:top center;margin-bottom:calc(-(390px * (1 - var(--k))))}
+  }
+  @media (max-width:460px){
+    .device{--k:calc((100vw - 36px) / 844)}
+    .page{padding:20px 14px 44px}
+    h1{font-size:24px}
+    .toolbar{width:100%;justify-content:space-between}
+    .seg{overflow:auto;max-width:100%}
+    .preview-toggle{border-left:0;padding-left:5px}
+  }
+</style>
+</head>
+<body>
+
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-gear" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="3.2"/>
+    <path d="M12 2.8v2.1M12 19.1v2.1M2.8 12h2.1M19.1 12h2.1M5.5 5.5l1.5 1.5M17 17l1.5 1.5M18.5 5.5 17 7M7 17l-1.5 1.5"/>
+    <circle cx="12" cy="12" r="7.1"/>
+  </symbol>
+  <symbol id="i-link" viewBox="0 0 24 24">
+    <path d="M10.2 13.8a4.4 4.4 0 0 0 6.2 0l1.5-1.5a4.4 4.4 0 0 0-6.2-6.2l-.9.9"/>
+    <path d="M13.8 10.2a4.4 4.4 0 0 0-6.2 0l-1.5 1.5a4.4 4.4 0 0 0 6.2 6.2l.9-.9"/>
+  </symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24">
+    <path d="M4 7h16M4 17h16M8 7v3M16 17v3"/>
+    <circle cx="8" cy="7" r="2.2"/><circle cx="16" cy="17" r="2.2"/>
+  </symbol>
+  <symbol id="i-gauge" viewBox="0 0 24 24">
+    <path d="M4.2 17a8.6 8.6 0 1 1 15.6 0"/>
+    <path d="m12 12 3.6-2.7"/><circle cx="12" cy="12" r="1.3"/>
+  </symbol>
+  <symbol id="i-archive" viewBox="0 0 24 24">
+    <path d="M4 7.5 6 4h12l2 3.5M4 7.5h16V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7.5Z"/>
+    <path d="M9.5 11h5"/>
+  </symbol>
+  <symbol id="i-power" viewBox="0 0 24 24">
+    <path d="M12 3v8.2"/><path d="M7.2 5.5a8 8 0 1 0 9.6 0"/>
+  </symbol>
+  <symbol id="i-gamepad" viewBox="0 0 24 24">
+    <path d="M7.8 7.8h8.4a5.2 5.2 0 0 1 4.1 8.4l-.6.8a2.4 2.4 0 0 1-3.7.2l-1.2-1.3H9.2L8 17.2a2.4 2.4 0 0 1-3.7-.2l-.6-.8a5.2 5.2 0 0 1 4.1-8.4Z"/>
+    <path d="M8 11.2v2.4M6.8 12.4h2.4"/><circle cx="16" cy="11.6" r=".8"/><circle cx="17.6" cy="13.2" r=".8"/>
+  </symbol>
+  <symbol id="i-volume" viewBox="0 0 24 24">
+    <path d="M4 9.5h3.2L12 6v12l-4.8-3.5H4z"/><path d="M15.5 9.2a4 4 0 0 1 0 5.6M18 7a7.4 7.4 0 0 1 0 10"/>
+  </symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24">
+    <path d="M4 19V5M4 19h16"/><path d="m7 15 3.2-4 2.6 2.2L18 7.5"/>
+  </symbol>
+  <symbol id="i-sparkles" viewBox="0 0 24 24">
+    <path d="m12 3 1.4 4.1L17.5 8.5l-4.1 1.4L12 14l-1.4-4.1L6.5 8.5l4.1-1.4L12 3Z"/>
+    <path d="m18.2 14 .7 2.1 2.1.7-2.1.7-.7 2.1-.7-2.1-2.1-.7 2.1-.7.7-2.1Z"/>
+  </symbol>
+  <symbol id="i-monitor" viewBox="0 0 24 24">
+    <rect x="3.5" y="5" width="17" height="11" rx="1.6"/><path d="M9 20h6M12 16v4"/>
+  </symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24">
+    <rect x="7" y="2.8" width="10" height="18.4" rx="2.2"/><path d="M10.4 5.2h3.2M11 18.6h2"/>
+  </symbol>
+  <symbol id="i-vibrate" viewBox="0 0 24 24">
+    <rect x="8.5" y="5" width="7" height="14" rx="1.8"/>
+    <path d="M4.8 8.5v7M2.8 10.5v3M19.2 8.5v7M21.2 10.5v3"/>
+  </symbol>
+  <symbol id="i-hand" viewBox="0 0 24 24">
+    <path d="M8 12.2V6.8a1.4 1.4 0 0 1 2.8 0v4.1-5.4a1.4 1.4 0 0 1 2.8 0v5.2-4.4a1.4 1.4 0 0 1 2.8 0v5.1-3.2a1.4 1.4 0 0 1 2.8 0v5.2c0 4.1-2.4 6.4-6 6.4-2.7 0-4.3-1.3-5.6-3.4L4.8 13a1.5 1.5 0 0 1 2.3-1.9L8 12.2Z"/>
+  </symbol>
+  <symbol id="i-move" viewBox="0 0 24 24">
+    <path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>
+  </symbol>
+  <symbol id="i-opacity" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="8"/><path d="M12 4v16a8 8 0 0 0 0-16Z" fill="currentColor" stroke="none"/>
+  </symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24">
+    <path d="M3.5 7.5h6l2 2.2h9v8.8a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 18.5v-11Z"/>
+  </symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24">
+    <path d="M12 16V4M8 8l4-4 4 4"/><path d="M4.5 15.5v3A1.5 1.5 0 0 0 6 20h12a1.5 1.5 0 0 0 1.5-1.5v-3"/>
+  </symbol>
+  <symbol id="i-download" viewBox="0 0 24 24">
+    <path d="M12 4v12M8 12l4 4 4-4"/><path d="M4.5 15.5v3A1.5 1.5 0 0 0 6 20h12a1.5 1.5 0 0 0 1.5-1.5v-3"/>
+  </symbol>
+  <symbol id="i-rotate" viewBox="0 0 24 24">
+    <path d="M20 11a8 8 0 1 0-2.2 6.6"/><path d="M20 4v7h-7"/>
+  </symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M3.5 8.5a13 13 0 0 1 17 0M6.5 12a9 9 0 0 1 11 0M9.5 15.5a4 4 0 0 1 5 0"/><circle cx="12" cy="19" r=".8" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-signal" viewBox="0 0 24 24"><path d="M4 19v-3M9 19v-6M14 19V9M19 19V5"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.2 2.2 3.2 5 3.2 8s-1 5.8-3.2 8c-2.2-2.2-3.2-5-3.2-8s1-5.8 3.2-8Z"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3"/><path d="M3.8 19a5.2 5.2 0 0 1 10.4 0"/><path d="M15.5 5.8a3 3 0 0 1 0 5.4M16.8 14.2A5.2 5.2 0 0 1 20.2 19"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 3.8h11l3 3V19a1.2 1.2 0 0 1-1.2 1.2H5A1.2 1.2 0 0 1 3.8 19V5A1.2 1.2 0 0 1 5 3.8Z"/><path d="M7.5 3.8v5h8v-5M7.5 20.2v-6h9v6"/></symbol>
+  <symbol id="i-snapshot" viewBox="0 0 24 24"><path d="M4 8.5h3l1.5-2h7l1.5 2h3V19a1.2 1.2 0 0 1-1.2 1.2H5.2A1.2 1.2 0 0 1 4 19V8.5Z"/><circle cx="12" cy="13.6" r="3.4"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 10.5v5M12 7.4v.2"/></symbol>
+  <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="3" y="6.5" width="18" height="11" rx="1.8"/><path d="M6.5 10h.1M9.5 10h.1M12.5 10h.1M15.5 10h.1M18 10h.1M6.5 13h.1M9.5 13h.1M12.5 13h.1M15.5 13h.1M8 16h8"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8.5 10V7.5a3.5 3.5 0 0 1 7 0V10"/><path d="M12 14v2.5"/></symbol>
+</svg>
+
+<div class="page">
+  <header class="page-head">
+    <div>
+      <p class="kicker">RAYNEX · ANDROID</p>
+      <h1>横屏游戏内菜单原型</h1>
+      <p class="sub">游戏是横屏，所以菜单改成右侧抽屉：左边留着游戏画面，右边 440dp 放一级快捷和入口。一级只放本局调整，子页再展开；未接功能默认不出现，开发预览里才显示“规划”。</p>
+    </div>
+    <div class="toolbar" aria-label="原型视图切换">
+      <div class="seg" role="group" aria-label="菜单视图">
+        <button type="button" data-toolbar-view="main" class="is-active">主菜单</button>
+        <button type="button" data-toolbar-view="link">联机</button>
+        <button type="button" data-toolbar-view="controls">操控</button>
+        <button type="button" data-toolbar-view="display">画面</button>
+        <button type="button" data-toolbar-view="saves" class="planned">存档</button>
+      </div>
+      <label class="preview-toggle" title="打开后显示尚未接入的规划项">
+        <input type="checkbox" id="showPlanned"> 开发预览
+      </label>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="notes">
+      <section class="note-card">
+        <h2>现状为什么不顺手</h2>
+        <ol class="problem-list">
+          <li><b>横屏还是按竖屏画。</b>底部面板宽度封顶 480dp、高度 78%，在 844×390 的横屏里只是中间一条竖长卡片：左侧大半画面空着，卡片又窄又高，横向可用宽度完全没利用。</li>
+          <li><b>一屏装不下。</b>8 个分组、20 多行，面板里仍要反复滚动；最常用的虚拟按键、音量、性能浮层被夹在中间。</li>
+          <li><b>占位项直接给玩家看。</b>合作联机 3 行、切换布局、音量档位、存档 2 行都带“临时”标签，点下去只弹“后续接入”。</li>
+          <li><b>同一件事拆成多组。</b>联机 / 合作联机、画面 / 优化 / 金手指、按键 / 操控 / 音量 / 音量档位互相交叉，玩家得先猜在哪一组。</li>
+          <li><b>本局项和持久项混排。</b>说明写着“持久项在游戏设置”，但菜单里没有明确出口，玩家只能退回游戏库找。</li>
+          <li><b>改一个值就关面板。</b>动作行先 dismiss 再开新弹窗，来回开菜单，局内节奏被打断。</li>
+        </ol>
+      </section>
+
+      <section class="note-card">
+        <h2>这个方案怎么改</h2>
+        <ul class="solution-list">
+          <li><b>横屏改右侧抽屉。</b>440dp 宽、占满高度，从右往左滑出；左边游戏画面保持可见，齿轮和“继续游戏”都在拇指够得到的位置。</li>
+          <li><b>一级只留 3 个快捷。</b>虚拟按键、音量、性能浮层直接可改；下面是联机、操控与按键、画面与增强三个入口。844×390 下 4 行入口加退出在抽屉里一屏放完。</li>
+          <li><b>二级同宽，返回分层。</b>子页保持抽屉宽度，高度不够时只在抽屉内滚动；返回键先回一级，再关抽屉，不丢上下文。</li>
+          <li><b>未接功能不露出。</b>合作联机、存档、摇杆固定、多套布局默认隐藏；开发预览打开后才显示“规划”标记。</li>
+          <li><b>状态写进副标题。</b>“本地无线 · 未连接”“虚拟按键 · 80%”这类信息直接回答现在是什么，不另开说明弹窗。</li>
+  <li><b>能就地改的就地改。</b>开关、音量、透明度在抽屉内完成；只有需要离开菜单的动作才关闭抽屉。</li>
+        </ul>
+      </section>
+
+      <section class="note-card">
+        <h2>新结构</h2>
+        <div class="tree"><em>游戏内菜单</em>
+├─ <em>本局快捷</em>
+│  ├─ 虚拟按键      <span class="dim">[开关]</span>
+│  ├─ 游戏音量      <span class="dim">[80%]</span>
+│  └─ 性能浮层      <span class="dim">[开关]</span>
+├─ <em>联机</em>
+│  ├─ 本地无线      <span class="dim">自动发现 / 本机托管 / 中继</span>
+│  └─ 在线联机      <span class="dim">Nextendo 登录 / 账号</span>
+├─ <em>操控与按键</em>
+│  ├─ 虚拟按键 / 陀螺仪 / 震动
+│  ├─ 编辑位置 / 透明度
+│  └─ 手柄布局 / 导入导出
+├─ <em>画面与增强</em>
+│  ├─ 性能浮层 / 主机模式
+│  └─ 金手指
+├─ <span class="dim">存档（可用时出现）</span>
+└─ <em>退出游戏</em></div>
+        <p class="tiny">原型按 844×390 dp 横屏手机画，抽屉 440dp。点右上角齿轮打开；也可以直接用页面上方的视图切换。打开“开发预览”可看规划中的二级项。</p>
+      </section>
+    </aside>
+
+    <section class="device-wrap">
+      <div class="device">
+        <div class="screen sheet-open" id="screen">
+          <div class="game" aria-hidden="true">
+            <div class="sky-orb"></div>
+            <div class="mist"></div>
+            <div class="ridge r1"></div>
+            <div class="ridge r2"></div>
+            <div class="ridge r3"></div>
+            <div class="game-hud">
+              <span class="quest-kicker">探索</span>
+              <span class="quest">起始高地 · 游戏画面占位</span>
+            </div>
+            <div class="minimap"></div>
+            <div class="game-caption">GAME VIEW / PLACEHOLDER</div>
+          </div>
+
+          <div class="statusbar" aria-hidden="true">
+            <span>21:42</span>
+            <span class="status-right">
+              <svg class="icon"><use href="#i-signal"/></svg>
+              <svg class="icon"><use href="#i-wifi"/></svg>
+              <span class="battery"></span>
+            </span>
+          </div>
+
+          <button class="gear" id="gearBtn" type="button" aria-label="打开游戏内菜单">
+            <svg class="icon"><use href="#i-gear"/></svg>
+          </button>
+
+          <div class="sheet-scrim" id="sheetScrim"></div>
+
+          <section class="sheet" id="sheet" aria-label="游戏内菜单">
+            <div class="grabber" aria-hidden="true"></div>
+            <header class="sheet-head" id="sheetHead">
+              <button class="back-btn" id="backBtn" type="button" aria-label="返回上一级">
+                <svg class="icon"><use href="#i-back"/></svg>
+              </button>
+              <div class="head-copy">
+                <p class="eyebrow" id="sheetEyebrow">局内</p>
+                <h2 id="sheetTitle">游戏内菜单</h2>
+                <div class="meta-row" id="sheetMeta">
+                  <span class="chip chip-live">掌机</span>
+                  <span class="chip">手柄已连接</span>
+                  <span class="chip">本局生效</span>
+                </div>
+              </div>
+              <button class="continue-btn" id="continueBtn" type="button">继续游戏</button>
+            </header>
+
+            <div class="sheet-body" id="sheetBody">
+
+              <!-- 一级 -->
+              <section class="view active" data-view="main">
+                <p class="section-label">本局快捷</p>
+                <div class="quick-grid">
+                  <button class="quick" type="button" data-toggle="virtualPad" aria-label="显示虚拟按键">
+                    <span class="quick-icon"><svg class="icon"><use href="#i-gamepad"/></svg></span>
+                    <span class="quick-label">虚拟按键</span>
+                    <span class="quick-state" data-state="virtualPad">开</span>
+                  </button>
+                  <button class="quick" id="volumeQuickBtn" type="button" aria-label="调整游戏音量">
+                    <span class="quick-icon"><svg class="icon"><use href="#i-volume"/></svg></span>
+                    <span class="quick-label">游戏音量</span>
+                    <span class="quick-state" id="volumeQuick">80%</span>
+                  </button>
+                  <button class="quick" type="button" data-toggle="overlay" aria-label="性能浮层">
+                    <span class="quick-icon"><svg class="icon"><use href="#i-gauge"/></svg></span>
+                    <span class="quick-label">性能浮层</span>
+                    <span class="quick-state" data-state="overlay">关</span>
+                  </button>
+                </div>
+
+                <div class="volume-pop" id="volumePop" hidden>
+                  <div class="slider-top">
+                    <span>游戏音量</span>
+                    <output id="volumeOutput">80%</output>
+                  </div>
+                  <input type="range" id="volumeRange" min="0" max="100" step="1" value="80" aria-label="游戏音量">
+                  <div class="volume-foot"><span>静音</span><span>100%</span></div>
+                </div>
+
+                <p class="menu-note">这里只放本局调整。语言、补丁、满屏等在游戏库的「游戏设置」里，不在局内重复一遍。</p>
+
+                <div class="group">
+                  <button class="nav-row" type="button" data-go="link">
+                    <span class="row-icon"><svg class="icon"><use href="#i-link"/></svg></span>
+                    <span class="row-main">
+                      <span class="row-title">联机</span>
+                      <span class="row-sub">本地无线 · 在线联机</span>
+                    </span>
+                    <span class="chev"><svg class="icon"><use href="#i-chevron"/></svg></span>
+                  </button>
+                  <button class="nav-row" type="button" data-go="controls">
+                    <span class="row-icon"><svg class="icon"><use href="#i-sliders"/></svg></span>
+                    <span class="row-main">
+                      <span class="row-title">操控与按键</span>
+                      <span class="row-sub">虚拟按键 · 透明度 · 手柄 · 震动</span>
+                    </span>
+                    <span class="chev"><svg class="icon"><use href="#i-chevron"/></svg></span>
+                  </button>
+                  <button class="nav-row" type="button" data-go="display">
+                    <span class="row-icon"><svg class="icon"><use href="#i-gauge"/></svg></span>
+                    <span class="row-main">
+                      <span class="row-title">画面与增强</span>
+                      <span class="row-sub">性能浮层 · 主机模式 · 金手指</span>
+                    </span>
+                    <span class="chev"><svg class="icon"><use href="#i-chevron"/></svg></span>
+                  </button>
+                  <button class="nav-row planned" type="button" data-go="saves">
+                    <span class="row-icon"><svg class="icon"><use href="#i-archive"/></svg></span>
+                    <span class="row-main">
+                      <span class="row-title">存档 <span class="badge">规划</span></span>
+                      <span class="row-sub">存档管理 · 即时快照</span>
+                    </span>
+                    <span class="chev"><svg class="icon"><use href="#i-chevron"/></svg></span>
+                  </button>
+                </div>
+
+                <div class="group danger-group">
+                  <button class="nav-row danger" id="exitRow" type="button">
+                    <span class="row-icon"><svg class="icon"><use href="#i-power"/></svg></span>
+                    <span class="row-main">
+                      <span class="row-title">退出游戏</span>
+                      <span class="row-sub">请先在游戏内保存进度</span>
+                    </span>
+                    <span class="chev"><svg class="icon"><use href="#i-chevron"/></svg></span>
+                  </button>
+                </div>
+
+                <p class="foot-note">返回键先回上一级，再关闭菜单。未接功能默认不出现；开发预览可查看规划项。</p>
+              </section>
+
+              <!-- 联机 -->
+              <section class="view" data-view="link">
+                <p class="view-lead">房间仍由游戏内创建 / 加入；这里只配置 Raynex 的本地无线中继和 Nextendo 账号。</p>
+                <div class="group">
+                  <button class="nav-row" type="button" data-toast="原型：打开「本地无线」设置">
+                    <span class="row-icon"><svg class="icon"><use href="#i-link"/></svg></span>
+                    <span class="row-main">
+                      <span class="row-title">本地无线</span>
+                      <span class="row-sub">自动发现 · 本机托管 · 指定中继</span>
+                    </span>
+                    <span class="chev"><svg class="icon"><use href="#i-chevron"/></svg></span>
+                  </button>
+                  <button class="nav-row" type="button" data-toast="原型：打开 Nextendo 登录 / 账号">
+                    <span class="row-icon"><svg class="icon"><use href="#i-globe"/></svg></span>
+                    <span class="row-main">
+                      <span class="row-title">在线联机（Nextendo）</span>
+                      <span class="row-sub">登录 · 退出 · 账号</span>
+                    </span>
+                    <span class="chev"><svg class="icon"><use href="#i-chevron"/></svg></span>
+                  </button>
+                </div>
+                <div class="group planned block">
+                  <button class="nav-row" type="button" data-toast="规划：合作联机后续接入">
+                    <span class="row-icon"><svg class="icon"><use href="#i-users"/></svg></span>
+                    <span class="row-main">
+                      <span class="row-title">合作联机 <span class="badge">规划</span></span>
+                      <span class="row-sub">创建 / 加入房间 · 玩家资料</span>
+                    </span>
+                    <span class="chev"><svg class="icon"><use href="#i-chevron"/></svg></span>
+                  </button>
+                </div>
+                <p class="foot-note">合作联机未接入前不进玩家菜单；开发预览里才显示，避免出现点了只弹“后续接入”的死入口。</p>
+              </section>
+
+              <!-- 操控 -->
+              <section class="view" data-view="controls">
+                <p class="section-label">本局输入</p>
+                <div class="group">
+                  <div class="setting-row" data-row-toggle="virtualPad">
+                    <span class="row-icon"><svg class="icon"><use href="#i-gamepad"/></svg></span>
+                    <span class="row-main">
+                      <span class="row-title">显示虚拟按键</span>
+                      <span class="row-sub">接手柄时自动收起，随时能叫回来</span>
+                    </span>
+                    <button class="switch" type="button" role="switch" aria-checked="true" data-toggle="virtualPad" aria-label="显示虚拟按键"></button>
+                  </div>
+                  <div class="setting-row" data-row-toggle="gyro">
+                    <span class="row-icon"><svg class="icon"><use href="#i-phone"/></svg></span>
+                    <span class="row-main">
+                      <span class="row-title">手机陀螺仪</span>
+                      <span class="row-sub">手机当掌机时使用</span>
+                    </span>
+                    <button class="switch" type="button" role="switch" aria-checked="true" data-toggle="gyro" aria-label="手机陀螺仪"></button>
+                  </div>
+                  <div class="setting-row" data-row-toggle="phoneRumble">
+                    <span class="row-icon"><svg class="icon"><use href="#i-vibrate"/></svg></span>
+                    <span class="row-main">
+                      <span class="row-title">手机震动</span>
+                      <span class="row-sub">本局生效</span>
+                    </span>
+                    <button class="switch" type="button" role="switch" aria-checked="true" data-toggle="phoneRumble" aria-label="手机震动"></button>
+                  </div>
+                  <div class="setting-row" data-row-toggle="padRumble">
+                    <span class="row-icon"><svg class="icon"><use href="#i-vibrate"/></svg></span>
+                    <span class="row-main">
+                      <span class="row-title">手柄震动</span>
+                      <span class="row-sub">所有手柄共用</span>
+                    </span>
+                    <button class="switch" type="button" role="switch" aria-checked="false" data-toggle="padRumble" aria-label="手柄震动"></button>
+                  </div>
+                  <div class="setting-row planned" data-row-toggle="stickLock">
+                    <span class="row-icon"><svg class="icon"><use href="#i-lock"/></svg></span>
+                    <span class="row-main">
+                      <span class="row-title">摇杆固定 <span class="badge">规划</span></span>
+                      <span class="row-sub">尚未接入</span>
+                    </span>
+                    <button class="switch" type="button" role="switch" aria-checked="false" data-toggle="stickLock" disabled aria-label="摇杆固定"></button>
+                  </div>
+                </div>
+
+                <p class="section-label">布局</p>
+                <div class="group">
+                  <button class="nav-row" type="button" data-toast="原型：进入按键位置编辑">
+                    <span class="row-icon"><svg class="icon"><use href="#i-move"/></svg></span>
+                    <span class="row-main">
+                      <span class="row-title">编辑按键位置</span>
+                      <span class="row-sub">拖动 / 缩放，按游戏保存</span>
+                    </span>
+                    <span class="chev"><svg class="icon"><use href="#i-chevron"/></svg></span>
+                  </button>
+                  <div class="slider-row">
+                    <div class="slider-top">
+                      <span>按键透明度</span>
+                      <output id="opacityOutput">80%</output>
+                    </div>
+                    <input type="range" id="opacityRange" min="20" max="100" step="5" value="80" aria-label="按键透明度">
+                  </div>
+                  <button class="nav-row" type="button" data-toast="原型：选择手柄按键布局">
+                    <span class="row-icon"><svg class="icon"><use href="#i-keyboard"/></svg></span>
+                    <span class="row-main">
+                      <span class="row-title">手柄按键布局</span>
+                      <span class="row-sub">所有手柄共用</span>
+                    </span>
+                    <span class="row-value">自动</span>
+                    <span class="chev"><svg class="icon"><use href="#i-chevron"/></svg></span>
+                  </button>
+                  <button class="nav-row" type="button" data-toast="原型：导入触屏布局">
+                    <span class="row-icon"><svg class="icon"><use href="#i-upload"/></svg></span>
+                    <span class="row-main"><span class="row-title">导入布局</span><span class="row-sub">从文件导入一套按键位置</span></span>
+                    <span class="chev"><svg class="icon"><use href="#i-chevron"/></svg></span>
+                  </button>
+                  <button class="nav-row" type="button" data-toast="原型：导出触屏布局">
+                    <span class="row-icon"><svg class="icon"><use href="#i-download"/></svg></span>
+                    <span class="row-main"><span class="row-title">导出布局</span><span class="row-sub">保存当前按键位置</span></span>
+                    <span class="chev"><svg class="icon"><use href="#i-chevron"/></svg></span>
+                  </button>
+                  <button class="nav-row" type="button" data-toast="原型：恢复默认布局">
+                    <span class="row-icon"><svg class="icon"><use href="#i-rotate"/></svg></span>
+                    <span class="row-main"><span class="row-title">恢复默认布局</span><span class="row-sub">当前这款游戏</span></span>
+                    <span class="chev"><svg class="icon"><use href="#i-chevron"/></svg></span>
+                  </button>
+                  <div class="setting-row planned" data-row-toggle="layoutSets">
+                    <span class="row-icon"><svg class="icon"><use href="#i-sliders"/></svg></span>
+                    <span class="row-main">
+                      <span class="row-title">多套布局 <span class="badge">规划</span></span>
+                      <span class="row-sub">按场景切换，尚未接入</span>
+                    </span>
+                    <button class="switch" type="button" role="switch" aria-checked="false" data-toggle="layoutSets" disabled aria-label="多套布局"></button>
+                  </div>
+                </div>
+
+                <p class="section-label">实验</p>
+                <div class="group">
+                  <div class="setting-row" data-row-toggle="passthrough">
+                    <span class="row-icon"><svg class="icon"><use href="#i-hand"/></svg></span>
+                    <span class="row-main">
+                      <span class="row-title">触屏穿透</span>
+                      <span class="row-sub">把触摸直接交给游戏</span>
+                    </span>
+                    <button class="switch" type="button" role="switch" aria-checked="false" data-toggle="passthrough" aria-label="触屏穿透"></button>
+                  </div>
+                </div>
+                <p class="foot-note">只有确实接好的项才出现在这里；未接的项默认隐藏，不再用“临时”标签占位置。</p>
+              </section>
+
+              <!-- 画面 -->
+              <section class="view" data-view="display">
+                <p class="section-label">本局画面</p>
+                <div class="group">
+                  <div class="setting-row" data-row-toggle="overlay">
+                    <span class="row-icon"><svg class="icon"><use href="#i-gauge"/></svg></span>
+                    <span class="row-main">
+                      <span class="row-title">性能浮层</span>
+                      <span class="row-sub">FPS · 内存 · 温度</span>
+                    </span>
+                    <button class="switch" type="button" role="switch" aria-checked="false" data-toggle="overlay" aria-label="性能浮层"></button>
+                  </div>
+                  <div class="setting-row" data-row-toggle="docked">
+                    <span class="row-icon"><svg class="icon"><use href="#i-monitor"/></svg></span>
+                    <span class="row-main">
+                      <span class="row-title">主机模式</span>
+                      <span class="row-sub">能热切就当场切；切不了下次启动生效</span>
+                    </span>
+                    <button class="switch" type="button" role="switch" aria-checked="true" data-toggle="docked" aria-label="主机模式"></button>
+                  </div>
+                </div>
+
+                <p class="section-label">增强</p>
+                <div class="group">
+                  <button class="nav-row" type="button" data-toast="原型：打开金手指列表">
+                    <span class="row-icon"><svg class="icon"><use href="#i-sparkles"/></svg></span>
+                    <span class="row-main">
+                      <span class="row-title">金手指</span>
+                      <span class="row-sub">逐条开关，约 1 秒生效</span>
+                    </span>
+                    <span class="row-value">2 项</span>
+                    <span class="chev"><svg class="icon"><use href="#i-chevron"/></svg></span>
+                  </button>
+                  <button class="nav-row planned" type="button" data-toast="规划：满屏与社区补丁仍在游戏设置里">
+                    <span class="row-icon"><svg class="icon"><use href="#i-monitor"/></svg></span>
+                    <span class="row-main">
+                      <span class="row-title">满屏 / 社区补丁 <span class="badge">规划</span></span>
+                      <span class="row-sub">持久项，仍在游戏库「游戏设置」</span>
+                    </span>
+                    <span class="chev"><svg class="icon"><use href="#i-chevron"/></svg></span>
+                  </button>
+                </div>
+                <p class="foot-note">画面、语言、补丁、满屏这些持久项不在局内重复；菜单说明只指路，不复制一套设置。</p>
+              </section>
+
+              <!-- 存档 -->
+              <section class="view" data-view="saves">
+                <p class="view-lead">局内存档入口在功能接好后出现在一级；现在玩家仍在游戏库的「存档管理」里导入 / 导出。</p>
+                <div class="group">
+                  <button class="nav-row planned" type="button" data-toast="规划：局内存档管理">
+                    <span class="row-icon"><svg class="icon"><use href="#i-archive"/></svg></span>
+                    <span class="row-main">
+                      <span class="row-title">存档管理 <span class="badge">规划</span></span>
+                      <span class="row-sub">导入 · 导出 · 备份</span>
+                    </span>
+                    <span class="chev"><svg class="icon"><use href="#i-chevron"/></svg></span>
+                  </button>
+                  <button class="nav-row planned" type="button" data-toast="规划：即时快照">
+                    <span class="row-icon"><svg class="icon"><use href="#i-snapshot"/></svg></span>
+                    <span class="row-main">
+                      <span class="row-title">即时快照 <span class="badge">规划</span></span>
+                      <span class="row-sub">保存 / 读取一帧现场</span>
+                    </span>
+                    <span class="chev"><svg class="icon"><use href="#i-chevron"/></svg></span>
+                  </button>
+                </div>
+                <p class="foot-note">开发预览里显示；玩家版本在接口接好前不会出现「存档」一级入口。</p>
+              </section>
+
+            </div>
+          </section>
+
+          <div class="confirm" id="exitConfirm" role="dialog" aria-modal="true" aria-labelledby="exitTitle">
+            <div class="confirm-card">
+              <div class="confirm-icon"><svg class="icon"><use href="#i-power"/></svg></div>
+              <h3 id="exitTitle">退出游戏？</h3>
+              <p>请先在游戏内保存进度；尚未保存的进度会丢失。</p>
+              <div class="confirm-actions">
+                <button class="cancel" id="cancelExit" type="button">取消</button>
+                <button class="danger" id="confirmExit" type="button">退出游戏</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="toast" id="toast" role="status" aria-live="polite"></div>
+        </div>
+      </div>
+      <div class="device-caption"><b>可交互原型</b> · 点齿轮打开，点开关 / 滑条 / 子页试试</div>
+    </section>
+  </main>
+</div>
+
+<script>
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+
+  const state = {
+    view: 'main',
+    virtualPad: true,
+    overlay: false,
+    gyro: true,
+    phoneRumble: true,
+    padRumble: false,
+    passthrough: false,
+    docked: true,
+    stickLock: false,
+    layoutSets: false,
+    volume: 80,
+    opacity: 80,
+    planned: false
+  };
+
+  const viewMeta = {
+    main:     { eyebrow: '局内', title: '游戏内菜单' },
+    link:     { eyebrow: '联机', title: '联机' },
+    controls: { eyebrow: '本局输入', title: '操控与按键' },
+    display:  { eyebrow: '本局画面', title: '画面与增强' },
+    saves:    { eyebrow: '本局存档', title: '存档' }
+  };
+
+  const screen = $('#screen');
+  const sheet = $('#sheet');
+  const sheetHead = $('#sheetHead');
+  const sheetBody = $('#sheetBody');
+  const toastEl = $('#toast');
+  const volumePop = $('#volumePop');
+  let toastTimer = 0;
+
+  function render() {
+    $$('.switch[data-toggle]').forEach(el => {
+      const on = !!state[el.dataset.toggle];
+      el.setAttribute('aria-checked', String(on));
+    });
+
+    $$('.quick[data-toggle]').forEach(el => {
+      const on = !!state[el.dataset.toggle];
+      el.classList.toggle('on', on);
+      const value = $('[data-state]', el);
+      if (value) value.textContent = on ? '开' : '关';
+    });
+
+    $('#volumeQuick').textContent = state.volume + '%';
+    $('#volumeOutput').textContent = state.volume + '%';
+    $('#volumeRange').value = state.volume;
+    $('#opacityOutput').textContent = state.opacity + '%';
+    $('#opacityRange').value = state.opacity;
+  }
+
+  function setView(name) {
+    if (!viewMeta[name]) name = 'main';
+    if (name === 'saves' && !state.planned) name = 'main';
+    state.view = name;
+
+    const meta = viewMeta[name];
+    $('#sheetTitle').textContent = meta.title;
+    $('#sheetEyebrow').textContent = meta.eyebrow;
+    sheetHead.classList.toggle('sub', name !== 'main');
+    $('#backBtn').style.visibility = name === 'main' ? 'hidden' : 'visible';
+
+    $$('.view').forEach(view => view.classList.toggle('active', view.dataset.view === name));
+    $$('[data-toolbar-view]').forEach(btn => btn.classList.toggle('is-active', btn.dataset.toolbarView === name));
+    sheetBody.scrollTop = 0;
+    volumePop.hidden = true;
+  }
+
+  function openSheet() {
+    screen.classList.add('sheet-open');
+    document.body.classList.toggle('show-planned', state.planned);
+  }
+
+  function closeSheet() {
+    screen.classList.remove('sheet-open');
+    volumePop.hidden = true;
+  }
+
+  function toggle(key) {
+    if (!(key in state)) return;
+    state[key] = !state[key];
+    render();
+  }
+
+  function showToast(text) {
+    toastEl.textContent = text;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1800);
+  }
+
+  function showExit(show) {
+    $('#exitConfirm').classList.toggle('show', show);
+  }
+
+  // 一级 / 二级导航
+  document.addEventListener('click', event => {
+    const go = event.target.closest('[data-go]');
+    if (go) {
+      setView(go.dataset.go);
+      openSheet();
+      return;
+    }
+
+    const toolbar = event.target.closest('[data-toolbar-view]');
+    if (toolbar) {
+      setView(toolbar.dataset.toolbarView);
+      openSheet();
+      return;
+    }
+
+    const toastBtn = event.target.closest('[data-toast]');
+    if (toastBtn) {
+      showToast(toastBtn.dataset.toast);
+      return;
+    }
+
+    const toggleEl = event.target.closest('[data-toggle]');
+    if (toggleEl) {
+      if (toggleEl.disabled) return;
+      toggle(toggleEl.dataset.toggle);
+      return;
+    }
+
+    const rowToggle = event.target.closest('[data-row-toggle]');
+    if (rowToggle && !event.target.closest('.switch')) {
+      if (rowToggle.classList.contains('planned') && !state.planned) return;
+      const button = $('.switch', rowToggle);
+      if (button && !button.disabled) toggle(rowToggle.dataset.rowToggle);
+      return;
+    }
+
+    if (event.target.closest('#gearBtn')) {
+      openSheet();
+      return;
+    }
+
+    if (event.target.closest('#continueBtn') || event.target.closest('#sheetScrim')) {
+      closeSheet();
+      return;
+    }
+
+    if (event.target.closest('#backBtn')) {
+      setView('main');
+      return;
+    }
+
+    if (event.target.closest('#volumeQuickBtn')) {
+      volumePop.hidden = !volumePop.hidden;
+      return;
+    }
+
+    if (event.target.closest('#exitRow')) {
+      showExit(true);
+      return;
+    }
+
+    if (event.target.closest('#cancelExit') || event.target === $('#exitConfirm')) {
+      showExit(false);
+      return;
+    }
+
+    if (event.target.closest('#confirmExit')) {
+      showExit(false);
+      closeSheet();
+      showToast('已退出游戏（原型）');
+    }
+  });
+
+  // 滑条就地改值
+  $('#volumeRange').addEventListener('input', event => {
+    state.volume = Number(event.target.value);
+    render();
+  });
+  $('#opacityRange').addEventListener('input', event => {
+    state.opacity = Number(event.target.value);
+    render();
+  });
+
+  // 开发预览：未接功能默认不出现，打开后才显示“规划”
+  $('#showPlanned').addEventListener('change', event => {
+    state.planned = event.target.checked;
+    document.body.classList.toggle('show-planned', state.planned);
+    if (!state.planned && state.view === 'saves') setView('main');
+  });
+
+  // 系统返回 / Esc：先回一级，再关面板
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return;
+    if ($('#exitConfirm').classList.contains('show')) {
+      showExit(false);
+      return;
+    }
+    if (!screen.classList.contains('sheet-open')) return;
+    if (state.view !== 'main') setView('main');
+    else closeSheet();
+  });
+
+  render();
+  setView('main');
+  openSheet();
+</script>
+</body>
+</html>
