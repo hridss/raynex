@@ -44,7 +44,7 @@ extension LauncherView {
     func consoleCard(side: CGFloat) -> some View {
         let selected = model.consoleSelected
         let focused = navigation.visible && navigation.focusedID == "card." + S2ArmLauncherModel.consoleID
-        let artworkSide = selected ? side * 1.4 : side
+        let artworkSide = selected ? 180 : side
         let status = model.consoleStatus()
         // 手机图标同一时刻只画一个（动画 1：选中时从卡片升到下方页顶）。原先卡片里那个一直在、只把 isSource 让给页顶，
         //   matchedGeometryEffect 就把它摆到页顶图标的位置：面板一滚动，它压在卡片边框上或飘到卡片外（玩家录屏 0.6.2）
@@ -59,28 +59,51 @@ extension LauncherView {
         } label: {
             HomeCardSurface(selected: selected, focused: focused) {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 15).fill(LinearGradient(colors: [Color(white: 0.16), Color(white: 0.07)], startPoint: .top, endPoint: .bottom))
+                    consoleCardBackdrop(side: artworkSide)
                     // 图标在上、字在下（#1967：原先「S2Arm」叠在轮廓正中，比手机屏宽，两边压在边框上看不清）；只挪位置不改视图结构（套 VStack 离屏渲染崩在 HomeCardSurface）
                     if !headerShown {
                         Image(systemName: S2ArmLauncherModel.deviceSymbol(model.consolePhone?.kind)).font(.system(size: artworkSide * 0.34, weight: .thin)).foregroundStyle(.white.opacity(0.9))
-                            .matchedGeometryEffect(id: "console.phone", in: consoleSpace).offset(y: -artworkSide * 0.08)
+                            .matchedGeometryEffect(id: "console.phone", in: consoleSpace).offset(y: -artworkSide * (selected ? 0.10 : 0.09))
                     } else {   // #1967：设备图标升到页顶后卡片不空着，放 S2Arm 的 App 图标
                         Image(nsImage: NSApplication.shared.applicationIconImage).resizable().interpolation(.high)
-                            .frame(width: artworkSide * 0.4, height: artworkSide * 0.4).offset(y: -artworkSide * 0.08).accessibilityHidden(true)
+                            .frame(width: artworkSide * 0.4, height: artworkSide * 0.4).offset(y: -artworkSide * 0.09).accessibilityHidden(true)
                     }
-                    consoleWordmark(width: artworkSide * 0.42).offset(y: artworkSide * 0.25)
+                    consoleWordmark(width: artworkSide * (selected ? 0.42 : 0.48)).offset(y: artworkSide * (selected ? 0.316 : 0.30))
                     if case .updating(let done, let total) = status {   // 动画 3 / 4：外圈进度环（更新所选 / 装 App 时）
                         Circle().trim(from: 0, to: CGFloat(done) / CGFloat(max(total, 1))).stroke(.orange, style: StrokeStyle(lineWidth: 3, lineCap: .round))
                             .rotationEffect(.degrees(-90)).padding(artworkSide * 0.12)
                     }
                 }
                 .frame(width: artworkSide, height: artworkSide)
+                .overlay(alignment: .bottomLeading) {   // 原型 .tile-status-dot：左下角就绪状态圆点
+                    Circle().fill(LauncherPalette.ready).frame(width: selected ? 10 : 9, height: selected ? 10 : 9)
+                        .overlay(Circle().strokeBorder(.black.opacity(0.45), lineWidth: 1.5))
+                        .padding(selected ? 11 : 6)
+                }
                 .animation(reduceMotion ? nil : .spring(response: 0.30, dampingFraction: 0.84), value: selected)
             }
         }.controllerButtonStyle(.plain)
+            .animation(reduceMotion ? nil : .spring(response: 0.30, dampingFraction: 0.84), value: selected)
+            .offset(y: selected ? -4 : 0)
             .help((model.consolePhone?.name ?? "raynex") + " · " + consoleStatusText(status))
             .accessibilityLabel("raynex").accessibilityValue((model.consolePhone?.name ?? "") + " · " + consoleStatusText(status))
             .accessibilityAddTraits(selected ? .isSelected : []).controllerID("card." + S2ArmLauncherModel.consoleID)
+            .contextMenu {
+                ForEach(ConsoleCardMenu(model: model, loc: loc, navigation: navigation).items, id: \.id) { item in
+                    Button { item.action() } label: { Label(item.title, systemImage: item.symbol) }
+                        .disabled(item.disabled)
+                }
+            }
+    }
+
+    /// 「在 iPhone 上玩」卡底：深色渐变 + 顶部柔和聚光（原型 .phone-card .art）
+    private func consoleCardBackdrop(side: CGFloat) -> some View {
+        RoundedRectangle(cornerRadius: 14)
+            .fill(LinearGradient(colors: [Color(red: 0.169, green: 0.169, blue: 0.184), Color(red: 0.067, green: 0.067, blue: 0.075)],
+                                 startPoint: .top, endPoint: .bottom))
+            .overlay(RoundedRectangle(cornerRadius: 14).fill(RadialGradient(
+                colors: [Color.white.opacity(0.14), .clear],
+                center: UnitPoint(x: 0.5, y: 0.3), startRadius: 0, endRadius: side * 0.62)))
     }
 
     /// 卡片里的 raynex 字标（与顶栏 logo 同一份字标；测试环境缺资源包时用同款 Manrope 特粗字重兜底）
@@ -97,7 +120,7 @@ extension LauncherView {
     @ViewBuilder func consolePanel(size: CGSize) -> some View {
         let status = model.consoleStatus()
         if status == .introduce {
-            if model.consoleAndroidOnly { consoleAndroidPanel } else { consoleIntro }
+            if model.consoleAndroidOnly { consoleAndroidPanel } else { consoleIntro(size: size) }
         } else if let phone = model.consolePhone {
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
@@ -138,14 +161,67 @@ extension LauncherView {
         .accessibilityIdentifier("console.android.panel")
     }
 
-    /// 只在 Mac 上玩的人：三句介绍 +「连上 iPhone 开始」，不出空表、不出灰按钮墙
-    private var consoleIntro: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text(sx("console.status.introduce")).font(.manrope(30, .bold))
-            Text(sx("console.intro.body")).font(.manrope(14)).foregroundStyle(.white.opacity(0.8)).fixedSize(horizontal: false, vertical: true).frame(maxWidth: 620, alignment: .leading)
-            Button { model.consoleIntroStart(language: loc.lang.sharedCode) } label: { Label(sx("console.intro.start"), systemImage: "iphone") }
-                .controllerButtonStyle(ConsolePlayButtonStyle()).controllerID("console.intro.start")
-        }.accessibilityIdentifier("console.intro")
+    /// 只在 Mac 上玩的人：三句介绍 +「连接」，不出空表、不出灰按钮墙。
+    ///   排布同游戏卡 Hero（原型 .hero-main）：标题 / 说明在左，主按钮 + 导出圆钮在右，底部与左侧最后一排文字对齐。
+    private func consoleIntro(size: CGSize) -> some View {
+        let compact = size.height < 740
+        let wide = size.width >= 1080
+        return VStack(alignment: .leading, spacing: 0) {
+            Spacer(minLength: 8)
+            if wide {
+                HStack(alignment: .bottom, spacing: 36) {
+                    consoleIntroInfo(compact: compact)
+                    consoleIntroActions
+                }
+            } else {
+                VStack(alignment: .leading, spacing: compact ? 8 : 12) {
+                    consoleIntroInfo(compact: compact)
+                    consoleIntroActions.padding(.top, compact ? 4 : 8)
+                }.frame(maxWidth: min(920, size.width * 0.78), alignment: .leading)
+            }
+        }
+        .padding(.bottom, 10)
+        .accessibilityIdentifier("console.intro")
+    }
+
+    private func consoleIntroInfo(compact: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(sx("console.status.introduce")).font(.manrope(compact ? 32 : 36, .heavy)).tracking(-0.72)
+                .lineLimit(1).minimumScaleFactor(0.62)
+                .shadow(color: .black.opacity(0.22), radius: 18, y: 4)
+            Text(sx("console.intro.body")).font(.manrope(12.5, .medium))
+                .foregroundStyle(LauncherPalette.muted).lineSpacing(5)
+                .fixedSize(horizontal: false, vertical: true).frame(maxWidth: 520, alignment: .leading)
+        }.frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var consoleIntroActions: some View {
+        let connect = loc.t("home.console.connect")
+        let export = loc.t("home.console.export")
+        return VStack(alignment: .trailing, spacing: 10) {
+            Button { model.consoleIntroStart(language: loc.lang.sharedCode) } label: {
+                HStack(spacing: 10) {
+                    ZStack {
+                        Circle().fill(LauncherPalette.background).frame(width: 24, height: 24)
+                        Text("A").font(.manrope(12, .bold)).foregroundStyle(LauncherPalette.cream)
+                    }
+                    Text(connect)
+                }.frame(maxWidth: .infinity)
+            }
+            .controllerButtonStyle(ConsolePlayButtonStyle(fill: true))
+            .keyboardShortcut(.return, modifiers: [])
+            .launcherTooltip(connect, placement: .above).accessibilityLabel(connect)
+            .controllerID("console.intro.start").controllerShortcut(.rightTrigger).controllerHideShortcutGlyph()
+            HStack(spacing: 8) {
+                Button { model.updatePhone(acceptStale: false, repack: [], language: loc.lang.sharedCode, mode: "export") } label: {
+                    Image(systemName: "square.and.arrow.up")
+                }
+                .controllerButtonStyle(ConsoleIconButtonStyle(size: 42))
+                .controllerID("console.exportShellIpa")
+                .launcherTooltip(export, placement: .above).accessibilityLabel(export)
+            }
+        }
+        .frame(width: 196, alignment: .trailing)
     }
 
     /// 页顶：手机切换 + 大手机轮廓（动画 1：从封面升上来）+ 全部最新（动画 5）
@@ -470,4 +546,48 @@ extension LauncherView {
 extension PhoneOverview.Game {
     /// 0.5.x 整包装的老款：资源推过、程序包不在（作业层 host_update.phone_overview suggested + missing）
     var isLegacy: Bool { state == .suggested && reasons.contains("missing") }
+}
+
+/// 「在 iPhone 上玩」卡的右键菜单（原型 .ctx-menu：连接 / 导出）。菜单项是一张表（id / 标题 / 图标 / 动作）：
+///   右键菜单直接照表画，单测直接核表里有哪几项、点了发出什么作业，不用在桌面上开窗
+struct ConsoleCardMenu: View {
+    struct Item {
+        let id: String, title: String, symbol: String
+        let disabled: Bool
+        let action: () -> Void
+    }
+    @ObservedObject var model: S2ArmLauncherModel
+    let loc: Localizer
+    var navigation: LauncherPadNavigation? = nil
+
+    var items: [Item] {
+        let lang = loc.lang.sharedCode
+        return [
+            Item(id: "console.connect", title: loc.t("home.console.connect"), symbol: "iphone", disabled: false) { [model, navigation] in
+                model.selectedID = S2ArmLauncherModel.consoleID
+                model.refreshPhoneOverview(probe: true)
+                navigation?.focus("card." + S2ArmLauncherModel.consoleID)
+            },
+            // 不连手机、不经总控台：把不带游戏的通用 Raynex.ipa 放进「S2Arm 游戏包」（作业 installUpdate + mode export → export_shell_ipa）
+            Item(id: "console.exportShellIpa", title: loc.t("home.console.export"), symbol: "square.and.arrow.up", disabled: false) { [model] in
+                model.updatePhone(acceptStale: false, repack: [], language: lang, mode: "export")
+            },
+        ]
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            ForEach(items, id: \.id) { item in
+                Button { item.action() } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: item.symbol).font(.system(size: 14, weight: .medium)).frame(width: 20, height: 20)
+                        Text(item.title).lineLimit(1)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 10).padding(.vertical, 8).contentShape(Rectangle())
+                }
+                .controllerButtonStyle(.plain).controllerID(item.id).disabled(item.disabled)
+            }
+        }
+        .padding(8).frame(width: 200).font(.manrope(13.5, .semibold)).preferredColorScheme(.dark)
+    }
 }

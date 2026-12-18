@@ -7,29 +7,24 @@ import NXLauncher
 struct ConsoleIconButtonStyle: ButtonStyle {
     var size: CGFloat = 40
     var backgroundless = false   // 顶栏等只要图标的圆钮：不画底与描边，按下变淡（main）
-    var accent: Color? = nil     // 强调色（收藏等）：图标、底色与描边按它着色（外部贡献 #1537）
+    var accent: Color? = nil     // 强调色（收藏等）：图标按它着色（外部贡献 #1537）
     @Environment(\.isEnabled) private var enabled
     @State private var hovered = false
 
     func makeBody(configuration: Configuration) -> some View {
         let hot = enabled && hovered
         let tint = accent ?? .white
-        let activeTint = accent != nil
         configuration.label
             .labelStyle(.iconOnly)
             .font(.system(size: size > 44 ? 20 : 16, weight: .medium))
             .frame(width: size, height: size)
-            .foregroundStyle((activeTint ? tint : .white).opacity(enabled ? 0.95 : 0.35))
+            .foregroundStyle(tint.opacity(enabled ? 0.95 : 0.35))
             .opacity(backgroundless && configuration.isPressed ? 0.6 : 1)
             .background {
                 if !backgroundless {
                     Circle()
-                        .fill(activeTint ? tint.opacity(configuration.isPressed ? 0.26 : (hot ? 0.18 : 0.13)) : LauncherTheme.Colors.control)
-                        .overlay(Circle().fill(.white.opacity(!activeTint && hot ? 0.05 : 0)))
+                        .fill(configuration.isPressed ? LauncherPalette.surfaceRaised : (hot ? LauncherPalette.surfaceRaised : LauncherPalette.surface))
                 }
-            }
-            .overlay {
-                if !backgroundless { Circle().strokeBorder(activeTint ? tint.opacity(hot ? 0.46 : 0.32) : LauncherTheme.Colors.border) }
             }
             .contentShape(Circle())
             .animation(.easeOut(duration: 0.14), value: hovered)
@@ -38,8 +33,9 @@ struct ConsoleIconButtonStyle: ButtonStyle {
 }
 
 /// 首页主操作（启动 / 更新 / 导出 / 查看当前任务）：Switch 白色胶囊，白色焦点环 + 青蓝外光，图标 + 文字。
-///   主操作 58 高；次要操作（ConsolePillButtonStyle）与圆钮（ConsoleIconButtonStyle size 42）同排 42 高
+///   fill = true 时铺满父视图宽度（首页 Hero 面板）。
 struct ConsolePlayButtonStyle: ButtonStyle {
+    var fill = false
     @Environment(\.isEnabled) private var enabled
     @State private var hovered = false
 
@@ -51,13 +47,13 @@ struct ConsolePlayButtonStyle: ButtonStyle {
             .font(spec.font)
             .lineLimit(1)
             .padding(.horizontal, spec.horizontalPadding)
-            .frame(minWidth: spec.minWidth, minHeight: spec.height, maxHeight: spec.height)
+            .frame(maxWidth: fill ? .infinity : nil, minHeight: spec.height, maxHeight: spec.height)
             .foregroundStyle(LauncherPalette.background)
             .background(LauncherPalette.cream.opacity(enabled ? (configuration.isPressed ? 0.82 : (hot ? 0.94 : 1)) : 0.4), in: Capsule(style: .circular))
             .overlay(Capsule(style: .circular).strokeBorder(LauncherPalette.accent.opacity(enabled ? 0.55 : 0), lineWidth: 3).padding(-4))
             .shadow(color: LauncherPalette.accent.opacity(enabled ? 0.22 : 0), radius: 12, y: 2)
             .shadow(color: .black.opacity(0.28), radius: 16, y: 6)
-            .scaleEffect(enabled && configuration.isPressed ? 0.985 : (hot ? 1.03 : 1))
+            .scaleEffect(enabled && configuration.isPressed ? 0.985 : (hot ? 1.02 : 1))
             .contentShape(Capsule(style: .circular))
             .animation(.easeOut(duration: 0.14), value: hovered)
             .onHover { hovered = $0 }

@@ -324,7 +324,7 @@ private struct MoreMenuRowLabel: View {
     }
 }
 
-/// 详情区「更新」按钮（0.6.4）：没做过 iPhone 版不出；做过、没有原因 → 灰色不可点「无需更新」；有原因 → 主色「更新这款」。
+/// 详情区「更新」圆钮（原型 .btn-row）：没做过 iPhone 版不出；做过、没有原因 → 灰色不可点「无需更新」；有原因 → 刷新图标圆钮，悬停说「更新这款」。
 ///   点了不二次确认、按钮当场变进度（不只标题栏）；同款正在出包 / 推送 / 在玩时置灰（作业层同一款不并行做）
 struct HeroUpdateButton: View {
     @ObservedObject var model: S2ArmLauncherModel
@@ -338,25 +338,24 @@ struct HeroUpdateButton: View {
         if state != .hidden {
             if let run, run.running {
                 let p = run.progress.overall ?? run.progress.fraction
-                Button {} label: {
-                    Label(txt("update.hint.running") + (p.map { " \(Int(($0 * 100).rounded(.down)))%" } ?? ""), systemImage: "arrow.triangle.2.circlepath")
-                }
-                .controllerButtonStyle(ConsolePillButtonStyle()).disabled(true)
-                .overlay(alignment: .bottom) { SGradeUpgradeBar(progress: p).padding(.horizontal, 16).padding(.bottom, 6) }
-                .controllerID("hero.update").accessibilityIdentifier("hero.update.running")
+                let title = txt("update.hint.running") + (p.map { " \(Int(($0 * 100).rounded(.down)))%" } ?? "")
+                Button {} label: { Image(systemName: "arrow.triangle.2.circlepath") }
+                    .controllerButtonStyle(ConsoleIconButtonStyle(size: 42)).disabled(true)
+                    .overlay(alignment: .bottom) { SGradeUpgradeBar(progress: p).padding(.horizontal, 8).padding(.bottom, 4) }
+                    .launcherTooltip(title, placement: .above).accessibilityLabel(title)
+                    .controllerID("hero.update").accessibilityIdentifier("hero.update.running")
             } else if case .update = state {
-                // 0.7.3：窄窗 / 长译文放不下整句收成图标（同「导出…」），不截成半句；让位优先于「导出…」（layoutPriority 1）
-                Button { model.updateGame(game) } label: { HeroFitLabel(title: txt("update.hint.button"), symbol: "arrow.triangle.2.circlepath") }
-                    .controllerButtonStyle(ConsolePillButtonStyle()).layoutPriority(1).accessibilityLabel(txt("update.hint.button"))
+                Button { model.updateGame(game) } label: { Image(systemName: "arrow.triangle.2.circlepath") }
+                    .controllerButtonStyle(ConsoleIconButtonStyle(size: 42))
                     .disabled(model.entryBlockKey(game) != nil)
                     .blockHint(model.entryBlockKey(game).map(txt))   // 0.7.3：灰时悬停说为什么（在玩 / 在出这款 / 在推这款）
                     .controllerID("hero.update").accessibilityIdentifier("hero.update")
-                    .launcherTooltip(txt("update.hint.tail"), placement: .above)
+                    .launcherTooltip(txt("update.hint.button"), placement: .above).accessibilityLabel(txt("update.hint.button"))
             } else {
-                Button {} label: { HeroFitLabel(title: txt("update.hint.upToDate"), symbol: "checkmark.circle") }
-                    .controllerButtonStyle(ConsolePillButtonStyle()).layoutPriority(1).disabled(true)
-                    .launcherTooltip(txt("update.hint.upToDate"), placement: .above).accessibilityLabel(txt("update.hint.upToDate"))
+                Button {} label: { Image(systemName: "checkmark.circle") }
+                    .controllerButtonStyle(ConsoleIconButtonStyle(size: 42)).disabled(true)
                     .controllerID("hero.update").accessibilityIdentifier("hero.update.upToDate")
+                    .launcherTooltip(txt("update.hint.upToDate"), placement: .above).accessibilityLabel(txt("update.hint.upToDate"))
             }
         }
     }
@@ -444,20 +443,8 @@ struct HeroUpdateLines: View {
     }
 }
 
-/// 整句放得下就带字，放不下（窄窗、法语这类长译文）只留图标，不截成半句（同游戏卡「导出…」fitLabel；说明在悬停 / 读屏里）
-struct HeroFitLabel: View {
-    let title: String
-    let symbol: String
-    var body: some View {
-        ViewThatFits(in: .horizontal) {
-            Label(title, systemImage: symbol).lineLimit(1).fixedSize()
-            Image(systemName: symbol)
-        }
-    }
-}
-
-/// 详情区安卓那一格（0.7.3，androidEntry）：iPhone 那排下面单独一行、固定一个位置，出过包前后只换文字和状态、不跳行——
-///   没出过 → 次按钮「出安卓包」；出过、catalog android.update 有项 → 主色「更新这款 · 安卓（Beta）」+ 下面橙色原因；空 → 灰「无需更新 · 安卓（Beta）」；
+/// 详情区安卓圆钮（0.7.3，androidEntry）：同更新圆钮一个尺寸、紧挨着排在次操作行，出过包前后只换图标和状态、不跳行——
+///   没出过 → 安卓机器人图标；出过、catalog android.update 有项 → 刷新图标 + 下面橙色原因；空 → 灰对勾「无需更新 · 安卓」；
 ///   安卓出包关着 → 不出。点了都走 exportAndroid（点下时现读手机列表，连着唯一一台就接着推）；同款被占着时置灰，悬停说原因（entryBlockKey）
 struct HeroAndroidButton: View {
     @ObservedObject var model: S2ArmLauncherModel
@@ -470,19 +457,25 @@ struct HeroAndroidButton: View {
         let block = model.entryBlockKey(game, queue: true, androidCheck: true)
         switch model.androidEntry(game) {
         case .firstPack:
-            Button { Task { await model.exportAndroid(game.id) } } label: { Label(txt("exportgame.android.start"), systemImage: "shippingbox").lineLimit(1).fixedSize() }
-                .controllerButtonStyle(ConsolePillButtonStyle())
+            let title = txt("exportgame.android.start")
+            Button { Task { await model.exportAndroid(game.id) } } label: { AndroidRobotIcon() }
+                .controllerButtonStyle(ConsoleIconButtonStyle(size: 42))
                 .disabled(block != nil).blockHint(block.map(txt))
                 .controllerID("hero.android").accessibilityIdentifier("hero.androidFirstPack")
+                .launcherTooltip(title, placement: .above).accessibilityLabel(title)
         case .update:
-            Button { Task { await model.exportAndroid(game.id) } } label: { Label(txt("update.hint.button") + " · " + android, systemImage: "arrow.triangle.2.circlepath").lineLimit(1).fixedSize() }
-                .controllerButtonStyle(ConsolePlayButtonStyle())
+            let title = txt("update.hint.button") + " · " + android
+            Button { Task { await model.exportAndroid(game.id) } } label: { Image(systemName: "arrow.triangle.2.circlepath") }
+                .controllerButtonStyle(ConsoleIconButtonStyle(size: 42))
                 .disabled(block != nil).blockHint(block.map(txt))
                 .controllerID("hero.android").accessibilityIdentifier("hero.androidUpdate")
+                .launcherTooltip(title, placement: .above).accessibilityLabel(title)
         case .upToDate:
-            Button {} label: { Label(txt("update.hint.upToDate") + " · " + android, systemImage: "checkmark.circle").lineLimit(1).fixedSize() }
-                .controllerButtonStyle(ConsolePillButtonStyle()).disabled(true)
+            let title = txt("update.hint.upToDate") + " · " + android
+            Button {} label: { Image(systemName: "checkmark.circle") }
+                .controllerButtonStyle(ConsoleIconButtonStyle(size: 42)).disabled(true)
                 .controllerID("hero.android").accessibilityIdentifier("hero.androidUpdate.upToDate")
+                .launcherTooltip(title, placement: .above).accessibilityLabel(title)
         case .hidden:
             EmptyView()
         }

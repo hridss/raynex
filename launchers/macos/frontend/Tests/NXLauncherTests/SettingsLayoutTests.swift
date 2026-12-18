@@ -31,7 +31,7 @@ import S2ArmAppleAdapter
                 for _ in 0..<300 where fixture.model.loading { try await Task.sleep(for: .milliseconds(10)) }
                 let anchors = descendants(try XCTUnwrap(window.contentView?.superview))
                     .filter { $0.identifier?.rawValue == "launcher.tooltip.anchor" }
-                for (id, above) in [("hero.more", true), ("top.settings", false), ("home.more", false)] {   // 刷新在「更多」菜单里，顶栏图标看「更多」
+                for (id, above) in [("hero.more", true), ("top.settings", false), ("home.refresh", false)] {   // 顶栏工具组图标提示在下方
                     var found = fixture.model.gamepad.controlTargets(in: window).first { $0.id == id }
                     for _ in 0..<300 where found == nil {
                         try await Task.sleep(for: .milliseconds(10))
@@ -1037,7 +1037,7 @@ import S2ArmAppleAdapter
             if page != "welcome" {
                 fixture.model.gamepad.handle(.back)
                 try await settle(window, fixture.model.gamepad)
-                XCTAssertTrue(fixture.model.gamepad.controlTargets(in: window).contains { $0.id == "home.more" }, "\(page) 返回应直接到游戏库")
+                XCTAssertTrue(fixture.model.gamepad.controlTargets(in: window).contains { $0.id == "home.refresh" }, "\(page) 返回应直接到游戏库")
             }
         }
         try snapshot(window.contentView?.superview ?? host, "review-global-titlebar")
@@ -1057,14 +1057,16 @@ import S2ArmAppleAdapter
                 // The native titlebar has its own hosting view; it registers its controls on a later main-loop pass.
                 try await waitUntil {
                     let ids = Set(fixture.model.gamepad.controlTargets(in: window).map(\.id))
-                    return ids.contains("top.settings") && ids.contains("home.more")
+                    return ids.contains("top.settings") && ids.contains("home.refresh")
                 }
                 let targets = fixture.model.gamepad.controlTargets(in: window)
-                let more = try XCTUnwrap(targets.first { $0.id == "home.more" })
+                let settings = try XCTUnwrap(targets.first { $0.id == "top.settings" })
+                let refresh = try XCTUnwrap(targets.first { $0.id == "home.refresh" })
                 let bounds = window.convertToScreen(host.bounds)
-                print("titlebar-right-edge \(language.code)/\(width): home=\(bounds.maxX - more.frame.maxX)")
-                XCTAssertEqual(bounds.maxX - more.frame.maxX, 48, accuracy: 0.5, "首页控制栏继续使用原边距")
-                XCTAssertFalse(targets.contains { $0.id == "home.refresh" }, "刷新保留在更多菜单中")
+                print("titlebar-right-edge \(language.code)/\(width): settings=\(bounds.maxX - settings.frame.maxX), refresh=\(bounds.maxX - refresh.frame.maxX)")
+                XCTAssertGreaterThanOrEqual(bounds.maxX - settings.frame.maxX, 29.5, "原型顶栏右侧边距 30；设置按钮右边还有状态图标与时钟")
+                XCTAssertTrue(bounds.insetBy(dx: -1, dy: -1).contains(refresh.frame), "刷新按钮留在窗口内")
+                XCTAssertFalse(targets.contains { $0.id == "home.more" }, "「…」更多菜单已移出顶栏")
                 try snapshot(host, "titlebar-alignment-\(language.code)-\(Int(width))")
             }
         }
@@ -1283,7 +1285,7 @@ import S2ArmAppleAdapter
                 try await waitUntil { fixture.model.home.search == "Original" }
                 XCTAssertEqual(fixture.model.home.search, "Original", "输入必须写回真实首页查询")
                 XCTAssertTrue(window.convertToScreen(host.bounds).contains(field.frame))
-                for id in ["home.search", "home.more", "library.sgradeUpgrade", "home.group.all", "home.group.ready", "home.group.recent", "home.group.favorites"] {
+                for id in ["home.search", "home.refresh", "top.import", "library.sgradeUpgrade", "home.group.all", "home.group.ready", "home.group.recent", "home.group.favorites"] {
                     let control = try XCTUnwrap(navigation.controlTargets(in: window).first { $0.id == id })
                     XCTAssertTrue(window.convertToScreen(host.bounds).contains(control.frame), "\(language)/\(width): 展开后控件必须留在窗口内")
                     XCTAssertLessThanOrEqual(control.frame.height, 44, "\(language)/\(width): 首页控件不能被换行撑高")
@@ -1317,28 +1319,35 @@ import S2ArmAppleAdapter
                 navigation.focus("home.group.ready"); navigation.handle(.confirm)
                 XCTAssertEqual(fixture.model.home.group.rawValue, "ready")
                 fixture.model.home.group = .all
-                // 「…」菜单（SwiftUI popover）的项目与动作由 testHomeMoreMenuOffersShellIpaExportWithoutWindow 不开窗核对；这里不再真弹它：
-                //   不上屏的窗口弹不出 SwiftUI popover，原先等菜单落空后对着不存在的 home.refresh 按 A，焦点退回第一张卡片、点开了游戏，
-                //   下一轮渲染出的是游戏页、「没有 home.search」（门禁偶发红的同一条链，11-26）
+                // 卡片右键菜单（ConsoleCardMenu）的项目与动作由 testConsoleCardMenuOffersConnectAndExportWithoutWindow 不开窗核对；这里不真弹它
                 XCTAssertFalse(navigation.controlTargets(in: window).contains { $0.id == "top.library" })
             }
         }
     }
 
-    /// 游戏库「…」菜单有「导出 Raynex.ipa」（11-21 维护者：不连手机、不经总控台也能拿到本版 Raynex.ipa），点了发的是不连手机的导出作业。
-    ///   不开窗：核菜单的项目表、执行这一项的动作看作业请求；离屏 NSHostingView 出图核画得出来（S2A_SETTINGS_SHOTS 给目录就存 PNG）
-    func testHomeMoreMenuOffersShellIpaExportWithoutWindow() async throws {
+    /// 「在 iPhone 上玩」卡的右键菜单有「连接」「导出」（原型 .ctx-menu）：导出发不连手机的通用 Raynex.ipa 作业；连接选中首位卡。
+    ///   不开窗：核菜单项目表、执行动作看状态与作业请求；离屏 NSHostingView 出图核画得出来（S2A_SETTINGS_SHOTS 给目录就存 PNG）
+    func testConsoleCardMenuOffersConnectAndExportWithoutWindow() async throws {
         _ = NSApplication.shared
         let fixture = try SettingsFixture()
         defer { fixture.remove() }
         for language in [Lang.zh, .en] {
-            let menu = HomeMoreMenu(model: fixture.model, loc: Localizer(language), dismiss: {})
-            let item = try XCTUnwrap(menu.items.first { $0.id == "home.exportShellIpa" }, "更多菜单里有「导出 Raynex.ipa」")
-            XCTAssertEqual(item.title, language == .zh ? "导出 Raynex.ipa" : "Export Raynex.ipa")
-            XCTAssertFalse(item.disabled, "不连手机也能点")
+            let menu = ConsoleCardMenu(model: fixture.model, loc: Localizer(language))
+            let items = menu.items
+            XCTAssertEqual(items.map(\.id), ["console.connect", "console.exportShellIpa"], "右键菜单按原型只有连接与导出两项")
+            let connect = try XCTUnwrap(items.first { $0.id == "console.connect" })
+            XCTAssertEqual(connect.title, language == .zh ? "连接" : "Connect")
+            XCTAssertEqual(connect.symbol, "iphone")
+            let export = try XCTUnwrap(items.first { $0.id == "console.exportShellIpa" })
+            XCTAssertEqual(export.title, language == .zh ? "导出" : "Export")
+            XCTAssertEqual(export.symbol, "square.and.arrow.up")
+            XCTAssertFalse(connect.disabled); XCTAssertFalse(export.disabled, "不连手机也能点")
         }
-        let menu = HomeMoreMenu(model: fixture.model, loc: Localizer(.zh), dismiss: {})
-        try XCTUnwrap(menu.items.first { $0.id == "home.exportShellIpa" }).action()
+        let menu = ConsoleCardMenu(model: fixture.model, loc: Localizer(.zh), navigation: fixture.navigation)
+        try XCTUnwrap(menu.items.first { $0.id == "console.connect" }).action()
+        XCTAssertEqual(fixture.model.selectedID, S2ArmLauncherModel.consoleID, "连接选中「在 iPhone 上玩」卡")
+        XCTAssertEqual(fixture.navigation.focusedID, "card." + S2ArmLauncherModel.consoleID)
+        try XCTUnwrap(menu.items.first { $0.id == "console.exportShellIpa" }).action()
         for _ in 0..<200 where !fixture.runner.requests.contains(where: { $0["operation"] as? String == "installUpdate" }) { try await Task.sleep(for: .milliseconds(10)) }
         let request = try XCTUnwrap(fixture.runner.requests.first { $0["operation"] as? String == "installUpdate" }, "点了发出更新 / 导出作业")
         XCTAssertEqual(request["mode"] as? String, "export", "走导出：只出不带游戏的通用 Raynex.ipa（export_shell_ipa）")
@@ -1349,7 +1358,7 @@ import S2ArmAppleAdapter
         let bitmap = try XCTUnwrap(host.bitmapImageRepForCachingDisplay(in: host.bounds))
         host.cacheDisplay(in: host.bounds, to: bitmap)
         if let output = ProcessInfo.processInfo.environment["S2A_SETTINGS_SHOTS"] {
-            try bitmap.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: output).appendingPathComponent("home-more-menu.png"))
+            try bitmap.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: output).appendingPathComponent("console-card-menu.png"))
         }
         XCTAssertGreaterThan(bitmap.pixelsWide, 0)
     }

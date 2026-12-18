@@ -11,19 +11,22 @@ struct HomeSearchControl: View {
     @Binding var isExpanded: Bool
     @Binding var text: String
     let width: CGFloat
+    /// 顶栏里只占一个按钮位（38），展开时向右覆盖工具组，不把其他按钮挤走
+    var slotWidth: CGFloat? = nil
     let edit: (@escaping () -> Void) -> Void
     @EnvironmentObject private var loc: Localizer
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var focused: Bool
     @State private var hovered = false
     @State private var editingWithController = false
+    private let height: CGFloat = 38
 
     var body: some View {
         HStack(spacing: 0) {
             Button(action: toggleFromPointer) {
                 Image(systemName: "magnifyingglass")
                     .font(.system(size: 16, weight: .medium))
-                    .frame(width: 40, height: 40)
+                    .frame(width: height, height: height)
                     .background(.white.opacity(hovered ? 0.08 : 0), in: Circle())
                     .contentShape(Circle())
             }
@@ -46,7 +49,7 @@ struct HomeSearchControl: View {
                 if !text.isEmpty {
                     Button { text = ""; focused = true } label: {
                         Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
-                            .frame(width: 28, height: 36).contentShape(Rectangle())
+                            .frame(width: 28, height: height - 2).contentShape(Rectangle())
                     }
                     .controllerButtonStyle(.plain).controllerID("home.search.clear")
                     .launcherTooltip(loc.t("home.clearSearch"), placement: .below).accessibilityLabel(loc.t("home.clearSearch"))
@@ -56,16 +59,18 @@ struct HomeSearchControl: View {
             .opacity(isExpanded ? 1 : 0).disabled(!isExpanded).allowsHitTesting(isExpanded).accessibilityHidden(!isExpanded)
         }
         // Keep the icon in the same leading slot while the outer capsule reveals the field.
-        .frame(width: width, height: 40, alignment: .leading)
-        .frame(width: isExpanded ? width : 40, height: 40, alignment: .leading)
+        .frame(width: width, height: height, alignment: .leading)
+        .frame(width: isExpanded ? width : height, height: height, alignment: .leading)
         .foregroundStyle(LauncherTheme.Colors.text)
-        .background(LauncherPalette.surface.opacity(0.9), in: Capsule(style: .circular))
-        .overlay(Capsule(style: .circular).strokeBorder(.white.opacity(focused ? 0.5 : (hovered ? 0.26 : 0.12)), lineWidth: focused ? 1.5 : 1))
+        .background(LauncherPalette.surface, in: Capsule(style: .circular))
+        .overlay(Capsule(style: .circular).strokeBorder(.white.opacity(focused ? 0.5 : (isExpanded ? (hovered ? 0.26 : 0.12) : 0)), lineWidth: focused ? 1.5 : 1))
         .clipShape(Capsule(style: .circular))
         .background(HomeSearchDismissal(isExpanded: isExpanded && !editingWithController) {
             guard !editingWithController else { return }
             focused = false; isExpanded = false
         })
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.24), value: isExpanded)
+        .frame(width: slotWidth ?? (isExpanded ? width : height), height: height, alignment: .leading)
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.24), value: isExpanded)
         .onChange(of: isExpanded) { focused = $0 && !editingWithController }
         .onChange(of: focused) { if !$0 && !editingWithController { isExpanded = false } }

@@ -88,11 +88,11 @@ package enum LauncherTheme {
             return ButtonSpec(height: Metrics.prominentControlHeight, horizontalPadding: Space.large,
                               font: .manrope(16, .semibold), iconSize: 16, iconSpacing: Space.small, minWidth: Metrics.actionMinWidth)
         case .hero:
-            return ButtonSpec(height: primary ? 58 : 42,
-                              horizontalPadding: primary ? 32 : Space.large,
-                              font: primary ? .manrope(17, .heavy) : .manrope(12.5, .bold),
+            return ButtonSpec(height: primary ? 54 : 42,
+                              horizontalPadding: primary ? 26 : Space.large,
+                              font: primary ? .manrope(16, .heavy) : .manrope(12.5, .bold),
                               iconSize: primary ? 18 : 16, iconSpacing: primary ? 10 : Space.small,
-                              minWidth: primary ? 156 : 0)
+                              minWidth: 0)
         }
     }
     package enum TypeStyle {

@@ -68,6 +68,7 @@ private struct PadRegistryKey: EnvironmentKey { static let defaultValue: (any Pa
 private struct PadControlIDKey: EnvironmentKey { static let defaultValue: String? = nil }
 private struct PadControlScopeKey: EnvironmentKey { static let defaultValue = "page" }
 private struct PadPreferredKey: EnvironmentKey { static let defaultValue = false }
+private struct PadShortcutGlyphHiddenKey: EnvironmentKey { static let defaultValue = false }
 extension EnvironmentValues {
     package var padControls: (any PadControlRegistry)? { get { self[PadRegistryKey.self] } set { self[PadRegistryKey.self] = newValue } }
     package var padControlID: String? { get { self[PadControlIDKey.self] } set { self[PadControlIDKey.self] = newValue } }
@@ -77,6 +78,7 @@ extension EnvironmentValues {
     package var padPreferred: Bool { get { self[PadPreferredKey.self] } set { self[PadPreferredKey.self] = newValue } }
     package var padShortcuts: [PadShortcut] { get { self[PadShortcutsKey.self] } set { self[PadShortcutsKey.self] = newValue } }
     package var padShortcutsRequireFocus: Bool { get { self[PadShortcutsRequireFocusKey.self] } set { self[PadShortcutsRequireFocusKey.self] = newValue } }
+    package var padShortcutGlyphHidden: Bool { get { self[PadShortcutGlyphHiddenKey.self] } set { self[PadShortcutGlyphHiddenKey.self] = newValue } }
 }
 extension View {
     package func controllerID(_ id: String) -> some View { environment(\.padControlID, id).accessibilityIdentifier(id) }
@@ -101,6 +103,8 @@ extension View {
         environment(\.padShortcuts, shortcuts).environment(\.padShortcutsRequireFocus, focused)
     }
     package func controllerConnectedOnly() -> some View { modifier(PadConnectedOnlyModifier()) }
+    /// 标签里已经画了确认键徽章（如首页主按钮）：手柄连着时不再由 PadButtonLabel 在左边重复插一个 a.circle
+    package func controllerHideShortcutGlyph() -> some View { environment(\.padShortcutGlyphHidden, true) }
     package func controllerButtonStyle<S: ButtonStyle>(_ style: S) -> some View { buttonStyle(PadVisualButtonStyle(style: style)) }
     package func controllerButtonStyle<S: PrimitiveButtonStyle>(_ style: S) -> some View { buttonStyle(PadPrimitiveButtonStyle(style: style)) }
     package func controllerControl(id: String? = nil, activate: @escaping () -> Void, adjust: ((Int) -> Void)? = nil, pointer: (() -> Void)? = nil) -> some View {
@@ -136,8 +140,9 @@ private struct PadConnectedButtonLabel<Label: View>: View {
     let label: Label
     let shortcut: PadShortcut
     @ObservedObject var presentation: PadPresentation
+    @Environment(\.padShortcutGlyphHidden) private var glyphHidden
     @ViewBuilder var body: some View {
-        if presentation.connected {
+        if presentation.connected && !glyphHidden {
             HStack(spacing: 6) {
                 Image(systemName: presentation.symbols[shortcut.displayed] ?? shortcut.displayed.symbol)
                     .font(.system(size: 16, weight: .medium)).accessibilityHidden(true)

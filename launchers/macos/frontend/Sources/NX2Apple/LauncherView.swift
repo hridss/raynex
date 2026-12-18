@@ -47,7 +47,6 @@ struct LauncherView: View {
     @State private var showMessages = false
     @State private var updateErrorDismissed = false   // 更新失败 toast 按 × 关掉；状态一变（重试 / 再失败）就重置
     @State var showHomeSearch = false
-    @State var showHomeMore = false
     @State private var returnToInstallFromEnv: String?
     @State private var returnToDisplayFromInput: String?
     @State private var returnToEnvFromSpace = false
@@ -303,15 +302,15 @@ struct LauncherView: View {
     /// Switch HOME 顶栏品牌：raynex 字标 + MACOS LAUNCHER 副标题（原型 .brand-logo：高约 26–28，青色 drop-shadow 发光）。
     /// 字标 PNG 左侧有约 10.8% 透明留白（字标像素 x=103..863 / 宽 957），向左平移让字标左缘和副标题的 M 对齐。
     private var brandLockup: some View {
-        let wordmarkWidth: CGFloat = 108
-        let wordmarkHeight: CGFloat = 28
+        let wordmarkWidth: CGFloat = 101
+        let wordmarkHeight: CGFloat = 26
         let glyphInset = wordmarkWidth * 103 / 957
-        return VStack(alignment: .leading, spacing: 0) {
+        return VStack(alignment: .leading, spacing: 2) {
             Image(nsImage: BrandArt.wordmark).resizable().interpolation(.high).frame(width: wordmarkWidth, height: wordmarkHeight)
                 .shadow(color: Color(red: 0, green: 0.765, blue: 0.89).opacity(0.28), radius: 10)
                 .offset(x: -glyphInset)
-            Text(verbatim: "MACOS LAUNCHER").font(.manrope(8.5, .semibold)).tracking(1.2)
-                .foregroundStyle(.secondary).lineLimit(1).fixedSize()
+            Text(verbatim: "MACOS LAUNCHER").font(.manrope(10, .semibold)).tracking(1.2)
+                .foregroundStyle(LauncherPalette.muted).lineLimit(1).fixedSize()
         }
     }
     /// 顶栏右侧时钟与日期（Switch HOME 风格）
@@ -327,9 +326,10 @@ struct LauncherView: View {
         }
         .accessibilityHidden(true)
     }
-    /// 版本号放在窗口最右下角（首页底栏右端）
+    /// 版本号放在首页底栏左端（原型 .bottom-ver）
     var versionBadge: some View {
-        Text(verbatim: Self.displayVersion).font(.manrope(8.5, .medium)).monospacedDigit().foregroundStyle(.tertiary)
+        Text(verbatim: Self.displayVersion).font(.manrope(10.5, .semibold)).tracking(0.3).monospacedDigit()
+            .foregroundStyle(LauncherPalette.faint)
             .lineLimit(1).fixedSize().textSelection(.enabled).help(Self.displayVersion).accessibilityIdentifier("bottom.version")
     }
 
@@ -346,15 +346,21 @@ struct LauncherView: View {
 
     private var topBar: some View {
         GeometryReader { proxy in
-            topBarRow(compact: proxy.size.width < 900).frame(height: 64)
+            let compact = proxy.size.width < 1020
+            topBarRow(compact: compact, width: proxy.size.width).frame(height: 64)
         }
         .frame(height: 64)
+        .background(LinearGradient(colors: [LauncherView.chrome.opacity(0.92), LauncherView.chrome.opacity(0)],
+                                   startPoint: .top, endPoint: .bottom))
         .onChange(of: model.showInstallFor) { id in if let id { installFor = id; model.showInstallFor = nil } }
         .appleLoginSheet(model, host: "main")   // 主窗口上没有别的弹层时（欢迎页、手机总控台的失败页）从这里弹登录面板
     }   // 控制口 /show install（单独一层：挂在 body 长链上编译器类型检查超时）
 
-    private func topBarRow(compact: Bool) -> some View {
-        HStack(spacing: 12) {
+    /// 顶栏 / 底栏的 chrome 渐变色（原型 --chrome #242426）
+    static let chrome = Color(red: 0.141, green: 0.141, blue: 0.149)
+
+    private func topBarRow(compact: Bool, width: CGFloat) -> some View {
+        HStack(spacing: compact ? 8 : 14) {
             // 点品牌字标回欢迎页（社区贡献者补丁 #2）
             Button { installFor = nil; model.goToLibrary(); model.welcomeHome = true } label: {
                 // Raynex 字标只有文字：右侧按钮太宽（法语窄窗口）时缩成 App 图标（R），不被挤到窗口边缘
@@ -365,7 +371,8 @@ struct LauncherView: View {
             }
             .controllerButtonStyle(.plain).controllerID("top.brand").accessibilityLabel(brand).layoutPriority(1)
             if showingHome { homeGroups(compact: compact) }
-            Spacer(minLength: 12)
+            if showingHome { homeTopTools(compact: compact, width: width) }
+            Spacer(minLength: compact ? 8 : 12)
             topActions
             titleClock
         }
@@ -382,7 +389,7 @@ struct LauncherView: View {
                 PhoneUpdateButton(model: model, language: uiLanguage)
                 phonePill
                 updateButton
-                HStack(spacing: 4) {
+                HStack(spacing: 8) {
                     // 0.6.0 动态窗口（通用壳开关后面，iPhone 总控台「五」）：有和 App 相关的作业时出现一颗圆钮——外圈进度环 + 一行小字，做完闪 ✓，
                     //   失败 / 停下留橙色「!」，点它到总控台；没有作业、开关关着：不出现（顶栏照 #1402 只留玩家 → 手柄 → 消息 → 设置）
                     if consoleEnabled && (model.dynamicJob != nil || model.dynamicDone || model.dynamicAlert) {
@@ -418,14 +425,13 @@ struct LauncherView: View {
                             }
                         }
                     }
-                    .controllerButtonStyle(ConsoleIconButtonStyle(backgroundless: true))
+                    .controllerButtonStyle(ConsoleIconButtonStyle(size: 38))
                     .launcherTooltip(environmentNeedsAction ? txt("nav.settings") + "：" + loc.t("s2arm.env.missing") : txt("nav.settings"), placement: .below)
                     .accessibilityLabel(txt("nav.settings"))
                     .accessibilityValue(environmentNeedsAction ? loc.t("s2arm.env.missing") : "")
                     .controllerID("top.settings")
                 }
         }
-        .padding(.trailing, 6)
         .fixedSize()   // 放在标题栏里没有宽度约束，不固定的话按钮文字会被压成省略号
         .labelStyle(.titleAndIcon)   // Popovers keep their text; icon styles are local to each toolbar button.
         .tint(LauncherPalette.cream)
@@ -471,7 +477,7 @@ struct LauncherView: View {
                     .symbolRenderingMode(.palette).foregroundStyle(.white.opacity(0.95), .white.opacity(0.3))
                     .overlay { downloadRing(percent: percent).padding(2.5).allowsHitTesting(false) }
             }
-            .controllerButtonStyle(ConsoleIconButtonStyle(backgroundless: true))
+            .controllerButtonStyle(ConsoleIconButtonStyle(size: 38))
             .launcherTooltip(tip, placement: .below).accessibilityLabel(tip).controllerID("top.update")
         case .ready where model.showRestartUpdateButton:
             let title = txt("update.top.restart")
@@ -485,7 +491,7 @@ struct LauncherView: View {
                 .font(.system(size: 16, weight: .medium))
                 .symbolRenderingMode(.palette).foregroundStyle(.white.opacity(0.95), .white.opacity(0.3))
                 .overlay { downloadRing(percent: 100).padding(2.5) }
-                .frame(width: 40, height: 40)
+                .frame(width: 38, height: 38)
                 .accessibilityHidden(true)
         case .idle where model.availableUpdate != nil:
             let version = model.availableUpdate?["version"] as? String ?? ""
@@ -503,7 +509,7 @@ struct LauncherView: View {
                 Circle().fill(dot).frame(width: 5, height: 5).offset(x: 5, y: -3)
             }
         }
-        .controllerButtonStyle(ConsoleIconButtonStyle(backgroundless: true))
+        .controllerButtonStyle(ConsoleIconButtonStyle(size: 38))
         .launcherTooltip(title, placement: .below).accessibilityLabel(title).controllerID("top.update")
     }
 
@@ -604,7 +610,7 @@ struct LauncherView: View {
                 }
             }
         }
-        .controllerButtonStyle(ConsoleIconButtonStyle(backgroundless: true)).launcherTooltip(txt("messages.button"), placement: .below)
+        .controllerButtonStyle(ConsoleIconButtonStyle(size: 38)).launcherTooltip(txt("messages.button"), placement: .below)
         .accessibilityLabel(txt("messages.button")).accessibilityValue("\(model.unreadMessages)").controllerID("top.messages")
         .popover(isPresented: $showMessages, arrowEdge: .bottom) { MessagesPanel(model: model, language: uiLanguage) }
     }
@@ -738,7 +744,7 @@ private struct ControllerToolbarButton: View {
                 Circle().fill(Color(nsColor: controller.buttonColor)).frame(width: 5, height: 5).offset(x: 5, y: -3)
             }
         }
-        .controllerButtonStyle(ConsoleIconButtonStyle(backgroundless: true))
+        .controllerButtonStyle(ConsoleIconButtonStyle(size: 38))
         .launcherTooltip(controller.title(lang: lang) + "：" + toolbarStatus, placement: .below)   // #901：顶栏提示写实际连着的手柄名（两条通道合并看）
         .accessibilityLabel(controller.title(lang: lang) + "：" + toolbarStatus)
         .controllerID("top.controller")
