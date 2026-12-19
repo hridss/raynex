@@ -1,5 +1,5 @@
-# macOS 网格的透明图标 → Windows / Linux 启动器的 S2Arm.ico（16–256 七档，每档 PNG 内嵌，同原 .ico 的档位与格式）
-# 用法：python3 make_ico.py AppIcon-macOS-1024.png ../../windows/launcher/App/Assets/S2Arm.ico ../../linux/launcher/App/Assets/S2Arm.ico
+# macOS 网格的透明图标 → Windows / Linux 启动器的 Raynex.ico（16–256 七档，每档 PNG 内嵌，同原 .ico 的档位与格式）
+# 用法：python3 make_ico.py AppIcon-macOS-1024.png ../../windows/launcher/App/Assets/Raynex.ico ../../linux/launcher/App/Assets/Raynex.ico
 #   只用系统自带 sips 缩放
 import struct, subprocess, sys, tempfile
 from pathlib import Path

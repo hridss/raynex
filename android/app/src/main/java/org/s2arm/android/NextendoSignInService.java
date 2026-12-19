@@ -52,7 +52,7 @@ public final class NextendoSignInService extends Service {
         Intent open = new Intent(this, IconEntryActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         PendingIntent tap = PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_IMMUTABLE);
         return new Notification.Builder(this, CHANNEL)
-                .setSmallIcon(R.drawable.ic_stat_s2arm)
+                .setSmallIcon(R.drawable.ic_stat_raynex)
                 .setContentTitle(getApplicationInfo().loadLabel(getPackageManager()))
                 .setContentText(getString(R.string.nextendo_sign_in_waiting))
                 .setContentIntent(tap).setOngoing(true).setOnlyAlertOnce(true).build();

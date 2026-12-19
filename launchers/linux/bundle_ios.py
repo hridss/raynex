@@ -53,20 +53,20 @@ def copy_into(source: Path, target: Path, skip: tuple[str, ...] = ()) -> None:
 
 
 def _launcher_icon(target: Path) -> None:
-    """桌面 / 任务栏图标：AppImage 规范认根目录 .DirIcon，桌面菜单认 hicolor 里的 s2arm.png；.desktop 的 Icon=s2arm 与
-    StartupWMClass=S2Arm 对上窗口的 WM_CLASS（Avalonia 用程序集名）。原先只有根目录一张 S2Arm.png，AppImageLauncher 报
+    """桌面 / 任务栏图标：AppImage 规范认根目录 .DirIcon，桌面菜单认 hicolor 里的 raynex.png；.desktop 的 Icon=raynex 与
+    StartupWMClass=S2Arm 对上窗口的 WM_CLASS（Avalonia 用程序集名）。原先只有根目录一张 Raynex.png，AppImageLauncher 报
     「No icons found at usr/share/icons」、装进菜单后是通用图标（12-07 玩家反馈）。"""
     source = ROOT / "launchers/macos/Branding/AppIcon-macOS-1024.png"   # 透明圆角版：Linux 桌面不给图标套形状
     if not source.is_file():
         return
     data = source.read_bytes()
-    (target / "S2Arm.png").write_bytes(data)
+    (target / "Raynex.png").write_bytes(data)
     (target / ".DirIcon").write_bytes(data)
     # 多种尺寸：AppImageLauncher 只导出它找得到的那一档，菜单 / Dock 取 16–256，只放 1024 有些桌面会当没有图标
     for size in (16, 32, 48, 64, 128, 256, 512, 1024):
         icons = target / f"usr/share/icons/hicolor/{size}x{size}/apps"
         icons.mkdir(parents=True, exist_ok=True)
-        out = icons / "s2arm.png"
+        out = icons / "raynex.png"
         if size == 1024:
             out.write_bytes(data)
             continue
@@ -82,7 +82,7 @@ def _launcher_icon(target: Path) -> None:
         if not made:   # 构建机没有缩放工具：放 1024 那份，桌面自己缩
             out.write_bytes(data)
     (target / "S2Arm.desktop").write_text(
-        "[Desktop Entry]\nType=Application\nName=S2Arm\nComment=S2Arm (Linux x86_64)\nExec=S2Arm\nIcon=s2arm\nTerminal=false\n"
+        "[Desktop Entry]\nType=Application\nName=S2Arm\nComment=S2Arm (Linux x86_64)\nExec=S2Arm\nIcon=raynex\nTerminal=false\n"
         "Categories=Utility;\nStartupWMClass=S2Arm\n", encoding="utf-8")
 
 

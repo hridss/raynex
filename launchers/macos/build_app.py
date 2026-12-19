@@ -261,7 +261,7 @@ def main():
     shutil.copy2(ROOT / "launchers/macos/Branding/wordmark-transparent.png", resources / "wordmark-transparent.png")   # 没封面时的字标
     shutil.copy2(ROOT / "launchers/macos/Branding/s-gold.png", resources / "s-gold.png")   # 出包页 S 级优化卡片的金色 S（make_s_gold.py 由应用图标生成）
     # App 图标（#882 定稿 D「交错双柄」）
-    subprocess.run(["bash", str(ROOT / "launchers/macos/make_icns.sh"), str(resources / "S2Arm.icns")], check=True)
+    subprocess.run(["bash", str(ROOT / "launchers/macos/make_icns.sh"), str(resources / "Raynex.icns")], check=True)
     # 开源替代共享字体随应用分发（维护者 10-23：玩家不用找字体、不作检测项）：pack/fonts/make_open_fonts.py 生成（来源钉版本 + sha256，产物可重现），
     #   生成器依赖 fonttools / skia-pathops，默认使用当前构建 Python，可用 S2A_FONTS_PY 覆盖；生成器没变就复用上次产物
     fonts = output / "OpenFonts"
@@ -310,7 +310,7 @@ def main():
     import platform
     declared_min = declared_minimum_macos(app, runtime_sources.deployment_target()) if platform.machine() == "x86_64" else runtime_sources.deployment_target()
     info = dict(**frontend_layout.info_identity(front), CFBundlePackageType="APPL",
-                CFBundleIconFile="S2Arm", LSMinimumSystemVersion=declared_min,
+                CFBundleIconFile="Raynex", LSMinimumSystemVersion=declared_min,
                 NSHighResolutionCapable=True, CFBundleDevelopmentRegion="en", CFBundleLocalizations=["en", "zh-Hans", "zh-Hant", "ja", "es", "fr"],   # 同界面语言（frontend/l10n）；系统语言不在其中时照 CFBundleDevelopmentRegion 用英文
                 NSBluetoothAlwaysUsageDescription=json.loads((ROOT / "launchers/macos/frontend/l10n/en.json").read_text())["bluetooth.usage"],
                 # 麦克风（#2151）：游戏宿主由启动器拉起，系统把收音授权记在哪个包上没实测；宿主包（pack/jobs/build.py）与启动器两处都写这键，记在哪边都有说明

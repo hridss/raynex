@@ -193,9 +193,9 @@
         "launchers/macos/Branding/wordmark-transparent.png",
         "launchers/macos/Branding/s-gold.png",
         "shell/Sources/ShellUI/Resources/s-gold.png",
-        "android/app/src/main/res/mipmap-*/ic_s2arm_background.png",
-        "android/app/src/main/res/mipmap-*/ic_s2arm_foreground.png",
-        "android/app/src/main/res/drawable-*/ic_stat_s2arm.png",
+        "android/app/src/main/res/mipmap-*/ic_raynex_background.png",
+        "android/app/src/main/res/mipmap-*/ic_raynex_foreground.png",
+        "android/app/src/main/res/drawable-*/ic_stat_raynex.png",
         "ohos/app/entry/src/main/resources/base/media/app_icon.png",
         "ohos/app/AppScope/resources/base/media/app_icon.png"
       ],
@@ -257,8 +257,6 @@
         "docs/images/launcher-oneclick.png",
         "docs/images/launcher-success.png",
         "docs/images/launcher-welcome.png",
-        "docs/images/s2arm-wordmark-transparent.png",
-        "docs/images/s2arm-wordmark.png",
         "docs/images/内测教程/01-引导页.jpg",
         "docs/images/内测教程/02-已放密钥.jpg",
         "docs/images/内测教程/03-导入中.jpg",
@@ -639,7 +637,7 @@
       "compat/tree/src/Ryujinx.Graphics.Vulkan/Effects/Textures/*.bin",
       "launchers/windows/launcher/App/Assets/Fonts/*.ttf",
       "launchers/linux/launcher/App/Assets/Fonts/*.ttf",
-      "launchers/linux/launcher/App/Assets/S2Arm.ico",
+      "launchers/linux/launcher/App/Assets/Raynex.ico",
       "shell/Sources/ShellUI/Resources/*.ttf",
       "runtime/tests/cpatch_loader/module.nso",
       "tests/fixtures/shader_split_reuse/fixture.nso",
@@ -651,7 +649,7 @@
       "translator/dmsh_xlate_bin/*.pdb",
       "translator/dmsh_xlate_bin/dmsh_xlate",
       "runtime/tests/t_fps_default",
-      "launchers/windows/launcher/App/Assets/S2Arm.ico"
+      "launchers/windows/launcher/App/Assets/Raynex.ico"
     ],
     "build_artifact_allow_globs": [
       "translator/dmsh_xlate_bin/*",

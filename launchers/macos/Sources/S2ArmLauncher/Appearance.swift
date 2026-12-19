@@ -12,7 +12,7 @@ struct BrandMark: View {
     var size: CGFloat = 48
     var body: some View {
         Group {
-            if let icon = NSImage(contentsOf:Bundle.main.resourceURL?.appendingPathComponent("S2Arm.icns") ?? URL(fileURLWithPath:"/")) {
+            if let icon = NSImage(contentsOf:Bundle.main.resourceURL?.appendingPathComponent("Raynex.icns") ?? URL(fileURLWithPath:"/")) {
                 BrandIcon(image:icon, size:size)
             } else {
                 Image(systemName:"play.square.stack.fill").resizable().scaledToFit().foregroundStyle(Brand.accent.gradient).padding(size*0.12)

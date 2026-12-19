@@ -65,7 +65,7 @@ def build(app, output, volume_name="S2Arm Installer"):
                 ["codesign", "--verify", "--deep", "--strict", str(Path(mount) / app.name)], check=True
             ),
         }
-        icon = app / "Contents/Resources" / info.get("CFBundleIconFile", "S2Arm")
+        icon = app / "Contents/Resources" / info.get("CFBundleIconFile", "Raynex")
         if not icon.suffix:
             icon = icon.with_suffix(".icns")
         if icon.is_file():

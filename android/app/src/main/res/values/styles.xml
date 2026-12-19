@@ -16,7 +16,7 @@
          与安卓端 org.s2arm.android.ShellStyle。父主题是完整的 Material 对话框主题，不继承 AppTheme 的
          windowFullscreen / windowBackground；窗口背景是不透明的 shape drawable，盖在游戏画面上不透底。 -->
     <style name="S2ArmDialogTheme" parent="android:style/Theme.Material.Dialog.Alert">
-        <item name="android:windowBackground">@drawable/s2arm_dialog_background</item>
+        <item name="android:windowBackground">@drawable/raynex_dialog_background</item>
         <!-- 最小宽度：横屏（major 轴）沿用平台默认 65%；竖屏（minor 轴）平台默认 95% 时两侧各只留 2.5%，
              16dp 圆角贴着屏幕圆角，这里收到 88%。 -->
         <item name="android:windowMinWidthMajor">65%</item>

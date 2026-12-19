@@ -2,7 +2,7 @@
 //   AppIcon-1024.png        整张原图铺满 1024、不透明：应用内品牌图标（按连续圆角裁切）、网站图标。
 //   AppIcon-iOS.png         同上，512：iPhone / iPad 图标（系统自动裁圆角，所以不能带透明留边；iOS 只用 120 / 180 两档，pack/app_bundle.py write_icons）。
 //   AppIcon-macOS-1024.png  透明底、824 / 1024 圆角主体居中并带投影（macOS 图标网格）：
-//                           Mac icns（make_icns.sh）、Windows / Linux 的 S2Arm.ico（make_ico.py）、Linux 窗口与桌面图标。
+//                           Mac icns（make_icns.sh）、Windows / Linux 的 Raynex.ico（make_ico.py）、Linux 窗口与桌面图标。
 //                           不会给图标套形状的系统（旧版启动台、Windows、Linux）原样显示它。
 // 用法：cd launchers/macos/Branding && swift make_app_icons.swift AppIcon-source.jpg .
 import AppKit

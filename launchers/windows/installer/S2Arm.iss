@@ -67,7 +67,7 @@ LZMAUseSeparateProcess=yes
 SolidCompression=yes
 #endif
 OutputBaseFilename=S2Arm-windows-x64-setup
-SetupIconFile=..\launcher\App\Assets\S2Arm.ico
+SetupIconFile=..\launcher\App\Assets\Raynex.ico
 WizardStyle=modern dark hidebevels includetitlebar
 WizardSmallImageFile=
 ; 窗口底色同 DMG 新窗口与示意图（深黑）；设了底色后各面板透明，卡片 / 按钮 / 复选框都是自画素材（make_header.py）
