@@ -6,7 +6,7 @@
 #   s2a_source_fetch <文件名> <URL> <sha256>
 #       缓存 <缓存根>/sources/<sha256>/<文件名> 在且 SHA 对 → 直接打印该路径，不发起任何下载；
 #       没有或 SHA 不对 → 下载到同目录临时文件，校验通过才 mv 落位（原子），打印路径；任何失败 → 【红】、返回非零。
-#       缓存根 = ${S2A_BUILD_CACHE:-$HOME/.cache/s2arm-build}（docker 准备把宿主的 sources/ 挂到容器 /cache/sources，同一份）。
+#       缓存根 = ${S2A_BUILD_CACHE:-$HOME/.cache/raynex-build}（docker 准备把宿主的 sources/ 挂到容器 /cache/sources，同一份）。
 #   s2a_source_cache_dir
 #       打印共享源码缓存目录 <缓存根>/sources（docker 准备挂载用）。
 #   s2a_download <URL> <输出文件>
@@ -20,7 +20,7 @@
 #   不删别人的文件，SHA 不对的旧文件也只靠 mv 覆盖替换。
 
 s2a_source_cache_dir() {
-    printf '%s/sources\n' "${S2A_BUILD_CACHE:-${HOME:?【红】源码缓存需要 HOME 或 S2A_BUILD_CACHE}/.cache/s2arm-build}"
+    printf '%s/sources\n' "${S2A_BUILD_CACHE:-${HOME:?【红】源码缓存需要 HOME 或 S2A_BUILD_CACHE}/.cache/raynex-build}"
 }
 
 _s2a_fetch_sha256() {

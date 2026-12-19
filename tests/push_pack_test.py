@@ -1430,7 +1430,7 @@ class SendFail(Base):
 class AppDirs(unittest.TestCase):
     """a48655：推之前以 App 身份（AFC）建好资源包 / .incoming；归了别的用户（iOS 26.2 上 devicectl 代建的 root 目录）的那一级在原父目录里改名挪开再建。
     假 s2a-devpush 按脚本回 mkdir / mv 的结果，期望手写"""
-    G = "Library/Application Support/S2Arm/games/0100ABCDE0000000"
+    G = "Library/Application Support/Raynex/games/0100ABCDE0000000"
 
     class Dp(push.Devpush):
         def __init__(self, script):
@@ -1458,10 +1458,10 @@ class AppDirs(unittest.TestCase):
     def test_parent_also_root_climbs(self):   # 资源包挪不动（它的父目录也归 root）→ 挪游戏目录本身
         calls, said, err = self.go([(1, f"S2A_DIR_UNWRITABLE {self.G}/资源包"), (1, "改名失败"), (0, "mv"), (0, "mkdir")])
         self.assertIsNone(err)
-        self.assertEqual(calls[2], ("mv", self.G, "Library/Application Support/S2Arm/games/.s2a-foreign-0100ABCDE0000000-1700000000"))
+        self.assertEqual(calls[2], ("mv", self.G, "Library/Application Support/Raynex/games/.s2a-foreign-0100ABCDE0000000-1700000000"))
 
     def test_skeleton_never_moved(self):   # 写不进的是容器骨架（S2Arm 目录）：不挪，报目录写不进
-        calls, said, err = self.go([(1, "S2A_DIR_UNWRITABLE Library/Application Support/S2Arm")])
+        calls, said, err = self.go([(1, "S2A_DIR_UNWRITABLE Library/Application Support/Raynex")])
         self.assertIsInstance(err, push.DirUnwritable); self.assertEqual([c[0] for c in calls], ["mkdir"])
 
     def test_old_tool_or_no_link_skips(self):   # 工具太旧（不认 mkdir、打用法退 2）/ 连不上：不挪不报，照旧推
@@ -1498,7 +1498,7 @@ class AppDirs(unittest.TestCase):
             return 0, ""
 
     def test_root_chain_two_levels_rebuilt_and_put_works(self):   # 玩家现场：games/<号> 与 资源包 都归 root（devicectl 代建）
-        S = "Library/Application Support/S2Arm"
+        S = "Library/Application Support/Raynex"
         box = self.Box({"": "app", "Library": "app", "Library/Application Support": "app", S: "app", f"{S}/games": "app",
                         self.G: "root", f"{self.G}/资源包": "root"})
         src = Path(tempfile.mkdtemp()) / "f"; src.write_bytes(b"x")
@@ -1509,7 +1509,7 @@ class AppDirs(unittest.TestCase):
         box.put(str(src), f"{self.G}/资源包/.incoming/a.zst"); self.assertIn(f"{self.G}/资源包/.incoming/a.zst", box.files)
 
     def test_games_dir_root_moves_games_not_skeleton(self):   # games 本身归 root：挪 games（父目录 S2Arm 归 App），不碰 S2Arm 骨架
-        S = "Library/Application Support/S2Arm"
+        S = "Library/Application Support/Raynex"
         box = self.Box({"": "app", "Library": "app", "Library/Application Support": "app", S: "app", f"{S}/games": "root"})
         with mock.patch.object(push.time, "time", return_value=1700000000): push.app_dirs(box, f"{self.G}/资源包/.incoming", lambda m: None)
         self.assertEqual(box.owner.get(f"{S}/games"), "app"); self.assertEqual(box.owner.get(f"{S}/.s2a-foreign-games-1700000000"), "root")

@@ -64,19 +64,19 @@ m.main([f'{Q}/os', 'v1', '0100AAAA00000000', 'auto', f'{Q}/w/gap.txt', '--gap-fr
 PY
 ck "⑥ 旧 logs 删不掉：退 0（真 ${q6}）、空库在、新日志就位、旧日志挪开没混进来、没报【黄】" \
   '[ "$q6" = 0 ] && [ -f $Q6/out/b-v1/lib.idx ] && [ -f $Q6/c/logs/a.log ] && [ ! -e $Q6/c/logs/old.log ] && ls -d $Q6/c/logs.old.* > /dev/null 2>&1 && ! grep -q "【黄】" $Q6/py.log'
-# ⑤ 缓存落哪（12-01，同 pack/orch/oneclick_win.py）：S2A_DIRECT_CACHE（整条路径）> S2A_DIRECT_CACHE_ROOT/<程序号大写> > <运行根>/s2arm/cache/direct/<程序号大写>；
+# ⑤ 缓存落哪（12-01，同 pack/orch/oneclick_win.py）：S2A_DIRECT_CACHE（整条路径）> S2A_DIRECT_CACHE_ROOT/<程序号大写> > <运行根>/raynex/cache/direct/<程序号大写>；
 #   三处读它的（direct_lib.py、pack/stage_direct_cpso.sh、tools/quicktest/one_game.sh）同一口径。根建不出来 → 退非 0、日志点名那条路径、输出目录不动
 where() { printf 'print("[直连抽取] 直连库失败：直连抽取 0 支着色器（缺口：桩）")\nraise SystemExit(3)\n' > $P/graphics/tools/direct/extract.py
   rm -rf $T/out $T/x; mkdir -p $T/out/b-old $T/x/home; echo old > $T/out/b-old/old.pak
   env -u S2A_DIRECT_CACHE -u S2A_DIRECT_CACHE_ROOT -u S2A_RUN_ROOT HOME=$T/x/home S2A_PY="$(command -v python3)" S2A_DIRECT_TARGETS=ios J=1 "$@" python3 $P/graphics/tools/direct/direct_lib.py $G $T/out > $T/log5 2>&1; echo $? > $T/r5
   (cd $T/x && find . -type d -name logs | sed 's|/logs$||' | sort | tr '\n' ' '); }
 I=0100AAAA00000000
-w=$(where S2A_RUN_ROOT=$T/x/run); ck "⑤ 都不设 → 运行根下（真 ${w}）" '[ "$w" = "./run/s2arm/cache/direct/$I " ]'
+w=$(where S2A_RUN_ROOT=$T/x/run); ck "⑤ 都不设 → 运行根下（真 ${w}）" '[ "$w" = "./run/raynex/cache/direct/$I " ]'
 w=$(where S2A_RUN_ROOT=$T/x/run S2A_DIRECT_CACHE_ROOT=$T/x/ext); ck "⑤ 设根 → 根/程序号，运行根下不建（真 ${w}）" '[ "$w" = "./ext/$I " ]'
 w=$(where S2A_RUN_ROOT=$T/x/run S2A_DIRECT_CACHE_ROOT=$T/x/ext S2A_DIRECT_CACHE=$T/x/one); ck "⑤ 整条路径优先（真 ${w}）" '[ "$w" = "./one " ]'
-w=$(where S2A_RUN_ROOT=$T/x/run S2A_DIRECT_CACHE_ROOT=); ck "⑤ 空串等于没设（真 ${w}）" '[ "$w" = "./run/s2arm/cache/direct/$I " ]'
+w=$(where S2A_RUN_ROOT=$T/x/run S2A_DIRECT_CACHE_ROOT=); ck "⑤ 空串等于没设（真 ${w}）" '[ "$w" = "./run/raynex/cache/direct/$I " ]'
 : > $T/ro; where S2A_DIRECT_CACHE_ROOT=$T/ro/gone/direct > /dev/null; r5=$(cat $T/r5)   # 父路径是个普通文件：以 root 跑的门禁机也建不出来（只去写权限拦不住 root）
 ck "⑤ 根建不出来 → 退非 0（真 ${r5}）、点名路径、旧库不动" '[ "$r5" != 0 ] && grep -q "$T/ro/gone" $T/log5 && [ -f $T/out/b-old/old.pak ]'
 sh3=$(for f in pack/stage_direct_cpso.sh tools/quicktest/one_game.sh; do l=$(grep -m1 -E '^ *(C|DCL)=\$\{S2A_DIRECT_CACHE:-' "$H/$f"); env -u S2A_DIRECT_CACHE S2A_DIRECT_CACHE_ROOT=/ext HOME=/h TID=$I PID=$I bash -c "$l"'; echo "${C:-$DCL}"'; env -u S2A_DIRECT_CACHE -u S2A_DIRECT_CACHE_ROOT -u S2A_RUN_ROOT HOME=/h TID=$I PID=$I bash -c "$l"'; echo "${C:-$DCL}"'; done | sed 's|/logs/direct_fail.log$||' | tr '\n' ' ')
-ck "⑤ 两个脚本同口径（真 ${sh3}）" '[ "$sh3" = "/ext/$I /h/.s2arm/run/s2arm/cache/direct/$I /ext/$I /h/.s2arm/run/s2arm/cache/direct/$I " ]'
+ck "⑤ 两个脚本同口径（真 ${sh3}）" '[ "$sh3" = "/ext/$I /h/.raynex/run/raynex/cache/direct/$I /ext/$I /h/.raynex/run/raynex/cache/direct/$I " ]'
 [ $bad = 0 ] && echo "🟢 直连库抽取缺口单测全通" || { echo "直连库抽取缺口单测：有不通"; tail -5 $T/log; exit 1; }

@@ -56,7 +56,7 @@ class DependencyDiscovery(unittest.TestCase):
         self.root = Path(self.temp.name)
         self.explicit = self.root / "explicit"
         self.checkout = self.root / "repo/build/rewriter-deps"
-        self.shared = self.root / "home/.s2arm/run/s2arm/deps/rewriter-deps"
+        self.shared = self.root / "home/.raynex/run/raynex/deps/rewriter-deps"
         self.enterContext(mock.patch.object(rewriter, "ROOT", self.root / "repo"))
         self.enterContext(mock.patch.object(Path, "home", return_value=self.root / "home"))
         self.enterContext(mock.patch.dict(os.environ, S2A_REWRITER_DEPS=str(self.explicit)))
@@ -416,7 +416,7 @@ class PackagingRewrite(unittest.TestCase):
         tree = self.directory / "checkout"
         shutil.copytree(ROOT / "runtime/rewriter", tree / "runtime/rewriter")
         home = self.directory / "home"
-        shared = home / ".s2arm/run/s2arm/deps/rewriter-deps"
+        shared = home / ".raynex/run/raynex/deps/rewriter-deps"
         shared.parent.mkdir(parents=True)
         shared.symlink_to(deps, target_is_directory=True)
         with mock.patch.object(rewriter, "ROOT", tree), \

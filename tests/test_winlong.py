@@ -141,7 +141,7 @@ class LongPathTest(unittest.TestCase):
         from unittest import mock
         lib = "D:\\Games\\Lib"
         link = "C:\\Users\\Flacko\\AppData\\Local\\S2A\\j\\gkam"
-        ipa = "\\s2arm\\games\\re4\\build\\ios\\work\\pkg\\t0100.ipa"
+        ipa = "\\raynex\\games\\re4\\build\\ios\\work\\pkg\\t0100.ipa"
         env = {"LOCALAPPDATA": "C:\\Users\\Flacko\\AppData\\Local", sr.ENV: f"{lib}\t{link}"}
         with mock.patch.dict(os.environ, env, clear=False):
             self.assertEqual(sr.show(link + ipa), lib + ipa, "表里有：照旧换")

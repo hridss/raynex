@@ -666,9 +666,9 @@ class LaunchArgsTests(unittest.TestCase):
     def test_linux_standard_root_follows_xdg(self):
         with mock.patch.object(ctl, "WINDOWS", False), mock.patch.object(ctl, "LINUX", True):
             with mock.patch.dict(os.environ, {"XDG_DATA_HOME": "/x/data"}):
-                self.assertEqual(ctl.standard_root(), "/x/data/S2Arm")
+                self.assertEqual(ctl.standard_root(), "/x/data/Raynex")
             with mock.patch.dict(os.environ, {"XDG_DATA_HOME": ""}):
-                self.assertEqual(ctl.standard_root(), os.path.expanduser("~/.local/share/S2Arm"))
+                self.assertEqual(ctl.standard_root(), os.path.expanduser("~/.local/share/Raynex"))
 
     def test_uninstall_posts_to_uninstall_endpoint(self):
         """uninstall <游戏号> 走 POST /uninstall {gameId}（与 install 对称）"""

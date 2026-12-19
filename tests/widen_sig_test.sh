@@ -9,7 +9,7 @@
 #   ① make：3 个点都有特征；② port：A → main:0x1190、B → main:0x2190 成功，C 不唯一，输出点集「main:0x1190,main:0x2190」、退出码 1；
 #   ③ 新候选表里去掉 B 的新偏移 → B 判「不在新候选表里」，点集只剩 A
 set -u
-R=$(cd "$(dirname "$0")/.." && pwd); PY=${S2A_PY:-$HOME/.s2arm/venv/bin/python3}
+R=$(cd "$(dirname "$0")/.." && pwd); PY=${S2A_PY:-$HOME/.raynex/venv/bin/python3}
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT; mkdir -p "$T/old" "$T/new"
 "$PY" - "$T" <<'EOF'
 import struct, sys

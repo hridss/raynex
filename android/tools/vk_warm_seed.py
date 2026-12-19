@@ -13,7 +13,7 @@ programs-v6.bin 与 pipes-v{2,3}-352.bin，格式见 android/native/nvn/nvn_vk_{
 seen.tsv 的 R 行只有 8 字节阶段键和 Metal 侧状态，算不出这个身份，也缺 Vulkan 管线要的图元类型、深度模板、光栅状态等字段。
 
 来源：给了就用参数（目录，或目录里的单个文件——取它所在目录）；没给 = S2A_VK_WARM_SOURCES（系统分隔符），
-再没有 = <运行根>/s2arm/vk_warm/<程序号>/。每个来源目录本身和它的一级子目录各算一份「一台设备一局的清单」：
+再没有 = <运行根>/raynex/vk_warm/<程序号>/。每个来源目录本身和它的一级子目录各算一份「一台设备一局的清单」：
 目录里每份格式合法的程序清单配同目录的管线清单（可以没有）。
 校验与宿主同一口径（不符的整份不收，打一行说明）：程序清单 magic / 版本 / 条目大小 / 条数 / 长度（含每条规范输入原文的长度）/ FNV-1a；
 管线清单 magic / 格式 / 描述版本 / 条目大小 / 条数 / 长度 / FNV-1a。管线条目只收程序身份在配对程序清单里的（宿主同规则：
@@ -117,8 +117,8 @@ def source_dirs(srcs):
 def default_sources(tid):
     env = os.environ.get('S2A_VK_WARM_SOURCES')
     if env: return [p for p in env.split(os.pathsep) if p]
-    run = os.environ.get('S2A_RUN_ROOT') or os.path.join(os.path.expanduser('~'), '.s2arm', 'run')
-    return [os.path.join(run, 's2arm', 'vk_warm', tid)]
+    run = os.environ.get('S2A_RUN_ROOT') or os.path.join(os.path.expanduser('~'), '.raynex', 'run')
+    return [os.path.join(run, 'raynex', 'vk_warm', tid)]
 
 
 def program_id(a):   # 程序号：同 graphics/tools/direct/run_knowledge.py program_id（= pack/srcs.sh prog_id）

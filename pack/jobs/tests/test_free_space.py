@@ -40,7 +40,7 @@ class CloudFolder(unittest.TestCase):
             "/Users/player/Library/CloudStorage/OneDrive-Personal/库": "云盘（文件提供程序）",
             "/Users/player/Library/CloudStorage/Dropbox/库": "云盘（文件提供程序）",
             "/Users/player/Library/Mobile Documents2/库": None,   # 只是前缀相同，不是同一个目录
-            "/Users/player/Library/Application Support/S2Arm/library": None,   # 缺省位置
+            "/Users/player/Library/Application Support/Raynex/library": None,   # 缺省位置
             "/Volumes/Example/游戏库": None,
             "/Users/player/Documents/S2Arm": None,   # 没给 exists：不判「桌面与文稿」
         }
@@ -261,8 +261,8 @@ class FreeSpace(JobCase):
         ios = layout.ios_work(self.c, GID)   # iPhone 出包工作目录 build/ios
         self.files = {
             "legacy": [write(layout.build_dir(self.c, GID) / "extract" / "romfs.bin", 1 * MIB), write(ios / "roots" / "r@1" / "a.bin", 2 * MIB), write(ios / "build.tmp", 1 * MIB)],
-            "shaders": [write(W / "run" / "s2arm" / "cache" / "direct" / GID / "lib.bin", 2 * MIB),
-                        write(W / "run" / "s2arm" / "cache" / "bake" / f"{GID.lower()}-x" / "b.bin", 1 * MIB)],
+            "shaders": [write(W / "run" / "raynex" / "cache" / "direct" / GID / "lib.bin", 2 * MIB),
+                        write(W / "run" / "raynex" / "cache" / "bake" / f"{GID.lower()}-x" / "b.bin", 1 * MIB)],
             "mac": [write(layout.image_mac(self.c, GID) / "app.bin", 1 * MIB)],
             "ipa": [write(layout.image_ios(self.c, GID) / ".pack" / "r.bin", 1 * MIB)],   # 只有资源包：程序件在游戏程序专用文件夹，不算「iPhone 包」（下面 programs）
             "programs": [write(layout.program_store(self.c, GID, create=True) / "kit" / "main.patched.bin", 3 * MIB)],   # 释放空间哪一项都不删它：删了 iPhone 包也照样能更新 S2Arm 带上这款

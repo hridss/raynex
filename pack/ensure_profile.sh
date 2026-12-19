@@ -10,7 +10,7 @@ DEST='generic/platform=iOS'; REG=(); [ -n "$UDID" ] && { DEST="${S2A_PROFILE_DES
 # S2A_PROFILE_NEED_UDIDS（我方测试设备，pack/ipa_tail.py 给）：本包名的开发描述文件缺其中任一台 → 先移到 <产物根>/.stale_profiles/（不删），
 #   不移的话 Xcode 认旧的还有效、不重申（11-07 实测：io.s2arm-exp.d2r 旧 46 台，直接跑 7 秒没换；移走后重申得 61 台含 Duo）。重申按账号现有登记设备出，不用插手机
 if [ -n "${S2A_PROFILE_NEED_UDIDS:-}" ]; then
-  SD=${S2A_ROOTS:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/roots}/.stale_profiles
+  SD=${S2A_ROOTS:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/roots}/.stale_profiles
   IFS=: read -r -a PDS <<< "${S2A_PROFILE_DIRS:-$HOME/Library/MobileDevice/Provisioning Profiles:$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles}"
   for pd in "${PDS[@]}"; do for f in "$pd"/*.mobileprovision; do [ -f "$f" ] || continue
     x=$(security cms -D -i "$f" 2> /dev/null) || continue
@@ -32,7 +32,7 @@ NV="【红】Xcode 看不到这台 iPhone，账号上也还没登记它，申请
 FB=
 xb || { [ -n "$UDID" ] && grep -a -q -E 'Unable to find a (destination|device) matching' "$D/build.log" \
         && { echo "【黄】xcodebuild 看不到这台 iPhone（${UDID: -6}），改为不指定设备再申请一次（用账号上已登记的设备）"; FB=1; DEST='generic/platform=iOS'; REG=(); xb; }; } \
-  || { KL=${S2A_ROOTS:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/roots}/.failed/${BID}_ensure_profile.log; mkdir -p "$(dirname "$KL")"; if ! cp "$D/build.log" "$KL" 2> /dev/null; then KL="（没留住：拷不进 ${KL}）"; fi   # 失败留全文（临时目录退出即删，10-30 凌晨原因一栏是空的、现场也没了）
+  || { KL=${S2A_ROOTS:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/roots}/.failed/${BID}_ensure_profile.log; mkdir -p "$(dirname "$KL")"; if ! cp "$D/build.log" "$KL" 2> /dev/null; then KL="（没留住：拷不进 ${KL}）"; fi   # 失败留全文（临时目录退出即删，10-30 凌晨原因一栏是空的、现场也没了）
        # 11-08：第一次签名弹钥匙串授权框没人点，xcodebuild 等到 timeout 打 BUILD INTERRUPTED，末尾的 error 行是无关的 DVTDevice 杂音
        grep -aq 'BUILD INTERRUPTED' "$D/build.log" && { echo "【红】等钥匙串授权超时：在这台 Mac 屏幕上的钥匙串弹窗里点「始终允许」（需要的话输入 Mac 登录密码），再点一次「装到 iPhone」"; exit 1; }
        # #897：Xcode 先打真正的原因（第一条 error:，如「Personal development teams … do not support the … capability」），后面跟泛泛的「No profiles … were found」；原先取最后一条，原因丢了

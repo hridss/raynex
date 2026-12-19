@@ -1549,7 +1549,7 @@ static void foreign_report(void) {   // 主线程
     [lib_top() presentViewController:a animated:YES completion:nil];
 }
 // 资源包挪出 Documents（v0.3.0，pack_apply.c s2a_pack_migrate）：#569 修复之后、认领之前，每进程第一次扫时做；迁移期间同 #569 不起解包。
-//   新位置（Library/Application Support/S2Arm）标「不进 iCloud 备份」（几十 GB 的资源包不该进备份，电脑上都有）；建好「放这里导入」文件夹（名字跟界面语言）
+//   新位置（Library/Application Support/Raynex）标「不进 iCloud 备份」（几十 GB 的资源包不该进备份，电脑上都有）；建好「放这里导入」文件夹（名字跟界面语言）
 int s2a_pack_migrate(const char *proc_docs, int *failed); const char *s2a_pack_migrate_failure(void);   // pack_apply.c
 extern const char *const s2a_img_import_dirs[2];   // pack_apply.c：认领扫的两个名字（中 / 英）
 static void pack_layout_prepare(const char *proc_docs) {   // 后台线程
@@ -1587,7 +1587,7 @@ static void img_scan_bg(void) {
                 if (!atomic_load(&maint_done)) { LOG("【红】启动维护 15 秒没做完（属主清点 / 补写权限 / 迁移 / 程序包清理），导入在它后面等：打全线程现场"); s2a_dump_threads("启动维护 15 秒没做完"); } });
             char line[1600]; uint64_t fb = 0; if (s2a_foreign_scan(NSHomeDirectory().fileSystemRepresentation, &fb, line, sizeof line)) { LOG("【黄】%s", line); g_foreign_bytes = fb; r = 1; }
             { unsigned fixed = s2a_pack_repair_tree(d);   // 先补 App 自己名下缺写权限的目录 / 文件（D-A76N），电脑端下一次推送就写得进
-              NSString *lib = [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Application Support/S2Arm"]; fixed += s2a_pack_repair_tree(lib.fileSystemRepresentation);
+              NSString *lib = [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Application Support/Raynex"]; fixed += s2a_pack_repair_tree(lib.fileSystemRepresentation);
               if (fixed) LOG("启动：%u 个目录 / 文件是 App 自己的但缺写权限，已补回属主读写（D-A76N）", fixed); }
             pack_layout_prepare(d);
             int gc = s2a_program_gc(NSHomeDirectory().fileSystemRepresentation, time(NULL));   // 程序包旧版本目录（电脑端换上新版后留下的、推断了的）：启动时清，一进程一次

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """检查点对比（M1–M4 验收尺子）：我方截图 vs Ryujinx 真值，逐区域结构相似度（SSIM）。
-自旧库 S2A 497552d tools/truth_cmp.py 迁入；改动：真值根目录可配（S2A_TRUTH，缺省 ~/.s2arm/run/s2arm/visual/truth/<游戏>/<检查点>，真值是游戏截图、不进仓库），
+自旧库 S2A 497552d tools/truth_cmp.py 迁入；改动：真值根目录可配（S2A_TRUTH，缺省 ~/.raynex/run/raynex/visual/truth/<游戏>/<检查点>，真值是游戏截图、不进仓库），
 加 --center16x9：我方图比 16:9 宽时先取中间 16:9 区再比——只用于回放（16:9 录像只经界面层加宽，中间区应与基线一致，tests/visual/gate.sh）；
   游戏局的宽屏截图比宽屏真值（检查点 <检查点>_w<屏幕宽>，Ryujinx 打同一组宽屏补丁出的宽图），整帧同一判据（10-20 起，过渡判据已撤）。
 
@@ -29,7 +29,7 @@ W, H, GX, GY = 960, 540, 8, 6
 PASS, MIN_KEPT, LUM_ABS = 0.95, 0.5, 2.0
 GE_REL, GE_MIN = 0.05, 1.0
 SELF_MIN = PASS   # 剔除口径 = 判据本身：Ryujinx 同存档同检查点两局自己都到不了 0.95 的格，不能要求我方到；到得了的格我方必须到
-TRUTH = os.environ.get('S2A_TRUTH', os.path.expanduser('~/.s2arm/run/s2arm/visual/truth'))
+TRUTH = os.environ.get('S2A_TRUTH', os.path.expanduser('~/.raynex/run/raynex/visual/truth'))
 CENTER = False   # --center16x9
 
 

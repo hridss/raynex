@@ -5,5 +5,5 @@
 set -eu
 H=$(cd "$(dirname "$0")/.." && pwd)
 make -s -C "$H/graphics/dsx" -j"${S2A_CPU_GATE:-6}" "$H/build/dsx/libdsx.dylib" > /dev/null
-PY=${S2A_PY:-$HOME/.s2arm/venv/bin/python3}
+PY=${S2A_PY:-$HOME/.raynex/venv/bin/python3}
 PYTHONDONTWRITEBYTECODE=1 "$PY" "$H/graphics/tools/direct/tests/t_vs_int_inputs.py"

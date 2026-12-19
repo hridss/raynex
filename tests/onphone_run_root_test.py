@@ -2,9 +2,9 @@
 # 门禁覆盖：pack/onphone/phone_pack.py graphics/tools/direct/direct_lib.py graphics/tools/direct/run_knowledge.py tests/onphone_run_root_test.py
 # 手机出包的运行根：iOS 的 HOME（App 数据目录根）下不让建目录，只有 Library 等子目录可写。
 #   造一个同样的 HOME（根只读、Library/Caches 可写），子进程里先调 phone_pack.phone_run_root() 再取直连缓存目录与管线种子目录：
-#   期望都落在 <HOME>/Library/Caches/S2Arm/run 下且建得出来（期望路径按 iOS 目录约定手写，不由被测实现算）。
+#   期望都落在 <HOME>/Library/Caches/Raynex/run 下且建得出来（期望路径按 iOS 目录约定手写，不由被测实现算）。
 # 负对照：同一子进程不调 phone_run_root()，直连缓存目录建不出来（PermissionError）。
-# 相对路径：S2A_RUN_ROOT=Library/Caches/S2Arm/run_cold（真机验收经 devicectl 传，拿不到容器绝对路径）按 HOME 展开。
+# 相对路径：S2A_RUN_ROOT=Library/Caches/Raynex/run_cold（真机验收经 devicectl 传，拿不到容器绝对路径）按 HOME 展开。
 import os
 import subprocess
 import sys
@@ -47,15 +47,15 @@ class RunRoot(unittest.TestCase):
     def test_phone_root_under_caches(self):
         rc, out, err = run(self.home, True)
         self.assertEqual(rc, 0, err)
-        want = os.path.join(self.home, 'Library', 'Caches', 'S2Arm', 'run') + os.sep
+        want = os.path.join(self.home, 'Library', 'Caches', 'Raynex', 'run') + os.sep
         lines = out.split('\n')[:2]
         self.assertEqual([l.split(' ', 1)[0] for l in lines], ['OK', 'OK'], out)
         for l in lines: self.assertTrue(l.split(' ', 1)[1].startswith(want), l)
 
     def test_relative_run_root_under_home(self):
-        rc, out, err = run(self.home, True, 'Library/Caches/S2Arm/run_cold')
+        rc, out, err = run(self.home, True, 'Library/Caches/Raynex/run_cold')
         self.assertEqual(rc, 0, err)
-        want = os.path.join(self.home, 'Library', 'Caches', 'S2Arm', 'run_cold') + os.sep
+        want = os.path.join(self.home, 'Library', 'Caches', 'Raynex', 'run_cold') + os.sep
         lines = out.split('\n')[:2]
         self.assertEqual([l.split(' ', 1)[0] for l in lines], ['OK', 'OK'], out)
         for l in lines: self.assertTrue(l.split(' ', 1)[1].startswith(want), l)
@@ -71,7 +71,7 @@ class RunRoot(unittest.TestCase):
         try:
             rc, out, err = run(self.home, False)
             self.assertEqual(rc, 0, err)
-            self.assertTrue(out.startswith('PERM ' + os.path.join(self.home, '.s2arm')), out)
+            self.assertTrue(out.startswith('PERM ' + os.path.join(self.home, '.raynex')), out)
         finally:
             print('【负对照结束】', flush=True)
 

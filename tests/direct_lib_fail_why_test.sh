@@ -25,8 +25,8 @@ o2 = fw('[直连库] 第 4/5 步 出库\nmetal: error: unsupported air version\n
 ck(f'② 取最后一行有效输出（{o2}）', o2 == 'metal: error: unsupported air version')
 o3 = fw('x' * 500 + '\n')
 ck(f'③ 截到 160 字（{len(o3)}）', len(o3) == 160)
-new = redact.redact_text(f'[直连库] 🔴 出库失败 rc=134：{o1}（/Users/player/Library/Application Support/S2Arm/cache/work.stage.1/build.log）', key_values=())
-old = redact.redact_text('[直连库] 🔴 出库失败 rc=134（/Users/player/Library/Application Support/S2Arm/cache/work.stage.1/build.log）', key_values=())
+new = redact.redact_text(f'[直连库] 🔴 出库失败 rc=134：{o1}（/Users/player/Library/Application Support/Raynex/cache/work.stage.1/build.log）', key_values=())
+old = redact.redact_text('[直连库] 🔴 出库失败 rc=134（/Users/player/Library/Application Support/Raynex/cache/work.stage.1/build.log）', key_values=())
 ck(f'④ 脱敏后原因还在、路径抹掉（{new}）', 'NullReferenceException' in new and 'PRIVATE_PATH' in new and 'Application Support' not in new and 'Exception' not in old)
 print('direct_lib fail_why 单测全过' if not bad else 'direct_lib fail_why 单测有不通'); sys.exit(1 if bad else 0)
 PY

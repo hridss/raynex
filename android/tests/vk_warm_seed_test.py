@@ -10,7 +10,7 @@
   ④ 不同设备两份：只出一份（seed/），取条目多的那份，不按设备分目录
   ⑦ 不论翻译器闭包都收（12-02 定）：闭包 A / B 各记一份 → 同一个 seed/、取条目多的（闭包 B 那份），不打红；工具没有按闭包筛的参数
   ⑤ 没有来源 / 来源不存在：输出目录是空的、退 0、汇总行写「空」
-  ⑥ 默认来源：S2A_VK_WARM_SOURCES 没给时读 <S2A_RUN_ROOT>/s2arm/vk_warm/<程序号>/
+  ⑥ 默认来源：S2A_VK_WARM_SOURCES 没给时读 <S2A_RUN_ROOT>/raynex/vk_warm/<程序号>/
 """
 import hashlib
 import os
@@ -167,7 +167,7 @@ class T(unittest.TestCase):
         self.assertEqual(rc, 0); self.assertEqual(tree(os.path.join(self.d, 'out')), {}); self.assertIn('空', out)
 
     def test_6_default_source(self):
-        pb, pn = prog_file([1]); put(os.path.join(self.d, 'run', 's2arm', 'vk_warm', '0100AAAA00000000'), pn, pb)
+        pb, pn = prog_file([1]); put(os.path.join(self.d, 'run', 'raynex', 'vk_warm', '0100AAAA00000000'), pn, pb)
         rc, out = run(os.path.join(self.d, 'out'), env={'S2A_RUN_ROOT': os.path.join(self.d, 'run')})
         self.assertEqual(rc, 0, out); self.assertEqual(sorted(tree(os.path.join(self.d, 'out'))), [f'{self.dir_a}/{pn}'])
 

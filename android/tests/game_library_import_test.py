@@ -386,11 +386,11 @@ public class ImportProbe {
    demand(android.util.Log.messages.stream().anyMatch(m->m.startsWith("Game in-place registration refused: All files access is off")),"missing permission not in the log");
    // 选择器树文档 id → 路径（规则照 Swap2-Native PathUtil）
    File primary=new File("/storage/emulated/0");
-   demand("/storage/emulated/0/S2Arm/Games".equals(GameLibrary.inPlacePath("primary:S2Arm/Games",primary)),"primary tree path");
+   demand("/storage/emulated/0/Raynex/Games".equals(GameLibrary.inPlacePath("primary:S2Arm/Games",primary)),"primary tree path");
    demand("/storage/emulated/0".equals(GameLibrary.inPlacePath("primary:",primary)),"primary root path");
    demand("/storage/1234-ABCD/Games/x".equals(GameLibrary.inPlacePath("1234-ABCD:Games/x",primary)),"SD card tree path");
    demand("/storage/emulated/0/Download/g".equals(GameLibrary.inPlacePath("raw:/storage/emulated/0/Download/g",primary)),"raw path");
-   demand("/storage/emulated/0/S2Arm/g".equals(GameLibrary.inPlacePath("primary:/storage/emulated/0/S2Arm/g",primary)),"whole path from the picker");
+   demand("/storage/emulated/0/Raynex/g".equals(GameLibrary.inPlacePath("primary:/storage/emulated/0/Raynex/g",primary)),"whole path from the picker");
    demand(GameLibrary.inPlacePath("msf:123",primary)==null&&GameLibrary.inPlacePath("nocolon",primary)==null,"non-local ids give no path");
    System.out.println("PASS actual GameLibrary, LibraryActivity and GameInstall: "+checks+" checks");
   } finally {library.close();}

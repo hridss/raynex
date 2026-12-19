@@ -285,7 +285,7 @@ class RewriteRefreshTests(unittest.TestCase):
 
     def test_rewriter_error_keeps_whole_lines_not_last_200_chars(self):
         # 原先只留最后 200 个字符，把查过的依赖路径截成「/run/…」；现在整行带全
-        long = "缺 C 改写器固定依赖：查过 " + "/repo/" + "x" * 300 + "/build/rewriter-deps、/data/run/s2arm/deps/rewriter-deps，都不完整。"
+        long = "缺 C 改写器固定依赖：查过 " + "/repo/" + "x" * 300 + "/build/rewriter-deps、/data/run/raynex/deps/rewriter-deps，都不完整。"
         self.assertEqual(rr.tail_lines("前一行\n" + long), "前一行 " + long)
         self.assertIn("/repo/", rr.tail_lines(long))
 

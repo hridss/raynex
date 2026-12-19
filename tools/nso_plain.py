@@ -6,7 +6,7 @@ ZBIC 是任天堂改过的 zstd（帧魔数 ZBIC、FSE 表头用二进制插值�
 不带 0x80 的 NSO 原样返回同一个对象（LZ4 / 不压缩的老路一字不变，也不需要 dotnet）。
 
 nx_unpack 的定位与 pack/srcs.sh 的 nxu_path 同口径：S2A_NX_UNPACK 给了就用（可执行文件或 .dll）；没给按 pack/nx_unpack 源码哈希取
-<run 根>/s2arm/bin/nx_unpack_<哈希>/，没有就现编（dotnet build，编到 .tmp 再改名）。要 .NET 10 SDK；编不出 / 解不开一律抛 NsoPlainError（ValueError），不猜。
+<run 根>/raynex/bin/nx_unpack_<哈希>/，没有就现编（dotnet build，编到 .tmp 再改名）。要 .NET 10 SDK；编不出 / 解不开一律抛 NsoPlainError（ValueError），不猜。
 
 用法：from nso_plain import plain;  raw = plain(raw, '<名字>')
 """
@@ -36,7 +36,7 @@ def _built():
     for n in names:
         with open(os.path.join(SRC, n), 'rb') as f:
             h.update(f.read())
-    out = os.path.join(os.environ.get('S2A_RUN_ROOT', os.path.expanduser('~/.s2arm/run')), 's2arm', 'bin', 'nx_unpack_' + h.hexdigest()[:12])
+    out = os.path.join(os.environ.get('S2A_RUN_ROOT', os.path.expanduser('~/.raynex/run')), 'raynex', 'bin', 'nx_unpack_' + h.hexdigest()[:12])
     dll = os.path.join(out, 'nx_unpack.dll')
     if os.path.isfile(dll):
         return dll

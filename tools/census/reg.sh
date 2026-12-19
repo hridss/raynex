@@ -3,25 +3,25 @@
 #   批次跑完（census.sh 末尾 census.py sum 之后）把本批读数写进仓库按款登记表，提交成一支分支、入列车。四类：
 #   60 帧逻辑速度同局 A/B（tools/fps_ab_ledger.py merge ← <批次>/逻辑速度.tsv）、原生 60（census.py native60）、直连实测（direct_reg）、
 #   宽屏两侧缺渲染（widen_cliff）。原先都靠各线批后手跑，迟早漏一批。
-# 写在专用登记树（CENSUS_REG_REPO，缺省 ~/.s2arm/wt/census_reg；没有就从本仓库 worktree add）里，每次先 detach 到 CENSUS_REG_BASE（缺省 origin/main）：
+# 写在专用登记树（CENSUS_REG_REPO，缺省 ~/.raynex/wt/census_reg；没有就从本仓库 worktree add）里，每次先 detach 到 CENSUS_REG_BASE（缺省 origin/main）：
 #   普查工作树是钉在基点上的只读检出，维护方工具 要求它干净，不能往里写 docs/。
 # 有新登记 → 建分支 census-reg/<批次>-<时刻>、提交、入列车（CENSUS_REG_ENQUEUE，缺省 MERGE_OWNER=普查收批 的列车 enqueue；单测换成 echo）；没有 → 一行「无新登记」。
 # 退出码：0 = 写好了或没东西写；1 = 某一步失败（census.sh 只记一行红，不改批次退出码）
 set -u
-B=${1:?批次目录}; R=$(cd "$(dirname "$0")/../.." && pwd); PY=${PY:-$HOME/.s2arm/venv/bin/python3}; [ -x "$PY" ] || PY=python3
-RT=${CENSUS_REG_REPO:-$HOME/.s2arm/wt/census_reg}; BASE=${CENSUS_REG_BASE:-origin/main}
-TRAIN=${CENSUS_REG_TRAIN:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/bin/train-now/train.sh}
+B=${1:?批次目录}; R=$(cd "$(dirname "$0")/../.." && pwd); PY=${PY:-$HOME/.raynex/venv/bin/python3}; [ -x "$PY" ] || PY=python3
+RT=${CENSUS_REG_REPO:-$HOME/.raynex/wt/census_reg}; BASE=${CENSUS_REG_BASE:-origin/main}
+TRAIN=${CENSUS_REG_TRAIN:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/bin/train-now/train.sh}
 red() { echo "【红】普查收批登记：$*"; exit 1; }
 [ -d "$B" ] || red "没有批次目录 $B"
 # 收批先删机械盘读锁登记（11-03 运维线）：起批脚本把批名写进 locks/hdd_read.lock.official（登记表非空时只有登记批能拿读锁），
 #   收批不删 → 死名单一直占着、别的读者全排着等。放在下面任何一步红退出之前；写 .tmp 再 mv（读锁每 0.3 秒在读这份文件）
-OFF=${CENSUS_HDD_OFFICIAL:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/locks/hdd_read.lock.official}; bn0=$(basename "$(cd "$B" && pwd)")
+OFF=${CENSUS_HDD_OFFICIAL:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/locks/hdd_read.lock.official}; bn0=$(basename "$(cd "$B" && pwd)")
 if [ -f "$OFF" ] && tr -s ' \t' '\n\n' < "$OFF" | grep -qxF "$bn0"; then
   tr -s ' \t' '\n\n' < "$OFF" | grep -vxF "$bn0" | grep -v '^$' > "$OFF.tmp.$$"; mv -f "$OFF.tmp.$$" "$OFF" && echo "普查收批登记：读锁登记表删掉 $bn0"
 fi
 # 待手测总清单跟着刷新（11-04 维护者：原先靠人手跑，第二轮普查后停在 31 款没人重跑）：运行区文件，不进 docs、不进登记分支；
 #   放在下面任何一步红退出之前；失败只打一行红、不影响登记。CENSUS_HAND_LIST 换输出路径（单测指临时目录），=0 不刷
-HL=${CENSUS_HAND_LIST:-${CENSUS_DIR:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/census}/待手测总清单.tsv}
+HL=${CENSUS_HAND_LIST:-${CENSUS_DIR:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/census}/待手测总清单.tsv}
 if [ "$HL" != 0 ]; then
   if hl=$("$PY" "$R/tools/census/hand_test_list.py" "$HL" 2>&1); then echo "普查收批登记：待手测总清单刷新 → $(echo "$hl" | head -1)（${HL}）"
     echo "$hl" | grep '^【红】' | sed 's/^【红】/【红】普查收批登记：待手测总清单：/'   # 读不到类型被跳过的批（不算进清单）

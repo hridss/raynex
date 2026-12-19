@@ -1,4 +1,4 @@
-// 云盘文件夹读写：<玩家选的文件夹>/S2Arm Saves/<游戏号>/ 下的 snap-*.s2asave 与 head-*.json。
+// 云盘文件夹读写：<玩家选的文件夹>/Raynex Saves/<游戏号>/ 下的 snap-*.s2asave 与 head-*.json。
 //   写：快照写完、读回核过 sha256 才写 head；head 整份原子替换。head 没写成，别的设备看不到这份快照。
 //   读：iCloud 没下载到本机的文件（iOS 列目录里是 .<名>.icloud 占位）先要求下载、等到下载完；超时报「iCloud 还没下载完」，不碰本地存档。
 //   读写都经 NSFileCoordinator，和 iCloud 同步进程互斥。
@@ -40,7 +40,12 @@ public struct CloudSaveFolder: Sendable {
 
     public init(root: URL, gameID: String) {
         // 游戏号统一大写：iOS 一侧已转大写，Mac 用库里的原样，两端必须落到同一个目录（11-09 审查疑点）
-        directory = root.appendingPathComponent("S2Arm Saves", isDirectory: true).appendingPathComponent(gameID.uppercased(), isDirectory: true)
+        // 改名前的云存档目录 S2Arm Saves 还在、新目录还没有时继续用旧的：老玩家的存档在那儿，MAC / iPhone 两边都按同一条才不会各写各的
+        let fm = FileManager.default
+        let now = root.appendingPathComponent("Raynex Saves", isDirectory: true), legacy = root.appendingPathComponent("S2Arm Saves", isDirectory: true)
+        var isDir: ObjCBool = false
+        let base = !fm.fileExists(atPath: now.path, isDirectory: &isDir) && fm.fileExists(atPath: legacy.path, isDirectory: &isDir) ? legacy : now
+        directory = base.appendingPathComponent(gameID.uppercased(), isDirectory: true)
     }
 
     static func headName(_ device: String) -> String { "head-\(device).json" }

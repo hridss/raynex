@@ -113,7 +113,7 @@ class DeliverIdentity(unittest.TestCase):
         sha1 = hashlib.sha1(self.IDENT["cert"]).hexdigest()
         self.assertEqual(self.deliver(ph), sha1)
         base = install.IDENTITY_INCOMING
-        self.assertEqual(base, "Library/Application Support/S2Arm/identity/incoming")
+        self.assertEqual(base, "Library/Application Support/Raynex/identity/incoming")
         self.assertEqual(cl.ops, [("put", f"{base}/key.der"), ("put", f"{base}/cert.der"), ("put", f"{base}/identity.json.pc.tmp"),
                                   ("mv", f"{base}/identity.json.pc.tmp", f"{base}/identity.json")])
         self.assertEqual(cl.files[f"{base}/key.der"], self.IDENT["key"])

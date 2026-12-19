@@ -8,7 +8,7 @@
 - **进局双证**：模型说可操控 **且** 宿主读数到场景量级（每帧绘制数或渲染遍数明显高于开局基线），两条都满足才打 MARK。模型不单独判过。
 - **驾驶员**：看图模型。缺省先问 Jev（`tests/autoplay/vision_jev.py`，选择题、约 2 秒），卡住时升级到对话模型（`tests/autoplay/vision_or.py`，OpenRouter；Spare-host 直连时走 kimi）。外发只有这一张截图和题面。
 - **试过没用**：在某一页按了画面没变，或按了走回头路，这些键记进这一页的「试过没用」名单，下一问告诉模型别再答。
-- **学路线**：每一局走过的有效步记进 `~/.s2arm/run/s2arm/ap_learn/<程序号>.tsv`，下一局先按页面摘要回放，对不上再交回模型。
+- **学路线**：每一局走过的有效步记进 `~/.raynex/run/raynex/ap_learn/<程序号>.tsv`，下一局先按页面摘要回放，对不上再交回模型。
 - **局目录**：一局的输出目录（`S2A_AUTOPLAY_OUT`，Mac 局缺省就是局目录）。
 
 结论先行：**先看 `ap_summary.json` 的 `why` 和 `vision/` 下最后几张截图**，分清是「停在菜单里没走到场景」「到了场景但读数不到」还是「局时不够」，再对症查。
@@ -62,7 +62,7 @@
 
 ### 驾驶员在不在
 
-- 后端由 `S2A_VISION_SH` 指的脚本决定，缺省 `tests/autoplay/vision.sh`；脚本里 `S2A_VISION_BACKEND` 不设 = 自动选（有中转站钥匙和地址走 `relay`，没有走 `cli`，`<回答.json>.log` 记一行「后端自动选：…」）；`relay` = 中转站（11-13 起：自动玩家一律走中转站；钥匙只从仓库外 `~/.s2arm/.secrets/relay.key` 读，地址取 `S2A_VISION_RELAY_URL` 或仓库外 `~/.s2arm/.secrets/relay.url`），`cli` = 本机 `claude` 命令行直连（用这台机器上 CLI 自己的登录；没有中转站钥匙的外部贡献者自动落到这个），`or` = OpenRouter（钥匙只从仓库外 `~/.s2arm/.secrets/openrouter.key` 读），`jev` = 先问 Jev 再问 CLI。
+- 后端由 `S2A_VISION_SH` 指的脚本决定，缺省 `tests/autoplay/vision.sh`；脚本里 `S2A_VISION_BACKEND` 不设 = 自动选（有中转站钥匙和地址走 `relay`，没有走 `cli`，`<回答.json>.log` 记一行「后端自动选：…」）；`relay` = 中转站（11-13 起：自动玩家一律走中转站；钥匙只从仓库外 `~/.raynex/.secrets/relay.key` 读，地址取 `S2A_VISION_RELAY_URL` 或仓库外 `~/.raynex/.secrets/relay.url`），`cli` = 本机 `claude` 命令行直连（用这台机器上 CLI 自己的登录；没有中转站钥匙的外部贡献者自动落到这个），`or` = OpenRouter（钥匙只从仓库外 `~/.raynex/.secrets/openrouter.key` 读），`jev` = 先问 Jev 再问 CLI。
 - 后端不可用（中转站没钥匙或没地址 / `cli` 时 PATH 上没有 `claude` 或 CLI 没登录 / `or` 没钥匙或回过 402）：起步或第一问就报【红】「看屏驾驶员不可用：<原因>」并收局，`ap_summary.json` 的 `why` 写同一句；不再当成「这一问没答」连问 3 次。学过这款路线的，不可用时仍可回放。
 - `or` 后端（`vision_or.py`）顺序：OpenRouter 各模型（`S2A_VISION_OR_MODELS` 逗号分隔），一档失败落下一档，都失败退出 1；没钥匙 / 402 标记在 = 不可用、退出 3。
 - 回过 HTTP 403 的档记在 `~/.cache/s2a/vision_or_403`（走代理的记 `_px`），一小时内跳过、过后自动作废；网络变了（如 Spare-host 开 VPN）不用人清。11-01 Spare-host 开 VPN 直连：sonnet 单问 3.1–3.6 秒、0 次 403。
@@ -80,7 +80,7 @@
 | `S2A_AP_GIVEUP_S` | 300 | 导航放弃时长（扣掉等模型的时间） |
 | `S2A_AP_VIS_LEFT_S` | 45 | 离收局不足这么多秒就不再问模型 |
 | `S2A_AP_END_LEFT_S` | 20 | 离收局不足这么多秒直接收尾 |
-| `S2A_AP_LEARN_DIR` | `~/.s2arm/run/s2arm/ap_learn` | 学路线目录；单测指到临时目录 |
+| `S2A_AP_LEARN_DIR` | `~/.raynex/run/raynex/ap_learn` | 学路线目录；单测指到临时目录 |
 | `S2A_JEV_FLOOR` | 0.3 | Jev 把握低于 0.6 但不低于它时照用，更低才升级 |
 | `S2A_VISION_PROXY` | 空 | 只给 OpenRouter 档用的代理（Spare-host 上是 ssh 反向隧道出口）；连不上退回直连 |
 | `S2A_VISION_BACKEND` | 自动 | 驾驶员后端：不设 = 有中转站钥匙和地址走 `relay`、否则 `cli`；`relay` 中转站 / `cli` 本机 claude 命令行 / `or` OpenRouter / `jev` 先 Jev 再 CLI |

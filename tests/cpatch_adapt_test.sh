@@ -24,7 +24,7 @@
 #      三份都比 16:9 宽：宽侧代表挑最接近手机屏的 2:1（上游那家，排前），窄侧没有补丁 → 用它外推，宽 / 窄两份（位 0 / 1，第 11 列画幅空），
 #      p 100 → ldr s0 读槽 1016 = bd5fc200；另两份「已覆盖」；有我方宽屏表时照收
 set -u; H=$(cd "$(dirname "$0")/.." && pwd); T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
-PY=${S2A_PY:-$HOME/.s2arm/venv/bin/python3}
+PY=${S2A_PY:-$HOME/.raynex/venv/bin/python3}
 "$PY" - "$H" "$T" <<'EOF'
 import hashlib, os, shutil, struct, sys
 H, T = sys.argv[1:]; sys.path.insert(0, H + '/pack'); import cpatch

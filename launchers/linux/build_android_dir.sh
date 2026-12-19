@@ -27,7 +27,7 @@ done
 for v in ENGINE TZ FONTS PY; do [ -e "${!v:-/nonexistent}" ] || { echo "【红】--$(tr A-Z a-z <<< "$v") 缺或不存在：${!v:-（没给）}"; exit 2; }; done
 [ -f "$ENGINE/identity.json" ] || { echo "【红】$ENGINE 里没有 identity.json"; exit 2; }
 IMAGE=${S2A_BUILD_IMAGE:-almalinux:9}
-CACHE=$(realpath -m "${S2A_BUILD_CACHE:-$HOME/.cache/s2arm-build}"); mkdir -p "$CACHE/sources" "$CACHE/dnf"
+CACHE=$(realpath -m "${S2A_BUILD_CACHE:-$HOME/.cache/raynex-build}"); mkdir -p "$CACHE/sources" "$CACHE/dnf"
 W=$ROOT/build/linux/android-dir; UID_=$(id -u); GID_=$(id -g)
 say() { echo "[android-dir] $*"; }
 give_back() { docker run --rm -v "$ROOT:/r" alpine:3 sh -c "chown -R ${UID_}:${GID_} /r/build /r/launchers /r/android /r/graphics /r/runtime /r/translator /r/services 2>/dev/null" > /dev/null 2>&1 || true; }

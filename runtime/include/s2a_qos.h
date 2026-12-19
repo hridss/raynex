@@ -13,7 +13,7 @@
 // 取值原则：一帧关键路径上、别的线程会等它的 → USER_INTERACTIVE；首遇时绘制会等 / 会少画几笔的现编 → USER_INITIATED；
 //   预取 / 预热这类「越早做完卡顿越少」的后台活 → DEFAULT（不放 UTILITY：能效核上慢约 4 倍）；纯 I/O、诊断、收尾 → UTILITY。
 //
-// 角色 → 应设 QoS → 依据（「现 QoS」与边界见报告 run/s2arm/cmdr/Switch2线_71_金刚提交线程.md）
+// 角色 → 应设 QoS → 依据（「现 QoS」与边界见报告 run/raynex/cmdr/Switch2线_71_金刚提交线程.md）
 #pragma once
 #include <pthread.h>
 #include <pthread/qos.h>

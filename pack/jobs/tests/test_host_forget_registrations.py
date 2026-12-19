@@ -17,7 +17,7 @@ bundle id:                  Contents/Info.plist (0x1a20)
 path:                       /srv/Game Disk/S2Arm/hosts/mac/cff558f9c04b/S2ArmGame.app (0x1a20)
 name:                       S2Arm Game
 --------------------------------------------------------------------------------
-path:                       /srv/Game Disk/Application Support/S2Arm/游戏库/games/0100AAAA00000000/releases/ab12/S2ArmGame.app (0x1a2c)
+path:                       /srv/Game Disk/Application Support/Raynex/游戏库/games/0100AAAA00000000/releases/ab12/S2ArmGame.app (0x1a2c)
 --------------------------------------------------------------------------------
 path:                       /Applications/Raynex.app (0x0100)
 --------------------------------------------------------------------------------

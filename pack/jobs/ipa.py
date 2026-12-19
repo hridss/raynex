@@ -378,7 +378,7 @@ def _build(c):
     from cache_retention import engine_installed_at, prune_tool_keys
     prune_tool_keys(c.work_root, engine_installed_at(c.engine))   # 当前引擎用不到的工具缓存旧键（NativeAOT / libvpx / opus / dav1d）
     from cache_retention import trim_build_caches
-    trim_build_caches(c.work_root / "run" / "s2arm", current_gid=gid)   # 出包可重建缓存（aoc / unpack / bake / srcver）总量上限，按盘剩余算比例
+    trim_build_caches(c.work_root / "run" / "raynex", current_gid=gid)   # 出包可重建缓存（aoc / unpack / bake / srcver）总量上限，按盘剩余算比例
     if not cache_result['accountingComplete'] or cache_result['evictionErrors'] or cache_result['diskErrors'] or cache_result['pressureRemaining']:
         c.diagnostic("编库缓存清理未完整完成：盘余量未恢复/未知或条目未能删除；扫描错误 %d，删除错误 %d，盘量错误 %d，未扫描根 %d，保护链接 %d，变化条目 %d。已完成的 IPA 保留，详见 compilerCache。" %  # 非玩家句
                      (cache_result['scanErrors'], cache_result['evictionErrors'], cache_result['diskErrors'],
@@ -761,10 +761,10 @@ def built_shell(c):
 
 
 def container_shell(c, sid):
-    """容器用的预编壳：发版（Windows / Mac 发版应用）= 应用自带 Shell/；开发树 = 本树壳编号的本机缓存 <S2A_RUN_ROOT>/s2arm/cache/shell/<壳编号>（打 iPhone 包时 pack/ipa.sh 出 / 取的同一份）"""
+    """容器用的预编壳：发版（Windows / Mac 发版应用）= 应用自带 Shell/；开发树 = 本树壳编号的本机缓存 <S2A_RUN_ROOT>/raynex/cache/shell/<壳编号>（打 iPhone 包时 pack/ipa.sh 出 / 取的同一份）"""
     if os.name == "nt" or LINUX or c.r.get("engineBundle") or c.r.get("shellDir"):
         return bundled_shell(c)
-    d = Path(c.env().get("S2A_RUN_ROOT") or Path.home() / ".s2arm/run") / "s2arm/cache/shell" / sid
+    d = Path(c.env().get("S2A_RUN_ROOT") or Path.home() / ".raynex/run") / "raynex/cache/shell" / sid
     if not (d / "manifest.json").is_file():
         raise Failure("本机还没有这一版的预编壳：先给这款「打 iPhone 包」（会出壳），再装到 iPhone。", code="tool_missing")
     return d

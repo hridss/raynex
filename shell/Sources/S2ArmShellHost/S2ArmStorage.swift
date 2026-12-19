@@ -6,7 +6,7 @@ import Darwin
 /// 手机上 S2Arm 占了多少、花在哪（设置 →「存储」，#1606 存储总览）：只读整个沙盒（不含签名的 App 包本身），按类别累计，不删任何东西。
 ///   目录描述符 + O_NOFOLLOW 遍历：不顺着链接走进别处；不读文件内容。硬链接只算一次实际占用（一款一份资源：Mac 运行版本与 iPhone 资源包共用块）。
 ///   分类按宿主的真实位置（S2ArmShellHostModel.packGamesRoot / runtime/include/s2a_docs.h）：
-///     资源包 <家>/Library/Application Support/S2Arm/games/<号>/资源包（备用位置 Library/S2Arm/games，旧位置 Documents/games/<号>/资源包）、
+///     资源包 <家>/Library/Application Support/Raynex/games/<号>/资源包（备用位置 Library/Raynex/games，旧位置 Documents/games/<号>/资源包）、
 ///     程序包 同目录 program/、存档 Documents/games/<号>/S2A 与 SaveData*、正在后台删的 Documents/games/.deleting。
 public struct S2ArmStorage: Sendable {
     public struct Item: Identifiable, Sendable, Equatable {
@@ -31,7 +31,8 @@ public struct S2ArmStorage: Sendable {
         if first == "tmp" { return "systemTemporary" }
         if first == "Library" {
             if rest.first == "Caches" { return "cache" }
-            for base in [["Application Support", "S2Arm", "games"], ["S2Arm", "games"]] where rest.starts(with: base) && rest.count > base.count + 1 {
+            for base in [["Application Support", "Raynex", "games"], ["Raynex", "games"],
+                         ["Application Support", "S2Arm", "games"], ["S2Arm", "games"]] where rest.starts(with: base) && rest.count > base.count + 1 {
                 return packCategory(Array(rest.dropFirst(base.count)))
             }
             return "application"

@@ -2,7 +2,7 @@
 """共享位置扫描（10-20 共性根因 B 类：s2a_flags 撞位、Mac 局共用数据 / 缓存目录、门禁抢锁、产物根互相覆盖，根子都是「共享资源没归属」）。
 在仓库根跑：python3 tools/shared_path_lint.py [--list]
 扫：tools/ pack/ tests/ 的脚本、各 <目录>/gate.sh、runtime/run_mac.sh、compat/truth/ 脚本，以及宿主 / 渲染器 / 服务层源码里的缺省路径。
-认作「共享位置」的写法：~ 或 $HOME 下的路径（Documents、Library/Caches、.s2arm/run/s2arm/<名> …）、/tmp 与 /private/tmp 下的固定名。
+认作「共享位置」的写法：~ 或 $HOME 下的路径（Documents、Library/Caches、.raynex/run/raynex/<名> …）、/tmp 与 /private/tmp 下的固定名。
 私有写法不报：局目录 / 临时目录变量下（$D $O $T $J $W …）、mktemp、带 $$ 或 XXXXXX 的临时名、仓库内 build/（每棵工作树各一份）。
 每个共享位置必须在 tools/shared_paths.tsv 登记（路径前缀、归属线、用途、并发规则），没登记的 → 退出 1（门禁红），并列出 文件:行 与路径。
 --list：打印全部共享位置与登记情况（清单用），不判红。
@@ -98,7 +98,7 @@ def main():
             pat = PAT_SH if f.endswith('.sh') else PAT_PY if f.endswith('.py') else PAT_C
             for m in pat.finditer(code):
                 p = norm(m)
-                if p and p not in ('~', '~/.s2arm', '~/.s2arm/run', '~/.s2arm/run/s2arm'): found.setdefault(p, []).append(f'{f}:{i}')
+                if p and p not in ('~', '~/.raynex', '~/.raynex/run', '~/.raynex/run/raynex'): found.setdefault(p, []).append(f'{f}:{i}')
             if DOCS_C.search(code): found.setdefault('~/Documents', []).append(f'{f}:{i}')
     bad = {p: w for p, w in found.items() if not covered(p, reg)}
     if '--list' in sys.argv:

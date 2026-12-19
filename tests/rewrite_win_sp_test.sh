@@ -23,7 +23,7 @@
 # ⑩ 安卓 N2：rc=3 缺口（抬帧超上限真放不下，记缺口不产 below-sp）
 set -u; H=$(cd "$(dirname "$0")/.." && pwd); T=$(mktemp -d); trap 'rm -rf "$T"' EXIT; bad=0
 ck() { if eval "$2"; then echo "通 $1"; else echo "不通 $1"; bad=1; fi; }
-PY=${PY:-${S2A_PY:-$HOME/.s2arm/venv/bin/python3}}   # 改写器钉死的解释器（tools/rewriter-requirements.txt）
+PY=${PY:-${S2A_PY:-$HOME/.raynex/venv/bin/python3}}   # 改写器钉死的解释器（tools/rewriter-requirements.txt）
 REW=${REW:-$(python3 "$H/pack/rewriter.py" c-path 2>/dev/null | tail -1)}; [ -x "$REW" ] || { echo "不通 取不到 C 改写器（python3 pack/rewriter.py c-path）"; exit 1; }
 nso() { # nso <out> <word,word,...>
   $PY - "$1" "$2" <<'EOF'

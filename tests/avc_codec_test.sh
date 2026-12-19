@@ -11,7 +11,7 @@
 set -u
 H=$(cd "$(dirname "$0")/.." && pwd)
 sha=$(sed -n 's/^avc_content_sha=\([0-9a-f]\{64\}\)$/\1/p' "$H/android/codecs/build.sh")
-archive="${S2A_BUILD_CACHE:-$HOME/.cache/s2arm-build}/codecs/sources/$sha.tar.gz"
+archive="${S2A_BUILD_CACHE:-$HOME/.cache/raynex-build}/codecs/sources/$sha.tar.gz"
 [ -n "$sha" ] && [ -f "$archive" ] || { echo "环境未就绪：缺 libavc 源码包 ${archive}（按 android/codecs/build.sh 固定 SHA 预置，门禁不联网）"; exit 75; }
 
 suite() {   # <在根里看到的仓库路径> <源码包> <输出根> <C 编译器>：两档各一遍

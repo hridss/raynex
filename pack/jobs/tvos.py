@@ -33,7 +33,7 @@ import install
 import layout
 
 PLATFORM = "tvos"   # 游戏库 image/<平台>、game.json 里本平台出包记录的字段名（同 iPhone 的 "ios"）
-TV_DOCS = "Library/Caches/S2Arm"   # 电视上宿主的文档根（iOS 的 Documents 换到这里：tvOS App 只能长期写 Library/Caches）；同 diag.TV_DOCS
+TV_DOCS = "Library/Caches/Raynex"   # 电视上宿主的文档根（iOS 的 Documents 换到这里：tvOS App 只能长期写 Library/Caches）；同 diag.TV_DOCS
 TV_RECORDS = "devices_tv"   # 默认位置根下每台电视一份记录 <设备>.json（和 iPhone 的 devices/ 分开：「更新 iPhone 上的 S2Arm」只读 devices/）
 KIND = "Apple TV"
 
@@ -182,7 +182,7 @@ def save_rec(c, key, rec):
 # ---- 组装 ----
 
 def tv_shell(c):
-    """tvOS 预编壳 → (目录, 壳号)：请求给的 tvShellDir > 发版应用资源 Shell-tvOS/ > 开发树本机缓存 <S2A_RUN_ROOT>/s2arm/cache/shell-tvos/<壳编号>
+    """tvOS 预编壳 → (目录, 壳号)：请求给的 tvShellDir > 发版应用资源 Shell-tvOS/ > 开发树本机缓存 <S2A_RUN_ROOT>/raynex/cache/shell-tvos/<壳编号>
     （同 iPhone 的 Shell/ 与 cache/shell/<壳编号>）。壳号取壳 manifest.json 的 details.shellId，没写按本引擎壳编号"""
     import ipa as packer
     if c.r.get("tvShellDir"):
@@ -190,7 +190,7 @@ def tv_shell(c):
     elif c.r.get("engineBundle"):
         d = Path(c.r.get("resources") or c.private) / "Shell-tvOS"
     else:
-        d = Path(c.env().get("S2A_RUN_ROOT") or Path.home() / ".s2arm/run") / "s2arm/cache/shell-tvos" / tv_shell_id(c)
+        d = Path(c.env().get("S2A_RUN_ROOT") or Path.home() / ".raynex/run") / "raynex/cache/shell-tvos" / tv_shell_id(c)
     manifest = d / "manifest.json"
     if not manifest.is_file():
         raise Failure("这台电脑上还没有 Apple TV 版的预编壳：先给这款出一次 Apple TV 包，再装到 Apple TV。", code="tool_missing", internal=str(d))
@@ -285,7 +285,7 @@ def derive(c, gid, extraction):
     else:   # 没有 romfs 的款（只有程序）：不用预转
         c.emit("message", "这款没有 RomFS，Apple TV 包不用预转贴图")
     sid = tv_shell_id(c)
-    shell = Path(c.env().get("S2A_RUN_ROOT") or Path.home() / ".s2arm/run") / "s2arm/cache/shell-tvos" / sid
+    shell = Path(c.env().get("S2A_RUN_ROOT") or Path.home() / ".raynex/run") / "raynex/cache/shell-tvos" / sid
     try:   # 有没有壳按装机 / 组装同一个取法判（tv_shell：tvShellDir > 发版应用 <resources>/Shell-tvOS > 开发树缓存）；原先看 <引擎>/Shell-tvOS，发版应用放在 Resources/Shell-tvOS 判成没有
         tv_shell(c)
         have = True

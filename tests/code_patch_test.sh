@@ -14,7 +14,7 @@
 # ⑥ 行的模块是 sdk → main 不打、不写 main.code_patch.tsv
 # ⑦ sig 里 ?? 通配：构建号不同、前 8 字节写成 1f20???? + nop → 第 3、4 字节通配仍唯一命中 0x100
 set -u; H=$(cd "$(dirname "$0")/.." && pwd); T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
-PY=${S2A_PY:-$HOME/.s2arm/venv/bin/python3}
+PY=${S2A_PY:-$HOME/.raynex/venv/bin/python3}
 REW=${REW:-$(python3 "$H/pack/rewriter.py" c-path 2>/dev/null | tail -1)}; [ -x "$REW" ] || { echo "🔴 取不到 C 改写器（python3 pack/rewriter.py c-path）"; exit 1; }
 "$PY" - "$T" "$REW" <<'PYEOF'
 import os, struct, subprocess, sys

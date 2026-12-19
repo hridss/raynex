@@ -5,7 +5,7 @@
 G=${1:?款}; H=$(cd "$(dirname "$0")" && pwd)
 [ "${S2A_WIDEN_AUTO_RUN:-1}" = 0 ] && exit 0
 bash "$H/auto_pkg.sh" wanted "$G" || { echo "宽屏自动出表：$G 本包满屏关（发布口径、没有补丁开满屏），不起闭环"; exit 0; }   # 同 auto_pkg.sh wanted
-A=${S2A_WIDEN_AUTO:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/widen/auto}; mkdir -p "$A" || exit 0
+A=${S2A_WIDEN_AUTO:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/widen/auto}; mkdir -p "$A" || exit 0
 # 两档各出一张（10-24 维护者：通用模式缺省掌机档、直连模式缺省主机档，两种都要宽）：游戏常在同一处按档位分支写两组尺寸，掌机档局里主机档那组不执行，
 #   只能各起各的局验；同一个后台任务里先掌机后主机串行跑（同时占两个 Mac 槽没必要）。S2A_LOOP_MODE 给了就只出那一档
 M=${S2A_LOOP_MODE:-handheld docked}

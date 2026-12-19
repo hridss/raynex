@@ -10,7 +10,7 @@
 #   ③ 反证：不给表时 0x108 / 0x10c 仍是 ldr x8, [x8, #0x28] / cbz x8, #0x118（判的是 +0x28，空的 +0x38 照样进上报）
 set -u; H=$(cd "$(dirname "$0")/.." && pwd); T=$(mktemp -d); trap 'rm -rf "$T"' EXIT; bad=0
 ck() { if eval "$2"; then echo "通 $1"; else echo "不通 $1"; bad=1; fi; }
-PY=${S2A_PY:-$HOME/.s2arm/venv/bin/python3}; [ -x "$PY" ] || PY=python3
+PY=${S2A_PY:-$HOME/.raynex/venv/bin/python3}; [ -x "$PY" ] || PY=python3
 REW=${REW:-$(python3 "$H/pack/rewriter.py" c-path 2>/dev/null | tail -1)}; [ -x "$REW" ] || { echo "不通 取不到 C 改写器（python3 pack/rewriter.py c-path）"; exit 1; }
 TAB=$H/runtime/fix/2094f152836683a3.tsv
 mkdir -p "$T/exefs"

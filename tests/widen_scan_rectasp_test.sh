@@ -21,7 +21,7 @@
 #   ⑯ 0x1ac 同上但 fmov s2,#1.0（不是减半）→ 不出
 # 期望：恰好 ① ② ⑤ ⑥ ⑧ ⑫ ⑮ 七行。旧代码反证：SCAN=<旧 wide_scan.py> bash tests/widen_scan_rectasp_test.sh（旧扫描器只认 ①，红）
 set -u; H=$(cd "$(dirname "$0")/.." && pwd); T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
-PY=${S2A_PY:-$HOME/.s2arm/venv/bin/python3}; SCAN=${SCAN:-$H/graphics/widen/scan/wide_scan.py}
+PY=${S2A_PY:-$HOME/.raynex/venv/bin/python3}; SCAN=${SCAN:-$H/graphics/widen/scan/wide_scan.py}
 "$PY" - "$T/main" <<'PYEOF'
 import struct, sys
 NOP, RET = 0xd503201f, 0xd65f03c0

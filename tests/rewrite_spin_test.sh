@@ -12,7 +12,7 @@
 # ③ 拷贝形状（A）：0x104 改成 B → 跳板「cbz w8,<拷贝头>; b 0x108」；拷贝头「ldr w8,[x0]; cbz w8,<闸>」；闸以 stp x29,x30,[sp,#-16]! 开头、末条 b 回拷贝头
 set -u; H=$(cd "$(dirname "$0")/.." && pwd); T=$(mktemp -d); trap 'rm -rf "$T"' EXIT; bad=0
 ck() { if eval "$2"; then echo "通 $1"; else echo "不通 $1"; bad=1; fi; }
-PY=${PY:-${S2A_PY:-$HOME/.s2arm/venv/bin/python3}}   # 改写器钉死的解释器（tools/rewriter-requirements.txt）
+PY=${PY:-${S2A_PY:-$HOME/.raynex/venv/bin/python3}}   # 改写器钉死的解释器（tools/rewriter-requirements.txt）
 REW=${REW:-$(python3 "$H/pack/rewriter.py" c-path 2>/dev/null | tail -1)}; [ -x "$REW" ] || { echo "不通 取不到 C 改写器（python3 pack/rewriter.py c-path）"; exit 1; }
 mkdir -p "$T/m/exefs"; $PY - "$T/m/exefs/main" <<'PY'
 import struct, sys

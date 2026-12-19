@@ -36,7 +36,7 @@ src_dirty "$R" && { echo "【红】本树构建相关目录有未提交改动，
 # 同一产物根、同款、同提交只许一份在出（10-20 20:5x 我手出与自动正式局同时出01006F8002326000 c85d1335a，两份抢 CPU）：后到的等先到的出完，
 #   再走下面的正常流程——先到的已写好包键，后到的命中「现行已是包」直接登记，复用它的结果
 #   锁是内核文件锁（tools/plock.sh，审计 P1-27：原先 mkdir 锁目录后才写 pid，空 pid 当死锁删、两个等待者可按旧读数删掉新锁）
-PL=${S2A_PACK_LOCKS:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/pack_lock}/$G@$C@$(printf %s "$S2A_ROOTS" | cksum | cut -d' ' -f1).lock
+PL=${S2A_PACK_LOCKS:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/pack_lock}/$G@$C@$(printf %s "$S2A_ROOTS" | cksum | cut -d' ' -f1).lock
 source "$R/tools/plock.sh"
 plock_take "$PL" 0 || { echo "$G 同提交 $C 已有出包在跑（pid $(plock_holder "$PL")），等它出完复用"
   plock_take "$PL" 2400 || { echo "【红】$G 同提交 $C 已有出包（pid $(plock_holder "$PL")）跑了 2400 秒还没完，不等了"; exit 1; }; }
@@ -120,12 +120,12 @@ tmk() { TM "$@"; local r=$?; PD=$((PD + 1)); prog_tick 出包 "$PD" "$PN"; retur
 [ $NATIVE = 1 ] && { cp "$W/s2a_caps.tsv" "$W/.s2a_caps.release.tsv" && awk -F'\t' 'BEGIN { OFS = "\t" } $1 == "widen" || $1 == "fps60" { print $1, "0", "# 原生档（--native）：16:9、游戏原帧率"; next } { print }' "$W/.s2a_caps.release.tsv" > "$W/s2a_caps.tsv" || fail "换 --native 能力清单失败"; }
 # 全外置 + 预编壳（11-04 维护者 定为唯一路径，阶段 0）：主程序 = 与游戏无关的壳（宿主 + C# + 渲染器 + 编解码库，按提交编一次），本款只组装：
 #   游戏镜像全部写进 Frameworks/S2AImages.dylib（纯 Python），随行表 / main.npdm / 随包表拷进壳的副本（pack/ship_ext.py build）。
-#   壳：S2A_SHELL=<壳目录> 显式给（发版下载的、内部按提交出的）；没给就按本树的壳编号取缓存 ${S2A_SHELL_CACHE:-<运行区>/s2arm/cache/shell}/<壳编号>/，没有就从发布源 S2A_SHELL_SOURCE 取（pack/shell/cache.py），再没有才现出一个（pack/shell_build.sh，只 Mac）
+#   壳：S2A_SHELL=<壳目录> 显式给（发版下载的、内部按提交出的）；没给就按本树的壳编号取缓存 ${S2A_SHELL_CACHE:-<运行区>/raynex/cache/shell}/<壳编号>/，没有就从发布源 S2A_SHELL_SOURCE 取（pack/shell/cache.py），再没有才现出一个（pack/shell_build.sh，只 Mac）
 [ "${S2A_CS:-1}" = 1 ] || fail "S2A_CS=0 已停用：iOS 壳总带 C#（11-04 全外置）"
 SHELL_DIR=${S2A_SHELL:-}
 if [ -z "$SHELL_DIR" ]; then
   SID=$(cd "$R" && "${S2A_PY:-python3}" -c 'from pack.shell.manifest import current_id; print(current_id())') || fail "算不出本树的壳编号"
-  SC=${S2A_SHELL_CACHE:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/cache/shell}; SHELL_DIR=$SC/$SID
+  SC=${S2A_SHELL_CACHE:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/cache/shell}; SHELL_DIR=$SC/$SID
   # 壳编号不含编译器（跨平台要算得出），本机出的壳另在旁边记出壳那次的工具链版本行 .<壳编号>.toolchain（审计 #1534 P1-107）：没给发布源时壳只由本机出，
   #   记录与本机工具链不同（含旧缓存没有记录）就当没命中、重出一次；给了发布源的壳由发布方出，不按本机编译器判
   STALE=; [ -z "${S2A_SHELL_SOURCE:-}" ] && [ -f "$SHELL_DIR/manifest.json" ] && ! s2a_tc_same "$SC/.$SID.toolchain" && STALE=1
@@ -154,7 +154,7 @@ S2A_PKG_PROG_DONE=$PD "${S2A_PY:-python3}" "$H/ipa_tail.py" --work "$W" --game "
 grep -av "^【红】" "$W/pkg/tail.out"; [ $trc = 0 ] || fail "$(grep -a "^【红】" "$W/pkg/tail.out" | tail -1 | sed "s/^【红】//")"
 if [ -n "$AO" ]; then mkdir -p "${S2A_APP_ONLY_OUT:?只出程序要 S2A_APP_ONLY_OUT}" && cp "$W/pkg/$G.ipa" "$W/pkg/timing.tsv" "$W/pkg/build.log" "$S2A_APP_ONLY_OUT/" || fail "拷出 ipa 失败"
   echo "🟢 $G 只出程序（$((SECONDS - t0)) 秒）：ipa $(du -h "$S2A_APP_ONLY_OUT/$G.ipa" | cut -f1)，改写产物取自 $(basename "$CUR")，包号 ${PKID:-?}"; exit 0; fi
-# 测试资产（不进 ipa / 资源包，只给调度作业用）：按 main 构建号对应的存档与开机时间，~/.s2arm/run/s2arm/saves/<款>_<构建号>/（device/ account/ system_time）
+# 测试资产（不进 ipa / 资源包，只给调度作业用）：按 main 构建号对应的存档与开机时间，~/.raynex/run/raynex/saves/<款>_<构建号>/（device/ account/ system_time）
 #   挑哪份存档与 Mac 局同口径（graphics/widen/scan/save_pick.sh：同构建号 > 同构建号带后缀 > 同构建号别款名 > 同款别的构建号；10-28 名单线：
 #   原先只认 <款>_<构建号>，save_import.py 没给产物根时写成全 0 构建号的社区档 <款>_000…0@community 上真机一律带不上）。没有可用存档 = 空，下面不带
 SA=$(bash "$R/graphics/widen/scan/save_pick.sh" "$G" "$(xxd -s 0x40 -l 16 -p "$W/exefs/main")" "$W")

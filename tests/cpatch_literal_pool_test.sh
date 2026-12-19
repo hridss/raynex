@@ -4,5 +4,5 @@
 # 门禁覆盖：pack/cpatch.py tests/cpatch_literal_pool_test.py
 set -eu
 H=$(cd "$(dirname "$0")/.." && pwd)
-PY=${S2A_PY:-$HOME/.s2arm/venv/bin/python3}
+PY=${S2A_PY:-$HOME/.raynex/venv/bin/python3}
 "$PY" -m unittest discover -s "$H/tests" -p cpatch_literal_pool_test.py -v

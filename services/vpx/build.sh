@@ -1,8 +1,8 @@
 #!/bin/bash
 # libvpx（Google VP8 / VP9 参考实现，BSD）静态库：只含 VP8 与 VP9 解码器（S2Arm 不带 FFmpeg）。VP8 给 Nvdec 的 VP8 用（暗黑2 片头，垫片 s2a_vp8.c）；
 #   VP9 给 Switch 2 直连档接管的 nn::codec 视频解码器用（graphics/nvn/gfx/nvn/nvn2_codec.c，垫片 s2a_vp9.c；火纹 Fortune's Weave 片头 VP9 WebM）。两路同一份 libvpx。
-# 用法：bash services/vpx/build.sh [osx-arm64|osx-x64|ios-arm64] → 最后一行输出 libs2a_vpx.a 路径（libvpx + C 垫片 s2a_vp8.c / s2a_vp9.c）。按版本 / 垫片哈希缓存在 ~/.s2arm/run/s2arm/cache/vpx，命中秒过。
-# 源码按固定版本 + sha256 取，不进仓库；源码包按 sha256 缓存在 ${S2A_BUILD_CACHE:-~/.cache/s2arm-build}/sources/（android/tools/fetch_source.sh）。
+# 用法：bash services/vpx/build.sh [osx-arm64|osx-x64|ios-arm64] → 最后一行输出 libs2a_vpx.a 路径（libvpx + C 垫片 s2a_vp8.c / s2a_vp9.c）。按版本 / 垫片哈希缓存在 ~/.raynex/run/raynex/cache/vpx，命中秒过。
+# 源码按固定版本 + sha256 取，不进仓库；源码包按 sha256 缓存在 ${S2A_BUILD_CACHE:-~/.cache/raynex-build}/sources/（android/tools/fetch_source.sh）。
 set -euo pipefail
 RID=${1:-osx-arm64}
 VER=1.17.0; SHA=1020f184046187baa2985dbde38e0691f49c44088bca7a1842b0236c6081dc0a
@@ -19,7 +19,7 @@ H1=$( { cat "$0"; echo "$MMAC $MIOS $VARIANT"; [ "$VARIANT" = nopatch ] || cat "
 [ "${2:-}" = --key ] && { echo "$KEY"; exit 0; }
 # 出包作业（S2A_PREBUILT_TOOLS）用 App 里的预编库，不构建（services/prebuilt_lib.sh）
 [ "$VARIANT" = ship ] && { source "$ROOT/services/prebuilt_lib.sh"; s2a_prebuilt_lib vpx "$RID" "$KEY" libs2a_vpx.a; }
-C=${S2A_VPX_CACHE:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/cache/vpx}; mkdir -p "$C"   # 整机级缓存（10-20 出包提速）：键 = 本脚本内容（含版本与 sha256）+ 平台，各工作树共用
+C=${S2A_VPX_CACHE:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/cache/vpx}; mkdir -p "$C"   # 整机级缓存（10-20 出包提速）：键 = 本脚本内容（含版本与 sha256）+ 平台，各工作树共用
 OUT=$C/$RID-$VER-$H1
 source "$ROOT/tools/plock.sh"; plock_take "$C/.lock.flock" - || { echo "🔴 vpx：取不到编译锁（$C/.lock.flock）" >&2; exit 1; }   # 内核文件锁（tools/plock.sh）：持锁者退出（含 kill -9）内核即放锁；原 mkdir 锁在「建了锁目录、还没写 pid」时被杀会让后来者永远干等
 ARCH=arm64

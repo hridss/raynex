@@ -25,7 +25,7 @@
 #   「# 门禁层：合入后（路由命中时合入前也跑）」= 合入后的步，但合入前层里按改动路由选中它时也跑（11-10：安卓支合入前不跑 android/gate.sh、ios 头改动不跑 iOS 编译，一天叠多处 main 红）
 #   被分到另一层没跑的步在结论前列一行「另一层：<步…>」，不算红、不算没跑。
 # 单测结果缓存（只缓存「单测 <名>」步，钩子不缓存）：跑前 tools/test_cache.py key 算键（输入 = 路由覆盖面 ∪ 单测头「# 门禁输入：」+ 工具链指纹），
-#   命中 → 不跑、记绿「（缓存命中）」；没命中照跑，绿了 put、红了不记。缓存目录 ${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/cache/testres；
+#   命中 → 不跑、记绿「（缓存命中）」；没命中照跑，绿了 put、红了不记。缓存目录 ${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/cache/testres；
 #   本机那份与 gate-host 那份（GATE_PLAN）各用各机器上的缓存。GATE_TEST_CACHE=0 关；算键失败 / 读不到一律当没命中照跑（宁可多跑）
 # 按字符截前 N 个（12-12）：原先 cut -c1-N 在 macOS 的 C 区域设置和 GNU cut（任何区域设置）下都按字节截，汉字多的结论 / 红因行被切在半个字上，
 #   拼上「；全文 …」后坏字节一路进了门禁回执、收件箱、台账；严格按 UTF-8 读的一方整行读坏。perl -CS 显式按 UTF-8 处理，不看区域设置
@@ -66,8 +66,8 @@ apple_step() {
   return 1
 }
 # 固定 Python 解释器（11-07 维护者：android_widen_disabled_test 用 ${S2A_PY:-python3}，gate-host 门禁没设 S2A_PY 就落到 homebrew 裸 python3，缺 lz4 红；
-#   固定解释器 ~/.s2arm/venv 里按 tools/rewriter-requirements.txt 钉了版本、doctor.sh 预检核它）：没给 S2A_PY 且固定解释器在 → 各步统一用它
-[ -z "${S2A_PY:-}" ] && [ -x "$HOME/.s2arm/venv/bin/python3" ] && export S2A_PY=$HOME/.s2arm/venv/bin/python3
+#   固定解释器 ~/.raynex/venv 里按 tools/rewriter-requirements.txt 钉了版本、doctor.sh 预检核它）：没给 S2A_PY 且固定解释器在 → 各步统一用它
+[ -z "${S2A_PY:-}" ] && [ -x "$HOME/.raynex/venv/bin/python3" ] && export S2A_PY=$HOME/.raynex/venv/bin/python3
 # 单跑钩子的一部分（11-14 新门禁按组拆步）：GATE_HOOK_ONLY / GATE_HOOK_SKIP=<子项键…> → 本机整步跑的钩子带 GATE_ONLY / GATE_SKIP（钩子自己认键，认不得报红）；
 #   GATE_HOOK_ONLY 也原样转给钩子：认它的钩子（graphics/gate.sh 的子项键与它自己的 GATE_ONLY 本机键是两套）按它挑，其余钩子只看 GATE_ONLY；
 #   下文统一 unset GATE_ONLY / GATE_SKIP（远端计划用），这里先记下
@@ -117,11 +117,11 @@ case $TIER in doc|tool|full) ;; *) echo "🔴 GATE_TIER 只认 doc / tool / full
 for _v in $(compgen -e | grep -E '^(TRAIN_|S2A_TRAIN_)'); do unset "$_v"; done; unset _v
 LAYER=${GATE_LAYER:-}; case $LAYER in ''|pre|post) ;; *) echo "🔴 GATE_LAYER 只认 pre / post（不设 = 全跑）"; exit 1;; esac
 GLY=; if [ -n "$LAYER" ] && [ -f tools/gate_decl.py ]; then GLY=$(python3 tools/gate_decl.py layer) || { echo "🔴 门禁层声明收不齐（tools/gate_decl.py layer 失败）"; exit 1; }; fi
-TCON=${GATE_TEST_CACHE:-1}; TCD=${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/cache/testres
+TCON=${GATE_TEST_CACHE:-1}; TCD=${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/cache/testres
 # 门禁台账（11-10 降门禁压力：先量后改）：每步一行 JSON 追加进 GL，记步名、缓存键、在哪台跑、退出码、秒数、排队等令牌秒数、谁起的，不改任何行为。
 #   只记真仓库的本机那份：远端那份（GATE_PLAN）的步由本机这份按「在哪台」记，不重复；门禁步里嵌套的门禁、临时目录里的假仓库（单测）不记。
 #   GATE_LEDGER=<文件> 强制记到该文件，GATE_LEDGER=- 关掉；调用方给 GATE_ROLE（热修 / 列车 / 预跑 / 手工），不给 = 预跑（只认显式：GATE_NO_LOADQ 有人手跑预跑时也设，不能据它推断列车）
-GL=${GATE_LEDGER:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/gate_ledger.jsonl}
+GL=${GATE_LEDGER:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/gate_ledger.jsonl}
 if [ "$GL" = - ]; then GL=
 elif [ -z "${GATE_LEDGER:-}" ]; then case $R in "${TMPDIR:-/tmp}"*|/tmp/*|/private/tmp/*|/var/folders/*|/private/var/folders/*) GL=;; esac; { [ -n "$PLANM" ] || [ -n "${GATE_IN_STEP:-}" ]; } && GL=; fi
 GLROLE=${GATE_ROLE:-预跑}; GLREV=$(git rev-parse --short=12 "${GATE_REV:-HEAD}" 2> /dev/null); GLRUN=$(date +%s)-$$

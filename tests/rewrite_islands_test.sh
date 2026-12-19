@@ -4,6 +4,6 @@
 # 门禁覆盖：runtime/rewriter/* pack/rewriter.py tests/rewrite_golden.py tests/fixtures/rewrite_golden/*
 set -u
 H=$(cd "$(dirname "$0")/.." && pwd)
-PY=${S2A_PY:-$HOME/.s2arm/venv/bin/python3}   # 钉版解释器（tools/rewriter-requirements.txt）
+PY=${S2A_PY:-$HOME/.raynex/venv/bin/python3}   # 钉版解释器（tools/rewriter-requirements.txt）
 S2A_PY=$PY "$PY" "$H/tests/rewrite_islands_test.py" || { echo "🔴 rewrite_islands_test：双补丁岛布局 / brk 兜底 / 产物与金样不符"; exit 1; }
 echo "✅ 双补丁岛合成金样全过"

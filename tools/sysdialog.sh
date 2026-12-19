@@ -2,13 +2,13 @@
 # 测试设备系统弹框分类（tools/dev_run.sh 心跳「前台失焦」时用；10-26 测试设备2 挂的是「软件更新」框，旧执行器一律报成「无线数据」，提示 维护者 点错）：
 #   sysdialog.sh <整屏截图.png> → 一行「类别<TAB>处理办法<TAB>屏上文字（前 120 字）」
 #   类别：无线数据 / 软件更新 / 其他系统框 / 未识别（没截图或没认出字）。认字用 tools/screen_text.swift（系统 Vision，离线），
-#   按源码哈希编一次缓存在 S2A_BIN_CACHE（缺省 ~/.s2arm/run/s2arm/bin）；S2A_OCR=<命令> 换认字命令（单测注入，命令收截图路径、往标准输出写文字）
+#   按源码哈希编一次缓存在 S2A_BIN_CACHE（缺省 ~/.raynex/run/raynex/bin）；S2A_OCR=<命令> 换认字命令（单测注入，命令收截图路径、往标准输出写文字）
 set -u; P=${1:?用法：sysdialog.sh <整屏截图.png>}; H=$(cd "$(dirname "$0")" && pwd)
 TXT=
 if [ -s "$P" ]; then
   if [ -n "${S2A_OCR:-}" ]; then TXT=$($S2A_OCR "$P" 2> /dev/null)
   else
-    K=$(shasum -a 256 < "$H/screen_text.swift" | cut -c1-12); BIN=${S2A_BIN_CACHE:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/bin}/screen_text_$K
+    K=$(shasum -a 256 < "$H/screen_text.swift" | cut -c1-12); BIN=${S2A_BIN_CACHE:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/bin}/screen_text_$K
     [ -x "$BIN" ] || { mkdir -p "$(dirname "$BIN")" && swiftc -O "$H/screen_text.swift" -o "$BIN.tmp.$$" > /dev/null 2>&1 && mv "$BIN.tmp.$$" "$BIN"; rm -f "$BIN.tmp.$$"; }
     [ -x "$BIN" ] && TXT=$("$BIN" "$P" 2> /dev/null)
   fi

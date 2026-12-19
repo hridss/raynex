@@ -1,5 +1,5 @@
 #!/bin/bash
-# 产物根播种：pack/seed_root.sh <款> <版本标签> <游戏数据目录>   例：pack/seed_root.sh 01006F8002326000 seed1019 ~/.s2arm/data/01006F8002326000
+# 产物根播种：pack/seed_root.sh <款> <版本标签> <游戏数据目录>   例：pack/seed_root.sh 01006F8002326000 seed1019 ~/.raynex/data/01006F8002326000
 # 把游戏原始输入（exefs/ romfs/ systemdata/ upd/，有哪个克隆哪个；外加 ctl/control.nacp）整目录 clonefile 进新产物根 <款>@<标签>，并原子切现行（pack/roots.sh）。
 # 只取原始输入：ctl/ 只取 control.nacp（游戏元数据），旧库按游戏写的路线与 *_overlay 一概不带（零专用配置）。源数据里有软链 → 报红不播（克隆后写入会顺链改到源）。
 # 之后出包各阶段在新版本根里加产物（改写后的模块、着色器库、资源包…），读方读 <款>@现行。

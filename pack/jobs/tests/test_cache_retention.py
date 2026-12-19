@@ -21,7 +21,7 @@ class CacheRootsTests(unittest.TestCase):
         import cache_retention
         with tempfile.TemporaryDirectory() as d:
             d = Path(d)
-            real = d / 'ext/s2arm_run/cache'
+            real = d / 'ext/raynex_run/cache'
             paths = []
             for i in range(4):
                 store = real / f'direct/{i:016X}/store'
@@ -30,11 +30,11 @@ class CacheRootsTests(unittest.TestCase):
                 old = time.time() - 7200 - i * 100
                 os.utime(p, (old, old)); os.utime(store, (old, old))
                 paths.append(p)
-            priv = d / 'priv'; (priv / 'run/s2arm').mkdir(parents=True)
-            os.symlink(real, priv / 'run/s2arm/cache')
+            priv = d / 'priv'; (priv / 'run/raynex').mkdir(parents=True)
+            os.symlink(real, priv / 'run/raynex/cache')
             r = cache_retention.trim(priv, min_free_bytes=1 << 30, free_bytes=lambda: 0)
             self.assertEqual((r['unscannedRoots'] >= 1, r['removedEntries']), (True, 0))   # 带链接：整根不扫
-            r = cache_retention.trim(d / 'ext/s2arm_run', min_free_bytes=1 << 30, free_bytes=lambda: (1 << 40) if not paths[3].exists() else 0,
+            r = cache_retention.trim(d / 'ext/raynex_run', min_free_bytes=1 << 30, free_bytes=lambda: (1 << 40) if not paths[3].exists() else 0,
                                      cache_roots=((real / 'direct', 'direct'),))
             self.assertEqual(r['removedEntries'], 1)
             self.assertFalse(paths[3].exists())                 # 最冷的一款回收
@@ -50,7 +50,7 @@ class CompilerRetentionTests(unittest.TestCase):
         c.library.mkdir()
         paths = []
         for i in range(4):
-            platform = c.private / f'run/s2arm/cache/direct/{i:016X}/store'
+            platform = c.private / f'run/raynex/cache/direct/{i:016X}/store'
             path = platform / 'dshb/aa' / ('aa' + 'f' * 62 + '.e')
             path.parent.mkdir(parents=True)
             path.write_bytes(b'original synthetic cold payload')
@@ -140,7 +140,7 @@ class CompilerRetentionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             c = jobcase.fake_context(directory, private=Path(directory) / 'private', work_root=Path(directory) / 'private', library=Path(directory) / 'library')
             gid = '0100000000000000'
-            direct = c.private / 'run/s2arm/cache/direct' / gid
+            direct = c.private / 'run/raynex/cache/direct' / gid
             kept = [direct / 'store/dshb/aa' / ('aa' + '0' * 62 + '.e'), direct / 'logs/build.log', direct / 'future-format/unknown',
                     direct / ('mac.stage.' + str(__import__('os').getpid())) / 'active']
             gone = [direct / 'work/log', direct / 'merged/pkg/input', direct / 'ios.stage.2147483647/partial',
@@ -188,7 +188,7 @@ class CompilerRetentionTests(unittest.TestCase):
             for destination in ('store', 'logs', '../0100000000000001/store'):
                 with self.subTest(name=name, destination=destination), tempfile.TemporaryDirectory() as directory:
                     c = jobcase.fake_context(directory, private=Path(directory) / 'private', work_root=Path(directory) / 'private', library=Path(directory) / 'library')
-                    direct = c.private / 'run/s2arm/cache/direct/0100000000000000'
+                    direct = c.private / 'run/raynex/cache/direct/0100000000000000'
                     direct.mkdir(parents=True)
                     target = direct / destination
                     target.mkdir(parents=True, exist_ok=True)
@@ -206,7 +206,7 @@ class CompilerRetentionTests(unittest.TestCase):
     def test_link_replacement_after_selection_is_rechecked_at_deletion(self):
         with tempfile.TemporaryDirectory() as directory:
             c = jobcase.fake_context(directory, private=Path(directory) / 'private', work_root=Path(directory) / 'private', library=Path(directory) / 'library')
-            direct = c.private / 'run/s2arm/cache/direct/0100000000000000'
+            direct = c.private / 'run/raynex/cache/direct/0100000000000000'
             work = direct / 'work'
             work.mkdir(parents=True)
             selected = library.direct_transients(c, direct)
@@ -262,7 +262,7 @@ class BudgetTests(unittest.TestCase):
         #   本款直连仓 store 的修改时间刷成 NOW；盘余量 0 < 底线 → 照旧扫描并删最旧的（同上一条用例）
         gid = '0100000000010000'
         air = self.put('cache/air/ios/aa/' + 'a' * 64 + '.air', age=9000)
-        store = self.private / 'run/s2arm/cache/direct' / gid / 'store'
+        store = self.private / 'run/raynex/cache/direct' / gid / 'store'
         store.mkdir(parents=True)
         os.utime(store, (self.NOW - 50000, self.NOW - 50000))
         result = self.trim(free=5, current_gid=gid, skip_scan_when_free=True)
@@ -333,8 +333,8 @@ class BudgetTests(unittest.TestCase):
 
     def direct(self, gid, kind='unity', key='a', age=7200):   # one entry file of the title's store (C# dsh_batch build: store/dshb/<two hex>/<sha256>.e; kind: what it holds, for the reader)
         import os
-        p = self.put('run/s2arm/cache/direct/' + gid + '/store/dshb/' + key * 2 + '/' + key * 64 + '.e', age=age)
-        base = self.private / 'run/s2arm/cache/direct' / gid / 'store'
+        p = self.put('run/raynex/cache/direct/' + gid + '/store/dshb/' + key * 2 + '/' + key * 64 + '.e', age=age)
+        base = self.private / 'run/raynex/cache/direct' / gid / 'store'
         os.utime(base, (self.NOW - age, self.NOW - age))
         return p
 
@@ -389,7 +389,7 @@ class BudgetTests(unittest.TestCase):
         a = self.direct('0100000000000000', age=9000)
         b = self.direct('0100000000000001', kind='metallib', key='b', age=8000)
         generic = self.put('cache/pso/cc/' + 'c' * 64 + '.bin', age=7000)
-        unknown = self.put('run/s2arm/cache/direct/0100000000000000/work/log', data=b'not compiler bytes')
+        unknown = self.put('run/raynex/cache/direct/0100000000000000/work/log', data=b'not compiler bytes')
         result = self.trim(readings=[0, 1], keep_titles=1)
         self.assertEqual((result['observedBytes'], result['removedBytes']), (12, 4))
         self.assertFalse(a.exists())
@@ -399,7 +399,7 @@ class BudgetTests(unittest.TestCase):
         # 11-01: an entry is store/dshb/<its first two hex>/<sha256>.e; a former Python store shard store/<two hex>.pack has no reader and is reclaimable;
         # an entry filed under the wrong subdirectory, or with another name, is not an entry of this producer and stays
         import os
-        base = 'run/s2arm/cache/direct/0100000000000000/store/'
+        base = 'run/raynex/cache/direct/0100000000000000/store/'
         entry = self.put(base + 'dshb/ab/ab' + '0' * 62 + '.e')
         cpso = self.put(base + 'cpso/ab/ab' + '3' * 62 + '.e')   # compute pipeline archive cache (graphics/tools/direct/cs_pipelines.py), same layout
         shard = self.put(base + 'cd.pack')
@@ -449,7 +449,7 @@ class BudgetTests(unittest.TestCase):
 
     def test_direct_unknown_store_file_is_counted_but_not_evicted(self):
         import os
-        base = self.private / 'run/s2arm/cache/direct/0100000000000000/store'
+        base = self.private / 'run/raynex/cache/direct/0100000000000000/store'
         p = self.put(str(base.relative_to(self.private)) + '/dshb/aa/' + 'a' * 64 + '.e.tmp123.4')   # an entry being written (Store.Put: temporary file, then rename): not an entry
         os.utime(base, (1, 1))
         result = self.trim(0)

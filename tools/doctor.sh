@@ -94,11 +94,11 @@ PY
 fi
 
 # C 改写器固定依赖（钉版 Capstone / LZ4 源码，runtime/rewriter/prepare_deps.py 生成；构建不自动下载）：
-#   查法直接调 pack/rewriter.py 的 dependency_dir()（S2A_REWRITER_DEPS → build/rewriter-deps → ${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/deps/rewriter-deps），不另抄一份顺序。
+#   查法直接调 pack/rewriter.py 的 dependency_dir()（S2A_REWRITER_DEPS → build/rewriter-deps → ${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/deps/rewriter-deps），不另抄一份顺序。
 #   10-27 PR #505 贡献者：doctor 全绿、快测却在「出包：改写」红，被当成游戏问题误报。指定 S2A_REWRITER_C 时不需要
 if [ -n "${S2A_REWRITER_C:-}" ]; then ok "改写器固定依赖" "不需要（S2A_REWRITER_C 已指定）"
 elif RD=$(python3 -c 'import sys; sys.path.insert(0, "pack"); import rewriter; print(rewriter.dependency_dir())' 2> /dev/null); then ok "改写器固定依赖" "${RD}（Capstone 5.0.7 / LZ4 4.4.5，runtime/rewriter/README.md）"
-else bad "改写器固定依赖" "S2A_REWRITER_DEPS、build/rewriter-deps、${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/deps/rewriter-deps 都没有完整的钉版 Capstone / LZ4 源码（缺了出包「改写」一步必红，不是游戏问题）" \
+else bad "改写器固定依赖" "S2A_REWRITER_DEPS、build/rewriter-deps、${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/deps/rewriter-deps 都没有完整的钉版 Capstone / LZ4 源码（缺了出包「改写」一步必红，不是游戏问题）" \
   "python3 runtime/rewriter/prepare_deps.py build/rewriter-deps（只联网下载这一次；多棵工作树共用一份的放法见 runtime/rewriter/README.md）"; fi
 
 # 部署目标（只报，不判）

@@ -151,7 +151,7 @@ cp openssl-3.5.9.tar.gz "$S2A_BUILD_CACHE/sources/603f.../"
 ```sh
 cd /root/S2Arm
 export ANDROID_HOME=/opt/android-sdk ANDROID_SDK_ROOT=/opt/android-sdk
-export S2A_BUILD_CACHE=/root/.cache/s2arm-build
+export S2A_BUILD_CACHE=/root/.cache/raynex-build
 export S2A_ANDROID_DOTNET=/opt/dotnet-10.0.403/dotnet
 export DOTNET_ROOT=/opt/dotnet-10.0.403
 export DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1

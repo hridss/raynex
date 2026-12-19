@@ -17,7 +17,7 @@
 # 录像清单 / 录像 / zstd / 回放器缺任何一样：响亮报红，不静默跳过。
 # 按款挑（tools/gate.sh 派 gate-host 时由 tests/visual/gate.sh 的子项键 widen/<款> 给）：WIDEN_GATE_SKIP="<款…>" 这几款不跑（别处另跑）、WIDEN_GATE_ONLY="<款…>" 只跑这几款；
 #   款名不在判据表里 = 红；末行写明另跑 / 只跑了哪几款。
-# 缓存 ${S2A_WIDEN_GATE_CACHE:-~/.s2arm/run/s2arm/cache/widen_gate}（都只省时间、不影响出图）：
+# 缓存 ${S2A_WIDEN_GATE_CACHE:-~/.raynex/run/raynex/cache/widen_gate}（都只省时间、不影响出图）：
 #   rec/<录像名>.<压缩包内容哈希前 16 位>.rec 解压后的录像，按内容常驻复用（11-18：每次解到本次临时目录，16 份约 12 GB 落在系统临时目录、跑完才删，并行时把门禁主机内置盘挤到 3 GB；
 #   常驻每款只留当前版本一份，旧哈希的删）；缓存所在盘余量 < WIDEN_REC_MIN_FREE_GB（缺省 30）时退回旧做法——解到本次临时目录、退出即删（10-24 盘紧时的口径）；
 #   spv/ 回放见过的 SPIR-V（SW_GAL_SPV_DUMP 累积）→ lib/<键>/ 离线着色器库（graphics/metal/tools/gal_offline.py，与运行时现编同一份翻译代码；
@@ -26,8 +26,8 @@
 set -u
 R=$(pwd); T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 source "$R/tests/visual/crash_keep.sh"   # 回放器被信号打死时留崩溃报告与日志（不稳定项 15）
-RECS=${S2A_GAL_RECS:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/replay/gal}
-C=${S2A_WIDEN_GATE_CACHE:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/cache/widen_gate}
+RECS=${S2A_GAL_RECS:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/replay/gal}
+C=${S2A_WIDEN_GATE_CACHE:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/cache/widen_gate}
 TAB=$R/tests/visual/widen_gate.tsv
 t0=$SECONDS; red=0
 die() { echo "🔴 $1"; echo "宽屏门禁：期望 九款中间区 / 出图参数 / 回放全过 → 真结果 $1，红"; exit 1; }

@@ -17,7 +17,7 @@
 # 原作者链路（S2Arm-Builder）里这两件取自现成发版的 Binaries/Prepare，没有产出脚本；本脚本补上这一环。
 #
 # 环境变量：S2ARM_REF（要 40 位提交号；缺省本仓 HEAD）、S2A_PREBUILT_PREPARE、S2A_DOTNET（缺省 PATH 上的 dotnet）、
-#           S2A_TZDATA_CACHE（IANA 归档缓存，缺省 ~/.cache/s2arm-build/tzdata；没有就按钉版 sha512 联网取）
+#           S2A_TZDATA_CACHE（IANA 归档缓存，缺省 ~/.cache/raynex-build/tzdata；没有就按钉版 sha512 联网取）
 set -euo pipefail
 cd -- "$(dirname -- "$0")/../.."
 ROOT=$PWD

@@ -1,4 +1,4 @@
-# 九款苹果改写金样的输入身份（10-31 维护者 #1092）：门禁读的 $HOME/.s2arm/data/<款>/exefs/main（NSO 文件）
+# 九款苹果改写金样的输入身份（10-31 维护者 #1092）：门禁读的 $HOME/.raynex/data/<款>/exefs/main（NSO 文件）
 # 款<TAB>输入 SHA-256<TAB>字节数<TAB>NSO 构建号（头部 0x40 起 32 字节模块 ID，十六进制）
 # 构建号同 = 同一游戏版本；构建号同但 SHA-256 不同多半是 NSO 压缩状态不同，用仓库 nx_unpack 从原始游戏包重解 exefs/main
 acnh	0b7c72ef7812f820c508550d75fd2ec8ae51b54c971e3be8f372d3651b7d8524	41954114	5d913cf71eb24cb22c5105b1fa3efd9700000000000000000000000000000000

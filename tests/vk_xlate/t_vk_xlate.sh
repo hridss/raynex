@@ -6,5 +6,5 @@ make -s -C "$R/graphics/dsx" "$R/build/dsx/mac/libspvc.a" > /dev/null || { echo 
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 clang -std=gnu11 -O1 -g -fobjc-arc -Wall -I"$R/graphics/third_party/spirv_cross" -o "$T/t" "$H/t_vk_xlate.m" "$R/graphics/metal/gal_vkx.m" "$R/build/dsx/mac/libspvc.a" -lc++ -framework Metal -framework Foundation \
   || { echo "✗ t_vk_xlate：编译失败"; exit 1; }
-S=${1:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/roots_priv/vulkan/hades_snap}
+S=${1:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/roots_priv/vulkan/hades_snap}
 if [ $# -ge 2 ]; then "$T/t" "$@"; else "$T/t" "$S/shaders/direct/vk/vk_shaders.tsv" "$S/romfs"; fi

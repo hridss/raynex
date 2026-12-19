@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 S2Arm contributors
 // 手机出包的界面（0.8.0；编排见 ios/onphone_pack.m）：游戏库设置「在这台 iPhone 上出包」→ s2a_shell_onphone_pack：
-//   没有 prod.keys 先选密钥（拷一份进 Library/Application Support/S2Arm/keys/）→ 选原件（UIDocumentPicker 原地打开、不拷 10 GB 级的大文件，
+//   没有 prod.keys 先选密钥（拷一份进 Library/Application Support/Raynex/keys/）→ 选原件（UIDocumentPicker 原地打开、不拷 10 GB 级的大文件，
 //   存安全作用域书签供续跑；任何文件都能选，.nsp / .nsz / .xci / .xcz 之外的由解包报真原因）→ 出包页。
 //   出包页：分段列表（已完成 / 当前 / 待做 / 未接入）、当前段名与段内进度条、总进度条与百分比、已用时间、内存读数，暂停 / 继续 / 取消；
 //   完成后「去游戏库」（游戏库已刷新，这款可玩）；失败显示真实原因，可「重试」（从失败的段接着跑）或「放弃」。页面可以下滑收起，出包照跑，再点入口回来。
@@ -27,8 +27,8 @@
 #import "picker_present.h"   // s2a_present_picker
 #import "s2a_l10n.h"
 
-static NSString *work_dir(void) { return [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Application Support/S2Arm/onphone_pack"]; }
-static NSString *keys_path(void) { return [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Application Support/S2Arm/keys/prod.keys"]; }
+static NSString *work_dir(void) { return [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Application Support/Raynex/onphone_pack"]; }
+static NSString *keys_path(void) { return [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Application Support/Raynex/keys/prod.keys"]; }
 
 @interface S2AOnPhonePackVC : UIViewController
 - (void)apply:(const s2a_opp_snapshot *)s;

@@ -256,7 +256,7 @@ def env_items(target, shell):
         # Linux 的 Metal 走 Darling + 设置里一键下载的工具链（不在随包预编件里）。
         root = metal_toolchain.default_root()
         shim = Path(os.environ.get('S2A_METAL_SHIM') or R / 'tools/darling-metal')
-        install = Path(os.environ.get('S2A_DARLING_INSTALL') or Path.home() / '.local/share/S2Arm/darling')
+        install = Path(os.environ.get('S2A_DARLING_INSTALL') or Path.home() / '.local/share/Raynex/darling')
         bad = metal_toolchain.mismatches(root)
         ok = (not bad and (shim / 'xcrun').is_file()
               and (install / 'bin/darling-run').is_file() and (install / 'libexec/darling').is_dir())
@@ -550,7 +550,7 @@ def stages(run, game, x, src_dir, own=False):
     roots = run.out / 'roots'
     # S2A_SEED_AOC=1：同 Mac 一键出包（pack/oneclick/oneclick.sh 私有产物根）——解包目录里的追加内容播进产物根。Switch 2 导出（ns2_dump）的 DLC 只在解包目录里、
     #   没有原件 NSP 给 aoc 阶段解，不播就整份丢（11-05 Windows 出包机金刚：导出 DLC 1 个 7270 文件 958 MB，产物根 / 资源包里都没有，直连库并集 15150 对 Mac 包 21036）
-    # 轻阶段里的追加内容解包（pack/orch/stages.py _nxu）用本单选定的同一份 nx_unpack：原先它自己去 <S2A_RUN_ROOT>/s2arm/bin 找、找不到又只肯 --no-restore 现编，
+    # 轻阶段里的追加内容解包（pack/orch/stages.py _nxu）用本单选定的同一份 nx_unpack：原先它自己去 <S2A_RUN_ROOT>/raynex/bin 找、找不到又只肯 --no-restore 现编，
     #   而本单解包步编在 run.out/bin（11-09 Windows 出包机 GRID 两单：nx_unpack 源码改了、身份变了，解包步现编成功、轻阶段退 75「离线还原资产未就绪」）。
     #   选一次（预编件 → 已编的 → 现编），显式交下去，两处不再各认各的目录
     env = dict(os.environ, PYTHONUTF8='1', S2A_GAME_SRC=str(src_dir), S2A_SEED_AOC='1', S2A_NX_UNPACK=str(nx_unpack(run)))
@@ -764,7 +764,7 @@ def _linux_metal_ready():
         return False
     root = metal_toolchain.default_root()
     shim = Path(os.environ.get('S2A_METAL_SHIM') or R / 'tools/darling-metal')
-    install = Path(os.environ.get('S2A_DARLING_INSTALL') or Path.home() / '.local/share/S2Arm/darling')
+    install = Path(os.environ.get('S2A_DARLING_INSTALL') or Path.home() / '.local/share/Raynex/darling')
     launcher = install / 'bin/darling-run'
     if not ((root / 'bin/metal').is_file() and (shim / 'xcrun').is_file()
             and launcher.is_file() and (install / 'libexec/darling').is_dir()):

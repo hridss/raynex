@@ -12,7 +12,7 @@
 set -u
 H=$(cd "$(dirname "$0")" && pwd); R=$(cd "$H/../../.." && pwd)
 source "$R/pack/roots.sh"   # root_cur_in：现行指针文件（S2A_ROOTS 缺省同上面各处的共享产物根）
-AUTO=${S2A_WIDEN_AUTO:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/widen/auto}; TB=${S2A_WIDEN_DIR:-$R/graphics/widen/tables}
+AUTO=${S2A_WIDEN_AUTO:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/widen/auto}; TB=${S2A_WIDEN_DIR:-$R/graphics/widen/tables}
 bid_of() { xxd -s 0x40 -l 16 -p "$1/exefs/main" 2> /dev/null; }
 auto_ok() { [ "$(LC_ALL=C awk -F'\t' '$1 == "过" || $1 == "不过" { print $1; exit }' "$1/$2.status" 2> /dev/null)" = 过 ]; }   # auto_ok <自动表目录> <档位>
 cur_bid() { local c; c=$(root_cur_in "$S2A_ROOTS" "$1" 2> /dev/null) && bid_of "$c"; }

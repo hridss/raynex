@@ -29,7 +29,7 @@ from .bash import find_bash
 from .roots import REPO, Roots, copy_file, git, is_link, plain_entries, read, remove_owned, snapshot, text
 
 
-# 按身份缓存的工具目录（<运行根>/s2arm/bin/<前缀><身份>）只留在用的：每次取用给当前身份的目录记一次「最近用过」（改 mtime），
+# 按身份缓存的工具目录（<运行根>/raynex/bin/<前缀><身份>）只留在用的：每次取用给当前身份的目录记一次「最近用过」（改 mtime），
 #   并删掉同前缀下其他身份（含编到一半崩掉留下的 .tmp. 目录）中超过 TOOL_CACHE_GRACE_S 没用过的。
 #   原先从不淘汰：玩家每升级一次多一份（romfs_index 约 0.44 GB），一台出包机堆到 30 份。
 #   留宽限期不立即删：同一台机器上不同源码树（门禁 / 出包机多个工作树）可能同时在用别的身份，它们每次取用都会刷新 mtime。
@@ -302,7 +302,7 @@ def selected_tables(game, bid, env):
     keys = ('S2A_WIDEN_DIR', 'S2A_WIDEN_AUTO', 'S2A_RUN_ROOT'); saved = {k: os.environ.get(k) for k in keys}
     try:
         os.environ['S2A_WIDEN_DIR'] = str(env.get('S2A_WIDEN_DIR', REPO / 'graphics/widen/tables'))
-        os.environ['S2A_WIDEN_AUTO'] = str(env.get('S2A_WIDEN_AUTO', Path(env.get('S2A_RUN_ROOT', Path.home() / '.s2arm/run')) / 's2arm/widen/auto'))
+        os.environ['S2A_WIDEN_AUTO'] = str(env.get('S2A_WIDEN_AUTO', Path(env.get('S2A_RUN_ROOT', Path.home() / '.raynex/run')) / 'raynex/widen/auto'))
         return [Path(p) for p in module('pack/pkg_srcs.py', 's2a_pkg_srcs').widen_list(game, bid)]
     finally:
         for k, v in saved.items():
@@ -579,11 +579,11 @@ class Stages:
             raise StageError('RomFS 索引为空，拒绝提交')
 
     def _index_tool(self, dotnet, deps, log):
-        """源码现编的 RomFS 索引工具：按构建闭包的源码内容身份编一次，放 <S2A_RUN_ROOT>/s2arm/bin/romfs_index_<身份>/，同身份复用（同 _nxu）。
+        """源码现编的 RomFS 索引工具：按构建闭包的源码内容身份编一次，放 <S2A_RUN_ROOT>/raynex/bin/romfs_index_<身份>/，同身份复用（同 _nxu）。
         原先每次都在仓库树里 dotnet build：工程引用整个服务层（26 个工程），已编过的树增量检查也要十几秒，Windows 出包机道每单新建工作树、每单全量编半分钟以上（11-16 出包轻阶段定因）。
         身份 = 闭包里每个工程目录的全部源文件（不含 bin / obj）+ 上级目录的 Directory.* / global.json / NuGet.config：改了任何一处就重编，不会拿旧的顶上"""
         project = REPO / 'services/romfs_index'
-        dest = self._run_root() / 's2arm/bin' / ('romfs_index_' + build_identity(project / 'romfs_index.csproj'))
+        dest = self._run_root() / 'raynex/bin' / ('romfs_index_' + build_identity(project / 'romfs_index.csproj'))
         if (dest / 'romfs_index.dll').is_file() and not is_link(dest):
             text(log, f'复用 {dest}\n')
             evict_tool_cache(dest, 'romfs_index_')
@@ -1026,7 +1026,7 @@ class Stages:
         tv = hashlib.sha256(b''.join(p.read_bytes() for p in tool_sources)).hexdigest()[:12]
         bid = (current / 'exefs/main').read_bytes()[0x40:0x50].hex()
         width = 2346
-        overlay = Path(os.environ.get('S2A_WIDEN_DIR', self._run_root() / 's2arm/widen')) / (game + '_' + bid) / f'ui_w{width}_{tv}_{layout_source_identity(original)}'
+        overlay = Path(os.environ.get('S2A_WIDEN_DIR', self._run_root() / 'raynex/widen')) / (game + '_' + bid) / f'ui_w{width}_{tv}_{layout_source_identity(original)}'
         if is_link(overlay) or is_link(overlay.parent):
             raise StageError('布局覆盖缓存不能是链接')
         if not overlay.is_dir() and any(lister.is_dir(original / p) for p in ('Layout', 'UI', 'Pack')):
@@ -1114,8 +1114,8 @@ class Stages:
             if is_link(selected) or not selected.is_dir() or not bfttf(selected):
                 raise StageError('共享字体目录缺失/非法；配置S2A_FONTS', 75)
             return selected   # v0.2.3 清理：玩家选的字体目录只认 *.bfttf，里面别的条目（软链、.DS_Store）不管、不拒
-        run_root = Path(os.environ.get('S2A_RUN_ROOT', Path.home() / '.s2arm/run'))
-        dest = Path(os.environ.get('S2A_OPENFONTS_DIR', run_root / 's2arm/openfonts'))
+        run_root = Path(os.environ.get('S2A_RUN_ROOT', Path.home() / '.raynex/run'))
+        dest = Path(os.environ.get('S2A_OPENFONTS_DIR', run_root / 'raynex/openfonts'))
         generator = REPO / 'pack/fonts/make_open_fonts.py'
         stamp = hashlib.sha256(generator.read_bytes()).hexdigest()
         def ready():
@@ -1274,7 +1274,7 @@ class Stages:
 
     @staticmethod
     def _run_root():
-        return Path(os.environ.get('S2A_RUN_ROOT', Path.home() / '.s2arm/run'))
+        return Path(os.environ.get('S2A_RUN_ROOT', Path.home() / '.raynex/run'))
 
     @staticmethod
     def _program_id(current):
@@ -1301,7 +1301,7 @@ class Stages:
             raise StageError('缺nx_unpack源码')
         inputs.append(REPO / 'Directory.Build.props')   # 仓根共用编译属性（同 oneclick_win.nx_unpack_id：身份规则两处一致，预编件 .src_digest 才对得上）
         identity = hashlib.sha256(b''.join(p.read_bytes() for p in inputs)).hexdigest()[:12]
-        dest = self._run_root() / 's2arm/bin' / ('nx_unpack_' + identity)
+        dest = self._run_root() / 'raynex/bin' / ('nx_unpack_' + identity)
         name = 'nx_unpack.exe' if os.name == 'nt' else 'nx_unpack'
         pre = os.environ.get('S2A_PREBUILT_TOOLS')   # 启动器随发版预编（同 oneclick_win.nx_unpack，身份相同才用；NativeAOT 单文件）：玩家机没有 .NET、现编不了
         if pre:
@@ -1372,7 +1372,7 @@ class Stages:
         return f'{size} {h.hexdigest()}'
 
     def _source_rows(self, tool, work, env):
-        cache = Path(env.get('S2A_SRC_IDS', Path(env.get('S2A_ICONS', self._run_root() / 's2arm/icons')) / '.ids.tsv'))
+        cache = Path(env.get('S2A_SRC_IDS', Path(env.get('S2A_ICONS', self._run_root() / 'raynex/icons')) / '.ids.tsv'))
         old = [line.split('\t') for line in read(cache).splitlines()]
         rows = []
         keys = env.get('S2A_KEYS', str(Path.home() / '.switch/prod.keys'))
@@ -1552,7 +1552,7 @@ class Stages:
             key = deps.key(base)
             if read(current / '.stage_aoc') == key:
                 return self._result('aoc', start, current, base, skipped=True)
-            cache = Path(os.environ.get('S2A_AOC_CACHE', self._run_root() / 's2arm/cache/aoc')) / (game + '-' + key)
+            cache = Path(os.environ.get('S2A_AOC_CACHE', self._run_root() / 'raynex/cache/aoc')) / (game + '-' + key)
             if is_link(cache) or is_link(cache.parent):
                 raise StageError('追加内容缓存不能是链接')
             cache.parent.mkdir(parents=True, exist_ok=True)

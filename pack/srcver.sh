@@ -6,7 +6,7 @@
 # 比法：nx_unpack --nacp-only 本身会把原件解出的 main 与输出目录里已有的 exefs/main 比构建号（不符报「版本不符」退出 1），
 #   这里把现行 exefs/main 放进临时目录交给它比，不另写一套解包。
 # 退出：0 = 相同；1 = 不同（打一行【红】，写明要按原件重解）；2 = 核不了（本机没有该款原件 / 解不出），打一行【黄】，刷新照常。
-# 结果按键缓存（S2A_SRCVER_CACHE，缺省 run/s2arm/cache/srcver/<款>-<键>）：键 = 候选原件「路径 大小 修改时间 程序号」+ nx_unpack 程序内容哈希（只取哈希列，不带工具路径）+ 现行 main 构建号，
+# 结果按键缓存（S2A_SRCVER_CACHE，缺省 run/raynex/cache/srcver/<款>-<键>）：键 = 候选原件「路径 大小 修改时间 程序号」+ nx_unpack 程序内容哈希（只取哈希列，不带工具路径）+ 现行 main 构建号，
 #   原件、工具、现行版本都没变就不再解（核不了的不缓存）
 set -u
 G=${1:?款}; H=$(cd "$(dirname "$0")" && pwd); source "$H/roots.sh"; source "$H/srcs.sh"
@@ -27,7 +27,7 @@ print(build_id.hex())
 ' "$CUR/exefs/main" 2>/dev/null) || { echo "🟡 $G 现行 main 构建号读不出，原件版本没核"; exit 2; }
 # 工具只按内容进键：shasum 带文件名（完整检出 / 家目录路径）时换目录键就变，只取哈希列（同 pack/stage_rewrite.sh 10-23 那处）
 K=$( { echo "$L"; for t in "$SRC_N.dll" "$SRC_N"; do [ -f "$t" ] && shasum -a 256 < "$t"; done; echo "$MB"; } | shasum -a 256 | cut -c1-16)
-C=${S2A_SRCVER_CACHE:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/cache/srcver}/$G-$K
+C=${S2A_SRCVER_CACHE:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/cache/srcver}/$G-$K
 if [ ! -f "$C" ]; then
   fs=(); while IFS=$'\t' read -r f _; do fs+=("$f"); done <<< "$L"
   T=$(mktemp -d); mkdir -p "$T/exefs" && cp "$CUR/exefs/main" "$T/exefs/main" || { rm -rf "$T"; echo "🟡 $G 建核对目录失败，原件版本没核"; exit 2; }

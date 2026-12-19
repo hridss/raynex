@@ -19,7 +19,7 @@ candidates+=(
     /usr/local/opt/openjdk@17/bin/javac
     /usr/lib/jvm/*17*/bin/javac
     "$(command -v javac 2>/dev/null || true)"
-    "$HOME/.s2arm/toolchain/jdk-17/bin/javac"
+    "$HOME/.raynex/toolchain/jdk-17/bin/javac"
 )
 for javac in "${candidates[@]}"; do
     [ -x "$javac" ] || continue

@@ -4,7 +4,7 @@
 #   （剥 / 核按款文件、写随包表清单、主程序 ad-hoc 签名带 pack/app.entitlements、出壳门、封壳清单）。
 #   输出 <壳目录>/root/（壳本体）与 <壳目录>/manifest.json（壳清单，壳编号 = 壳输入表 pack/stage_inputs/shell.tsv 的指纹 + 直连链号 + iOS 最低版本）；布局同发版缓存 pack/shell/cache.py。
 #   壳输入闭包（11-04 维护者）：make 前把仓库文件访问时间设旧、出壳后核「这次读到的仓库文件都在输入表里」，有表外的报红并删掉刚出的壳（pack/shell/closure.py）。
-#   在本树的私有镜像里编（11-13：同 tools/gate_ios.sh）：源码同步到 <运行区>/s2arm/shell_src/<树号>/src（独占锁、跨次保留增量），设旧 / make / 核闭包都在镜像里。
+#   在本树的私有镜像里编（11-13：同 tools/gate_ios.sh）：源码同步到 <运行区>/raynex/shell_src/<树号>/src（独占锁、跨次保留增量），设旧 / make / 核闭包都在镜像里。
 #   原先直接在工作树里设旧再编，同一棵树上别的进程（入车预检的全树 lint、grep、git）在出壳期间读文件也刷新访问时间，
 #   刚提交 / 刚合并的树被误报 1500–1900 个表外读入（一晚拦三次）；镜像只有本次出壳在读，访问时间只反映 make 真读的
 #   S2A_SHELL_CLOSURE_SUGGEST=<文件>：只把这次读到的收成建议表写进该文件、不判红（首次生成 / 大改后重生成输入表用，要冷出：缓存都指空目录）
@@ -45,12 +45,12 @@ B=$(mktemp -d "${TMPDIR:-/tmp}/s2a-shell.XXXXXX") || exit 1
 trap 'rm -rf "${B:?}"' EXIT
 # 私有镜像（见文件头）：一棵工作树一份，持锁进程死了接管；只同步源码面（build/、.git、obj/、bin/、__pycache__/ 不同步：增量产物留在镜像里），
 #   按内容比（-c）不保留源时间：内容没变的不重写（增量照样命中），变了的落当前时间（同 tools/gate_ios.sh 的取舍）
-TK=$(printf %s "$R" | shasum | cut -c1-12); SM=${S2A_SHELL_MIRROR_DIR:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/shell_src}/$TK; S=$SM/src; mkdir -p "$S" || exit 1
+TK=$(printf %s "$R" | shasum | cut -c1-12); SM=${S2A_SHELL_MIRROR_DIR:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/shell_src}/$TK; S=$SM/src; mkdir -p "$S" || exit 1
 source "$H/../tools/plock.sh"; plock_take "$S.flock" - || { echo "【红】出壳：取不到镜像锁（$S.flock）" >&2; exit 1; }   # 内核文件锁（tools/plock.sh）：持锁者退出（含 kill -9）内核即放锁；原 mkdir 锁在「建了锁目录、还没写 pid」时被杀会让后来者永远干等
 trap 'rm -rf "${B:?}"' EXIT; echo "$R" > "$SM/tree"
 # 镜像按树一份、工作树越开越多：取用即刷新本镜像时间，再按出包可重建缓存同一口径回收别的树最久没用的镜像（pack/jobs/cache_retention.py trim，
 #   1 小时内用过的不删；缺省位置连同运行区别的可重建缓存一起算总量，另指的镜像目录只算它自己）
-touch "$SM"; RR=${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm
+touch "$SM"; RR=${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex
 if [ "$(dirname "$SM")" = "$RR/shell_src" ]; then python3 "$R/pack/jobs/cache_retention.py" trim "$RR" > /dev/null 2>&1; else python3 "$R/pack/jobs/cache_retention.py" trim "$RR" "$(dirname "$SM")" > /dev/null 2>&1; fi
 rsync -rlpDc --delete --exclude /build/ --exclude .git --exclude obj/ --exclude bin/ --exclude __pycache__/ "$R/" "$S/" || { echo "【红】源码同步到出壳镜像失败（${S}）"; exit 1; }
 # 设旧访问时间会改文件状态时间：出壳流程里任何 git 命令（取提交号、看改动）都会因此把整棵树重读核对一遍、闭包核不了（11-04 实测一次 git status 读 9635/9638 个）。

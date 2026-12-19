@@ -71,7 +71,7 @@ typedef struct {
 typedef void (*s2a_opp_cb)(const s2a_opp_snapshot *s, void *ctx);
 
 // 开始一单（同时只有一单）：src = 原件路径；bookmark = 原件的安全作用域书签（续跑时重新取访问权；可 NULL），work_dir = 工作目录（同卷，建议
-//   Library/Application Support/S2Arm/onphone_pack）；keys = prod.keys 路径。cb 在主线程回调（状态变化即回，进度最多每秒 4 次）。
+//   Library/Application Support/Raynex/onphone_pack）；keys = prod.keys 路径。cb 在主线程回调（状态变化即回，进度最多每秒 4 次）。
 //   返回 0 已开始；-1 已有一单在跑或上次的活没处理（先继续或放弃）；-2 参数不对
 int s2a_onphone_pack_start(const char *src, const void *bookmark, size_t bookmark_n, const char *work_dir, const char *keys, s2a_opp_cb cb, void *ctx);
 // 读出上次没跑完的活（App 重开后调一次）：有 → 1，快照填好（state = S2A_OPP_SAVED 或 FAILED）；没有 → 0

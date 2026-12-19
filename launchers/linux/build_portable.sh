@@ -22,7 +22,7 @@
 #   <输出>/manifest.json        各产物 glibc 门槛与 SHA-256
 #
 # 环境变量：S2A_BUILD_IMAGE（默认 almalinux:9）、S2A_RUSTC（默认 1.99.1）、
-#   S2A_BUILD_CACHE（下载与工具链缓存根，默认 ~/.cache/s2arm-build；构建机本地目录，不进仓库）
+#   S2A_BUILD_CACHE（下载与工具链缓存根，默认 ~/.cache/raynex-build；构建机本地目录，不进仓库）
 #
 # 说明：源码先 rsync 到 <输出>/src 再在容器里编（容器里是 root，直接挂仓库会留下 root 的 build 产物）；
 #   结束统一把 <输出> chown 回调用者。
@@ -43,7 +43,7 @@ say() { echo "[portable] $*"; }
 
 # 外部下载走内容寻址缓存（android/tools/fetch_source.sh，与安卓构建同一份）：钉了 sha256 的文件命中且校验对就不联网，
 #   没命中才下、校验过才落位，每轮不再现下。工具链（.NET SDK、rustup / cargo、NuGet、dnf 包）放同一缓存根的子目录挂进容器。
-export S2A_BUILD_CACHE=${S2A_BUILD_CACHE:-$HOME/.cache/s2arm-build}
+export S2A_BUILD_CACHE=${S2A_BUILD_CACHE:-$HOME/.cache/raynex-build}
 . "$ROOT/android/tools/fetch_source.sh"
 CACHE=$(realpath -m "$S2A_BUILD_CACHE")
 mkdir -p "$CACHE/sources" "$CACHE/git" "$CACHE/dotnet" "$CACHE/rustup" "$CACHE/cargo" "$CACHE/nuget" "$CACHE/dnf"

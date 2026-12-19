@@ -2,7 +2,7 @@
 # 门禁覆盖：tools/*.sh tools/*.py pack/*.sh pack/*.py tests/*.sh tests/*.py tests/*/*.c tests/*/*.h */gate.sh runtime/run_mac.sh compat/truth/*.sh tools/shared_paths.tsv *.c *.h *.m *.mm *.inc *.cpp *.cs *.swift
 #   （= tools/shared_path_lint.py 的 SCOPE 与 $HOME/Documents 检查的源码后缀；入队预检仍每次跑它，新门禁按这行算输入）
 # 共享位置扫描单测（tools/shared_path_lint.py，约 2 秒）：bash tests/shared_path_test.sh
-# 期望：本仓库共享位置全部登记 → 退出 0；临时仓库里加一个没登记的共享缺省（run/s2arm 下新目录、/tmp 固定名、Python '~/…'）→ 退出 1 且点名这三处；
+# 期望：本仓库共享位置全部登记 → 退出 0；临时仓库里加一个没登记的共享缺省（run/raynex 下新目录、/tmp 固定名、Python '~/…'）→ 退出 1 且点名这三处；
 # 私有写法（mktemp、$$ 临时名、局目录变量、C 里的按位取反 ~0u）不报
 set -u; H=$(cd "$(dirname "$0")/.." && pwd); T=$(mktemp -d); bad=0
 ck() { if eval "$2"; then echo "通 $1"; else echo "不通 $1"; bad=1; fi; }
@@ -11,15 +11,15 @@ ck "本仓库：共享位置全部登记（$(echo "$o" | tail -1 | cut -c1-120)�
 [ $r = 0 ] || echo "$o" | head -10
 mkdir -p $T/repo/tools $T/repo/runtime/src; cp "$H/tools/shared_path_lint.py" "$H/tools/shared_paths.tsv" $T/repo/tools/
 cat > $T/repo/tools/new.sh <<'EOF'
-OUT=${OUT:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/newshared}; echo x > /tmp/fixed_name.log
-L=$(mktemp -d); echo y > /tmp/ok_$$.log; echo z > "$D/frames.tsv"; S=${S:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/sched}
+OUT=${OUT:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/newshared}; echo x > /tmp/fixed_name.log
+L=$(mktemp -d); echo y > /tmp/ok_$$.log; echo z > "$D/frames.tsv"; S=${S:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/sched}
 EOF
-printf "import os\nP = os.path.expanduser('~/.s2arm/run/s2arm/pyshared')\n" > $T/repo/tools/new.py
+printf "import os\nP = os.path.expanduser('~/.raynex/run/raynex/pyshared')\n" > $T/repo/tools/new.py
 printf 'unsigned m = ~0u; unsigned long a = x & ~15ull;\n' > $T/repo/runtime/src/bits.c
 (cd $T/repo && git init -q && git add -A) > /dev/null
 o=$(cd $T/repo && python3 tools/shared_path_lint.py 2>&1); r=$?
 ck "新加未登记的共享缺省 → 红（退出 1）" '[ $r = 1 ]'
-ck "点名三处：run/s2arm/newshared、/tmp/fixed_name.log、Python 的 pyshared" 'grep -q "newshared：tools/new.sh:1" <<< "$o" && grep -q "/tmp/fixed_name.log" <<< "$o" && grep -q "pyshared：tools/new.py:2" <<< "$o"'
+ck "点名三处：run/raynex/newshared、/tmp/fixed_name.log、Python 的 pyshared" 'grep -q "newshared：tools/new.sh:1" <<< "$o" && grep -q "/tmp/fixed_name.log" <<< "$o" && grep -q "pyshared：tools/new.py:2" <<< "$o"'
 ck "私有写法不报（mktemp / \$\$ 临时名 / 局目录变量 / 已登记的 sched / C 的 ~0u）" '[ "$(grep -c "^未登记" <<< "$o")" = 3 ]'
 # 登记表配 merge=union（10-30 列车线）：同一路径完全相同的两行无害；同一路径两行内容不一致（两支都改了同一行、并集留下新旧两行）→ 红、点名路径
 grep -v '^#' "$H/tools/shared_paths.tsv" | head -1 >> $T/repo/tools/shared_paths.tsv; o=$(cd $T/repo && python3 tools/shared_path_lint.py 2>&1); r=$?

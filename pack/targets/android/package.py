@@ -129,12 +129,12 @@ def build_backend(env):
 
 def build_parent(out, home=None, system=None):
     """源码临时树放哪：Mac 上 docker（colima / Docker Desktop）缺省只挂载家目录，输出目录在外接盘等家目录以外时，
-    临时树放 ~/.cache/s2arm-android-build（10-31 合入线：--out 指到外接盘时容器挂不进源码，出包退出码 125）。
+    临时树放 ~/.cache/raynex-android-build（10-31 合入线：--out 指到外接盘时容器挂不进源码，出包退出码 125）。
     体积大的产物（解包、资源包、APK）仍落在 --out。"""
     home = Path.home() if home is None else Path(home)
     if (platform.system() if system is None else system) != 'Darwin' or out.resolve().is_relative_to(home.resolve()):
         return out
-    parent = home / '.cache/s2arm-android-build'
+    parent = home / '.cache/raynex-android-build'
     parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     return parent
 
@@ -485,7 +485,7 @@ WARM_SEED = 'shaders/direct/warm-vk'   # 宿主首局按 <revision>/shaders/dire
 
 
 def warm_seed(pack, root, tool):
-    """随包首局预热种子：安卓真机跑局落下的预热清单（<运行根>/s2arm/vk_warm/<程序号>/ 或 S2A_VK_WARM_SOURCES，android/tools/vk_warm_seed.py
+    """随包首局预热种子：安卓真机跑局落下的预热清单（<运行根>/raynex/vk_warm/<程序号>/ 或 S2A_VK_WARM_SOURCES，android/tools/vk_warm_seed.py
     校验、配对、按程序身份滤管线）写进资源包 shaders/direct/warm-vk/，行追加进 index.tsv（随 .s2arm 的 pack/ 落到手机版本目录）。
     出包这一刻现收：两个 MB 级文件、几秒，只由来源内容定，不进产物根、不设阶段键（Mac 一键出包与 Windows 编排都只经这里，一个产出点）。
     种子是锦上添花：没有来源 = 不带；工具出错打一行【黄】、包照常出。→ 收下的文件数"""

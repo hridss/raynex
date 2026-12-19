@@ -4,7 +4,7 @@
 #   为什么不是「放行未定义符号」：C# NativeAOT 的 DirectPInvoke 是强引用，链接器放行了也过不了 dyld——启动绑定就报
 #   symbol not found（实测，弱链接放行那条路只对弱引用行得通）；垫一份全失败的 stub，VP9 走系统路线、VP8 如实报红，不出假画面。
 # 用法：bash services/vpx/build_stub.sh [osx-arm64|osx-x64|ios-arm64|tvos-arm64] → 最后一行输出 libs2a_vpx_stub.a 路径。
-#   按本脚本 + stub.c 内容哈希缓存在 ${S2A_VPX_STUB_CACHE:-~/.s2arm/run/s2arm/cache/vpx-stub}（S2A_RUN_ROOT 同 dav1d/build.sh），命中秒过；
+#   按本脚本 + stub.c 内容哈希缓存在 ${S2A_VPX_STUB_CACHE:-~/.raynex/run/raynex/cache/vpx-stub}（S2A_RUN_ROOT 同 dav1d/build.sh），命中秒过；
 #   不走预编库（services/prebuilt_lib.sh）：它只为垫住引用，玩家机器上本地编（半秒级）就够，App 里不值得多一份产物。
 set -euo pipefail
 RID=${1:-osx-arm64}
@@ -21,7 +21,7 @@ case $RID in
 esac
 # 构建键 = 本脚本 + stub.c + 系统下限（内容哈希，不含路径：同 dav1d / vpx 的口径），键进缓存目录名；编译器版本另算进目录名（同 dav1d/build.sh 的审计）
 H1=$( { cat "$0" "$ROOT/services/vpx/stub.c"; echo "$MIN"; } | shasum -a 256 | cut -c1-12)
-C=${S2A_VPX_STUB_CACHE:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/cache/vpx-stub}; mkdir -p "$C"
+C=${S2A_VPX_STUB_CACHE:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/cache/vpx-stub}; mkdir -p "$C"
 source "$ROOT/tools/nospace.sh"; C=$(s2a_nospace "$C") || { echo "🔴 vpx-stub：建不了缓存目录的无空格别名" >&2; exit 1; }
 # 几棵树同时编同一键时排队（同 dav1d/build.sh）
 source "$ROOT/tools/plock.sh"; plock_take "$C/.lock.flock" - || { echo "🔴 vpx-stub：取不到编译锁（$C/.lock.flock）" >&2; exit 1; }   # 内核文件锁（tools/plock.sh）：持锁者退出（含 kill -9）内核即放锁；原 mkdir 锁在「建了锁目录、还没写 pid」时被杀会让后来者永远干等

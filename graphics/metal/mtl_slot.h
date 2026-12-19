@@ -1,11 +1,11 @@
 // 全机 Metal 客户进程名额（维护者 10-31：16:32 GPU 驱动 panic 时全机 216 个 MTLCompilerService）。
 // 实测（出包线 10-31）：系统按「用 Metal 框架编译的进程」拉 MTLCompilerService，每个进程一两个，与进程内并发无关——单进程并发 32 份
 //   newLibraryWithSource、400 条异步管线、MTL4Compiler 多线程 400 条都只多 1–2 个；xcrun metal 命令行（直连出库的 J 路）一个都不拉。
-//   所以按进程拿名额，不按编译调用：建 Metal 设备前从 <运行区>/s2arm/mtl_slots/ 的 N 个锁文件里 flock 一个，持有到进程退出（进程崩了内核放锁，不漏名额）。
+//   所以按进程拿名额，不按编译调用：建 Metal 设备前从 <运行区>/raynex/mtl_slots/ 的 N 个锁文件里 flock 一个，持有到进程退出（进程崩了内核放锁，不漏名额）。
 // 两个建设备点（gal_core.m nxgal_init、nvn_mtl.m mtl_init）都调这里；同一进程第二次调是空操作。进程级记号写在环境变量 S2A_MTL_SLOT_PID=<pid>:<fd>:<inode>：
 //   复核时 pid 相同且那个 fd 还开着、还是那个锁文件才算持有。fork 出的子进程 pid 不同，自己另拿；exec 后 pid 不变但锁 fd 带 O_CLOEXEC 已关（名额已放），重拿。
-// N = S2A_MTL_SLOTS（缺省本机核数），S2A_MTL_SLOTS=0 关闭；目录 S2A_MTL_SLOT_DIR（缺省 <S2A_RUN_ROOT 或 ~/.s2arm/run>/s2arm/mtl_slots）。
-// 只在我方机器上生效：没设 S2A_MTL_SLOT_DIR、运行区 <…>/s2arm 也不存在（玩家装的 Mac 版）就什么都不做；iOS 不编进来。
+// N = S2A_MTL_SLOTS（缺省本机核数），S2A_MTL_SLOTS=0 关闭；目录 S2A_MTL_SLOT_DIR（缺省 <S2A_RUN_ROOT 或 ~/.raynex/run>/raynex/mtl_slots）。
+// 只在我方机器上生效：没设 S2A_MTL_SLOT_DIR、运行区 <…>/raynex 也不存在（玩家装的 Mac 版）就什么都不做；iOS 不编进来。
 // 没空位就等，开始等和之后每 60 秒往 stderr 打一行「等 GPU 名额」（谁在等、等了多久；持有者 pid 写在各锁文件里）。
 #pragma once
 #include <TargetConditionals.h>
@@ -31,7 +31,7 @@ static inline int s2a_mtl_slot_take(const char *who) {   // → 拿到的名额�
     if (d && *d) snprintf(dir, sizeof dir, "%s", d);
     else {
         const char *rr = getenv("S2A_RUN_ROOT"), *home = getenv("HOME"); char run[1024];
-        if (rr && *rr) snprintf(run, sizeof run, "%s/s2arm", rr); else if (home) snprintf(run, sizeof run, "%s/.s2arm/run/s2arm", home); else return 0;
+        if (rr && *rr) snprintf(run, sizeof run, "%s/raynex", rr); else if (home) snprintf(run, sizeof run, "%s/.raynex/run/raynex", home); else return 0;
         if (stat(run, &st) || !S_ISDIR(st.st_mode)) return 0;   // 没有运行区：不是我方机器
         snprintf(dir, sizeof dir, "%s/mtl_slots", run);
     }

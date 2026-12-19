@@ -694,7 +694,7 @@ public sealed partial class EnvironmentWindow
 
     private string LibraryPreference => LibraryPaths.PreferenceFile(privateRoot);
 
-    // 旧默认库（私有目录下的 DefaultLibrary）被作业层同盘改名到 %USERPROFILE%\S2Arm 后，设置里的旧路径按搬库标记换成新位置（游戏库结构 P3）
+    // 旧默认库（私有目录下的 DefaultLibrary）被作业层同盘改名到 %USERPROFILE%\Raynex 后，设置里的旧路径按搬库标记换成新位置（游戏库结构 P3）
     private string SavedLibrary() => LibraryPaths.SavedLibrary(privateRoot);
 
     /// <summary>游戏库所在路径往上，最近的一个 S2Arm 程序文件夹（有 S2Arm.exe 和 Engine\）；没有为 null</summary>

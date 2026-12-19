@@ -131,9 +131,9 @@ class InstallTest(TvCase):
 
     def test_command_sequence_with_transient_retry(self):
         # 期望（手写）：组只有壳的 App → 签名用包名 io.s2arm.tv.abcde12345 + 电视 UDID → 装 App 第一次 3002（临时）再试成 → 推这款程序包 →
-        #   推本款资源包（不带 UDID、标电视：#1696 不走数据线流式）到 Library/Caches/S2Arm/games/<款>/资源包（文档根 …/games/<款>）→ 列电视上的资源包根核大小；电视记录记下壳号、包名、这款的程序与资源包号
+        #   推本款资源包（不带 UDID、标电视：#1696 不走数据线流式）到 Library/Caches/Raynex/games/<款>/资源包（文档根 …/games/<款>）→ 列电视上的资源包根核大小；电视记录记下壳号、包名、这款的程序与资源包号
         r = self.run_install([(1, "ERROR: The operation couldn't be completed. (com.apple.dt.CoreDeviceError error 3002.)"), (0, "")])
-        docs = f"Library/Caches/S2Arm/games/{G}"
+        docs = f"Library/Caches/Raynex/games/{G}"
         self.assertEqual(self.calls, [("assemble",), ("sign", "io.s2arm.tv.abcde12345", "TV-UDID"), ("install", "TV-ID"), ("install", "TV-ID"), ("program", (G,)),
                                       ("push", "TV-ID", "io.s2arm.tv.abcde12345", docs, docs + "/资源包", None, True), ("list", docs + "/资源包")])
         self.assertEqual((r["deviceKind"], r["deviceName"], r["games"], r["packFiles"], r["installed"]), ("Apple TV", "客厅", [G], 1, True))
@@ -147,9 +147,9 @@ class InstallTest(TvCase):
         #   程序包这款和 H 都推（H 原先在 App 里，换成只有壳后要补），资源包只推这款 G
         self.run_install([(0, "")], rec=dict(bundleId="io.s2arm.tv.abcde12345", games={H: dict(pack="pack-" + H)}))
         self.assertEqual(self.calls[0], ("assemble",))
-        self.assertIn(("list", f"Library/Caches/S2Arm/games/{H}/{install.SAVE_REL}"), self.calls)
+        self.assertIn(("list", f"Library/Caches/Raynex/games/{H}/{install.SAVE_REL}"), self.calls)
         self.assertIn(("program", (G, H)), self.calls)
-        self.assertEqual([c[3] for c in self.calls if c[0] == "push"], [f"Library/Caches/S2Arm/games/{G}"])
+        self.assertEqual([c[3] for c in self.calls if c[0] == "push"], [f"Library/Caches/Raynex/games/{G}"])
 
     def test_fresh_shell_not_reinstalled(self):
         # 期望（手写）：电视上已是本版壳（SID）、同包名、免费账号签了 1 小时 → 不组不签不装，只推程序包与资源包；H 资源包号变了也补推
@@ -157,7 +157,7 @@ class InstallTest(TvCase):
                      games={H: dict(pack="old-" + H, program=dict(sha="s-" + H))})
         r = self.run_install([], rec=fresh)
         self.assertEqual([c[0] for c in self.calls if c[0] in ("assemble", "sign", "install")], [])
-        self.assertEqual([c[3] for c in self.calls if c[0] == "push"], [f"Library/Caches/S2Arm/games/{G}", f"Library/Caches/S2Arm/games/{H}"])
+        self.assertEqual([c[3] for c in self.calls if c[0] == "push"], [f"Library/Caches/Raynex/games/{G}", f"Library/Caches/Raynex/games/{H}"])
         self.assertFalse(r["installed"])
         self.assertEqual(tvos.load_rec(self.c, "TV-UDID")["games"][H]["pack"], "pack-" + H)
         # 签了 4 天（免费账号 3 天线）→ 重装；请求要求重装 → 重装
@@ -290,7 +290,7 @@ class AssembleRealTest(TvCase):
 
 class TvProgramPushTest(TvCase):
     def test_push_programs_drops_unusable_other_game(self):
-        # 期望（手写）：G 的程序件能用 → 签 tvOS 版、打成 .s2arm 推进电视上 App 的导入文件夹 Library/Caches/S2Arm/Import Here；
+        # 期望（手写）：G 的程序件能用 → 签 tvOS 版、打成 .s2arm 推进电视上 App 的导入文件夹 Library/Caches/Raynex/Import Here；
         #   H 放不进本版壳 → 不推、记一条 container_stale 黄字点名「乙」；G 放不进 → 整个停
         import program_pack
         kit = layout.path(self.c, G, "image", "tvos", "kit"); kit.mkdir(parents=True); (kit / "main.npdm").write_bytes(b"META")
@@ -305,7 +305,7 @@ class TvProgramPushTest(TvCase):
              um.patch.object(tvos, "usable_kit", lambda c, g, sid: kit if g == G else None), um.patch.object(tvos, "TvClient", lambda *a, **k: None):
             out = tvos.push_programs(self.c, "TV-ID", "io.b", [G, H], {}, "T", "U", self.root, "SID")
             self.assertEqual(out, {G: dict(sha="x")})
-            self.assertEqual(pushed, [(G, "Library/Caches/S2Arm/Import Here")])
+            self.assertEqual(pushed, [(G, "Library/Caches/Raynex/Import Here")])
             said = [l for l in self.output.getvalue().splitlines() if l.startswith("{") and '"diagnostic"' in l]
             self.assertTrue(any("container_stale" in l and "「乙」" in json.loads(l).get("message", "") for l in said), said)
             with self.assertRaises(Failure) as e:
@@ -514,7 +514,7 @@ class BackupTest(TvCase):
         self.files = {"0000000000000001/0/save.dat": (b"AAAA", 1), "0000000000000001/0/meta": (b"m", 1)}
         self.copies, self.on_copy, self.stamps = 0, None, iter(f"20261115-1200{i:02d}" for i in range(60))
         self.sd_files = None   # 电视上 SaveData 里的文件 {相对路径: (内容, 修改时刻)}；None = 没有这个目录（电视答 ActionError）；"silent" = 没回答
-    SD = f"Library/Caches/S2Arm/games/{G}/SaveData"
+    SD = f"Library/Caches/Raynex/games/{G}/SaveData"
 
     def devicectl(self, c, *a, timeout=0):
         if a[:3] == ("device", "info", "files"):
@@ -532,7 +532,7 @@ class BackupTest(TvCase):
                 Path(a[a.index("--destination") + 1]).write_bytes(self.sd_files[src[len(self.SD) + 1:]][0])
                 self.copies += 1
                 return 0, {}, ""
-            self.assertTrue(src.startswith(f"Library/Caches/S2Arm/games/{G}/{install.SAVE_REL}/"))
+            self.assertTrue(src.startswith(f"Library/Caches/Raynex/games/{G}/{install.SAVE_REL}/"))
             Path(a[a.index("--destination") + 1]).write_bytes(self.files[src.split(install.SAVE_REL + "/", 1)[1]][0])
             self.copies += 1
             if self.on_copy: self.on_copy()
@@ -632,21 +632,21 @@ class BackupTest(TvCase):
 
 class PullDiagTest(TvCase):
     def test_pull_from_tv_uses_caches_root(self):
-        # 期望（手写）：电视上的诊断按 Library/Caches/S2Arm 根拉（iOS 的 Documents/<x> → Library/Caches/S2Arm/<x>），每款解包日志在 …/games/<款>/unpack.log
+        # 期望（手写）：电视上的诊断按 Library/Caches/Raynex 根拉（iOS 的 Documents/<x> → Library/Caches/Raynex/<x>），每款解包日志在 …/games/<款>/unpack.log
         apps = {"result": {"apps": [{"bundleIdentifier": "io.s2arm.tv.abcde12345", "name": "S2Arm"}]}}
         sources = []
         def fake(c, *a, timeout=120):
             if a[:2] == ("list", "devices"): return 0, {"result": {"devices": [TV]}}, ""
             if a[:3] == ("device", "info", "apps"): return 0, apps, ""
             src = a[a.index("--source") + 1]; sources.append(src)
-            if src == "Library/Caches/S2Arm/host.log":
+            if src == "Library/Caches/Raynex/host.log":
                 Path(a[a.index("--destination") + 1]).write_text("log"); return 0, {}, ""
             return 1, {}, "no"
         with um.patch.object(diag, "devicectl", fake):
             out = diag.pull(self.c)
         self.assertEqual(out["apps"][0]["files"], 1)
-        self.assertIn("Library/Caches/S2Arm/diag", sources)
-        self.assertIn(f"Library/Caches/S2Arm/games/{G}/unpack.log", sources)
+        self.assertIn("Library/Caches/Raynex/diag", sources)
+        self.assertIn(f"Library/Caches/Raynex/games/{G}/unpack.log", sources)
         self.assertFalse(any(s.startswith("Documents") for s in sources))
 
 
@@ -677,7 +677,7 @@ class DeriveTest(TvCase):
         def run(argv, log, env=None, **k):
             runs.append([str(a) for a in argv])
             if "astc_pack.py" in str(argv[4]): Path(argv[7]).write_bytes(b"ASTC" * 4)   # 16 字节假包（argv = python -X utf8 -B 脚本 build romfs 输出）
-        shell = self.root / "run/s2arm/cache/shell-tvos/sid1"; shell.mkdir(parents=True); (shell / "manifest.json").write_text("{}")
+        shell = self.root / "run/raynex/cache/shell-tvos/sid1"; shell.mkdir(parents=True); (shell / "manifest.json").write_text("{}")
         with um.patch.object(self.c, "run", side_effect=run), um.patch.object(tvos, "tv_shell_id", return_value="sid1"), \
              um.patch.dict("os.environ", {"S2A_RUN_ROOT": str(self.root / "run")}), um.patch.object(self.c, "env", return_value={"S2A_RUN_ROOT": str(self.root / "run")}):
             tvos.derive(self.c, G, ex)

@@ -16,7 +16,7 @@
 #   出来锁 0 层 0、不卡；4 线程各 20 万次（每 1000 次锁里重入一次）→ 重叠 0、计数 800800、锁 0 层 0；判据对照：同一模块不加锁（体字只有 bl:110）重叠 > 0
 set -u; H=$(cd "$(dirname "$0")/.." && pwd); T=$(mktemp -d); trap 'rm -rf "$T"' EXIT; bad=0
 ck() { if eval "$2"; then echo "通 $1"; else echo "不通 $1"; bad=1; fi; }
-PY=${S2A_PY:-$HOME/.s2arm/venv/bin/python3}; [ -x "$PY" ] || PY=python3
+PY=${S2A_PY:-$HOME/.raynex/venv/bin/python3}; [ -x "$PY" ] || PY=python3
 REW=${REW:-$(python3 "$H/pack/rewriter.py" c-path 2>/dev/null | tail -1)}; [ -x "$REW" ] || { echo "不通 取不到 C 改写器（python3 pack/rewriter.py c-path）"; exit 1; }
 mkdir -p "$T/exefs" "$T/exefs2"
 cat > "$T/gen.py" <<'EOF'

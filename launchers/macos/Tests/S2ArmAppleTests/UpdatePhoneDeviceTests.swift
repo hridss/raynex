@@ -61,7 +61,7 @@ import S2ArmAppleAdapter
     func testUpdatePhonePassesCloudSavesFolder() async throws {
         _ = NSApplication.shared
         pinIosAfterPackInstall()
-        for folder in ["cloud-fixture/S2Arm Saves", nil] as [String?] {
+        for folder in ["cloud-fixture/Raynex Saves", nil] as [String?] {
             let root = FileManager.default.temporaryDirectory.appendingPathComponent("s2arm-upd-" + UUID().uuidString)
             defer { try? FileManager.default.removeItem(at: root) }
             try FileManager.default.createDirectory(at: root.appendingPathComponent("Engine/pack/jobs"), withIntermediateDirectories: true)

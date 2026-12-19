@@ -27,7 +27,7 @@ dotnet "$ZB" --emit "$T/zbic.nso" "$T/zbic-exp.nso" > /dev/null || { echo "不�
 dotnet "$ZB" --emit "$T/zbicff.nso" "$T/zbicff-exp.nso" FF > /dev/null || { echo "不通 --emit 0xFF 样本"; exit 1; }
 export NXU="$T/nxu" NXU2="$T/nxu2" RIDX="$T/ri"   # RIDX：⑩ 镜像形态的参照（预编 romfs_index，不再每个用例 build）
 export S2A_ROMFS_IMAGE=0   # ①–⑨ 按目录形态（romfs/ 散文件）写期望；缺省是镜像形态（romfs.std），见 ⑩
-PY=${S2A_PY:-$HOME/.s2arm/venv/bin/python3}   # 钉版解释器（lz4，同 pack_rewrite_test.sh）：被测 ns2_dump 解 LZ4 段用出包 Python 的 lz4，gate-host 的系统 python3 没有
+PY=${S2A_PY:-$HOME/.raynex/venv/bin/python3}   # 钉版解释器（lz4，同 pack_rewrite_test.sh）：被测 ns2_dump 解 LZ4 段用出包 Python 的 lz4，gate-host 的系统 python3 没有
 "$PY" - "$H/pack/ns2_dump.py" "$T" <<'PY'
 import hashlib, os, struct, subprocess, sys
 tool, T = sys.argv[1], sys.argv[2]

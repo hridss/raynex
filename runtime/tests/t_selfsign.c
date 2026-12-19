@@ -93,13 +93,13 @@ static int store_stub(SecKeyRef k, SecCertificateRef c, char *why, size_t n) { (
 static int exists(const char *d, const char *f) { char p[700]; snprintf(p, sizeof p, "%s/%s", d, f); return access(p, F_OK) == 0; }
 static void id_case(const char *dir, const char *tag, const char *sha_in_json, int corrupt_key, int want_rc, const char *real_sha) {
     char home[600], inc[700], c[2400]; snprintf(home, sizeof home, "%s/home_%s", dir, tag);
-    snprintf(inc, sizeof inc, "%s/Library/Application Support/S2Arm/identity/incoming", home);
+    snprintf(inc, sizeof inc, "%s/Library/Application Support/Raynex/identity/incoming", home);
     snprintf(c, sizeof c, "mkdir -p '%s' && cp %s/key.der '%s/key.der' && cp %s/cert.der '%s/cert.der' && printf '{\"schema\": 1, \"team\": \"ABCDE12345\", \"cert_sha1\": \"%s\"}' > '%s/identity.json'",
              inc, dir, inc, dir, inc, sha_in_json, inc);
     system(c);
     if (corrupt_key) { char k2[700]; snprintf(k2, sizeof k2, "%s/key.der", inc); FILE *f = fopen(k2, "r+b"); if (f) { fseek(f, 4, SEEK_SET); fputs("\x05\x05\x05\x05", f); fclose(f); } }
     g_store_n = 0; int rc = s2a_identity_import(home);
-    char idd[700]; snprintf(idd, sizeof idd, "%s/Library/Application Support/S2Arm/identity", home);
+    char idd[700]; snprintf(idd, sizeof idd, "%s/Library/Application Support/Raynex/identity", home);
     if (want_rc == 1) {
         char cur[800]; snprintf(cur, sizeof cur, "%s/current.json", idd); size_t n = 0; FILE *f = fopen(cur, "rb"); char buf[400] = {0}; if (f) { n = fread(buf, 1, sizeof buf - 1, f); fclose(f); }
         CHECK(rc == 1 && g_store_n == 1 && n && strstr(buf, real_sha) && !strstr(buf, "BEGIN") && !exists(inc, "key.der") && !exists(inc, "identity.json"),
@@ -167,7 +167,7 @@ int main(void) {
         // ④ 手机上直接导入 .p12（s2a_identity_import_p12）：期望团队号 = 生成证书时写的 OU、sha1 = openssl 对证书 DER 算的；密码错 → 1、不存；非 p12 → -1、不存
         printf("④ 手机上直接导入 .p12\n");
         char h4[600], cur[800], buf[400] = {0}, team[64], why[256]; snprintf(h4, sizeof h4, "%s/home_p12", dir);
-        snprintf(cur, sizeof cur, "%s/Library/Application Support/S2Arm/identity/current.json", h4);
+        snprintf(cur, sizeof cur, "%s/Library/Application Support/Raynex/identity/current.json", h4);
         g_store_n = 0; int r1 = pb ? s2a_identity_import_p12(h4, pb, pn, "错的", NULL, team, sizeof team, why, sizeof why) : -9;
         CHECK(r1 == 1 && g_store_n == 0 && access(cur, F_OK) != 0, ".p12 密码不对：返回 %d（期望 1）、不存钥匙串、不写 current.json", r1);
         const char junk[] = "not a p12 file"; g_store_n = 0; int r2 = s2a_identity_import_p12(h4, junk, sizeof junk, "t", NULL, team, sizeof team, why, sizeof why);
@@ -184,7 +184,7 @@ int main(void) {
         size_t k1n = 0, cdn = 0; char kp[600], cp[600]; snprintf(kp, sizeof kp, "%s/key.der", dir); snprintf(cp, sizeof cp, "%s/cert.der", dir);
         uint8_t *k1 = slurp(kp, &k1n), *cd = slurp(cp, &cdn);
         db ss = k1 && cd ? sidestore_p12(k1, k1n, cd, cdn) : (db){NULL, 0};
-        char h5[600], cur5[800]; snprintf(h5, sizeof h5, "%s/home_ss", dir); snprintf(cur5, sizeof cur5, "%s/Library/Application Support/S2Arm/identity/current.json", h5);
+        char h5[600], cur5[800]; snprintf(h5, sizeof h5, "%s/home_ss", dir); snprintf(cur5, sizeof cur5, "%s/Library/Application Support/Raynex/identity/current.json", h5);
         g_store_n = 0; int r5 = ss.p ? s2a_identity_import_p12(h5, ss.p, ss.n, "对话框里的密码会被忽略", "sidestore", team, sizeof team, why, sizeof why) : -9;
         memset(buf, 0, sizeof buf); { FILE *f = fopen(cur5, "rb"); if (f) { size_t k = fread(buf, 1, sizeof buf - 1, f); buf[k] = 0; fclose(f); } }
         CHECK(r5 == 0 && g_store_n == 1 && !strcmp(team, "ABCDE12345") && strstr(buf, sha) && strstr(buf, "\"source\": \"sidestore\""), "PKCS12Builder 格式样本（%zu 字节）：返回 %d（期望 0）、存钥匙串 %d 次、团队号 %s、current.json 带 sha1 %s（%s）", ss.n, r5, g_store_n, team, sha, why);
@@ -254,7 +254,7 @@ int main(void) {
         const char *apps[3] = {NULL, "{\"cert_sha1\": [\"%s\"]}", "{\"cert_sha1\": [\"0000000000000000000000000000000000000000\"]}"};
         const char *want[3] = {"描述文件证书表读不到", "是装本 App 的那张", "不在本 App 描述文件里"};
         for (int i = 0; db && i < 3; i++) {
-            char h8[600], idd[700], cmd2[900]; snprintf(h8, sizeof h8, "%s/home8_%d", dir, i); snprintf(idd, sizeof idd, "%s/Library/Application Support/S2Arm/identity", h8);
+            char h8[600], idd[700], cmd2[900]; snprintf(h8, sizeof h8, "%s/home8_%d", dir, i); snprintf(idd, sizeof idd, "%s/Library/Application Support/Raynex/identity", h8);
             snprintf(cmd2, sizeof cmd2, "mkdir -p '%s'", idd); system(cmd2);
             if (apps[i]) { char j[200]; snprintf(j, sizeof j, apps[i], sha); snprintf(p8, sizeof p8, "%s/app.json", idd); FILE *f = fopen(p8, "w"); if (f) { fputs(j, f); fclose(f); } }
             char line[700] = ""; s2a_selfsign_cert_report(db, dn, ch8, h8, sha, 0, line, sizeof line);

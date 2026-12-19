@@ -1,6 +1,6 @@
 #!/bin/bash
 # 出包·宽屏界面布局阶段：pack/stage_uilayout.sh <款> [屏幕宽 W，缺省 2346 = iPhone 17 Pro Max 横屏 1080 高对应的宽]
-# 画幅线出的布局覆盖包 ~/.s2arm/run/s2arm/widen/<款>_<main 构建号>/ui_w<W>_<工具版本>/romfs/ 下的文件写进新版本产物根的覆盖层 ui_overlay/romfs/ 同路径
+# 画幅线出的布局覆盖包 ~/.raynex/run/raynex/widen/<款>_<main 构建号>/ui_w<W>_<工具版本>/romfs/ 下的文件写进新版本产物根的覆盖层 ui_overlay/romfs/ 同路径
 #   （同 Windows pack/orch/stages.py _uilayout：产物根 RomFS 本身不动，读方——RomFS 索引、资源包 pack/pkg_srcs.py、IMG、Mac 宿主服务——按「覆盖层优先」叠上去）：
 #   nn::ui2d .bflyt 里加宽后不拉伸的整画布底（纯色、所有层真平铺）加宽到屏幕宽（画幅线 graphics/widen/scan/ui_lyt.py）。
 #   RomFS 是目录（romfs/，指向共享存储）还是单个镜像（romfs.std）都一样：本阶段不写 RomFS，只核「覆盖的文件 RomFS 里有」。
@@ -33,7 +33,7 @@ for d in ("Layout", "UI", "Pack"):
         h.update(f"{d} {i}\n".encode())
 print(h.hexdigest()[:12], has)' "$R/graphics/nvn/tools" "$ORIG") || { echo "【红】$G 盘点不了原版 romfs 的 Layout / UI / Pack（${ORIG}）"; exit 1; }
 has=${SI#* }; SI=${SI%% *}   # has = 原版有 Layout / UI / Pack 之一（目录或镜像里）
-BID=$(xxd -s 0x40 -l 16 -p "$CUR/exefs/main"); OV=${S2A_WIDEN_DIR:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/widen}/${G}_$BID/ui_w${WD}_${TV}_$SI
+BID=$(xxd -s 0x40 -l 16 -p "$CUR/exefs/main"); OV=${S2A_WIDEN_DIR:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/widen}/${G}_$BID/ui_w${WD}_${TV}_$SI
 if [ ! -d "$OV" ] && [ $has = 1 ] && [ -f "$GEN" ]; then
   T=$OV.tmp.$$; rm -rf "$T"; mkdir -p "$T"
   # 生成有报错（解不开 / 改坏的包）只打黄：报错的包不覆盖、其余照常（宽屏是画质项，不挡出包；10-28 0100F2C0115B6000带字典 zstd 全报错，整款出不了包）

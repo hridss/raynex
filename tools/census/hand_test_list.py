@@ -2,7 +2,7 @@
 """待手测总清单（11-04 维护者）：python3 tools/census/hand_test_list.py <输出.tsv> [--census <普查目录>]
   按各批普查总表算出「驾驶员没进局、要 维护者 手测」的款，写 <输出.tsv>（先写 <输出>.new 再改名，读的人不会读到半张表）。
   原先是运行区一支手跑脚本（待手测总清单_build.py），第二轮普查后没人重跑、清单停在 31 款 → 搬进仓库，每批收批由 tools/census/reg.sh 自动刷新。
-  普查目录缺省 ${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/census（环境变量 CENSUS_DIR 可整条覆盖）；host.log 先找批次目录，
+  普查目录缺省 ${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/census（环境变量 CENSUS_DIR 可整条覆盖）；host.log 先找批次目录，
   再找工作盘普查目录 ${CENSUS_HDD_GLOB:-$S2A_RUNS}/<批名>（S2A_RUNS 由运行区 layout.env 给；都没有就只看批次目录本身）。
 口径：
   ⓪ 只读批次类型为「主批 / 复判」的批（11-04 维护者：实验批不算）。类型先读 <批次>/.census_batch 里的 type=（census.sh --type 起批时写），
@@ -23,7 +23,7 @@ COLS = ['程序号', '款名', '最近判定批', '日期', '驾驶员没进局�
 
 
 def census_dir():
-    return os.environ.get('CENSUS_DIR') or os.path.join(os.environ.get('S2A_RUN_ROOT') or os.path.expanduser('~/.s2arm/run'), 's2arm', 'census')
+    return os.environ.get('CENSUS_DIR') or os.path.join(os.environ.get('S2A_RUN_ROOT') or os.path.expanduser('~/.raynex/run'), 'raynex', 'census')
 
 
 def read_tsv(p):

@@ -8,7 +8,7 @@
 #   ro   0x10c2 = 1280,720,1920,1080  没对齐                                            → 不出
 # 期望：候选表 i32 行恰好 0x1010 / 0x1040。旧代码反证：SCAN=<旧 wide_scan.py> bash tests/widen_scan_i32_test.sh（旧扫描器没有 i32，红）
 set -u; H=$(cd "$(dirname "$0")/.." && pwd); T=$(mktemp -d); trap 'rm -rf "$T"' EXIT; mkdir -p "$T/exefs"
-PY=${S2A_PY:-$HOME/.s2arm/venv/bin/python3}; SCAN=${SCAN:-$H/graphics/widen/scan/wide_scan.py}
+PY=${S2A_PY:-$HOME/.raynex/venv/bin/python3}; SCAN=${SCAN:-$H/graphics/widen/scan/wide_scan.py}
 "$PY" - "$T/exefs/main" <<'PYEOF'
 import struct, sys
 text, ro, data = bytearray(0x1000), bytearray(0x1000), bytearray(0x1000)

@@ -33,12 +33,12 @@ class LinuxFilesystem(unittest.TestCase):
 class LinuxPrivateDir(unittest.TestCase):
     def test_uses_xdg_data_home(self):
         with um.patch.object(sys, "platform", "linux"), um.patch.dict(os.environ, {"XDG_DATA_HOME": "/x/data"}, clear=False):
-            self.assertEqual(layout.standard_private(), Path("/x/data/S2Arm"))
+            self.assertEqual(layout.standard_private(), Path("/x/data/Raynex"))
 
     def test_falls_back_to_local_share(self):
         environment = {k: v for k, v in os.environ.items() if k != "XDG_DATA_HOME"}
         with um.patch.object(sys, "platform", "linux"), um.patch.dict(os.environ, environment, clear=True):
-            self.assertEqual(layout.standard_private(), Path.home() / ".local" / "share" / "S2Arm")
+            self.assertEqual(layout.standard_private(), Path.home() / ".local" / "share" / "Raynex")
 
 
 if __name__ == "__main__":

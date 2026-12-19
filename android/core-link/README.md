@@ -39,7 +39,7 @@ python3 android/core-link/link_symbols.py [--mode diagnostic|game|all] \
   链过或出过 APK。对于 `s2arm_android` 的 libavc 入口，探针同时链接
   `codecs/build.sh --avc-only` 从固定离线源码生成的真实归档；可设
   `S2A_Q19_AVC_ARCHIVE` 指定已有归档，否则按 `S2A_BUILD_CACHE` / `S2A_AVC_ARCHIVE`
-  寻找本地固定源码并离线构建；缓存默认为 `$HOME/.cache/s2arm-build`，显式
+  寻找本地固定源码并离线构建；缓存默认为 `$HOME/.cache/raynex-build`，显式
   `S2A_BUILD_CACHE` 优先，缺 HOME 且无覆盖时报红。缺少源码或归档时明确报红，不下载、不造桩。
   其他第三方 codec 入口仍由正式归档链接审计覆盖；探针不等于完整 APK/真机。
 

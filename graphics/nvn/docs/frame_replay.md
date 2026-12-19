@@ -23,14 +23,14 @@
 | `subs.bin` | 本帧每次提交的命令句柄，出图贴图、间隔、裁剪框 |
 | `manifest.tsv` | 窗口基址、屏幕宽高、宽屏标志、程序号、链号 |
 
-录像含游戏数据：只放本机仓库外（约定 `~/.s2arm/run/s2arm/frame_rec/<款>/`），不进仓库、不外发。
-`frame_rec` 是指向工作盘（上限表 `env/layout.env` 的 `S2A_WORK`）下 `frame_rec` 的软链（11-05 起；之前录在内置盘的留在 `run/s2arm/frame_rec.local/<款>`，工作盘那边有同名软链指回去）。录像与回放局目录一律写这里，不在内置盘另建目录。
+录像含游戏数据：只放本机仓库外（约定 `~/.raynex/run/raynex/frame_rec/<款>/`），不进仓库、不外发。
+`frame_rec` 是指向工作盘（上限表 `env/layout.env` 的 `S2A_WORK`）下 `frame_rec` 的软链（11-05 起；之前录在内置盘的留在 `run/raynex/frame_rec.local/<款>`，工作盘那边有同名软链指回去）。录像与回放局目录一律写这里，不在内置盘另建目录。
 回收：整款闲置超过 24 小时自动回收（工作盘由清理器 `WORK_IDLE_DIRS`，内置盘旧录像由 `tools/gc.sh`）。要长留就在工作盘钉住表（`$S2A_WORK/pins`）写一行「`<款目录路径><TAB><原因>`」，没写原因的钉不认。
 
 ## 放
 
 ```bash
-bash tools/frame_replay.sh mk8d ~/.s2arm/run/s2arm/frame_rec/mk8d/f1295
+bash tools/frame_replay.sh mk8d ~/.raynex/run/raynex/frame_rec/mk8d/f1295
 ```
 
 宿主占好地址窗口后不装游戏，把游戏内存映射回原地址，按 `state.bin` 调回放层同一组登记函数，把这一帧执行 `S2A_FRAME_REPLAY_N` 遍（缺省 3）。第一遍之后，把 GPU 私有贴图中尺寸、格式都对得上的内容写回去。最后一遍抓上屏图：

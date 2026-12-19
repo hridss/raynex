@@ -25,10 +25,10 @@
 set -u
 SRC=${1:-}; [ -n "$SRC" ] && [ -d "$SRC" ] || { echo "用法：bash tools/quicktest/one_game.sh <源包文件夹 | 解包目录> [<输出目录>]"; exit 2; }
 # 源在 exfat 机械盘（单读者）且我方读锁脚本存在 → 默认走读锁（S2A_HDD_READ 显式设了含置空就照它）：快测直读与普查拷贝、别线解包并发抢磁头，实测三读者时 10 MB 小读 15 秒读不完（11-02）。读锁脚本不存在（贡献者机器）= 不变
-if [ -z "${S2A_HDD_READ+x}" ] && [ -x "${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/bin/hdd_read.sh" ] && mount | grep -q "^$(df -P "$SRC" 2> /dev/null | awk 'NR==2{print $1}') on .*(exfat"; then export S2A_HDD_READ=${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/bin/hdd_read.sh; fi
+if [ -z "${S2A_HDD_READ+x}" ] && [ -x "${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/bin/hdd_read.sh" ] && mount | grep -q "^$(df -P "$SRC" 2> /dev/null | awk 'NR==2{print $1}') on .*(exfat"; then export S2A_HDD_READ=${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/bin/hdd_read.sh; fi
 FX=; [ -f "$SRC/exefs/main" ] && [ -f "$SRC/unpack.tsv" ] && FX=$(cd "$SRC" && pwd -P)
 PK=; [ -f "$SRC/.qt_packed" ] && PK=$(cd "$SRC" && pwd -P)   # 只跑局：源是 QT_PACK_ONLY 留下的工作目录
-ROOT=$(cd "$(dirname "$0")/../.." && pwd); PY=${S2A_PY:-$HOME/.s2arm/venv/bin/python3}; [ -x "$PY" ] || PY=python3
+ROOT=$(cd "$(dirname "$0")/../.." && pwd); PY=${S2A_PY:-$HOME/.raynex/venv/bin/python3}; [ -x "$PY" ] || PY=python3
 [ ! -f "$ROOT/tools/data_vol_check.sh" ] || "${BASH:-/bin/bash}" "$ROOT/tools/data_vol_check.sh" || exit 125   # 同 oneclick：数据卷没挂载 / 被真目录替换就明确报错
 # 整款（出包 + Mac 局）在本机算一道（tools/cores.sh s2a_lanes）：同机别的出包按真实在跑道数分核，跑局期间也占一份（11-01 普查远端撤掉固定 S2A_JOBS=2）
 source "$ROOT/tools/cores.sh"; export S2A_LANE_PID=$$; s2a_lanes > /dev/null
@@ -66,7 +66,7 @@ if [ $urc = 0 ] && [ -z "$PK" ]; then
   G=$(grep -a -o -m1 "款 [A-Za-z0-9_-]*" "$KL/oneclick.log" | cut -d' ' -f2); G=${G:--}
   PID=$(grep -a -m1 "① 认出" "$KL/oneclick.log" | grep -o "程序号 [0-9A-Fa-f]\{16\}" | cut -d' ' -f2); PID=${PID:--}
   # 直连编不过的键清单（direct_lib.py 写进直连缓存 logs/）：拷进局日志，普查总表「直连编不过」列读它；这次出包之前写的旧清单不拷
-  DCL=${S2A_DIRECT_CACHE:-${S2A_DIRECT_CACHE_ROOT:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/cache/direct}/$(echo "${PID:-}" | tr a-z A-Z)}/logs/direct_fail.log
+  DCL=${S2A_DIRECT_CACHE:-${S2A_DIRECT_CACHE_ROOT:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/cache/direct}/$(echo "${PID:-}" | tr a-z A-Z)}/logs/direct_fail.log
   [ -f "$DCL" ] && [ "$DCL" -nt "$KL/.pack_start" ] && cp "$DCL" "$KL/direct_fail.tsv"   # -nt 是 bash 内建，Linux 同样可用（不用 macOS 的 stat -f）
   # 出库日志（汇总行：着色器缓存命中、#1429 验收的「ast mem order kept」等）：同样只拷这次出包写的；直连缓存可被淘汰、远端缓存不拉回，局日志里这份才留得住
   DBL=$(dirname "$DCL")/build.log; [ -f "$DBL" ] && [ "$DBL" -nt "$KL/.pack_start" ] && cp "$DBL" "$KL/direct_build.log"

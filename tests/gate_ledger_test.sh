@@ -38,7 +38,7 @@ ck "② 再跑：foo 那行 hit=1（真结果：$(fld $L1 foo_test hit)）" '[ "
 GATE_LEDGER=$L1 GATE_ROLE=热修 bash tools/gate.sh > $T/o3 2>&1
 ck "③ GATE_ROLE=热修 → role=热修（真结果：$(fld $L1 foo_test role)）" '[ "$(fld $L1 foo_test role)" = 热修 ]'
 bash tools/gate.sh > $T/o4 2>&1
-ck "④ 不给 GATE_LEDGER、仓库在临时目录 → 缺省台账不生成" '[ ! -e $T/run/s2arm/gate_ledger.jsonl ]'
+ck "④ 不给 GATE_LEDGER、仓库在临时目录 → 缺省台账不生成" '[ ! -e $T/run/raynex/gate_ledger.jsonl ]'
 n0=$(wc -l < $L1); GATE_LEDGER=- bash tools/gate.sh > $T/o5 2>&1
-ck "⑤ GATE_LEDGER=- → 不写（行数 ${n0} → $(wc -l < $L1)）" '[ "$(wc -l < $L1)" = "$n0" ] && [ ! -e $T/run/s2arm/gate_ledger.jsonl ] && [ ! -e ./- ]'
+ck "⑤ GATE_LEDGER=- → 不写（行数 ${n0} → $(wc -l < $L1)）" '[ "$(wc -l < $L1)" = "$n0" ] && [ ! -e $T/run/raynex/gate_ledger.jsonl ] && [ ! -e ./- ]'
 [ $bad = 0 ] && echo "gate_ledger 单测全过" || { echo "gate_ledger 单测有不通"; sed -n 1,40p $T/o1; exit 1; }

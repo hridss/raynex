@@ -25,12 +25,12 @@
         「通用」或直连出图不足 1000 帧 → 不过；S2A_GFX 环境变量指定的模式 → 没数据（不是默认启动）。不看 AI 判没判到游戏画面（那是进局一问，10-31 维护者拆开）
   能耗：score_cells 的窗口功率（pwh → pw1 整机均值）≤ 门槛（游戏要 60 帧 ≤ 4.8 W，其余 ≤ 3.7 W），不看热档；
         帧率格不过时瓦数达标也判不过（维护者 10-22：降频省电但掉了帧不算成果），读数注「帧率未保持」；没到 MARK / 窗口不完整 → 没数据
-看图判官（S2A_QC_PROVIDER 指定，缺省按顺序挑第一个可用的）：openrouter（环境 OPENROUTER_API_KEY，或维护方机器的 ~/.s2arm/.secrets/openrouter.key；
+看图判官（S2A_QC_PROVIDER 指定，缺省按顺序挑第一个可用的）：openrouter（环境 OPENROUTER_API_KEY，或维护方机器的 ~/.raynex/.secrets/openrouter.key；
   模型 S2A_QC_MODELS）/ anthropic（环境 ANTHROPIC_API_KEY，模型 S2A_QC_ANTHROPIC_MODEL）/ claude-cli（本机 claude 命令行，自己的 Claude 账号）；
-  不指定时按 relay（自建 OpenAI 兼容中转站，地址 S2A_QC_RELAY_URL、钥匙 ~/.s2arm/.secrets/relay.key；没设地址就不用）→ openrouter（1 小时内回过 402 就跳过，
+  不指定时按 relay（自建 OpenAI 兼容中转站，地址 S2A_QC_RELAY_URL、钥匙 ~/.raynex/.secrets/relay.key；没设地址就不用）→ openrouter（1 小时内回过 402 就跳过，
   标记与驾驶员共用）→ anthropic → claude-cli（只在没有中转站钥匙时：我方机器的 CLI 走同一个中转站）逐档问，任何一档失败（402 额度用完 / 401 / 429 / 5xx / 网络 / 中转站丢图）落下一档；
   一个都没有 → 画面 / 直连默认启动两项「没数据」（读数写明），其余照判。钥匙只从环境 / 文件读，不打印、不写进报告
-AI 回答按截图内容 sha256 缓存在 S2A_QC_CACHE（缺省 ~/.cache/s2arm-qc，同一张图不重复问）"""
+AI 回答按截图内容 sha256 缓存在 S2A_QC_CACHE（缺省 ~/.cache/raynex-qc，同一张图不重复问）"""
 import base64, csv, datetime, hashlib, io, json, os, plistlib, re, shutil, subprocess, sys, tempfile, urllib.error, urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from PIL import Image
@@ -38,9 +38,9 @@ import score_cells
 from score_cells import cells, window_power, window_power_note, w_max, rd
 from game_fps import target as game_fps
 
-CACHE = os.path.expanduser(os.environ.get('S2A_QC_CACHE', '~/.cache/s2arm-qc'))
-OUR_KEY = os.path.expanduser('~/.s2arm/.secrets/openrouter.key')
-RELAY_KEY = os.path.expanduser('~/.s2arm/.secrets/relay.key')
+CACHE = os.path.expanduser(os.environ.get('S2A_QC_CACHE', '~/.cache/raynex-qc'))
+OUR_KEY = os.path.expanduser('~/.raynex/.secrets/openrouter.key')
+RELAY_KEY = os.path.expanduser('~/.raynex/.secrets/relay.key')
 OR402 = os.path.expanduser(os.environ.get('S2A_OR_402_MARK', '~/.cache/s2a/openrouter_402'))   # OpenRouter 回过 402 的标记（tests/autoplay/vision_jev.py / vision_or.py 共用），1 小时内跳过
 MODELS = os.environ.get('S2A_QC_MODELS', 'anthropic/claude-sonnet-5.5,moonshotai/kimi-k3').split(',')
 PROMPT = ('你是游戏移植的画面质检员。下面 {n} 张是同一款 Switch 游戏移植到 iPhone 后的真机截图（按顺序编号 1..{n}）。逐张回答：\n'
@@ -51,7 +51,7 @@ PROMPT = ('你是游戏移植的画面质检员。下面 {n} 张是同一款 Swi
           '只回一行 JSON：{{"图": [{{"号": 1, "游戏画面": "是|否", "画质": "正常|异常|拿不准", "把握": 0.0-1.0, "问题": "异常或拿不准时写看到了什么，正常写空"}}, ...]}}')
 # 复核（维护者 10-29：拿不准的对照同款 Ryujinx 截图）：首轮判异常 / 拿不准的截图 + 同款 Ryujinx 参考图（画面线 visual/truth/<款>/<检查点>/ryu_*.png，
 #   场景多半不同，用来辨这款的美术风格）再问一次，复核结论替换首轮。10-29 丝之歌前景剪影蘑菇 / 暗角首轮判异常，实为美术风格
-TRUTH = os.path.expanduser(os.environ.get('S2A_QC_TRUTH', '~/.s2arm/run/s2arm/visual/truth'))   # 没有就不复核（贡献者机器）
+TRUTH = os.path.expanduser(os.environ.get('S2A_QC_TRUTH', '~/.raynex/run/raynex/visual/truth'))   # 没有就不复核（贡献者机器）
 PROMPT2 = ('前 {m} 张是同一款 Switch 游戏在电脑模拟器 Ryujinx 上正确渲染的参考截图（场景可能不同，只用来认这款游戏的美术风格）；'
            '后 {n} 张是移植到 iPhone 后的真机截图（编号 1..{n}），首轮质检怀疑有渲染错误：{why}\n'
            '对照参考图的风格，逐张判断真机截图的问题是渲染错误，还是这款游戏本来的美术风格。参考图与真机截图场景不同时，'
@@ -292,7 +292,7 @@ def _ask_one(pv, imgs, prompt):
         r = _post(req, f'Anthropic {m}')
         yield m, ''.join(c.get('text', '') for c in r.get('content', []) if c.get('type') == 'text')
     elif pv == 'claude-cli':   # 自己的 Claude：图片缩好写进临时目录，让 CLI 用 Read 读
-        with tempfile.TemporaryDirectory(prefix='s2arm-qc-') as d:
+        with tempfile.TemporaryDirectory(prefix='raynex-qc-') as d:
             ps = []
             for i, q in enumerate(imgs, 1):
                 f = os.path.join(d, f'{i}.png'); open(f, 'wb').write(_png(q)); ps.append(f)
@@ -600,7 +600,7 @@ SCRUB = [(re.compile(r'/(?:private/)?var/(?:mobile/)?(?:containers|Containers)/[
          (re.compile(r'/(?:private/)?tmp(?:/[^/\s"\'（）：，；、]+)*/([^/\s"\'（）：，；、]+)'), r'<临时目录>/\1'),   # 10-29 演练：/private/tmp/claude-501/-Users-<名>-.s2arm/<UUID>/…（只留文件名）
          (re.compile(r'-Users-[^-/\s"\']+'), '-Users-<用户>'),   # 用户名被短横线拼进目录名（Claude Code 会话目录等）
          (re.compile(r'/Users/[^/\s"\']+'), '~'), (re.compile(r'/home/[^/\s"\']+'), '~'),
-         (re.compile(r'~(?:/[^/\s"\'（）：，；、]+)*/([^/\s"\'（）：，；、]+)'), r'<本机路径>/\1'),   # 家目录下的路径只留文件名（10-29 冷启动演练：Mac 局 host.log 整段 ~/.s2arm/... 暴露本机目录结构）
+         (re.compile(r'~(?:/[^/\s"\'（）：，；、]+)*/([^/\s"\'（）：，；、]+)'), r'<本机路径>/\1'),   # 家目录下的路径只留文件名（10-29 冷启动演练：Mac 局 host.log 整段 ~/.raynex/... 暴露本机目录结构）
          (re.compile(r'\b[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}\b'), '<uuid>'),
          (re.compile(r'\b[0-9A-Fa-f]{8}-[0-9A-Fa-f]{16}\b'), '<设备号>'),
          (re.compile(r'[\w.+-]+@[\w-]+\.[\w.-]+'), '<邮箱>'), (re.compile(r'\b\d{1,3}(?:\.\d{1,3}){3}\b'), '<ip>'),

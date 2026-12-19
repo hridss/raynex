@@ -12,7 +12,7 @@
 ; 和现有机制的衔接：
 ;   - 只换壳更新：更新器（pack/jobs/updater.py）把安装目录整个改名换新（.s2arm-old / .s2arm-new），所以卸载程序放在安装目录外
 ;     （UninstallFilesDir），卸载按目录整删程序目录（更新后新增的文件不在安装记录里）。
-;   - 数据都不在程序目录：私有目录 %LOCALAPPDATA%\S2Arm\WindowsLauncher、游戏库在玩家选的位置。卸载不碰它们。
+;   - 数据都不在程序目录：私有目录 %LOCALAPPDATA%\Raynex\WindowsLauncher、游戏库在玩家选的位置。卸载不碰它们。
 
 #ifndef SourceDir
   #error 用 /DSourceDir=<解开的 S2Arm 目录> 指定要装的文件

@@ -21,6 +21,6 @@ G=$W/repo; mkdir -p "$G"; git -C "$G" init -q
 out=$( cd "$G" && CRASH_DIAG_DIRS=$D GATE_OUT=build/gate_out/x CRASH_KEEP_WAIT=0 crash_keep t3 "$t0" galplay "$W/w.log" )
 ck "派 gate-host：落到随结果拉回的门禁输出目录" "galplay-2026-11-05-071500.ips w.log" "$(ls "$G/build/gate_out/x/crash/t3" 2> /dev/null | LC_ALL=C sort | tr '\n' ' ' | sed 's/ $//')"
 out=$(CRASH_DIAG_DIRS=$D S2A_RUN_ROOT=$W/run CRASH_KEEP_WAIT=0 GATE_OUT= crash_keep t4 "$t0" galplay "$W/w.log")
-ck "本机：落运行区 evidence/gate_crash/<时刻>_<标签>" 1 "$(ls -d "$W"/run/s2arm/evidence/gate_crash/*_t4 2> /dev/null | wc -l | tr -d ' ')"
+ck "本机：落运行区 evidence/gate_crash/<时刻>_<标签>" 1 "$(ls -d "$W"/run/raynex/evidence/gate_crash/*_t4 2> /dev/null | wc -l | tr -d ' ')"
 echo "$([ $bad = 0 ] && echo 🟢 || echo 🔴) crash_keep 单测：5 项，不符 $bad"
 exit $((bad > 0))

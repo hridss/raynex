@@ -163,7 +163,7 @@ def yaz0enc_prebuilt():
 
 _ENC = None
 def yaz0_pack(raw, hdr):
-    """真压缩（同目录 yaz0enc.c，按源码哈希编一次缓存在 <S2A_RUN_ROOT>/s2arm/cache/widen/；启动器预编的在就用它）；编不了就退回只写字面量。"""
+    """真压缩（同目录 yaz0enc.c，按源码哈希编一次缓存在 <S2A_RUN_ROOT>/raynex/cache/widen/；启动器预编的在就用它）；编不了就退回只写字面量。"""
     global _ENC
     if INPROC:
         import ctypes
@@ -175,7 +175,7 @@ def yaz0_pack(raw, hdr):
         import tempfile
         c = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'yaz0enc.c')
         win = sys.platform == 'win32'   # Windows 出包机（#1100）：没有 cc，用 LLVM clang（或 CC）；产物带 .exe（找不到编译器会退回只写字面量，产物与 Mac 不同）
-        _ENC = yaz0enc_prebuilt() or os.path.join(os.environ.get('S2A_RUN_ROOT') or os.path.expanduser('~/.s2arm/run'), 's2arm/cache/widen', yaz0enc_name())
+        _ENC = yaz0enc_prebuilt() or os.path.join(os.environ.get('S2A_RUN_ROOT') or os.path.expanduser('~/.raynex/run'), 'raynex/cache/widen', yaz0enc_name())
         if not os.path.exists(_ENC):
             os.makedirs(os.path.dirname(_ENC), exist_ok=True)
             tmp = _ENC[:-4] + '.tmp.exe' if win else _ENC + '.tmp'

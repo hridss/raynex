@@ -87,7 +87,7 @@ def main():
     mode.add_argument('--studio', type=Path, help='DevEco Studio installation')
     mode.add_argument('--public-sdk', action='store_true',
                       help='Public OpenHarmony SDK + pinned hvigor (no DevEco/HMS); needs node on PATH and JAVA_HOME')
-    emu_home = Path(os.environ.get('OHOS_EMU_HOME', Path.home() / '.cache/s2arm-ohos-emu'))
+    emu_home = Path(os.environ.get('OHOS_EMU_HOME', Path.home() / '.cache/raynex-ohos-emu'))
     parser.add_argument('--sdk-root', type=Path, default=emu_home / 'sdk',
                         help='--public-sdk: directory containing ' + SDK_API + '/ (default $OHOS_EMU_HOME/sdk)')
     parser.add_argument('--hvigor-dir', type=Path, default=emu_home / 'hvigor',

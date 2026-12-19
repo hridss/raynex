@@ -9,7 +9,7 @@
 #   bash android/tests/vk/sim_tiers.sh no_bc ...  # 只跑点名的档（基线照跑）
 # 环境：
 #   S2A_VK_PROFILE_LAYER_DIR  已构建好的 profiles 层目录（含 VkLayer_khronos_profiles.json）；不给就按下面钉的版本构建
-#   S2A_VK_PROFILES_CACHE     构建目录（默认 ${XDG_CACHE_HOME:-~/.cache}/s2arm/vk-profiles-<版本>）
+#   S2A_VK_PROFILES_CACHE     构建目录（默认 ${XDG_CACHE_HOME:-~/.cache}/raynex/vk-profiles-<版本>）
 #   S2A_SIM_SHARD             k/n：只跑第 k 片（档在全表里的序号 % n == k；基线只在第 0 片跑）。CI 按片并行，
 #                             每档都要整套 run.sh，单个 job 串行十几档会超 30 分钟时限。
 # 退出码：0 全部符合期望；1 有档不符（测试失败）；75 环境不齐（缺系统包 / 层构建不出来），不记成测试失败。
@@ -61,7 +61,7 @@ if [ -z "$layer_dir" ]; then
     done
     python3 -c 'import jsonschema, pyparsing' 2>/dev/null || env_missing "构建 profiles 层缺 Python 模块（apt: python3-jsonschema python3-pyparsing）"
     [ -f /usr/include/json/json.h ] || [ -f /usr/include/jsoncpp/json/json.h ] || env_missing "构建 profiles 层缺 jsoncpp（apt: libjsoncpp-dev）"
-    src=${S2A_VK_PROFILES_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/s2arm/vk-profiles-${profiles_sha:0:12}}
+    src=${S2A_VK_PROFILES_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/raynex/vk-profiles-${profiles_sha:0:12}}
     # 两份 sim_tiers 同时首次构建同一缓存目录会互相踩：持锁构建，拿到锁再看一次（别人可能刚建好）
     command -v flock >/dev/null || env_missing "缺 flock（apt: util-linux）"
     mkdir -p "$(dirname "$src")"

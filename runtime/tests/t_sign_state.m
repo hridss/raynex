@@ -45,8 +45,8 @@ static NSString *sh(NSString *cmd) { NSTask *t = [NSTask new]; t.launchPath = @"
 int main(void) { @autoreleasepool {
     NSString *dir = [NSTemporaryDirectory() stringByAppendingPathComponent:[NSString stringWithFormat:@"t_sign_state.%d", getpid()]];
     [NSFileManager.defaultManager removeItemAtPath:dir error:nil];
-    H = [dir stringByAppendingPathComponent:@"home"]; ID = [H stringByAppendingPathComponent:@"Library/Application Support/S2Arm/identity"];
-    NSString *prog = [H stringByAppendingPathComponent:@"Library/Application Support/S2Arm/games/0100ABCDE0000000/program"];
+    H = [dir stringByAppendingPathComponent:@"home"]; ID = [H stringByAppendingPathComponent:@"Library/Application Support/Raynex/identity"];
+    NSString *prog = [H stringByAppendingPathComponent:@"Library/Application Support/Raynex/games/0100ABCDE0000000/program"];
     [NSFileManager.defaultManager createDirectoryAtPath:prog withIntermediateDirectories:YES attributes:nil error:nil];
     CAT = [prog stringByAppendingPathComponent:@"catalogue.json"];
     NSString *A1 = @"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1", *A2 = @"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa2", *B1 = @"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb1";

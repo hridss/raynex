@@ -14,7 +14,7 @@
 #   root_cur_in <产物根> <款>     只解析现行（老库的软链 / 实目录当场迁移成指针文件），不修剪、不钉、不起步：只读的工具用它
 #   root_gc <款>                  取现行时自动调（root_cur）：修剪旧版 + 清无主 RomFS 身份 + 死持有者 .tmp / .trash 残余；提交锁被占就跳过
 #                                 S2A_ROOT_GC_FORCE=1 越过 10 分钟节流（出包收尾当场收，pack/refresh.sh 的 tail_gc：开工的取现行刚写过节流戳）
-# 每款只留现行 + 上一版（10-19 维护者：磁盘；commit、取现行与出包收尾都修剪，#338）。根目录 S2A_ROOTS，缺省 ~/.s2arm/run/s2arm/roots。
+# 每款只留现行 + 上一版（10-19 维护者：磁盘；commit、取现行与出包收尾都修剪，#338）。根目录 S2A_ROOTS，缺省 ~/.raynex/run/raynex/roots。
 # RomFS 共享存储（11-03 维护者「火纹冷出包 30 分钟」：Switch 2 火纹 RomFS 27.4 万条目，每个阶段开工克隆整棵根、提交后删旧版，Spare-host 上各约 14 秒、7 个阶段累计 3–4 分钟）：
 #   RomFS 是不可变的游戏输入，只有播种与界面布局阶段换它的内容。各版本的 romfs 是指向 $S2A_ROOTS/.romfs_store/<款>/<身份>/ 的相对软链（../.romfs_store/<款>/<身份>），
 #   开发 / 门禁机（S2A_ROMFS_SEAL=1，tools/gate.sh 设）身份目录整棵只读（chmod a-w：阶段往 romfs 写 / 删 / 建都会 EACCES 响亮失败，改不到共享份）；
@@ -25,8 +25,8 @@
 # 禁止原地覆盖：已提交的版本目录不许再写（root_begin 对已存在的 <款>@<提交> 报红）。
 # 共享根只代表 origin/main（10-20 维护者拍板）：往共享根开新版本前核本树 HEAD 在 origin/main 上（不是分支）、阶段相关目录（runtime ios graphics translator services compat pack）干净、
 #   且不比现行的来源提交（.root_src）旧，否则拒绝——分支树按各自代码算阶段键，会和别的树轮流刷共享现行（10-20 01006F8002326000现行被三棵树乒乓，在途出包反复被并发保护作废），分支版本还会冒充现行。
-#   分支树用私有根：S2A_ROOTS=~/.s2arm/run/s2arm/roots_priv/<名>（约定放这里，维护方内部清扫器 24 小时没动就清）；某款在私有根里还没有现行时，从共享现行 clonefile 起步，只重做键变了的阶段。
-S2A_ROOTS_SHARED=${S2A_ROOTS_SHARED:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/roots}; S2A_ROOTS_PRIV=${S2A_ROOTS_PRIV:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/roots_priv}   # 单测可覆盖
+#   分支树用私有根：S2A_ROOTS=~/.raynex/run/raynex/roots_priv/<名>（约定放这里，维护方内部清扫器 24 小时没动就清）；某款在私有根里还没有现行时，从共享现行 clonefile 起步，只重做键变了的阶段。
+S2A_ROOTS_SHARED=${S2A_ROOTS_SHARED:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/roots}; S2A_ROOTS_PRIV=${S2A_ROOTS_PRIV:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/roots_priv}   # 单测可覆盖
 S2A_ROOTS=${S2A_ROOTS:-$S2A_ROOTS_SHARED}
 # macOS 保留 clonefile 复制；Linux 使用保留元数据的独立拷贝，错误直接上报。
 _root_cp() {
@@ -127,7 +127,7 @@ _root_tree_ok() {   # 本树能不能改共享现行（$1 = 款）：HEAD 是 or
   cur=$(root_cur_in "$S2A_ROOTS" "${1:-?}" 2>/dev/null); src=$(cat "$cur/.root_src" 2>/dev/null)
   [ -z "$why" ] && [ -n "$src" ] && ! git -C "$r" merge-base --is-ancestor "$src" HEAD 2> /dev/null && why="比现行的来源提交 ${src:0:9} 旧（会把现行刷回去）"
   [ -z "$why" ] && return 0
-  echo "【红】本树（$(git -C "$r" rev-parse --short HEAD)）${why}：共享产物根只代表 main，不许改共享现行。分支树用私有根：S2A_ROOTS=${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/roots_priv/<名> 再跑（从共享现行克隆起步，只重做变了的阶段）；旧 main 树先 git checkout origin/main" >&2
+  echo "【红】本树（$(git -C "$r" rev-parse --short HEAD)）${why}：共享产物根只代表 main，不许改共享现行。分支树用私有根：S2A_ROOTS=${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/roots_priv/<名> 再跑（从共享现行克隆起步，只重做变了的阶段）；旧 main 树先 git checkout origin/main" >&2
   return 1
 }
 # 克隆会带上源目录的只读权限（d2r romfs/data），先给自己写权限再删。
@@ -379,7 +379,7 @@ root_commit() {
       [ -z "${ROOT_REPLAY:-}" ] && touched=整份   # 不声明产物路径的阶段本来就不重放
       if [ -n "$touched" ] && [ -n "$ns" ] && [ -n "$ms" ] && ! _root_is_ancestor "$ns" "$ms"; then
         _root_unlock "$g"; _root_rm "$w.tmp"
-        echo "【红】$g 现行在本阶段期间已由更新的 main ${ns:0:9} 刷过（本树 ${ms:0:9}）：共享现行只许往前，丢弃 $(basename "$w")、不重放；要用本树产物走私有根 S2A_ROOTS=${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/roots_priv/<名>" >&2; return 1; fi
+        echo "【红】$g 现行在本阶段期间已由更新的 main ${ns:0:9} 刷过（本树 ${ms:0:9}）：共享现行只许往前，丢弃 $(basename "$w")、不重放；要用本树产物走私有根 S2A_ROOTS=${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/roots_priv/<名>" >&2; return 1; fi
     fi
     if [ -n "${ROOT_REPLAY:-}" ] && [ "$now" != 无 ]; then   # 产物互不重叠的并行阶段：重放到新现行（$ROOT_REPLAY 按空格分开，故意不加引号）
       _root_replay "$w.tmp" "$(root_cur "$g")" $ROOT_REPLAY || { _root_unlock "$g"; echo "【红】$g 重放 $(basename "$w") 到新现行 $now 失败" >&2; _root_rm "$w.tmp"; return 1; }

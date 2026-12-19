@@ -17,9 +17,9 @@
 #      期望：前两者 (img_ubo, 0, 152|160, True)、(img_ubo, 2, 64, None)、(img, 0, None, True)
 #   ⑤ 负向：原子落在解不出槽的成员（fp_i_tcb_10，kind ?）上仍报 reflect failed「not a resolved image binding」（放宽只放 img_ubo，不放任意成员）
 #   旧代码反证 ④：报 reflect failed「native texture atomic receiver is not a resolved image binding: fp_i_cb3_26_r32ui」
-set -u; H=$(cd "$(dirname "$0")/.." && pwd); PY=${S2A_PY:-$HOME/.s2arm/venv/bin/python3}
+set -u; H=$(cd "$(dirname "$0")/.." && pwd); PY=${S2A_PY:-$HOME/.raynex/venv/bin/python3}
 # 缺省解释器不可执行时回退 python3（11-01 审计 P2-48：原先不回退，命令替换为空、四条比较全是「实得空」，假红像反射回归）；两条都没有 = 环境未就绪，退出 75
-[ -x "$PY" ] || PY=$(command -v python3) || { echo "dmsh_reflect_test：缺 Python 解释器（${S2A_PY:-$HOME/.s2arm/venv/bin/python3} 不可执行，PATH 里也没有 python3），环境未就绪（退出 75）"; exit 75; }
+[ -x "$PY" ] || PY=$(command -v python3) || { echo "dmsh_reflect_test：缺 Python 解释器（${S2A_PY:-$HOME/.raynex/venv/bin/python3} 不可执行，PATH 里也没有 python3），环境未就绪（退出 75）"; exit 75; }
 out=$("$PY" - "$H" 2>&1 <<'PYEOF'
 import os, sys
 sys.path.insert(0, os.path.join(sys.argv[1], 'graphics/tools/direct/tests')); import dshfn

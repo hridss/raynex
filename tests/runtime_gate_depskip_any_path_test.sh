@@ -29,7 +29,7 @@ mk() {   # mk <目录>：搭一份临时仓库
   git init -q && git add -A && git -c user.email=t@t -c user.name=t commit -qm t
 }
 built() { local o=; for k in a b h; do [ -x build/tests/t_$k ] && o="$o $k"; done; echo "${o# }"; }
-fullday() { mkdir -p "$1/s2arm/gate_depskip" && : > "$1/s2arm/gate_depskip/full.$(date +%Y%m%d)"; }   # 当天这台已全跑过（否则完整门禁首跑全量）
+fullday() { mkdir -p "$1/raynex/gate_depskip" && : > "$1/raynex/gate_depskip/full.$(date +%Y%m%d)"; }   # 当天这台已全跑过（否则完整门禁首跑全量）
 mk "$T/1"; GATE_BUILD_ONLY=1 GATE_CHANGED=android/native/tests/y.c S2A_RUN_ROOT=$T/rr1 bash runtime/gate.sh > "$T/1.out" 2>&1
 ck "① 只编、只改没有组编到的安卓 C 源：一组都不编（真「$(built)」）" '[ -z "$(built)" ]'
 mk "$T/2"; GATE_BUILD_ONLY=1 GATE_CHANGED="runtime/tests/t_b.c android/native/x.c" S2A_RUN_ROOT=$T/rr2 bash runtime/gate.sh > "$T/2.out" 2>&1

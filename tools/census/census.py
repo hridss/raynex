@@ -92,7 +92,7 @@ def seed_inventory(b, inv):
     候选另含运行区普查目录（11-02 运维线：各线验证批次放 2T_B 的 s2arm_run_b/census，同级没有盘点，三四批同时整盘直读机械盘，普查拷件掉到 5 MB/s）"""
     dst = os.path.join(inv, 'inspect.tsv')
     if os.path.exists(dst): return
-    me = os.path.realpath(b); run = os.path.join(os.environ.get('S2A_RUN_ROOT', os.path.expanduser('~/.s2arm/run')), 's2arm', 'census')
+    me = os.path.realpath(b); run = os.path.join(os.environ.get('S2A_RUN_ROOT', os.path.expanduser('~/.raynex/run')), 'raynex', 'census')
     sibs = {os.path.realpath(p) for d in (os.path.dirname(os.path.abspath(b)), run) for p in glob.glob(os.path.join(d, '*', 'inventory', 'inspect.tsv'))}
     sibs = [p for p in sibs if os.path.dirname(os.path.dirname(p)) != me]
     if not sibs: return
@@ -715,7 +715,7 @@ def caliber(r):
 def fiveq_pass(b, rows):
     """五问全过款数：取我方运行区 packq/autorun/五问.tsv（贡献者机器没有这个文件 = 返回 None）同单号 <批次名>-<键> 行，
     进局 是 + 画面 / 帧率 / 满屏 / 直连 都以「过」开头"""
-    fp = os.environ.get('S2A_FIVEQ_TSV', os.path.expanduser('~/.s2arm/run/s2arm/packq/autorun/五问.tsv'))
+    fp = os.environ.get('S2A_FIVEQ_TSV', os.path.expanduser('~/.raynex/run/raynex/packq/autorun/五问.tsv'))
     if not os.path.exists(fp): return None
     bn = os.path.basename(os.path.abspath(b)); five = {r['单号']: r for r in tsv(fp)}
     n = 0

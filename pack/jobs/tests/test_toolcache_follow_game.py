@@ -35,8 +35,8 @@ class ToolCacheFollowsGame(JobCase):
         want = self.disk / "tool-cache"
         self.assertEqual(c.work_root, want)
         env = c.env()
-        self.assertEqual(Path(env["S2A_DIRECT_CACHE"]), want / "run" / "s2arm" / "cache" / "direct" / A)
-        self.assertEqual(Path(env["S2A_AOC_CACHE"]), want / "run" / "s2arm" / "cache" / "aoc")
+        self.assertEqual(Path(env["S2A_DIRECT_CACHE"]), want / "run" / "raynex" / "cache" / "direct" / A)
+        self.assertEqual(Path(env["S2A_AOC_CACHE"]), want / "run" / "raynex" / "cache" / "aoc")
         for k in ("S2A_CS_CACHE", "GAL_AIR_CACHE", "GAL_PSO_CACHE", "S2A_SHCOLLECT"):
             self.assertTrue(Path(env[k]).is_relative_to(want), k)
         self.assertTrue(library.scratch_root(c, A).is_relative_to(want))
@@ -57,17 +57,17 @@ class ToolCacheFollowsGame(JobCase):
         aoc = self.gdir / "aoc-cache" / f"t{A.lower()}-k1"
         aoc.mkdir(parents=True); (aoc / "f").write_text("dlc")
         self.job(gameId=A).env()
-        new = self.disk / "tool-cache" / "run" / "s2arm" / "cache"
+        new = self.disk / "tool-cache" / "run" / "raynex" / "cache"
         self.assertEqual((new / "direct" / A / "store" / "entry").read_bytes(), b"x" * 16)
         self.assertEqual((new / "aoc" / f"t{A.lower()}-k1" / "f").read_text(), "dlc")
         self.assertFalse((self.gdir / "direct-cache").exists())
         self.assertFalse((self.gdir / "aoc-cache").exists())
 
     def test_legacy_direct_in_default_tool_cache_adopted(self):
-        old = Path(self.c.library).resolve() / "tool-cache" / "run" / "s2arm" / "cache" / "direct" / A / "store"
+        old = Path(self.c.library).resolve() / "tool-cache" / "run" / "raynex" / "cache" / "direct" / A / "store"
         old.mkdir(parents=True); (old / "entry").write_text("kept")
         self.job(gameId=A).env()
-        self.assertEqual((self.disk / "tool-cache" / "run" / "s2arm" / "cache" / "direct" / A / "store" / "entry").read_text(), "kept")
+        self.assertEqual((self.disk / "tool-cache" / "run" / "raynex" / "cache" / "direct" / A / "store" / "entry").read_text(), "kept")
         self.assertFalse(old.exists())
 
 

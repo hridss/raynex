@@ -23,7 +23,7 @@ mac_save_prep() {
     [ "${nf:-0}" -gt 0 ] || { echo "【红】存档：调用方显式给了 S2A_SAVE_DIR=${S2A_SAVE_DIR}，但里面 0 个文件（目录不在或是空的），不起局；故意不带存档就别给 S2A_SAVE_DIR"; return 1; }
     mac_save_kind_ok "$in" "$S2A_SAVE_DIR" || return 1; echo "存档：调用方显式给了 S2A_SAVE_DIR=${S2A_SAVE_DIR}，照用：${nf} 个文件、${nb} 字节"; return 0; }
   [ -f "$in/exefs/main" ] || { echo "存档：产物根没有 exefs/main，不带存档"; return 0; }
-  bid=$(xxd -s 0x40 -l 16 -p "$in/exefs/main" 2> /dev/null); sa=${S2A_SAVES:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/saves}/${g}_$bid
+  bid=$(xxd -s 0x40 -l 16 -p "$in/exefs/main" 2> /dev/null); sa=${S2A_SAVES:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/saves}/${g}_$bid
   [ -d "$sa" ] || { echo "存档：没有 ${sa}，不带存档"; return 0; }
   local f; for f in 不兼容 待核; do [ -e "$sa/$f.txt" ] && { echo "存档：$(basename "$sa") 有 $f.txt（同 graphics/widen/scan/save_pick.sh：标了不能自动用），不带存档"; return 0; }; done
   mac_save_kind_ok "$in" "$sa" || return 1

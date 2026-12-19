@@ -4,15 +4,15 @@
 #   中转站缺钥匙 / 缺地址、OpenRouter 缺钥匙 / 额度用完 = 打「不可用」、退出 3（vision.sh 据此红停）；这一问没答出 = 退出 1
 # 视觉测试员·看图对话退路（只在 Mac 开发测试里用）：python3 vision_or.py <截图.png> <题面>  → 打印模型回答原文（vision.sh 照 claude CLI 的回答同样解析）
 # vision.sh 在本机 claude CLI 不在或没登录时用它（10-26：Spare-host / gate-host 上远端局用假家目录、ssh 会话拿不到钥匙串，claude CLI 报「Not logged in」，
-#   升级那一问整个白丢）。走 OpenRouter 的对话接口，与 Jev 同一把钥匙（~/.s2arm/.secrets/openrouter.key，不打印、不写日志）。
+#   升级那一问整个白丢）。走 OpenRouter 的对话接口，与 Jev 同一把钥匙（~/.raynex/.secrets/openrouter.key，不打印、不写日志）。
 # 顺序见下面（OpenRouter 各模型，S2A_VISION_OR_MODELS 逗号分隔），任何一档失败落下一档：Spare-host 直连外网时 Anthropic / Google / OpenAI 都回 403（10-26 实测，本机走代理才通），
 #   月之暗面 kimi-k3 直连能通；三张真截图（银河 2 存档页、创建游戏文件框、暗黑3 选难度）kimi-k3 答 TOUCH:343,420 / TOUCH:820,558 / A，与路线实测一致
 import base64, io, json, os, sys, time, urllib.error, urllib.request
 
 png, prompt = sys.argv[1], sys.argv[2]
 # 外发范围（11-01 维护者核）：每次只发这一张截图（游戏出图帧，转 JPEG）+ 题面文字；不发游戏文件 / 存档 / prod.keys / 局目录其他内容。
-# 密钥只从仓库外 ~/.s2arm/.secrets/openrouter.key 读，只进请求头；不打印、不写日志 / 局目录 / 命令行。按量计费：每次把 OpenRouter 回的费用与 token 写 stderr（进 <回答.json>.err）
-try: key = open(os.path.expanduser(os.environ.get("S2A_VISION_OR_KEY", "~/.s2arm/.secrets/openrouter.key"))).read().strip()   # S2A_VISION_OR_KEY / _OR_URL 只给单测指到假服务
+# 密钥只从仓库外 ~/.raynex/.secrets/openrouter.key 读，只进请求头；不打印、不写日志 / 局目录 / 命令行。按量计费：每次把 OpenRouter 回的费用与 token 写 stderr（进 <回答.json>.err）
+try: key = open(os.path.expanduser(os.environ.get("S2A_VISION_OR_KEY", "~/.raynex/.secrets/openrouter.key"))).read().strip()   # S2A_VISION_OR_KEY / _OR_URL 只给单测指到假服务
 except OSError: key = ""   # 没有 OpenRouter 钥匙：下面打「不可用」退出 3
 # 上传用 JPEG（质量 85、分辨率不变；同 vision_jev.py：PNG 690 KB → 90 KB，Spare-host 往返省约 1.2 秒）
 from PIL import Image
@@ -60,13 +60,13 @@ def hedged(call, text):
         if ok: return v
         live -= 1
         if live == 0: raise v
-# 中转站（自建 OpenAI 兼容接口）：钥匙 ~/.s2arm/.secrets/relay.key（S2A_VISION_RELAY_KEY 只给单测），只进请求头，不打印、不写日志；
-#   地址 S2A_VISION_RELAY_URL，没设就读仓库外 ~/.s2arm/.secrets/relay.url 第一行（第三方地址不进公开仓）
-RELAY_KEY = os.path.expanduser(os.environ.get("S2A_VISION_RELAY_KEY", "~/.s2arm/.secrets/relay.key"))
+# 中转站（自建 OpenAI 兼容接口）：钥匙 ~/.raynex/.secrets/relay.key（S2A_VISION_RELAY_KEY 只给单测），只进请求头，不打印、不写日志；
+#   地址 S2A_VISION_RELAY_URL，没设就读仓库外 ~/.raynex/.secrets/relay.url 第一行（第三方地址不进公开仓）
+RELAY_KEY = os.path.expanduser(os.environ.get("S2A_VISION_RELAY_KEY", "~/.raynex/.secrets/relay.key"))
 def relay_url():
     u = os.environ.get("S2A_VISION_RELAY_URL", "").strip()
     if u: return u
-    try: return open(os.path.expanduser("~/.s2arm/.secrets/relay.url")).readline().strip()
+    try: return open(os.path.expanduser("~/.raynex/.secrets/relay.url")).readline().strip()
     except OSError: return ""
 def ask_relay(m):
     rk = open(RELAY_KEY).read().strip(); url = relay_url()
@@ -86,10 +86,10 @@ ors = os.environ.get("S2A_VISION_OR_MODELS", "anthropic/claude-sonnet-5.5,moonsh
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import or402   # 402 / 余额不足标记（vision_jev.py / quality_check.py 共用）：永久跳过，直到删标记或换钥匙
 if os.environ.get("S2A_VISION_BACKEND", "relay") == "relay":   # 中转站（缺省）：只问中转站这一个模型（claude-sonnet-5：11-02 / 11-13 实测带图稳定、每问约 5–9 秒），不落 OpenRouter（不再充值）
     if not os.access(RELAY_KEY, os.R_OK): print(f"中转站后端不可用：没有钥匙（{RELAY_KEY}）", file=sys.stderr); sys.exit(3)
-    if not relay_url(): print("中转站后端不可用：没有地址（设 S2A_VISION_RELAY_URL，或写进 ~/.s2arm/.secrets/relay.url）", file=sys.stderr); sys.exit(3)
+    if not relay_url(): print("中转站后端不可用：没有地址（设 S2A_VISION_RELAY_URL，或写进 ~/.raynex/.secrets/relay.url）", file=sys.stderr); sys.exit(3)
     chain = [("relay", os.environ.get("S2A_VISION_RELAY_MODEL", "claude-sonnet-5"))]
 else:
-    if not key: print("OpenRouter 后端不可用：没有钥匙（~/.s2arm/.secrets/openrouter.key）", file=sys.stderr); sys.exit(3)
+    if not key: print("OpenRouter 后端不可用：没有钥匙（~/.raynex/.secrets/openrouter.key）", file=sys.stderr); sys.exit(3)
     if or402.blocked(key): print("OpenRouter 后端不可用：这把钥匙回过 402（额度用完，永久标记；删标记或换钥匙才恢复）", file=sys.stderr); sys.exit(3)
     chain = [("or", m) for m in ors]
 # 这条网络上回过 HTTP 403 的档跳过（11-01 普查：Spare-host 直连每次升级都先请求 sonnet 吃 403，145 次白跑一趟）：缓存只记 403 的「档:模型」，

@@ -8,8 +8,8 @@
 import collections, glob, os, re, struct, sys
 
 G = sys.argv[1]
-SD = os.environ.get('S2A_SCHED_DIR', os.path.expanduser('~/.s2arm/run/s2arm/sched'))
-COL = os.environ.get('S2A_SHCOLLECT', os.path.expanduser('~/.s2arm/run/s2arm/shcollect'))
+SD = os.environ.get('S2A_SCHED_DIR', os.path.expanduser('~/.raynex/run/raynex/sched'))
+COL = os.environ.get('S2A_SHCOLLECT', os.path.expanduser('~/.raynex/run/raynex/shcollect'))
 MS = float(os.environ.get('S2A_MISS_MS', '100'))
 ROW = re.compile(rb'b2 (s[0-9a-f]{16}(?:_\w+)?) (s[0-9a-f]{16}(?:_\w+)?|-) (\d+) (\d+) (-?\d+) (-?\d+) ([01])\b')
 logs = glob.glob(os.path.join(SD, 'jobs', G + '_*', 'out_*', 'host.log'))
@@ -33,7 +33,7 @@ def fnv64(t):
     return x
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'pack', 'orch'))
 import current   # noqa: E402  现行指针文件（pack/orch/current.py，只依赖标准库）
-RT = os.environ.get('S2A_ROOTS', os.path.expanduser('~/.s2arm/run/s2arm/roots'))
+RT = os.environ.get('S2A_ROOTS', os.path.expanduser('~/.raynex/run/raynex/roots'))
 root = os.environ.get('S2A_MISS_ROOT') or str(current.read(RT, G) or os.path.join(RT, G + '@现行'))   # 没有现行：下面的索引都读不到（同原先断链）
 ip = os.path.join(root, 'shaders', 'gal_pso.idx'); idx = None
 if os.path.exists(ip):

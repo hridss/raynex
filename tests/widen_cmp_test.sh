@@ -5,7 +5,7 @@
 #   ① 中间区与原图逐像素相同 → 过；② 只给 8×6 里的一格加标准差 38 的噪声（整幅约 33 dB 仍 ≥30、该格约 16 dB）→ 不过（11-01 审计 P2-74：分格最差原先只打印不判）
 set -u; H=$(cd "$(dirname "$0")/.." && pwd); T=$(mktemp -d); trap 'rm -rf "$T"' EXIT; bad=0
 ck() { if eval "$2"; then echo "通 $1"; else echo "不通 $1"; bad=1; fi; }
-PYV=$HOME/.s2arm/venv/bin/python; [ -x "$PYV" ] || PYV=python3
+PYV=$HOME/.raynex/venv/bin/python; [ -x "$PYV" ] || PYV=python3
 "$PYV" - "$T" <<'PY'
 import sys, numpy as np
 from PIL import Image

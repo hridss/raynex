@@ -54,7 +54,7 @@ public sealed partial class EnvironmentWindow
         try { return ResolvePrivateRoot(); } catch (Exception) { return Path.Combine(Path.GetTempPath(), "S2Arm"); }
     }
 
-    private static string ResolvePrivateRoot() => LibraryPaths.PrivateRootFromArgs(Environment.GetCommandLineArgs()) ?? LibraryPaths.StandardPrivateRoot;
+    private static string ResolvePrivateRoot() => LibraryPaths.PrivateRootFromArgs(Environment.GetCommandLineArgs()) ?? LibraryPaths.MigrateStandardPrivateRoot();
 
     private void StartControl()
     {

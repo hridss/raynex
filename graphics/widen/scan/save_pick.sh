@@ -5,7 +5,7 @@
 # 10-25：动森 3.0.3（新构建号）、巫师3（只有 @m1023terrace）原先只认完全同名，没有就从新游戏开场走，自动玩家进不了场景，判官全判「探测局没到 MARK」
 # 第 3 个参数（可选）给产物根：从它的 unpack.tsv 取游戏显示版本，借别的构建号的存档时，存档游戏版本明确新于它的不借（11-02 维护者 手测星露谷：
 #   1.4.4 的社区档借给 1.3.33 的包，读档就 Break，真 Switch 上同样读不了；tools/save_import.py --newer 判，读不出版本的照旧借）
-SV=${S2A_SAVES:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/saves}; G=${1:?款}; B=${2:?构建号}
+SV=${S2A_SAVES:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/saves}; G=${1:?款}; B=${2:?构建号}
 GV=$(awk -F'\t' '$1 == "display_version" {print $2}' "${3:-/nonexistent}/unpack.tsv" 2> /dev/null); TOOLS=$(cd "$(dirname "$0")/../../../tools" && pwd)
 newer() { [ -n "$GV" ] && python3 "$TOOLS/save_import.py" --newer "$1" "$GV" && { echo "save_pick：跳过 ${1##*/}（存档游戏版本新于游戏 ${GV}）" >&2; return 0; }; return 1; }
 # 标了不能自动用的存档（11-06 维护者：鬼灭社区 100% 存档在库里这一版游戏上读不了，游戏弹「请更新游戏」后整局卡死，自动局全挑中它）：

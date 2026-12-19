@@ -564,7 +564,7 @@ def shared_print(root):
 
 class Roots:
     def __init__(self, path=None, *, shared=None, repo=REPO):
-        run = Path(os.environ.get('S2A_RUN_ROOT', Path.home() / '.s2arm/run')) / 's2arm'
+        run = Path(os.environ.get('S2A_RUN_ROOT', Path.home() / '.raynex/run')) / 'raynex'
         self.shared_path = Path(os.environ.get('S2A_ROOTS_SHARED', run / 'roots')).resolve()
         self.private_path = Path(os.environ.get('S2A_ROOTS_PRIV', run / 'roots_priv')).resolve()
         configured = Path(path or os.environ.get('S2A_ROOTS', self.shared_path)).absolute()

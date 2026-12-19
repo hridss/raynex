@@ -2,7 +2,7 @@
 # 帧回放（graphics/nvn/docs/frame_replay.md）：tools/frame_replay.sh <款> <录像目录> [输出目录]
 #   用本树编出的宿主（make host，增量）把录下的一帧喂给直连回放层：不装游戏、不导航。输出 <输出目录>/shots/replay.png、host.log；
 #   打印回放每遍的渲染遍数 / 绘制笔数 / 每笔指令数，以及满屏判据红行（没有红行 = 满屏）。
-# 产物根同 维护方 entry_check.sh：${S2A_ROOTS:-~/.s2arm/run/s2arm/roots} 里 <款> 的现行版本（S2A_ROOT_TAG=<标签> 时取版本目录 <款>@<标签>；着色器库 / 映射表从这里读，只读不改）。
+# 产物根同 维护方 entry_check.sh：${S2A_ROOTS:-~/.raynex/run/raynex/roots} 里 <款> 的现行版本（S2A_ROOT_TAG=<标签> 时取版本目录 <款>@<标签>；着色器库 / 映射表从这里读，只读不改）。
 # 录像含游戏数据：录像目录与输出目录都不许在仓库里。环境：S2A_FRAME_REPLAY_N（遍数，缺省 3）
 set -u
 G=${1:?款}; REC=$(cd "${2:?录像目录}" 2>/dev/null && pwd) || { echo "🔴 录像目录 $2 不存在"; exit 2; }

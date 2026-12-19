@@ -6,7 +6,7 @@
 #   ② 同一进程调两次：第二次返回 0（空操作），N=1 时也不自锁
 #   ③ exec：pid 不变、锁 fd 随 exec 关掉（名额已放），新程序重拿到 1，不是空操作 0；fork：子进程 pid 不同、继承父的锁，N=2 时自己另拿到 2
 #   ④ S2A_MTL_SLOTS=0：返回 0、不建目录
-#   ⑤ 没设 S2A_MTL_SLOT_DIR、HOME 下也没有 .s2arm/run/s2arm（玩家机器）：返回 0、什么都不建
+#   ⑤ 没设 S2A_MTL_SLOT_DIR、HOME 下也没有 .raynex/run/raynex（玩家机器）：返回 0、什么都不建
 #   ⑥ 持有者被 kill -9：名额由内核放回，N=1 时后来者拿名额不阻塞（量 take 本身，不含起进程）
 #   ⑦ 接线：gal_core.m 的 nxgal_init、nvn_mtl.m 的 mtl_init 都在 MTLCreateSystemDefaultDevice 之前调 s2a_mtl_slot_take
 set -u

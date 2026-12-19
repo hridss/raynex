@@ -177,8 +177,8 @@ class AndroidDeliveryTest(unittest.TestCase):
         home = self.base / 'home'; home.mkdir()
         ssd = self.base / 'Volumes/SSD/out'; ssd.mkdir(parents=True)
         inside = home / 'out'; inside.mkdir()
-        self.assertEqual(mod.build_parent(ssd, home, 'Darwin'), home / '.cache/s2arm-android-build')
-        self.assertTrue((home / '.cache/s2arm-android-build').is_dir())
+        self.assertEqual(mod.build_parent(ssd, home, 'Darwin'), home / '.cache/raynex-android-build')
+        self.assertTrue((home / '.cache/raynex-android-build').is_dir())
         self.assertEqual(mod.build_parent(inside, home, 'Darwin'), inside)
         self.assertEqual(mod.build_parent(ssd, home, 'Linux'), ssd)
 

@@ -7,7 +7,7 @@
 # REW_C 未设置时按出包同一入口取（pack/rewriter.py c-path），与 rewrite_c_gate_test.sh 相同；取不到判红。产物对金样（tests/rewrite_golden.py）。
 set -euo pipefail
 H=$(cd "$(dirname "$0")/.." && pwd)
-PY=${S2A_PY:-${PY:-$HOME/.s2arm/venv/bin/python3}}
+PY=${S2A_PY:-${PY:-$HOME/.raynex/venv/bin/python3}}
 [ -x "$PY" ] || PY=python3
 export PY
 # 与 tests/rewrite_signed_jt_test.py 的 find_objcopy_nm 同一组名字。一对都没有就跳过，不去编 C 改写器。

@@ -7,7 +7,7 @@
   ① 全仓：盘符 + 出包机布局目录 s2a（如 D:\\s2a、R:/s2a、U:\\s2a_resident）；macOS 本机用户临时目录 /private/var/folders/<两位>/<随机段>
      （每台机器、每个用户不同；11-28 私有工具 safe_rm 18 处写死换机前那台的，换机后临时目录清扫与测试沙箱里的删除全被拒）
   ② 非测试代码：R: / T: / U: 盘开头的绝对路径（出包机专用盘，玩家机和系统都不用）；/Users/<名字>（放行 player、synthetic 等占位名）
-  ③ 私有规则表（环境变量 S2A_PRIVATE_SCAN_RULES 或 ~/.config/s2arm/scan_private_rules.json 的 machine_path_rules：正则列表，如出包机用户名）：全仓；
+  ③ 私有规则表（环境变量 S2A_PRIVATE_SCAN_RULES 或 ~/.config/raynex/scan_private_rules.json 的 machine_path_rules：正则列表，如出包机用户名）：全仓；
      表不在就跳过这一条（公开仓不写具体用户名），打一行提示
   测试代码（tests/、*/tests/、*.Tests/、UI.Snapshots、test_* / *_test.*）只查 ① ③：夹具里的假路径（R:\\lib、家目录假名）是故意造的。
   行尾写 hardcoded-path-ok 的行放行（扫描器自己的坏样例等）。上游原样代码（compat/tree、third_party）不扫。
@@ -39,7 +39,7 @@ def is_test(rel):
 
 
 def private_rules():
-    p = Path(os.environ.get("S2A_PRIVATE_SCAN_RULES") or Path.home() / ".config/s2arm/scan_private_rules.json")
+    p = Path(os.environ.get("S2A_PRIVATE_SCAN_RULES") or Path.home() / ".config/raynex/scan_private_rules.json")
     try:
         pats = json.loads(p.read_text(encoding="utf-8")).get("machine_path_rules") or []
     except (OSError, ValueError):

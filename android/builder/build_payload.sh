@@ -33,7 +33,7 @@ cd -- "$(dirname -- "$0")/../.."
 ROOT=$PWD
 
 # 出包环境的输入缓存：nixport 的 rootfs（payload-arm64.tar.gz）+ .NET SDK 压缩包
-BUILDER_CACHE=${S2A_BUILDER_CACHE:-${HOME}/.s2arm/android/builder-cache}
+BUILDER_CACHE=${S2A_BUILDER_CACHE:-${HOME}/.raynex/android/builder-cache}
 # rootfs（NixPort/nixport-rootfs 的 payload-arm64，Debian 13 trixie + 安卓用 glibc 补丁）与 .NET SDK 压缩包：
 #   出处 / 哈希 / 许可都在 android/builder/inputs.lock，fetch_inputs.sh 按它下载并核对，不用缓存里别的版本。
 bash "$ROOT/android/builder/fetch_inputs.sh" nixport-payload-arm64 dotnet-sdk-10.0.403-linux-arm64

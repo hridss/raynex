@@ -13,7 +13,7 @@ result = ensure(shell_id, cache_dir, base_url, offline=False)
 # result.hit: bool，是否复用了已有完整版本（含并发发布的赢家）
 ```
 
-`shell_id` 必须是游戏要求的 16 位小写十六进制原值。本工具不推断游戏包格式、不访问 `latest`、不拿其他版本顶替。`cache_dir=None` 时读 `S2A_SHELL_CACHE`，未设置则用 `<S2A_RUN_ROOT 或 ~/.s2arm/run>/s2arm/cache/shells`。`base_url` 由调用者显式传入，没有内置地址或自动回退地址；命中缓存或离线请求可传 `None`。
+`shell_id` 必须是游戏要求的 16 位小写十六进制原值。本工具不推断游戏包格式、不访问 `latest`、不拿其他版本顶替。`cache_dir=None` 时读 `S2A_SHELL_CACHE`，未设置则用 `<S2A_RUN_ROOT 或 ~/.raynex/run>/raynex/cache/shells`。`base_url` 由调用者显式传入，没有内置地址或自动回退地址；命中缓存或离线请求可传 `None`。
 
 ```sh
 python3 -I -B pack/shell/cache.py --shell-id <壳编号> --cache-dir <缓存目录> --base-url <HTTPS发布根> --json

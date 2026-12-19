@@ -112,7 +112,7 @@ def scan_conflicts(stats, trainlog, days, extra):
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--md', action='store_true'); ap.add_argument('--days', type=int, default=14)
-    ap.add_argument('--conflicts'); ap.add_argument('--trainlog', default=os.path.expanduser('~/.s2arm/run/s2arm/train/train.log'))
+    ap.add_argument('--conflicts'); ap.add_argument('--trainlog', default=os.path.expanduser('~/.raynex/run/raynex/train/train.log'))
     ap.add_argument('--where', help='列出某模块的平台行位置（模块名精确匹配）')
     ap.add_argument('--root', help='扫这棵树（缺省本仓库；门禁用来扫基线导出的目录）')
     ap.add_argument('--gate', help='基线树目录：本树的我方平台行 / 按名找导出比它多就退出 1（只减不增门禁）')

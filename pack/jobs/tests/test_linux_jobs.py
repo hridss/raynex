@@ -196,7 +196,7 @@ class DarlingCarry(unittest.TestCase):
             self.assertEqual(env["PATH"], "/x")
             self.assertFalse([k for k in env if k.startswith("S2A_") and not k.startswith(("S2A_DARLING_", "S2A_METAL_"))])
             negctl(self)
-            # 负对照：改前的名单带不回安装前缀与挂载点，_linux_metal_ready 落到 ~/.local/share/S2Arm/darling、判没装
+            # 负对照：改前的名单带不回安装前缀与挂载点，_linux_metal_ready 落到 ~/.local/share/Raynex/darling、判没装
             old = ("S2A_METAL_BACKEND", "S2A_METAL_TOOLCHAIN", "S2A_METAL_SHIM",
                    "S2A_DARLING_SERVER", "S2A_DARLING_ROOT", "S2A_DARLING_PROOT", "S2A_DARLING_BIND")
             self.assertEqual([k for k in self.NEED if k not in old], ["S2A_DARLING_INSTALL", "S2A_DARLING_GUEST"])

@@ -103,7 +103,7 @@ final class LibraryChangeTests: XCTestCase {
         let prefs = box.privateRoot.appendingPathComponent("preferences.json")
         try Data(#"{"library":"/old","libraryId":"old-id","developerDir":"/X","docked":true}"#.utf8).write(to: prefs)
         let runner = FakeRunner()
-        runner.script = { _ in ([result(#"{"library":"/Users/player/Games/S2Arm 游戏库","libraryId":"new-id"}"#)], 0, false) }
+        runner.script = { _ in ([result(#"{"library":"/Users/player/Games/Raynex 游戏库","libraryId":"new-id"}"#)], 0, false) }
         let c = client(box, runner)
         let library = try await LibraryProvider(client: c).change(to: URL(fileURLWithPath: "/Users/player/Games/Raynex 游戏库"))
         let req = runner.starts.first?.request ?? [:]

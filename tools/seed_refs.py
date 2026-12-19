@@ -6,7 +6,7 @@
 扫描目录：
   S2A_ROOTS       冒号分隔，若给则完全替换默认列表（单测与 gc 用）
   S2A_ROOTS_SHARED  冒号分隔，追加到默认或 S2A_ROOTS（gc 远端模式传 rpack 根用）
-默认：~/.s2arm/run/s2arm/roots、~/.s2arm/run/s2arm/roots_priv（11-05 起不再含外接 SSD：S2A_SSD 已挪给Windows 出包机）"""
+默认：~/.raynex/run/raynex/roots、~/.raynex/run/raynex/roots_priv（11-05 起不再含外接 SSD：S2A_SSD 已挪给Windows 出包机）"""
 import os, sys
 
 
@@ -17,8 +17,8 @@ def _root_dirs():
     else:
         home = os.path.expanduser('~')
         dirs = [
-            os.path.join(home, '.s2arm', 'run', 's2arm', 'roots'),
-            os.path.join(home, '.s2arm', 'run', 's2arm', 'roots_priv'),
+            os.path.join(home, '.raynex', 'run', 'raynex', 'roots'),
+            os.path.join(home, '.raynex', 'run', 'raynex', 'roots_priv'),
         ]
     shared = os.environ.get('S2A_ROOTS_SHARED', '')
     if shared:

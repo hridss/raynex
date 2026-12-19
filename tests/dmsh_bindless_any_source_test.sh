@@ -10,7 +10,7 @@
 #   ② 对照：句柄直接是 c[3][0]（MOV R4, c[3][0]；TEX.B）→ 改前改后都走常量缓冲绑定：贴图 cbuf_slot 3、handle 0、数组 1，没有该备注
 #   ③ 图像存储 SUST.B（1D 缓冲图像 / 2D 图像），句柄 = c[3][0] + 0x10 → 期望 images 恰一项、数组长 2^20（贴图池长，宿主 nvn_mtl.m 按元素类型建可写图像表）
 # 旧代码反证：传改动前的 dmsh_xlate.dll，① 必红（备注有「Failed to find handle source」、没有贴图、SPIR-V 没有取样），② 照常通。
-set -u; H=$(cd "$(dirname "$0")/.." && pwd); PY=${S2A_PY:-$HOME/.s2arm/venv/bin/python3}
+set -u; H=$(cd "$(dirname "$0")/.." && pwd); PY=${S2A_PY:-$HOME/.raynex/venv/bin/python3}
 [ -x "$PY" ] || PY=$(command -v python3) || { echo "dmsh_bindless_any_source_test：缺 Python，环境未就绪（退出 75）"; exit 75; }
 DN=${DOTNET:-$HOME/.dotnet/dotnet}; [ -x "$DN" ] || DN=$(command -v dotnet) || { echo "dmsh_bindless_any_source_test：缺 dotnet，环境未就绪（退出 75）"; exit 75; }
 DLL=${1:-$H/translator/dmsh_xlate_bin/dmsh_xlate.dll}

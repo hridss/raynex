@@ -47,7 +47,7 @@ hung_report() {
   [ $n = 0 ] && echo "被停时没有在跑的组（停在组外：前置构建 / 判定 / 记耗时）"
 }
 trap 'echo "原生层单测钩子被停（信号）：$(date +%T)"; hung_report; exit 143' TERM INT
-TF=${S2A_NATIVE_GATE_TIMES:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/cache/native_gate_times}; mkdir -p "${TF%/*}" 2> /dev/null || TF=   # 各组上次耗时（派发排序用，见 run_groups）。放树外：门禁每步 git clean -fdx，放 build/ 下永远读不到、「慢组先派」退回按名字排；只影响派发顺序，不影响判红绿；写法是临时文件 + 原子 mv，多树并发写安全
+TF=${S2A_NATIVE_GATE_TIMES:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/cache/native_gate_times}; mkdir -p "${TF%/*}" 2> /dev/null || TF=   # 各组上次耗时（派发排序用，见 run_groups）。放树外：门禁每步 git clean -fdx，放 build/ 下永远读不到、「慢组先派」退回按名字排；只影响派发顺序，不影响判红绿；写法是临时文件 + 原子 mv，多树并发写安全
 # 透过软链写到它指向的那份（12-03）：门禁槽 HOME 的 cache/native_gate_times 是指向门禁参照家目录共享那份的软链，
 #   原先 mv 到 $TF 本身把软链换成本槽的真文件，门禁准备下一步再链回、换下的真文件留成副本（12-03 一天 10 个）。
 #   读写都落到软链最终指向的真路径（最多跟 8 层），临时文件建在同一目录，mv 照旧原子；软链本身不动
@@ -210,7 +210,7 @@ depskip() {   # depskip <键…>：可跳过的组（空格分隔）；不跳就
       } <<< "$hs"
     fi; fi
   [ ${#c[@]} -gt 0 ] || { [ -n "$bo" ] && [ ${#h[@]} -gt 0 ] && echo "$*"; return 0; }   # 只编：改的头文件没有源用到 → 一组都不用编
-  st=${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/gate_depskip; day=$(date +%Y%m%d); mkdir -p "$st" 2> /dev/null || return 0
+  st=${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/gate_depskip; day=$(date +%Y%m%d); mkdir -p "$st" 2> /dev/null || return 0
   [ -n "$bo" ] || [ -f "$st/full.$day" ] || { : > "$st/full.$day"; return 0; }   # 每天这台机器第一次：全跑（只编不做这一步：编译结果不随天变）
   # 缓存键带格式版本（v2：清单改存相对路径 + 共用前置清单）：旧版缓存里是绝对路径，跟 GATE_CHANGED 的相对路径永远对不上 → 有清单的组一律被跳（11-27 假绿根因）
   key=$({ cat Makefile */build.mk runtime/tests/mk/*.mk 2> /dev/null; echo depskip-v2; } | shasum | cut -c1-16); cd=$st/src.$key

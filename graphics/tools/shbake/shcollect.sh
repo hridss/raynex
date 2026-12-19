@@ -8,7 +8,7 @@
 #   只在本机用，不分发（内容是游戏的着色器代码）。
 set -u
 G=${1:?款}; shift; H=$(cd "$(dirname "$0")" && pwd); R=$(cd "$H/../../.." && pwd)
-COL=${S2A_SHCOLLECT:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/shcollect}; SD=${S2A_SCHED_DIR:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/sched}
+COL=${S2A_SHCOLLECT:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/shcollect}; SD=${S2A_SCHED_DIR:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/sched}
 SB=${S2A_SHBAKE:-$R/build/shbake/S2A.ShBake}
 # 不在这里编 S2A.ShBake（九款刷新并行时同一工程并发编会互踩 obj/）：现有二进制不认 guest-new（旧版 / 没编过）→ 本次不收、退出 0，shader_pack.sh 编好后下次刷新再收
 "$SB" guest-new /nonexistent 2>&1 | grep -q '没有 shared.toc' || { echo "【黄】shcollect：$SB 不认 guest-new（没编或旧版），本次不收"; exit 0; }

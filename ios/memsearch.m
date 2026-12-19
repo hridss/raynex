@@ -5,7 +5,7 @@
 //   结果写 Documents/memsearch_out.txt：命中数，前 200 个「堆+偏移 = 值」，以及离 S2A_MEMSEARCH_REF（缺省 0x5C27B318，奥德赛 9999 Coins Save 1）最近的几处与差值。
 //   只读常驻页（mincore），读一律经 vm_read_overwrite（页被写跟踪改成不可读也只是读失败，不崩），不在游戏线程上跑。
 #import <Foundation/Foundation.h>
-#include "s2a_docs.h"   // s2a_container_docs：容器文档根（Apple TV 在 Library/Caches/S2Arm）
+#include "s2a_docs.h"   // s2a_container_docs：容器文档根（Apple TV 在 Library/Caches/Raynex）
 #include <mach/mach.h>
 #include <sys/mman.h>
 #include <sys/stat.h>

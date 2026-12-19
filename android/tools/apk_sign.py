@@ -3,7 +3,7 @@
 
 RSA / DER / 自签证书 / v2 签名块的写法改编自 nx2android（nxnative/dm/android/apk/apksign.py，
 MIT License，Copyright (c) 2026 seedds；许可全文见 THIRD_PARTY_LICENSES.md）。本文件的改动：
-签名钥按机器一份存进 ~/.s2arm/android/signing-key.json（换钥后机上已装的同款覆盖不了），
+签名钥按机器一份存进 ~/.raynex/android/signing-key.json（换钥后机上已装的同款覆盖不了），
 签名对象改成磁盘上的 ZIP 文件（大包不整份读进内存）。
 
   apk_sign.py key [<钥文件>]         打印证书 SHA-256（没有就先生成）
@@ -111,7 +111,7 @@ def make_cert(k, common_name='Raynex player build'):
 
 # ---------------- 本机签名钥 ----------------
 def default_key_path():
-    return Path.home() / '.s2arm' / 'android' / 'signing-key.json'
+    return Path.home() / '.raynex' / 'android' / 'signing-key.json'
 
 
 def load_or_create_key(path=None):

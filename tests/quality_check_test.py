@@ -92,7 +92,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 os.environ['S2A_QC_PROVIDER'] = 'none'   # 不调看图判官：画面 / 直连默认启动记没数据，其余照判
 R = os.path.join(T, 'run'); os.makedirs(os.path.join(R, 'shots_ap'))
 HOMEP, DEV, MAIL = '/' + 'Users' + '/alice', '00008130' + '-' + '001A2B3C4D5E6F70', 'a' + '@' + 'b.com'
-TMPP, VOL, TILDE = '/var/' + 'folders/nw/1t1m5nc1/C/x.data', '/Vol' + 'umes/新加卷/游戏.xci', '~' + '/.s2arm/run/s2arm/census/w/game.tsv'   # 10-29 冷启动演练：Mac 局整段家目录路径 / 临时目录 / 外接盘   # 运行时拼：仓库文本里不放完整的路径 / 设备号 / 邮箱样（公开仓扫描）
+TMPP, VOL, TILDE = '/var/' + 'folders/nw/1t1m5nc1/C/x.data', '/Vol' + 'umes/新加卷/游戏.xci', '~' + '/.raynex/run/raynex/census/w/game.tsv'   # 10-29 冷启动演练：Mac 局整段家目录路径 / 临时目录 / 外接盘   # 运行时拼：仓库文本里不放完整的路径 / 设备号 / 邮箱样（公开仓扫描）
 open(f'{R}/host.log', 'w').write('程序号 0100152000022000\n构建号 158c0c7399aabd7bf83795c2ef3484c7\n路径 ' + HOMEP + '/Raynex/x 设备 ' + DEV + ' '
                                  '容器 /private/var/containers/Bundle/Application/DB757E4D-2CD9-4C1F-A263-C227D60EB38C/Raynex.app 邮箱 ' + MAIL + ' ip 10.1.2.3 key sk-or-v1-abcdefabcdefabcdef1234\n'
                                  '直连：出图层已挂到根视图 2867x1320 像素（宽高比 2.172）\niOS 壳：x 屏幕 2867x1320 像素\n' + '缓存 ' + TMPP + ' 源 ' + VOL + ' 参数（' + TILDE + '）\n')

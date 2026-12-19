@@ -6,7 +6,7 @@ launchers/shared/glossary.json 的固定译法，经 Claude API（ANTHROPIC_BASE
 写两处（只补缺的键，人工改过的保留）：
   launchers/shared/l10n/<语言>.json            launcher（按 id）/ text（按简中原句）
   launchers/macos/frontend/l10n/<语言>.json     Mac 前端文案（同 en.json 的键）
-翻过的句子缓存在 ~/.cache/s2arm-l10n/<语言>.json，中途断了重跑接着翻。
+翻过的句子缓存在 ~/.cache/raynex-l10n/<语言>.json，中途断了重跑接着翻。
 
 用法：python3 tools/l10n_translate.py ja|es|fr [--model claude-sonnet-5-5] [--workers 8]
       python3 tools/l10n_translate.py ios ja|es|fr      iOS 宿主字符串表 + 游戏库界面 xcstrings
@@ -146,7 +146,7 @@ def write_strings(path, header, rows):
 def translate_all(lang, pairs, model, workers):
     """pairs: {英文: 简中参考} → {英文: 译文}（共用同一份缓存）"""
     base, key = settings()
-    cache_path = Path.home() / ".cache/s2arm-l10n" / f"{lang}.json"
+    cache_path = Path.home() / ".cache/raynex-l10n" / f"{lang}.json"
     cache_path.parent.mkdir(parents=True, exist_ok=True)
     cache = json.loads(cache_path.read_text(encoding="utf-8")) if cache_path.exists() else {}
     todo = [en for en in pairs if en not in cache and LETTERS.search(en)]
@@ -244,7 +244,7 @@ def main(argv):
     workers = int(argv[argv.index("--workers") + 1]) if "--workers" in argv else 8
     base, key = settings()
     launcher, text, front = sources()
-    cache_path = Path.home() / ".cache/s2arm-l10n" / f"{lang}.json"
+    cache_path = Path.home() / ".cache/raynex-l10n" / f"{lang}.json"
     cache_path.parent.mkdir(parents=True, exist_ok=True)
     cache = json.loads(cache_path.read_text(encoding="utf-8")) if cache_path.exists() else {}
     keep = lambda en: not LETTERS.search(en)   # 没有字母的（纯符号 / 数字 / 占位符）原样

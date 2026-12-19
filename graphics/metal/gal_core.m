@@ -1977,7 +1977,7 @@ NXGAL_API void nxgal_warm_internal(void) { GAL_API_LOCK();
 }
 // ---------- 后台编译入口（10-22）----------
 // MTL4Compiler 挂了序列化器（设备归档）后走异步接口（completionHandler）会在 Metal 内部段错误（MTLHashKey::getHashTools；Mac 26.4 最小复现
-//   ~/.s2arm/run/s2arm/gfxsh/linked/p2/p4.m：不挂 4/4 成、挂 2/2 崩），所以渲染器的后台编译一律在自己的队列上调同步接口。
+//   ~/.raynex/run/raynex/gfxsh/linked/p2/p4.m：不挂 4/4 成、挂 2/2 崩），所以渲染器的后台编译一律在自己的队列上调同步接口。
 //   同时最多 2 条（不和渲染线程抢核：判据「后台编译不掉帧格、不升能耗」）；blk 拿到当前主编译器
 //   设备归档开着时 blk 拿到的是挂序列化器的那个编译器（后台编的都收进归档），编译期间持读锁：序列化器写盘与同一编译器上的并发现编撞车会在 Metal 内部段错误
 //   （10-22 测试设备1 动森 10 秒防抖写盘处 dispatch_data_create_map 崩两局；Mac 最小复现 p2/p5.m：同编译器并发 2/2 崩、另一编译器并发 3/3 不崩），写盘持写锁。
@@ -2021,7 +2021,7 @@ static NSString *pso_dev_default_root(void) {
 //   包键 = 着色器目录的 shader_pack.key（出包 stage_shaders.sh 写），没有就用 gal_pso.idx 的大小 + 修改时间。
 // 收：登记着色器包时另建一个挂序列化器（只收二进制）的编译器，后台编的（gal_compile_bg：链接版背后的完整版、特化结果按完整描述、桩、函数体）都用它、都收；
 //   渲染线程上阻塞现编的那条走主编译器（不挂序列化器，不等写盘），编完另交后台再编一次收进来（dev_capture）。
-//   Mac 实测（~/.s2arm/run/s2arm/gfxsh/linked/p2、p3）：写一次即清空、之后只收新的；特化结果不收 → 特化后按完整描述后台再编一条让它收（gal_pso_dev_capture）；
+//   Mac 实测（~/.raynex/run/raynex/gfxsh/linked/p2、p3）：写一次即清空、之后只收新的；特化结果不收 → 特化后按完整描述后台再编一条让它收（gal_pso_dev_capture）；
 //   每条约 22 KB，写盘约 3.4 ms / 条；带序列化器现编每条 8.2 → 12.6 ms（40 条交替）。挂序列化器后不能走 Metal 异步接口（见 gal_compile_bg）
 // 写：有新条目时防抖 10 秒在后台串行队列写一个新文件 dev.<毫秒>.bin，同时往 dev.idx 追加「键串 FNV-1a 64 → 文件」行；进后台（nxgal_gpu_hold 关闸）立刻写；nxgal_shutdown 也写。
 //   iOS 杀进程不走正常退出，所以不能只靠退出时写。不裁剪、不淘汰（10-22 维护者：盘大，多存换速度划得来）

@@ -10,14 +10,14 @@
 # 选中后导出：SW_DEVICE（CoreDevice 标识，devicectl 用）、SW_IOS_UDID（硬件 UDID，ideviceinfo 用）、DEVNAME、
 #   SW_DEVLOCK_DIR / SW_DEVLOCK_QUEUE / SW_DEVBATTERY_LOCKS / DEVBATTERY_DIR（该机的锁与设备状态目录；后两个是历史名，11-13 电量闸已删，不再读电量）。
 # 锁目录沿用旧库 / 研究员正在用的那两把（10-19 核过 维护方工具），新旧工具同时上机也互斥：
-#   测试设备1 在本机：~/sw-work/run/ios/device.lock；测试设备2 在 gate-host：~/.s2arm/run/devq2/device2.lock。
+#   测试设备1 在本机：~/sw-work/run/ios/device.lock；测试设备2 在 gate-host：~/.raynex/run/devq2/device2.lock。
 # 选机前核 devicectl 看得到（11-12 维护者：测试设备2 只走局域网（devicectl：connected / localNetwork），idevice_id -l 看不到它，原先「必须在本机 USB 上」让它永远挑不中）：
 #   USB 或局域网都算，devicectl list devices 里这台是 available / connected 即可（11-13 电量闸已删：设备只看在不在线，不读电量）。S2A_DEVICE_NO_USB_CHECK=1 跳过（单测用）；
 #   S2A_DEVICECTL_LIST=<命令> 换掉 devicectl 列表（单测用）
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/machine.sh"
 _S2A_DEV_CODE_PHONE=00000000-0000000000000000
 _S2A_DEV_CODE_LIST="1|测试设备1|00000000-0000000000000001|00000000-0000-0000-0000-000000000001|$HOME/sw-work/run/ios/device.lock|$HOME/sw-work/run/ios|iphone
-2|测试设备2|00000000-0000000000000002|00000000-0000-0000-0000-000000000002|${S2A_RUN_ROOT:-$HOME/.s2arm/run}/devq2/device2.lock|${S2A_RUN_ROOT:-$HOME/.s2arm/run}/devq2/battery|iphone"
+2|测试设备2|00000000-0000000000000002|00000000-0000-0000-0000-000000000002|${S2A_RUN_ROOT:-$HOME/.raynex/run}/devq2/device2.lock|${S2A_RUN_ROOT:-$HOME/.raynex/run}/devq2/battery|iphone"
 if [ "${S2A_DEVICES_NO_LOCAL:-0}" = 1 ]; then
   S2A_DAILY_PHONE=$_S2A_DEV_CODE_PHONE; S2A_DEVICES=$_S2A_DEV_CODE_LIST
 else
@@ -51,7 +51,7 @@ s2a_device_load() {
   echo "$n"; }
 # 选机：s2a_device_pick <any|iphone|duo> [包名] → 打出机号。候选 = 该类里在本机 USB 上的（单测 S2A_DEVICE_NO_USB_CHECK=1 不核）、调度没暂停的（sched/pause/<机号>）；
 #   按（负载，没装这款容器，机号）取最小；同包名的容器记录 = 调度的现装登记 <调度目录>/installed/<机号>_<包名>（记忆 place-game-on-device-with-container-1102）。
-#   选中即在 <锁>.claim/ 记一个占位（调用方 pid），取锁排号时 维护方工具 清掉；两家同时选不会挤到同一台（选机整段在 ~/.s2arm/devpick 互斥里）
+#   选中即在 <锁>.claim/ 记一个占位（调用方 pid），取锁排号时 维护方工具 清掉；两家同时选不会挤到同一台（选机整段在 ~/.raynex/devpick 互斥里）
 _s2a_dc_list() {   # devicectl 看得到的设备列表（一行一台，原文）；本机没 timeout 时直接跑
   if [ -n "${S2A_DEVICECTL_LIST:-}" ]; then bash -c "$S2A_DEVICECTL_LIST" 2> /dev/null; return; fi
   local tb; tb=$(command -v timeout || command -v gtimeout)
@@ -59,15 +59,15 @@ _s2a_dc_list() {   # devicectl 看得到的设备列表（一行一台，原文�
 # 在线 = 这台那一行的状态是 available / available (paired) / connected 整词（11-13：原先子串匹配，「unavailable」里也含 available，把不可用的设备当在线挑中）
 _s2a_dc_seen() { printf '%s\n' "$1" | grep -F -- "$2" | grep -qE '(^|[[:space:]])(available|connected)([[:space:]]|$)'; }   # <列表> <UDID>
 s2a_device_pick() {
-  local spec=${1:-any} b=${2:-} sd=${S2A_SCHED_DIR:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/sched} n best= bk= k ld u p mx=${S2A_DEVICE_PICK_LOCK:-$HOME/.s2arm/devpick} i L
+  local spec=${1:-any} b=${2:-} sd=${S2A_SCHED_DIR:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/sched} n best= bk= k ld u p mx=${S2A_DEVICE_PICK_LOCK:-$HOME/.raynex/devpick} i L
   [ -n "${S2A_TEST_ROOT:-}" ] && mx=$S2A_TEST_ROOT/devpick
   local mxp=; source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/plock.sh"; PLOCK_POLL_S=0.1 plock_take "$mx.flock" 10 && mxp=$PLOCK_PID   # 内核文件锁（tools/plock.sh）：持锁者退出（含 kill -9）内核即放锁；原 mkdir 锁在「建了锁目录、还没写 pid」时被杀会让后来者永远干等
   local dcl=; [ "${S2A_DEVICE_NO_USB_CHECK:-0}" != 1 ] && dcl=$(_s2a_dc_list)
   for n in $(s2a_device_ids "$spec"); do
     [ -f "$sd/pause/$n" ] && continue
     # 设备独占名单（11-13：某台测试设备归某条线独占、维护者的日常手机永不选）：自动选机一律跳过，点名机号不受影响。
-    #   表 S2A_DEVICE_EXCLUSIVE（缺省 ~/.s2arm/devices/exclusive.tsv，# 开头为注释），第一列硬件 UDID；没有这个文件 = 不跳过
-    grep -v '^#' "${S2A_DEVICE_EXCLUSIVE:-$HOME/.s2arm/devices/exclusive.tsv}" 2> /dev/null | cut -f1 | grep -qxF "$(s2a_device_field "$n" udid)" && continue
+    #   表 S2A_DEVICE_EXCLUSIVE（缺省 ~/.raynex/devices/exclusive.tsv，# 开头为注释），第一列硬件 UDID；没有这个文件 = 不跳过
+    grep -v '^#' "${S2A_DEVICE_EXCLUSIVE:-$HOME/.raynex/devices/exclusive.tsv}" 2> /dev/null | cut -f1 | grep -qxF "$(s2a_device_field "$n" udid)" && continue
     if [ "${S2A_DEVICE_NO_USB_CHECK:-0}" != 1 ]; then u=$(s2a_device_field "$n" udid); _s2a_dc_seen "$dcl" "$u" || continue; fi
     ld=$(s2a_device_load "$n"); k=$(printf '%04d%d%02d' "$ld" "$([ -n "$b" ] && [ -f "$sd/installed/${n}_$b" ] && echo 0 || echo 1)" "$n")
     { [ -z "$bk" ] || [ "$k" \< "$bk" ]; } && { bk=$k; best=$n; }
@@ -76,9 +76,9 @@ s2a_device_pick() {
   plock_release "$mxp"; [ -n "$best" ] || { echo "【红】没有可用的 ${spec} 测试设备（都不在 devicectl 列表里（USB / 局域网都没连上）或调度暂停中）" >&2; return 1; }
   echo "$best"; }
 # 登记过的测试设备按硬件 UDID 在「自有设备」那条路认的位置登一份它的锁与电量目录（11-13：一条线没读到设备表——工作树找不到 machine.local，
-#   名单是占位——就走 S2A_DEVICE_OWN=1 的自有设备路径，对同一台测试设备另起一把锁 ~/.s2arm/devices/<UDID>/device.lock，和按名单取锁的线同时上机）。
+#   名单是占位——就走 S2A_DEVICE_OWN=1 的自有设备路径，对同一台测试设备另起一把锁 ~/.raynex/devices/<UDID>/device.lock，和按名单取锁的线同时上机）。
 #   名单路径每次选中都写 <自有设备根>/<UDID>/registered.tsv（锁目录 \t 电量目录）；自有设备路径见到它就沿用那把锁，不另起
-_s2a_own_root() { if [ -n "${S2A_TEST_ROOT:-}" ]; then echo "$S2A_TEST_ROOT/own_devices"; else echo "${S2A_OWN_DEV_ROOT:-$HOME/.s2arm/devices}"; fi; }
+_s2a_own_root() { if [ -n "${S2A_TEST_ROOT:-}" ]; then echo "$S2A_TEST_ROOT/own_devices"; else echo "${S2A_OWN_DEV_ROOT:-$HOME/.raynex/devices}"; fi; }
 _s2a_own_note() { local d; d=$(_s2a_own_root)/$1; mkdir -p "$d" 2> /dev/null && printf '%s\t%s\n' "$2" "$3" > "$d/registered.tsv" 2> /dev/null || :; }
 s2a_device() {
   local want=${1:?s2a_device <1|2|any|iphone|duo|UDID|CoreDevice 标识>} line n name udid cd lock bdir cls
@@ -97,7 +97,7 @@ s2a_device() {
   done <<< "$S2A_DEVICES"
   # 贡献者自己的设备（10-29 维护者 出差：开发者自查自修，用自己的 iPhone 起局、拉回读数）：显式 S2A_DEVICE_OWN=1 才开，不读我方设备表、不经调度器——
   #   名单外的 <want> 按硬件 UDID / CoreDevice 标识 / 设备名，在本机 devicectl 列出的已配对实体 iOS 设备里找，恰好一台才用（同名多台要求改用 UDID）；
-  #   日常手机照样拒。锁与电量目录放 S2A_OWN_DEV_ROOT（缺省 ~/.s2arm/devices）/<UDID>/；选中的这台补进 S2A_DEVICES，执行器的白名单核对照常过
+  #   日常手机照样拒。锁与电量目录放 S2A_OWN_DEV_ROOT（缺省 ~/.raynex/devices）/<UDID>/；选中的这台补进 S2A_DEVICES，执行器的白名单核对照常过
   if [ "${S2A_DEVICE_OWN:-0}" = 1 ]; then
     local js r; js=$(mktemp); ${S2A_DEVICECTL:-xcrun devicectl} list devices --json-output "$js" > /dev/null 2>&1
     r=$(python3 - "$js" "$want" <<'PY'
@@ -126,7 +126,7 @@ PY
     if [ -s "$reg" ]; then   # 登记过的测试设备：沿用名单那把锁（见 _s2a_own_note）
       IFS=$'\t' read -r lock bdir < "$reg"; echo "【黄】${name}（${udid}）是登记过的测试设备：沿用它的设备锁 ${lock}，不另起一把" >&2
     else
-      lock=${S2A_OWN_DEV_ROOT:-$HOME/.s2arm/devices}/$udid/device.lock; bdir=${lock%/*}/battery
+      lock=${S2A_OWN_DEV_ROOT:-$HOME/.raynex/devices}/$udid/device.lock; bdir=${lock%/*}/battery
       [ -n "${S2A_TEST_ROOT:-}" ] && { lock=$S2A_TEST_ROOT/own_$udid.lock; bdir=$S2A_TEST_ROOT/battery; export S2A_DEVLOCK_ROOT=$S2A_TEST_ROOT/devices; }
     fi
     mkdir -p "${lock%/*}" "$bdir"

@@ -26,12 +26,12 @@ CUR=$(root_cur "$G"); [ -n "$CUR" ] || { echo "【红】$G 没有现行产物根
 [ -f "$CUR/ctl/control.nacp" ] || { echo "【红】$G 现行产物根没有 ctl/control.nacp（pack/stage_nacp.sh $G <xci / nsp>）"; exit 1; }
 # 改写 / 系统数据 / 界面布局三段产物互不重叠、输入互不依赖：并行跑（各段 root_commit 声明 ROOT_REPLAY，后提交的重放到新现行）；RomFS 索引要等布局改完 romfs，着色器最后
 # 同一款同时只一份刷新（10-25 维护者：巫师3 两棵合入后钩子树各跑一份 refresh，同样的阶段两份一起算）：后到的等前一份刷完再跑——各段按键跳过，等完只花算键的几秒。
-#   锁 = <S2A_REFRESH_LOCKS，缺省 ~/.s2arm/run/s2arm/locks>/refresh_<款>.lock（内核文件锁 tools/plock.sh，本进程退出即放；审计 P1-27）；等满 S2A_REFRESH_WAIT_S（缺省 10800）秒报红。
+#   锁 = <S2A_REFRESH_LOCKS，缺省 ~/.raynex/run/raynex/locks>/refresh_<款>.lock（内核文件锁 tools/plock.sh，本进程退出即放；审计 P1-27）；等满 S2A_REFRESH_WAIT_S（缺省 10800）秒报红。
 #   子进程（如 ipa.sh 再调本脚本）认 S2A_REFRESH_HELD=<锁名：款，私有根是 款@哈希>，不重复拿
 #   锁按「根目录 + 款」（维护者 10-27 00:4x：一款第一方动作冒险游戏两份私有包在不同私有根里也共用 refresh_botw，R43 野外档包干等 zhz 那份 1 小时）：
 #   共享现行根照旧 refresh_<款>；私有根 refresh_<款>@<私有根真实路径的短哈希>，同款不同私有根可并行，同一私有根仍一份一份来
 LK=$G; _root_shared || LK="$G@$(printf '%s' "$(_root_resolve_dir "$S2A_ROOTS")" | shasum | cut -c1-12)"
-RL=${S2A_REFRESH_LOCKS:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/locks}/refresh_$LK.lock
+RL=${S2A_REFRESH_LOCKS:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/locks}/refresh_$LK.lock
 if [ "${S2A_REFRESH_HELD:-}" != "$LK" ]; then
   source "$H/../tools/plock.sh"; t0=$SECONDS; said=
   if ! plock_take "$RL" 0; then said=1; echo "$G 已有一份刷新在跑（pid $(plock_holder "$RL")），等它刷完"

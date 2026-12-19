@@ -15,7 +15,7 @@
 #   ⑦ 数据流旁路（11-01 动森 fps:370eb70 定因）：补丁设又读的寄存器，原版有 cbz / 跳转表从区间外跳进两者之间 → 不收；跳到用之后、读原代码设的寄存器、表项在区间外 → 收（细节见 ⑦ 段）
 # 旧代码反证：本单测随 pack/cpatch.py 首次加入（之前没有补丁应用层，pack/cpatch.py 不存在 → 全红）；④⑤ 的 plan / prune 在 10-27 双路改版时替换「叠加安全」check / apply
 set -u; H=$(cd "$(dirname "$0")/.." && pwd); T=$(mktemp -d); trap 'rm -rf "$T"' EXIT; bad=0
-PY=${S2A_PY:-$HOME/.s2arm/venv/bin/python3}
+PY=${S2A_PY:-$HOME/.raynex/venv/bin/python3}
 "$PY" - "$H" "$T" <<'EOF' || bad=1
 import os, shutil, struct, subprocess, sys
 H, T = sys.argv[1:]; sys.path.insert(0, H + '/pack'); import cpatch

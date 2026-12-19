@@ -102,7 +102,7 @@ class BuildTest(unittest.TestCase):
                 with self.subTest(override=override):
                     env = dict(base)
                     if override is not None: env['S2A_BUILD_CACHE'] = str(override)
-                    expected = override or home / '.cache/s2arm-build'
+                    expected = override or home / '.cache/raynex-build'
                     self.assertFalse(expected.resolve().is_relative_to(repo.resolve()))
                     for args in (['--prepare-sources', str(local)], ['--check-sources']):
                         result = subprocess.run(['bash', str(build), *args], env=env, capture_output=True, text=True)

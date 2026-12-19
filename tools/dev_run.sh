@@ -39,11 +39,11 @@ t() { echo "[$(date +%T)] $*" | tee -a "$O/run.log"; }
 cutc() { local l; while IFS= read -r l || [ -n "$l" ]; do printf '%s\n' "${l:0:$1}"; done; }   # 每行按字符截前 N 个（UTF-8 环境）；GNU cut -c 按字节截会切断汉字，下游 grep 把整段输出当二进制
 # 统一账本（11-04 能耗线）：进了测试段的局（done / red / suspect）收局时把帧率 / GPU 时间 / 整机功率 / 热状态 / 内存足迹记一行进 维护方工具 的账本，
 #   不论红绿、满不满屏（五问格会把读数压成「—」）；写不成只记黄、不改结论
-#   账本 ${S2A_DEVICE_LEDGER:-${S2A_RUN_ROOT:-~/.s2arm/run}维护方工具/ledger.tsv}；同成本账本约定，单测（S2A_TEST_ROOT 设了）没显式给 S2A_DEVICE_LEDGER 就不记
+#   账本 ${S2A_DEVICE_LEDGER:-${S2A_RUN_ROOT:-~/.raynex/run}维护方工具/ledger.tsv}；同成本账本约定，单测（S2A_TEST_ROOT 设了）没显式给 S2A_DEVICE_LEDGER 就不记
 ledger() { case $1 in done|red|suspect) ;; *) return 0;; esac; [ -n "${T_PUSH:-}" ] || return 0; local s
   [ -n "${S2A_TEST_ROOT:-}" ] && [ -z "${S2A_DEVICE_LEDGER:-}" ] && return 0
   [ -n "${S2A_PRIVATE_TOOLS:-}" ] || return 0   # 统一账本是维护方设施
-  s=$(timeout 60 python3 "$S2A_PRIVATE_TOOLS/device_ledger.py" "$O" --ledger="${S2A_DEVICE_LEDGER:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/device_ledger/ledger.tsv}" --result="$1" --why="${2:-}" --dev="${DEVNAME:-${D:-}}" 2>> "$O/ledger.err") && t "$s" || t "【黄】统一账本没写成（见 $O/ledger.err）"; }
+  s=$(timeout 60 python3 "$S2A_PRIVATE_TOOLS/device_ledger.py" "$O" --ledger="${S2A_DEVICE_LEDGER:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/device_ledger/ledger.tsv}" --result="$1" --why="${2:-}" --dev="${DEVNAME:-${D:-}}" 2>> "$O/ledger.err") && t "$s" || t "【黄】统一账本没写成（见 $O/ledger.err）"; }
 fin() { disarm; ledger "$1" "${2:-}"; cost_log iphone "${GAME:-${BUNDLE:-?}}" $(( $(now) - ${T_REQ:-$(now)} )) "$1${2:+ $2}" "$O"; echo "RESULT=$1 out=$O${2:+ reason=$2}"; exit "${3:-1}"; }   # 每局记成本账本（线 / 为什么来自 job.env 的 COST_LINE / COST_WHY）
 DC=${S2A_DEVICECTL:-xcrun devicectl}   # 单测注入假 devicectl
 # devicectl 一律用它自带的 --timeout：到点由 CoreDeviceService 撤掉这次操作。外层 timeout 只在 devicectl 自己卡死时兜底（多给 S2A_DC_MARGIN 秒）。
@@ -116,13 +116,13 @@ probe_from() {   # 开局第一次拉文件当通道探针：超时重试一次�
   return $r
 }
 vk_spv_keep() {   # vk_spv_keep <拉回的 vk/ 目录> <程序号大写>：Vulkan 首遇现编存下的游戏 SPIR-V（<键>.spv）并进 pso_seed/<程序号>/vk_spv/（已有同名不覆盖），下次出包翻进离线库（11-05）
-  local n=0 f d=${S2A_PSO_SEED_DIR:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/pso_seed}/$2/vk_spv
+  local n=0 f d=${S2A_PSO_SEED_DIR:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/pso_seed}/$2/vk_spv
   for f in "$1"/*.spv; do [ -s "$f" ] || continue; mkdir -p "$d"; [ -e "$d/${f##*/}" ] || { cp "$f" "$d/${f##*/}.tmp" && mv "$d/${f##*/}.tmp" "$d/${f##*/}" && n=$((n + 1)); }; done
   [ "$n" = 0 ] || t "Vulkan 现编 SPIR-V：新收 ${n} 支 → pso_seed/$2/vk_spv/"
 }
 pso_keep() {   # pso_keep <拉回的 pso_user.tsv> <标签>：非空就按时间戳存一份进 pso_seed/<程序号>/（出库时 graphics/tools/direct/pso_seed.py 跨文件按行去重合并）；空 / 没有只记一行、不判红
   local u; u=$(echo "$TIDL" | tr 'a-f' 'A-F')
-  if [ -s "$1" ]; then local d=${S2A_PSO_SEED_DIR:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/pso_seed}/$u f; f=$(basename "$J")_${O##*_}_$2.tsv; mkdir -p "$d"
+  if [ -s "$1" ]; then local d=${S2A_PSO_SEED_DIR:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/pso_seed}/$u f; f=$(basename "$J")_${O##*_}_$2.tsv; mkdir -p "$d"
     cp "$1" "$d/$f.tmp" && mv "$d/$f.tmp" "$d/$f"; t "管线种子来源（$2）：拉回 pso_user.tsv $(grep -c . "$1") 行 → pso_seed/$u/$f"
   else rm -f "$1"; t "管线种子来源（$2）：机上没有 wire/$u/pso_user.tsv（没装过 / 通用模式局 / 没建过管线）"; fi
 }
@@ -198,9 +198,9 @@ fi
 # 抢救非测试局日志（10-23 维护者：维护者 实机局走到自动路线到不了的地方——同局 5 次着色器首遇现编、记分板抓不到；下面卸载 / 推空文件会冲掉机上 host.log）：
 #   本机每局收局记下拉回的 host.log 内容哈希（$BD/hostlog_head_<UDID>_<包名>）；起局前机上 host.log 哈希与它不同 = 两局测试之间有人自己玩过，
 #   （11-02 改：原先比第一行，可每次开机第一行都是同一行「窗口已占 …」，维护者 手玩智慧的再现 v3 那局没认出来，被体验线紧接着起的对照局覆盖；只部署也照样抢救——收推送会起一次 App、轮转 host.log）
-#   连同往局日志 logs/host-*.log 存到 S2A_OWNPLAY_DIR（缺省 ~/.s2arm/run/s2arm/ownplay）/<款>_<时刻>_机<号>/，tools/firstuse_scan.py 扫首遇现编，> 0 记进记分板读数并写着色器线收件箱。只读，不判格
+#   连同往局日志 logs/host-*.log 存到 S2A_OWNPLAY_DIR（缺省 ~/.raynex/run/raynex/ownplay）/<款>_<时刻>_机<号>/，tools/firstuse_scan.py 扫首遇现编，> 0 记进记分板读数并写着色器线收件箱。只读，不判格
 ownplay() {
-  local hm="$BD/hostlog_head_${UD}_$B" jp=${S2A_OWNPLAY_DIR:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/ownplay} h d sc n pk sd
+  local hm="$BD/hostlog_head_${UD}_$B" jp=${S2A_OWNPLAY_DIR:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/ownplay} h d sc n pk sd
   # 这是开局第一次拉文件：用 probe_from 当通道探针（挂住重试一次、还挂判红），不白等 60 秒再到后面 app.id 那里挂第二次
   probe_from Documents/host.log "$O/prev_host.log" && [ -s "$O/prev_host.log" ] || { rm -f "$O/prev_host.log"; return 0; }
   h=$(shasum -a 256 < "$O/prev_host.log" | cut -c1-16)
@@ -214,7 +214,7 @@ ownplay() {
   CPF_T=60 cpfrom Documents/logs "$d/logs" > /dev/null 2>&1 || rm -rf "$d/logs"
   for h in "$d"/logs/host-*.log; do [ -s "$h" ] && [ "$(shasum -a 256 < "$h" | cut -c1-16)" != "$(cat "$hm")" ] || rm -f "$h"; done
   rmdir "$d/logs" 2> /dev/null
-  sd=${S2A_SCHED_DIR:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/sched}; pk=$(bash -c ". '$sd/installed/${DEV:-x}_$B' 2>/dev/null; echo \${COMMIT:-?}")
+  sd=${S2A_SCHED_DIR:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/sched}; pk=$(bash -c ". '$sd/installed/${DEV:-x}_$B' 2>/dev/null; echo \${COMMIT:-?}")
   sc=$(python3 "$TOOLS/firstuse_scan.py" "$d" 2>/dev/null); n=${sc%%	*}; echo "包 ${pk}；${sc#*	}" > "$d/firstuse.txt"
   t "两局测试之间机上有人自己玩过（host.log 不是上一局测试收局时那份）：日志$([ -s "$d/frames.tsv" ] && echo " + frames.tsv")存 ${d}；首遇现编 ${n:-?}（${sc#*	}）"
   [ "${n:-0}" -gt 0 ] 2>/dev/null || return 0
@@ -372,12 +372,12 @@ T_PUSH=$(now); disarm; PH=测试; CAPN=$CAP; W0=$T_PUSH; arm $CAP
 ACT_S=${ACT_S:-60}; SEC=$(( CAP - 15 ))   # 留 15 秒收局拉回
 # 真机驾驶员（11-01 维护者：iOS 上没有视觉脚本也没有密钥，真机自动玩家到不了 MARK）：App 带 S2A_VISION_REMOTE=1 把每一问写进 Documents/vision/ 信箱，
 #   Mac 侧 tools/vision_bridge.sh 经 devicectl 拉走、跑同一个 vision.sh、把答案推回。S2A_VISION_BRIDGE=auto（缺省）= Mac 上驾驶员可用才开：脚本在，且
-#   不设后端 = 自动选：有中转站钥匙 ~/.s2arm/.secrets/relay.key 和地址（S2A_VISION_RELAY_URL 或 ~/.s2arm/.secrets/relay.url）或 PATH 上有 claude；=relay 要钥匙和地址、=cli 要 PATH 上有 claude、
+#   不设后端 = 自动选：有中转站钥匙 ~/.raynex/.secrets/relay.key 和地址（S2A_VISION_RELAY_URL 或 ~/.raynex/.secrets/relay.url）或 PATH 上有 claude；=relay 要钥匙和地址、=cli 要 PATH 上有 claude、
 #   =or / jev 时有 OpenRouter 钥匙；1 / 0 强制。
 #   驾驶员不可用（没 CLI / 没登录 / 没钥匙）由 vision.sh 退出 3、答案带 unavailable，经桥推回手机，自动玩家红停
 VSH=${S2A_VISION_SH:-$TOOLS/../tests/autoplay/vision.sh}; VBR=${S2A_VISION_BRIDGE:-auto}
-[ "$VBR" = auto ] && { VBR=0; [ -r "$VSH" ] && { [ -n "${S2A_VISION_SH:-}" ] || case ${S2A_VISION_BACKEND:-auto} in (auto) { [ -r "$HOME/.s2arm/.secrets/relay.key" ] && { [ -n "${S2A_VISION_RELAY_URL:-}" ] || [ -r "$HOME/.s2arm/.secrets/relay.url" ]; }; } || command -v claude > /dev/null;; (relay) [ -r "$HOME/.s2arm/.secrets/relay.key" ] && { [ -n "${S2A_VISION_RELAY_URL:-}" ] || [ -r "$HOME/.s2arm/.secrets/relay.url" ]; };; (cli) command -v claude > /dev/null;; (*) [ -r "$HOME/.s2arm/.secrets/openrouter.key" ];; esac; } && VBR=1; }
-[ "$VBR" = 0 ] && [ "${S2A_VISION_BRIDGE:-auto}" = auto ] && echo "【红】真机驾驶员不开：Mac 上看屏驾驶员不可用（S2A_VISION_BACKEND=${S2A_VISION_BACKEND:-自动}：中转站缺钥匙 ~/.s2arm/.secrets/relay.key 或地址 ~/.s2arm/.secrets/relay.url / cli 时 PATH 上没有 claude / or、jev 时缺 OpenRouter 钥匙），自动玩家到不了 MARK" >&2
+[ "$VBR" = auto ] && { VBR=0; [ -r "$VSH" ] && { [ -n "${S2A_VISION_SH:-}" ] || case ${S2A_VISION_BACKEND:-auto} in (auto) { [ -r "$HOME/.raynex/.secrets/relay.key" ] && { [ -n "${S2A_VISION_RELAY_URL:-}" ] || [ -r "$HOME/.raynex/.secrets/relay.url" ]; }; } || command -v claude > /dev/null;; (relay) [ -r "$HOME/.raynex/.secrets/relay.key" ] && { [ -n "${S2A_VISION_RELAY_URL:-}" ] || [ -r "$HOME/.raynex/.secrets/relay.url" ]; };; (cli) command -v claude > /dev/null;; (*) [ -r "$HOME/.raynex/.secrets/openrouter.key" ];; esac; } && VBR=1; }
+[ "$VBR" = 0 ] && [ "${S2A_VISION_BRIDGE:-auto}" = auto ] && echo "【红】真机驾驶员不开：Mac 上看屏驾驶员不可用（S2A_VISION_BACKEND=${S2A_VISION_BACKEND:-自动}：中转站缺钥匙 ~/.raynex/.secrets/relay.key 或地址 ~/.raynex/.secrets/relay.url / cli 时 PATH 上没有 claude / or、jev 时缺 OpenRouter 钥匙），自动玩家到不了 MARK" >&2
 ENV=$(python3 - "${ENVJSON:-}" <<PY
 import json, sys
 e = {"S2A_FRAMES_TSV": "frames.tsv", "S2A_AUTOPLAY": "1"}   # iPhone 上自动玩家缺省关（人手动打开 App 不带环境变量），执行器起局显式开
@@ -602,7 +602,7 @@ for f in ap_summary.json threads.txt; do ptry "Documents/$f" "$O/$f" 10 2> /dev/
 # 记下本局 host.log / frames.tsv 的内容哈希（下局起局前用来认「中间有没有人自己玩过」，见 ownplay）；本局不是冷局但扫出首遇现编也报着色器线（冷局归首局格判）
 [ -s "$O/host.log" ] && shasum -a 256 < "$O/host.log" | cut -c1-16 > "$BD/hostlog_head_${UD}_$B"
 [ -s "$O/frames.tsv" ] && shasum -a 256 < "$O/frames.tsv" | cut -c1-16 > "$BD/frames_sha_${UD}_$B"
-if [ "${COLD:-0}" != 1 ] && [ -s "$O/host.log" ]; then FU=$(python3 "$TOOLS/firstuse_scan.py" "$O" 2>/dev/null); [ "${FU%%	*}" -gt 0 ] 2>/dev/null && { t "非冷局首遇现编 ${FU%%	*}（${FU#*	}）"; mkdir -p "${S2A_SCHED_DIR:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/sched}/inbox"; echo "$(date '+%m-%d %H:%M:%S') 🟡 非冷局首遇现编 ${FU%%	*} 次：${GAME:-$B}（${FU#*	}；局 ${O}）" >> "${S2A_SCHED_DIR:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/sched}/inbox/画面着色器.log"; }; fi   # 自动玩家轨迹 / 小结（走路线的局没有）、全线程现场（崩溃 / GPU 卡死前原生层写）；空 = 本局没写
+if [ "${COLD:-0}" != 1 ] && [ -s "$O/host.log" ]; then FU=$(python3 "$TOOLS/firstuse_scan.py" "$O" 2>/dev/null); [ "${FU%%	*}" -gt 0 ] 2>/dev/null && { t "非冷局首遇现编 ${FU%%	*}（${FU#*	}）"; mkdir -p "${S2A_SCHED_DIR:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/sched}/inbox"; echo "$(date '+%m-%d %H:%M:%S') 🟡 非冷局首遇现编 ${FU%%	*} 次：${GAME:-$B}（${FU#*	}；局 ${O}）" >> "${S2A_SCHED_DIR:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/sched}/inbox/画面着色器.log"; }; fi   # 自动玩家轨迹 / 小结（走路线的局没有）、全线程现场（崩溃 / GPU 卡死前原生层写）；空 = 本局没写
 # 本局新遇到的着色器（画面·着色器线 C①，10-21 维护者定：遇到包里没有的代码自动收回、并入下一版包）：起局时 graphics/loop/ShaderPack.cs 把包内 Ryujinx 缓存种进
 #   Documents/S2A/ryujinx/games/<程序号>/cache/shader/，运行中 Ryujinx 往后追加包里没有的程序；收局（成功 / 红局都拉）拉回 shcache_rt/，收集与重烘归着色器线。
 #   程序号取包里 shaders/shcache/<程序号>/ 那一层；拉不到只记一行、不判红

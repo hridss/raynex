@@ -12,7 +12,7 @@ import cache_retention as cr
 
 class BuildCacheCap(unittest.TestCase):
     def setUp(self):
-        self.t = tempfile.TemporaryDirectory(); self.run = Path(self.t.name) / "s2arm"
+        self.t = tempfile.TemporaryDirectory(); self.run = Path(self.t.name) / "raynex"
         self.now = time.time()
 
     def tearDown(self):

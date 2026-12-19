@@ -5,7 +5,7 @@
 #   键 = 预处理前的源与全部头文件内容 + 命令行（含 -isysroot、目标、优化级）+ 真编译器文件；路径按仓库根改成相对、调试信息里的路径映射成「.」（tools/ccshim/shim），
 #   所以不同工作树、本机 / gate-host 各自的树能互相命中，而且命中拿到的 .o 与本树自己编的逐字节相同。
 #   不缓存的：链接、-E、-fsyntax-only、读标准输入（tools/ccshim/shim 原样交给系统 xcrun）。没装 ccache（brew install ccache）或 S2A_CCACHE=0 → 什么都不变
-#   缓存目录 ${S2A_RUN_ROOT}/s2arm/cache/ccache（与 nxaot 同级，gate-host 上在远端家目录下），上限以各机 ccache 自己的配置为准（缓存目录里的 ccache.conf 的 max_size，`CCACHE_DIR=<目录> ccache -M <大小>` 设）；
+#   缓存目录 ${S2A_RUN_ROOT}/raynex/cache/ccache（与 nxaot 同级，gate-host 上在远端家目录下），上限以各机 ccache 自己的配置为准（缓存目录里的 ccache.conf 的 max_size，`CCACHE_DIR=<目录> ccache -M <大小>` 设）；
 #   只在显式设了 S2A_CCACHE_MAX 时才按它覆盖。满了 ccache 自己按最久没用的淘汰。
 #   原先这里缺省 15G 覆盖各机配置，同一台机器两处上限打架（11-28：一台门禁机 ccache 自记上限 5G、实际长到 11G，内置盘掉到 28G）
 #   命中统计：每次编译一行写进 S2A_CCACHE_LOG（缺省不写）；s2a_ccache_sum <日志> 汇总成「命中 a / 共 b」
@@ -16,7 +16,7 @@ s2a_ccache_on() {
   [ "$(uname -s)" = Darwin ] || [ "${S2A_CCACHE_LINUX:-}" = 1 ] || return 0
   b=$(command -v ccache 2> /dev/null || true); [ -n "$b" ] || { [ -x /opt/homebrew/bin/ccache ] && b=/opt/homebrew/bin/ccache; }
   [ -n "$b" ] && [ -x "$root/tools/ccshim/shim" ] || return 0
-  export S2A_CCACHE_BIN=$b CCACHE_DIR=${S2A_CCACHE_DIR:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/cache/ccache} CCACHE_BASEDIR=$root
+  export S2A_CCACHE_BIN=$b CCACHE_DIR=${S2A_CCACHE_DIR:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/cache/ccache} CCACHE_BASEDIR=$root
   [ -n "${S2A_CCACHE_MAX:-}" ] && export CCACHE_MAXSIZE=$S2A_CCACHE_MAX
   [ -n "${S2A_CCACHE_LOG:-}" ] && export CCACHE_STATSLOG=$S2A_CCACHE_LOG
   # 入口名（cc / c++ / clang / clang++ / xcrun）现建在被忽略的 build/ 下，指向 tools/ccshim/shim（10-30 出包线：仓库里提交软链，

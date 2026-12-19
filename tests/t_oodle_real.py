@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # 门禁手动：要私有游戏数据 + 编好的 Mac 宿主：双人成行 / 猎天使魔女3 产物根，用游戏自带 OodleLZ_Decompress 真解一段比 sha256（SERVE 与 DM_OODLE_JOB 两路），手动回归；协议层已由 tests/oodle_proto_test.sh 进门禁
 # Oodle 工具模式·真解码回归（要私有游戏数据，手动跑；文件头写「门禁手动」）：
-#   用法：tests/t_oodle_real.py <产物根…>     产物根 = 改写模块目录（main.fixups.tsv / main.patched.bin / main.npdm）+ romfs/，即 ~/.s2arm/run/s2arm/roots/<款>@现行
+#   用法：tests/t_oodle_real.py <产物根…>     产物根 = 改写模块目录（main.fixups.tsv / main.patched.bin / main.npdm）+ romfs/，即 ~/.raynex/run/raynex/roots/<款>@现行
 #   宿主 = DM_OODLE_HOST 或本仓库 build/s2arm-host（先 make host）。
 # 期望值是 10-28 第一次用游戏自带 OodleLZ_Decompress 解出后记下的 sha256（SERVE 与 DM_OODLE_JOB 两路解出一致才记）；之后任何一路解出的字节变了就红。
 # 每款两路都跑：① DM_OODLE_SERVE（OodleHost 协议，经 pack/ue_pak.py / graphics/tools/shbake/pkz.py 的正式读法）② DM_OODLE_JOB（DMOJ 作业文件 → DMOR）。按 main 构建号认款，没登记的根跳过并说明。

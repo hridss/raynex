@@ -16,7 +16,7 @@ only libavc, run `bash android/codecs/build.sh --avc-only` with
 `ANDROID_HOME`, `S2A_BUILD_CACHE` and CMake 3.31.6 configured. First prepare all three sources separately (or pass a verified local libavc
 archive for `--avc-only`). Gates and tests never download.
 
-The default codec and Q19 cache is `$HOME/.cache/s2arm-build`, outside the
+The default codec and Q19 cache is `$HOME/.cache/raynex-build`, outside the
 checkout. Set `S2A_BUILD_CACHE` to override it; if neither it nor `HOME` is
 available, the builder fails rather than using the checkout. The Docker builder
 explicitly uses `/cache` for its persistent volume.

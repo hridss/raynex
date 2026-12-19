@@ -3,7 +3,7 @@
 //   负载 18 下 t_pso_registry 1200 次 p99 2.9 s、最长 6.8 s，631/753 个采样停在 MTLCompilerFSCache::openSync → fopen。
 // 做法：夹具按「指纹」放进机器级缓存目录，首次生成、之后直接用；指纹含 GPU 架构、系统版本号（含 Build，Metal 运行时编译器随它变）
 //   与调用方给的输入（metallib 内容哈希、夹具版本号），工具链一变指纹就变、自动重生。
-// 目录：$S2A_TEST_FIXTURES（缺省 ~/Library/Caches/s2arm/test_fixtures）/<名>/<指纹>/，生成完写 .done 再整目录改名落位：
+// 目录：$S2A_TEST_FIXTURES（缺省 ~/Library/Caches/raynex/test_fixtures）/<名>/<指纹>/，生成完写 .done 再整目录改名落位：
 //   并发首跑各自生成到临时目录，先改名的落位，后到的丢掉自己那份、用落位的；没有 .done 的残目录当没有、重生。
 #pragma once
 #import <Foundation/Foundation.h>
@@ -24,7 +24,7 @@ static inline NSString *fx_fingerprint(NSString *inputs, NSString *gpuArch) {
 }
 static inline NSString *fx_root(void) {
     const char *e = getenv("S2A_TEST_FIXTURES");
-    return e && *e ? @(e) : [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Caches/s2arm/test_fixtures"];
+    return e && *e ? @(e) : [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Caches/raynex/test_fixtures"];
 }
 // 取夹具目录：<根>/<名>/<指纹>/ 有 .done 直接返回；否则在同级临时目录调 generate 生成，写 .done 后改名落位。
 //   *generated（可空）= 1 表示本次生成了。失败返回 nil

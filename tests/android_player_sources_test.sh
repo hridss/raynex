@@ -22,8 +22,8 @@ select_jdk() {
             registered=$(/usr/libexec/java_home -v 17 2>/dev/null || true)
             if [ -n "$registered" ] && [ -x "$registered/bin/javac" ]; then JAVAC="$registered/bin/javac"; fi
         fi
-        if [ -z "$JAVAC" ] && [ -n "${HOME:-}" ] && [ -x "$HOME/.s2arm/toolchain/jdk-17/bin/javac" ]; then
-            JAVAC="$HOME/.s2arm/toolchain/jdk-17/bin/javac"
+        if [ -z "$JAVAC" ] && [ -n "${HOME:-}" ] && [ -x "$HOME/.raynex/toolchain/jdk-17/bin/javac" ]; then
+            JAVAC="$HOME/.raynex/toolchain/jdk-17/bin/javac"
         fi
     fi
     [ -n "$JAVAC" ] || fail 'JDK 17 not found; set S2A_JAVAC to its javac (no downloads or PATH fallback)'
@@ -59,7 +59,7 @@ self_test_jdk() (
     # Match the selector's canonical VM home even when TMPDIR itself is a system alias.
     fixture=$(cd "$fixture" && pwd -P)
     mkdir -p "$fixture/actual compiler" "$fixture/keg bin" "$fixture/VM home/bin" \
-        "$fixture/home/.s2arm/toolchain/jdk-17/bin"
+        "$fixture/home/.raynex/toolchain/jdk-17/bin"
     cat > "$fixture/actual compiler/javac" <<'STUB'
 #!/usr/bin/env bash
 set -eu
@@ -80,7 +80,7 @@ printf 'openjdk version "%s.0.99"\n' "${FIXTURE_JAVA_MAJOR:-17}" >&2
 STUB
     chmod +x "$fixture/actual compiler/javac" "$fixture/VM home/bin/java"
     ln -s "$fixture/actual compiler/javac" "$fixture/keg bin/javac"
-    ln -s "$fixture/actual compiler/javac" "$fixture/home/.s2arm/toolchain/jdk-17/bin/javac"
+    ln -s "$fixture/actual compiler/javac" "$fixture/home/.raynex/toolchain/jdk-17/bin/javac"
     export FIXTURE_VM_HOME="$fixture/VM home"
     check_selector() {
         expected=$1; label=$2; shift 2

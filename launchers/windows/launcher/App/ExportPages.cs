@@ -171,14 +171,14 @@ public sealed partial class EnvironmentWindow
     private Func<bool> adbPresent = () => LocalAdb(Environment.GetEnvironmentVariable,
         Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), File.Exists, OperatingSystem.IsWindows());
 
-    /// <summary>本机已经有 adb 了没有，不下载：同作业层 android_export.find_adb 的找法——~/.s2arm/android/platform-tools/adb、
+    /// <summary>本机已经有 adb 了没有，不下载：同作业层 android_export.find_adb 的找法——~/.raynex/android/platform-tools/adb、
     /// ANDROID_HOME / ANDROID_SDK_ROOT / 各平台缺省 SDK（Windows %LOCALAPPDATA%\Android\Sdk、Mac ~/Library/Android/sdk、其余 ~/Android/Sdk）下的 platform-tools/adb、PATH 上的 adb</summary>
     public static bool LocalAdb(Func<string, string?> env, string home, Func<string, bool> exists, bool windows)
     {
         var exe = windows ? "adb.exe" : "adb";
         var sdk = windows ? Path.Combine(env("LOCALAPPDATA") ?? "", "Android", "Sdk")
             : OperatingSystem.IsMacOS() ? Path.Combine(home, "Library", "Android", "sdk") : Path.Combine(home, "Android", "Sdk");
-        var roots = new[] { Path.Combine(home, ".s2arm", "android"), env("ANDROID_HOME"), env("ANDROID_SDK_ROOT"), sdk }
+        var roots = new[] { Path.Combine(home, ".raynex", "android"), env("ANDROID_HOME"), env("ANDROID_SDK_ROOT"), sdk }
             .Where(r => !string.IsNullOrEmpty(r)).Select(r => Path.Combine(r!, "platform-tools", exe));
         var onPath = (env("PATH") ?? "").Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries).Select(d => Path.Combine(d, exe));
         return roots.Concat(onPath).Any(exists);

@@ -8,7 +8,7 @@
   输入 = tools/gate_route.py 的单测覆盖面（cover_files：文本点名文件的传递闭包 + 门禁覆盖 / 门禁只看 / 门禁闭包）
        ∪ 单测文件头「# 门禁输入：<目录或通配…>」（tools/gate_decl.py inputs 收）；覆盖面是「门禁：每次」（与全部改动相关）的不缓存，打「-」。
   工具链指纹 = python3 --version、bash --version 首行、dotnet --version（有就加）、xcrun clang --version 首行（有就加）、tools/toolchain.env 内容。
-缓存目录缺省 ${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/cache/testres（tools/gate.sh 给；gate-host 上远端门禁那份在它自己的假家目录下）。
+缓存目录缺省 ${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/cache/testres（tools/gate.sh 给；gate-host 上远端门禁那份在它自己的假家目录下）。
 一个键一个空文件，写 .tmp 再 mv。"""
 import fnmatch, hashlib, os, shutil, subprocess, sys
 

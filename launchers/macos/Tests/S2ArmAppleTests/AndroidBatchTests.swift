@@ -266,7 +266,7 @@ import XCTest
         // 本机 adb 找法同作业层 find_adb：自己的目录、SDK、PATH；都没有 = 没有
         let home = NSTemporaryDirectory() + "probe-home"
         XCTAssertFalse(S2ArmLauncherModel.localADB(environment: ["PATH": "/usr/bin:/bin"], home: home, exists: { _ in false }))
-        XCTAssertTrue(S2ArmLauncherModel.localADB(environment: [:], home: home, exists: { $0 == home + "/.s2arm/android/platform-tools/adb" }))
+        XCTAssertTrue(S2ArmLauncherModel.localADB(environment: [:], home: home, exists: { $0 == home + "/.raynex/android/platform-tools/adb" }))
         XCTAssertTrue(S2ArmLauncherModel.localADB(environment: ["ANDROID_HOME": "/sdk"], home: home, exists: { $0 == "/sdk/platform-tools/adb" }))
         XCTAssertTrue(S2ArmLauncherModel.localADB(environment: ["PATH": "/usr/bin:/opt/homebrew/bin"], home: home, exists: { $0 == "/opt/homebrew/bin/adb" }))
     }

@@ -5,11 +5,11 @@
 #        + 出包选项（PQ_EXTRA：--all-caps 时包里换成 s2a_caps.all.tsv；能力清单本身是独立阶段 caps，键在阶段键里）
 #        + App 程序源码（runtime ios graphics translator services compat Makefile 与包壳文件；去掉 graphics/tools、各处 tests/、*_test.*、*.md——它们不编进程序）。
 #   不进指纹：出包 / 调度 / 门禁脚本本身（pack/*.sh、tools/）——它们变了而上面三样没变，包的内容就不变，不重出。
-#   给了 <提交> 时在专用工作树（S2A_PACK_FP_WT，缺省 ~/.s2arm/wt/packq_fp，加锁）检出它再算；不给 = 用本树。算不出（没有共享现行根等）退出 1、不打指纹。
+#   给了 <提交> 时在专用工作树（S2A_PACK_FP_WT，缺省 ~/.raynex/wt/packq_fp，加锁）检出它再算；不给 = 用本树。算不出（没有共享现行根等）退出 1、不打指纹。
 set -u
 G=${1:?款}; C=${2:-}
 if [ -n "$C" ] && [ -z "${PACK_FP_IN_WT:-}" ]; then
-  W=${S2A_PACK_FP_WT:-$HOME/.s2arm/wt/packq_fp}; T=$(cd "$(dirname "$0")/.." && pwd); LK=$W.lock; w0=$SECONDS
+  W=${S2A_PACK_FP_WT:-$HOME/.raynex/wt/packq_fp}; T=$(cd "$(dirname "$0")/.." && pwd); LK=$W.lock; w0=$SECONDS
   source "$T/tools/plock.sh"; PLOCK_POLL_S=2 plock_take "$LK.flock" 600 || exit 1   # 内核文件锁（tools/plock.sh）：持锁者退出（含 kill -9）内核即放锁；原 mkdir 锁在「建了锁目录、还没写 pid」时被杀会让后来者永远干等
   if [ -d "$W" ]; then git -C "$W" checkout -q --detach "$C" 2> /dev/null || exit 1; else git -C "$T" worktree add -q --detach "$W" "$C" 2> /dev/null || exit 1; fi
   ( cd "$W" && PACK_FP_IN_WT=1 bash tools/pack_fp.sh "$G" ); exit $?

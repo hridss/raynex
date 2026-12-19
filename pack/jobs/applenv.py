@@ -156,7 +156,7 @@ def main(argv):
     FONTDEPS = "" if gen_ok else "（生成器要的 fonttools / skia-pathops 还没装：%s -m pip install -r pack/fonts/requirements.txt；%s）" % (py, VENV)  # 非玩家句
     fonts = os.environ.get("S2A_FONTS") or next((str(f) for f in (Path("/Applications/Raynex.app/Contents/Resources/Fonts"),
                                                   Path.home() / "Applications/Raynex.app/Contents/Resources/Fonts",
-                                                  Path(os.environ.get("S2A_OPENFONTS_DIR") or Path(os.environ.get("S2A_RUN_ROOT") or Path.home() / ".s2arm/run") / "s2arm/openfonts"))
+                                                  Path(os.environ.get("S2A_OPENFONTS_DIR") or Path(os.environ.get("S2A_RUN_ROOT") or Path.home() / ".raynex/run") / "raynex/openfonts"))
                                                  if f.is_dir() and any(f.glob("*.bfttf"))), None)
     checks.append(dict(name="共享字体", ok=bool(fonts) or gen_ok, requiredFor=["prepare"], group="system",
                        message=f"用 {fonts}" if fonts else "出包时现做开源替代字体（pack/fonts/make_open_fonts.py）" if gen_ok else  # 非玩家句

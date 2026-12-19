@@ -196,7 +196,7 @@ void s2a_cert_scan_import_dirs(void) {   // 主线程，游戏库扫导入文件
 
 // 游戏库设置里「签名证书」那一行的状态（主线程）：团队 + 来源；没有返回空串
 NSString *s2a_cert_status_text(void) {
-    NSString *p = [@(getenv("HOME") ?: "") stringByAppendingPathComponent:@"Library/Application Support/S2Arm/identity/current.json"];
+    NSString *p = [@(getenv("HOME") ?: "") stringByAppendingPathComponent:@"Library/Application Support/Raynex/identity/current.json"];
     NSData *d = [NSData dataWithContentsOfFile:p]; id j = d ? [NSJSONSerialization JSONObjectWithData:d options:0 error:nil] : nil;
     NSString *team = [j isKindOfClass:NSDictionary.class] && [j[@"team"] isKindOfClass:NSString.class] ? j[@"team"] : nil;
     if (![j isKindOfClass:NSDictionary.class] || ![j[@"cert_sha1"] isKindOfClass:NSString.class]) return @"";

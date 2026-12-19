@@ -1,11 +1,11 @@
 // 宿主自拿 Mac 局槽单测（mac_slot_hold.c + 真 维护方工具 hold 模式，临时槽目录，不碰运行区；约 5 秒）。
 // 期望（按规则手写，不看实现）：
 //   ① 调用方已拿着槽（S2A_MAC_SLOT_HELD=1）→ 不调仲裁脚本（假脚本被调会留标记）
-//   ② 不是我方机器（运行区没有 s2arm/env/layout.env、没给 S2A_MAC_SLOT_BIN）→ 不拿槽，照常往下
+//   ② 不是我方机器（运行区没有 raynex/env/layout.env、没给 S2A_MAC_SLOT_BIN）→ 不拿槽，照常往下
 //   ③ 有空槽 → 拿到 0 号，holder 记的是宿主自己的 pid 和「s2arm-host <名>」；宿主正常退出后槽目录没了
 //   ④ 唯一的槽被活进程占着、排队上限 1 秒 → 宿主退 75、不往下走；别人的槽原样不动
 //   ⑤ 唯一的槽的持有者已死 → 收回，宿主拿到
-//   ⑥ 运行区是镜像：s2arm/env 软链到真运行区、仲裁副本只在真运行区 bin/ 里（镜像的 bin/ 是另一个空目录）→ 调到真运行区那份（11-11 本机帧回放就因此退出）
+//   ⑥ 运行区是镜像：raynex/env 软链到真运行区、仲裁副本只在真运行区 bin/ 里（镜像的 bin/ 是另一个空目录）→ 调到真运行区那份（11-11 本机帧回放就因此退出）
 #include "../src/native.h"
 #include <TargetConditionals.h>
 #include <stdio.h>
@@ -73,13 +73,13 @@ int main(void) {
     rc = child(NULL, 1, "5", &c); b[0] = 0; slurp(p2, b, sizeof b); snprintf(want, sizeof want, "%d|%d s2arm-host", (int)c, (int)c);
     CHECK(rc == 0 && !strncmp(b, want, strlen(want)), "⑤ 死持有者的槽被收回、宿主拿到（实得「%s」）", b);
     }
-    // ⑥ 镜像运行区：<T>/run/s2arm/env → <T>/real/s2arm/env（含 layout.env），<T>/real/s2arm/bin/mac_slot-now.sh 是假仲裁（留标记、回一个槽路径）
-    { char d[800], d2[800]; snprintf(d, sizeof d, "%s/real", T); mkdir(d, 0755); snprintf(d, sizeof d, "%s/real/s2arm", T); mkdir(d, 0755);
-      snprintf(d, sizeof d, "%s/real/s2arm/env", T); mkdir(d, 0755); snprintf(d, sizeof d, "%s/real/s2arm/env/layout.env", T); f = fopen(d, "w"); fclose(f);
-      snprintf(d, sizeof d, "%s/real/s2arm/bin", T); mkdir(d, 0755);
-      snprintf(d, sizeof d, "%s/real/s2arm/bin/mac_slot-now.sh", T); f = fopen(d, "w"); fprintf(f, "touch %s/real_called; echo %s/fake_slot\n", T, T); fclose(f);
-      snprintf(d, sizeof d, "%s/run", T); mkdir(d, 0755); snprintf(d, sizeof d, "%s/run/s2arm", T); mkdir(d, 0755); snprintf(d, sizeof d, "%s/run/s2arm/bin", T); mkdir(d, 0755);
-      snprintf(d, sizeof d, "%s/real/s2arm/env", T); snprintf(d2, sizeof d2, "%s/run/s2arm/env", T); if (symlink(d, d2)) {}
+    // ⑥ 镜像运行区：<T>/run/raynex/env → <T>/real/raynex/env（含 layout.env），<T>/real/raynex/bin/mac_slot-now.sh 是假仲裁（留标记、回一个槽路径）
+    { char d[800], d2[800]; snprintf(d, sizeof d, "%s/real", T); mkdir(d, 0755); snprintf(d, sizeof d, "%s/real/raynex", T); mkdir(d, 0755);
+      snprintf(d, sizeof d, "%s/real/raynex/env", T); mkdir(d, 0755); snprintf(d, sizeof d, "%s/real/raynex/env/layout.env", T); f = fopen(d, "w"); fclose(f);
+      snprintf(d, sizeof d, "%s/real/raynex/bin", T); mkdir(d, 0755);
+      snprintf(d, sizeof d, "%s/real/raynex/bin/mac_slot-now.sh", T); f = fopen(d, "w"); fprintf(f, "touch %s/real_called; echo %s/fake_slot\n", T, T); fclose(f);
+      snprintf(d, sizeof d, "%s/run", T); mkdir(d, 0755); snprintf(d, sizeof d, "%s/run/raynex", T); mkdir(d, 0755); snprintf(d, sizeof d, "%s/run/raynex/bin", T); mkdir(d, 0755);
+      snprintf(d, sizeof d, "%s/real/raynex/env", T); snprintf(d2, sizeof d2, "%s/run/raynex/env", T); if (symlink(d, d2)) {}
       snprintf(p, sizeof p, "%s/passed", T); unlink(p);
       rc = child(NULL, 0, "1", &c); snprintf(d, sizeof d, "%s/real_called", T);
       CHECK(rc == 0 && access(d, F_OK) == 0 && access(p, F_OK) == 0, "⑥ 镜像运行区：调到真运行区的仲裁副本、照常往下（rc=%d）", rc); }

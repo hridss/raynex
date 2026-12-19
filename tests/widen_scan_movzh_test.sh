@@ -7,7 +7,7 @@
 #   ③ 0x118 movz w9,#720 / nop / ret（前面 64 条 nop，离 ① ② 的宽超出 ±16 条配对窗口）→ 不出
 # 期望恰好 4 行。旧代码反证：SCAN=<旧 wide_scan.py> bash tests/widen_scan_movzh_test.sh（旧扫描器没有 0x4 movzh，红）
 set -u; H=$(cd "$(dirname "$0")/.." && pwd); T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
-PY=${S2A_PY:-$HOME/.s2arm/venv/bin/python3}; SCAN=${SCAN:-$H/graphics/widen/scan/wide_scan.py}
+PY=${S2A_PY:-$HOME/.raynex/venv/bin/python3}; SCAN=${SCAN:-$H/graphics/widen/scan/wide_scan.py}
 "$PY" - "$T/main" <<'PYEOF'
 import struct, sys
 NOP, RET = 0xd503201f, 0xd65f03c0

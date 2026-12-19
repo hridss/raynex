@@ -30,7 +30,7 @@ if [ -n "$TZ_ID" ] && ! bash "$R/services/systemdata/make_tzdata.sh" --check-sou
 fi
 [ -z "$TZ_ID" ] || bash "$R/services/systemdata/make_tzdata.sh" --check-sources || exit 1
 # 共享字体（维护者 10-30 拍板：缺省用开源替代字体，任天堂原版只在显式给 S2A_FONTS / 一键出包 --fonts 时用）：
-#   S2A_FONTS → 装着的 Raynex.app 自带 Contents/Resources/Fonts（S2A_APP_FONTS_DIRS 可换，单测用）→ 开源字体产物目录 S2A_OPENFONTS_DIR（缺省 <运行根>/s2arm/openfonts，运行根 = S2A_RUN_ROOT，缺省 ~/.s2arm/run）；
+#   S2A_FONTS → 装着的 Raynex.app 自带 Contents/Resources/Fonts（S2A_APP_FONTS_DIRS 可换，单测用）→ 开源字体产物目录 S2A_OPENFONTS_DIR（缺省 <运行根>/raynex/openfonts，运行根 = S2A_RUN_ROOT，缺省 ~/.raynex/run）；
 #   产物目录的生成器戳（.generator.sha256，同 launchers/macos/build_app.py）与 pack/fonts/make_open_fonts.py 不符或不满 7 个就现做：临时目录做完再换进位，并发出包不撞
 source "$H/fonts/open_fonts.sh"   # s2a_open_fonts：开源替代字体产物目录（与 pack/onphone/sysdata_template.sh 共用）
 if [ -n "${S2A_FONTS:-}" ]; then FS=$S2A_FONTS

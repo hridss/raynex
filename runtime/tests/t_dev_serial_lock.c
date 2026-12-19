@@ -1,5 +1,5 @@
 // 开发机 Mac 局串行锁（runtime/src/dev_serial_lock.h）。期望手写：
-//   ① 没有 $HOME/.s2arm/mac_game_lock → 返回 0、不等；② 配置了：第一个进程拿到（1），第二个进程同时起 → 要等第一个退出（返回 2；第一个局持锁到第二个已在排队循环里才放行）；
+//   ① 没有 $HOME/.raynex/mac_game_lock → 返回 0、不等；② 配置了：第一个进程拿到（1），第二个进程同时起 → 要等第一个退出（返回 2；第一个局持锁到第二个已在排队循环里才放行）；
 //   ③ S2A_MAC_GAME_LOCK_HELD=1 → 返回 0（外层已持）；④ 锁文件打不开 → -1、不等；
 //   ⑥ 反证：持锁进程正常活着（真探测：不在退出中）、阈值 1 秒，排队者第一次探到后再等 ≥ 2 秒才放行 → 不轮换，等它退出才拿到（2），没有 .stuck 文件；
 //   ⑦ 持锁进程卡在退出中（注入探测判它在退出中）、阈值 1 秒 → 轮换锁后拿到（3），旧锁改名 <锁>.stuck-<pid>，报警文件多一行点名 pid；持锁进程还活着也不影响
@@ -39,7 +39,7 @@ int main(void) {
     setenv("HOME", home, 1); unsetenv("S2A_MAC_GAME_LOCK_HELD");
     CHECK(s2a_dev_serial_lock() == 0, "① 没配置 → 0");
     char d[1200], cfg[1300], lk[1300];
-    snprintf(d, sizeof d, "%s/.s2arm", home); mkdir(d, 0755);
+    snprintf(d, sizeof d, "%s/.raynex", home); mkdir(d, 0755);
     snprintf(cfg, sizeof cfg, "%s/mac_game_lock", d); snprintf(lk, sizeof lk, "%s/mac_game.flock", home);
     FILE *f = fopen(cfg, "w"); fprintf(f, "%s\n", lk); fclose(f);
     int p[2], rel[2], probe[2], probe6[2]; if (pipe(p) || pipe(rel) || pipe(probe) || pipe(probe6)) return 2;   // probe6 单给 ⑥：② 的排队者退出前可能多探几次，余字节不能串进 ⑥

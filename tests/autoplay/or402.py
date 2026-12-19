@@ -6,7 +6,7 @@ import hashlib, os, re
 def _mark(): return os.path.expanduser(os.environ.get("S2A_OR_402_MARK", "~/.cache/s2a/openrouter_402"))
 def _fp(key):
     if key is None:
-        try: key = open(os.path.expanduser(os.environ.get("S2A_VISION_OR_KEY", "~/.s2arm/.secrets/openrouter.key"))).read()
+        try: key = open(os.path.expanduser(os.environ.get("S2A_VISION_OR_KEY", "~/.raynex/.secrets/openrouter.key"))).read()
         except OSError: return ""
     key = key.strip(); return hashlib.sha256(key.encode()).hexdigest()[:16] if key else ""
 def blocked(key=None):   # key = 这次要用的钥匙原文；不给 = 读缺省钥匙文件

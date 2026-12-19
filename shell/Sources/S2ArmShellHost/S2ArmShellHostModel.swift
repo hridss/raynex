@@ -63,7 +63,7 @@ public final class S2ArmShellHostModel {
     @ObservationIgnored private let pickGameData: (String) -> Void
     /// 这台设备上每款数据的根（宿主同一取法：launch.ctx 的 docs = @home/Documents/games/<游戏号>）；单测可换
     @ObservationIgnored private let gamesRoot: URL
-    /// 资源包的新位置（宿主同一取法，runtime/include/s2a_docs.h s2a_pack_root）：<家>/Library/Application Support/S2Arm/games/<游戏号>/资源包，
+    /// 资源包的新位置（宿主同一取法，runtime/include/s2a_docs.h s2a_pack_root）：<家>/Library/Application Support/Raynex/games/<游戏号>/资源包，
     ///   不进「文件」App、不进 iCloud 备份；游戏根不是 <家>/Documents/games 时（单测换了根）没有新位置，只认老位置 <游戏根>/<游戏号>/资源包
     @ObservationIgnored private let packGamesRoot: URL?
     /// 清单里写的状态（重判资源包时以它为底，不叠加）
@@ -492,14 +492,14 @@ public final class S2ArmShellHostModel {
             return head[head.startIndex + 12 ..< head.startIndex + 16].reduce(0) { $0 | $1 } == 0
         }
     }
-    /// 游戏根是 <家>/Documents/games（宿主的取法）→ <家>/Library/Application Support/S2Arm/games；别的根（单测换了根）→ nil
+    /// 游戏根是 <家>/Documents/games（宿主的取法）→ <家>/Library/Application Support/Raynex/games；别的根（单测换了根）→ nil
     ///   tvOS：资源包就在游戏目录里（<文档根>/games/<程序号>/资源包，宿主 s2a_docs.h），没有另外的新位置 → nil
     nonisolated static func packGamesRoot(for gamesRoot: URL, home: URL = URL(fileURLWithPath: NSHomeDirectory())) -> URL? {
         #if os(tvOS)
         return nil
         #else
         guard gamesRoot.standardizedFileURL.path == home.appendingPathComponent("Documents/games").standardizedFileURL.path else { return nil }
-        return home.appendingPathComponent("Library/Application Support/S2Arm/games")
+        return home.appendingPathComponent("Library/Application Support/Raynex/games")
         #endif
     }
 

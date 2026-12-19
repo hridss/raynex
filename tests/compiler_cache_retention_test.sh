@@ -3,4 +3,4 @@
 # 门禁覆盖：pack/jobs/cache_retention.py pack/jobs/library.py pack/jobs/ipa.py
 set -eu
 H=$(cd "$(dirname "$0")/.." && pwd)
-exec "${S2A_PY:-$HOME/.s2arm/venv/bin/python3}" -m unittest discover -s "$H/pack/jobs/tests" -p test_cache_retention.py -v
+exec "${S2A_PY:-$HOME/.raynex/venv/bin/python3}" -m unittest discover -s "$H/pack/jobs/tests" -p test_cache_retention.py -v

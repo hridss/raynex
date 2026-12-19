@@ -14,7 +14,7 @@
 # 门禁覆盖：tools/ns2_survey.py tools/nso_sym.py tests/ns2_survey_test.sh
 set -u
 H=$(cd "$(dirname "$0")/.." && pwd)
-PY=${S2A_PY:-$HOME/.s2arm/venv/bin/python3}   # 钉版解释器（capstone / lz4，与改写器同一份 tools/rewriter-requirements.txt）
+PY=${S2A_PY:-$HOME/.raynex/venv/bin/python3}   # 钉版解释器（capstone / lz4，与改写器同一份 tools/rewriter-requirements.txt）
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 "$PY" - "$H" "$T" << 'EOF'
 import os, struct, sys, csv

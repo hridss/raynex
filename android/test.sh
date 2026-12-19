@@ -24,7 +24,7 @@ source "$android_dir/tools/cmake_pick.sh"
 if [ "${S2A_PY+x}" ]; then
     PY=$S2A_PY
 elif [ ! "${PY+x}" ]; then
-    PY="$HOME/.s2arm/venv/bin/python3"
+    PY="$HOME/.raynex/venv/bin/python3"
 fi
 export PY S2A_PY="$PY"
 # 变异测试（graphics/nvn/tests/*_mutation_test.py）经 tools/cc_cache.py 编译：本局各测试共享不变源的目标文件（12-12，同一批 rp_*.c 原先每个测试各编一遍）。

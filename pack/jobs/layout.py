@@ -1098,7 +1098,7 @@ def _ensure_layout(c):
 
 
 # ---- 3→4（游戏库结构 P3）：库外的东西搬进默认位置 ----
-# 目标：玩家指定的库是入口，私有目录（Mac ~/Library/Application Support/S2Arm，Windows %LOCALAPPDATA%\S2Arm\WindowsLauncher）只留设置、密钥和控制口文件。
+# 目标：玩家指定的库是入口，私有目录（Mac ~/Library/Application Support/Raynex，Windows %LOCALAPPDATA%\Raynex\WindowsLauncher）只留设置、密钥和控制口文件。
 #   工具缓存：原 work_root（库在私有目录里时 = 私有目录，否则 = 库/.s2arm-work）下的 cache/、run/ → <默认位置>/tool-cache/{cache,run}（core.Context.work_root）。
 #     都能重建：同一卷改名（逐个子项，目标已有的不盖），跨卷直接删、不拷。
 #   日志、任务记录：v0.3.0 起固定在 <私有目录>/logs（剃刀 H6），不再搬进默认位置；旧的在建任务时收回（adopt_library_logs）。
@@ -1238,7 +1238,7 @@ def adopt_library_logs(c):
             d.rmdir()
 
 
-# ---- 默认库位置（游戏库结构 P3）：新装 ~/S2Arm（Windows %USERPROFILE%\S2Arm），访达 / 资源管理器里看得见 ----
+# ---- 默认库位置（游戏库结构 P3）：新装 ~/Raynex（Windows %USERPROFILE%\Raynex），访达 / 资源管理器里看得见 ----
 # 老玩家的库若还在旧默认位置（私有目录下的「游戏库」= Mac 启动器、「DefaultLibrary」= Windows 启动器）：同一卷改名到新默认位置；
 # 目标已存在、跨卷、库里有任务在跑或改名失败就原地不动照常用。动之前在私有目录写 library-relocate.json，改完更新索引表与前端设置文件
 # （Mac preferences.json 的 library、Windows library-location.txt），中途被杀下次接着收尾。绝不删数据。玩家自己选过的位置不动。
@@ -1299,16 +1299,36 @@ RELOCATE_JSON = "library-relocate.json"
 
 
 def new_default_library():
-    return Path.home() / "S2Arm"
+    return Path.home() / "Raynex"
+
+
+def _default_dir(name):
+    """缺省私有目录按名字拼：Windows 是 %LOCALAPPDATA%\\<名>\\WindowsLauncher，Linux 是 $XDG_DATA_HOME/<名>，其余（macOS）是 ~/Library/Application Support/<名>"""
+    if os.name == "nt":
+        return Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local") / name / "WindowsLauncher"
+    if sys.platform.startswith("linux"):
+        return Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share") / name
+    return Path.home() / "Library" / "Application Support" / name
 
 
 def standard_private():
-    """前端缺省的私有目录（s2armctl root() 同一规则）；用 --data-root 等自定义数据目录时不搬库（测试、多开不会写到玩家主目录）"""
-    if os.name == "nt":
-        return Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local") / "S2Arm" / "WindowsLauncher"
-    if sys.platform.startswith("linux"):
-        return Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share") / "S2Arm"
-    return Path.home() / "Library" / "Application Support" / "S2Arm"
+    """前端缺省的私有目录（s2armctl root() 同一规则）；用 --data-root 等自定义数据目录时不搬库（测试、多开不会写到玩家主目录）。
+    改名前的旧目录 S2Arm 还在、新目录 Raynex 还没有时先用旧目录（玩家数据不丢；启动时 migrate_standard_private 把旧的改名过去）"""
+    old, new = _default_dir("S2Arm"), _default_dir("Raynex")
+    return old if not os.path.lexists(new) and os.path.isdir(old) else new
+
+
+def migrate_standard_private():
+    """启动时把旧私有目录 S2Arm 改名到 Raynex（同卷一条改名，玩家不用重设）；新目录已在 / 改名失败（有文件占着）就保持原样，
+    standard_private 继续用旧目录。返回现在的私有目录"""
+    old, new = _default_dir("S2Arm"), _default_dir("Raynex")
+    if os.path.lexists(new) or not os.path.isdir(old):
+        return new
+    try:
+        os.replace(old, new)
+    except OSError:
+        return old
+    return new
 
 
 RELOCATE_LOCK = ".relocate.lock"
@@ -1322,10 +1342,18 @@ def relocate_default(private, library):
     后一个改名失败也返回旧路径。拿着旧路径的作业把旧目录（任务记录、日志、锁文件）又建了出来：旧库残留、新库缺这些文件。
     现在后到的等前一个做完，再读标记就直接用新位置"""
     private, library = Path(private), Path(library)
-    if library.parent != private or library.name not in OLD_DEFAULTS:
+    if not _relocatable_default(private, library):
         return library
     with _relocate_lock(private):
         return _relocate_locked(private, library)
+
+
+def _relocatable_default(private, library):
+    """旧缺省库：私有目录里的「游戏库 / DefaultLibrary」，或改名前的 ~/S2Arm（只认标准私有目录，自定义数据目录不碰玩家主目录）"""
+    if library.parent == private and library.name in OLD_DEFAULTS:
+        return True
+    return (library.name == "S2Arm" and library.parent == Path.home()
+            and private.resolve() == standard_private().resolve())
 
 
 @contextlib.contextmanager

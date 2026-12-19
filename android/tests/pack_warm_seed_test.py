@@ -4,7 +4,7 @@
 Mac 一键出包与 Windows 编排都只经 package.py 出安卓资源包，种子在这里现收（不再是刷新阶段）。期望全由测试自己算：
   ① 有来源（S2A_VK_WARM_SOURCES）：资源包多出 shaders/direct/warm-vk/seed/{programs-v6.bin, pipes-v2-352.bin}，程序清单与来源逐字节相同；
      index.tsv 追加这两行（路径 / 字节数 / 手算 sha256），整份按路径排序；manifest.json 与 game-build-artifact.json 的 indexSha256 = 手算 index 的 sha256
-  ② 默认来源：没给 S2A_VK_WARM_SOURCES 时读 <S2A_RUN_ROOT>/s2arm/vk_warm/<程序号>/（程序号取产物根 unpack.tsv 的 title_id）
+  ② 默认来源：没给 S2A_VK_WARM_SOURCES 时读 <S2A_RUN_ROOT>/raynex/vk_warm/<程序号>/（程序号取产物根 unpack.tsv 的 title_id）
   ③ 没有来源：index.tsv 逐字节不变、没有 warm-vk 目录
   ④ 资源包里已有旧的 warm-vk 行 / 文件（例如旧产物根带进来的）：先清掉，只剩这次收的
   ⑤ 工具出错（vk_warm_seed.py 不在）：打一行【黄】、返回 0、index 不变、没有 warm-vk 目录（种子是锦上添花，不挡出包）
@@ -92,7 +92,7 @@ class WarmSeed(unittest.TestCase):
 
     def test_2_default_run_root(self):
         run = os.path.join(self.t, 'run')
-        shutil.copytree(self.src, os.path.join(run, 's2arm', 'vk_warm', TID))
+        shutil.copytree(self.src, os.path.join(run, 'raynex', 'vk_warm', TID))
         self.expect_seeded(self.run_seed({'S2A_RUN_ROOT': run}))
 
     def test_3_no_source(self):

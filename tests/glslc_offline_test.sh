@@ -14,7 +14,7 @@
 #   ⑧ 截断的 GLSLC 输出（魔数贴文件尾 / 控制段贴输出尾）跳过、不越界抛异常（审计 P2-45）
 #   ⑨ #version 前有注释的整段源码认出（GRID）；⑩ 只有版本头的格式串、#version 前有代码 → 不算；⑪ 要编但认不出源码 → 黄行退 0、交运行时现编
 # 门禁覆盖：translator/glslc_offline.py translator/shader_split.py tests/fake_glslc_host.py
-set -u; H=$(cd "$(dirname "$0")/.." && pwd); PY=${S2A_PY:-$HOME/.s2arm/venv/bin/python3}; [ -x "$PY" ] || PY=python3
+set -u; H=$(cd "$(dirname "$0")/.." && pwd); PY=${S2A_PY:-$HOME/.raynex/venv/bin/python3}; [ -x "$PY" ] || PY=python3
 cd "$H" && "$PY" -B - "$H" <<'PY'
 import hashlib, io, os, shutil, struct, sys, tempfile, contextlib
 H = sys.argv[1]

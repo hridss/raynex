@@ -154,16 +154,16 @@ int main(int argc, char **argv) {
       ctr(b, tmp);
       ck(s2a_window_span_learned() == 549755813887ull, "⑦ A 只有旧位置（单款包时代）的记录 549755813887 也认：{A, B} 取最大 549755813887（与种子表内容无关）");
       if (oh) { setenv("HOME", oh, 1); free(oh); } snprintf(g_home, sizeof g_home, "%s/nohome", tmp); }
-    // ⑧ 通用壳：程序只在程序包里（<家目录>/Library/Application Support/S2Arm/games/<号>/program/：catalogue.json + Games/<号>/ + 镜像包），App 包里没有这款。
+    // ⑧ 通用壳：程序只在程序包里（<家目录>/Library/Application Support/Raynex/games/<号>/program/：catalogue.json + Games/<号>/ + 镜像包），App 包里没有这款。
     //   构造期要把它算进来，且同一款两边都有时取程序包那份（与起局 s2a_launch_ctx_resolve_game 同一取法）。期望按 ① 的手算：D 75876、B 69944、A 32770
     { char h8[1300], pg[1600], f[1800]; snprintf(h8, sizeof h8, "%s/h8", tmp); mkdir(h8, 0755);
       snprintf(f, sizeof f, "%s/Documents", h8); mkdir(f, 0755);
-      const char *segs[] = {"Library", "Library/Application Support", "Library/Application Support/S2Arm", "Library/Application Support/S2Arm/games"};
+      const char *segs[] = {"Library", "Library/Application Support", "Library/Application Support/Raynex", "Library/Application Support/Raynex/games"};
       for (int i = 0; i < 4; i++) { snprintf(f, sizeof f, "%s/%s", h8, segs[i]); mkdir(f, 0755); }
       const char *pg_ids[2] = {D, B}; const int pg_kind[2] = {3, 0};   // 程序包：D（Switch 2 型）、B（但按 A 型出：验「两边都有取程序包」）
       for (int i = 0; i < 2; i++) {
-          snprintf(pg, sizeof pg, "%s/Library/Application Support/S2Arm/games/%s", h8, pg_ids[i]); mkdir(pg, 0755);
-          snprintf(pg, sizeof pg, "%s/Library/Application Support/S2Arm/games/%s/program", h8, pg_ids[i]); mkdir(pg, 0755);
+          snprintf(pg, sizeof pg, "%s/Library/Application Support/Raynex/games/%s", h8, pg_ids[i]); mkdir(pg, 0755);
+          snprintf(pg, sizeof pg, "%s/Library/Application Support/Raynex/games/%s/program", h8, pg_ids[i]); mkdir(pg, 0755);
           snprintf(f, sizeof f, "%s/Games", pg); mkdir(f, 0755);
           snprintf(f, sizeof f, "%s/Games/%s", pg, pg_ids[i]);
           if (pg_kind[i] == 3) game(f, 3, 0x1000, 1); else game(f, 3, 0, 0);
@@ -176,7 +176,7 @@ int main(int argc, char **argv) {
       ck(r == 75876 && strstr(g_log, "3 款取最大 75876 MB") && strstr(g_log, D), "⑧ 只在程序包里的款构造期也算：App{A} + 程序包{D, B} → 3 款取最大 75876 MB");
       snprintf(b, sizeof b, "%s/b", tmp); r = ctr(b, tmp);   // App 包 B（69944）+ 程序包 B（按 A 型 32770）+ 程序包 D
       ck(r == 75876 && strstr(g_log, "2 款取最大"), "⑧ 同一款 App 包和程序包都有只算一次（{B, D} 2 款）");
-      { char gb[1600]; snprintf(gb, sizeof gb, "%s/Library/Application Support/S2Arm/games/%s/program/catalogue.json", h8, D); unlink(gb); }   // 去掉 D 的程序包 → 只剩 B
+      { char gb[1600]; snprintf(gb, sizeof gb, "%s/Library/Application Support/Raynex/games/%s/program/catalogue.json", h8, D); unlink(gb); }   // 去掉 D 的程序包 → 只剩 B
       r = ctr(b, tmp); char want[200]; snprintf(want, sizeof want, "多款容器 %s 要 32770 MB", B);
       ck(r == 32770 && strstr(g_log, want), "⑧ 两边都有时取程序包那份：App 包里 B 是 69944 MB 型，程序包里 B 是 32770 MB 型 → 32770");
       snprintf(b, sizeof b, "%s/nogames", tmp); mkdir(b, 0755); r = ctr(b, tmp);

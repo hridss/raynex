@@ -14,7 +14,7 @@ trap '[ -n "${KEEP:-}" ] || rm -rf "$T"' EXIT
 unset GATE_TIER GATE_CHANGED GATE_PLAN GATE_OUT GATE_HOST GATE_REV GATE_REMOTE_NAME GATE_SKIP GATE_ONLY GATE_HOOK_S GATE_LAYER GATE_TEST_CACHE GATE_RERUN GATE_LIST
 export S2A_REMOTE_FREE_GB=999 GATE_NO_LOADQ=1 S2A_RUN_ROOT=$T/run
 export S2A_REMOTE=local S2A_REMOTE_ROOT=$T/rr S2A_REMOTE_LOGS=$T/logs HOME=$T/home S2A_TRAIN_NO_POST=1
-mkdir -p $T/home $T/repo/tools $T/repo/tests $T/repo/data $T/repo/flags; cd $T/repo || exit 1; mkdir -p $T/home/.s2arm/run/s2arm/bin && echo '# 测试用局槽仲裁副本' > $T/home/.s2arm/run/s2arm/bin/mac_slot-now.sh   # 维护方工具 本机缺副本不派（维护方工具）
+mkdir -p $T/home $T/repo/tools $T/repo/tests $T/repo/data $T/repo/flags; cd $T/repo || exit 1; mkdir -p $T/home/.raynex/run/raynex/bin && echo '# 测试用局槽仲裁副本' > $T/home/.raynex/run/raynex/bin/mac_slot-now.sh   # 维护方工具 本机缺副本不派（维护方工具）
 git init -q; git config user.email t@t; git config user.name t
 cp "$GS" tools/gate.sh; cp $H/tools/test_cache.py $H/tools/gate_route.py $H/tools/gate_decl.py $H/tools/idle_timeout.sh $H/tools/safe_killpg.sh tools/
 echo build/ > .gitignore; echo 'X=1' > tools/toolchain.env; echo ': # 单测桩' > tools/toolchain.sh
@@ -89,7 +89,7 @@ chmod +x $T/priv/remote.sh
 # ⑨ 远端那份（GATE_PLAN）：远端工作树里同样算键，缓存在远端假家目录下（本机缓存不带过去，第一次远端照跑）
 r=$(GATE_HOST=gate-host g o9); r2=$(GATE_HOST=gate-host g o9b); c9=$(cnt)
 ck "⑨ GATE_HOST=gate-host：第一次远端照跑、第二次［gate-host］命中不跑（计数 ${c9}，rc=${r} ${r2}）" '[ $r = 0 ] && [ $r2 = 0 ] && [ "$c9" = "5 5 7" ] && grep -qE "^🟢 单测 foo_test［gate-host］（缓存命中）[0-9]+ 秒" $T/o9b'
-ck "⑨ 远端缓存落在远端假家目录（$(ls $T/rr/home/.s2arm/run/s2arm/cache/testres 2> /dev/null | grep -c .) 个键）" '[ "$(ls $T/rr/home/.s2arm/run/s2arm/cache/testres 2> /dev/null | grep -c .)" -ge 3 ]'
+ck "⑨ 远端缓存落在远端假家目录（$(ls $T/rr/home/.raynex/run/raynex/cache/testres 2> /dev/null | grep -c .) 个键）" '[ "$(ls $T/rr/home/.raynex/run/raynex/cache/testres 2> /dev/null | grep -c .)" -ge 3 ]'
 r=$(GATE_HOST=gate-host GATE_TEST_CACHE=0 g o9c); c9=$(cnt)
 ck "⑨b GATE_HOST=gate-host + GATE_TEST_CACHE=0：开关带到远端、都真跑（计数 ${c9}，rc=${r}）" '[ $r = 0 ] && [ "$c9" = "6 6 8" ] && ! grep -q 缓存命中 $T/o9c'
 # ⑨c 远端同步阶段的黄字（remote.sh 缺包）：原样进门禁日志，末行在「应跑 N 步」后点一句、仍是绿

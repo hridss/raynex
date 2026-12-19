@@ -1050,6 +1050,14 @@ static NSDictionary *slot_cfg(int slot) {
 // 启动器原子写入的统一四键设置。主线程在合成锁内刷新，手柄回调在同一把锁内读取。
 // 所有非 Switch 手柄共用同一排列，不分玩家或品牌；Switch Pro / Joy-Con 另存一份（文件里 nintendo 字段），
 //   没选过 = 原生布局（identity），玩家在启动器给它选了 Xbox 布局等才生效（与 iOS s2a_pad_abxy_order 同结果）。
+// 私有数据目录：改名前的 Library/Application Support/S2Arm 还在、Raynex 还没有时用旧的（启动器迁移失败 / 老版本仍在使用时两边一致）
+static NSString *s2a_app_support_dir(void) {
+    NSString *base = [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Application Support"];
+    NSString *now = [base stringByAppendingPathComponent:@"Raynex"], *old = [base stringByAppendingPathComponent:@"S2Arm"];
+    NSFileManager *fm = NSFileManager.defaultManager;
+    return ![fm fileExistsAtPath:now] && [fm fileExistsAtPath:old] ? old : now;
+}
+
 static int g_face_map = S2A_FACE_IDENTITY;
 static int g_face_map_nintendo = S2A_FACE_IDENTITY;
 static __weak S2AControllerFaceOverlay *g_face_overlay; // owned by the game's content view
@@ -1062,7 +1070,7 @@ static void pad_face_refresh(BOOL force) {
     if (!force && now < g_face_check_at) return;
     g_face_check_at = now + 250000000;
     const char *override = getenv("S2A_PAD_FACE_FILE");
-    NSString *path = override ? @(override) : [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Application Support/S2Arm/pad-order.face.json"];
+    NSString *path = override ? @(override) : [s2a_app_support_dir() stringByAppendingPathComponent:@"pad-order.face.json"];
     struct stat info;
     BOOL exists = stat(path.fileSystemRepresentation, &info) == 0;
     if (!force && exists == g_face_had_file && (!exists || (info.st_mtimespec.tv_sec == g_face_stamp.tv_sec && info.st_mtimespec.tv_nsec == g_face_stamp.tv_nsec))) return;
@@ -1469,7 +1477,7 @@ __attribute__((visibility("default"), used)) int s2a_vpad_slot_style(int slot) {
     }
     return slot == 0 && atomic_load(&g_slot0_system_joycon_pair) ? 1 << 2 : 0;
 }
-// 分配玩家的顺序表（#520 E）：启动器写 ~/Library/Application Support/S2Arm/pad-order.json（launchers PlayerAssignment.orderFile），
+// 分配玩家的顺序表（#520 E）：启动器写 ~/Library/Application Support/Raynex/pad-order.json（launchers PlayerAssignment.orderFile），
 //   这里约每秒看一次修改时间，变了就重读、清掉槽位表照新顺序重排（s2a_slot_plan 之后照常「留原槽」）。读不到 / 读不懂就照连接顺序（同改前）
 static s2a_pad_order g_order;
 static int g_order_loaded;
@@ -1479,7 +1487,7 @@ static BOOL pad_order_refresh(void) {
     static int ticks; static struct timespec stamp;
     if (ticks++ % 120 && !atomic_exchange(&g_order_force, 0)) return NO;
     const char *override = getenv("S2A_PAD_ORDER_FILE");   // 单测换一个不存在的路径，不读本机真分配过的那份
-    NSString *path = override ? @(override) : [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Application Support/S2Arm/pad-order.json"];
+    NSString *path = override ? @(override) : [s2a_app_support_dir() stringByAppendingPathComponent:@"pad-order.json"];
     struct stat st;
     if (stat(path.fileSystemRepresentation, &st)) { if (!g_order_loaded) return NO; g_order_loaded = 0; return YES; }
     if (g_order_loaded && st.st_mtimespec.tv_sec == stamp.tv_sec && st.st_mtimespec.tv_nsec == stamp.tv_nsec) return NO;
@@ -1496,10 +1504,10 @@ static BOOL pad_order_refresh(void) {
     return (g_order_loaded || was) && reassign;
 }
 // 游戏打开系统的手柄设置画面（Ryujinx 手柄设置小程序 → 服务层 Host.DisplayMessageDialog）时交给启动器的「分配玩家」（#520 E，面板与游戏同步）：
-//   写 ~/Library/Application Support/S2Arm/assign-request.json（state = request），启动器 3 秒内改成 open 就等它 done / cancel（最多 5 分钟）；
+//   写 ~/Library/Application Support/Raynex/assign-request.json（state = request），启动器 3 秒内改成 open 就等它 done / cancel（最多 5 分钟）；
 //   没人接（启动器没开）→ 回 0，服务层照旧自动应答，不卡住游戏。done 回登记了几位玩家（顺序表已由启动器写好），cancel / 超时回 0
 __attribute__((visibility("default"), used)) int s2a_vpad_assign(int min_players, int max_players, int styles) {
-    NSString *dir = [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Application Support/S2Arm"];
+    NSString *dir = s2a_app_support_dir();
     NSString *path = [dir stringByAppendingPathComponent:@"assign-request.json"];
     NSString *token = NSUUID.UUID.UUIDString;
     [NSFileManager.defaultManager createDirectoryAtPath:dir withIntermediateDirectories:YES attributes:nil error:nil];

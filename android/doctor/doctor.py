@@ -52,7 +52,7 @@ def cache_path(text, variable, values):
     if root:
         name = root[1] or root[2]
         if assignment(text, name) not in ('${S2A_BUILD_CACHE:-/cache}',
-                                          '${S2A_BUILD_CACHE:-$HOME/.cache/s2arm-build}'):
+                                          '${S2A_BUILD_CACHE:-$HOME/.cache/raynex-build}'):
             raise ValueError('unsupported cache root: ' + name)
         value = '/cache/' + value[root.end():]
 
@@ -286,7 +286,7 @@ def requirements(repo):
     # 输出），doctor 不跑编译器算不出它，只固定目录名形状和配方脚本里唯一的 target/key 表达式；
     # 具体目录由 inspect 用 manifest.sha256 + 归档校验确认。cache_root 必须是唯一固定字面量。
     if (len(re.findall(r'(?<![\w])cache_root\s*=', codecs)) != 1
-            or 'cache_root=${S2A_BUILD_CACHE:-$HOME/.cache/s2arm-build}' not in codecs):
+            or 'cache_root=${S2A_BUILD_CACHE:-$HOME/.cache/raynex-build}' not in codecs):
         raise ValueError('unsupported codecs cache root')
     # vpx 的配方键另带 S2Arm 的 libvpx 补丁（services/vpx/patches，Nvdec VP9 作业接口）。
     extra = {'vpx': ' "$repo_dir/services/vpx/patches/0001-s2a-vp9-nvdec-hook.patch"'}

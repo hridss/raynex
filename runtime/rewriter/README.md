@@ -23,13 +23,13 @@ cmake --build build/rewriter-c --parallel 4
 
 准备好上述固定依赖后，`pack/stage_rewrite.sh` 缺省通过 `pack/rewriter.py` 离线编译本树宿主 C 命令行并复用。缓存位于 `build/rewriter-cli/`，按实际源码内容、宿主和编译选项区分；并发构建用独立临时目录，完整可执行文件原子发布。缺依赖或编译失败就报红，不自动下载、不自动改走 Python。
 
-完整固定依赖按顺序查找：`S2A_REWRITER_DEPS` → 本树 `build/rewriter-deps` → 运行区 `<S2A_RUN_ROOT>/s2arm/deps/rewriter-deps`，取第一个同时有钉版 Capstone / LZ4 源码的目录；都没有才报红，报错列出实际查过的路径。从源码构建时一键准备 `python3 launchers/macos/prepare_build.py` 会下载到本树 `build/rewriter-deps`。运行区那份适合同一台机器上多棵工作树共用，仍需各机安装 CMake 3.18+ 和宿主 C 编译器。
+完整固定依赖按顺序查找：`S2A_REWRITER_DEPS` → 本树 `build/rewriter-deps` → 运行区 `<S2A_RUN_ROOT>/raynex/deps/rewriter-deps`，取第一个同时有钉版 Capstone / LZ4 源码的目录；都没有才报红，报错列出实际查过的路径。从源码构建时一键准备 `python3 launchers/macos/prepare_build.py` 会下载到本树 `build/rewriter-deps`。运行区那份适合同一台机器上多棵工作树共用，仍需各机安装 CMake 3.18+ 和宿主 C 编译器。
 
 ```sh
 # 显式准备一次固定依赖（此命令联网；出包与测试不调用）
 python3 runtime/rewriter/prepare_deps.py build/rewriter-deps
 # 也可显式准备到运行区共享位置（目录尚不存在时执行）
-python3 runtime/rewriter/prepare_deps.py "$S2A_RUN_ROOT/s2arm/deps/rewriter-deps"
+python3 runtime/rewriter/prepare_deps.py "$S2A_RUN_ROOT/raynex/deps/rewriter-deps"
 # 后续出包缺省走 C；也可复用别处已准备的源码依赖
 S2A_REWRITER_DEPS=<固定依赖目录> bash pack/stage_rewrite.sh <款>
 # 调用者明确选择自己已验证的宿主命令行（不在此模式自动重编）
@@ -179,7 +179,7 @@ REW=<C可执行文件> "$S2A_PY" tests/rewrite_sdk_c_test.py
 
 ## 维护方代跑
 
-1. 九款金样：`S2A_PY=<固定依赖Python> bash tests/rewrite_apple_golden_test.sh`；由 `pack/rewriter.py c-path` 取得出包 C 命令行对照原表，失败就报红，不更新金样掩盖差异。输入缺省 `~/.s2arm/data/<款>/exefs/main`，独立数据根可用 `S2A_REWRITE_GOLDEN_DIR` 指定；`REW` 只能追加候选实现，不能替代必跑的 C。
+1. 九款金样：`S2A_PY=<固定依赖Python> bash tests/rewrite_apple_golden_test.sh`；由 `pack/rewriter.py c-path` 取得出包 C 命令行对照原表，失败就报红，不更新金样掩盖差异。输入缺省 `~/.raynex/data/<款>/exefs/main`，独立数据根可用 `S2A_REWRITE_GOLDEN_DIR` 指定；`REW` 只能追加候选实现，不能替代必跑的 C。
 2. 九款及审核要求的王国之泪、暗黑3：使用同一批私有主程序，Apple/Android × spin 开/关各跑一次：
 
    ```sh

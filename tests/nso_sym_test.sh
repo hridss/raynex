@@ -7,7 +7,7 @@
 # 门禁覆盖：tools/nso_sym.py tests/nso_sym_test.sh
 set -u
 H=$(cd "$(dirname "$0")/.." && pwd)
-PY=${S2A_PY:-$HOME/.s2arm/venv/bin/python3}   # 钉版解释器（capstone，与改写器同一份 tools/rewriter-requirements.txt）
+PY=${S2A_PY:-$HOME/.raynex/venv/bin/python3}   # 钉版解释器（capstone，与改写器同一份 tools/rewriter-requirements.txt）
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 "$PY" - "$T/syn.nso" << 'EOF'
 import struct, sys

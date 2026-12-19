@@ -75,8 +75,8 @@ def sha256(path):
 
 
 def impactor_cache():
-    return Path(os.environ.get("S2A_IMPACTOR_CACHE") or Path(os.environ.get("S2A_RUN_ROOT") or Path.home() / ".s2arm/run")
-                / "s2arm/cache/impactor" / f"v{impactor.TESTED}-{impactor.OWN_BUILD}")
+    return Path(os.environ.get("S2A_IMPACTOR_CACHE") or Path(os.environ.get("S2A_RUN_ROOT") or Path.home() / ".raynex/run")
+                / "raynex/cache/impactor" / f"v{impactor.TESTED}-{impactor.OWN_BUILD}")
 
 
 IMPACTOR_PATCHES = IMPACTOR_LICENSES / "patches"

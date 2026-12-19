@@ -31,7 +31,7 @@
 # 冷热：本文件与 tools/mem_peak.tsv、tools/mem_peak_sample.py 均不在 pack/stage_inputs/*.tsv 登记，不进任何阶段键。
 set -u
 MA_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-MA_DIR=${S2A_MEM_DIR:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/locks/mem}
+MA_DIR=${S2A_MEM_DIR:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/locks/mem}
 MA_LOCK=${S2A_MEM_LOCK:-$MA_DIR.flock}
 MA_SEED=${S2A_MEM_SEED:-$MA_ROOT/tools/mem_peak.tsv}
 MA_TAB=$MA_DIR/peak.tsv

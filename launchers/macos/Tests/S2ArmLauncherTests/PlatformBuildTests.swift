@@ -78,7 +78,7 @@ import Darwin
         let suggestion="检查环境和输入文件，查看对应日志后重试。"
         store.error=summary
         store.errorDiagnostic = .init(code:"tool_exit",severity:"error",summary:summary,suggestion:suggestion,detail:"")
-        XCTAssertEqual(L(summary),"The S2Arm tool exited before completing this stage.")
+        XCTAssertEqual(L(summary),"The Raynex tool exited before completing this stage.")
         XCTAssertTrue(store.failureMessage.contains("Check the environment and input files, review the task log, then retry."))
         XCTAssertFalse(store.failureMessage.contains(summary))
         XCTAssertFalse(store.failureMessage.contains(suggestion))

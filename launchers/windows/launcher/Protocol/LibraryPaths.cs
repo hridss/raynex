@@ -5,7 +5,7 @@ using System.Text.Json;
 namespace S2Arm.Launcher.Protocol;
 
 /// <summary>
-/// 游戏库结构 P3：玩家指定的库是入口，私有目录（%LOCALAPPDATA%\S2Arm\WindowsLauncher）只留设置、密钥和控制口文件。
+/// 游戏库结构 P3：玩家指定的库是入口，私有目录（%LOCALAPPDATA%\Raynex\WindowsLauncher）只留设置、密钥和控制口文件。
 /// 启动器算「库放哪」「日志 / 任务记录在哪」都只调这里（作业层同一规则：pack/jobs/core.py logs_root、layout.py relocate_default）。
 /// </summary>
 public static class LibraryPaths
@@ -13,11 +13,26 @@ public static class LibraryPaths
     /// <summary>设置：玩家选的库路径（一行文字）。</summary>
     public static string PreferenceFile(string privateRoot) => Path.Combine(privateRoot, "library-location.txt");
 
-    /// <summary>缺省私有目录：%LOCALAPPDATA%\S2Arm\WindowsLauncher。和作业层同一取法（layout.standard_private 读 LOCALAPPDATA 环境变量）。</summary>
+    /// <summary>缺省私有目录：%LOCALAPPDATA%\Raynex\WindowsLauncher。和作业层同一取法（layout.standard_private 读 LOCALAPPDATA 环境变量）。</summary>
     public static string StandardPrivateRoot =>
         OperatingSystem.IsLinux()   // Linux：XDG（同作业层 layout.standard_private 的 Linux 分支）；其余（含门禁在 Mac 上跑测试）照 Windows 取法
+            ? Path.Combine(KnownFolder("XDG_DATA_HOME", Environment.SpecialFolder.LocalApplicationData), "Raynex")
+            : Path.Combine(KnownFolder("LOCALAPPDATA", Environment.SpecialFolder.LocalApplicationData), "Raynex", "WindowsLauncher");
+
+    /// <summary>改名前的私有目录 S2Arm：启动时 MigrateStandardPrivateRoot 把它改名到 Raynex；改名没成就继续用旧的（数据不丢）。</summary>
+    public static string LegacyStandardPrivateRoot =>
+        OperatingSystem.IsLinux()
             ? Path.Combine(KnownFolder("XDG_DATA_HOME", Environment.SpecialFolder.LocalApplicationData), "S2Arm")
             : Path.Combine(KnownFolder("LOCALAPPDATA", Environment.SpecialFolder.LocalApplicationData), "S2Arm", "WindowsLauncher");
+
+    /// <summary>启动时把旧私有目录 S2Arm 改名到 Raynex（同卷一条改名，设置 / 密钥不用重设）；新目录已在 / 改名失败就返回旧的。</summary>
+    public static string MigrateStandardPrivateRoot()
+    {
+        var old = LegacyStandardPrivateRoot; var now = StandardPrivateRoot;
+        try { if (!Directory.Exists(now) && Directory.Exists(old)) Directory.Move(old, now); }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
+        return !Directory.Exists(now) && Directory.Exists(old) ? old : now;
+    }
 
     /// <summary>启动参数里的数据目录：认 `--data-root=<目录>` 和 `--data-root <目录>` 两种写法（同 Mac 两个前端 Store.dataRoot / App.swift、s2armctl）；
     /// 没给返回 null（用缺省目录）。给了开关没给目录直接抛错（崩溃日志里有原话），不悄悄落回缺省目录——12-08 Linux 端到端按空格写法起，
@@ -42,11 +57,20 @@ public static class LibraryPaths
     internal static string KnownFolder(string variable, Environment.SpecialFolder folder) =>
         Environment.GetEnvironmentVariable(variable) is { Length: > 0 } value ? value : Environment.GetFolderPath(folder);
 
-    /// <summary>新装的缺省库：%USERPROFILE%\S2Arm（资源管理器里看得见）；自定义数据目录（--data-root=、测试）时仍是数据目录下的 DefaultLibrary。</summary>
+    /// <summary>新装的缺省库：%USERPROFILE%\Raynex（资源管理器里看得见）；自定义数据目录（--data-root=、测试）时仍是数据目录下的 DefaultLibrary。</summary>
     public static string DefaultLibrary(string privateRoot) =>
-        SamePath(privateRoot, StandardPrivateRoot)
-            ? Path.Combine(KnownFolder(OperatingSystem.IsLinux() ? "HOME" : "USERPROFILE", Environment.SpecialFolder.UserProfile), "S2Arm")
+        IsStandardPrivateRoot(privateRoot)
+            ? Path.Combine(KnownFolder(OperatingSystem.IsLinux() ? "HOME" : "USERPROFILE", Environment.SpecialFolder.UserProfile), "Raynex")
             : Path.Combine(privateRoot, "DefaultLibrary");
+
+    /// <summary>该用的缺省库：改名前的 ~/S2Arm 还有库、~/Raynex 还没有时先用旧的（作业层 layout.relocate_default 会把它改名到 ~/Raynex）。</summary>
+    public static string ResolvedDefaultLibrary(string privateRoot)
+    {
+        var def = DefaultLibrary(privateRoot);
+        if (!IsStandardPrivateRoot(privateRoot)) return def;
+        var legacy = Path.Combine(KnownFolder(OperatingSystem.IsLinux() ? "HOME" : "USERPROFILE", Environment.SpecialFolder.UserProfile), "S2Arm");
+        return !Directory.Exists(def) && Directory.Exists(legacy) ? legacy : def;
+    }
 
     /// <summary>设置里记的库路径按作业层的搬库标记（library-relocate.json，旧默认库同盘改名到新缺省位置时写）换成现在的位置：
     /// 记的是旧路径、新位置有库标识、旧位置没有，就用新位置；其余原样。</summary>
@@ -71,7 +95,7 @@ public static class LibraryPaths
     public static string LegacyDefaultLibrary(string privateRoot) => Path.Combine(privateRoot, "DefaultLibrary");
 
     /// <summary>设置文件里的库路径（已按搬库标记换过）；没有设置就是缺省库。</summary>
-    public static string SavedLibrary(string privateRoot) => SavedLibrary(privateRoot, DefaultLibrary(privateRoot));
+    public static string SavedLibrary(string privateRoot) => SavedLibrary(privateRoot, ResolvedDefaultLibrary(privateRoot));
 
     /// <summary>同上，缺省库由调用方给（单测用：标准私有目录的缺省库在用户主目录，测不到）。
     /// 没有设置文件时先认旧缺省库：0.1.x 老玩家从没选过位置、也就没有 library-location.txt，库还在私有目录下的 DefaultLibrary。
@@ -96,6 +120,9 @@ public static class LibraryPaths
     public static string JobsDir(string privateRoot) => Path.Combine(LogsRoot(privateRoot), "jobs");
 
     private static bool Built(string library) => File.Exists(Path.Combine(library, ".s2arm-library.json"));
+
+    private static bool IsStandardPrivateRoot(string path) =>
+        SamePath(path, StandardPrivateRoot) || SamePath(path, LegacyStandardPrivateRoot);
 
     private static bool SamePath(string a, string b)
     {

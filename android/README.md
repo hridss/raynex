@@ -427,7 +427,7 @@ distro `/usr/lib/jvm/*17*` layout); .NET 10 by `S2A_ANDROID_DOTNET` or `dotnet`
 on `PATH`. Nothing is installed automatically: a missing JDK, .NET SDK or SDK
 package is reported red instead of being skipped.
 
-`S2A_BUILD_CACHE` (default `$HOME/.cache/s2arm-build`) holds the OpenSSL source build
+`S2A_BUILD_CACHE` (default `$HOME/.cache/raynex-build`) holds the OpenSSL source build
 and, when `S2A_ANDROID_DOTNET` is unset, the pinned .NET SDK; NuGet packages
 default to `~/.nuget/packages`. Gradle keeps its normal host caches, so the debug
 signing identity is the one in `~/.android`. Passing Gradle tasks (for example
@@ -449,7 +449,7 @@ Android Studio and Docker have separate default debug signing keys.
 On Linux with CMake 3.18+, a C/C++ compiler, JDK 17, pinned offline rewriter
 sources (`S2A_REWRITER_DEPS`) and Python 3.12+ with Capstone 5.0.7 / LZ4 4.4.5.
 Both scripts choose `S2A_PY`, then the compatible explicit `PY`, then
-`$HOME/.s2arm/venv/bin/python3`, matching the shared rewriter gate's fixed venv.
+`$HOME/.raynex/venv/bin/python3`, matching the shared rewriter gate's fixed venv.
 An explicitly empty or invalid choice fails rather than falling back to PATH:
 
 ```sh

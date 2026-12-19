@@ -35,7 +35,7 @@ final class S2ArmPathsTests: XCTestCase {
 
     func testRelocationMarkerRedirectsOnlyTheOldPath() throws {
         let r = try temp(); defer { try? FileManager.default.removeItem(at: r) }
-        let priv = r.appendingPathComponent("private"), old = priv.appendingPathComponent("游戏库"), new = r.appendingPathComponent("S2Arm")
+        let priv = r.appendingPathComponent("private"), old = priv.appendingPathComponent("游戏库"), new = r.appendingPathComponent("Raynex")
         try FileManager.default.createDirectory(at: priv, withIntermediateDirectories: true)
         try makeLibrary(new)
         try JSONSerialization.data(withJSONObject: ["from": old.path, "to": new.path, "state": "done"]).write(to: priv.appendingPathComponent("library-relocate.json"))
@@ -50,6 +50,6 @@ final class S2ArmPathsTests: XCTestCase {
         let r = try temp(); defer { try? FileManager.default.removeItem(at: r) }
         XCTAssertEqual(S2ArmPaths.defaultLibrary(privateRoot: r).path, r.path + "/游戏库")
         XCTAssertEqual(S2ArmPaths.defaultLibrary(privateRoot: S2ArmPaths.standardPrivateRoot).path,
-                       FileManager.default.homeDirectoryForCurrentUser.path + "/S2Arm")
+                       FileManager.default.homeDirectoryForCurrentUser.path + "/Raynex")
     }
 }

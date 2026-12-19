@@ -482,13 +482,13 @@ class DeployTest(unittest.TestCase):
         launches = [x for x in adb.calls if x[:3] == ('am', 'start', '-W') and 'org.s2arm.android.MainActivity' in ' '.join(x)]
         self.assertEqual(len(launches), 1)
 
-    REMOTE = '/storage/emulated/0/S2Arm/Games/' + TITLE
+    REMOTE = '/storage/emulated/0/Raynex/Games/' + TITLE
 
     def test_in_place_pushes_to_convention_dir_then_registers(self):
         # 原地：整份推进 .<程序号>.part、推完换名成约定目录；给本包开「所有文件访问」；只发登记请求、不直传字节；照常启动
         adb = FakeAdb()
         out = self.deploy(adb, in_place=True)
-        part = '/storage/emulated/0/S2Arm/Games/.' + TITLE + '.part'
+        part = '/storage/emulated/0/Raynex/Games/.' + TITLE + '.part'
         pushes = [x for x in adb.calls if x[0] == 'push']
         self.assertEqual(pushes, [('push', out / 'resources', part)])
         mv = adb.calls.index(('mv', part, self.REMOTE))

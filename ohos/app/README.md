@@ -22,7 +22,7 @@ python ohos/tools/build_shell.py --studio "<DevEco Studio 安装目录>" --out "
 python ohos/tools/build_shell.py --public-sdk --out "<新的空构建目录>"
 ```
 
-默认读取 `$OHOS_EMU_HOME/sdk/26.0.0` 与 `$OHOS_EMU_HOME/hvigor`（与模拟器工具相同，未设置时为 `~/.cache/s2arm-ohos-emu`）；也可用 `--sdk-root <含 26.0.0 的目录>`、`--hvigor-dir <含 node_modules/@ohos/hvigor 的目录>` 指定。脚本只在构建副本里做三处适配，源码不变：
+默认读取 `$OHOS_EMU_HOME/sdk/26.0.0` 与 `$OHOS_EMU_HOME/hvigor`（与模拟器工具相同，未设置时为 `~/.cache/raynex-ohos-emu`）；也可用 `--sdk-root <含 26.0.0 的目录>`、`--hvigor-dir <含 node_modules/@ohos/hvigor 的目录>` 指定。脚本只在构建副本里做三处适配，源码不变：
 
 1. `build-profile.json5`：`runtimeOS` 改为 `OpenHarmony`，加 `"compileSdkVersion": "26.0.0"`；
 2. `entry/src/main/module.json5`：`deviceTypes` 改为 `["default"]`（公开 SDK 没有 phone 能力集）；

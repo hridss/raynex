@@ -2,7 +2,7 @@
 """手机出包终态判读（12-10）：验收脚本判「这一单出完没有、成没成」只走这里，只认 App 写的终态文件 pack.state
 （ios/onphone_verdict.h s2a_opp_state_json），不 grep pack.log 里给人看的文案。
 
-用法（文件是从手机 Library/Application Support/S2Arm/onphone_pack/pack.state 拷下来的本地副本，拷不到就传不存在的路径）：
+用法（文件是从手机 Library/Application Support/Raynex/onphone_pack/pack.state 拷下来的本地副本，拷不到就传不存在的路径）：
   起单前：python3 tools/onphone_pack_state.py id <文件>            → 打印旧单号（没有文件打印空行），退出 0
   等单中：python3 tools/onphone_pack_state.py check <文件> <旧单号>  → 退出码：
           0 = 本单出好了（ok）；1 = 本单失败或取消（fail / cancelled，打印原状态）；

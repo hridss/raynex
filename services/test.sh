@@ -12,7 +12,7 @@ if [ "$(uname -s)" != Darwin ]; then echo "服务单测：只在 macOS 上跑，
 export S2A_TZDATA=${S2A_TZDATA:-${TMPDIR:-/tmp}/s2a_tzdata}
 [ -f "$S2A_TZDATA/binaryList.txt" ] || bash "$HERE/systemdata/make_tzdata.sh" "$S2A_TZDATA" > /dev/null
 # 共享字体：本机旧库数据（任天堂系统数据，不进仓库）
-[ -d "$HOME/.s2arm/data/sysfont/raw" ] && export S2A_SHARED_FONT_DIR=${S2A_SHARED_FONT_DIR:-$HOME/.s2arm/data/sysfont/raw}
+[ -d "$HOME/.raynex/data/sysfont/raw" ] && export S2A_SHARED_FONT_DIR=${S2A_SHARED_FONT_DIR:-$HOME/.raynex/data/sysfont/raw}
 # 产品是 NativeAOT（没有分层编译）；JIT 分层升级的时机会让零分配计量偶发多出几字节（关掉后 3/3 稳定，开着 2/4 判红），按产品口径关掉
 export DOTNET_TieredCompilation=0
 # 单测 JIT 的库要匹配出包机；游戏 / iPhone 的执行目标仍由各自构建入口决定。

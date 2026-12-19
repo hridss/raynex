@@ -48,9 +48,9 @@ def write_host_logs(dest):
     return len(logs)
 ITEMS = ("Documents/diag", "Documents/host.log", "Documents/logs", "Documents/frames.tsv",
          "Documents/threads.txt", "Documents/unpack.log", "Documents/metrickit")
-# Apple TV（tvOS）：App 只能长期写 Library/Caches，宿主的文档根是 Library/Caches/S2Arm（iOS 的 Documents 换到这里，
+# Apple TV（tvOS）：App 只能长期写 Library/Caches，宿主的文档根是 Library/Caches/Raynex（iOS 的 Documents 换到这里，
 #   每款同样在 games/<游戏号>/ 下，pack/jobs/tvos.py TV_DOCS）。拉的东西与 iPhone 同一份清单，只换根
-TV_DOCS = "Library/Caches/S2Arm"
+TV_DOCS = "Library/Caches/Raynex"
 TV_ITEMS = tuple(TV_DOCS + i[len("Documents"):] for i in ITEMS)
 
 

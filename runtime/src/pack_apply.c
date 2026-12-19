@@ -647,7 +647,7 @@ static void remove_tree(const char *p) {   // 删一棵树（自己建的、删�
 unsigned s2a_foreign_scan(const char *home, uint64_t *bytes, char *line, size_t n) { return s2a_foreign_scan_as(home, (unsigned)getuid(), bytes, line, n); }
 
 // ---- 资源包挪出 Documents（v0.3.0，11-11 真机复现：Documents 里几万个资源包文件拖住「文件」App 与系统选择器的「最近项目」，一直「正在加载」）：
-//   每款 Documents/games/<游戏号>/资源包 → Library/Application Support/S2Arm/games/<游戏号>/资源包（s2a_docs.h s2a_pack_root）。
+//   每款 Documents/games/<游戏号>/资源包 → Library/Application Support/Raynex/games/<游戏号>/资源包（s2a_docs.h s2a_pack_root）。
 //   同一个容器同一个卷：rename(2) 一次挪整个目录，不拷贝不重写，几毫秒；rename 是原子的，迁到一半被杀 = 这一款要么还在旧位置要么已在新位置，下次再判接着迁。
 //   存档（S2A/ryujinx）、金手指、unpack.log 都在本款文档根别处，不在挪动范围里。
 //   新位置已有（电脑端先推了新位置、或上次迁过）：旧位置是一次新推送（老版本电脑端推的：有待解包 / 清单不同）→ 换掉新位置；
@@ -714,7 +714,7 @@ int s2a_pack_migrate(const char *proc_docs, int *failed) {
 
 // ---- 玩家把 IMG 放进「文件」里 S2Arm 的「放这里导入」文件夹（v0.3.0，自签 / 侧载玩家）：s2a_img_scan 扫这个文件夹（往下两层，跳过隐藏目录），
 //   认文件开头的魔数（不看扩展名，改了名也认）。长度不等于头里的整个文件长 = 还在拷，先不动下次再看；认出来就读头里的游戏号，
-//   同卷改名挪到本款资源包根 Library/Application Support/S2Arm/games/<游戏号>/资源包/game.img（s2a_pack_root；文件夹不在就建，玩家不用知道程序号），写 index.tsv（game.img 一行 + 原有的直连库 / 覆盖层行）
+//   同卷改名挪到本款资源包根 Library/Application Support/Raynex/games/<游戏号>/资源包/game.img（s2a_pack_root；文件夹不在就建，玩家不用知道程序号），写 index.tsv（game.img 一行 + 原有的直连库 / 覆盖层行）
 //   与清单 manifest.json（version 3、资源包号取头）、作废 .applied——之后就是「待导入」，游戏库 / 闸门照常解小文件（s2a_pack_apply）
 static char g_img_err[600], g_img_code[48];
 // 这次认领里不带着色器库的那个文件名（最近一个；空 = 没有）：游戏库上提示一句怎么换（ios/app.m img_scan_report；D-QW2Q / D-9ZF9：自签玩家放了资源包文件夹里的 game.img）

@@ -137,7 +137,7 @@ final class BackendTextTests: XCTestCase {
                                              + "确认继续的话，这次先不带它们照装，它们的存档和资源都留在手机上，之后给它们「打 iPhone 包」再装一次就回来。同意一次后，这台手机在这一版 Raynex 上不再为它们问。", language: "en"),
                        "Some games on the phone can't go into the same app this time.\nThis computer has no iPhone build of: 「丙款」\nBuilt for iPhone by an older Raynex, which this version can't use. Run \"Build for iPhone\" again for: 「乙款」\n"
                        + "Confirm to install without them this time. Their saves and resources stay on the phone, and they come back once you build them for iPhone and install again. "
-                       + "After you agree once, this phone won't ask about them again on this S2Arm version.")
+                       + "After you agree once, this phone won't ask about them again on this Raynex version.")
         // 装机遇到库里已删 / 别的电脑装的款（pack/jobs/install.py container_others）：同样按行给固定句式，英文界面逐行翻
         XCTAssertEqual(BackendText.translate("这次装完，手机上这几款游戏会打不开（存档和资源包都还在手机上）。\n它们已从这台电脑的游戏库删除，重新加回游戏库、「打 iPhone 包」再装一次就回来：「乙款」\n确认继续再点一次。", language: "en"),
                        "After this install, these games on the phone won't open (their saves and resources stay on the phone).\n"

@@ -49,7 +49,7 @@ int s2a_prov_signing_ids_self(char *team, size_t team_n, char *appid, size_t app
     }
 }
 
-// 本 App 的签名身份写给电脑读（0.6.0 通用壳，AltStore / SideStore 装的 App 也走手机自签）：Library/Application Support/S2Arm/identity/app.json =
+// 本 App 的签名身份写给电脑读（0.6.0 通用壳，AltStore / SideStore 装的 App 也走手机自签）：Library/Application Support/Raynex/identity/app.json =
 //   {schema, bundle_id, team, app_id, app_id_mismatch, expires（unix 秒）, cert_sha1: [描述文件 DeveloperCertificates 各张 DER 的 sha1], alt_installer}，不含私钥。
 //   app_id_mismatch：描述文件写的 App ID 和「团队号.本包包名」对不上（s2a_prov_signing_ids 返回 1；显式描述文件保留原包名的独立 App、#968 那类改了包名的签名工具），
 //   手机上重签被拒时游戏库据此说清原因（ios/sign_state.m 7）
@@ -86,7 +86,7 @@ int s2a_prov_app_json_self(const char *home) {
     @autoreleasepool {
         if (!home) return -1;
         NSString *p = [NSBundle.mainBundle pathForResource:@"embedded" ofType:@"mobileprovision"];
-        NSString *out = [@(home) stringByAppendingPathComponent:@"Library/Application Support/S2Arm/identity/app.json"];
+        NSString *out = [@(home) stringByAppendingPathComponent:@"Library/Application Support/Raynex/identity/app.json"];
         NSDictionary *info = NSBundle.mainBundle.infoDictionary; int alt = info[@"ALTDeviceID"] != nil || info[@"ALTServerID"] != nil;
         return s2a_prov_app_json(p.UTF8String, NSBundle.mainBundle.bundleIdentifier.UTF8String, alt, out.fileSystemRepresentation);
     }

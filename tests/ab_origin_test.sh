@@ -7,7 +7,7 @@
 #           存档种子灌的是这份 → 计入、是别的 → 不计入；冷启动带了存档 → 不计入；没声明（改前的局）→ 退出 2
 #   ab_fixed.sh perf：A1 B1 B2 A2，B 组起点画面与第一局不同 → B 组全不计入、整次不判（退出 3，判据脚本不跑）
 set -u; H=$(cd "$(dirname "$0")/.." && pwd); T=$(mktemp -d); trap 'rm -rf "$T"' EXIT; bad=0
-PY=${S2A_PY:-$HOME/.s2arm/venv/bin/python3}; [ -x "$PY" ] || PY=python3
+PY=${S2A_PY:-$HOME/.raynex/venv/bin/python3}; [ -x "$PY" ] || PY=python3
 ck() { if eval "$2"; then echo "通 $1"; else echo "不通 $1"; bad=1; fi; }
 O="$PY $H/tools/ab_origin.py"
 $PY - "$T" <<'EOF'

@@ -6,7 +6,7 @@
 --files：打印上述文件（仓库相对路径，一行一个）；--key：打印 dotnet SDK 版本 + 这些文件在 HEAD 的对象号拼起来的 16 位哈希。
 用途：阶段键只认真正参与编译的源码——着色器烘焙 S2A.ShBake 依赖 Ryujinx.Graphics.Gpu → Shader / GAL …，不含 Ryujinx.HLE（服务层）、渲染器本体（只引能力表 caps/），
   也不含工程目录里不编译的脚本 / 表格 / 说明（graphics/widen/scan、tables）。
-文件清单按「粗键」缓存（S2A_CSCLOSURE_CACHE，缺省 ~/.s2arm/run/s2arm/cache/csclosure）：粗键 = 各工程目录与沿途配置在 HEAD 的树 / 文件对象号 + SDK 版本 + 本脚本内容；
+文件清单按「粗键」缓存（S2A_CSCLOSURE_CACHE，缺省 ~/.raynex/run/raynex/cache/csclosure）：粗键 = 各工程目录与沿途配置在 HEAD 的树 / 文件对象号 + SDK 版本 + 本脚本内容；
   清单只随工程结构变（加删文件、改工程文件都会改目录树号），文件内容每次按清单现取对象号，所以缓存命中也不会漏内容改动。命中约 0.1 秒，不中约每工程 1–2 秒。
 认不出的引用、清单里有 HEAD 没跟踪的文件 → 报红退出（宁可失败，不悄悄少算依赖）。"""
 import hashlib, json, os, re, subprocess, sys, tempfile, time
@@ -14,7 +14,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))   # 本脚本所在仓库（不按调用方当前目录）
 UPCFG = ('Directory.Build.props', 'Directory.Build.targets', 'Directory.Packages.props', 'global.json', 'nuget.config')
-CACHE = os.environ.get('S2A_CSCLOSURE_CACHE') or os.path.join(os.environ.get('S2A_RUN_ROOT') or os.path.expanduser('~/.s2arm/run'), 's2arm/cache/csclosure')
+CACHE = os.environ.get('S2A_CSCLOSURE_CACHE') or os.path.join(os.environ.get('S2A_RUN_ROOT') or os.path.expanduser('~/.raynex/run'), 'raynex/cache/csclosure')
 
 
 def die(msg): sys.exit(f'🔴 csproj_closure：{msg}')

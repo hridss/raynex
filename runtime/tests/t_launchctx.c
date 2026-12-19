@@ -81,7 +81,7 @@ static int child_container(const char *home) {
     char want[1200]; snprintf(want, sizeof want, "%s/Documents/games/0100000000000001", home);
     CK(g && g->source == S2A_LCTX_CONTAINER && !strcmp(g->game_id, "0100000000000001") && !strcmp(g->docs, want), "选中后取到本款上下文（来源 CONTAINER、文档根 = $HOME/Documents/games/<gid>）");
     const char *e2 = getenv("S2A_DOCS"), *e4 = getenv("S2A_LAUNCH_GAME_ID"), *e1 = getenv("S2A_GAME_DATA");
-    char wgd[1300]; s2a_pack_root(wgd, sizeof wgd, want);   // = <home>/Library/Application Support/S2Arm/games/<游戏号>/资源包（同解析，见上面「容器解析：资源包根」的手写期望）
+    char wgd[1300]; s2a_pack_root(wgd, sizeof wgd, want);   // = <home>/Library/Application Support/Raynex/games/<游戏号>/资源包（同解析，见上面「容器解析：资源包根」的手写期望）
     CK(e2 && !strcmp(e2, want) && e4 && !strcmp(e4, "0100000000000001") && e1 && !strcmp(e1, wgd), "选中后写环境：S2A_DOCS / S2A_GAME_DATA / S2A_LAUNCH_GAME_ID");
     struct stat st; CK(!stat(want, &st) && S_ISDIR(st.st_mode), "选中后本款文档根已建");
     char pd[1100]; snprintf(pd, sizeof pd, "%s/Documents", home);
@@ -264,14 +264,14 @@ int main(int argc, char **argv) {
     snprintf(w, sizeof w, "%s/Games/0100000000000001", app); ck(c.source == S2A_LCTX_CONTAINER && eq(c.module_dir, w) && eq(c.caps_dir, w), "容器解析：模块目录 = 能力清单目录 = <App>/Games/<gid>");
     snprintf(w, sizeof w, "%s/Frameworks/S2AImages-0100000000000001.dylib", app); ck(eq(c.images, w), "容器解析：镜像包 = <App>/Frameworks/S2AImages-<gid>.dylib");
     snprintf(w, sizeof w, "%s/Documents/games/0100000000000001", home); ck(eq(c.docs, w), "容器解析：文档根 = $HOME/Documents/games/<gid>");
-    snprintf(w, sizeof w, "%s/Library/Application Support/S2Arm/games/0100000000000001/资源包", home);
-    ck(eq(c.game_data, w), "容器解析：资源包根 = Library/Application Support/S2Arm/games/<游戏号>/资源包（v0.3.0 挪出 Documents，s2a_pack_root）");
+    snprintf(w, sizeof w, "%s/Library/Application Support/Raynex/games/0100000000000001/资源包", home);
+    ck(eq(c.game_data, w), "容器解析：资源包根 = Library/Application Support/Raynex/games/<游戏号>/资源包（v0.3.0 挪出 Documents，s2a_pack_root）");
     snprintf(w, sizeof w, "%s/Documents/games/0100000000000001/S2A/ryujinx", home); ck(eq(c.ryu_data, w), "容器解析：Ryujinx 数据根 = <文档根>/S2A/ryujinx");
     snprintf(w, sizeof w, "%s/Documents", home); ck(eq(c.log_dir, w) && eq(c.bundle_dir, app) && eq(c.game_id, "0100000000000001"), "容器解析：host.log 目录进程级、包目录、game_id");
     {   // 通用壳（11-16）：程序包在资源包根旁 program/（清单 + 镜像包 + Games/<gid>），这款不在 App 包清单、App 包里也没有它的程序。期望手写：
         //   镜像包 = <程序包>/S2AImages-<gid>.dylib（清单 image 原样）、模块目录 = <程序包>/Games/<gid>、from_program = 1；文档根 / 资源包根同 App 包内那支
         char pr[900], q[1000];
-        snprintf(pr, sizeof pr, "%s/Library/Application Support/S2Arm/games/0100000000000006/program", home);
+        snprintf(pr, sizeof pr, "%s/Library/Application Support/Raynex/games/0100000000000006/program", home);
         snprintf(q, sizeof q, "%s/Games/0100000000000006", pr); mkdirs(q);
         snprintf(q, sizeof q, "%s/S2AImages-0100000000000006.dylib", pr); write_file(q, "x");
         snprintf(q, sizeof q, "%s/catalogue.json", pr);
@@ -284,7 +284,7 @@ int main(int argc, char **argv) {
         ck(!s2a_launch_ctx_resolve_game(&c, app, home, "0100000000000001", why, sizeof why) && c.from_program == 0, "没有程序包的那款：照旧取 App 包内，from_program = 0");
         {   // 独立 App（0.6.3）：App 包里自带这款的镜像包，沙盒里又留着一份程序包（显式描述文件同包名、通用壳推过）→ 一律取包内，不看程序包
             char p1[900], q1[1000];
-            snprintf(p1, sizeof p1, "%s/Library/Application Support/S2Arm/games/0100000000000001/program", home);
+            snprintf(p1, sizeof p1, "%s/Library/Application Support/Raynex/games/0100000000000001/program", home);
             snprintf(q1, sizeof q1, "%s/Games/0100000000000001", p1); mkdirs(q1);
             snprintf(q1, sizeof q1, "%s/S2AImages-0100000000000001.dylib", p1); write_file(q1, "z");
             snprintf(q1, sizeof q1, "%s/catalogue.json", p1);
@@ -307,7 +307,7 @@ int main(int argc, char **argv) {
         // 第 8 款：写入规则（0.6.0）——清单 dir 指向版本目录 program/v-<sha16>-pc/。期望按规则手写：模块目录 / 镜像包都在 v-… 下；dir 不合规拒；
         //   清理只删没被指着且最新文件 1 小时以上没写入的 v-* 与 catalogue.json.*.tmp，被指着的、刚写过的都留
         {
-            char p8[1300], q8[1500], w8[1600]; snprintf(p8, sizeof p8, "%s/Library/Application Support/S2Arm/games/0100000000000008/program", home);
+            char p8[1300], q8[1500], w8[1600]; snprintf(p8, sizeof p8, "%s/Library/Application Support/Raynex/games/0100000000000008/program", home);
             const char *vs[3] = {"v-aaaaaaaaaaaaaaaa-pc", "v-bbbbbbbbbbbbbbbb-pc", "v-cccccccccccccccc-import"};
             for (int i = 0; i < 3; i++) { snprintf(q8, sizeof q8, "%s/%s/Games/0100000000000008", p8, vs[i]); mkdirs(q8);
                 snprintf(q8, sizeof q8, "%s/%s/S2AImages-0100000000000008.dylib", p8, vs[i]); write_file(q8, "x"); }
@@ -342,7 +342,7 @@ int main(int argc, char **argv) {
             snprintf(w8, sizeof w8, "test -d '%s' && test ! -e '%s/tmp/s2a-mod-0100000000000008-1'", snap, home); ck(system(w8) == 0, "快照：本进程的快照留着");
         }
         // 第 7 款给进程级用例：程序库内容 "y"、清单 image_sha256 全 0（一定不等）
-        snprintf(pr, sizeof pr, "%s/Library/Application Support/S2Arm/games/0100000000000007/program", home);
+        snprintf(pr, sizeof pr, "%s/Library/Application Support/Raynex/games/0100000000000007/program", home);
         snprintf(q, sizeof q, "%s/Games/0100000000000007", pr); mkdirs(q);
         snprintf(q, sizeof q, "%s/S2AImages-0100000000000007.dylib", pr); write_file(q, "y");
         snprintf(q, sizeof q, "%s/catalogue.json", pr);
@@ -406,8 +406,8 @@ int main(int argc, char **argv) {
         char gone[520]; snprintf(gone, sizeof gone, "%s/abi_none.json", dir);
         have = -9; ck(s2a_host_abi_check(gone, ac, "G1", &have, why, sizeof why) == 0 && have == H, "约定号：程序清单不存在 → 退回 App 清单");
         have = -9; ck(s2a_host_abi_check(NULL, gone, "G1", &have, why, sizeof why) == -1, "约定号：App 清单打不开 → -1");
-        char out[300]; ck(!s2a_program_catalogue_path(out, sizeof out, "/H/Library/Application Support/S2Arm/games/G1/资源包")
-                          && eq(out, "/H/Library/Application Support/S2Arm/games/G1/program/catalogue.json"), "程序清单位置 = 资源包根的上一级 /program/catalogue.json");
+        char out[300]; ck(!s2a_program_catalogue_path(out, sizeof out, "/H/Library/Application Support/Raynex/games/G1/资源包")
+                          && eq(out, "/H/Library/Application Support/Raynex/games/G1/program/catalogue.json"), "程序清单位置 = 资源包根的上一级 /program/catalogue.json");
         unlink(pc); unlink(ac);
     }
     // 10) 出包版本 / 运行版本两行（12-03，纯函数）：期望按 s2a_launch_ctx.h 约定手写——清单里这款的 packed_by_* 原样进第一行；没记 / 程序在 App 包里 / 读不了各一句；

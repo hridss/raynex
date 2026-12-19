@@ -187,13 +187,13 @@ final class WorkerOutput: @unchecked Sendable {
         let args = CommandLine.arguments
         if let overrideRoot { privateRoot = overrideRoot }
         else if let root = Store.dataRoot(from:args) { privateRoot = root }
-        else { privateRoot = FileManager.default.urls(for:.applicationSupportDirectory,in:.userDomainMask)[0].appendingPathComponent("S2Arm") }
+        else { privateRoot = S2ArmPaths.migrateStandardPrivateRoot() }
         if let overrideResources { resources = overrideResources }
         else if let r = Bundle.main.resourceURL, Bundle.main.bundleURL.pathExtension == "app" || FileManager.default.fileExists(atPath:r.appendingPathComponent("Engine/pack/jobs/main.py").path) { resources = r }
         else { resources = Store.sourceTree?.appendingPathComponent("launchers/macos") ?? Bundle.main.bundleURL }
         try? FileManager.default.createDirectory(at:privateRoot,withIntermediateDirectories:true)
         if let data = try? Data(contentsOf:privateRoot.appendingPathComponent("preferences.json")), let p = try? JSONDecoder().decode(Preferences.self,from:data) { preferences = p }
-        // 旧默认库（私有目录里的「游戏库」）已被作业层同盘改名到 ~/S2Arm（layout.relocate_default）：设置跟着换，别当成库丢了
+        // 旧默认库（私有目录里的「游戏库」）已被作业层同盘改名到 ~/Raynex（layout.relocate_default）：设置跟着换，别当成库丢了
         let moved = S2ArmPaths.library(privateRoot:privateRoot, saved:preferences.library)
         if moved != preferences.library { preferences.library = moved; savePreferences() }
         forgetVanishedLibrary()
@@ -289,7 +289,7 @@ final class WorkerOutput: @unchecked Sendable {
         if !ok { libraryFormatProblem = LibraryFormatProblem(path:url.path, format:format); return }
         setupLibrary(url)
     }
-    /// 改用这台 Mac 上的默认位置（~/S2Arm，在内置盘上）；用户指定过 S2Arm 数据目录时是数据目录下的「游戏库」，不一定在内置盘
+    /// 改用这台 Mac 上的默认位置（~/Raynex，在内置盘上）；用户指定过 S2Arm 数据目录时是数据目录下的「游戏库」，不一定在内置盘
     func useDefaultLibrary() {
         try? FileManager.default.createDirectory(at:defaultLibraryURL, withIntermediateDirectories:true)
         setupLibrary(defaultLibraryURL)
@@ -485,8 +485,8 @@ final class WorkerOutput: @unchecked Sendable {
         if parts.first == "Volumes", parts.count > 1, !FileManager.default.fileExists(atPath:"/Volumes/" + parts[1]) { return }
         preferences.library = ""; preferences.libraryId = ""; preferences.onboardingComplete = false; savePreferences()
     }
-    // 缺省游戏库（维护者 10-23：减少交互，首次打开不再让玩家选库）：~/S2Arm（游戏库结构 P3：访达里看得见；自定义数据目录时仍在数据目录里），设置里可换
-    var defaultLibraryURL: URL { S2ArmPaths.defaultLibrary(privateRoot:privateRoot) }
+    // 缺省游戏库（维护者 10-23：减少交互，首次打开不再让玩家选库）：~/Raynex（游戏库结构 P3：访达里看得见；自定义数据目录时仍在数据目录里），设置里可换
+    var defaultLibraryURL: URL { S2ArmPaths.resolvedDefaultLibrary(privateRoot:privateRoot) }
     /// 任务日志 + 任务记录：固定 <私有目录>/logs（任务记录 logs/jobs/，剃刀 H6；S2ArmPaths.logsRoot，同作业层 core.logs_root）
     var logsRoot: URL { S2ArmPaths.logsRoot(privateRoot:privateRoot) }
     var jobsRoot: URL { logsRoot.appendingPathComponent("jobs") }
@@ -1005,8 +1005,9 @@ final class WorkerOutput: @unchecked Sendable {
         let ctl = resources.appendingPathComponent("s2armctl").path
         let skill = resources.appendingPathComponent("skill/s2arm-operator/SKILL.md").path
         // 数据目录不是缺省位置（--data-root 启动）时，每条命令都要带上它，否则连不到这个 S2Arm
-        let def = FileManager.default.urls(for:.applicationSupportDirectory,in:.userDomainMask)[0].appendingPathComponent("S2Arm").standardizedFileURL.path
-        let root = privateRoot.standardizedFileURL.path == def ? "" : " --data-root '" + privateRoot.path + "'"
+        let def = S2ArmPaths.standardPrivateRoot.standardizedFileURL.path
+        let legacy = S2ArmPaths.legacyStandardPrivateRoot.standardizedFileURL.path
+        let root = [def, legacy].contains(privateRoot.standardizedFileURL.path) ? "" : " --data-root '" + privateRoot.path + "'"
         let tool = "'" + ctl + "'" + root
         if Localization.language != "zh-Hans" {
             return """

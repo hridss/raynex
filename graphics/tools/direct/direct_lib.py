@@ -10,7 +10,7 @@
 步骤：① 直连抽取 shader_split：在配置档 graphics/nvn/games/<程序号> 的副本里重出包目录与着色器表（原配置档不动）② S2Arm nxsh_extract
   ③ merge_extract：S2Arm 独有键补进直连包目录与表 ④ dsh_batch build（C# 一个进程：翻译、逐键收尾、变体、编批库、两张表、发布打包）出 Mac + iOS 库；Mac 那份只留缓存
   ⑤ 收表、出 keys.tsv。
-缓存：S2A_DIRECT_CACHE（整条路径）> S2A_DIRECT_CACHE_ROOT/<程序号>（同 pack/orch/oneclick_win.py）> <运行根>/s2arm/cache/direct/<程序号>，只放两样：内容寻址仓 store/（translator/dmsh_store.py：256 个分片文件，
+缓存：S2A_DIRECT_CACHE（整条路径）> S2A_DIRECT_CACHE_ROOT/<程序号>（同 pack/orch/oneclick_win.py）> <运行根>/raynex/cache/direct/<程序号>，只放两样：内容寻址仓 store/（translator/dmsh_store.py：256 个分片文件，
   着色器翻译结果、批库、变体、Metal 编译结果都在里面，整份出库结束只留本次用到的条目）与上次出库的日志 logs/。10-31 出包线深修：原先按键落小文件
   （mac/b-<链>、ios/b-<链> 两代 + cas/shader、index、variant…），马车8 一款 66 万个，出库时盘每秒上万次读写、CPU 闲着。
 逐键产物只在本次出库的临时目录里（Mac 库 / work 写 <名>.stage.<进程号>，输出目录写 <输出>.stage.<进程号>）：出完核验齐全、打成容器，
@@ -496,7 +496,7 @@ class Lib:
             return ''
 
     def cache_dir(self):
-        root = os.environ.get('S2A_DIRECT_CACHE_ROOT') or (os.environ.get('S2A_RUN_ROOT') or os.path.expanduser('~') + '/.s2arm/run') + '/s2arm/cache/direct'
+        root = os.environ.get('S2A_DIRECT_CACHE_ROOT') or (os.environ.get('S2A_RUN_ROOT') or os.path.expanduser('~') + '/.raynex/run') + '/raynex/cache/direct'
         return fwd(os.environ.get('S2A_DIRECT_CACHE') or root + '/' + self.TID)
 
     def aocs(self):

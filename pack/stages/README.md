@@ -167,7 +167,7 @@ C = $S2A_AOC_CACHE/<款>-<K_aoc>/                             # 解好的 DLC �
   `ctl/control.nacp`）正好是它 `--root` 的必需输入，本片只做夹具级一致，不声称已重接。
   `nacp.sh` / `aoc.sh` 同理：Android 宿主今天仍由 `make_pack.py` 用自己的路径取 DLC 数据，本片只把 iOS 侧入口
   改成转发，Android 重接留给维护方定。
-- **没跑真机整包**：本机没有游戏源、没有 `~/.s2arm/run/s2arm/roots`、没有 dotnet，`nx_unpack` / 服务层索引 /
+- **没跑真机整包**：本机没有游戏源、没有 `~/.raynex/run/raynex/roots`、没有 dotnet，`nx_unpack` / 服务层索引 /
   Metal 烘焙都用假工具验证接线；「iOS 产物逐字节不变」只用「入口转发后与 `pack/stages/*.sh` 直接调用一致」证明，
   真机整包对拍留给维护者第二层。
 - **宿主可移植性**：`pack/srcs.sh` 的 `src_ids`（共享 `unpack.sh` 与 `aoc.sh` 复用）10-28 起 GNU `stat -c` / BSD `stat -f` 都认、读不出就停

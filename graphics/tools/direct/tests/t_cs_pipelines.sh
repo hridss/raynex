@@ -88,7 +88,7 @@ cur() { cd -P "$RT/$(cat "$RT/fx@现行")" && pwd; }
 o=$(ST "$ARCH"); r=$?
 ck "⑥ 阶段出归档：退出 ${r}、现行根 pipelines/ 恰是 A / B 两个、记了键（$(tail -1 <<< "$o" | cut -c1-140)）" \
    '[ $r = 0 ] && [ "$(ls "$(cur)/shaders/direct/pipelines" 2> /dev/null | sort)" = "$(printf "%s\n" "$FA" "$FB" | sort)" ] && [ -s "$(cur)/.stage_direct_cpso" ]'
-ck "⑥ 阶段出的归档按设备描述命中（$(probe "$(cur)/shaders/direct/pipelines/$FA" $A 1)）、缓存落在直连缓存 store/cpso/" '[ "$(probe "$(cur)/shaders/direct/pipelines/$FA" $A 1)" = "hit=1 run=1" ] && [ "$(find "$T/run/s2arm/cache/direct/0100AAAA00000000/store/cpso" -name "*.e" | wc -l | tr -d " ")" = 2 ]'
+ck "⑥ 阶段出的归档按设备描述命中（$(probe "$(cur)/shaders/direct/pipelines/$FA" $A 1)）、缓存落在直连缓存 store/cpso/" '[ "$(probe "$(cur)/shaders/direct/pipelines/$FA" $A 1)" = "hit=1 run=1" ] && [ "$(find "$T/run/raynex/cache/direct/0100AAAA00000000/store/cpso" -name "*.e" | wc -l | tr -d " ")" = 2 ]'
 k1=$(cat "$(cur)/.stage_direct_cpso"); o=$(ST "$ARCH"); r=$?
 ck "⑥ 同目标再跑：跳过（$(tail -1 <<< "$o" | cut -c1-80)）" '[ $r = 0 ] && [[ "$(tail -1 <<< "$o")" == *跳过* ]] && [ "$(cat "$(cur)/.stage_direct_cpso")" = "$k1" ]'
 if [ -n "$OTHER" ]; then o=$(ST "$ARCH $OTHER"); r=$?

@@ -257,7 +257,7 @@ with tempfile.TemporaryDirectory() as tmp:
         r = subprocess.run(['xcrun', '-sdk', 'macosx', 'metal', '-c', mp, '-o', os.path.join(tmp, 'c.air')], capture_output=True, text=True)
         ck(r.returncode == 0, f'C {nm}：整份 xcrun -sdk macosx metal -c 编过' + ('' if r.returncode == 0 else f'：{r.stderr.strip()[:400]}'))
 # 守卫，真库：动森离线 B 库全部片元 / 计算着色器（旧链的翻译 = 改写前的输入），fs_lb 还原 = 原样、fs_rd 还原 = fs_lb 输出（逐字节）
-LIB = os.environ.get('S2A_RED_LIB', os.path.expanduser('~/.s2arm/ext/games/acnh/01006F8002326000_build/shader/cache/b-3f4cd4aacd1d'))
+LIB = os.environ.get('S2A_RED_LIB', os.path.expanduser('~/.raynex/ext/games/acnh/01006F8002326000_build/shader/cache/b-3f4cd4aacd1d'))
 fs_all = sorted(glob.glob(os.path.join(LIB, '*_b.metal')))
 if not fs_all: print(f'· 守卫真库：{LIB} 不在，跳过（未验证真库）')
 else:

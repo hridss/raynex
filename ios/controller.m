@@ -450,7 +450,7 @@ static void slot_single_physical(int slot, uint32_t *buttons, int32_t axes[4]) {
     int phys = atomic_load(&g_slot_phys[slot]);
     if (phys && atomic_load(&g_slot_game[slot]) == phys) s2a_pad_single_physical(phys, buttons, axes);
 }
-// 分配玩家的顺序表（同 Mac front_mac.m pad_order_refresh；iOS 由游戏内「分配玩家」写 App 容器 Library/Application Support/S2Arm/pad-order.json）。
+// 分配玩家的顺序表（同 Mac front_mac.m pad_order_refresh；iOS 由游戏内「分配玩家」写 App 容器 Library/Application Support/Raynex/pad-order.json）。
 //   只在 inputQueue 上读写（planSlots 里）。没有表 / 读不懂 = 照连接顺序（同改前）；generation 变了才清槽位重排，接上 / 断开手柄已在玩的留原位
 static s2a_pad_order g_order;
 static int g_order_loaded;

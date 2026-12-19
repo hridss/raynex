@@ -14,7 +14,7 @@
 #   目录里事先有旧东西就是增量编，收进去等于把旧产物带进别的树，所以只编不存。
 # 命中：先删掉产物目录再从缓存克隆（macOS cp -c 走写时复制、Linux --reflink=auto，不支持就普通复制），不调 dotnet。
 # 不接入的情形（接入点不调本脚本）：工程闭包里有 <Exec> 调外部编译器（cc、spirv-as …）或读闭包外文件的——那些输入不在键里。
-# 缓存：${S2A_CS_BUILD_CACHE:-${S2A_RUN_ROOT:-~/.s2arm/run}/s2arm/cache/csbuild}/<键>/（0、1 … 依产物目录顺序，key.txt 记键的明细）；
+# 缓存：${S2A_CS_BUILD_CACHE:-${S2A_RUN_ROOT:-~/.raynex/run}/raynex/cache/csbuild}/<键>/（0、1 … 依产物目录顺序，key.txt 记键的明细）；
 #   按键加锁（mkdir 原子 + pid 存活检查），命中不拿锁；编完先复制到 <键>.tmp.<pid> 再原子 mv。每次命中 touch 续租；存新份后回收：
 #   超过 S2A_CS_BUILD_CACHE_HOURS（缺省 48）小时没用的删，总量超过 S2A_CS_BUILD_CACHE_GB（缺省 3；门禁每槽一份家目录各存一份，键含树路径、跨槽本就不共用）GB 从最久没用的删起，1 小时内用过的不删。
 set -u
@@ -66,7 +66,7 @@ keytext() {
 }
 KT=$(keytext) || bypass "算键失败"
 K=$(shasum -a 256 <<< "$KT" | cut -c1-24)
-C=${S2A_CS_BUILD_CACHE:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/cache/csbuild}; mkdir -p "$C" 2> /dev/null || bypass "建不了缓存目录 $C"
+C=${S2A_CS_BUILD_CACHE:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/cache/csbuild}; mkdir -p "$C" 2> /dev/null || bypass "建不了缓存目录 $C"
 E=$C/$K
 
 clone() {   # clone <源> <目标>：写时复制克隆，不支持就普通复制

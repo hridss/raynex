@@ -12,11 +12,11 @@
 #   ⑩ 宽屏 16:9 采样换算（t_uvx.py）：fs_uvx 的改写与插进去的 s2a_uv 在 GPU 上逐例跑，期望按回放层取值手算，带反证
 #   ⑨ 缓存命中路径的可读瓦片变体（10-26）：可出整数输出（整数输出入口 main0_u，或 11-19 起主入口带输出类型常量 S2A_FU）又有 _bf 的片元键，空缓存新编一遍、拿它的缓存再出一遍（走缓存命中），两遍都出 _bf 且逐字节相同
 #      （旧代码缓存命中时把带 main0_u 的整份 _b.metal 交给变体生成，变体编不过、悄悄没有 _bf：暗黑3 3f4319a0c8392329）
-# 考卷（10-25 起）：门禁自己出，生产出库碰不到。输入 = 冻结的动森包目录 + 表（DSH_INPUTS，缺省 ~/.s2arm/run/s2arm/gate_data/dsh/01006F8002326000，只读，
+# 考卷（10-25 起）：门禁自己出，生产出库碰不到。输入 = 冻结的动森包目录 + 表（DSH_INPUTS，缺省 ~/.raynex/run/raynex/gate_data/dsh/01006F8002326000，只读，
 #   bash t_dsh.sh freeze <直连出库 work 目录：出库时设 S2A_DIRECT_KEEP=1，留在 cache/direct/<程序号>/keep/work> 才会写；inputs.sha 核内容，对不上 = 红）；答案 = 被测这棵树的离线链
 #   （C# 整份出库 dsh_batch build，11-01 出库链挪进 C#；部分出库随迁移删除）在小夹具上整份出库：配置档副本的映射表只留本次要比的键（曲面阶段行全留，域模式按全部域着色器算），
 #   只出 Mac、按 Mac 版出包形态发布（--no-ios --publish mac，顺带出 ps_inputs.tsv 给 ⑦），--export-mac 导出逐键文件当考卷；
-#   放 DSH_EXAM_CACHE（缺省 ~/.s2arm/run/s2arm/cache/gate_dsh）/<输入指纹>-<链版本>-<翻译指纹 + 出库进程源码指纹>-<键集>/，同一翻译器复用，内容寻址缓存 cas/ 跨版本共用（冷出 753 键约 80 秒）。
+#   放 DSH_EXAM_CACHE（缺省 ~/.raynex/run/raynex/cache/gate_dsh）/<输入指纹>-<链版本>-<翻译指纹 + 出库进程源码指纹>-<键集>/，同一翻译器复用，内容寻址缓存 cas/ 跨版本共用（冷出 753 键约 80 秒）。
 #   原先考卷是生产缓存 cache/direct/<程序号>：b-<链版本> 是陆续增量出的、work/ 每次出库整体覆盖，两者对不上，10-25 00:25 一次出库后门禁 68/300 红（同一提交现出考卷 300/300）。
 # 全量 9794 键对拍不在门禁里：DSH_EXAM=<直连出库缓存目录>/keep bash t_dsh.sh full（读那份出库自己的答案与输入；出库时设 S2A_DIRECT_KEEP=1，10-31 起缓存不再常留逐键产物）。
 set -u; R=$(cd "$(dirname "$0")/../../../.." && pwd); H=$R/graphics/tools/direct/tests
@@ -24,7 +24,7 @@ set -u; R=$(cd "$(dirname "$0")/../../../.." && pwd); H=$R/graphics/tools/direct
 X=; T=$(mktemp -d "${TMPDIR:-/tmp}/t_dsh.XXXXXX"); trap 'rm -rf "$T" ${X:+"$X"}' EXIT; bad=0; res=()
 DN=${DOTNET:-$HOME/.dotnet/dotnet}; [ -x "$DN" ] || DN=$(command -v dotnet)
 ck() { if eval "$2"; then echo "✓ $1"; else echo "✗ $1"; bad=1; fi; res+=("$3"); }
-TID=01006F8002326000; IN=${DSH_INPUTS:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/gate_data/dsh/$TID}
+TID=01006F8002326000; IN=${DSH_INPUTS:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/gate_data/dsh/$TID}
 insha() { (cd "$1" && find . -type f ! -name inputs.sha | LC_ALL=C sort | xargs shasum -a 256 | shasum -a 256 | cut -c1-16); }
 if [ "${1:-}" = freeze ]; then   # freeze <直连出库 work 目录>：冻结门禁输入（只在换考卷游戏 / 抽取格式变了时人工跑一次）
   W=${2:?freeze 要给直连出库的 work 目录（S2A_DIRECT_KEEP=1 出库后的 cache/direct/<程序号>/keep/work）}; [ ! -e "$IN" ] || { echo "$IN 已在（换新先挪走旧的）"; exit 1; }
@@ -79,7 +79,7 @@ if [ -z "${DSH_EXAM:-}" ]; then
   # 考卷按 库版本 V + 翻译指纹 xlate_fp 分目录：10-30 起 V 只随 ABI 变，翻译器改了 V 不变，只按 V 分会拿旧翻译器出的考卷对拍
   read -r CHAIN XFP < <(cd "$R/translator" && python3 -c 'import dmsh_chain; print(dmsh_chain.version(), dmsh_chain.xlate_fp())') && [ -n "${XFP:-}" ] || { echo "S2A.Dsh 对拍：算不出离线链版本 / 翻译指纹 → 红"; exit 1; }
   BFP=$(cat "$R"/graphics/tools/direct/dsh/batch/*.cs "$R/graphics/tools/direct/dsh/batch/dsh_batch.csproj" | shasum | cut -c1-8)   # 出库进程（编排、编批库、发布）不在翻译指纹里：改了它考卷要重出
-  EC=${DSH_EXAM_CACHE:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/cache/gate_dsh}; E=$EC/$(cat "$IN/inputs.sha")-$CHAIN-$XFP$BFP-$(shasum < "$T/exk.txt" | cut -c1-8); REF=$E/mac/b-$CHAIN
+  EC=${DSH_EXAM_CACHE:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/cache/gate_dsh}; E=$EC/$(cat "$IN/inputs.sha")-$CHAIN-$XFP$BFP-$(shasum < "$T/exk.txt" | cut -c1-8); REF=$E/mac/b-$CHAIN
   if [ ! -f "$E/done" ]; then
     mkdir -p "$EC"; X=$(mktemp -d "$EC/.mk.XXXXXX")
     exam "$T/exk.txt" "$T/exam" "$X" "$EC/cas" --iosout "$T/exam/pub" --no-ios --publish mac -j "$EXAM_J" > "$X/build.log" 2>&1 \

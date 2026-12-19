@@ -7,7 +7,7 @@
 set -euo pipefail
 repo_dir=$(cd "$(dirname "$0")/../../.." && pwd -P)
 out=${1:-$repo_dir/build/vp9audit}
-cache_root=${S2A_BUILD_CACHE:-${HOME:?}/.cache/s2arm-build}
+cache_root=${S2A_BUILD_CACHE:-${HOME:?}/.cache/raynex-build}
 line=$(grep -m1 -E '^VER=[0-9.]+; SHA=[0-9a-f]{64}$' "$repo_dir/services/vpx/build.sh") || { echo 'services/vpx/build.sh no VER/SHA'; exit 1; }
 eval "$line"
 src_tar=$cache_root/sources/$SHA/libvpx-$VER.tar.gz

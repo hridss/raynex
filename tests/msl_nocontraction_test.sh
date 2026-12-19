@@ -12,7 +12,7 @@
 # 门禁只看：graphics/third_party/spirv_cross/spirv_msl.cpp tests/msl_nocontraction/* tests/msl_nocontraction_test.sh
 set -u
 R=$(cd "$(dirname "$0")/.." && pwd)
-PY=${S2A_PY:-${PY:-$HOME/.s2arm/venv/bin/python3}}
+PY=${S2A_PY:-${PY:-$HOME/.raynex/venv/bin/python3}}
 for t in glslangValidator spirv-cross xcrun clang; do command -v $t > /dev/null || { echo "缺 ${t}，本机做不了"; exit 75; }; done
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 bad=0; ck() { if [ "$2" = 1 ]; then echo "通 $1"; else echo "不通 $1"; bad=1; fi; }

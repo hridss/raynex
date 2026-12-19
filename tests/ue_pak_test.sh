@@ -11,7 +11,7 @@
 #   ⑧⑨ 旧版 pak（版本 6）：标准条目、无主之地3 的紧凑条目（偏移 u64、存储长 / 原长 u32、压缩标志 u8、块表、标志 u8，无 SHA-1 与块大小）各一份，旧布局存档 70 KB（⑨ 按 64 KiB 两块假 Oodle）→ 两支解开等长；
 #   ⑩ 读完条目还剩 40 字节 → 退出 1 点名认不出；⑪ 旧版 pak 只有压缩的内嵌资源、没宿主 → 退出 0、不出存档（旧版内嵌归 shader_split）
 #   ⑦ pak v11 单块 Oodle 文件，原长约 3.3 KB、编码条目的块大小字段（6 位、单位 2048）只记得下 2048：唯一那块按原长解（假宿主长度不符即判失败，同真 Oodle）→ 退出 0、内嵌那支等长
-set -u; H=$(cd "$(dirname "$0")/.." && pwd); T=$(mktemp -d); bad=0; PY=${S2A_PY:-$HOME/.s2arm/venv/bin/python3}
+set -u; H=$(cd "$(dirname "$0")/.." && pwd); T=$(mktemp -d); bad=0; PY=${S2A_PY:-$HOME/.raynex/venv/bin/python3}
 ck() { if eval "$2"; then echo "通 $1"; else echo "不通 $1"; bad=1; fi; }
 "$PY" - "$T" <<'PY'
 import os, struct, sys, zlib, hashlib, lz4.block

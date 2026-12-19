@@ -53,7 +53,7 @@ int main(void) { @autoreleasepool {
     [fm removeItemAtPath:T error:nil];
     NSString *G = @"0100ABCDE0001000", *sha = @"abcdef0123456789aaaabbbbccccdddd00001111222233334444555566667777", *vd = @"v-1111222233334444-phone";
     // ---- 源容器 ----
-    NSString *S = [T stringByAppendingPathComponent:@"src/Documents"], *SB = [T stringByAppendingPathComponent:[@"src/Library/Application Support/S2Arm/games" stringByAppendingPathComponent:G]];
+    NSString *S = [T stringByAppendingPathComponent:@"src/Documents"], *SB = [T stringByAppendingPathComponent:[@"src/Library/Application Support/Raynex/games" stringByAppendingPathComponent:G]];
     NSString *prog = [SB stringByAppendingPathComponent:@"program"], *pk = [SB stringByAppendingPathComponent:@"资源包"], *V = [prog stringByAppendingPathComponent:vd];
     NSString *img = [NSString stringWithFormat:@"S2AImages-%@.dylib", G];
     NSDictionary<NSString *, NSData *> *progFiles = @{   // 版本目录里的程序文件（相对路径 → 内容）；程序库 300 KB 跨几个 128 KB 块
@@ -115,7 +115,7 @@ int main(void) { @autoreleasepool {
        && [head[@"signer"] isEqual:cat[@"signer"]] && [head[@"exported_by"] isEqual:@"phone"] && !head[@"img_kind"] && !head[@"img_size"] && !head[@"img_fp"] && [head[@"bytes"] unsignedIntegerValue] == inbytes,
        [NSString stringWithFormat:@"① s2arm.json 字段（bytes 期望 %lu）：%@", (unsigned long)inbytes, head]);
     // ---- ② 导进另一个空容器 ----
-    NSString *D = [T stringByAppendingPathComponent:@"dst/Documents"], *DB = [T stringByAppendingPathComponent:[@"dst/Library/Application Support/S2Arm/games" stringByAppendingPathComponent:G]];
+    NSString *D = [T stringByAppendingPathComponent:@"dst/Documents"], *DB = [T stringByAppendingPathComponent:[@"dst/Library/Application Support/Raynex/games" stringByAppendingPathComponent:G]];
     [fm createDirectoryAtPath:[D stringByAppendingPathComponent:@"放这里导入"] withIntermediateDirectories:YES attributes:nil error:nil];
     char g[17] = ""; rc = s2a_s2arm_import(D.fileSystemRepresentation, wantS.fileSystemRepresentation, g, sizeof g);
     ck(rc == 0 && !strcmp(g, G.UTF8String), [NSString stringWithFormat:@"② 导入：返回 %d、游戏号 %@（期望 0、%@）", rc, @(g), G]);
@@ -158,10 +158,10 @@ int main(void) { @autoreleasepool {
       s2a_game_export_test_keep_dir = 0;
       NSString *D5 = [T stringByAppendingPathComponent:@"dst5/Documents"]; [fm createDirectoryAtPath:D5 withIntermediateDirectories:YES attributes:nil error:nil];
       int r5 = rc ? rc : s2a_s2arm_import(D5.fileSystemRepresentation, s2p, g, sizeof g);
-      NSString *c5 = [NSString stringWithContentsOfFile:[T stringByAppendingPathComponent:[NSString stringWithFormat:@"dst5/Library/Application Support/S2Arm/games/%@/program/catalogue.json", G]] encoding:NSUTF8StringEncoding error:nil];
+      NSString *c5 = [NSString stringWithContentsOfFile:[T stringByAppendingPathComponent:[NSString stringWithFormat:@"dst5/Library/Application Support/Raynex/games/%@/program/catalogue.json", G]] encoding:NSUTF8StringEncoding error:nil];
       ck(r5 == 0 && count_of(c5 ?: @"", @"\"dir\"") == 2, [NSString stringWithFormat:@"⑤ 不去 dir：导入后清单里 dir 出现 %lu 次（期望 2，② 的「只有一个」判据会红）", (unsigned long)count_of(c5 ?: @"", @"\"dir\"")]); }
     // ---- ⑩ 推送布局（iPhone 实机：电脑「推到 iPhone」装的款没有 game.img，是 romfs.img + 散文件）：导出 → 导进空容器 → 认领 → 解开 ----
-    { NSString *G2 = @"0100ABCDE0002000", *SB2 = [T stringByAppendingPathComponent:[@"src/Library/Application Support/S2Arm/games" stringByAppendingPathComponent:G2]];
+    { NSString *G2 = @"0100ABCDE0002000", *SB2 = [T stringByAppendingPathComponent:[@"src/Library/Application Support/Raynex/games" stringByAppendingPathComponent:G2]];
       NSString *pk2 = [SB2 stringByAppendingPathComponent:@"资源包"];
       [fm createDirectoryAtPath:SB2 withIntermediateDirectories:YES attributes:nil error:nil];
       ck([fm copyItemAtPath:prog toPath:[SB2 stringByAppendingPathComponent:@"program"] error:nil], @"⑩ 程序包照抄一份给第二款");
@@ -199,7 +199,7 @@ int main(void) { @autoreleasepool {
       ck([h10[@"img_kind"] isEqual:@"romfs"] && [h10[@"img_size"] unsignedIntegerValue] == rom.length && [h10[@"img_fp"] isEqual:wfp] && [h10[@"pack"] isEqual:@"push2"] && [h10[@"title_id"] isEqual:G2],
          [NSString stringWithFormat:@"⑩ s2arm.json：img_kind romfs、img_size %lu、img_fp %@（%@）", (unsigned long)rom.length, wfp, h10]);
       // 导进空容器
-      NSString *D2 = [T stringByAppendingPathComponent:@"dst10/Documents"], *DP2 = [T stringByAppendingPathComponent:[NSString stringWithFormat:@"dst10/Library/Application Support/S2Arm/games/%@/资源包", G2]];
+      NSString *D2 = [T stringByAppendingPathComponent:@"dst10/Documents"], *DP2 = [T stringByAppendingPathComponent:[NSString stringWithFormat:@"dst10/Library/Application Support/Raynex/games/%@/资源包", G2]];
       NSString *imd = [D2 stringByAppendingPathComponent:@"放这里导入"]; [fm createDirectoryAtPath:imd withIntermediateDirectories:YES attributes:nil error:nil];
       rc = s2a_s2arm_import(D2.fileSystemRepresentation, s10.fileSystemRepresentation, g, sizeof g);
       NSString *mk = [DP2 stringByAppendingPathComponent:@".s2arm_expect_romfs"];

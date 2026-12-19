@@ -10,7 +10,7 @@
 # ⑤ ohos：0 缺口、fixups 有 TARGET ohos / REWRITE_ABI ohos-sp-safe-v1 / KEY_TSDOFF_IDX 4；0x100 改写块 = sp-safe 暂存 + mrs tpidr_el0 + TSDOFF 键页间接 + LDR + SUB#8 + KTLS 槽；补丁区无 sp 下方访问
 set -u; H=$(cd "$(dirname "$0")/.." && pwd); T=$(mktemp -d); trap 'rm -rf "$T"' EXIT; bad=0
 ck() { if eval "$2"; then echo "通 $1"; else echo "不通 $1"; bad=1; fi; }
-PY=${PY:-${S2A_PY:-$HOME/.s2arm/venv/bin/python3}}   # 改写器钉死的解释器（tools/rewriter-requirements.txt）
+PY=${PY:-${S2A_PY:-$HOME/.raynex/venv/bin/python3}}   # 改写器钉死的解释器（tools/rewriter-requirements.txt）
 REW=${REW:-$(python3 "$H/pack/rewriter.py" c-path 2>/dev/null | tail -1)}; [ -x "$REW" ] || { echo "不通 取不到 C 改写器（python3 pack/rewriter.py c-path）"; exit 1; }
 mkdir -p "$T/exefs"
 $PY - "$T/exefs/main" <<'EOF'

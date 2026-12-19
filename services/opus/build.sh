@@ -1,7 +1,7 @@
 #!/bin/bash
 # libopus（Xiph 参考实现，BSD）静态库：给 Horizon 硬件 Opus 解码服务（hwopus）用，替掉 Concentus 托管实现（每包分配 18–36 KB，iOS 上 gen0 回收是阻塞式的）。
-# 用法：bash services/opus/build.sh [osx-arm64|osx-x64|ios-arm64] → 最后一行输出 libs2a_opus.a 路径（libopus + C 垫片 s2a_opus.c）。按版本 / 垫片哈希缓存在 ~/.s2arm/run/s2arm/cache/opus，命中秒过。
-# 源码按固定版本 + sha256（与 downloads.xiph.org/releases/opus/SHA256SUMS.txt 一致）取，不进仓库；源码包按 sha256 缓存在 ${S2A_BUILD_CACHE:-~/.cache/s2arm-build}/sources/（android/tools/fetch_source.sh）。做法同 services/vpx/build.sh。
+# 用法：bash services/opus/build.sh [osx-arm64|osx-x64|ios-arm64] → 最后一行输出 libs2a_opus.a 路径（libopus + C 垫片 s2a_opus.c）。按版本 / 垫片哈希缓存在 ~/.raynex/run/raynex/cache/opus，命中秒过。
+# 源码按固定版本 + sha256（与 downloads.xiph.org/releases/opus/SHA256SUMS.txt 一致）取，不进仓库；源码包按 sha256 缓存在 ${S2A_BUILD_CACHE:-~/.cache/raynex-build}/sources/（android/tools/fetch_source.sh）。做法同 services/vpx/build.sh。
 # 版本取当前稳定版 1.6.1（2026-01）：Concentus 2.2.2 移植自 libopus 1.1.2 定点版（2015），旧版没有 1.2 之后的 NEON 优化与解码修正；
 #   真 Switch 用的 libopus 版本不知道（没有公开来源），解码器输出跨版本本来就不逐位相同（RFC 6716 / 8251 只规定误差上限），不为逐位对齐旧移植退回老版本
 set -euo pipefail
@@ -10,7 +10,7 @@ VER=1.6.1; SHA=6ffcb593207be92584df15b32466ed64bbec99109f007c82205f0194572411a1
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 source "$ROOT/android/tools/fetch_source.sh"   # 源码包按 sha256 进本机共享缓存（S2A_BUILD_CACHE/sources），命中不联网；下载按进展判挂死
 # 整机级缓存：键 = 本脚本内容（含版本与 sha256）+ 平台，各工作树共用
-C=${S2A_OPUS_CACHE:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/cache/opus}; mkdir -p "$C"
+C=${S2A_OPUS_CACHE:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/cache/opus}; mkdir -p "$C"
 TCE=$ROOT/tools/toolchain.env; MMAC=$(sed -n 's/^MACOSX_DEPLOYMENT_TARGET=//p' "$TCE"); MIOS=$(sed -n 's/^IPHONEOS_DEPLOYMENT_TARGET=//p' "$TCE"); MTVOS=$(sed -n 's/^TVOS_DEPLOYMENT_TARGET=//p' "$TCE")   # 产物下限只取统一工具链那两行
 [ -n "$MMAC" ] && [ -n "$MIOS" ] || { echo "🔴 $(basename "$(dirname "$0")")：$TCE 里没有部署目标" >&2; exit 1; }
 OUT=$C/$RID-$VER-$( { cat "$0"; echo "$MMAC $MIOS"; } | shasum -a 256 | cut -c1-12)   # 下限进键：改了就重编

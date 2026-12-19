@@ -49,7 +49,7 @@ iOS 全量编译	Xcode
 # App 用户环境依赖 macOS 系统命令布局；后台快照的源访问时间不变依赖 APFS clonefile。
 单测 userenv_test	Xcode,改写器固定依赖
 单测 widen_auto_pkg_test	Xcode
-# 改写器固定依赖（tools/doctor.sh「改写器固定依赖」，runtime/rewriter/prepare_deps.py 生成）：10-27 逐支实测——有依赖全绿、只藏依赖（假运行根缺 s2arm/deps，
+# 改写器固定依赖（tools/doctor.sh「改写器固定依赖」，runtime/rewriter/prepare_deps.py 生成）：10-27 逐支实测——有依赖全绿、只藏依赖（假运行根缺 raynex/deps，
 #   S2A_REWRITER_DEPS / S2A_REWRITER_CACHE 指空）即红、红因是缺依赖（fps_rewrite 为 C 后端编不出）。userenv_test 只有第 ⑤ 项依赖，但映射按整支跳过
 单测 rewrite_c_gate_test	Python 包,改写器固定依赖
 单测 rewrite_signed_jt_test	Python 包,改写器固定依赖

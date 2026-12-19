@@ -30,7 +30,7 @@ enum CloudSaves {
     static var tvSpillDirectory: URL {
         FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask)[0].appendingPathComponent("Preferences/tv-saves", isDirectory: true)
     }
-    /// 设备号与基线放在会被一起清掉的 <文档根>/save-sync（Library/Caches/S2Arm/save-sync）：清了就按新设备从偏好取回
+    /// 设备号与基线放在会被一起清掉的 <文档根>/save-sync（Library/Caches/Raynex/save-sync）：清了就按新设备从偏好取回
     static var tvState: DeviceSaveState { DeviceSaveState(directory: S2ArmContainer.docsRoot().appendingPathComponent("save-sync", isDirectory: true)) }
     /// 存储格：程序号 + 当前本地玩家（第一个玩家为 first，其余为玩家 uid；都不随安装变）
     static func tvSlot(_ gameID: String) -> String { gameID + "/" + LocalPlayers(shellDefaults: .standard).current.serviceUser }

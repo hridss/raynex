@@ -3,7 +3,7 @@
 # Copyright 2026 S2Arm contributors
 """随包运行时的下载件本地缓存：命中不联网，未命中才下载，每个文件都核钉死的 SHA-256，不符报红拒打。
 
-缓存目录 S2A_RT_CACHE，缺省 <运行区>/s2arm/cache/runtime：<缓存>/<文件名> 放下载件，<缓存>/wheels/<平台>/ 放 pip 轮子。
+缓存目录 S2A_RT_CACHE，缺省 <运行区>/raynex/cache/runtime：<缓存>/<文件名> 放下载件，<缓存>/wheels/<平台>/ 放 pip 轮子。
 升级版本时改下面的表；轮子的版本表要和 launchers/macos/requirements-runtime.txt 一致（pins_of 核）。
 """
 import hashlib
@@ -48,7 +48,7 @@ WHEELS = {
 
 
 def cache_root():
-    return Path(os.environ.get("S2A_RT_CACHE") or Path(os.environ.get("S2A_RUN_ROOT") or Path.home() / ".s2arm/run") / "s2arm/cache/runtime")
+    return Path(os.environ.get("S2A_RT_CACHE") or Path(os.environ.get("S2A_RUN_ROOT") or Path.home() / ".raynex/run") / "raynex/cache/runtime")
 
 
 def sha256(path):

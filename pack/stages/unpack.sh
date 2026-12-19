@@ -103,10 +103,10 @@ if [ -f "$OUT/.stage_unpack" ] && [ "$(cat "$OUT/.stage_unpack")" = "$K" ] && [ 
   echo "🟢 解包输入没变，复用 ${OUT}（键 ${K}）"; exit 0
 fi
 # 全机解包缓存（11-02 维护者：「解包结果共用是正道，多出一份浪费时间」——普查解过的款，出包队列 / 一键出包再解一遍要 2–3 分钟读机械盘）：
-#   按「程序号-内容键」放 S2A_UNPACK_CACHE（缺省 run/s2arm/cache/unpack/<程序号>-<内容键>/，设 off 关；整目录改名落地，在即完整），命中就克隆过来（同卷 APFS 克隆几秒、不占新空间），
+#   按「程序号-内容键」放 S2A_UNPACK_CACHE（缺省 run/raynex/cache/unpack/<程序号>-<内容键>/，设 off 关；整目录改名落地，在即完整），命中就克隆过来（同卷 APFS 克隆几秒、不占新空间），
 #   没命中照常解，解完克隆一份进缓存（解到 .tmp.<pid> 再改名，并发后到的丢弃；旁边 <条目>.size 记 KB 数供清扫器算总量）。只读使用；维护方内部清扫器每个程序号留最新 1 份、总量设上限
 #   缓存键只看内容、不看路径（中段同长度的位翻转认不出：原件只读，坏件都是截断 / 大小不同；上面的阶段键 K 含路径：普查把原件拷到暂存目录、出包队列软链原件，同一份原件 K 不同）：每个选中包「程序号 字节数 头 1 MB 哈希 尾 1 MB 哈希」+ nx_unpack 内容
-UC=${S2A_UNPACK_CACHE:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/cache/unpack}; UCE=
+UC=${S2A_UNPACK_CACHE:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/cache/unpack}; UCE=
 if [ "$UC" != off ] && [ -z "$NUPF" ]; then
   UK=$( { while IFS=$'\t' read -r f sz _ id; do [ -n "$f" ] || continue; printf '%s %s %s %s\n' "$id" "$sz" "$(head -c 1048576 "$f" | shasum -a 256 | cut -c1-16)" "$(tail -c 1048576 "$f" | shasum -a 256 | cut -c1-16)"; done <<< "$SEL" | LC_ALL=C sort
           for t in "$SRC_N" "$SRC_N.dll"; do [ -f "$t" ] && shasum -a 256 < "$t"; done; } | shasum -a 256 | cut -c1-16) && UCE=$UC/$TID-$UK
@@ -123,7 +123,7 @@ if [ -n "$UCE" ] && [ -f "$UCE/exefs/main" ] && python3 "$R/tools/clonedir.py" "
   HIT=1; touch "$UCE"; echo "解包缓存命中：从 $UCE 克隆" > "$LOG"   # 改目录时刻：gc 按最近用过的留
 else
   rm -rf "$TMP"
-  # S2A_HDD_READ：本机读原件的锁前缀（我方机器设成 run/s2arm/bin/hdd_read.sh：机械盘只扛得住一个读者，普查拷贝在拷时先等）；没设为空、原样直跑
+  # S2A_HDD_READ：本机读原件的锁前缀（我方机器设成 run/raynex/bin/hdd_read.sh：机械盘只扛得住一个读者，普查拷贝在拷时先等）；没设为空、原样直跑
   if [ -n "$NUPF" ]; then S2A_NX_UNPACK=$SRC_N ${S2A_HDD_READ:-} python3 "$R/pack/ns2_nup.py" --to-extract "$NUPF" "$TMP" > "$LOG" 2>&1; rc=$?   # ZBIC 压缩的 NSO 由 ns2_dump 交 nx_unpack 解
   else ${S2A_HDD_READ:-} "$SRC_N" "$SRC_K" "$TMP" --aoc-index --title-id="$TID" "${sel[@]}" > "$LOG" 2>&1; rc=$?; fi
   if [ $rc != 0 ]; then

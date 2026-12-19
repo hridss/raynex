@@ -37,8 +37,8 @@ if [ -x "$R/darling/bin/darling-run" ]; then
     export S2A_DARLING_INSTALL="${S2A_DARLING_INSTALL:-$R/darling}"
 elif [ -x /usr/bin/darling-run ]; then
     export S2A_DARLING_INSTALL="${S2A_DARLING_INSTALL:-/usr}"
-elif [ -x "$HOME/.local/share/S2Arm/darling/bin/darling-run" ]; then
-    export S2A_DARLING_INSTALL="${S2A_DARLING_INSTALL:-$HOME/.local/share/S2Arm/darling}"
+elif [ -x "$HOME/.local/share/Raynex/darling/bin/darling-run" ]; then
+    export S2A_DARLING_INSTALL="${S2A_DARLING_INSTALL:-$HOME/.local/share/Raynex/darling}"
 else
     export S2A_DARLING_INSTALL="${S2A_DARLING_INSTALL:-$R/darling}"
 fi
@@ -50,7 +50,7 @@ if [ "$S2A_DARLING_INSTALL" = "$R/darling" ] && [ -x "$R/darling/proot" ]; then
     export S2A_DARLING_GUEST="${S2A_DARLING_GUEST:-/opt/s2arm-darling}"
     export S2A_DARLING_BIND="$R/darling:$S2A_DARLING_GUEST"
 fi
-export S2A_METAL_TOOLCHAIN="${S2A_METAL_TOOLCHAIN:-$HOME/.local/share/S2Arm/metal/toolchain}"
+export S2A_METAL_TOOLCHAIN="${S2A_METAL_TOOLCHAIN:-$HOME/.local/share/Raynex/metal/toolchain}"
 # 预编件里的 spirv-cross 命令行（dmsh_chain 按 PATH 上的 spirv-cross 核版本锁）。
 PREBUILT_TOOLS="${S2A_PREBUILT_TOOLS:-$S2A_ENGINE/Binaries/Prepare}"
 export S2A_PREBUILT_TOOLS="$PREBUILT_TOOLS"   # 子进程（出包各阶段）按它取随包预编件，不再要求玩家装 .NET 现场编

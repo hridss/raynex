@@ -210,7 +210,7 @@ python3 launchers/macos/prepare_build.py            # add --check to only inspec
 | Homebrew `python@3.12 spirv-tools spirv-cross glslang zstd bash cmake` (+ `meson ninja` only when this Mac lacks hardware AV1 decode) | Runtime collection (`bundle_runtime.py`), C rewriter (CMake 3.18+), dav1d software fallback (meson / ninja; auto-skipped when the machine has hardware AV1 decode) — libvpx needs no formula either way | Checked; prints the `brew install` line |
 | Rust (`cargo`) | `pack/devpush` | Checked |
 | Build Python venv (default `build/venv`) | Pinned `tools/rewriter-requirements.txt`, `pack/fonts/requirements.txt` (fonttools / skia-pathops for the bundled fonts) and `launchers/macos/requirements-runtime.txt` | Created and installed |
-| C rewriter sources | Pinned Capstone / LZ4 from `runtime/rewriter/prepare_deps.py`; looked up in `S2A_REWRITER_DEPS`, then `build/rewriter-deps`, then `<S2A_RUN_ROOT>/s2arm/deps/rewriter-deps` | Downloaded to `build/rewriter-deps` when none is complete |
+| C rewriter sources | Pinned Capstone / LZ4 from `runtime/rewriter/prepare_deps.py`; looked up in `S2A_REWRITER_DEPS`, then `build/rewriter-deps`, then `<S2A_RUN_ROOT>/raynex/deps/rewriter-deps` | Downloaded to `build/rewriter-deps` when none is complete |
 
 AV1 decode prefers VideoToolbox hardware decode at runtime. `S2A_DAV1D` defaults to `1` (the dav1d software fallback is always linked and bundled, because the build machine cannot tell which Macs / iPhones the result will run on). Setting it explicitly to `auto` makes every build step probe this Mac (`tools/av1hw.sh` — `VTIsHardwareDecodeSupported` **plus** actually creating a VideoToolbox AV1 session with a real av1C; a probe failure conservatively keeps the fallback). On a Mac with hardware AV1 decode (M3/M4/M5, A17 Pro and later) the dav1d software fallback is not linked, its prebuilt library is not bundled, and `meson` / `ninja` are not required at all. Machines without hardware AV1 decode (M1/M2, A16 and earlier) keep the software fallback exactly as before. Use `auto` only for builds that run on this Mac alone; `S2A_DAV1D=0` forces the fallback off.
 
@@ -229,7 +229,7 @@ For command-line packaging and tests, point `S2A_PY` at the same interpreter (en
 choice to the scripts it starts, shell builds included: `S2A_PY` from the environment, then `tools/machine.local`,
 otherwise the interpreter running `build_app.py`. Nothing in the build or packaging
 scripts falls back to a maintainer's private paths; an unset dependency is reported, not guessed.
-Work caches go under `S2A_RUN_ROOT` (default `~/.s2arm/run`; the app always sets a private one).
+Work caches go under `S2A_RUN_ROOT` (default `~/.raynex/run`; the app always sets a private one).
 
 `timeout` is copied from `tools/bin/timeout` (perl) in this repository. bash 5 stays a separately invoked GPL-3.0 program;
 its license text and source offer are copied into the app. The runtime builder installs pinned
@@ -377,7 +377,7 @@ For a no-game interactive native preview, run its built test binary with
 ## Data and isolation
 
 - Launcher identity: `org.s2arm.macos.launcher`; private settings/jobs/keys/tools:
-  `~/Library/Application Support/S2Arm`. `--data-root <directory>` isolates testing.
+  `~/Library/Application Support/Raynex`. `--data-root <directory>` isolates testing.
   Existing LumaDock/NSMac settings and libraries are not automatically migrated.
 - Each library has `.s2arm-library.json` with a UUID. A missing external disk or
   mismatched UUID fails closed; the worker does not create a substitute library.

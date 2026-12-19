@@ -356,7 +356,7 @@ def main():
     ap.add_argument("src", nargs="?")
     ap.add_argument("--name"); ap.add_argument("--tid"); ap.add_argument("--root"); ap.add_argument("--layout", choices=["ryujinx", "yuzu", "checkpoint", "jksv", "raw"])
     ap.add_argument("--tag", default="community"); ap.add_argument("--note", default="")
-    ap.add_argument("--saves", default=os.environ.get("S2A_SAVES", os.path.expanduser("~/.s2arm/run/s2arm/saves")))
+    ap.add_argument("--saves", default=os.environ.get("S2A_SAVES", os.path.expanduser("~/.raynex/run/raynex/saves")))
     ap.add_argument("--pick"); ap.add_argument("--base")
     a = ap.parse_args()
     os.makedirs(a.saves, exist_ok=True)

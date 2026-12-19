@@ -1,7 +1,7 @@
 #!/bin/bash
 # 门禁层：合入后
 # 门禁路由：graphics/ runtime/ compat/ Makefile */build.mk tests/vk_indirect_count/ tests/vk_core/ tests/vk_xlate/ tools/tt_env. tests/frame_pacing/
-# 门禁本机：dsh 直连兜底现编对拍的考卷是本机直连库缓存 ~/.s2arm/run/s2arm/cache/direct/01006F8002326000（游戏着色器，不分发、不同步）且要 Homebrew spirv-cross；gate-host 上没有这两样，t_dsh.sh 缺考卷即报红
+# 门禁本机：dsh 直连兜底现编对拍的考卷是本机直连库缓存 ~/.raynex/run/raynex/cache/direct/01006F8002326000（游戏着色器，不分发、不同步）且要 Homebrew spirv-cross；gate-host 上没有这两样，t_dsh.sh 缺考卷即报红
 # 门禁本机：gl OpenGL 前端最小绘制单测（graphics/nvn/tests/gl/t_gl_min.sh）要 Homebrew glslang 与 spirv-cross 现出合成着色器库；gate-host 上没有
 # 门禁本机：vk Vulkan 层真 GPU 回归（间接计数 + 核心命令）同 gl 子项依赖 Homebrew glslang 与 spirv-cross 现出合成着色器库；gate-host 上没有这两项依赖
 # 门禁本机：shdist shbake 分发组（t_pso_tt_retry）：10-28 本机整份 graphics/gate.sh 改到 shbake 时 1019 秒，超钩子 900 秒上限（rc=124，gate-host / Spare-host 自检与 #612 / #613 同死于此）；拆出来本机并行另跑，主步与子项各自在上限内
@@ -198,7 +198,7 @@ T0=$(date +%s); LOG=build/gate_gfx; mkdir -p "$LOG"
 REGOK=1; REGS=; REGBAD=
 # 逐子项计时（10-25 列车提速：今天门禁超过 280 秒的几乎全是本钩子一步拖的，要知道时间花在哪）：同名函数包住 timeout，
 #   每项一行「秒数<TAB>命令」记进 $LOG/timing.tsv，收尾时连同时刻 / 主机追加进 gate_snap/gfx_timing.tsv（gate-host 上累积，列车提速按它拆账）
-: > "$LOG/timing.tsv"; TMF=${S2A_SNAP_DIR:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/gate_snap}/gfx_timing.tsv
+: > "$LOG/timing.tsv"; TMF=${S2A_SNAP_DIR:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/gate_snap}/gfx_timing.tsv
 timeout() { local s=$SECONDS r; command timeout "$@"; r=$?; printf '%s\t%s\n' "$((SECONDS - s))" "$(printf '%s ' "$@" | cut -c1-90)" >> "$LOG/timing.tsv"; return $r; }
 trap 'mkdir -p "$(dirname "$TMF")" 2> /dev/null && sed "s|^|$(date +%m%d%H%M%S)\t$(hostname -s)\t|" "$LOG/timing.tsv" >> "$TMF" 2> /dev/null' EXIT
 # 红项证据（11-01 维护者：红报告只留一句、截断两次丢证据）：每登记一项打一次标记；某项红时，把上次标记以来新写的 $LOG/*.log 记为它的证据，
@@ -286,7 +286,7 @@ run_present_residency() {
   fi
   [ "$build_status" = 0 ] && [ "$test_status" = 0 ] && [ "$fps_status" = 0 ] && [ "$focus_status" = 0 ] && [ "$settings_status" = 0 ]
 }
-PYV=$HOME/.s2arm/venv/bin/python; [ -x "$PYV" ] || PYV=python3   # 出包同一个 venv（RE 引擎程序表等要 lz4；run_shdist 在 GATE_ONLY 分支也要用，故放在分支前）
+PYV=$HOME/.raynex/venv/bin/python; [ -x "$PYV" ] || PYV=python3   # 出包同一个 venv（RE 引擎程序表等要 lz4；run_shdist 在 GATE_ONLY 分支也要用，故放在分支前）
 # shbake 分发组（子项键 shdist）：主流程与 GATE_ONLY=shdist 共用这一份；设 dt（及 dtc 汇总片段）；全过返回 0
 run_shdist() {
   # pso_chunk Metal 3 分支的 metal-tt 并发下偶发「找不到翻译器」只对这一句重试（假工具，不依赖本机 GPU 架构）
@@ -538,7 +538,7 @@ py_items() {
   HOOK_REST=1 job fbrvars timeout 30 python3 graphics/tools/shbake/tests/t_fbrvars.py
   HOOK_REST=1 job specpipe timeout 30 python3 graphics/tools/shbake/tests/t_specpipe.py
 }
-SNAP=${S2A_SNAP_DIR:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/gate_snap}/metal_$(date +%m%d%H%M%S)_$$.txt
+SNAP=${S2A_SNAP_DIR:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/gate_snap}/metal_$(date +%m%d%H%M%S)_$$.txt
 # 直连 C# 工具分道前编一次（S2A.Dsh 两个入口：dsh_cmp = 单测调改写函数、dsh_batch = 批量进程）：二十来支单测原先每个进程各自起一次 dotnet build / msbuild 判重，
 #   本机实测一份热跑里 dsh_cmp 被编 6 遍、每遍持 C# 构建锁 9–29 秒，四道并行后全堵在这把锁上。这里按它们自己的判重逻辑（dshfn.dll / dsh_batch.get）编一次，
 #   经它们本来就认的环境变量交给各道（DSH_CMP_DLL 同 t_dsh.sh 的用法，DSH_BATCH_CMD / DSH_BATCH_FP 即 dsh_batch.export）；编不过就不导出，各单测照旧自己编、自己报红

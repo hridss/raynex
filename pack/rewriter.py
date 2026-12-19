@@ -86,12 +86,12 @@ def dependency_dir():
     if os.environ.get("S2A_REWRITER_DEPS"):
         candidates.append(Path(os.environ["S2A_REWRITER_DEPS"]))
     candidates.extend((ROOT / "build/rewriter-deps",
-                       Path(os.environ.get("S2A_RUN_ROOT") or Path.home() / ".s2arm/run") / "s2arm/deps/rewriter-deps"))
+                       Path(os.environ.get("S2A_RUN_ROOT") or Path.home() / ".raynex/run") / "raynex/deps/rewriter-deps"))
     for candidate in candidates:
         if ((candidate / "capstone-5.0.7/src/CMakeLists.txt").is_file()
                 and (candidate / "lz4-4.4.5/lz4libs/lz4.c").is_file()):
             return candidate.resolve()
-    # 报实际查过的路径（11-07 联合开发者反馈：原文案把「${S2A_RUN_ROOT:-$HOME/.s2arm/run}/…」字面量当回退路径列出，像是要他照我方开发机布置）
+    # 报实际查过的路径（11-07 联合开发者反馈：原文案把「${S2A_RUN_ROOT:-$HOME/.raynex/run}/…」字面量当回退路径列出，像是要他照我方开发机布置）
     raise ValueError("缺 C 改写器固定依赖（钉版 Capstone 5.0.7 / LZ4 4.4.5 源码）：查过 " + "、".join(map(str, candidates)) +
                      "，都不完整。从源码构建先跑一键准备 python3 launchers/macos/prepare_build.py（下载到本树 build/rewriter-deps），"
                      "或 python3 runtime/rewriter/prepare_deps.py <目录> 后设 S2A_REWRITER_DEPS=<目录>；构建本身不会自动下载。")

@@ -41,8 +41,8 @@ def default_cache_dir():
     explicit = os.environ.get("S2A_SHELL_CACHE")
     if explicit:
         return Path(explicit).expanduser()
-    run = Path(os.environ.get("S2A_RUN_ROOT", "~/.s2arm/run")).expanduser()
-    return run / "s2arm/cache/shell"   # 与 pack/ipa.sh、tools/shared_paths.tsv 同一个目录（维护方内部清扫器也按它清）
+    run = Path(os.environ.get("S2A_RUN_ROOT", "~/.raynex/run")).expanduser()
+    return run / "raynex/cache/shell"   # 与 pack/ipa.sh、tools/shared_paths.tsv 同一个目录（维护方内部清扫器也按它清）
 
 
 def _base_url(value):

@@ -24,7 +24,7 @@ DECL = re.compile(r'.*随包表：([^ （，]*)')
 
 
 def run_root():
-    return os.environ.get('S2A_RUN_ROOT') or os.path.join(os.path.expanduser('~'), '.s2arm', 'run')
+    return os.environ.get('S2A_RUN_ROOT') or os.path.join(os.path.expanduser('~'), '.raynex', 'run')
 
 
 def cat(p):   # = bash "$(cat p 2>/dev/null)"：没有就空，去掉末尾换行
@@ -116,7 +116,7 @@ def widen_list(g, b):
     """宽屏表选表（规则只在这一处，pack/orch/stages.py selected_tables 也调这里）：仓库 graphics/widen/tables/<款>_<构建号>/ 或唯一的 *_<构建号>/（repo_table_dir；人工验过，优先）> 自动表 ${S2A_WIDEN_AUTO}/<款>_<构建号>/；自动表只在这一档位
     最近一条结论（<档位>.status 里第一条态为过 / 不过的行）是「过」时选"""
     tb = os.environ.get('S2A_WIDEN_DIR') or os.path.join(R, 'graphics', 'widen', 'tables')
-    auto = os.environ.get('S2A_WIDEN_AUTO') or os.path.join(run_root(), 's2arm', 'widen', 'auto')
+    auto = os.environ.get('S2A_WIDEN_AUTO') or os.path.join(run_root(), 'raynex', 'widen', 'auto')
     out = []
     for n in WIDEN_NAMES:
         m = n[:-4].rsplit('.', 1)[1]
@@ -157,7 +157,7 @@ def app_files(g, w):
         for f in sorted(glob.glob(os.path.join(glob.escape(w), t)), key=lambda s: s.encode()):
             if os.path.basename(f) in have: continue   # 宽屏自动表同名时以它为准
             out.append((f'table:{os.path.basename(f)}', f))
-    icons = os.environ.get('S2A_ICONS') or os.path.join(run_root(), 's2arm', 'icons')
+    icons = os.environ.get('S2A_ICONS') or os.path.join(run_root(), 'raynex', 'icons')
     ic = os.path.join(icons, f'{g}.jpg')   # 重抽的中文优先图标（tools/game_icons.sh），没有退回产物根的
     out.append(('icon', ic if nonempty(ic) else f'{w}/icon.jpg'))
     return out

@@ -1,7 +1,7 @@
 // 宏（MME）程序离线编译生成器：迁自旧库 ryu_judge/core/MacroGen.cs（10-19 架构线），只改入口与路径。
 // 用法：dotnet run -c Release --project graphics/tools/macrogen --artifacts-path <仓外目录> -- <输出 S2AMacroTable.g.cs> <导出目录>…
 //   导出目录 = 局里 S2A_MACRO_DUMP=<目录> 导出的 <哈希>.mme（表外的宏首次出现时导出，见 S2AMacroAot.ReportMiss）。
-//   语料按游戏放 ~/.s2arm/run/s2arm/macro/<游戏>/（游戏数据派生，不进仓库）；输出写进 compat/tree/src/Ryujinx.Graphics.Gpu/Engine/MME/S2AMacroTable.g.cs 后，
+//   语料按游戏放 ~/.raynex/run/raynex/macro/<游戏>/（游戏数据派生，不进仓库）；输出写进 compat/tree/src/Ryujinx.Graphics.Gpu/Engine/MME/S2AMacroTable.g.cs 后，
 //   按 compat/README.md 走 patch_new.sh 出补丁（生成表属 Ryujinx 树内源码）。
 // 宏（MME）程序离线编译生成器（10-19 架构线）：ryu_judge --macrogen <输出 .cs> <导出目录>…
 // 输入：S2A_MACRO_DUMP 导出的 <哈希>.mme（小端 int32 字，范围 = S2AMacroAot.Analyze）。输出：Ryujinx.Graphics.Gpu 里 S2AMacroAot.Register 的实现，

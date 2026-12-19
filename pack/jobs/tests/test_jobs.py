@@ -846,7 +846,7 @@ class JobsTests(unittest.TestCase):
         cache = self.c.work_root / 'cache/air/ios/aa' / ('a' * 64 + '.air')
         cache.parent.mkdir(parents=True)
         cache.write_bytes(b'synthetic reusable AIR')
-        direct = self.c.work_root / 'run/s2arm/cache/direct/0100000000000000'
+        direct = self.c.work_root / 'run/raynex/cache/direct/0100000000000000'
         direct_lib = direct / 'store/aa.pack'   # S2Arm 10-31: the direct cache is the store (shard files); the old ios/ / mac/ trees are cleared as transients
         direct_work = direct / 'work/log'
         for path in (direct_lib, direct_work):
@@ -2253,7 +2253,7 @@ class JobsTests(unittest.TestCase):
              patch.object(self.c, "run", side_effect=run):
             build.launch(self.c)
             build.launch(self.c)
-        seed_dir = self.c.work_root / "run" / "s2arm" / "pso_seed" / game["id"]
+        seed_dir = self.c.work_root / "run" / "raynex" / "pso_seed" / game["id"]
         sources = list(seed_dir.glob("mac_*.tsv"))
         self.assertEqual(len(sources), 1)
         self.assertEqual(sources[0].read_text(), "R\tfirst\nR\tsecond\nC\tthird\n")
@@ -2271,7 +2271,7 @@ class JobsTests(unittest.TestCase):
                  patch.object(self.c, "run", side_effect=run):
                 with self.assertRaises(type(failure)):
                     build.launch(self.c)
-        sources = list((self.c.work_root / "run" / "s2arm" / "pso_seed" / game["id"]).glob("mac_*.tsv"))
+        sources = list((self.c.work_root / "run" / "raynex" / "pso_seed" / game["id"]).glob("mac_*.tsv"))
         self.assertEqual(len(sources), 1)
         self.assertEqual(sources[0].read_text(), "R\tfrom-failure\nR\tfrom-cancel\n")
     def test_launch_removes_only_its_snapshot_after_exit_failure_or_cancellation(self):
@@ -2372,7 +2372,7 @@ class JobsTests(unittest.TestCase):
     def _build_leftovers(self, gid):
         """造一款出完 iPhone 包的现场（老玩家：有资源包、还没有容器件）：image/ios/pack + 出包工作目录 build/ios（日志 / 产物根 / 解包）
         + 私有目录里按程序号存的缓存 + 别的款的缓存 + 共享 metallib 缓存"""
-        low, run = gid.lower(), self.c.work_root / "run" / "s2arm"
+        low, run = gid.lower(), self.c.work_root / "run" / "raynex"
         out = layout.ios_work(self.c, gid)
         keep = [layout.image_ios(self.c, gid) / ".pack" / "manifest.json", out / "logs" / "a.log"]
         gone = [out / "roots" / f"t{low}@v0" / "x", out / "extract" / "romfs" / "f", run / "cache" / "direct" / gid.upper() / "work" / "cas",

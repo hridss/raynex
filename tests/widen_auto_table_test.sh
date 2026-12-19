@@ -58,7 +58,7 @@ printf 'main\t0x60\tf32\tx\n' >> "$T/roots/zz@v1/widen_sites.tsv"; rm -rf "$T/au
 o=$(run STUB_PASS=main:0x30,main:0x60); s2=$(grep -v -e '|1922|' -e rejudge "$T/log" | sed -n 2p | cut -d'|' -f1)
 ck "⑥ 整组不过 → 第 2 局 = f32 + 宽高比 main:0x30,main:0x60（实 ${s2}）、过" '[ "$s2" = main:0x30,main:0x60 ] && [ "$(cut -f1 "$E/handheld.status")" = 过 ]'
 # ⑦ 跨版本移植：假款 yy（main 头 0x40 字节 + 模块 ID，代码从 0x80 起；旧版同样代码从 0x40 起 → 各点旧偏移 = 新 − 0x40）
-PYS=${S2A_PY:-$HOME/.s2arm/venv/bin/python3}
+PYS=${S2A_PY:-$HOME/.raynex/venv/bin/python3}
 mkimg() { "$PYS" - "$1" "$2" "$3" "$4" <<'PY'
 import struct, sys
 out, start, bid, seed = sys.argv[1], int(sys.argv[2], 16), sys.argv[3], int(sys.argv[4])

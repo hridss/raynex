@@ -37,7 +37,7 @@ private func scratch() throws -> URL {
     let u = FileManager.default.temporaryDirectory.appendingPathComponent("savesync-\(UUID().uuidString)")
     try FileManager.default.createDirectory(at: u, withIntermediateDirectories: true); return u
 }
-private func gameDir(_ root: URL) -> URL { root.appendingPathComponent("S2Arm Saves/0100000000000001") }
+private func gameDir(_ root: URL) -> URL { root.appendingPathComponent("Raynex Saves/0100000000000001") }
 private func files(_ root: URL) -> [String] { ((try? FileManager.default.contentsOfDirectory(atPath: gameDir(root).path)) ?? []).sorted() }
 
 @Test func macToPhoneAndBack() async throws {

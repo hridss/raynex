@@ -11,7 +11,7 @@
 #   ⑤ 改写后没有任何 OpGroupNonUniform*（操作码 333–366）；有 spirv-val 时整模块校验过
 #   ⑥ 反证：BallotBitCount（没覆盖的子组指令）→ 返回 False、文件字节不变
 #   ⑦ 不读子组内建、只有算术类子组运算（怪猎 296 支：All / Ballot / Shuffle / IAdd）→ 返回 False、文件不变（Metal SIMD 函数照编）
-set -u; H=$(cd "$(dirname "$0")/.." && pwd); PY=${S2A_PY:-$HOME/.s2arm/venv/bin/python3}
+set -u; H=$(cd "$(dirname "$0")/.." && pwd); PY=${S2A_PY:-$HOME/.raynex/venv/bin/python3}
 "$PY" - "$H" <<'PYEOF'
 import struct, sys, os, shutil, subprocess, tempfile
 sys.path.insert(0, os.path.join(sys.argv[1], 'graphics/tools/direct/tests')); import dshfn

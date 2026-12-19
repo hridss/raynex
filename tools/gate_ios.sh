@@ -4,7 +4,7 @@
 # 门禁 full 档：iOS 全量编译检查 + 出壳输入闭包（10-20 维护者：任何一线弄坏 iOS 构建都在合入前拦下；11-11：出壳读到的文件漏登 shell.tsv 也在这里拦）——make ios S2A_CS=1 编译 + 链接出壳的主程序，再用一款现成改写产物写游戏镜像包（11-04 全外置），不签名、不出包。
 # GATE_IOS_MODS=<现有改写产物目录> 显式指定；未指定时从共享根任一款的现行选取（只读，保留01006F8002326000 / 马车 / 暗黑2的既有优先顺序）。
 # 显式目录无效就报红，不改用其他款；产物必须包含 main.npdm、模块映像及对应随行表，不下载游戏。
-# 源码先同步到本树的私有镜像 ~/.s2arm/run/s2arm/gate_ios/<树号>/src 再编（10-20 回归提速）：C# 的 obj / build/cs 锁都在镜像里，不和同仓库其他钩子的 dotnet 抢，
+# 源码先同步到本树的私有镜像 ~/.raynex/run/raynex/gate_ios/<树号>/src 再编（10-20 回归提速）：C# 的 obj / build/cs 锁都在镜像里，不和同仓库其他钩子的 dotnet 抢，
 #   门禁可以把本步和钩子并行；镜像跨门禁保留，nxaot 缓存与 obj 增量命中。多份门禁同时跑时按镜像锁排队（持锁进程死了接管）。
 # 在仓库根跑：bash tools/gate_ios.sh；退出 0 绿，最后一行「期望 → 真结果」
 set -u
@@ -13,8 +13,8 @@ R=$(git rev-parse --show-toplevel) || exit 2; cd "$R"
 #   本树单独编通过的提交在共享目录里 make ios 失败）。一棵树一份约 350 MB、冷编约 1.5 分钟；24 小时没用的由维护方内部清扫器清
 TK=$(printf %s "$R" | shasum | cut -c1-12)
 #   放在独立的 gate_ios/<树号>/ 下：不能放进旧的全机镜像 gate_ios_src/ 里——还没 rebase 的树跑旧版本脚本时对它 rsync --delete，会把子目录整个删掉（10-21 实测）
-GI=${GATE_IOS_DIR:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/gate_ios}/$TK
-RT=${S2A_ROOTS_SHARED:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/roots}; B=${GATE_IOS_BUILD:-$GI/build}
+GI=${GATE_IOS_DIR:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/gate_ios}/$TK
+RT=${S2A_ROOTS_SHARED:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/roots}; B=${GATE_IOS_BUILD:-$GI/build}
 valid_mods() {
   local bin stem found=0; MODS_ERROR=
   [ -s "$1/main.npdm" ] && [ -r "$1/main.npdm" ] || { MODS_ERROR='缺少可读非空 main.npdm'; return 1; }

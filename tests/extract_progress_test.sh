@@ -5,7 +5,7 @@
 #      计数只增不减，最后一行 = 总数 102 / 102。反证：同一组任务按份报（原写法：完成一份 step 一格）只会出现 0 / 1 / … / 6 这 7 种计数
 #   ② 端到端：真起 nxsh_extract.py（进程池 spawn，计数经初始化交进工作进程）扫 30 个小文件，J=2：退 0，进度文件里「抽取·S2Arm」最后一行 = 30 / 30
 #      （原写法总数是 8 × J = 16 份 + 分段数，不等于文件数）
-set -u; H=$(cd "$(dirname "$0")/.." && pwd); PY=${S2A_PY:-$HOME/.s2arm/venv/bin/python3}   # 钉版解释器（抽取经 unity_res 用到 lz4），同其它工具单测
+set -u; H=$(cd "$(dirname "$0")/.." && pwd); PY=${S2A_PY:-$HOME/.raynex/venv/bin/python3}   # 钉版解释器（抽取经 unity_res 用到 lz4），同其它工具单测
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 exec "$PY" - "$H" "$T" <<'PY'
 import os, subprocess, sys, time, threading, concurrent.futures as cf, multiprocessing as mp

@@ -7,7 +7,7 @@
 #   不变性：同内容复制一份进另一个目录、换文件名 / 换目录名（= 换来源机器）、只改修改时间 → 四张表逐字节相同；来源先后、P 行先后都换 → 进直连键的三张表逐字节相同
 #   等价（产出等价，同一组来源，新旧流程比出库消费者的产物）：fout_want.py 直读来源 = 快照 fout_want.tsv 逐字节；se_want.py 直读来源 = se_want.py --keys 快照 逐字节；
 #        pso_seed.py 直读来源 = pso_seed.py 读快照 seen.tsv 的种子表数据行逐字节；run_pairs.py 直读来源与读快照 pairs.tsv 并出的配对表行集合相同
-#   程序号：给产物根目录 → 取 unpack.tsv 的 title_id；没有 unpack.tsv → 读 exefs/main.npdm（META +0x70 → ACI0 +0x10）；不给来源 → S2A_PSO_SOURCES，再没有 → <S2A_RUN_ROOT>/s2arm/pso_seed/<程序号>
+#   程序号：给产物根目录 → 取 unpack.tsv 的 title_id；没有 unpack.tsv → 读 exefs/main.npdm（META +0x70 → ACI0 +0x10）；不给来源 → S2A_PSO_SOURCES，再没有 → <S2A_RUN_ROOT>/raynex/pso_seed/<程序号>
 #   反证：没有任何来源 → 四张表只有表头
 import json, os, shutil, struct, subprocess, sys, tempfile
 H = os.path.dirname(os.path.abspath(__file__)); D = os.path.dirname(H); RK = os.path.join(D, 'run_knowledge.py')
@@ -67,12 +67,12 @@ with tempfile.TemporaryDirectory() as t:
     # 程序号与缺省来源
     os.makedirs(p('root', 'exefs')); npdm = bytearray(0x100); npdm[:4] = b'META'; npdm[0x70:0x74] = struct.pack('<I', 0x80); npdm[0x80:0x84] = b'ACI0'; npdm[0x90:0x98] = struct.pack('<Q', 0x0100ABCD00000000)
     open(p('root', 'exefs', 'main.npdm'), 'wb').write(bytes(npdm))
-    os.makedirs(p('run', 's2arm', 'pso_seed', '0100ABCD00000000')); shutil.copy(p('m1', 'a.tsv'), p('run', 's2arm', 'pso_seed', '0100ABCD00000000', 'job.tsv'))
-    shutil.copytree(p('m1', 'dev'), p('run', 's2arm', 'pso_seed', '0100ABCD00000000', 'dev'))   # 子目录不读（来源目录只列一层 .tsv）
+    os.makedirs(p('run', 'raynex', 'pso_seed', '0100ABCD00000000')); shutil.copy(p('m1', 'a.tsv'), p('run', 'raynex', 'pso_seed', '0100ABCD00000000', 'job.tsv'))
+    shutil.copytree(p('m1', 'dev'), p('run', 'raynex', 'pso_seed', '0100ABCD00000000', 'dev'))   # 子目录不读（来源目录只列一层 .tsv）
     env = {k: v for k, v in os.environ.items() if k != 'S2A_PSO_SOURCES'}; env['S2A_RUN_ROOT'] = p('run')
     r, k4 = snap(p('k4'), p('root'), env=env)
-    ck(f'产物根没有 unpack.tsv → 读 main.npdm 程序号 0100ABCD00000000、缺省来源 <运行根>/s2arm/pso_seed/<程序号>（{r.stdout.strip()[:60]}）', r.returncode == 0 and '来源 1 份' in r.stdout and data(k4['pairs']) == [f'P\t{A}\t{B}'])
-    open(p('root', 'unpack.tsv'), 'w').write('title_id\t0100ffff00000000\n'); os.makedirs(p('run', 's2arm', 'pso_seed', '0100FFFF00000000'))
+    ck(f'产物根没有 unpack.tsv → 读 main.npdm 程序号 0100ABCD00000000、缺省来源 <运行根>/raynex/pso_seed/<程序号>（{r.stdout.strip()[:60]}）', r.returncode == 0 and '来源 1 份' in r.stdout and data(k4['pairs']) == [f'P\t{A}\t{B}'])
+    open(p('root', 'unpack.tsv'), 'w').write('title_id\t0100ffff00000000\n'); os.makedirs(p('run', 'raynex', 'pso_seed', '0100FFFF00000000'))
     r, k5 = snap(p('k5'), p('root'), env=env)
     ck('有 unpack.tsv → 取它的 title_id（大写）定来源目录（空目录：0 份）', r.returncode == 0 and '来源 0 份' in r.stdout)
     r, k6 = snap(p('k6'), p('root'), env=dict(env, S2A_PSO_SOURCES=p('m1', 'a.tsv') + ':' + p('m1', 'dev')))

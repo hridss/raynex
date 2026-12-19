@@ -3,7 +3,7 @@
 # 原七种形态保留，加通用寄存器间隔半字表、近距x18覆盖和有符号读表；Apple/Android × spin开/关。
 set -euo pipefail
 H=$(cd "$(dirname "$0")/.." && pwd)
-PY=${S2A_PY:-${PY:-$HOME/.s2arm/venv/bin/python3}}   # 钉版解释器（capstone / lz4），与其它改写器单测一致
+PY=${S2A_PY:-${PY:-$HOME/.raynex/venv/bin/python3}}   # 钉版解释器（capstone / lz4），与其它改写器单测一致
 REW=${REW:-$(python3 "$H/pack/rewriter.py" c-path 2>/dev/null | tail -1)}; [ -x "$REW" ] || { echo "不通 取不到 C 改写器（python3 pack/rewriter.py c-path）"; exit 1; }
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 "$PY" - "$REW" "$T" <<'PY'

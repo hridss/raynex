@@ -83,7 +83,7 @@ void s2a_version_lines(const char *program_catalogue, const char *gid, const cha
 // 本款程序包（<程序包根>/<游戏号>/program/）：有清单 → 写随行目录与镜像包路径（各 S2A_LCTX_PATH 字节）、回 1；没有程序包 → 0；清单读不了 / 没这款 / 缺件 → -1。
 //   s2a_launch_ctx_resolve_game 同一套取法；多款容器构造期算地址窗口时（vawin.c s2a_window_container_need）逐款调
 int s2a_program_game_paths(const char *home, const char *gid, char *module_dir, char *images, char *why, size_t why_n);
-// 各款程序包 / 资源包所在的根（<容器>/Library/Application Support/S2Arm/games，备用位置在就取它，同 s2a_pack_root）：构造期列出只在程序包里、App 包里没有的游戏
+// 各款程序包 / 资源包所在的根（<容器>/Library/Application Support/Raynex/games，备用位置在就取它，同 s2a_pack_root）：构造期列出只在程序包里、App 包里没有的游戏
 int s2a_program_games_root(char *out, size_t n, const char *home);
 // 程序包版本目录清理（App 启动时调）：删没被清单 dir 指着、且最新文件超过 1 小时没写入的 program/v-* 与推断了留下的 catalogue.json.*.tmp。返回删掉的条目数
 #include <time.h>

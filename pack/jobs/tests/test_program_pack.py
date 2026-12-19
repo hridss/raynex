@@ -449,7 +449,7 @@ class PushProgramTests(JobCase):
         self.assertEqual(self.install.import_inbox(FakeClient(dirs=["Inbox", "放这里导入"])), "Documents/放这里导入")
         self.assertEqual(self.install.import_inbox(FakeClient(dirs=["Import Here"])), "Documents/Import Here")
         self.assertEqual(self.install.import_inbox(FakeClient(dirs=[])), "Documents/Import Here")
-        self.assertEqual(self.install.import_inbox(object(), "Library/Caches/S2Arm"), "Library/Caches/S2Arm/Import Here", "电视客户端没有 ls")
+        self.assertEqual(self.install.import_inbox(object(), "Library/Caches/Raynex"), "Library/Caches/Raynex/Import Here", "电视客户端没有 ls")
 
     def test_resume_same_file_not_repushed(self):
         cl = FakeClient(); self.install.push_program(cl, GID, self.pkg, self.inbox)
@@ -477,7 +477,7 @@ class PushProgramTests(JobCase):
         import ipa
         same = dict(sha="0123456789abcdef" + "f" * 48, team="T", host_abi=7, rewriter_id="rw", dir="v-0123456789abcdef-s2arm", look=self.install.look_of(None))
         with mock.patch.object(program_pack, "sign", lambda c, g, team, bundle, signer: self.pkg), mock.patch.object(ipa, "container_custom", lambda c: {}):
-            cat = f"Library/Application Support/S2Arm/games/{GID}/program/catalogue.json"
+            cat = f"Library/Application Support/Raynex/games/{GID}/program/catalogue.json"
             cl = FakeClient(have={cat: b"{}"})
             got = self.install.push_programs(self.c, cl, [GID], dict(games={GID: dict(program=same)}), "T", "io.b", None)
             self.assertEqual((cl.calls, got), ([], {GID: same}), "对得上、机上清单在：什么都不推，连导入文件夹都不列")

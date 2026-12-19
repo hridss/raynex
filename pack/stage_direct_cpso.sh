@@ -44,7 +44,7 @@ K=$(printf '%s\n%s\n%s\n%s\n%s\n' "$(cat "$CUR/.stage_direct" 2> /dev/null)" "$P
 KB=$K; K=$(stage_deps_key "$CUR" direct_cpso "$KB" "$SELF") || exit 1
 root_stage_done "$CUR" direct_cpso "$K" && { echo "🟢 $G 现行已是计算管线归档 ${K}，跳过"; exit 0; }
 TID=$(prog_id "$CUR")
-C=${S2A_DIRECT_CACHE:-${S2A_DIRECT_CACHE_ROOT:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/cache/direct}/${TID:-unknown}}
+C=${S2A_DIRECT_CACHE:-${S2A_DIRECT_CACHE_ROOT:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/cache/direct}/${TID:-unknown}}
 TAG=$(root_tag "$G" "cp-${K:0:8}"); W=$(root_begin "$G" "$TAG") || exit 1
 rm -rf "$W/shaders/direct/pipelines" "$W"/shaders/direct/pipelines.*
 # 路数用本单核数 S2A_JOBS（tools/cores.sh：不吃大内存的步骤用它），不用按每路 1.5 GB 定的 J：metal-tt 每路实测约 4 MB、编译服务约 7 MB、本工具约 0.1 GB，

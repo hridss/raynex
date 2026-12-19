@@ -93,7 +93,7 @@ class ToolchainError(RuntimeError):
 
 def default_root() -> Path:
     value = os.environ.get("S2A_METAL_TOOLCHAIN")
-    return Path(value) if value else Path.home() / ".local/share/S2Arm/metal/toolchain"
+    return Path(value) if value else Path.home() / ".local/share/Raynex/metal/toolchain"
 
 
 # 随包管线（metal-tt）要的件：工具链根下的相对路径（glob），与 metal / air-lld 同一份资产、同一版本。

@@ -5,12 +5,12 @@
 #   ① 位为 1 的片元（各取 N 支）：MSL 片元入口带 [[early_fragment_tests]]
 #   ② 位为 0 的片元：不带
 #   反证：①的支数 > 0 且 ②的支数 > 0（两边都真的比到了）；旧实现写死 false，① 全红。
-# 用法：t_early_z.py <dsh_cmp.dll> <libdsx.dylib> [考卷输入目录]（缺省 ~/.s2arm/run/s2arm/gate_data/dsh/01006F8002326000，t_dsh.sh 同一份）
+# 用法：t_early_z.py <dsh_cmp.dll> <libdsx.dylib> [考卷输入目录]（缺省 ~/.raynex/run/raynex/gate_data/dsh/01006F8002326000，t_dsh.sh 同一份）
 import collections, os, re, struct, subprocess, sys, tempfile
 
 N = 6
 dll, dsx = sys.argv[1], sys.argv[2]
-I = sys.argv[3] if len(sys.argv) > 3 else os.path.expanduser('~/.s2arm/run/s2arm/gate_data/dsh/01006F8002326000')
+I = sys.argv[3] if len(sys.argv) > 3 else os.path.expanduser('~/.raynex/run/raynex/gate_data/dsh/01006F8002326000')
 if not os.path.isdir(I): print(f'✗ 考卷输入不在：{I}'); sys.exit(1)
 dn = os.environ.get('DOTNET') or os.path.expanduser('~/.dotnet/dotnet')
 

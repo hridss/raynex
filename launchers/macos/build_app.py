@@ -27,8 +27,8 @@ def bundle_plumesign(resources, cache=None, fetch=None):
     tools/plumesign_build.py 编，同 Windows 打包 launchers/windows/bundle_win.py impactor_cache 同一个缓存目录）。缓存有就用，没有从固定来源
     impactor.OWN_RELEASE（我们公开仓的 Release）下到缓存；SHA-256 不等于 impactor.BUNDLED_MAC 拒打（impactor.own_artifact）。发版时 sign_release.sh 按文件头认 Mach-O、用我们的 Developer ID 重签外层签名（公证要求），内容不改"""
     sys.path.insert(0, str(ROOT / "pack/jobs")); import impactor
-    cache = Path(cache or os.environ.get("S2A_IMPACTOR_CACHE") or Path(os.environ.get("S2A_RUN_ROOT") or Path.home() / ".s2arm/run")
-                 / "s2arm/cache/impactor" / f"v{impactor.TESTED}-{impactor.OWN_BUILD}")
+    cache = Path(cache or os.environ.get("S2A_IMPACTOR_CACHE") or Path(os.environ.get("S2A_RUN_ROOT") or Path.home() / ".raynex/run")
+                 / "raynex/cache/impactor" / f"v{impactor.TESTED}-{impactor.OWN_BUILD}")
     dest = Path(resources) / impactor.BUNDLE_DIR
     dest.mkdir(parents=True, exist_ok=True)
     for name, want in impactor.BUNDLED_MAC.items():
@@ -119,14 +119,14 @@ def release_shell_sdk(env, sdk_name, label):
 
 def bundle_shell(engine_json, dest, env, apple_os="ios", sid=None):
     """iOS 预编壳随应用分发（11-07 启动器线：玩家打 iPhone 包不再现出壳 → 不要 .NET SDK；壳里的 NativeAOT C# 库只能用 SDK 编，与游戏无关、按提交编一次）。
-    壳编号取引擎清单 shellId；出包机壳缓存（同 pack/ipa.sh：S2A_SHELL_CACHE 或 <运行区>/s2arm/cache/shell/<壳编号>）有就核清单后用，没有就 pack/shell_build.sh 现出进缓存。
+    壳编号取引擎清单 shellId；出包机壳缓存（同 pack/ipa.sh：S2A_SHELL_CACHE 或 <运行区>/raynex/cache/shell/<壳编号>）有就核清单后用，没有就 pack/shell_build.sh 现出进缓存。
     布局同 Windows 发版（launchers/windows/bundle_win.py）：Resources/Shell/{manifest.json, root/}；作业层 ipa.bundled_shell 交给 S2A_SHELL"""
-    # Apple TV（0.5.2）：同一套出壳 / 核对，换 tvOS——壳号取 engine.json 的 shellIdTvos，缓存 <运行区>/s2arm/cache/shell-tvos/<壳号>（同 pack/jobs/tvos.py 开发树取法），
+    # Apple TV（0.5.2）：同一套出壳 / 核对，换 tvOS——壳号取 engine.json 的 shellIdTvos，缓存 <运行区>/raynex/cache/shell-tvos/<壳号>（同 pack/jobs/tvos.py 开发树取法），
     #   SDK 换 appletvos，出壳带 S2A_APPLE_OS=tvos；放 Resources/Shell-tvOS（作业层 tvos.tv_shell 发版时读这里）
     tv = apple_os == "tvos"
     sid = sid or json.loads(Path(engine_json).read_text())["shellIdTvos" if tv else "shellId"]
-    run = Path(os.environ.get("S2A_RUN_ROOT") or Path.home() / ".s2arm/run")
-    cache = (run / "s2arm/cache/shell-tvos" if tv else Path(os.environ.get("S2A_SHELL_CACHE") or run / "s2arm/cache/shell")) / sid
+    run = Path(os.environ.get("S2A_RUN_ROOT") or Path.home() / ".raynex/run")
+    cache = (run / "raynex/cache/shell-tvos" if tv else Path(os.environ.get("S2A_SHELL_CACHE") or run / "raynex/cache/shell")) / sid
     sdk_name, label = ("appletvos", "tvOS") if tv else ("iphoneos", "iOS")
     env = dict(env, S2A_APPLE_OS="tvos") if tv else env
     # 玩家拿到的壳必须用本机装着的最新 iOS SDK 链接（11-07 Duo 定因：26.5 SDK 链接的壳在 iOS 27 新机型 iPhone Duo 上整个 App 按旧 iPhone 尺寸缩小居中）。
@@ -316,7 +316,7 @@ def main():
                 # 麦克风（#2151）：游戏宿主由启动器拉起，系统把收音授权记在哪个包上没实测；宿主包（pack/jobs/build.py）与启动器两处都写这键，记在哪边都有说明
                 NSMicrophoneUsageDescription=json.loads((ROOT / "launchers/macos/frontend/l10n/en.json").read_text())["microphone.usage"],
                 **release_identity(resources / "Engine/engine.json"))
-    # Sparkle：appcast 地址、验签公钥（Ed25519，私钥只在发版机 ~/.s2arm/.secrets/sparkle_ed25519）；不开定时检查（查新版走启动时的公告 / 消息）
+    # Sparkle：appcast 地址、验签公钥（Ed25519，私钥只在发版机 ~/.raynex/.secrets/sparkle_ed25519）；不开定时检查（查新版走启动时的公告 / 消息）
     info.update(SUFeedURL=SPARKLE_FEED, SUPublicEDKey=SPARKLE_PUBLIC_KEY, SUEnableAutomaticChecks=False, SUAutomaticallyUpdate=False)
     info["UTExportedTypeDeclarations"] = [dict(UTTypeIdentifier="org.s2arm.save-backup", UTTypeDescription="S2Arm Save Backup",
         UTTypeConformsTo=["public.zip-archive"], UTTypeTagSpecification={"public.filename-extension": ["s2asave"]})]

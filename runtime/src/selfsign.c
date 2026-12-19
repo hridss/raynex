@@ -359,11 +359,11 @@ static uint8_t *slurp(const char *p, size_t *n) {
     fclose(f); *n = (size_t)l; return b;
 }
 // ---------- 签名身份交接（0.6.0 通用壳，电脑侧 pack/jobs/install.py deliver_identity）----------
-// 电脑经 USB 把私钥（PKCS#1 RSAPrivateKey DER）与叶证书（DER）放进 App 数据容器 Library/Application Support/S2Arm/identity/incoming/{key.der, cert.der, identity.json}
+// 电脑经 USB 把私钥（PKCS#1 RSAPrivateKey DER）与叶证书（DER）放进 App 数据容器 Library/Application Support/Raynex/identity/incoming/{key.der, cert.der, identity.json}
 //   （维护者定：私钥是玩家自己的，进他自己账号的加密备份无妨；App 一打开就导入、立刻删，躺的时间很短），
 //   identity.json 最后改名 = 三份齐了。App 启动时（s2a_selfsign_probe 开头，构造期）导入钥匙串（本 App 访问组、首次解锁后、仅本机），
 //   确认能配成签名身份（真机 11-17 一台测试 iPhone：分别 SecItemAdd 的私钥与证书配得上）→ 删 incoming/ 三份 → 写不含私钥的
-//   Library/Application Support/S2Arm/identity/current.json（电脑推送时读它判要不要重交）；
+//   Library/Application Support/Raynex/identity/current.json（电脑推送时读它判要不要重交）；
 //   证书换了不批量重签：起哪款签哪款（起局时按款重签）。任何一步失败：incoming/ 留着、写 identity/import_error.txt，起局照常
 // 钥匙串按证书各存一份（0.6.0 走查：团队不符的新证书顶掉原来能用的那张，之后导入的游戏全签不了）：标签 = SS_KC_LABEL.<证书 sha1>，
 //   存一张只换掉同一张的旧项，别的证书原样留着；用哪张由 identity/current.json 定（ios/sign_state.m s2a_cert_settle 按 App 团队挑），起局按它的 sha1 取（s2a_identity_keychain）。
@@ -437,7 +437,7 @@ static void current_write(const char *cur, const char *team, const char *sha, co
 int s2a_identity_import(const char *home) {
     if (!home) return 0;
     char dir[1024], inc[1100], pj[1200], pk[1200], pc[1200], cur[1200], err[1200];
-    snprintf(dir, sizeof dir, "%s/Library/Application Support/S2Arm/identity", home); snprintf(inc, sizeof inc, "%s/incoming", dir);
+    snprintf(dir, sizeof dir, "%s/Library/Application Support/Raynex/identity", home); snprintf(inc, sizeof inc, "%s/incoming", dir);
     snprintf(pj, sizeof pj, "%s/identity.json", inc); snprintf(pk, sizeof pk, "%s/key.der", inc); snprintf(pc, sizeof pc, "%s/cert.der", inc);
     snprintf(cur, sizeof cur, "%s/current.json", dir); snprintf(err, sizeof err, "%s/import_error.txt", dir);
     size_t jn = 0, kn = 0, cn = 0; uint8_t *jb = slurp(pj, &jn); if (!jb) return 0;   // 没有 identity.json = 没交、或还没交齐
@@ -606,7 +606,7 @@ int s2a_identity_import_p12(const char *home, const void *p12, size_t n, const c
     char w[256] = ""; rc = der ? g_kc_store(key, leaf, w, sizeof w) : -1;
     CFRelease(key); CFRelease(chain);
     if (rc) { snprintf(why, why_n, "%s", w[0] ? w : "证书读不了"); LOG("【红】.p12 导入失败：%s", why); return -1; }
-    char dir[1024], cur[1200]; snprintf(dir, sizeof dir, "%s/Library/Application Support/S2Arm/identity", home); snprintf(cur, sizeof cur, "%s/current.json", dir);
+    char dir[1024], cur[1200]; snprintf(dir, sizeof dir, "%s/Library/Application Support/Raynex/identity", home); snprintf(cur, sizeof cur, "%s/current.json", dir);
     for (char *q = dir + 1; *q; q++) if (*q == '/') { *q = 0; mkdir(dir, 0755); *q = '/'; } mkdir(dir, 0755);
     if (!source || !*source) source = "p12";
     current_write(cur, t, sha, source, !strcmp(source, "sidestore") ? "从 SideStore 取来的证书" : "玩家在手机上导入的 .p12");
@@ -665,7 +665,7 @@ void s2a_selfsign_cert_report(const uint8_t *der, size_t n, CFArrayRef chain, co
         else if (b && t == 0x18 && l >= 8) snprintf(exp, sizeof exp, "%.4s-%.2s-%.2s", b, b + 4, b + 6);
     }
     if (home && sha) {
-        char p[1200]; snprintf(p, sizeof p, "%s/Library/Application Support/S2Arm/identity/app.json", home);
+        char p[1200]; snprintf(p, sizeof p, "%s/Library/Application Support/Raynex/identity/app.json", home);
         size_t jn = 0; uint8_t *jb = slurp(p, &jn); char *js = jb ? realloc(jb, jn + 1) : NULL;
         if (js) { js[jn] = 0; const char *cs = strstr(js, "\"cert_sha1\"");
                   snprintf(prof, sizeof prof, "%s", !cs ? "描述文件证书表读不到" : strcasestr(cs, sha) ? "是装本 App 的那张" : "不在本 App 描述文件里（不是装 App 的那张）"); free(js); }
@@ -692,7 +692,7 @@ int s2a_identity_keychain(const char *sha, SecKeyRef *key, SecCertificateRef *ce
 // 起局注册签名被拒时调（runtime/src/launchctx.c）：报现在这张证书（identity/current.json）的上面那一行
 void s2a_selfsign_report_current(const char *home) {
     if (!home) return;
-    char cur[1200], sha[64] = ""; snprintf(cur, sizeof cur, "%s/Library/Application Support/S2Arm/identity/current.json", home);
+    char cur[1200], sha[64] = ""; snprintf(cur, sizeof cur, "%s/Library/Application Support/Raynex/identity/current.json", home);
     size_t cn = 0; uint8_t *cb = slurp(cur, &cn); char *cs = cb ? realloc(cb, cn + 1) : NULL;
     if (cs) { cs[cn] = 0; json_str(cs, "cert_sha1", sha, sizeof sha); free(cs); } else free(cb);
     if (!sha[0]) { LOG("签名证书报告：手机上没有现用证书（identity/current.json 没有 cert_sha1）"); return; }

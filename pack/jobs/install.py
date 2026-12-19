@@ -238,7 +238,7 @@ def pick_team(teams, want=None):
 # 多款容器（启动器线 11-07，一个 App 装多款游戏；组装见 pack/ship_ext.py container、pack/jobs/ipa.py container）：
 #   包名固定 io.s2arm.games.<团队号小写>：本来就按团队分（不会被别的团队占），不用 NX2Apple 那样「缺省包名被占 → 团队变体 → 落盘沿用」；
 #     加款 / 换款都是同一个包名覆盖安装（不卸载，Documents 保留），一个团队只占一个 App ID（免费账号 7 天 10 个的额度）。换团队 = 换包名 = 新沙盒，旧存档要迁
-#   设备侧每款文档根 Documents/games/<游戏号>（存档 / 直连见过的键 / unpack.log 在它下面），资源包根 Library/Application Support/S2Arm/games/<游戏号>/资源包
+#   设备侧每款文档根 Documents/games/<游戏号>（存档 / 直连见过的键 / unpack.log 在它下面），资源包根 Library/Application Support/Raynex/games/<游戏号>/资源包
 #     （11-11 挪出 Documents：几万个文件让「文件」App 与文件选择器「最近项目」一直「正在加载」；旧位置 Documents/games/<游戏号>/资源包 过渡期还认，见 pack_listing），
 #   起这一款的启动上下文 @bundle/Games/<游戏号>/launch.ctx——与 ship_ext 容器布局同口径
 
@@ -310,10 +310,12 @@ def game_docs(gid):
 
 
 DOCS_GAMES = "Documents/games"
-PACK_GAMES = "Library/Application Support/S2Arm/games"   # 每款资源包放 <PACK_GAMES>/<游戏号>/资源包（设备侧宿主同口径）
-# 备用位置（v0.3.3）：iOS 27 玩家机上 Library/Application Support/S2Arm 整条归 root、App 写不进，当时的壳把资源包搬到 Library/S2Arm/games
-#   （那段迁移 11-15 已撤，存量手机上可能还留着这个目录）；手机上有它就一律推它（宿主同一判据：s2a_docs.h s2a_pack_base_rel 看 Library/S2Arm/games 在不在）
-PACK_GAMES_ALT = "Library/S2Arm/games"
+PACK_GAMES = "Library/Application Support/Raynex/games"   # 每款资源包放 <PACK_GAMES>/<游戏号>/资源包（设备侧宿主同口径）
+# 备用位置（v0.3.3）：iOS 27 玩家机上 Library/Application Support/Raynex 整条归 root、App 写不进，当时的壳把资源包搬到 Library/Raynex/games
+#   （那段迁移 11-15 已撤，存量手机上可能还留着这个目录）；手机上有它就一律推它（宿主同一判据：s2a_docs.h s2a_pack_base_rel 看 Library/Raynex/games 在不在）
+PACK_GAMES_ALT = "Library/Raynex/games"
+# 改名前的旧位置（S2Arm）：新位置还没有、旧位置还在时宿主继续用它（s2a_docs.h s2a_pack_base_rel），电脑端推包按同一判据
+PACK_GAMES_LEGACY = "Library/Application Support/S2Arm/games"
 
 
 def game_pack(gid, games=PACK_GAMES):
@@ -1019,7 +1021,7 @@ def wait_unlocked(c, call):
 # 存档备份失败时先分清两种玩家能看懂、能处理的情况，不笼统报「确认不了 / 读不到」（维护者 11-17：玩家更新手机上的 S2Arm 时卡在备份）：
 #   ① 这台 Mac 磁盘满（devicectl 结果写不下、拉回的存档写不下）→ 说清「Mac 空间不够」、腾出多少再试，仍可确认后照装；
 #   ② 玩家开了云存档、这款在 iCloud 云存档文件夹里有快照 → 覆盖装 App 不碰 iCloud 里那份，如实说一句、照装（不是删检查：手机上的本地存档照常备份，只有备份不成时才看云端）。
-#   云存档文件夹由 Mac 启动器随请求带（cloudSavesFolder，玩家在环境页选的同一个；SaveSync CloudSaveFolder：<文件夹>/S2Arm Saves/<程序号大写>/head-<设备>.json）
+#   云存档文件夹由 Mac 启动器随请求带（cloudSavesFolder，玩家在环境页选的同一个；SaveSync CloudSaveFolder：<文件夹>/Raynex Saves/<程序号大写>/head-<设备>.json）
 BACKUP_FREE_GB = 1   # 磁盘满时请玩家至少腾出的空间：存档本身一般几 MB 到几十 MB，余量给 devicectl 结果文件与装机临时文件
 
 
@@ -1029,7 +1031,7 @@ def cloud_save_copy(c, gid):
     folder = c.r.get("cloudSavesFolder")
     if not folder or not gid:
         return None
-    d = Path(folder) / "S2Arm Saves" / gid.upper()
+    d = Path(folder) / "Raynex Saves" / gid.upper()
     try:
         heads = [p for p in d.iterdir() if (p.name.startswith("head-") and p.name.endswith(".json"))
                  or (p.name.startswith(".head-") and p.name.endswith(".json.icloud"))]
@@ -1842,7 +1844,7 @@ def set_aside_profiles(c, picked):
     except OSError:
         paths = set()
     env = c.env()
-    sd = Path(env.get("S2A_ROOTS") or Path(env.get("S2A_RUN_ROOT") or Path.home() / ".s2arm/run") / "s2arm/roots") / ".stale_profiles"
+    sd = Path(env.get("S2A_ROOTS") or Path(env.get("S2A_RUN_ROOT") or Path.home() / ".raynex/run") / "raynex/roots") / ".stale_profiles"
     moved = []
     for p in sorted(paths):
         try:
@@ -2919,7 +2921,7 @@ def phone_games(c, ph):
             note(c, f"列不出{_who(ph)}上装了哪些游戏，按没有别的游戏继续装（{e}）")
             return set()
         names = set()
-        for root in (DOCS_GAMES, PACK_GAMES, PACK_GAMES_ALT):
+        for root in (DOCS_GAMES, PACK_GAMES, PACK_GAMES_ALT, PACK_GAMES_LEGACY):
             rc, out = cl.call("ls", root)
             if rc:
                 if dir_missing(out):   # 这处还没建（App 在、还没装过任何一款 / 只有新或旧一处）：这处当 0 款，装机照常（推资源包时自会建目录）
@@ -2950,7 +2952,7 @@ def pack_listing(cl, gid, ph=None):
         root = game_pack(gid, PACK_GAMES_ALT)
         rc, out = cl.call("ls", root)
         return root, (None if rc else out.splitlines())
-    for root in (game_pack(gid), game_pack_old(gid)):
+    for root in (game_pack(gid), game_pack(gid, PACK_GAMES_LEGACY), game_pack_old(gid)):
         rc, out = cl.call("ls", root)
         if not rc:
             return root, out.splitlines()
@@ -2972,7 +2974,8 @@ def purge_game(cl, gid):
     ok1, out1 = cl.rm(game_docs(gid))
     ok2, out2 = cl.rm(f"{PACK_GAMES}/{gid.upper()}")
     ok3, out3 = cl.rm(f"{PACK_GAMES_ALT}/{gid.upper()}")   # 备用位置（不在算删掉）
-    return ok1 and ok2 and ok3, "\n".join(o for o in (out1, out2, out3) if o)
+    ok4, out4 = cl.rm(f"{PACK_GAMES_LEGACY}/{gid.upper()}")   # 改名前的旧位置
+    return ok1 and ok2 and ok3 and ok4, "\n".join(o for o in (out1, out2, out3, out4) if o)
 
 
 def phone_game_name(c, ph, gid, names):
@@ -3477,13 +3480,13 @@ def saves_elsewhere(c, ph, ap, gid):
     return None
 
 
-IDENTITY_INCOMING = "Library/Application Support/S2Arm/identity/incoming"   # App 启动时导入钥匙串、导入成功就删（手机侧，0.6.0）
+IDENTITY_INCOMING = "Library/Application Support/Raynex/identity/incoming"   # App 启动时导入钥匙串、导入成功就删（手机侧，0.6.0）
 
 
 # App 一打开就导入钥匙串、立刻删这三份（11-17 维护者：私钥是玩家自己的，进他自己账号的加密备份也无妨，不另放 Caches）。
 #   已交没交按手机上的现状判：App 导入后写的 current.json / 还没导入的 incoming 清单里是同一张证书就不重交
-IDENTITY_INCOMING = "Library/Application Support/S2Arm/identity/incoming"
-IDENTITY_CURRENT = "Library/Application Support/S2Arm/identity/current.json"   # App 导入成功后写（团队号、证书 sha1，不含私钥）
+IDENTITY_INCOMING = "Library/Application Support/Raynex/identity/incoming"
+IDENTITY_CURRENT = "Library/Application Support/Raynex/identity/current.json"   # App 导入成功后写（团队号、证书 sha1，不含私钥）
 
 
 def _identity_on_phone(c, ph, sha1):
@@ -4608,7 +4611,7 @@ def phone_kept_pull(c):
 def _usage_games(cl):
     """手机上有哪几款（资源根两处 + 文档根下的游戏号目录，以手机为准，不只看这台电脑推过的）"""
     found = set()
-    for root in (PACK_GAMES, PACK_GAMES_ALT, DOCS_GAMES):
+    for root in (PACK_GAMES, PACK_GAMES_LEGACY, PACK_GAMES_ALT, DOCS_GAMES):
         rc, out = cl.call("ls", root)
         if not rc:
             found.update(n.upper() for n in out.splitlines() if GID_RE.fullmatch(n.strip().upper()))
@@ -4621,9 +4624,9 @@ def _usage_measure(cl, games):
     存档 = 文档根 <号>/S2A/…/save；资源 = 这款其余全部（资源包、旧位置的资源、金手指、日志等）"""
     roots = {}
     for g in games:
-        roots[g] = dict(total=[f"{PACK_GAMES}/{g}", f"{PACK_GAMES_ALT}/{g}", game_docs(g)],
-                        program=[f"{PACK_GAMES}/{g}/program", f"{PACK_GAMES_ALT}/{g}/program"], saves=[f"{game_docs(g)}/{SAVE_REL}"],
-                        snapshots=[f"{PACK_GAMES}/{g}/snapshot", f"{PACK_GAMES_ALT}/{g}/snapshot"])
+        roots[g] = dict(total=[f"{PACK_GAMES}/{g}", f"{PACK_GAMES_LEGACY}/{g}", f"{PACK_GAMES_ALT}/{g}", game_docs(g)],
+                        program=[f"{PACK_GAMES}/{g}/program", f"{PACK_GAMES_LEGACY}/{g}/program", f"{PACK_GAMES_ALT}/{g}/program"], saves=[f"{game_docs(g)}/{SAVE_REL}"],
+                        snapshots=[f"{PACK_GAMES}/{g}/snapshot", f"{PACK_GAMES_LEGACY}/{g}/snapshot", f"{PACK_GAMES_ALT}/{g}/snapshot"])
     got = cl.du(*[r for v in roots.values() for rs in v.values() for r in rs]) if games else {}
     if got is None:
         return None

@@ -8,7 +8,7 @@
 #   图像句柄 0x4A、cbuf 槽 2：字 74 × 4 = 0x128 = IMG_BASE 0x120 + 8 × 1 → img 槽 1（同绑定号 5 的贴图与图像靠「是图像」分开）
 #   绑定号 9 不在贴图表里 → 不出
 # 期望：[[1,'tex',3],[2,'tex',4],[3,'img',1]]。旧代码反证：没有 tex_scales，红。
-set -u; H=$(cd "$(dirname "$0")/.." && pwd); PY=${S2A_PY:-$HOME/.s2arm/venv/bin/python3}
+set -u; H=$(cd "$(dirname "$0")/.." && pwd); PY=${S2A_PY:-$HOME/.raynex/venv/bin/python3}
 got=$("$PY" - "$H" <<'PYEOF'
 import os, sys
 sys.path.insert(0, os.path.join(sys.argv[1], 'graphics/tools/direct/tests')); import dshfn

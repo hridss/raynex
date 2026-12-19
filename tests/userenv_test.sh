@@ -45,7 +45,7 @@ ck "① 出包链 command -v 要的命令用户机都有（运行环境自带：
 # 仿 App：Runtime/bin 按运行环境表链到本机同名命令，Runtime/python/bin/python3 链到出包用的 Python（启动器把它作 S2A_PYTHON 传给作业）
 B="$T/带 空格/S2Arm 应用"; RT="$B/Runtime"; mkdir -p "$RT/bin" "$RT/python/bin" "$B/引擎 树" "$B/输出 区"
 for n in $SHIP; do p=$(command -v "$n") && ln -s "$p" "$RT/bin/$n"; done
-PY=${S2A_PYTHON:-}; [ -n "$PY" ] || { [ -x "$HOME/.s2arm/venv/bin/python3" ] && PY=$HOME/.s2arm/venv/bin/python3; } || PY=$(command -v python3)
+PY=${S2A_PYTHON:-}; [ -n "$PY" ] || { [ -x "$HOME/.raynex/venv/bin/python3" ] && PY=$HOME/.raynex/venv/bin/python3; } || PY=$(command -v python3)
 printf '#!/bin/sh\nexec "%s" "$@"\n' "$PY" > "$RT/python/bin/python3"; chmod +x "$RT/python/bin/python3"   # 包一层而不是软链：venv 的 python 经软链调用找不到 pyvenv.cfg，包就丢了
 JP="$RT/python/bin:$RT/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 bv=$(env -i HOME="$HOME" PATH="$JP" bash -c 'echo "${BASH_VERSINFO[0]} $(command -v bash)"' 2>&1)
@@ -91,7 +91,7 @@ h, b, t, keep = sys.argv[1:]
 sys.path.insert(0, os.path.join(h, "pack/jobs")); os.environ.pop("S2A_REWRITER_BUNDLED", None)
 from core import Context
 env = Context(dict(schema=1, taskId="userenv", operation="setup", engineDir=h, privateRoot=os.path.join(t, "私有 区"), resources=b)).env()
-env["HOME"] = os.path.join(t, "空家")   # 没有 ~/.s2arm/run/s2arm/deps 这类共享依赖
+env["HOME"] = os.path.join(t, "空家")   # 没有 ~/.raynex/run/raynex/deps 这类共享依赖
 env["S2A_REWRITER_CACHE"] = os.path.join(t, "空缓存")   # 用户机 App 里的引擎没有现编缓存（本树 build/rewriter-cli 有维护机编过的）
 if keep != "1":
     env.pop("S2A_REWRITER_BUNDLED", None)

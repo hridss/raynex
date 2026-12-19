@@ -458,7 +458,7 @@ static int stage_sign(char *why, size_t wn) {
     snprintf(mod, sizeof mod, "%s/Games/%s", vd.fileSystemRepresentation, G.gid); snprintf(img, sizeof img, "%s/S2AImages-%s.dylib", vd.fileSystemRepresentation, G.gid);
     NSString *data = [lib_dir() stringByAppendingPathComponent:@"资源包"];   // program_resign 只用它的上一级找 program/
     int r = s2a_program_resign_if_needed(getenv("HOME"), data.fileSystemRepresentation, G.gid, mod, img, sizeof mod, w, sizeof w);
-    NSString *cur = [@(getenv("HOME") ?: "") stringByAppendingPathComponent:@"Library/Application Support/S2Arm/identity/current.json"];
+    NSString *cur = [@(getenv("HOME") ?: "") stringByAppendingPathComponent:@"Library/Application Support/Raynex/identity/current.json"];
     pthread_mutex_lock(&g_mu);
     if (r > 0) cverdict("签好的程序库", 1, "", NULL);
     else if (r < 0) cverdict("签好的程序库", 0, "签名没签成：", w);

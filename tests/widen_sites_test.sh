@@ -27,7 +27,7 @@
 # ④ 0x124 改成跳板：adrp x13 → str x13,[x13,#(1024+2)×8] → ldr w13,[x13,#(16+2)×8] → b 0x12c（连 MOVK 一起换）
 set -u; H=$(cd "$(dirname "$0")/.." && pwd); T=$(mktemp -d); trap 'rm -rf "$T"' EXIT; bad=0
 ck() { if eval "$2"; then echo "通 $1"; else echo "不通 $1"; bad=1; fi; }
-PY=${S2A_PY:-$HOME/.s2arm/venv/bin/python3}   # 改写器钉死的解释器（tools/rewriter-requirements.txt；gate-host 的 /usr/bin/python3 没有 capstone）
+PY=${S2A_PY:-$HOME/.raynex/venv/bin/python3}   # 改写器钉死的解释器（tools/rewriter-requirements.txt；gate-host 的 /usr/bin/python3 没有 capstone）
 SCAN=${SCAN:-$H/graphics/widen/scan/wide_scan.py}
 REW=${REW:-$(python3 "$H/pack/rewriter.py" c-path 2>/dev/null | tail -1)}; [ -x "$REW" ] || { echo "🔴 取不到 C 改写器（python3 pack/rewriter.py c-path）"; exit 1; }
 mkdir -p "$T/exefs" "$T/out"

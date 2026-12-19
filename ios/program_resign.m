@@ -99,13 +99,13 @@ static int program_resign(const char *home, const char *game_data, const char *g
             // LiveContainer 的证书解不开：改用玩家导入进 S2Arm 的那张（齿轮 →「签名证书」→「导入 .p12…」，同一张或同团队的都行——库校验看团队），
             //   没有就照实说怎么导（11-21 #502：原先直接拒，玩家在 LiveContainer 里每款都起不来、也不知道能怎么办）
             s2a_cert_settle(home);
-            NSDictionary *cur = read_json([@(home) stringByAppendingPathComponent:@"Library/Application Support/S2Arm/identity/current.json"]);
+            NSDictionary *cur = read_json([@(home) stringByAppendingPathComponent:@"Library/Application Support/Raynex/identity/current.json"]);
             if (str(cur[@"cert_sha1"])) { in_lc = 0; lc_fb = 1; }
             else { in_lc = -1; lc_why = [lc_why stringByAppendingString:@"：在 S2Arm 齿轮 →「签名证书」→「导入 .p12…」导入同一张证书（SideStore / AltStore 的设置里能导出），S2Arm 会改用它签"]; }
         }
         if (!in_lc) {
             s2a_cert_settle(home);   // 手机上有几张证书时用与 App 同团队、还能用的那张（导入别的团队的证书不顶掉它）
-            NSString *idp = [@(home) stringByAppendingPathComponent:@"Library/Application Support/S2Arm/identity/current.json"];
+            NSString *idp = [@(home) stringByAppendingPathComponent:@"Library/Application Support/Raynex/identity/current.json"];
             NSDictionary *cur = read_json(idp); cur_sha = str(cur[@"cert_sha1"]).lowercaseString; cur_team = str(cur[@"team"]);
             if (!cur_sha) { RLOG("起局重签：游戏 %s 不重签：手机上没有签名身份（电脑签好推上来的）", gid); return 0; }   // 不碰
         }
@@ -186,7 +186,7 @@ int s2a_bundle_image_resign_lc(const char *home, const char *game_data, const ch
         const char *src = "LiveContainer 的证书";
         if (in_lc == -2) {   // 同程序包款：LiveContainer 的证书解不开 → 用导入进 S2Arm 的那张（同团队就行）
             s2a_cert_settle(home);
-            NSDictionary *cur = read_json([@(home) stringByAppendingPathComponent:@"Library/Application Support/S2Arm/identity/current.json"]);
+            NSDictionary *cur = read_json([@(home) stringByAppendingPathComponent:@"Library/Application Support/Raynex/identity/current.json"]);
             cur_sha = str(cur[@"cert_sha1"]).lowercaseString; cur_team = str(cur[@"team"]);
             if (cur_sha) { lc_fb = 1; src = "导入进 S2Arm 的证书（LiveContainer 存的那张解不开）"; }
             else lc_why = [lc_why stringByAppendingString:@"：在 S2Arm 齿轮 →「签名证书」→「导入 .p12…」导入同一张证书（SideStore / AltStore 的设置里能导出），S2Arm 会改用它签"];

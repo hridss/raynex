@@ -283,7 +283,7 @@ class ContainerTest(unittest.TestCase):
         self.assertNotIn("S2ADisplayVersion", p2)
 
     def test_ctx_text_tvos_paths(self):
-        # Apple TV 容器（组装时 S2A_APPLE_OS=tvos）：文档根 Library/Caches/S2Arm/games/<号>、资源包 <文档根>/资源包（同 runtime/include/s2a_docs.h 电视口径）
+        # Apple TV 容器（组装时 S2A_APPLE_OS=tvos）：文档根 Library/Caches/Raynex/games/<号>、资源包 <文档根>/资源包（同 runtime/include/s2a_docs.h 电视口径）
         import unittest.mock as um
         sys.path.insert(0, str(REPO / "pack")); import ship_ext
         g = "0100000000010000"

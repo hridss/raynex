@@ -4,7 +4,7 @@
 #   tools/beta_intake.py [--inbox 目录] --report   「款 × 机型 × 症状」汇总表（症状：崩溃:<签名> / 卡死或被杀 / 没到 MARK / 正常）
 # 诊断包格式（schema 1，字段表发用户体验线对齐过）：manifest.json + logs/host*.log + 可选 logs/frames.tsv、metrickit/*.json。
 #   manifest 缺字段一律记「缺」不报错；会话的结局 / MARK / 帧数 / 热状态 / 实占峰值都从日志再算一遍（App 填的只作参考），首遇现编走 tools/firstuse_scan.py 同口径。
-# 收件目录缺省 ~/.s2arm/run/s2arm/beta_inbox：zip 放顶层；解开到 x/<包名>/；处理过的记 done/<包名>（重跑不重复入库）。
+# 收件目录缺省 ~/.raynex/run/raynex/beta_inbox：zip 放顶层；解开到 x/<包名>/；处理过的记 done/<包名>（重跑不重复入库）。
 import argparse, json, os, re, subprocess, sys, zipfile, time, collections, math
 from datetime import datetime, timezone
 T = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, T)
@@ -230,7 +230,7 @@ def report(inbox):
 
 
 if __name__ == '__main__':
-    a = argparse.ArgumentParser(); a.add_argument('--inbox', default=os.path.expanduser('~/.s2arm/run/s2arm/beta_inbox')); a.add_argument('--report', action='store_true')
+    a = argparse.ArgumentParser(); a.add_argument('--inbox', default=os.path.expanduser('~/.raynex/run/raynex/beta_inbox')); a.add_argument('--report', action='store_true')
     a.add_argument('--diagnostic-report', metavar='INPUT', help='独立安全报告模式：目录或 ZIP，不走 legacy 入库')
     a.add_argument('--output'); a.add_argument('--metadata')
     o = a.parse_args()

@@ -192,7 +192,7 @@ ck "㉒b 点触画布：给 1280 换成 TOUCH:640,360（实为 ${t1}）、给 0 
 ck "㉓ 答 LEFT+A、LEFT 没动：A 不按（不选中指针下的空档），记 LEFT+A 试过没用、改答点触进菜单打 MARK" 'L navfail | grep -q "LEFT 按了没动，这组后面的键不按" && ! L navfail | grep -q "\[游戏\] 进 PAUSE" && L navfail | grep -q "S2A 标记 MARK"'
 # ㉔ vision_or.py（S2A_VISION_BACKEND=or，11-12 起只剩 OpenRouter）顺序与 403 跳过（不联网）：临时家目录放假钥匙，拦 urllib 的请求按主机回假结果——
 #   OpenRouter sonnet 403、kimi 答 A。期望：第一问 sonnet 403（记下）→ kimi 答出；再一问跳过 sonnet 直接 kimi；没钥匙 → 「不可用」退出 3
-mkdir -p $T/vo/home/.s2arm/.secrets $T/vo/site $T/vo/nokey; echo k > $T/vo/home/.s2arm/.secrets/openrouter.key
+mkdir -p $T/vo/home/.raynex/.secrets $T/vo/site $T/vo/nokey; echo k > $T/vo/home/.raynex/.secrets/openrouter.key
 cat > $T/vo/site/vo_fakenet.py << 'PYEOF2'
 import io, json, os, urllib.error, urllib.request
 def fake_open(self, req, data=None, timeout=None):
@@ -214,7 +214,7 @@ ck "㉔ OpenRouter 后端：sonnet 403 记下 → kimi 答出（$(tr '\n' ' ' < 
   '[ "$r1" = 0 ] && grep -q "\"A\"" $T/vo/r1.out && [ "$(tr "\n" " " < $T/vo/r1.log)" = "openrouter.ai anthropic/claude-sonnet-5.5 openrouter.ai moonshotai/kimi-k3 " ] && [ "$r2" = 0 ] && [ "$(tr "\n" " " < $T/vo/r2.log)" = "openrouter.ai moonshotai/kimi-k3 " ] && [ "$rn" = 3 ] && grep -q "不可用" $T/vo/rn.err && [ ! -s $T/vo/rn.log ]'
 # ㉔r 中转站（S2A_VISION_BACKEND=relay，11-13 起缺省）：钥匙 relay.key + 地址 relay.url 在临时家目录 → 只发中转站一次（模型 claude-sonnet-5、请求头带钥匙）答出 A，不碰 OpenRouter；
 #   回的输入 token 少于带图估计（丢图）→ 加请求号再问，2 次都丢图 → 这一问没答出、退出 1；没钥匙 / 没地址 → 「不可用」退出 3、不发请求
-mkdir -p $T/vr/home/.s2arm/.secrets $T/vr/nourl/.s2arm/.secrets $T/vr/nokey; echo rk > $T/vr/home/.s2arm/.secrets/relay.key; echo https://relay.test/v1/chat/completions > $T/vr/home/.s2arm/.secrets/relay.url; echo rk > $T/vr/nourl/.s2arm/.secrets/relay.key
+mkdir -p $T/vr/home/.raynex/.secrets $T/vr/nourl/.raynex/.secrets $T/vr/nokey; echo rk > $T/vr/home/.raynex/.secrets/relay.key; echo https://relay.test/v1/chat/completions > $T/vr/home/.raynex/.secrets/relay.url; echo rk > $T/vr/nourl/.raynex/.secrets/relay.key
 q1=$(VOB=relay vo q1 $T/vr/home); q2=$(VOB=relay VO_PT=10 vo q2 $T/vr/home); q3=$(VOB=relay vo q3 $T/vr/nokey); q4=$(VOB=relay vo q4 $T/vr/nourl)
 ck "㉔r 中转站后端：答出（$(tr '\n' ' ' < $T/vo/q1.log)）、退出 0（${q1}）；丢图 2 次 → 退出 1（${q2}；请求 $(grep -c relay.test $T/vo/q2.log) 次）；没钥匙 → 退出 3（${q3}）；没地址 → 退出 3（${q4}）、都不发请求" \
   '[ "$q1" = 0 ] && grep -q "\"A\"" $T/vo/q1.out && [ "$(tr "\n" " " < $T/vo/q1.log)" = "relay.test claude-sonnet-5 钥匙对 True " ] && grep -q "模型 中转站/claude-sonnet-5" $T/vo/q1.err && [ "$q2" = 1 ] && [ "$(grep -c relay.test $T/vo/q2.log)" = 2 ] && grep -q "判丢图" $T/vo/q2.err && [ "$q3" = 3 ] && grep -q "中转站后端不可用：没有钥匙" $T/vo/q3.err && [ ! -s $T/vo/q3.log ] && [ "$q4" = 3 ] && grep -q "中转站后端不可用：没有地址" $T/vo/q4.err && [ ! -s $T/vo/q4.log ]'

@@ -94,8 +94,13 @@ public static class ControlPortCases
         {
             Environment.SetEnvironmentVariable("LOCALAPPDATA", Path.Combine(root, "AppData", "Local"));
             Environment.SetEnvironmentVariable("USERPROFILE", Path.Combine(root, "home"));
-            check(LibraryPaths.StandardPrivateRoot == Path.Combine(root, "AppData", "Local", "S2Arm", "WindowsLauncher"), "paths: private root follows LOCALAPPDATA like the job layer");
-            check(LibraryPaths.DefaultLibrary(LibraryPaths.StandardPrivateRoot) == Path.Combine(root, "home", "S2Arm"), "paths: new default library follows USERPROFILE like the job layer");
+            check(LibraryPaths.StandardPrivateRoot == Path.Combine(root, "AppData", "Local", "Raynex", "WindowsLauncher"), "paths: private root follows LOCALAPPDATA like the job layer");
+            check(LibraryPaths.DefaultLibrary(LibraryPaths.StandardPrivateRoot) == Path.Combine(root, "home", "Raynex"), "paths: new default library follows USERPROFILE like the job layer");
+            check(LibraryPaths.ResolvedDefaultLibrary(LibraryPaths.StandardPrivateRoot) == Path.Combine(root, "home", "Raynex"), "paths: no legacy library -> ~/Raynex");
+            Directory.CreateDirectory(Path.Combine(root, "home", "S2Arm"));
+            check(LibraryPaths.ResolvedDefaultLibrary(LibraryPaths.StandardPrivateRoot) == Path.Combine(root, "home", "S2Arm"), "paths: legacy ~/S2Arm exists and ~/Raynex does not -> keep the legacy library for relocation");
+            Directory.CreateDirectory(Path.Combine(root, "home", "Raynex"));
+            check(LibraryPaths.ResolvedDefaultLibrary(LibraryPaths.StandardPrivateRoot) == Path.Combine(root, "home", "Raynex"), "paths: ~/Raynex exists -> use it");
         }
         finally { Environment.SetEnvironmentVariable("LOCALAPPDATA", savedLocal); Environment.SetEnvironmentVariable("USERPROFILE", savedProfile); }
         // 搬库标记：设置里是旧路径、新位置有库、旧位置没库 → 用新位置；别的路径不动

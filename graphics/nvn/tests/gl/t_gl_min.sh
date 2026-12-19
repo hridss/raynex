@@ -4,7 +4,7 @@
 set -u
 H=$(cd "$(dirname "$0")" && pwd); R=$(cd "$H/../../../.." && pwd); NV=$R/graphics/nvn
 . "$R/tools/toolchain.sh" || exit 2
-PY=${S2A_PY:-$HOME/.s2arm/venv/bin/python3}; [ -x "$PY" ] || PY=python3
+PY=${S2A_PY:-$HOME/.raynex/venv/bin/python3}; [ -x "$PY" ] || PY=python3
 for t in glslangValidator spirv-cross; do command -v $t > /dev/null || { echo "✗ t_gl_min：没有 ${t}（brew install glslang spirv-cross）"; exit 1; }; done
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT; mkdir -p "$T/cap" "$T/lib"
 for name in tri fan texture cube; do

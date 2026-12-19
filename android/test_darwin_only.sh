@@ -16,7 +16,7 @@ trap 'rm -rf "$out"' EXIT
 if [ "${S2A_PY+x}" ]; then
     PY=$S2A_PY
 elif [ ! "${PY+x}" ]; then
-    PY="$HOME/.s2arm/venv/bin/python3"
+    PY="$HOME/.raynex/venv/bin/python3"
 fi
 export PY S2A_PY="$PY"
 source "$android_dir/tools/gate_step.sh"

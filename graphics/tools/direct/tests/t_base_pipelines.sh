@@ -158,7 +158,7 @@ o=$(stage); r=$?; [ $r = 0 ] || echo "$o" | tail -5
 ck "⑥ 阶段：退出 ${r}、现行根 pipelines/ 恰是这 4 个 + 预热对两份、记了键（$(grep -o '拉取基础管线归档[^；]*' <<< "$o" | head -1 | cut -c1-100)）" \
    '[ $r = 0 ] && [ "$(ls "$(cur)/shaders/direct/pipelines" 2> /dev/null | sort)" = "$(want)" ] && [ -s "$(cur)/.stage_direct_cpso" ]'
 ck "⑥ 阶段出的 A×P 按设备描述命中（$(probe "$(cur)/shaders/direct/pipelines/$FAP" A main0_d $P)）、缓存 5 条（4 对 + 预热对）落在直连缓存 store/cpso/" \
-   '[ "$(probe "$(cur)/shaders/direct/pipelines/$FAP" A main0_d $P)" = "hit=1 spec=1" ] && [ "$(find "$T/run/s2arm/cache/direct/0100AAAA00000000/store/cpso" -name "*.e" | wc -l | tr -d " ")" = 5 ]'
+   '[ "$(probe "$(cur)/shaders/direct/pipelines/$FAP" A main0_d $P)" = "hit=1 spec=1" ] && [ "$(find "$T/run/raynex/cache/direct/0100AAAA00000000/store/cpso" -name "*.e" | wc -l | tr -d " ")" = 5 ]'
 # ⑥b 键只认种子表的 R 行与配对表：种子表多出网格行 / S / C 行与注释 → 这一段跳过、键不变；多出一条 R 行 → 重做、键变（期望按规则：产物只取自 R 行与配对表的着色器对）
 k1=$(cat "$(cur)/.stage_direct_cpso"); printf 'M\t00\nS\t%s_b\t1\nC\t%s_b\n# 又一行注释\n' "$A" "$A" >> "$(cur)/shaders/direct/pso_manifest.tsv"; o=$(stage); r=$?
 ck "⑥b 种子表只多网格 / 库 / 计算行与注释：跳过、键不变（$(tail -1 <<< "$o" | cut -c1-80)）" '[ $r = 0 ] && [[ "$(tail -1 <<< "$o")" == *跳过* ]] && [ "$(cat "$(cur)/.stage_direct_cpso")" = "$k1" ]'

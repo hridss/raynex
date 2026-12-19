@@ -8,8 +8,8 @@
 import glob, os, re, sys
 
 G = sys.argv[1]
-COL = os.environ.get('S2A_SHCOLLECT', os.path.join((os.environ.get('S2A_RUN_ROOT') or os.path.expanduser('~/.s2arm/run')), 's2arm/shcollect'))
-SD = os.environ.get('S2A_SCHED_DIR', os.path.join((os.environ.get('S2A_RUN_ROOT') or os.path.expanduser('~/.s2arm/run')), 's2arm/sched'))
+COL = os.environ.get('S2A_SHCOLLECT', os.path.join((os.environ.get('S2A_RUN_ROOT') or os.path.expanduser('~/.raynex/run')), 'raynex/shcollect'))
+SD = os.environ.get('S2A_SCHED_DIR', os.path.join((os.environ.get('S2A_RUN_ROOT') or os.path.expanduser('~/.raynex/run')), 'raynex/sched'))
 OUT = os.path.join(COL, G, 'pso_use.tsv')
 LINE = re.compile(r'管线首用 v1 \d+ (\d+) ([bf]) (s[0-9a-f]{16}[0-9a-z_,]*) ([0-9a-f-]+)\s*$'.encode('utf-8'), re.M)
 

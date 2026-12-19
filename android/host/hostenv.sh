@@ -63,7 +63,7 @@ export PATH=$JAVA_HOME/bin:$hostenv_sdk/build-tools/$S2A_ANDROID_BUILD_TOOLS:$ho
 if [ -z "${S2A_BUILD_CACHE:-}" ] && [ -z "${HOME:-}" ]; then
     hostenv_fail "构建缓存需要 HOME 或显式设置 S2A_BUILD_CACHE"
 fi
-export S2A_BUILD_CACHE=${S2A_BUILD_CACHE:-$HOME/.cache/s2arm-build}
+export S2A_BUILD_CACHE=${S2A_BUILD_CACHE:-$HOME/.cache/raynex-build}
 mkdir -p "$S2A_BUILD_CACHE"
 export NUGET_PACKAGES=${NUGET_PACKAGES:-$S2A_BUILD_CACHE/nuget}
 export GRADLE_USER_HOME=${GRADLE_USER_HOME:-$S2A_BUILD_CACHE/gradle}

@@ -4,5 +4,5 @@
 #   只要 .NET，任何宿主都跑；期望源码交 Metal 编出管线上限由 tests/max_threads_test.sh 判（要 macOS + Xcode）
 set -eu
 H=$(cd "$(dirname "$0")/.." && pwd)
-PY=${S2A_PY:-$HOME/.s2arm/venv/bin/python3}; [ -x "$PY" ] || PY=python3   # 非 macOS 宿主没有这份 venv：只用标准库，系统 python3 即可
+PY=${S2A_PY:-$HOME/.raynex/venv/bin/python3}; [ -x "$PY" ] || PY=python3   # 非 macOS 宿主没有这份 venv：只用标准库，系统 python3 即可
 PYTHONDONTWRITEBYTECODE=1 "$PY" "$H/graphics/tools/direct/tests/t_max_threads.py"

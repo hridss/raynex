@@ -67,7 +67,7 @@ def _toolchain() -> Path:
 
 
 def _darling() -> str | None:
-    install = Path(os.environ.get("S2A_DARLING_INSTALL") or Path.home() / ".local/share/S2Arm/darling")
+    install = Path(os.environ.get("S2A_DARLING_INSTALL") or Path.home() / ".local/share/Raynex/darling")
     launcher = install / "bin/darling-run"
     if launcher.is_file() and (install / "libexec/darling").is_dir():
         return str(launcher)

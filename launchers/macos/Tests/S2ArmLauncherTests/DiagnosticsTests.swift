@@ -135,7 +135,7 @@ import XCTest
 
     func testCrashSessionDetailRedactsPathAndPasswordOnce() {
         // T77/#741：模拟上次会话 host.log 含【红】CRASH，构造 TaskDiagnostic 后走 redact()。
-        let libraryPath = "/Users/player/Library/Application Support/S2Arm"
+        let libraryPath = "/Users/player/Library/Application Support/Raynex"
         let password = "crash-demo-secret"
         let raw = "session start\npassword=\(password) log=\(libraryPath)/logs/host.log\n【红】CRASH signal=SIGSEGV\n"
         XCTAssertTrue(raw.contains("【红】CRASH"))

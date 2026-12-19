@@ -3,7 +3,7 @@
 # 为什么：原版是任天堂版权数据不能随应用分发；玩家不该自己找字体。这里全部用 SIL OFL 字体现做，产物可随应用分发。
 #   标准（日文 + 拉丁）= Noto Sans JP，缺的拉丁扩展 / 希腊 / 西里尔从 Noto Sans 补；简中 / 扩展简中 = Noto Sans SC；
 #   繁中 = Noto Sans TC；韩文 = Noto Sans KR；两个手柄图标字体 = 本脚本自己画（字母取 Noto Sans 粗体），码位同原版。
-# 来源全部钉死版本 + sha256（见 SOURCES、pack/fonts/LICENSES.md），缓存在 ~/.s2arm/run/s2arm/cache/openfonts/（S2A_OPENFONTS_CACHE 可改）；
+# 来源全部钉死版本 + sha256（见 SOURCES、pack/fonts/LICENSES.md），缓存在 ~/.raynex/run/raynex/cache/openfonts/（S2A_OPENFONTS_CACHE 可改）；
 #   下载物只当数据解析（fontTools 读字体、zipfile 读 Unihan 文本），不执行。
 # 体积硬上限：Ryujinx 把 6 个字体（不含 ext2）解码后连同各 8 字节头拼进 0x1100000 字节共享内存（Horizon.FontSize），
 #   超了起服务就抛异常；本脚本出完核这个账，超了报红退出。字表取舍见 LICENSES.md「字表取舍」。
@@ -134,7 +134,7 @@ def decode_bfttf(b: bytes) -> bytes:
 # ---------- 下载与缓存 ----------
 def cache_dir() -> str:
     d = os.environ.get("S2A_OPENFONTS_CACHE") or os.path.join(
-        os.environ.get("S2A_RUN_ROOT") or os.path.expanduser("~/.s2arm/run"), "s2arm/cache/openfonts"
+        os.environ.get("S2A_RUN_ROOT") or os.path.expanduser("~/.raynex/run"), "raynex/cache/openfonts"
     )
     os.makedirs(d, exist_ok=True)
     return d

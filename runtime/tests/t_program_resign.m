@@ -57,9 +57,9 @@ int main(void) { @autoreleasepool {
     // openssl 用测试自带的最小配置：不依赖本机 openssl.cnf（一台门禁机的 Homebrew openssl 缺配置文件，req 直接失败、整组红）
     { NSString *cnf = [dir stringByAppendingPathComponent:@"openssl.cnf"]; [@"[req]\ndistinguished_name = dn\n[dn]\n" writeToFile:cnf atomically:YES encoding:NSUTF8StringEncoding error:nil]; setenv("OPENSSL_CONF", cnf.fileSystemRepresentation, 1); }
     NSString *G = @"0100ABCDE0000000", *home = [dir stringByAppendingPathComponent:@"home"];
-    NSString *gd = [home stringByAppendingPathComponent:[NSString stringWithFormat:@"Library/Application Support/S2Arm/games/%@/资源包", G]];
+    NSString *gd = [home stringByAppendingPathComponent:[NSString stringWithFormat:@"Library/Application Support/Raynex/games/%@/资源包", G]];
     NSString *prog = [[gd stringByDeletingLastPathComponent] stringByAppendingPathComponent:@"program"], *v0 = [prog stringByAppendingPathComponent:@"v-0000000000000000-pc"];
-    NSString *img = [NSString stringWithFormat:@"S2AImages-%@.dylib", G], *idir = [home stringByAppendingPathComponent:@"Library/Application Support/S2Arm/identity"];
+    NSString *img = [NSString stringWithFormat:@"S2AImages-%@.dylib", G], *idir = [home stringByAppendingPathComponent:@"Library/Application Support/Raynex/identity"];
     [fm createDirectoryAtPath:gd withIntermediateDirectories:YES attributes:nil error:nil];
     [fm createDirectoryAtPath:[v0 stringByAppendingPathComponent:[@"Games" stringByAppendingPathComponent:G]] withIntermediateDirectories:YES attributes:nil error:nil];
     [fm createDirectoryAtPath:idir withIntermediateDirectories:YES attributes:nil error:nil];

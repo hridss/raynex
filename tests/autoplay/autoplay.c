@@ -3,7 +3,7 @@
 //   判定交宿主读数——进局 = 模型说可操控 + 每帧绘制 / 渲染遍数到场景量级（相对开局基线）；直连 / 满屏 / 帧率由 host.log 模式行、每次出图满屏判据、frames.tsv 另判，这里不碰。
 //   导航交 AI——每一步截一张图交 tests/autoplay/vision.sh（S2A_VISION_SH 可覆盖），回「按哪些键 + 现在可玩吗 + 为什么」，照键按；没有手录路线、没有盲按轮转、没有按秒数放行的状态机。
 //   放行按画面不按秒：按下保持到游戏真出了新帧才松，松开后看每个新帧的 32×18 亮度摘要，变了且连续 3 帧稳定 = 这键有效；连续 30 新帧没变 = 没效（低帧款一样对）。
-//   学路线：第一次走到 MARK 把「每页摘要 + 按的键」写进 ~/.s2arm/run/s2arm/ap_learn/<程序号>.tsv，末行是进局页（键 = MARK）；
+//   学路线：第一次走到 MARK 把「每页摘要 + 按的键」写进 ~/.raynex/run/raynex/ap_learn/<程序号>.tsv，末行是进局页（键 = MARK）；
 //     下一局同一页（结构相关 ≥ 0.9）照做不问模型，回放到进局页且读数到场景量级就打 MARK（双证：上一局 AI 判过可操控 + 本局读数）；对不上交回 AI。
 // 宿主接口见 autoplay_host.h；只用系统层看得见的共同信号，不按游戏分支（不许出现游戏名 / 标题号 / 游戏专用地址）。
 // 必须原样保留的下游字面：「S2A 标记 MARK：帧 N」、「自动玩家结论：到 MARK / 没到 MARK；…；按键 N 下（翻页 M）…点触没反应 K 次…；小结 <路径>」、
@@ -815,7 +815,7 @@ static int inject(const vkey *k, float pre[NG], float *pre_e_out) {   // pre_e_o
     return changed;
 }
 
-// ---- 学路线：~/.s2arm/run/s2arm/ap_learn/<程序号>.tsv，每行「页摘要（576 字节十六进制）\t 键串（逗号分隔）」 ----
+// ---- 学路线：~/.raynex/run/raynex/ap_learn/<程序号>.tsv，每行「页摘要（576 字节十六进制）\t 键串（逗号分隔）」 ----
 #define LRN_MAX 96
 static struct { float pg[NG]; char keys[200]; int burnt; } g_lrn[LRN_MAX]; static int g_lrn_n, g_lrn_cur, g_lrn_from_file; static char g_lrn_path[1200];
 static struct { float pg[NG]; char keys[200]; } g_walk[LRN_MAX]; static int g_walk_n;   // 本局走过的（页，有效键）序列，MARK 时写盘
@@ -830,7 +830,7 @@ static int program_id(char out[20]) {   // S2A_IN/exefs/main.npdm：0x70 ACI0 �
 }
 static void lrn_load(void) {
     char id[20]; if (!program_id(id)) { LOG("自动玩家：学路线关（取不到程序号：没有 S2A_IN/exefs/main.npdm 或 S2A_AP_PROGRAM_ID）"); return; }
-    const char *d = getenv("S2A_AP_LEARN_DIR"); char dd[1100]; if (!d || !*d) { snprintf(dd, sizeof dd, "%s/.s2arm/run/s2arm/ap_learn", getenv("HOME") ? getenv("HOME") : "."); d = dd; }
+    const char *d = getenv("S2A_AP_LEARN_DIR"); char dd[1100]; if (!d || !*d) { snprintf(dd, sizeof dd, "%s/.raynex/run/raynex/ap_learn", getenv("HOME") ? getenv("HOME") : "."); d = dd; }
     snprintf(g_lrn_path, sizeof g_lrn_path, "%s/%s.tsv", d, id);
     FILE *f = fopen(g_lrn_path, "r"); if (!f) { LOG("自动玩家：没有学过的路线 %s（首次走通后写）", g_lrn_path); return; }
     char line[1600];
@@ -910,8 +910,8 @@ static const char *vision_missing(void) {
     if (vsh && *vsh) return NULL;
     const char *home = getenv("HOME") ? getenv("HOME") : ".";
     char k[1100], u[1100]; const char *ue = getenv("S2A_VISION_RELAY_URL"), *ke = getenv("S2A_VISION_RELAY_KEY");
-    snprintf(k, sizeof k, "%s", ke && *ke ? ke : ""); if (!k[0]) snprintf(k, sizeof k, "%s/.s2arm/.secrets/relay.key", home);
-    snprintf(u, sizeof u, "%s/.s2arm/.secrets/relay.url", home);
+    snprintf(k, sizeof k, "%s", ke && *ke ? ke : ""); if (!k[0]) snprintf(k, sizeof k, "%s/.raynex/.secrets/relay.key", home);
+    snprintf(u, sizeof u, "%s/.raynex/.secrets/relay.url", home);
     int relay_ok = access(k, R_OK) == 0 && ((ue && *ue) || access(u, R_OK) == 0);
     if (!vbk || !*vbk) {   // 不设 = 自动选（同 vision.sh）：有中转站钥匙和地址走中转站，没有退本机 claude CLI；两样都没有才红停
         if (!relay_ok && !on_path("claude")) { snprintf(why, sizeof why, "没有中转站钥匙和地址（%s / S2A_VISION_RELAY_URL 或 %s），本机也没有 claude CLI（装 Claude Code 并登录）", k, u); return why; } }
@@ -919,7 +919,7 @@ static const char *vision_missing(void) {
         if (access(k, R_OK) != 0) { snprintf(why, sizeof why, "S2A_VISION_BACKEND=relay 没有中转站钥匙 %s", k); return why; }
         if (!relay_ok) { snprintf(why, sizeof why, "S2A_VISION_BACKEND=relay 没有中转站地址（设 S2A_VISION_RELAY_URL，或写进 %s）", u); return why; } }
     else if (!strcmp(vbk, "cli")) { if (!on_path("claude")) { snprintf(why, sizeof why, "本机没有 claude CLI（S2A_VISION_BACKEND=cli 走本机 claude CLI 直连；装 Claude Code 并登录，或不设后端让它自动选）"); return why; } }
-    else { char k[1100]; snprintf(k, sizeof k, "%s/.s2arm/.secrets/openrouter.key", home);
+    else { char k[1100]; snprintf(k, sizeof k, "%s/.raynex/.secrets/openrouter.key", home);
         if (access(k, R_OK) != 0) { snprintf(why, sizeof why, "S2A_VISION_BACKEND=%s 要 OpenRouter 钥匙，没有 %s", vbk, k); return why; } }
     return NULL;
 }

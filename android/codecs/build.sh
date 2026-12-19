@@ -17,7 +17,7 @@ if [ -z "${S2A_BUILD_CACHE:-}" ] && [ -z "${HOME:-}" ]; then
     echo '【红】codec 缓存需要 HOME 或显式设置 S2A_BUILD_CACHE' >&2
     exit 1
 fi
-cache_root=${S2A_BUILD_CACHE:-$HOME/.cache/s2arm-build}
+cache_root=${S2A_BUILD_CACHE:-$HOME/.cache/raynex-build}
 licenses=$out/assets/licenses
 source "$repo_dir/android/tools/ndk_toolchain.sh"
 source "$repo_dir/android/tools/fetch_source.sh"

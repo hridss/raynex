@@ -10,7 +10,7 @@
 #   目录里的 .s2a-input 记着它来自哪个哈希，对不上就重解。
 set -euo pipefail
 here=$(cd -- "$(dirname -- "$0")" && pwd)
-CACHE=${S2A_BUILDER_CACHE:-${HOME}/.s2arm/android/builder-cache}
+CACHE=${S2A_BUILDER_CACHE:-${HOME}/.raynex/android/builder-cache}
 mkdir -p "$CACHE"
 want=("$@")
 

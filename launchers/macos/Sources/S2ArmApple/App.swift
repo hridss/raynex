@@ -33,11 +33,11 @@ enum AppSetup {
         #endif
     }
 
-    /// `--data-root=<目录>` / `--data-root <目录>`：同旧启动器（Store.dataRoot），缺省 ~/Library/Application Support/S2Arm，两个前端读同一套库。
+    /// `--data-root=<目录>` / `--data-root <目录>`：同旧启动器（Store.dataRoot），缺省 ~/Library/Application Support/Raynex，两个前端读同一套库。
     static func dataRoot(_ args: [String]) -> URL {
         if let a = args.first(where: { $0.hasPrefix("--data-root=") }) { return URL(fileURLWithPath: String(a.dropFirst("--data-root=".count))) }
         if let i = args.firstIndex(of: "--data-root"), args.count > i + 1 { return URL(fileURLWithPath: args[i + 1]) }
-        return FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("S2Arm")
+        return S2ArmPaths.migrateStandardPrivateRoot()
     }
 
     static func environment() -> JobEnvironment {

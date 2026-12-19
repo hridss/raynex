@@ -1,6 +1,6 @@
 // 开发机 Mac 局串行锁（11-19 维护者：同一台开发机上几条线同时起 Mac 游戏局，本机负载到 90，量数作废、门禁被拖慢；
 //   约定「起局前取量数锁」靠各调用方自觉守不住）。宿主自己在起局前取锁：哪个入口起的 s2arm-host 都一样，拿不到就排队。
-//   只在开发机上生效：$HOME/.s2arm/mac_game_lock 存在才取，文件第一行 = 锁文件路径；玩家机器没有这个文件，行为不变。
+//   只在开发机上生效：$HOME/.raynex/mac_game_lock 存在才取，文件第一行 = 锁文件路径；玩家机器没有这个文件，行为不变。
 //   门禁各槽的 HOME 是单独目录（没有这个文件），不受影响。外层已持锁（量数脚本等）设 S2A_MAC_GAME_LOCK_HELD=1 跳过。
 //   锁 = flock(2) 独占，持到进程退出（含被杀）由内核放；描述符带 close-on-exec，宿主起的子进程不继承。
 #pragma once
@@ -77,7 +77,7 @@ static inline int s2a_dev_serial_lock(void) {
     const char *home = getenv("HOME");
     if (!home || !*home) return 0;
     char cfg[1024], path[1024] = {0}, alarm[1024] = {0};
-    snprintf(cfg, sizeof cfg, "%s/.s2arm/mac_game_lock", home);
+    snprintf(cfg, sizeof cfg, "%s/.raynex/mac_game_lock", home);
     FILE *f = fopen(cfg, "r");
     if (!f) return 0;
     if (!fgets(path, sizeof path, f)) path[0] = 0;

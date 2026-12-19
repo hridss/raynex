@@ -3,5 +3,5 @@
 # 门禁覆盖：tools/quality_check.py
 set -eu
 R=$(cd "$(dirname "$0")/.." && pwd)
-PY=${S2A_PYTHON:-${S2A_PY:-$HOME/.s2arm/venv/bin/python3}}; [ -x "$PY" ] || PY=python3
+PY=${S2A_PYTHON:-${S2A_PY:-$HOME/.raynex/venv/bin/python3}}; [ -x "$PY" ] || PY=python3
 exec "$PY" "$R/tests/quality_check_test.py" "$@"

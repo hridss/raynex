@@ -18,7 +18,7 @@
 # 金样：10-31 由 Python 改写器与 C 改写器同产物时生成（两边五个产物逐字节相同、两次运行一致）；有意改变改写产物时在提交里写明并更新金样
 set -u; H=$(cd "$(dirname "$0")/.." && pwd); T=$(mktemp -d); trap 'rm -rf "$T"' EXIT; bad=0
 ck() { if eval "$2"; then echo "通 $1"; else echo "不通 $1"; bad=1; fi; }
-PY=${S2A_PY:-$HOME/.s2arm/venv/bin/python3}; [ -x "$PY" ] || PY=python3
+PY=${S2A_PY:-$HOME/.raynex/venv/bin/python3}; [ -x "$PY" ] || PY=python3
 REW=${REW:-$(python3 "$H/pack/rewriter.py" c-path 2>/dev/null | tail -1)}; [ -x "$REW" ] || { echo "不通 取不到 C 改写器（python3 pack/rewriter.py c-path）"; exit 1; }
 # 五个产物（fixups gaps gates patched.bin sites 顺序）的 SHA-256 金样
 G_OK='2d09c6d1c1227e57ffa85bd31a7241a56a9a01d09568e7995f509030c1d0677a d71599e09fe07b29a7a15d986ccb7154366633df6ae952600906231e641b1c50 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 df9ff9bff0210c0500d3a891285eaa84f2995f09ea2025c6a28e63d4dca04cb2 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'

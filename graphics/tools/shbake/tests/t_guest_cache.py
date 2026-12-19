@@ -7,7 +7,7 @@
 #   ① 正例：两个程序、槽号（顶点 1 / 片元 5 / 计算 0）、客体代码逐字节（图形从 SPH 起、计算从第一条指令起）、常量段 1 按偏移铺回（常量段 0 不进）
 #   ② 写出的 .s2gb 按格式另行读回（不用被测代码）：头、程序数、每阶段长度与字节，末尾不多不少
 #   ③ 反证：截掉末尾 8 字节 / 文件头不对 → 退出 1、打【红】行、不写输出
-#   ④ 真文件正对照（本机有 ~/.s2arm/data/community_shcache/totk_yuzu_v10_1027/0100F2C0115B6000/vulkan.bin 才跑，没有就记「跳过」）：程序 46085、计算 130，
+#   ④ 真文件正对照（本机有 ~/.raynex/data/community_shcache/totk_yuzu_v10_1027/0100F2C0115B6000/vulkan.bin 才跑，没有就记「跳过」）：程序 46085、计算 130，
 #      第一条是顶点 + 片元、顶点代码 472 字节且以 SPH 第一个字 0x02060461 开头（期望来自 xxd 看文件头手算：代码区起点 = 缓存下界）
 #   ⑤ 反证：环境头的代码窗口盖不住入口（审计 #846 F-guest-env-empty）。计算阶段 size 0x48、起点 = 下界 + 0x58、上界 = 起点（起点 - 下界 超出代码区）；
 #      图形（单个顶点阶段）size 0x48、起点 = 下界 + 0x48、上界 = 下界 + 0x40（代码区里入口之后 0 字节）。两份都恰好解到文件尾。
@@ -78,7 +78,7 @@ for tag, rec in (('计算', struct.pack('<I', 1) + env_raw(5, code_c, 0x1000 + 0
     got = '没写输出' if not os.path.exists(o5) else '写出 ' + '、'.join(f'槽 {sl} 代码长 {len(c)}' for _, st in read_bundle(o5)[3] for sl, c, _ in st)
     ck(rc == 1 and '【红】' in log and not os.path.exists(o5), f'⑤ {tag}阶段代码窗口盖不住入口 → 退出 {rc}（期望 1）、{got}（{log.strip()[-60:]}）')
 # ④ 真文件
-real = os.path.expanduser('~/.s2arm/data/community_shcache/totk_yuzu_v10_1027/0100F2C0115B6000/vulkan.bin')
+real = os.path.expanduser('~/.raynex/data/community_shcache/totk_yuzu_v10_1027/0100F2C0115B6000/vulkan.bin')
 if os.path.exists(real):
     o4 = os.path.join(T, 'real.s2gb'); rc, log = run('bundle', real, o4, '--title', '0100F2C0115B6000')
     if rc == 0:

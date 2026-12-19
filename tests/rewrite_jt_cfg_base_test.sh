@@ -16,7 +16,7 @@
 [ "$(uname -s)" = Darwin ] && command -v xcrun > /dev/null || { echo "rewrite_jt_cfg_base：要 macOS + Xcode（xcrun / Mac 框架 / Metal），本机 $(uname -s) 没跑（环境未就绪）"; exit 75; }   # 12-08 Linux 影子：需 Mac 声明
 set -u; H=$(cd "$(dirname "$0")/.." && pwd); T=$(mktemp -d); trap 'rm -rf "$T"' EXIT; bad=0
 ck() { if eval "$2"; then echo "通 $1"; else echo "不通 $1"; bad=1; fi; }
-PY=${PY:-${S2A_PY:-$HOME/.s2arm/venv/bin/python3}}
+PY=${PY:-${S2A_PY:-$HOME/.raynex/venv/bin/python3}}
 REW=${REW:-$(python3 "$H/pack/rewriter.py" c-path 2>/dev/null | tail -1)}; [ -x "$REW" ] || { echo "🔴 取不到 C 改写器（python3 pack/rewriter.py c-path）"; exit 1; }
 cat > "$T/c.s" <<'EOF'
 .text

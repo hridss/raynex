@@ -4,7 +4,7 @@
 #   → 按 a、b、c 顺序看：a 删（剩 b c d 约 12 MiB > 9）、b 在用跳过、c 删（剩 b d 约 8 MiB ≤ 9）停；d 是本次的款，从不删
 #   → 剩 b、d；gc.log 两行（a、c）；删除都经假 safe_rm（记下参数）
 # 门禁输入：tools/census/dcache_gc.py tests/census_dcache_gc_test.sh
-set -u; H=$(cd "$(dirname "$0")/.." && pwd); PY=${S2A_PY:-$HOME/.s2arm/venv/bin/python3}; [ -x "$PY" ] || PY=python3
+set -u; H=$(cd "$(dirname "$0")/.." && pwd); PY=${S2A_PY:-$HOME/.raynex/venv/bin/python3}; [ -x "$PY" ] || PY=python3
 T=$(mktemp -d "${TMPDIR:-/tmp}/s2a-dcache-XXXXXX"); trap 'kill $HP 2> /dev/null; rm -rf "$T"' EXIT; R=$T/root; bad=0
 ck() { if [ "$1" = "$2" ]; then echo "通 $3：期望 $2 → 真结果 $1"; else echo "不通 $3：期望 $2 → 真结果 $1"; bad=$((bad + 1)); fi; }
 i=0; for k in a b c d; do i=$((i + 1)); mkdir -p "$R/$k/store"; head -c 4194304 /dev/urandom > "$R/$k/store/00.pack"; : > "$R/$k/store/.inuse"; : > "$R/$k/.used"; touch -t "20261101100$i" "$R/$k/.used"; done

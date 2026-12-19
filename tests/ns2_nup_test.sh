@@ -3,7 +3,7 @@
 #   源是 .nup 文件或文件夹里恰有一个 .nup → pack/ns2_nup.py 展开成导出目录 → 交 pack/ns2_dump.py
 set -u
 H=$(cd "$(dirname "$0")/.." && pwd)
-PY=${S2A_PYTHON:-$HOME/.s2arm/venv/bin/python3}; [ -x "$PY" ] || PY=python3
+PY=${S2A_PYTHON:-$HOME/.raynex/venv/bin/python3}; [ -x "$PY" ] || PY=python3
 # ⑪ 镜像形态要真 nx_unpack（--romfs-image）与 services/romfs_index.sh（旧路径建镜像，当参照）；构建产物放 <仓库根>/build/ns2_nup_test
 export DOTNET_ROOT=${DOTNET_ROOT:-$HOME/.dotnet}; export PATH=$DOTNET_ROOT:$PATH
 OUT=$H/build/ns2_nup_test; mkdir -p "$OUT"; T=$(mktemp -d); trap 'rm -rf "$T"' EXIT

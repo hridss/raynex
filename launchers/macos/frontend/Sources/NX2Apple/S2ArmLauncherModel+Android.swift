@@ -10,11 +10,11 @@ extension S2ArmLauncherModel {
         Task { @MainActor [weak self] in await self?.refreshAndroidPhones(games: games) }
     }
 
-    /// 本机已经有 adb 了没有，不下载：同作业层 android_export.find_adb 的找法——~/.s2arm/android/platform-tools/adb、
+    /// 本机已经有 adb 了没有，不下载：同作业层 android_export.find_adb 的找法——~/.raynex/android/platform-tools/adb、
     ///   ANDROID_HOME / ANDROID_SDK_ROOT / ~/Library/Android/sdk 下的 platform-tools/adb、PATH 上的 adb
     static func localADB(environment: [String: String] = ProcessInfo.processInfo.environment,
                          home: String = NSHomeDirectory(), exists: (String) -> Bool = { FileManager.default.isExecutableFile(atPath: $0) }) -> Bool {
-        let roots = [home + "/.s2arm/android", environment["ANDROID_HOME"], environment["ANDROID_SDK_ROOT"], home + "/Library/Android/sdk"]
+        let roots = [home + "/.raynex/android", environment["ANDROID_HOME"], environment["ANDROID_SDK_ROOT"], home + "/Library/Android/sdk"]
             .compactMap { $0 }.filter { !$0.isEmpty }.map { $0 + "/platform-tools/adb" }
         let path = (environment["PATH"] ?? "").split(separator: ":").map { String($0) + "/adb" }
         return (roots + path).contains(where: exists)

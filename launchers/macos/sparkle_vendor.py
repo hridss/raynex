@@ -76,7 +76,7 @@ def cache_dir():
         return Path(base)
     if sys.platform == "darwin":
         return Path.home() / "Library" / "Caches" / "S2Arm"
-    return Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "s2arm"
+    return Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "raynex"
 
 
 def ensure(dest=DEST):

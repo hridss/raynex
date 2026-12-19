@@ -340,7 +340,7 @@ static class AndroidEntryProbe
             Func<string, string?> Env(Dictionary<string, string> d) => k => d.GetValueOrDefault(k);
             var checks = new (bool Want, Func<string, string?> Env, Func<string, bool> Exists)[] {
                 (false, Env(new() { ["PATH"] = "/a" + sep + "/b" }), _ => false),
-                (true, Env(new()), f => f == Path.Combine(home, ".s2arm", "android", "platform-tools", exe)),
+                (true, Env(new()), f => f == Path.Combine(home, ".raynex", "android", "platform-tools", exe)),
                 (true, Env(new() { ["ANDROID_HOME"] = "/sdk" }), f => f == Path.Combine("/sdk", "platform-tools", exe)),
                 (true, Env(new() { ["PATH"] = "/a" + sep + "/tools" }), f => f == Path.Combine("/tools", exe)) };
             foreach (var (want, env, exists) in checks)

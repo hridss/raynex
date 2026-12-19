@@ -2,7 +2,7 @@
 """直连泛化普查（静态，不起局）：一款游戏一行，回答「出包时自动接 NVN 驱动 + 离线着色器 + 系统服务，这款能不能零配置跑直连，差哪几项」。
 用法：python3 graphics/nvn/tools/direct_census.py [--shx <抽取缓存目录>] <产物根> [<产物根> …]   产物根 = 有 exefs/（NSO + main.npdm）和 romfs/ 的解包目录
       python3 graphics/nvn/tools/direct_census.py --header                        只打表头
-      着色器数与阶段：先读通用模式出包留下的抽取缓存（<抽取缓存目录>/<程序号小写>-*/extract.log 的「唯一键 N 按阶段 {…}」，缺省 ~/.s2arm/run/s2arm/cache/shx），
+      着色器数与阶段：先读通用模式出包留下的抽取缓存（<抽取缓存目录>/<程序号小写>-*/extract.log 的「唯一键 N 按阶段 {…}」，缺省 ~/.raynex/run/raynex/cache/shx），
       没有再读产物根里的直连库映射表 shaders/direct/shader_map.tsv；都没有就只按容器判能不能离线翻。
 每行是一行 Markdown 表格，列见 HEADER；读法与判据见 docs/研究/直连泛化普查.md。
 事实取自仓库内 profile_guess.py、loader_census.py 与 nvn_got_census.py；MIT 来源保留在各文件，本文件负责分类与结论。"""
@@ -17,7 +17,7 @@ import romfs_list
 HEADER = ['游戏', '程序号', '① 图形接口', '② NVN 入口取法', '③ 引擎 / SDK', '④ 着色器', '⑤ Metal 无直接对应', '⑥ 地址需求', '⑧ 大预留来源', '⑦ 结论']
 GiB, MiB = 1 << 30, 1 << 20
 NVN_NAME = re.compile(rb'\0(nvn[A-Z][A-Za-z0-9]{3,})\0')
-SHX = Path.home() / '.s2arm/run/s2arm/cache/shx'
+SHX = Path.home() / '.raynex/run/raynex/cache/shx'
 STAGE_NAME = {'vertex': 'vs', 'pixel': 'ps', 'compute': 'cs', 'geometry': 'gs', 'hull': 'hs', 'domain': 'ds'}
 XFB = ('nvnCommandBufferBindTransformFeedbackBuffers', 'nvnCommandBufferBeginTransformFeedback')
 # shader_split.py 已有读法的容器（profile_guess shader_sources 与 build_ipa_from_nsp.py survey 的说明）：出包时能全部离线翻

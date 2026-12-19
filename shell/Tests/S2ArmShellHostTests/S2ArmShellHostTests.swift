@@ -79,12 +79,12 @@ import S2ArmShellBridge
     #expect(model.games.isEmpty)
 }
 
-// v0.3.0 资源包挪出 Documents：游戏根是 <家>/Documents/games 时资源包在 <家>/Library/Application Support/S2Arm/games/<游戏号>/资源包（同宿主 s2a_pack_root）。
+// v0.3.0 资源包挪出 Documents：游戏根是 <家>/Documents/games 时资源包在 <家>/Library/Application Support/Raynex/games/<游戏号>/资源包（同宿主 s2a_pack_root）。
 //   只在新位置的别处电脑款照样认出；还没迁的老位置照样认；删除（不留存档）把新位置的资源包一起挪走、存档留在 Documents。期望按目录手写
 @MainActor @Test func packInLibraryIsFoundAndDeleted() throws {
     let fm = FileManager.default, home = fm.temporaryDirectory.appendingPathComponent("s2a-home-\(UUID().uuidString)")
     defer { try? fm.removeItem(at: home) }
-    let games = home.appendingPathComponent("Documents/games"), packs = home.appendingPathComponent("Library/Application Support/S2Arm/games")
+    let games = home.appendingPathComponent("Documents/games"), packs = home.appendingPathComponent("Library/Application Support/Raynex/games")
     let derived = S2ArmShellHostModel.packGamesRoot(for: games, home: home)?.standardizedFileURL.path
     #expect(derived == packs.standardizedFileURL.path)
     #expect(S2ArmShellHostModel.packGamesRoot(for: home.appendingPathComponent("x"), home: home) == nil)
@@ -455,7 +455,7 @@ nonisolated(unsafe) private var lastPlayed = ""
     let stray = try #require(model.games.last?.game)
     #expect(["丙游戏", "Gamma"].contains(stray.title))
     #expect([GameState.broken(reason: "需要在原来那台电脑上重装", detail: "这款是在另一台电脑上装的，存档和游戏资源都还在这台 iPhone 上；到那台电脑上再点一次「装到 iPhone」就能回来。"),
-             .broken(reason: "Reinstall from the original computer", detail: "This game was installed from another computer. Its saves and game data are still on this iPhone; in S2Arm on that computer, click “Export…” for this game, tick this iPhone and start to bring it back.")].contains(stray.state))
+             .broken(reason: "Reinstall from the original computer", detail: "This game was installed from another computer. Its saves and game data are still on this iPhone; in Raynex on that computer, click “Export…” for this game, tick this iPhone and start to bring it back.")].contains(stray.state))
     model.actions.onPlay(c)
     #expect(played.isEmpty)
 }

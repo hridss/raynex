@@ -10,7 +10,7 @@
 #   注意 0 不代表「VP9 解不了」：会话判据过不了的流（短边 < 64、动态分辨率等）本来就要回退——那是运行时逐流回退，与这里无关。
 # --want：回「本机构建要不要 libvpx」（1 要 / 0 不要）。S2A_VPX=1 / 0 直接透传、不探测；没设 / auto = 探测结果取反
 #   （可走系统 VP9 就不要 libvpx）。启动器 Python（prepare_build.py / bundle_engine.py）与顶层 Makefile（S2A_VPX_EFF）都按这个口径调。
-# 结果按本脚本内容哈希缓存在 ${S2A_VPXHW_CACHE:-${S2A_RUN_ROOT:-~/.s2arm/run}/s2arm/cache/vp9hw}/<哈希>/result：本机的解码器
+# 结果按本脚本内容哈希缓存在 ${S2A_VPXHW_CACHE:-${S2A_RUN_ROOT:-~/.raynex/run}/raynex/cache/vp9hw}/<哈希>/result：本机的解码器
 #   不会变，缓存终身有效；改了本脚本（判法 / vpcC）= 换键 = 重新探测。几棵树同时探测照 services/dav1d/build.sh 的 .lock 排队。
 #   缓存根可能带空格（启动器的 S2A_RUN_ROOT 在 ~/Library/Application Support 下）：照 build.sh 走无空格别名。编译用 xcrun（认 DEVELOPER_DIR）。
 set -euo pipefail
@@ -22,7 +22,7 @@ if [ "${1:-}" = --want ]; then
   esac
 fi
 want=0; [ "${1:-}" = --want ] && want=1
-C=${S2A_VPXHW_CACHE:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/cache/vp9hw}
+C=${S2A_VPXHW_CACHE:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/cache/vp9hw}
 source "$ROOT/tools/nospace.sh"
 if ! C=$(s2a_nospace "$C"); then
   echo "🔴 vp9hw：建不了缓存目录的无空格别名" >&2

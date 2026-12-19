@@ -590,7 +590,7 @@ def compile_host(c, fingerprint, env, log_root):
         raw = env.get(key)
         if not raw:
             if key == "S2A_DAV1D_CACHE" and env.get("S2A_RUN_ROOT"):
-                raw = str(Path(env["S2A_RUN_ROOT"]) / "s2arm/cache/dav1d")
+                raw = str(Path(env["S2A_RUN_ROOT"]) / "raynex/cache/dav1d")
             else:
                 continue
         path = Path(raw)

@@ -38,7 +38,7 @@ ck "验证器编译" '[ -f $V ]'
 if [ -f $V ]; then
   "$DOTNET" $V $T/a empty | sed 's/^/    /'; rc=${PIPESTATUS[0]}
   ck "验证器读合成数据全过（${rc}）" '[ $rc = 0 ]'
-  RR=${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/roots   # 现行是指针文件 <款>@现行，内容 = 版本目录名
+  RR=${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/roots   # 现行是指针文件 <款>@现行，内容 = 版本目录名
   R=${S2A_NGWORD_REAL:-$RR/$(cat "$RR/mhrise@现行" 2> /dev/null)/systemdata/0100000000000823}
   if [ -d "$R" ]; then
     ck "真机数据文件清单与固定名字一致（${R}）" 'ls "$R" | LC_ALL=C sort | diff -q - $T/want.txt > /dev/null'
@@ -54,7 +54,7 @@ ck "Mii：合成 6 个固定文件（ShapeHigh/Mid + NXTexture{Low,Mid}{Linear,S
 ck "Mii：解析器读合成数据全过" 'python3 $H/pack/sysdata_mii.py check $T/m1 > /dev/null'
 python3 -c "import sys;p=sys.argv[1];b=bytearray(open(p,'rb').read());o=0x6c+88;b[o+8]^=1;open(p,'wb').write(b)" $T/m2/ShapeHigh.dat
 ck "Mii 反证：改坏一个条目的压缩长 → 解析器报红" '! python3 $H/pack/sysdata_mii.py check $T/m2 > /dev/null'
-RR=${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/roots; RM=${S2A_MII_REAL:-$RR/$(cat "$RR/mk8d@现行" 2> /dev/null)/systemdata/0100000000000802}
+RR=${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/roots; RM=${S2A_MII_REAL:-$RR/$(cat "$RR/mk8d@现行" 2> /dev/null)/systemdata/0100000000000802}
 if [ -d "$RM" ] && [ ! -e "$RM.synth" ]; then ck "Mii：解析器读真数据也过（对照，${RM}）" 'python3 $H/pack/sysdata_mii.py check "$RM" > /dev/null'
 else echo "【黄】没有真 Mii 数据目录 ${RM}：跳过对照（S2A_MII_REAL 指定）"; fi
 # 0400000000000849 Switch 2 Mii 资源（期望手写：0802 的 6 个文件 + OunceTexture{High,Mid,Low}{Linear,SRGB} 6 个 = 12 个；Ounce 贴图与 NXTextureLowLinear 逐字节同（同一份空贴图）；

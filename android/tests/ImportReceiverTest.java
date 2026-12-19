@@ -72,8 +72,8 @@ public final class ImportReceiverTest {
         // ⑥ 原地登记请求：不传字节，回 OK in-place，返回电脑给的绝对路径；相对 / 带 .. 的路径拒；只收直传的入口把它当错
         out = new ByteArrayOutputStream();
         ImportReceiver.Received req = ImportReceiver.receiveAny(new ByteArrayInputStream(stream(
-            "S2A-INPLACE 1 /storage/emulated/0/S2Arm/Games/0100000000ABCDEF\n")), out, parent);
-        check(req.inPlace && req.dir.getPath().equals("/storage/emulated/0/S2Arm/Games/0100000000ABCDEF"), "in-place request path");
+            "S2A-INPLACE 1 /storage/emulated/0/Raynex/Games/0100000000ABCDEF\n")), out, parent);
+        check(req.inPlace && req.dir.getPath().equals("/storage/emulated/0/Raynex/Games/0100000000ABCDEF"), "in-place request path");
         check(out.toString().equals("READY 1\nOK in-place\n"), "in-place replies OK in-place (" + out + ")");
         for (String bad : new String[] {"S2A-INPLACE 1 relative/x\n", "S2A-INPLACE 1 /a/../b\n", "S2A-INPLACE 2 /a\n"}) {
             err = "";

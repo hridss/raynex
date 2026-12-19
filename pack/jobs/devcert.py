@@ -77,7 +77,7 @@ RCODESIGN_SOURCE = f"https://github.com/indygreg/apple-platform-rs/tree/apple-co
 
 
 def rcodesign_cache():
-    return Path(os.environ.get("S2A_RCODESIGN_CACHE") or Path(os.environ.get("S2A_RUN_ROOT") or Path.home() / ".s2arm/run") / "s2arm/cache/rcodesign" / ("v" + RCODESIGN_VERSION))
+    return Path(os.environ.get("S2A_RCODESIGN_CACHE") or Path(os.environ.get("S2A_RUN_ROOT") or Path.home() / ".raynex/run") / "raynex/cache/rcodesign" / ("v" + RCODESIGN_VERSION))
 
 
 def fetch_rcodesign(dest, side, cache=None):

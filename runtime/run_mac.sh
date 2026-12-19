@@ -32,7 +32,7 @@ else echo "🔴 ${G}：S2A_IN=$IN 里既没有改写产物也没有 exefs/"; exi
 if [ "${S2A_HOST_PREBUILT:-}" = 1 ]; then [ -x "$ROOT/build/s2arm-host" ] || { echo "🔴 S2A_HOST_PREBUILT=1 但没有 $ROOT/build/s2arm-host"; exit 1; }
 else bash "$ROOT/tools/host_build.sh" || { echo "🔴 构建失败"; exit 1; }; fi   # 11-04：同树一把锁、S2A_CS 只升不降（tools/host_build.sh）
 export S2A_RUN_S=$SEC S2A_FRAMES_TSV=$D/frames.tsv
-# 表外宏收集（帧率能耗线）：缺省写本局私有目录 <局目录>/macro（不碰共享语料——10-20 画幅线一局写进 run/s2arm/macro/mk8d，gfx 门禁宏表核对全员红）；
+# 表外宏收集（帧率能耗线）：缺省写本局私有目录 <局目录>/macro（不碰共享语料——10-20 画幅线一局写进 run/raynex/macro/mk8d，gfx 门禁宏表核对全员红）；
 # 要补进离线宏表时显式设 S2A_MACRO_DUMP=<目录>，再按 graphics/tools/macrogen/regen.sh 把语料拷进仓库
 export S2A_MACRO_DUMP=${S2A_MACRO_DUMP:-$D/macro}; mkdir -p "$S2A_MACRO_DUMP"
 # 文档 / 自动玩家输出 / Ryujinx 数据 / 渲染器着色器缓存缺省一律局目录私有（10-20 共性根因 B 类：缺省落到整机共用的 ~/Documents，几局并行互踩系统存档、S2A_Init 失败）；

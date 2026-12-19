@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """随包 usbmuxd（Linux 装机用）：系统没有可用的 /var/run/usbmuxd 时，用 ThirdParty/usbmuxd 起一份用户态守护，
-socket 放 <XDG_RUNTIME_DIR>/s2arm/usbmuxd.sock，并把 USBMUXD_SOCKET_ADDRESS 交给 s2a-devpush / plumesign
+socket 放 <XDG_RUNTIME_DIR>/raynex/usbmuxd.sock，并把 USBMUXD_SOCKET_ADDRESS 交给 s2a-devpush / plumesign
 （idevice 的 UsbmuxdAddr::from_env_var 读它）。
 
 设备节点默认只有 root 能开：第一次插着手机却看不到设备时，用 pkexec 装一次 udev 规则（uaccess），再重启守护、
@@ -53,7 +53,7 @@ def bundled(resources) -> Path | None:
 def _run_dir(c) -> Path:
     """socket 目录：优先 XDG_RUNTIME_DIR（短、tmpfs、登出自动清）；没有就退回私有目录。"""
     base = os.environ.get("XDG_RUNTIME_DIR")
-    d = Path(base) / "s2arm" if base and Path(base).is_dir() else Path(c.private) / "run"
+    d = Path(base) / "raynex" if base and Path(base).is_dir() else Path(c.private) / "run"
     make_dirs(d)
     st = d.stat()
     if st.st_uid != os.getuid():   # 别人的目录（/tmp 之类）不放 socket

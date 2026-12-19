@@ -3,7 +3,7 @@
 # 门禁覆盖：runtime/rewriter/* pack/rewriter.py tests/fixtures/rewrite_apple_golden_inputs.tsv
 # golden 表 tests/fixtures/rewrite_apple_golden.tsv 随代码走列车：改写器若有意改苹果产物，在同一提交里更新表，
 #   列车审 diff 一眼看到「苹果产物变了几款」（门禁数据随代码走列车）。改了改写器又没更新表 → 本测红、不绿不合。
-# 九款 NSO 不进仓库（约 330 MB、只在 gate-host / 本机常驻）：读 $HOME/.s2arm/data/<款>/exefs/main——
+# 九款 NSO 不进仓库（约 330 MB、只在 gate-host / 本机常驻）：读 $HOME/.raynex/data/<款>/exefs/main——
 #   本机 GATE_HOST=local 是真路径；gate-host 门禁经 维护方工具 --sync @gate 同步到假家目录同相对路径（两边一份写法）。
 #   文件不在就报一行判红、不静默跳过（否则门禁绿着失效）。
 # 输入身份（10-31 维护者 #1092：金样第二、三列是改写产物摘要，别人拿自己的 main 对表对不上）：tests/fixtures/rewrite_apple_golden_inputs.tsv
@@ -13,8 +13,8 @@ H=$(cd "$(dirname "$0")/.." && pwd)
 GOLDEN=$H/tests/fixtures/rewrite_apple_golden.tsv
 INPUTS=$H/tests/fixtures/rewrite_apple_golden_inputs.tsv
 EXTRA_REW=${REW:-}   # REW 仍可追加候选实现做反证，不能替代必跑的出包 C 一路
-PY=${S2A_PY:-$HOME/.s2arm/venv/bin/python3}   # 钉版解释器（tools/rewriter-requirements.txt）
-NSO_DIR=${S2A_REWRITE_GOLDEN_DIR:-$HOME/.s2arm/data}
+PY=${S2A_PY:-$HOME/.raynex/venv/bin/python3}   # 钉版解释器（tools/rewriter-requirements.txt）
+NSO_DIR=${S2A_REWRITE_GOLDEN_DIR:-$HOME/.raynex/data}
 [ -f "$GOLDEN" ] || { echo "🔴 golden 表缺 $GOLDEN"; exit 1; }
 [ -f "$INPUTS" ] || { echo "🔴 金样输入身份表缺 $INPUTS"; exit 1; }
 C_REW=$("$PY" "$H/pack/rewriter.py" c-path 2>/dev/null | tail -1); [ -x "$C_REW" ] || { echo "🔴 不能取得出包 C 改写器，九款金样失败"; exit 1; }

@@ -4,7 +4,7 @@
 # calls abort() when no libssl is loadable, and Android gives apps none. The shim's Android
 # path dlopens the unversioned "libssl.so", which is what OpenSSL's android-arm64 target
 # builds. The source is SHA-256 checked (GitHub release and openssl.org agree), built once
-# per version / NDK / API level into S2A_BUILD_CACHE (default $HOME/.cache/s2arm-build),
+# per version / NDK / API level into S2A_BUILD_CACHE (default $HOME/.cache/raynex-build),
 # then copied into the APK's jniLibs.
 set -euo pipefail
 version=3.5.9   # LTS; .NET prefers 3.x and takes 4.x only as a fallback
@@ -14,7 +14,7 @@ repo_dir=$(cd "$(dirname "$0")/../.." && pwd -P)
 . "$repo_dir/android/tools/versions.sh"
 ndk=${ANDROID_HOME:?ANDROID_HOME is required for OpenSSL compilation}/ndk/$S2A_ANDROID_NDK
 out=$repo_dir/build/android-cs/jniLibs/arm64-v8a
-cache_root=${S2A_BUILD_CACHE:-$HOME/.cache/s2arm-build}
+cache_root=${S2A_BUILD_CACHE:-$HOME/.cache/raynex-build}
 . "$repo_dir/android/tools/ndk_toolchain.sh"
 . "$repo_dir/android/tools/fetch_source.sh"
 # buildinf.h 的 "built on" 时刻固定为常量（2025-10-31 00:00:00 UTC），两路 / 重跑字节一致。

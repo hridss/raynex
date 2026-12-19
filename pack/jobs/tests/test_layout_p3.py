@@ -83,12 +83,12 @@ class Upgrade4Tests(JobCase):
         self.v3_library()
         L, P = self.c.library, self.c.private
         touch(L / ".s2arm-work" / "cache" / "nxaot" / "osx-arm64-k" / "lib.a", "aot")
-        touch(L / ".s2arm-work" / "run" / "s2arm" / "cache" / "direct" / "x", "direct")
+        touch(L / ".s2arm-work" / "run" / "raynex" / "cache" / "direct" / "x", "direct")
         touch(P / "cache" / "vpx" / "ios-arm64-v" / "libvpx.a", "vpx")      # 库曾在私有目录里时的旧工具缓存
         touch(L / "tool-cache" / "cache" / "nxaot" / "osx-arm64-k" / "lib.a", "new")   # 新位置已有的同名项：留新位置的
         self.assertTrue(layout.migrate(self.c))
         T = L / "tool-cache"
-        self.assertEqual((T / "run" / "s2arm" / "cache" / "direct" / "x").read_text(), "direct")
+        self.assertEqual((T / "run" / "raynex" / "cache" / "direct" / "x").read_text(), "direct")
         self.assertEqual((T / "cache" / "vpx" / "ios-arm64-v" / "libvpx.a").read_text(), "vpx")
         self.assertEqual((T / "cache" / "nxaot" / "osx-arm64-k" / "lib.a").read_text(), "new")
         self.assertFalse((L / ".s2arm-work").exists())
@@ -429,11 +429,11 @@ class ToolKeyTests(unittest.TestCase):
         self.entry("cache/nxaot", "osx-arm64-half.tmp", since - 9000)  # 半成品不碰
         self.entry("cache/vpx", "osx-arm64-1.0-aa", self.now - 60)   # 30 分钟内动过：就算是旧键也不删
         self.entry("cache/vpx", "osx-arm64-1.1-bb", since + 1)
-        self.entry("run/s2arm/cache/dav1d", "osx-arm64-1-cc", since - 9000)
-        self.entry("run/s2arm/cache/dav1d", "osx-arm64-2-dd", since + 1)
+        self.entry("run/raynex/cache/dav1d", "osx-arm64-1-cc", since - 9000)
+        self.entry("run/raynex/cache/dav1d", "osx-arm64-2-dd", since + 1)
         result = cache_retention.prune_tool_keys(self.work, since, now=self.now)
         self.assertEqual(sorted(result["removed"]), sorted(["cache/nxaot/osx-arm64-old1", "cache/nxaot/ios-arm64-older",
-                                                            "run/s2arm/cache/dav1d/osx-arm64-1-cc"]))
+                                                            "run/raynex/cache/dav1d/osx-arm64-1-cc"]))
         for kept in ("cache/nxaot/osx-arm64-cur", "cache/nxaot/ios-arm64-old", "cache/nxaot/.lock-osx-arm64-x",
                      "cache/nxaot/osx-arm64-half.tmp", "cache/vpx/osx-arm64-1.0-aa"):
             self.assertTrue((self.work / kept).is_dir(), kept)

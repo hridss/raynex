@@ -38,23 +38,23 @@ endfunction()
 # 改写器（runtime/rewriter，C + 钉版 Capstone / LZ4）静态链进游戏库：运行时现场改写包里没有的 NRO（android/native/nro_rewrite.c）。
 #   发版 APK 只有这一份改写器（原先另编的独立 JNI 改写库已删）；许可随包（app/build.gradle thirdPartyLicenseAssets，verify-apk.py 按库里的标记核）。
 #   固定依赖按 pack/rewriter.py dependency_dir 同一顺序找：S2A_REWRITER_DEPS（缓存变量或环境）→ 本树 build/rewriter-deps →
-#   <S2A_RUN_ROOT 或 ~/.s2arm/run>/s2arm/deps/rewriter-deps；都没有就配置报红（构建不下载）。
+#   <S2A_RUN_ROOT 或 ~/.raynex/run>/raynex/deps/rewriter-deps；都没有就配置报红（构建不下载）。
 #   缓存目录按改写器源码指纹分开（rewriter.c / rewriter.h 各自 SHA-256 拼起来再取 SHA-256 前 16 位，S2A_REWRITER_ID）：改写器改了旧缓存自动不用
 function(s2a_android_link_rewriter target)
     set(repo "${S2A_ANDROID_RUNTIME_ROOT}")
     set(run_root "$ENV{S2A_RUN_ROOT}")
     if(NOT run_root)
-        set(run_root "$ENV{HOME}/.s2arm/run")
+        set(run_root "$ENV{HOME}/.raynex/run")
     endif()
     set(found "")
-    foreach(candidate "${S2A_REWRITER_DEPS}" "$ENV{S2A_REWRITER_DEPS}" "${repo}/build/rewriter-deps" "${run_root}/s2arm/deps/rewriter-deps")
+    foreach(candidate "${S2A_REWRITER_DEPS}" "$ENV{S2A_REWRITER_DEPS}" "${repo}/build/rewriter-deps" "${run_root}/raynex/deps/rewriter-deps")
         if(candidate AND NOT found AND EXISTS "${candidate}/capstone-5.0.7/src/CMakeLists.txt" AND EXISTS "${candidate}/lz4-4.4.5/lz4libs/lz4.c")
             set(found "${candidate}")
         endif()
     endforeach()
     if(NOT found)
         message(FATAL_ERROR "游戏库要链改写器（运行时现场改写 NRO），缺固定依赖（钉版 Capstone 5.0.7 / LZ4 4.4.5 源码）：查过 S2A_REWRITER_DEPS、"
-            "${repo}/build/rewriter-deps、${run_root}/s2arm/deps/rewriter-deps。先跑 python3 runtime/rewriter/prepare_deps.py <目录>，构建本身不下载")
+            "${repo}/build/rewriter-deps、${run_root}/raynex/deps/rewriter-deps。先跑 python3 runtime/rewriter/prepare_deps.py <目录>，构建本身不下载")
     endif()
     set(S2A_REWRITER_DEPS "${found}" CACHE PATH "prepare_deps.py 生成的依赖目录（离线构建）" FORCE)
     # 出库可复现（同 android/CMakeLists.txt 顶部）：依赖目录随机器 / 用户名变，Capstone 的断言路径不带它

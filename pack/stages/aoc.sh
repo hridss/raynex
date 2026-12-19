@@ -14,7 +14,7 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/stage_keyfiles.sh"; sta
 #   本机没有原始包（gate-host / 别的机器）→ 黄、跳过、现行不动。目标名 / ABI / 工具链不进键。
 # 解不出不拦本体出包，但不许静默（审计 P2-30）：整份解不出时逐份兜底，能解的照常进产物根，解不出的每份在 aoc.log 记一行「追加内容缺<TAB>文件名<TAB>原因」，
 #   出包完成行 / 登记说明 / 一键出包 result 经 pack/roots.sh root_aoc_note / root_aoc_missing 读它点名（见 pack/stages/README.md「追加内容」）
-# 解出的 DLC 按键缓存在 S2A_AOC_CACHE（缺省 run/s2arm/cache/aoc/<款>-<键>/），各产物根（共享 / 私有、新版本）
+# 解出的 DLC 按键缓存在 S2A_AOC_CACHE（缺省 run/raynex/cache/aoc/<款>-<键>/），各产物根（共享 / 私有、新版本）
 #   从缓存克隆，同一份 DLC 全机只解一次（10-20 暗黑3 5.2 GB 的 DLC 在共享根和服务接入私有根各解了一份）。
 # 完成的同级临时目录发布到缓存；可 source 以直接测试生产入口。
 aoc_cache_publish() {
@@ -109,7 +109,7 @@ K=$( { echo "$L"; echo "$SI"; for t in "$SRC_N.dll" "$SRC_N"; do [ -f "$t" ] && 
 KB=$K; K=$(stage_deps_key "$CUR" aoc "$KB" "$SELF") || exit 1
 root_stage_done "$CUR" aoc "$K" && { echo "🟢 $G 现行已是追加内容 ${K}，跳过"; exit 0; }
 fs=(); while IFS=$'\t' read -r f _; do fs+=("$f"); done <<< "$L"
-C=${S2A_AOC_CACHE:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/cache/aoc}/$G-$K
+C=${S2A_AOC_CACHE:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/cache/aoc}/$G-$K
 [ -f "$C/aoc.tsv" ] && touch "$C" 2> /dev/null   # 命中：刷新条目时刻，总量上限按最久没用回收（pack/jobs/cache_retention.py trim_build_caches）
 MISS=(); FROM=$C; KEEP=0   # MISS：「文件名<TAB>原因」；FROM：克隆来源（全部解出 = 共享缓存）；KEEP=1：一份都没解出，aoc/ 与 aoc.tsv 沿用现行
 # 一键出包 --consume（S2A_CONSUME=1，手机）：输出目录每次新建、用完即弃，播种用的解包目录刚从这同一批原件完整解过（nx_unpack 全解与 --aoc-only 同一套

@@ -6,7 +6,7 @@
 #      （三目运算的两支都算；嵌套调用里的字面量如 Has(ty, "texture_buffer") 不算）。前提：抽出的种类里有 tex / cbuf / sbuf / img（抽空了不许绿）
 #   ② 链头 dmsh_chain.h 的 DMSH_ABI = dmsh_chain.py 的 ABI
 #   ③ 反证：在副本的 Reflect 里加一句 e.Set("kind", "t_new_kind") → ① 的判法必须红
-set -u; R=$(cd "$(dirname "$0")/.." && pwd); PY=${S2A_PY:-$HOME/.s2arm/venv/bin/python3}
+set -u; R=$(cd "$(dirname "$0")/.." && pwd); PY=${S2A_PY:-$HOME/.raynex/venv/bin/python3}
 "$PY" - "$R" <<'PYEOF'
 import re, sys
 R = sys.argv[1]; bad = 0

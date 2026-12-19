@@ -56,7 +56,7 @@ EOF
 export S2A_ROOTS=$T/roots S2A_ROOTS_SHARED=$T/shared FAKE_CALLS=$T/calls S2A_RUN_ROOT=$T/run HOME=$T/home; unset S2A_PSO_SOURCES S2A_MACHINE_LOCAL S2A_PY
 mkdir -p $T/roots/acnh@s0/romfs $T/roots/acnh@s0/exefs $T/home; echo r > $T/roots/acnh@s0/romfs/f; echo main > $T/roots/acnh@s0/exefs/main; echo ksh > $T/roots/acnh@s0/.stage_shaders
 printf 'title_id\t0100aaaa00000000\n' > $T/roots/acnh@s0/unpack.tsv; printf '%s\n' acnh@s0 > $T/roots/acnh@现行
-SD=$T/run/s2arm/pso_seed/0100AAAA00000000; mkdir -p $SD
+SD=$T/run/raynex/pso_seed/0100AAAA00000000; mkdir -p $SD
 A=aaaaaaaaaaaaaaaa B=bbbbbbbbbbbbbbbb C=cccccccccccccccc D=dddddddddddddddd
 R() { python3 - "$T/repo/graphics/tools/direct/pso_layout.json" "$@" <<'EOF'   # R <顶点键> <片元键> [画布 0 像素格式] → 一条 R 行（同 t_run_knowledge.py 的造法）
 import json, struct, sys
@@ -86,10 +86,10 @@ step; ck "⑥ 新 P 行（C→D）→ 直连键变（${KD0} → ${KD}）、种�
 printf 'P\tnot-a-key\t%s\nR\t00ff\nQ\tjunk\nS\tshort\n' $D > $SD/job5.tsv
 step; ck "⑦ 格式坏的行（坏键 P、短 R、杂行、两列 S）→ 键都不变、不出库" 'same'
 # ⑧ 同一份 pso_seed/ 在两处不同路径（Mac / Windows 出包机）只算键（S2A_STAGE_KEYS）；家目录文稿里多一条 P 行
-mkdir -p $T/mac/run/s2arm/pso_seed $T/tianyan/data/sync/pso_seed; cp -R $SD $T/mac/run/s2arm/pso_seed/; cp -R $SD $T/tianyan/data/sync/pso_seed/
+mkdir -p $T/mac/run/raynex/pso_seed $T/tianyan/data/sync/pso_seed; cp -R $SD $T/mac/run/raynex/pso_seed/; cp -R $SD $T/tianyan/data/sync/pso_seed/
 mkdir -p $T/home/Documents/wire/0100AAAA00000000; printf 'P\t%s\t%s\n' $B $C > $T/home/Documents/wire/0100AAAA00000000/pso_user.tsv
 keys() { rm -f $T/k.tsv; S2A_ROOT_CUR=$(cur) S2A_STAGE_KEYS=$T/k.tsv "$@" bash $T/repo/pack/stage_direct.sh acnh > /dev/null 2>&1; S2A_ROOT_CUR=$(cur) S2A_STAGE_KEYS=$T/k.tsv "$@" bash $T/repo/pack/stage_direct_seed.sh acnh > /dev/null 2>&1; cut -f2 $T/k.tsv | tr '\n' ' '; }
-KM=$(keys env S2A_PSO_SOURCES=$T/mac/run/s2arm/pso_seed/0100AAAA00000000); KT=$(keys env S2A_PSO_SOURCES=$T/tianyan/data/sync/pso_seed/0100AAAA00000000); KH=$(keys env)
+KM=$(keys env S2A_PSO_SOURCES=$T/mac/run/raynex/pso_seed/0100AAAA00000000); KT=$(keys env S2A_PSO_SOURCES=$T/tianyan/data/sync/pso_seed/0100AAAA00000000); KH=$(keys env)
 ck "⑧ 同一份 pso_seed/ 两处路径：Mac「${KM}」= Windows 出包机「${KT}」= 现行「${KD} ${KS} 」逐字相同；文稿里多一条 P 行也不变（${KH}）" '[ "$KM" = "$KT" ] && [ "$KM" = "$KD $KS " ] && [ "$KH" = "$KM" ]'
 source $T/repo/pack/ipa_key.sh; pk=$(S2A_DUAL=1 ipa_pkg_key C1 "$(cur)")
 ck "⑨ 包键带「+seed=<种子键>」（${pk:0:80}…）" '[[ "$pk" == *"dual=$KD+seed=$KS "* ]]'
@@ -101,7 +101,7 @@ S; printf 'P\t%s\t%s\n' $D $A > $SD/job6.tsv; step
 ck "反证：去掉 know- 进键行（剩 ${nl} 处）→ 新 P 行（D→A）直连键不变（${KD0} → ${KD}）、不出库（修前的漏：知识变了、阶段照跳过）" '[ "$nl" = 0 ] && [ "$KD" = "$KD0" ] && [ "$(calls)" = "$N0" ]'
 # ⑪ Mac 局收局并进种子目录（tools/pso_seed_keep.sh，B4）：程序号读 main.npdm；首次建 mac_<本机名>.tsv；再并只补新行、旧行序不动；没有新行不动文件；本机没有表只记一行、退 0
 mkdir -p $T/mods; python3 -c 'import struct,sys; b=bytearray(0x100); b[:4]=b"META"; b[0x70:0x74]=struct.pack("<I",0x80); b[0x80:0x84]=b"ACI0"; b[0x90:0x98]=struct.pack("<Q",0x0100BBBB00000000); open(sys.argv[1],"wb").write(bytes(b))' $T/mods/main.npdm
-cp "$H/tools/pso_seed_keep.sh" "$H/tools/addr_need.py" "$H/tools/nso_plain.py" $T/repo/tools/ 2> /dev/null; source $T/repo/tools/pso_seed_keep.sh; MK=$T/run/s2arm/pso_seed/0100BBBB00000000/mac_$(pso_seed_mac_name).tsv
+cp "$H/tools/pso_seed_keep.sh" "$H/tools/addr_need.py" "$H/tools/nso_plain.py" $T/repo/tools/ 2> /dev/null; source $T/repo/tools/pso_seed_keep.sh; MK=$T/run/raynex/pso_seed/0100BBBB00000000/mac_$(pso_seed_mac_name).tsv
 printf 'S\t%s_b\t0\n%s\n' $A "$R1" > $T/pu.tsv; k1=$(DM_PSO_USER=$T/pu.tsv pso_seed_keep_mac $T/mods); c1=$(cat "$MK" 2> /dev/null)
 printf 'P\t%s\t%s\nS\t%s_b\t0\n' $C $D $A >> $T/pu.tsv; printf 'R\tlocal-only\n' >> "$MK"; k2=$(DM_PSO_USER=$T/pu.tsv pso_seed_keep_mac $T/mods)
 touch -t 202001010000.00 "$MK"; mt() { python3 -c "import os, sys; print(os.stat(sys.argv[1]).st_mtime_ns)" "$1"; }; m2=$(mt "$MK"); k3=$(DM_PSO_USER=$T/pu.tsv pso_seed_keep_mac $T/mods); m3=$(mt "$MK")
@@ -110,7 +110,7 @@ ck "⑪ Mac 局收局并进 pso_seed/0100BBBB00000000/mac_<本机名>.tsv：首�
   '[ "$c1" = "$(printf "S\t%s_b\t0\n%s" $A "$R1")" ] && [ "$(cat "$MK")" = "$(printf "S\t%s_b\t0\n%s\nR\tlocal-only\nP\t%s\t%s" $A "$R1" $C $D)" ] && [[ "$k2" == *"3 → 4 行"* ]] && [[ "$k3" == *没有新行* ]] && [ "$m3" = "$m2" ] && [ $r4 = 0 ] && [[ "$k4" == *不拷* ]]'
 mkdir -p $T/home/Documents/wire/0100AAAA00000000.bak; printf 'P\tbak\n' > $T/home/Documents/wire/0100AAAA00000000.bak/pso_user.tsv
 o=$(bash $T/repo/tools/pso_seed_keep.sh --all); r=$?; MA=$SD/mac_$(pso_seed_mac_name).tsv
-ck "⑪ 一次性迁移（--all，rc=${r}）：文稿 wire/<程序号>/pso_user.tsv 并进 pso_seed/<程序号>/mac_<本机名>.tsv（P(B,C) 1 行）、不收 .bak 目录" '[ $r = 0 ] && [ "$(cat "$MA")" = "$(printf "P\t%s\t%s" $B $C)" ] && [ ! -e $T/run/s2arm/pso_seed/0100AAAA00000000.bak ] && [ "$(grep -c 管线种子来源 <<< "$o")" = 1 ]'
+ck "⑪ 一次性迁移（--all，rc=${r}）：文稿 wire/<程序号>/pso_user.tsv 并进 pso_seed/<程序号>/mac_<本机名>.tsv（P(B,C) 1 行）、不收 .bak 目录" '[ $r = 0 ] && [ "$(cat "$MA")" = "$(printf "P\t%s\t%s" $B $C)" ] && [ ! -e $T/run/raynex/pso_seed/0100AAAA00000000.bak ] && [ "$(grep -c 管线种子来源 <<< "$o")" = 1 ]'
 # ⑫ 种子表是锦上添花（审计 #1592 P1-100）：pso_seed.py 失败 → 种子段退 0、打一行【黄】写明缺了什么、现行照样提交（已有的种子表留着）、不记种子键；
 #   修好后再跑 → 重新生成（多出新 R 行）、记键。原先退 1，pack/refresh.sh 整次刷新停、这一次包不出
 M0=$(rows); R5=$(R $B $D); printf '%s\n' "$R5" >> $SD/job1.tsv; cp $T/repo/graphics/tools/direct/pso_seed.py $T/pso_seed.real   # R5：全新的 R 行（B→D 前面没用过）

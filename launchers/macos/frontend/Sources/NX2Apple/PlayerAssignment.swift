@@ -696,6 +696,6 @@ struct PlayerAssignment: Equatable, Codable {
     }
 
     static var orderFileURL: URL {
-        FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/S2Arm/pad-order.json")
+        FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/Raynex/pad-order.json")
     }
 }

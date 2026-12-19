@@ -7,8 +7,8 @@
 import glob, os, re, sys
 
 G = sys.argv[1]
-COL = os.environ.get('S2A_SHCOLLECT', os.path.join((os.environ.get('S2A_RUN_ROOT') or os.path.expanduser('~/.s2arm/run')), 's2arm/shcollect'))
-SD = os.environ.get('S2A_SCHED_DIR', os.path.join((os.environ.get('S2A_RUN_ROOT') or os.path.expanduser('~/.s2arm/run')), 's2arm/sched'))
+COL = os.environ.get('S2A_SHCOLLECT', os.path.join((os.environ.get('S2A_RUN_ROOT') or os.path.expanduser('~/.raynex/run')), 'raynex/shcollect'))
+SD = os.environ.get('S2A_SCHED_DIR', os.path.join((os.environ.get('S2A_RUN_ROOT') or os.path.expanduser('~/.raynex/run')), 'raynex/sched'))
 OUT = os.path.join(COL, G, 'spec_pipes.tsv')
 LINE = re.compile(r'特化管线 ((?:v2|b2) s[0-9a-f]{16}(?:_\w+)? (?:s[0-9a-f]{16}(?:_\w+)?|-) \d+ \d+ -?\d+ -?\d+ [01](?: \d:\d+:\d+:-?\d+(?::-?\d+){6})*)\s*$'.encode('utf-8'), re.M)
 

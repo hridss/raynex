@@ -3,7 +3,7 @@
 # 只登记游戏自己经 fs OpenDataStorageByDataId 要的号：服务层日志「[S2A 系统数据] <号> 在|缺 OpenDataStorageByDataId」。
 #   每局开头都有的「0100000000000823 缺 MountSystemData」是 Ryujinx 自带的 ngc:u 服务启动时挂屏蔽词表（compat/tree/src/Ryujinx.Horizon/ServiceTable.cs 第 53 行、
 #   Sdk/Ngc/Detail/ContentsReader.cs 第 92–109 行），与游戏无关：挂不上按「旧固件没有这个归档」返回成功，不登记。
-# 普查局：私有产物根（systemdata 只留字体 / 时区），10-24 测试出包线 run/s2arm/sysdata_survey/r2、r4（各 ≤300 秒）。「-」只说明到「依据」写的那一步为止没要过；没跑到可玩的款不登记（出包打黄「未普查」）。
+# 普查局：私有产物根（systemdata 只留字体 / 时区），10-24 测试出包线 run/raynex/sysdata_survey/r2、r4（各 ≤300 秒）。「-」只说明到「依据」写的那一步为止没要过；没跑到可玩的款不登记（出包打黄「未普查」）。
 01006F8002326000	5d913cf71eb24cb22c5105b1fa3efd97	3.0.0	-	-	r4 带存档到岛上；r2 不带存档到新建角色起名键盘（确认名字前）
 01006F8002326000	15765149	2.0.6	0100000000000823	屏蔽词表 NgWord（游戏自己挂，检查名字 / 文字）	issue #99 retX0 局：起局约 11 秒 OpenDataStorageByDataId 找不到 0823 抛异常、游戏 Break（只知构建号前 8 位）
 0100152000022000	158c0c7399aabd7bf83795c2ef3484c7	4.0.1	0100000000000802	Mii 资源 MiiModel（NXTexture*.dat / Shape*.dat，画 Mii 用）	r4 mk8d：起局即 OpenDataStorageByDataId 找不到 0802、游戏 Break；issue #98 DanielZhangyc 同版本同现象

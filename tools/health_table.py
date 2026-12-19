@@ -71,7 +71,7 @@ def noise(aa):
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith('--')]; opt = dict(a[2:].split('=', 1) for a in sys.argv[1:] if a.startswith('--') and '=' in a)
     A = args[0]; B = args[1] if len(args) > 1 else None
-    aa = opt.get('aa', os.path.expanduser('~/.s2arm/run/s2arm/health/aa.tsv')); N, naa = noise(aa)
+    aa = opt.get('aa', os.path.expanduser('~/.raynex/run/raynex/health/aa.tsv')); N, naa = noise(aa)
     rd = lambda D: open(os.path.join(D, 'commit')).read().strip() if D and os.path.exists(os.path.join(D, 'commit')) else '?'
     print(f'Mac 健康表：{rd(A)}' + (f' → {rd(B)}' if B else ''))
     print('| 款 | 渲染遍/帧 | 切遍上传 | 附件读写 MB/帧 | 绘制/帧 | 现翻/崩/报红 | 分配 | 必须为 0 | 窗口 | 判 |'); print('|---|---|---|---|---|---|---|---|---|---|')

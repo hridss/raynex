@@ -65,7 +65,7 @@ def main():
     app = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parents[1] / "app" / "src" / "main"
     english = read_strings(app / "res" / "values" / "strings.xml")
     chinese = read_strings(app / "res" / "values-zh" / "strings.xml")
-    android_src = app / "java" / "org" / "s2arm" / "android"
+    android_src = app / "java" / "org" / "raynex" / "android"
     main_java = (android_src / "MainActivity.java").read_text(encoding="utf-8")
     # 游戏内菜单改版后触屏相关文案也可能写在 IngameMenuSheet 里
     menu_java = main_java + (android_src / "IngameMenuSheet.java").read_text(encoding="utf-8")

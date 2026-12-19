@@ -159,10 +159,10 @@ class Profiles(unittest.TestCase):
         # 内存准入账本隔离（11-04）：refresh.sh 真 source tools/mem_admit.sh，缺省记进运行区共享账本 locks/mem，
         #   旧树按估值表 dsh * 50 给 dsh/fixture 预留 50 GB、把真出库排在后面；单测一律用本用例自己的账本
         mem = self.base / "mem"; mem.mkdir()
-        # 11-05 维护者：刷新锁、运行区、HOME 也一律指本用例临时目录（原先 refresh.sh 缺省往真实 ~/.s2arm/run/s2arm/locks 写 refresh_fixture 锁）；
+        # 11-05 维护者：刷新锁、运行区、HOME 也一律指本用例临时目录（原先 refresh.sh 缺省往真实 ~/.raynex/run/raynex/locks 写 refresh_fixture 锁）；
         #   收尾断言真实运行区没被写：没有新的 refresh_fixture 锁、真实内存账本没有新的 dsh/fixture 行
         home = self.base / "home"; home.mkdir(); (self.base / "locks").mkdir(); (self.base / "run").mkdir()
-        real_run = Path(os.path.expanduser("~/.s2arm/run/s2arm"))
+        real_run = Path(os.path.expanduser("~/.raynex/run/raynex"))
         real_locks = sorted(p.name for p in (real_run / "locks").glob("refresh_fixture*")) if (real_run / "locks").is_dir() else []
         real_log = real_run / "locks" / "mem" / "admit.log"
         real_n = real_log.read_text(errors="replace").count("dsh/fixture") if real_log.exists() else 0

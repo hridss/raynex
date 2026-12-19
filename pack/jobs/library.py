@@ -1665,7 +1665,7 @@ def check_pack_space(c, game, *, compiler_policy=None):
             cache_result = trim(c.work_root, current_gid=game["id"],
                                 **dict(compiler_policy, min_free_bytes=floor))
             from cache_retention import trim_build_caches
-            trim_build_caches(c.work_root / "run" / "s2arm", current_gid=game["id"])   # 盘紧时连带出包可重建缓存（aoc 等）按总量上限回收
+            trim_build_caches(c.work_root / "run" / "raynex", current_gid=game["id"])   # 盘紧时连带出包可重建缓存（aoc 等）按总量上限回收
             budget = space_budget(c, game)
             budget["compilerCache"] = cache_result
         budget["compilerMinFreeBytes"] = target
@@ -2294,13 +2294,13 @@ def catalog(c):
 def aoc_cache_dir(c, gid):
     """本款追加内容（DLC）缓存（pack/stages/aoc.sh 的 S2A_AOC_CACHE，按 <款>-<键> 存解出的 DLC，大游戏的 DLC RomFS 好几 GB）：
     这款所在存放位置的工具缓存下（layout.tool_root，#2660；#1725 诊断 D-K82N：游戏库在外接盘，DLC 解到内置盘写满）"""
-    return c.tool_root(gid) / "run" / "s2arm" / "cache" / "aoc"
+    return c.tool_root(gid) / "run" / "raynex" / "cache" / "aoc"
 
 
 def direct_cache_dir(c, gid):
     """本款直连缓存（graphics/tools/direct/direct_lib.py 的 S2A_DIRECT_CACHE：内容寻址仓 + 编译中的翻译中间产物，大游戏编译中几十 GB）：
     这款所在存放位置的工具缓存下（layout.tool_root，#2660）。放在 build/ 外面：出包成功后清 build/ 不带走它，重出包照样复用"""
-    return c.tool_root(gid) / "run" / "s2arm" / "cache" / "direct" / gid.upper()
+    return c.tool_root(gid) / "run" / "raynex" / "cache" / "direct" / gid.upper()
 
 
 def adopt_legacy_caches(c, gid):
@@ -2313,7 +2313,7 @@ def adopt_legacy_caches(c, gid):
         _adopt(loc / "direct-cache", direct_cache_dir(c, gid), whole=True)
         _adopt(loc / "aoc-cache", aoc_cache_dir(c, gid), whole=False)
     if home != root:
-        _adopt(home / "run" / "s2arm" / "cache" / "direct" / gid.upper(), direct_cache_dir(c, gid), whole=True)
+        _adopt(home / "run" / "raynex" / "cache" / "direct" / gid.upper(), direct_cache_dir(c, gid), whole=True)
 
 
 def _adopt(old, new, *, whole):
@@ -2343,7 +2343,7 @@ def scratch_root(c, gid):
 
 
 def game_caches(c, gid, *, include_compiler=True):
-    run = c.tool_root(gid) / "run" / "s2arm"
+    run = c.tool_root(gid) / "run" / "raynex"
     low = gid.lower()
     direct = direct_cache_dir(c, gid)
     out = [direct] if include_compiler else direct_transients(c, direct)
@@ -2409,7 +2409,7 @@ def sweep_shared_due(c):
 def _direct_base(c, direct):
     """查「沿途没有链接」从哪查起：直连缓存在工具缓存下就从工具缓存查；跟着游戏放在别的盘（这款文件夹的 direct-cache，direct_cache_dir）就从这款文件夹查。
     #754：原先一律从工具缓存查，游戏库和数据目录不在一块盘时 relative_to 抛 ValueError，出包失败后的清理整个没做（「F:… is not in the subpath of D:…」）"""
-    return Path(direct).parents[4]   # <工具缓存>/run/s2arm/cache/direct/<号>（direct_cache_dir，#2660 起只这一种放法）
+    return Path(direct).parents[4]   # <工具缓存>/run/raynex/cache/direct/<号>（direct_cache_dir，#2660 起只这一种放法）
 
 
 def direct_transients(c, direct):
@@ -3108,7 +3108,7 @@ def clean(c):
             from cache_retention import engine_installed_at, prune_tool_keys
             prune_tool_keys(c.work_root, engine_installed_at(c.engine))   # 顺带清当前引擎用不到的工具缓存旧键
             from cache_retention import trim_build_caches
-            trim_build_caches(c.work_root / "run" / "s2arm")   # 出包可重建缓存总量上限（同 ipa.py 出包收尾）
+            trim_build_caches(c.work_root / "run" / "raynex")   # 出包可重建缓存总量上限（同 ipa.py 出包收尾）
         elif kind == "sources":
             # 只删 0.1.0-beta.3 及以前复制进游戏库的托管副本；原地导入的原件是玩家的文件，只读、不删
             other = {p["path"] for g in c.catalog()["games"] if g["id"] != game["id"] for p in g["packages"]}
@@ -4127,6 +4127,12 @@ def list_locations(c):
     return out
 
 
+def _home_location_folder(base):
+    """选了整块盘的根 / 用户主目录：在里面放一个 Raynex 文件夹。改名前的 S2Arm 文件夹还在、Raynex 还没有时继续用旧的（老玩家的游戏不丢）"""
+    legacy = base / "S2Arm"
+    return legacy if legacy.is_dir() and not (base / "Raynex").exists() else base / "Raynex"
+
+
 def apply_location(c, game):
     """出包前按请求的 location（路径）放这款：已在别的位置就整个搬过去（存档跟着走），还没有就建在那里；记成「上次用的位置」"""
     want = c.r.get("location")
@@ -4134,8 +4140,8 @@ def apply_location(c, game):
         return
     want = Path(want).expanduser()
     if want == Path(want.anchor) or want == Path.home():
-        # 选了整块盘的根 / 用户主目录（预检清单 #62：原先拒绝）：玩家的意思是「放这块盘上」——在里面建一个 S2Arm 文件夹放，不往根上撒文件
-        want = want / "S2Arm"
+        # 选了整块盘的根 / 用户主目录（预检清单 #62：原先拒绝）：玩家的意思是「放这块盘上」——在里面建一个 Raynex 文件夹放，不往根上撒文件
+        want = _home_location_folder(want)
     where, place = layout.state(c, game["id"])
     if where == "offline" and place != want:
         # 原来的位置没连上（盘没插 / 文件夹已删），玩家在出包页另选了位置（#453）：原先照样先查原位置、报「没连上」，玩家的选择不起作用。

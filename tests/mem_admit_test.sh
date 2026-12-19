@@ -191,9 +191,9 @@ ck "⑰b 读不到物理内存但给了 S2A_MEM_TOTAL_GB=10：本款（实）照
 # ⑯ 单测防线：门禁步内（GATE_IN_STEP=1）没给 S2A_MEM_DIR，缺省账本在 HOME 下 → 【红】退出 125、命令没起、缺省目录没建
 G=$T/guard; mkdir -p "$G/home"
 env -u S2A_MEM_DIR -u S2A_MEM_LOCK HOME="$G/home" GATE_IN_STEP=1 bash "$H/tools/mem_admit.sh" dsh fixture -- touch "$G/ran" > /dev/null 2> "$G/err"; grc=$?
-ck "⑯ 门禁步里没给 S2A_MEM_DIR：退出 ${grc}（期望 125）、命令没起、缺省账本目录没建、报红行" '[ "$grc" = 125 ] && [ ! -e "$G/ran" ] && [ ! -e "$G/home/.s2arm" ] && grep -q "【红】mem_admit dsh/fixture：在门禁步" "$G/err"'
+ck "⑯ 门禁步里没给 S2A_MEM_DIR：退出 ${grc}（期望 125）、命令没起、缺省账本目录没建、报红行" '[ "$grc" = 125 ] && [ ! -e "$G/ran" ] && [ ! -e "$G/home/.raynex" ] && grep -q "【红】mem_admit dsh/fixture：在门禁步" "$G/err"'
 env -u S2A_MEM_DIR -u S2A_MEM_LOCK -u GATE_IN_STEP HOME="$G/home" S2A_TEST_ROOT="$G" bash "$H/tools/mem_admit.sh" dsh fixture -- touch "$G/ran" > /dev/null 2>&1; grc=$?
-ck "⑯ 单测（S2A_TEST_ROOT）里没给 S2A_MEM_DIR：同样退出 ${grc}（期望 125）、缺省目录没建" '[ "$grc" = 125 ] && [ ! -e "$G/ran" ] && [ ! -e "$G/home/.s2arm" ]'
+ck "⑯ 单测（S2A_TEST_ROOT）里没给 S2A_MEM_DIR：同样退出 ${grc}（期望 125）、缺省目录没建" '[ "$grc" = 125 ] && [ ! -e "$G/ran" ] && [ ! -e "$G/home/.raynex" ]'
 GATE_IN_STEP=1 S2A_MEM_DIR=$G/mem S2A_MEM_LOCK=$G/mem.flock bash "$H/tools/mem_admit.sh" dsh fixture -- touch "$G/ran" > /dev/null 2>&1; grc=$?
 ck "⑯ 显式给了 S2A_MEM_DIR 照常放行（退出 ${grc}）" '[ "$grc" = 0 ] && [ -e "$G/ran" ]'
 

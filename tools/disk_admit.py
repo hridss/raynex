@@ -17,7 +17,7 @@
 嵌套：run 给子进程设 S2A_DISK_HELD=1；环境里已有它时 reserve / hold / run 不再排队记账（外层那一笔就是本单的预留）。"""
 import argparse, fcntl, json, os, subprocess, sys, time
 
-RUN = os.path.join(os.environ.get('S2A_RUN_ROOT', os.path.expanduser('~/.s2arm/run')), 's2arm')
+RUN = os.path.join(os.environ.get('S2A_RUN_ROOT', os.path.expanduser('~/.raynex/run')), 'raynex')
 DIR = os.environ.get('S2A_DISK_DIR', os.path.join(RUN, 'locks', 'disk'))
 
 

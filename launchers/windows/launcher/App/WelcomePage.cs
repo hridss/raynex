@@ -218,7 +218,7 @@ public sealed partial class EnvironmentWindow
         EnsureLibrary(() => { });
     }
 
-    // 默认库：%USERPROFILE%\S2Arm（LibraryPaths.DefaultLibrary；玩家选过就用选的），如果还没连接就先 setup。
+    // 默认库：%USERPROFILE%\Raynex（LibraryPaths.DefaultLibrary；玩家选过就用选的），如果还没连接就先 setup。
     //   第一次建库且有不止一块盘时先问放哪块盘（NeedsLibraryDrive）。
     private void EnsureLibrary(Action next)
     {
@@ -231,7 +231,7 @@ public sealed partial class EnvironmentWindow
             Render();
             return;
         }
-        // 玩家没选过位置：缺省位置被别的文件占着（多半是把 S2Arm 解压到了 %USERPROFILE%\S2Arm）时由作业层 setup 换到旁边（freeDefault，规则在
+        // 玩家没选过位置：缺省位置被别的文件占着（多半是把 S2Arm 解压到了 %USERPROFILE%\Raynex）时由作业层 setup 换到旁边（freeDefault，规则在
         //   pack/jobs/library.py setup，剃刀 W19），连上后记住实际位置。原先 setup 拒收后整个添加游戏卡死（v0.2.8 热修，「一直提示还有任务在进行」）
         freeDefault = !File.Exists(LibraryPreference);
         libraryFolder = defaultLib;

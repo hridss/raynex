@@ -9,7 +9,7 @@
 # --want：回「本机构建要不要 dav1d 软解兜底」（1 要 / 0 不要）。S2A_DAV1D=1 / 0 直接透传、不探测；
 #   没设 / auto = 探测结果取反（有硬解就不要软解）。启动器 Python（prepare_build.py / bundle_engine.py / applenv.py）与
 #   顶层 Makefile（S2A_DAV1D_EFF）都按这个口径调。
-# 结果按本脚本内容哈希缓存在 ${S2A_AV1HW_CACHE:-${S2A_RUN_ROOT:-~/.s2arm/run}/s2arm/cache/av1hw}/<哈希>/result：
+# 结果按本脚本内容哈希缓存在 ${S2A_AV1HW_CACHE:-${S2A_RUN_ROOT:-~/.raynex/run}/raynex/cache/av1hw}/<哈希>/result：
 #   本机的 AV1 硬解不会变，缓存终身有效；改了本脚本（判法 / av1C）= 换键 = 重新探测。几棵树同时探测照 services/dav1d/build.sh 的
 #   .lock 排队。缓存根可能带空格（启动器的 S2A_RUN_ROOT 在 ~/Library/Application Support 下）：照 build.sh 走无空格别名。
 #   编译用 xcrun（认 DEVELOPER_DIR）；av1C 不进构建键——它写死在本脚本里，改它自然换脚本哈希换键。
@@ -22,7 +22,7 @@ if [ "${1:-}" = --want ]; then
   esac
 fi
 want=0; [ "${1:-}" = --want ] && want=1
-C=${S2A_AV1HW_CACHE:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/cache/av1hw}
+C=${S2A_AV1HW_CACHE:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/cache/av1hw}
 source "$ROOT/tools/nospace.sh"
 if ! C=$(s2a_nospace "$C"); then
   echo "🔴 av1hw：建不了缓存目录的无空格别名" >&2

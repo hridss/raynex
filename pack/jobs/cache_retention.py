@@ -45,7 +45,7 @@ def roots(private):
     return ((private / 'cache' / 'air', '.air'),
             (private / 'cache' / 'pso', '.bin'),
             (private / 'run' / 'gal_dl_cache', '.metallib'),
-            (private / 'run/s2arm/cache/direct', 'direct'))
+            (private / 'run/raynex/cache/direct', 'direct'))
 
 
 def _safe_root(private, path):
@@ -331,7 +331,7 @@ def trim(private, *, keep_titles=KEEP_TITLES, min_free_bytes=MIN_FREE_BYTES,
 #   - 当前引擎还没用过这个平台 → 只留最新的一份（引擎升级没改到这个库时键不变，下次照样命中），其余删；
 #   - 30 分钟内动过的一律不删（别的作业可能正拿着路径链接，同 tools 里整机 gc 的规矩）；锁目录、.tmp 半成品、链接都不碰。
 TOOL_CACHES = ('cache/nxaot', 'cache/vpx', 'cache/opus', 'cache/dav1d',
-               'run/s2arm/cache/nxaot', 'run/s2arm/cache/vpx', 'run/s2arm/cache/opus', 'run/s2arm/cache/dav1d')
+               'run/raynex/cache/nxaot', 'run/raynex/cache/vpx', 'run/raynex/cache/opus', 'run/raynex/cache/dav1d')
 TOOL_HOT_SECONDS = 1800
 _TOOL_ENTRY = re.compile(r'((?:osx|ios|linux|win|android)-[A-Za-z0-9_]+)-[A-Za-z0-9_.-]+')
 

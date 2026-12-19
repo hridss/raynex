@@ -9,7 +9,7 @@ function, not performance. This is a manual tool: it is not part of the merge ga
 merge train, so hosts without QEMU are unaffected.
 
 ```sh
-bash ohos/tools/emu/setup.sh     # once: SDK, image, hvigor into ~/.cache/s2arm-ohos-emu
+bash ohos/tools/emu/setup.sh     # once: SDK, image, hvigor into ~/.cache/raynex-ohos-emu
 bash ohos/tools/emu/smoke.sh     # build + sign + install + run; boots and stops the emulator
 bash ohos/tools/emu/boot.sh      # or keep one running: hdc -t 127.0.0.1:5555 ...
 bash ohos/tools/emu/stop.sh
@@ -21,7 +21,7 @@ stopped. `--no-net` skips the NativeAOT library.
 Needs Apple silicon (HVF) or Linux aarch64 with KVM; other hosts fall back to TCG and are very
 slow. Host tools: qemu, node, ninja, JDK 17, Python 3, curl; the NativeAOT step also needs the
 .NET 10 SDK (`compat/tree/global.json`). All downloads and generated files, including the
-regenerated signing certificates, live in `OHOS_EMU_HOME` (default `~/.cache/s2arm-ohos-emu`);
+regenerated signing certificates, live in `OHOS_EMU_HOME` (default `~/.cache/raynex-ohos-emu`);
 nothing is written into the repository. QEMU writes to the image directory (`userdata.img`):
 to reset the device, stop it, delete `${OHOS_EMU_HOME}/image` and rerun `setup.sh`.
 

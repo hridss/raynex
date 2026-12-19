@@ -4,7 +4,7 @@
 #   --host gate-host|auto（维护者机器；10-28 起 Spare-host 不跑门禁 / 自检，auto = gate-host）：步骤按门禁同一套分发派到 gate-host / Spare-host（维护方工具；auto = 跳过被独占预留的（维护方工具 --reserved），gate-host 空闲用 gate-host，否则 Spare-host 空闲用 Spare-host），本机不排负载队；缺省 local。
 #   超时只算跑的时间：上限 = CONTRIB_TIMEOUT_S（缺省 900）+ 门禁负载排队上限 S2A_GATE_LOAD_WAIT_S（缺省 1800）——10-25 本机负载 50–80 时
 #   门禁先排队、排满 900 秒被本脚本掐掉，0 绿 0 红，各线入队前自检全撞上。
-#   维护者机器上（有列车目录 ~/.s2arm/run/s2arm/train）跑完写入队凭据 <列车目录>/checks/<提交全号>（tools/train.sh enqueue 认它）
+#   维护者机器上（有列车目录 ~/.raynex/run/raynex/train）跑完写入队凭据 <列车目录>/checks/<提交全号>（tools/train.sh enqueue 认它）
 # 跑什么：与列车同一张路由表（tools/gate_route.py）按改动选出的步骤（语法、单测、native / services / platforms 钩子、iOS 编译），
 #   去掉 tools/contrib_layer2.tsv 登记的第二层里本机缺数据的（要我们的机器 / 测试 iPhone / 游戏文件 / 存档 / 金样录像 / gate-host 的步骤）；
 #   本机数据齐（维护者机器）就跟列车跑同一份步骤（档位与第二层判定在 tools/gate_plan.sh，两边共用）。
@@ -102,7 +102,7 @@ done < <(printf '%s\n' "$ALL")
 
 # --list：只打第一层步骤清单（一行一步）就退出（单测 tests/gate_plan_same_test.sh 对拍列车清单用）
 [ -n "${CONTRIB_LIST_ONLY:-}" ] && { printf '%s\n' ${L1[@]+"${L1[@]}"}; exit 0; }
-# ⑤ 跑第一层：本机跑、只跑 L1（GATE_RERUN = 只跑这些步）；S2A_REPO 指本仓库（调度 / 列车脚本缺省认 ~/.s2arm/S2Arm，贡献者的克隆在别处）
+# ⑤ 跑第一层：本机跑、只跑 L1（GATE_RERUN = 只跑这些步）；S2A_REPO 指本仓库（调度 / 列车脚本缺省认 ~/.raynex/S2Arm，贡献者的克隆在别处）
 RC=0; SUM="（尚无步骤结论）"
 if [ ${#L1[@]} -gt 0 ]; then
   KEEP=$(printf '%s\t' "${L1[@]}"); KEEP=${KEEP%	}
@@ -118,7 +118,7 @@ if [ ${#L1[@]} -gt 0 ]; then
   fi
   say "第一层：$TIER 档，改 $NCH 个文件 → 跑 ${#L1[@]} 步（$([ "$CHOST" = local ] && echo 本机 || echo "派 ${CHOST}，本机不排负载队")）；日志 $OUT/gate.log"
   S2A_REPO=$PWD GATE_HOST=$CHOST GATE_SCAN_BASE="$MB" GATE_TIER=$TIER GATE_CHANGED="$(tr '\n' ' ' < <(printf '%s\n' "$CH"))" GATE_RERUN="$KEEP" GATE_REMOTE_NAME=contrib-$(basename "$PWD") \
-    env $([ "$CHOST" != local ] && echo GATE_NO_LOADQ=1) bash "$ITO" "$CTO" $((CTO * 3)) "$OUT" "${S2A_REMOTE_LOGS:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/remote}/contrib-$(basename "$PWD")" -- bash tools/gate.sh > "$OUT/gate.log" 2>&1; RC=$?
+    env $([ "$CHOST" != local ] && echo GATE_NO_LOADQ=1) bash "$ITO" "$CTO" $((CTO * 3)) "$OUT" "${S2A_REMOTE_LOGS:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/remote}/contrib-$(basename "$PWD")" -- bash tools/gate.sh > "$OUT/gate.log" 2>&1; RC=$?
   grep '^工具链提示：' "$OUT/gate.log"   # 原始诊断可见，但不进入步骤计数
   grep -E '^(🟢|🔴) ' "$OUT/gate.log"
   SUM=$(tail -1 "$OUT/gate.log")
@@ -182,7 +182,7 @@ if [ "$CHOST" = local ] && [ "${REDN:-0}" -gt 0 ] && [ $RC != 0 ] && [ $RC != 75
           grep -v '^路由：' <<< "$BL" | cut -f1 > "$OUT/base_steps.txt"
           RB=$(tr '\t' '\n' < <(printf '%s\n' "$RST") | grep -Fxf "$OUT/base_steps.txt" | awk 'NR > 1 { printf "\t" } { printf "%s", $0 }')
           say "红步与基线对照：在分叉点 $(git rev-parse --short=9 "$MB") 的临时工作树里只重跑本机红、基线也有的 $(tr '\t' '\n' <<< "$RB" | grep -c .) 步（本机超时的 $(grep -c . <<< "$TOS") 步不重跑；CONTRIB_BASE_RERUN=1）"
-          if [ -n "$RB" ]; then (cd "$BW/t" && S2A_REPO=$PWD GATE_HOST=local GATE_SCAN_BASE="$MB" GATE_TIER=$TIER GATE_CHANGED="$(tr '\n' ' ' < <(printf '%s\n' "$CH"))" GATE_RERUN="$RB" bash "$ITO" "$CTO" $((CTO * 3)) "$OUT" "${S2A_REMOTE_LOGS:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/remote}/contrib-$(basename "$PWD")" -- bash tools/gate.sh) > "$OUT/base_gate.log" 2>&1; fi
+          if [ -n "$RB" ]; then (cd "$BW/t" && S2A_REPO=$PWD GATE_HOST=local GATE_SCAN_BASE="$MB" GATE_TIER=$TIER GATE_CHANGED="$(tr '\n' ' ' < <(printf '%s\n' "$CH"))" GATE_RERUN="$RB" bash "$ITO" "$CTO" $((CTO * 3)) "$OUT" "${S2A_REMOTE_LOGS:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/remote}/contrib-$(basename "$PWD")" -- bash tools/gate.sh) > "$OUT/base_gate.log" 2>&1; fi
         fi
       fi
       # 基线工作树的路径先换成本仓库的：同一项失败的错误原文才对得上（known_red 只归一化临时目录那一级，后面的路径保留）
@@ -260,7 +260,7 @@ RAN=${#L1[@]}
 echo; echo "===== 贴进 PR 的摘要（也在 $OUT/summary.md）====="; cat "$OUT/summary.md"
 # 入队凭据（维护者机器上才有列车目录）：<提交全号> → 结论 / 档 / 基线全号 / 跑了几步 / 在哪跑 / 时刻；tools/train.sh enqueue 只认结论绿、且基线是待合提交祖先的
 #   基线记分叉点 MB（本次自检实际对比的 main 提交），不记当时 origin/main 的头：自检十几分钟里 main 会前进，记头的话凭据永远「基线不在本支历史里」（10-25 merge349 / pushpak 绿了照样被拒）
-CKD=${S2A_TRAIN_DIR:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/train}
+CKD=${S2A_TRAIN_DIR:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/train}
 [ -d "$CKD" ] && mkdir -p "$CKD/checks" && printf '结论	%s
 档	%s
 基线	%s

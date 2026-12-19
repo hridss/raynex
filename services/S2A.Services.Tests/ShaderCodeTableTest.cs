@@ -168,7 +168,7 @@ namespace S2A.Services.Tests
             {
                 foreach ((string g, string tid) in new[] { ("acnh", "01006f8002326000"), ("botw", "01007ef00011e000") })
                 {
-                    string roots = System.IO.Path.Combine(Environment.GetEnvironmentVariable("S2A_RUN_ROOT") ?? System.IO.Path.Combine(home, ".s2arm/run"), "s2arm/roots");
+                    string roots = System.IO.Path.Combine(Environment.GetEnvironmentVariable("S2A_RUN_ROOT") ?? System.IO.Path.Combine(home, ".raynex/run"), "raynex/roots");
                     string ptr = System.IO.Path.Combine(roots, g + "@现行");   // 现行是指针文件，内容 = 版本目录名（pack/orch/current.py）；没有 = 无语料跳过
                     corpora.Add((g, System.IO.Path.Combine(roots, System.IO.File.Exists(ptr) ? System.IO.File.ReadAllText(ptr).Trim() : g + "@无现行", "shaders/shcache", tid)));
                 }

@@ -507,7 +507,7 @@ class LogCauses(JobCase):
 
     def direct_build_log(self, body):
         # 玩家机缓存在「Application Support」下，路径带空格（Store.swift privateRoot）
-        work = self.root / "Application Support/S2Arm/run/s2arm/cache/direct" / self.GID / "work.stage.4242"
+        work = self.root / "Application Support/Raynex/run/raynex/cache/direct" / self.GID / "work.stage.4242"
         work.mkdir(parents=True)
         log = work / "build.log"; log.write_text(body)
         return log
@@ -733,7 +733,7 @@ class LogCauses(JobCase):
         # #1725（诊断 D-K82N）：DLC 解到工具缓存把系统盘写满；失败后临时文件一删，事后量还剩 36 GB，命中行后面还有「刷新停在」→ 原先不采信、落到「没归类」。
         #   tools/clonedir.py 写满当时量的「【写满】」事实行：照报 disk_full，说明带当时的读数（期望手写）
         with um.patch("errors._free_bytes", return_value=36 << 30):
-            error, d = self.mac_refresh(["【写满】/w/tool-cache/run/s2arm/cache/aoc（盘「Macintosh HD」）所在盘剩 0.2 GB，romfs.std 要 6.5 GB",
+            error, d = self.mac_refresh(["【写满】/w/tool-cache/run/raynex/cache/aoc（盘「Macintosh HD」）所在盘剩 0.2 GB，romfs.std 要 6.5 GB",
                                          "克隆失败：romfs.std：[Errno 28] No space left on device",
                                          "【红】fixture 刷新停在 aoc 阶段（rc=1），现行 = fixture@ex-1"])
         self.assertEqual(error.code, "disk_full")

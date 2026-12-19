@@ -14,7 +14,7 @@ import glob, os, re, subprocess, sys
 from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-TRUTH = os.environ.get('S2A_TRUTH', os.path.expanduser('~/.s2arm/run/s2arm/visual/truth'))
+TRUTH = os.environ.get('S2A_TRUTH', os.path.expanduser('~/.raynex/run/raynex/visual/truth'))
 
 
 def center_of(d):

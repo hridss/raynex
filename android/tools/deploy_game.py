@@ -4,7 +4,7 @@
 --pack 接受 make_pack 输出并冻结资源；--resources 接受已绑定资源目录。
 --delta-from 与 --resident-receipt 一起将跨根导入限制为差分，目标 APK 需支持差分接收。
 --save-archive 在资源安装后、起局前直传并恢复一份 .s2asave，保留现有存档备份。
---in-place：资源目录 adb push 到手机共享存储的约定位置（/storage/emulated/0/S2Arm/Games/<程序号>），
+--in-place：资源目录 adb push 到手机共享存储的约定位置（/storage/emulated/0/Raynex/Games/<程序号>），
   再让 App 原地登记（不复制进私有目录，App 要「所有文件访问」，这里用 appops 给本包打开）；默认是直传进私有目录。
 所有设备操作须由外部设备租约保护。
 """
@@ -207,7 +207,7 @@ def read_report(sock, wait, log):
                 deadline = max(deadline, time.monotonic() + IMPORT_STALL_S)
                 log(f'导入中：{m.group(1)} / {m.group(2)} MiB')
 # 原地使用的约定位置（LibraryActivity.IN_PLACE_DIR）：写 canonical 路径（/sdcard 是它的链接），App 登记、回执里都是这条
-IN_PLACE_DIR = '/storage/emulated/0/S2Arm/Games'
+IN_PLACE_DIR = '/storage/emulated/0/Raynex/Games'
 ARTIFACT = 'game-build-artifact.json'
 
 

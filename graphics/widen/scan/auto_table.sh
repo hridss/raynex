@@ -13,12 +13,12 @@
 #   都不过 = 不写表，这一档位照旧 16:9 原比例居中留黑边；结论记进 <出表目录>/<档位>.status，同一工具版本不再重跑（工具变了自动重来）。
 #   status 三态（10-29）：第 1 行「<态>\t<工具版本>\t<说明>」，态 = 过 / 不过 / 未判。未判 = 基础设施失败或没到判断点（closed_loop.sh 退 75，判定见 loop_state.sh），
 #   不算结论：不按工具版本挡、下次触发（出包 / auto_kick.sh）重排，点集缓存不记；上一条结论（过 / 不过）留作第 2 行，出包选表认最近一条结论（auto_pkg.sh list）。
-# 出表目录：${S2A_WIDEN_AUTO:-~/.s2arm/run/s2arm/widen/auto}/<款>_<main 构建号>/（widen_enable.<档位>.tsv + 来源.txt + 各局目录）。档位：S2A_LOOP_MODE（缺省 handheld；auto_kick.sh 掌机 / 主机两档各调一次）。
+# 出表目录：${S2A_WIDEN_AUTO:-~/.raynex/run/raynex/widen/auto}/<款>_<main 构建号>/（widen_enable.<档位>.tsv + 来源.txt + 各局目录）。档位：S2A_LOOP_MODE（缺省 handheld；auto_kick.sh 掌机 / 主机两档各调一次）。
 set -u
 G=${1:?款}; H=$(cd "$(dirname "$0")" && pwd); R=$(cd "$H/../../.." && pwd)
 source "$R/pack/roots.sh"   # root_cur_in：现行指针文件（S2A_ROOTS 缺省 = 共享产物根）
 export S2A_LOOP_MODE=${S2A_LOOP_MODE:-handheld}; MODE=$S2A_LOOP_MODE
-AUTO=${S2A_WIDEN_AUTO:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/widen/auto}; MAX=${S2A_AUTO_MAX:-8}
+AUTO=${S2A_WIDEN_AUTO:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/widen/auto}; MAX=${S2A_AUTO_MAX:-8}
 CL=${S2A_AUTO_LOOP:-$H/closed_loop.sh}
 PYS=${S2A_PYTHON:-${S2A_PY:-$(bash "$R/tools/machine.sh" get S2A_PY 2> /dev/null)}}; PYS=${PYS:-$(command -v python3)}   # 读原版 NSO 要 lz4（widen_sig.py），同 pack/stage_rewrite.sh 口径
 # 单局时限缺省 295 秒；10-24 维护者 只给 xc3 放到 600（开场长，260 秒走不进场景）

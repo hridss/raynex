@@ -53,7 +53,7 @@ reset inst; export STUB_START_S=3; run > $T/o1 & p1=$!; run > $T/o2 & p2=$!; wai
 ck "⑥ 两份同时跑 → 合计 start 1 次、两份都退 0（rc=${r1}/${r2}，$(starts) 次）" '[ $r1 = 0 ] && [ $r2 = 0 ] && [ "$(starts)" = 1 ]'
 reset inst; touch $T/s/up; o=$(STUB_SSH_RC=75 run); rc=$?
 ck "⑦ 虚拟机里缺编译工具 → 退 75（rc=${rc}；$(tail -1 <<< "$o" | cut -c1-80)）" '[ $rc = 75 ] && grep -q "环境未就绪" <<< "$o"'
-RH=$(python3 -c 'import os,pwd;print(pwd.getpwuid(os.getuid()).pw_dir)'); mkdir -p "$RH/.s2arm/tmp"; TO=$(mktemp -d "$RH/.s2arm/tmp/colima-test-XXXXXX")   # --out 放真实家目录下：run_thread 不另建暂存目录，单测不留东西
+RH=$(python3 -c 'import os,pwd;print(pwd.getpwuid(os.getuid()).pw_dir)'); mkdir -p "$RH/.raynex/tmp"; TO=$(mktemp -d "$RH/.raynex/tmp/colima-test-XXXXXX")   # --out 放真实家目录下：run_thread 不另建暂存目录，单测不留东西
 reset inst; o=$(HOME=$(dirname "$H") PATH=$T/bin:$PATH STUB=$T/s COLIMA_HOME=$T/ch python3 $H/android/native/runtime/fault/tests/run_thread.py --out $TO/out --cc /usr/bin/false 2>&1); rc=$?; rm -rf "$TO"
 ck "⑧ 线程联合单测：没在跑 → 按需 start 1 次、不报没在跑（rc=${rc}，$(starts) 次；$(grep -a "colima" <<< "$o" | tail -1 | cut -c1-80)）" '[ "$(starts)" = 1 ] && ! grep -q "colima 没在跑" <<< "$o"'
 reset inst; touch $T/s/up; o=$(STUB_SSH_DROP=1 STUB_SSH_RC=1 run); rc=$?

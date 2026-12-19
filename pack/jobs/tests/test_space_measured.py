@@ -318,7 +318,7 @@ class SpaceMeasured(JobCase):
         c = self.context("ipa")
         lib2 = Path(self.root) / "大盘" / "S2Arm" / "tool-cache"
         with patch.object(c, "tool_root", side_effect=lambda gid=None: lib2 if gid == GID else c.work_root):
-            self.assertEqual(library.direct_cache_dir(c, GID), lib2 / "run" / "s2arm" / "cache" / "direct" / GID)
+            self.assertEqual(library.direct_cache_dir(c, GID), lib2 / "run" / "raynex" / "cache" / "direct" / GID)
 
     def test_scratch_follows_game_library(self):
         # D-NDV5（Windows 0.6.1）：游戏库设在别的盘，「更新」几款时重编着色器库的临时活写到系统盘。临时目录 = 这款所在库的工具缓存 tmp/，当场建好（期望手写）
@@ -330,11 +330,11 @@ class SpaceMeasured(JobCase):
         self.assertTrue(got.is_dir())
 
     def test_aoc_cache_follows_game_library(self):
-        # #1725（诊断 D-K82N）：游戏库在外接盘，DLC 解到工具缓存（系统盘）写满。追加内容缓存 = 这款所在库的工具缓存下 run/s2arm/cache/aoc（期望手写）
+        # #1725（诊断 D-K82N）：游戏库在外接盘，DLC 解到工具缓存（系统盘）写满。追加内容缓存 = 这款所在库的工具缓存下 run/raynex/cache/aoc（期望手写）
         c = self.context("ipa")
         lib2 = Path(self.root) / "大盘" / "S2Arm" / "tool-cache"
         with patch.object(c, "tool_root", side_effect=lambda gid=None: lib2 if gid == GID else c.work_root):
-            self.assertEqual(library.aoc_cache_dir(c, GID), lib2 / "run" / "s2arm" / "cache" / "aoc")
+            self.assertEqual(library.aoc_cache_dir(c, GID), lib2 / "run" / "raynex" / "cache" / "aoc")
         import sizes
         self.assertIn("aoc-cache", sizes.CACHE_NAMES, "#2660 前留在这款文件夹里没挪走的旧缓存，空间页照样算进这款的缓存（清缓存能清掉）")
 

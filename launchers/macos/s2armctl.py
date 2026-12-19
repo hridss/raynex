@@ -20,7 +20,7 @@
 #   s2armctl onboarding open|finish|defer|step <n>
 #   s2armctl env | refresh | dismiss          环境检查 / 刷新游戏库 / 关掉提示
 #   s2armctl wait <游戏号> [--op build] [--timeout 秒]   等该游戏的任务结束，逐条打里程碑和进度，结尾打每个里程碑的耗时；失败退出 1
-# 公共参数：--data-root <目录> 或 --data-root=<目录>（与 App 的 --data-root 一致；缺省 ~/Library/Application Support/S2Arm，Windows 是 %LOCALAPPDATA%\S2Arm\WindowsLauncher，Linux 是 $XDG_DATA_HOME/S2Arm（缺省 ~/.local/share/S2Arm））
+# 公共参数：--data-root <目录> 或 --data-root=<目录>（与 App 的 --data-root 一致；缺省 ~/Library/Application Support/Raynex，Windows 是 %LOCALAPPDATA%\Raynex\WindowsLauncher，Linux 是 $XDG_DATA_HOME/S2Arm（缺省 ~/.local/share/Raynex））
 # Windows（11-08 启动器线）：协议和命令同一份，启动器自带 s2armctl.cmd；Windows 只出 iPhone / iPad 包，Mac 专属命令由启动器回 409。
 import argparse
 import glob, json, os, re, subprocess, sys, time, urllib.request, urllib.error
@@ -83,11 +83,22 @@ USAGE = """s2armctl —— 让 AI 助手操作 Raynex（每条命令 = 玩家点
 WINDOWS = os.name == 'nt'
 LINUX = sys.platform.startswith('linux')
 
+def _standard_root(name):
+    if WINDOWS: return os.path.join(os.environ.get('LOCALAPPDATA') or os.path.expanduser('~'), name, 'WindowsLauncher')
+    if LINUX: return os.path.join(os.environ.get('XDG_DATA_HOME') or os.path.expanduser('~/.local/share'), name)
+    return os.path.expanduser('~/Library/Application Support/' + name)
+
 def standard_root():
-    # 与启动器缺省数据目录同一取法：Windows launchers/windows/launcher/Protocol/LibraryPaths.cs StandardPrivateRoot（Linux 走 XDG），Mac Store.dataRoot
-    if WINDOWS: return os.path.join(os.environ.get('LOCALAPPDATA') or os.path.expanduser('~'), 'S2Arm', 'WindowsLauncher')
-    if LINUX: return os.path.join(os.environ.get('XDG_DATA_HOME') or os.path.expanduser('~/.local/share'), 'S2Arm')
-    return os.path.expanduser('~/Library/Application Support/S2Arm')
+    # 与启动器缺省数据目录同一取法：Windows launchers/windows/launcher/Protocol/LibraryPaths.cs StandardPrivateRoot（Linux 走 XDG），Mac Store.dataRoot。
+    # 改名前的旧目录 S2Arm 还在、新目录 Raynex 还没有时先把它改名过去（同卷一条改名）；改名没成就继续用旧的，数据不丢。
+    old, new = _standard_root('S2Arm'), _standard_root('Raynex')
+    if not os.path.exists(new) and os.path.isdir(old):
+        try:
+            os.makedirs(os.path.dirname(new), exist_ok=True)
+            os.replace(old, new)
+        except OSError:
+            return old
+    return new
 
 def root(argv=None):
     # --data-root <目录> 与 --data-root=<目录> 两种写法等价（同三个前端）；给了开关没给目录就报红退出，不悄悄落回缺省目录

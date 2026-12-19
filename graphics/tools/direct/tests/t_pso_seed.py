@@ -50,7 +50,7 @@ with tempfile.TemporaryDirectory() as t:
     ck(f'来源 = run_knowledge.default_sources：S2A_PSO_SOURCES 给了 → 取它的 M 行 2 条（{nm()}）、R 照旧 250', nm() == 2 and sum(l.startswith('R\t') for l in rows()) == 250)
     r = sub(p('r.tsv'), S2A_PSO_SOURCES_EXTRA=p('m.tsv'))
     ck(f'只有 EXTRA → 取到 2 条（{nm()}）', nm() == 2)
-    os.makedirs(p('run', 's2arm', 'pso_seed', '0100ABCD00001000')); open(p('run', 's2arm', 'pso_seed', '0100ABCD00001000', 'm.tsv'), 'w').write(open(p('m.tsv')).read())
+    os.makedirs(p('run', 'raynex', 'pso_seed', '0100ABCD00001000')); open(p('run', 'raynex', 'pso_seed', '0100ABCD00001000', 'm.tsv'), 'w').write(open(p('m.tsv')).read())
     r = sub(p('r.tsv'), S2A_RUN_ROOT=p('run'))
     ck(f'两个变量都没给 → 取本机 pso_seed/<程序号>（同快照推导那套，{nm()} 条）', nm() == 2)
     r = sub(p('r.tsv'), S2A_RUN_ROOT=p('empty'))

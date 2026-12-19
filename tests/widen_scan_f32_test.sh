@@ -6,7 +6,7 @@
 #   ro   0x1100 = (1920.0, 1080.0),(1280.0, 720.0) 代码段之后、紧挨另一档 16:9   → 出 0x1100 f32
 # 旧代码反证：SCAN=<旧 wide_scan.py> bash tests/widen_scan_f32_test.sh（旧扫描器对整段映像 find，0x200 也出，红）
 set -u; H=$(cd "$(dirname "$0")/.." && pwd); T=$(mktemp -d); trap 'rm -rf "$T"' EXIT; mkdir -p "$T/exefs"
-PY=${S2A_PY:-$HOME/.s2arm/venv/bin/python3}; SCAN=${SCAN:-$H/graphics/widen/scan/wide_scan.py}
+PY=${S2A_PY:-$HOME/.raynex/venv/bin/python3}; SCAN=${SCAN:-$H/graphics/widen/scan/wide_scan.py}
 "$PY" - "$T/exefs/main" <<'PYEOF'
 import struct, sys
 text, ro, data = bytearray(0x1000), bytearray(0x1000), bytearray(0x1000)

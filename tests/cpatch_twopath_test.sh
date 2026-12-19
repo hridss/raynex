@@ -23,7 +23,7 @@
 # ⑨ w 行「@k」：填充区 0x1a0 新字 adrp x5,0（占位）→ 改写器改成 adrp x5,<键页>；0x1a4 ldr w4,[x5,#0x1fc0]；0x1a8 b 0x118；p 位 0 把 0x114 换成 b 0x1a0：
 #    掩码 1 → w4 = 键页槽 1016 的值（0x0badf00d）
 set -u; H=$(cd "$(dirname "$0")/.." && pwd); T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
-PY=${S2A_PY:-$HOME/.s2arm/venv/bin/python3}
+PY=${S2A_PY:-$HOME/.raynex/venv/bin/python3}
 REW=${REW:-$(python3 "$H/pack/rewriter.py" c-path 2>/dev/null | tail -1)}; [ -x "$REW" ] || { echo "🔴 取不到 C 改写器（python3 pack/rewriter.py c-path）"; exit 1; }
 "$PY" - "$H" "$T" "$REW" <<'EOF'
 import os, struct, subprocess, sys

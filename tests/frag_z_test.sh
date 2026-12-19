@@ -3,5 +3,5 @@
 # 片元着色器读不读 gl_FragCoord.z（S2A.Dsh DshCompiler.FragZ → json frag_z；经 dsh_cmp --fn frag_z 调）
 set -eu
 H=$(cd "$(dirname "$0")/.." && pwd)
-PY=${S2A_PY:-$HOME/.s2arm/venv/bin/python3}
+PY=${S2A_PY:-$HOME/.raynex/venv/bin/python3}
 PYTHONDONTWRITEBYTECODE=1 "$PY" "$H/graphics/tools/direct/tests/t_frag_z.py"

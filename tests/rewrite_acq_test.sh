@@ -12,7 +12,7 @@
 #   辛 0x2c0 同甲，出环只写（str w11,[x8,#4]; ret）                                                         → 不改
 #   S2A_REWRITE_ACQ=0：七组都不改（负对照：关掉识别）
 set -u; H=$(cd "$(dirname "$0")/.." && pwd); T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
-PY=${S2A_PY:-$HOME/.s2arm/venv/bin/python3}
+PY=${S2A_PY:-$HOME/.raynex/venv/bin/python3}
 REW=${REW:-$(python3 "$H/pack/rewriter.py" c-path 2>/dev/null | tail -1)}; [ -x "$REW" ] || { echo "🔴 取不到 C 改写器（python3 pack/rewriter.py c-path）"; exit 1; }
 "$PY" - "$T" "$REW" <<'PYEOF'
 import os, struct, subprocess, sys

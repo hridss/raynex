@@ -537,6 +537,22 @@ const char *s2a_host_pre_ui_checks(void) {
 #endif
 int main(int argc, char **argv) {
 #if TARGET_OS_IPHONE
+    // 存储目录改名 S2Arm → Raynex（iOS 容器 / tvOS 缓存）：同卷一条改名，库、签名身份、资源包都留在原处；新目录已在 / 改名失败（有文件占着）
+    //   就不动——s2a_docs.h 的取法会回退到旧目录。要早于一切服务层 / 资源导入 / 签名身份读写。
+    { const char *h = getenv("HOME");
+      if (h && *h) {
+          static const char *pairs[][2] = {
+              {"Library/Application Support/S2Arm", "Library/Application Support/Raynex"},
+              {"Library/S2Arm", "Library/Raynex"},
+              {"Library/Caches/S2Arm", "Library/Caches/Raynex"},
+          };
+          for (size_t i = 0; i < sizeof pairs / sizeof pairs[0]; i++) {
+              char o[1024], n[1024]; struct stat st;
+              snprintf(o, sizeof o, "%s/%s", h, pairs[i][0]); snprintf(n, sizeof n, "%s/%s", h, pairs[i][1]);
+              if (stat(n, &st) || stat(o, &st) || !S_ISDIR(st.st_mode)) continue;
+              rename(o, n);
+          }
+      } }
     // 手机出包探针（实验，ios/onphone_probe.m）：起局参数 -S2AOnPhonePackProbe YES 时不起游戏、跑探针并占主线程（不返回）；没开回 0 照常往下
     { int s2a_onphone_probe_run(void); if (s2a_onphone_probe_run()) return 0; }
 #endif

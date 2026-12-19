@@ -12,7 +12,7 @@
 # Environment: ANDROID_HOME (or sdk.dir in local.properties, or ~/Android/Sdk,
 # ~/Library/Android/sdk on macOS), S2A_JAVAC, S2A_ANDROID_DOTNET (must report the pinned
 # cs/build.sh SDK version; unset it to bootstrap a private pinned SDK), S2A_BUILD_CACHE
-# (default $HOME/.cache/s2arm-build), NUGET_PACKAGES (default $S2A_BUILD_CACHE/nuget),
+# (default $HOME/.cache/raynex-build), NUGET_PACKAGES (default $S2A_BUILD_CACHE/nuget),
 # GRADLE_USER_HOME. The repository is only written under build/; Gradle keeps its
 # usual host cache (~/.gradle) and the debug signing key stays in ~/.android.
 set -euo pipefail

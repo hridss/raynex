@@ -40,7 +40,7 @@ class ApkWrapperTest(unittest.TestCase):
             shutil.copy2(HERE / name, directory / name)
         (self.repo / 'android/tools').mkdir(parents=True)
         shutil.copy2(HERE.parent / 'tools/fetch_source.sh', self.repo / 'android/tools/fetch_source.sh')
-        self.sources = self.base / '.cache/s2arm-build/sources'
+        self.sources = self.base / '.cache/raynex-build/sources'
         pin_source(self.repo, self.sources, 'services/opus/build.sh', 'VER=%s; SHA=%s\n', 'opus-%s.tar.gz', '1.6.1')
         pin_source(self.repo, self.sources, 'services/dav1d/build.sh', 'VER=%s; SHA=%s\n', 'dav1d-%s.tar.xz', '1.5.4')
         pin_source(self.repo, self.sources, 'android/openssl/build.sh', 'version=%s\nsha256=%s\n',

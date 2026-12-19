@@ -1,7 +1,7 @@
 #!/bin/bash
 # 门禁层：合入后
 # 门禁路由：tests/visual/ graphics/tools/shbake/xc_key.sh graphics/metal/ graphics/loop/ graphics/widen/ graphics/track/ graphics/third_party/ graphics/build.mk compat/tree/src/Ryujinx.Graphics. compat/patches/
-# 门禁本机：* 10-21 08:0x 首次整步派 gate-host：同提交 c8fbaad 本机 rc=0（出图 5/5、对拍 5/5、真值 2/2），gate-host 出图 4/5、对拍 0/2、真值 0/2（train/gate/red_1021075154.log vs run/s2arm/gfxsh/batch/visual_c8f.log）；含旧登记的马车8 竞技场对拍差 24%、动森第 30 帧 7964 像素
+# 门禁本机：* 10-21 08:0x 首次整步派 gate-host：同提交 c8fbaad 本机 rc=0（出图 5/5、对拍 5/5、真值 2/2），gate-host 出图 4/5、对拍 0/2、真值 0/2（train/gate/red_1021075154.log vs run/raynex/gfxsh/batch/visual_c8f.log）；含旧登记的马车8 竞技场对拍差 24%、动森第 30 帧 7964 像素
 # 画幅线门禁钩子（tools/gate.sh 在仓库根以 bash 调用；退出 0 = 绿；最后一行「期望 → 真结果」）。
 # 按改动只跑相关项（10-24 维护者 整改「不需要的测试、门禁一律砍掉」；实测整跑 352 秒：单测 20、C 接口 65、编渲染器 54、编回放器 7、② 34、③ 148、④ 21）。
 #   GATE_CHANGED 为空（不知道改了啥）= 全跑。各项防什么、什么时候跑：
@@ -27,10 +27,10 @@
 #    按像素 / 级数设容差会连真实小回归一起放过（暗黑3 已知分歧本身就是 15 像素）；代码改动造成的分歧每遍都复现，重跑照样红（正对照 --break-shader 同理）。
 #    计数口径：越界 / 循环到上限计数缺省关（两端同出货口径）；本钩子全是比像素，进来时 NXGAL_BOUNDS_COUNT=1 直接红（计数开时片元含设备原子写，运行时不执行也算，
 #    苹果 GPU 上「丢弃后隐式导数」的绘制结果会变——10-21 实测马车8 帧 3-4 新分歧 3、暗黑3 帧 1-3 新 4，只去掉原子写即回 0，docs/坑记录.md）。
-#    录像在内容寻址库 ${S2A_DIFF_RECS:-~/.s2arm/gate_data/diffrec}（tests/visual/diff_store.sh 入库，只增不改），清单只按文件名引用。
-#    库放在 run/ 之外（10-25 清盘时 run/s2arm/diff* 通配把整个库删了、三段录像只能重录）：safe_rm.sh 只删 run/s2arm 等允许根，gc 只删自己建的目录，都碰不到这里
+#    录像在内容寻址库 ${S2A_DIFF_RECS:-~/.raynex/gate_data/diffrec}（tests/visual/diff_store.sh 入库，只增不改），清单只按文件名引用。
+#    库放在 run/ 之外（10-25 清盘时 run/raynex/diff* 通配把整个库删了、三段录像只能重录）：safe_rm.sh 只删 run/raynex 等允许根，gc 只删自己建的目录，都碰不到这里
 # 产物全在私有临时目录（libnxgal 用 OUT= 编到私有目录，不碰 build/gal，免得和其他钩子并行时互相覆盖）；每次回放墙钟上限 120 秒。
-# 参考录像：${S2A_VISUAL_RECS:-~/.s2arm/run/s2arm/visual/recs}/list.tsv（列：录像文件、帧号逗号分隔、真值检查点或 -、说明）；录像与真值不进仓库。
+# 参考录像：${S2A_VISUAL_RECS:-~/.raynex/run/raynex/visual/recs}/list.tsv（列：录像文件、帧号逗号分隔、真值检查点或 -、说明）；录像与真值不进仓库。
 # 子项键（tools/gate.sh 分派 gate-host 用，见本文件头「# 门禁本机：」）：ref/<录像文件> = 该录像基线出图比固定参照真值；widen/<款> = 宽屏门禁里这一款。
 #   GATE_SKIP="<键…>"：ref 键的录像不比参照真值，widen 键的款宽屏门禁不跑（别处另跑），末行写明；
 #   GATE_ONLY="<键…>"：只编回放器，只跑这些键（ref 键：基线回放 + 比参照真值；widen 键：宽屏门禁只跑这几款），不跑单测 / 宽屏出图 / 真值。
@@ -38,7 +38,7 @@
 set -u
 [ "${NXGAL_BOUNDS_COUNT:-}" = 1 ] && { echo "画幅线 / 画面·着色器线：计数关（出货口径）下比像素 → 计数开着（NXGAL_BOUNDS_COUNT=1），本钩子全是比像素，红"; exit 1; }
 R=$(pwd); T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
-RECS=${S2A_VISUAL_RECS:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/visual/recs}
+RECS=${S2A_VISUAL_RECS:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/visual/recs}
 REFT=${S2A_VISUAL_REFTRUTH:-$RECS/reftruth}
 red=0; msg=(); ONLY=${GATE_ONLY:-}; SKIPK=${GATE_SKIP:-}; refskip=
 for k in $SKIPK $ONLY; do
@@ -148,7 +148,7 @@ if [ $need = 1 ]; then
     [ -z "$ONLY" ] && [ $RW = 0 ] && msg+=("宽屏门禁跳过（没改 graphics/widen/）")
     # ④ 逐绘制对拍：只在整跑时跑（GATE_ONLY 分派子项时不跑，本项没有子项键）
     if [ -z "$ONLY" ] && [ $RG = 1 ]; then
-      DR=${S2A_DIFF_RECS:-$HOME/.s2arm/gate_data/diffrec}; dpass=0; dall=0; dcmp=0; mkdir -p "$T/diff"; d0=$SECONDS
+      DR=${S2A_DIFF_RECS:-$HOME/.raynex/gate_data/diffrec}; dpass=0; dall=0; dcmp=0; mkdir -p "$T/diff"; d0=$SECONDS
       while IFS=$'\t' read -r rec fr ncmp known note; do
         case $rec in ''|'#'*|录像) continue;; esac
         dall=$((dall + 1)); o=$T/diff/${rec%.rec}

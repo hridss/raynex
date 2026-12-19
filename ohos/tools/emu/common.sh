@@ -4,7 +4,7 @@
 # Share emulator paths, defaults and helpers.
 set -euo pipefail
 
-: "${OHOS_EMU_HOME:=${HOME}/.cache/s2arm-ohos-emu}"
+: "${OHOS_EMU_HOME:=${HOME}/.cache/raynex-ohos-emu}"
 : "${OHOS_SDK_URL:=https://repo.huaweicloud.com/openharmony/os/7.0-Release/L2-SDK-MAC-M1-PUBLIC.tar.gz}"
 : "${OHOS_SDK_SHA256:=df46e398b391d3406d1eb05e7322c5874f6bf6821e93b1211b36cfcf7a0bbf6f}"
 : "${OHOS_SDK_API:=26.0.0}"

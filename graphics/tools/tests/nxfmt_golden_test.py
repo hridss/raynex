@@ -29,7 +29,7 @@ MAX_BYTES = 8 << 20      # 单个样本上限，控制耗时
 
 
 def root():
-    return os.environ.get('S2A_NXFMT_SAMPLES') or os.path.expanduser('~/.s2arm/data')
+    return os.environ.get('S2A_NXFMT_SAMPLES') or os.path.expanduser('~/.raynex/data')
 
 
 def sarc_digest(pairs):

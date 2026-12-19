@@ -6,7 +6,7 @@
 # 测试设备名单，列：编号|代号|硬件标识|CoreDevice 标识|锁目录|电量目录
 # S2A_DAILY_PHONE_LOCAL='日常手机的硬件标识'
 # S2A_DEVICES_LOCAL="1|测试设备1|<硬件标识>|<CoreDevice 标识>|$HOME/sw-work/run/ios/device.lock|$HOME/sw-work/run/ios
-# 2|测试设备2|<硬件标识>|<CoreDevice 标识>|${S2A_RUN_ROOT:-$HOME/.s2arm/run}/devq2/device2.lock|${S2A_RUN_ROOT:-$HOME/.s2arm/run}/devq2/battery"
+# 2|测试设备2|<硬件标识>|<CoreDevice 标识>|${S2A_RUN_ROOT:-$HOME/.raynex/run}/devq2/device2.lock|${S2A_RUN_ROOT:-$HOME/.raynex/run}/devq2/battery"
 
 # 签名团队（pack/ipa.sh、探针直签）。没设则出包在签名前停下。
 # S2A_TEAM_DEFAULT='Apple Team ID'
@@ -18,7 +18,7 @@
 # 我方共享机器（开发机 / gate-host / Spare-host）才设：直连库带我方管线种子（graphics/tools/direct/direct_lib.py）。用户自己的机器不要设
 # S2A_CPU_LEDGER=1
 
-# 开发机的 Python 与数据目录（11-07 启动器零配置：出包链代码不再写死 ~/.s2arm/venv、~/.s2arm/data，一律读这里或同名环境变量；没设就按「没有」处理）
+# 开发机的 Python 与数据目录（11-07 启动器零配置：出包链代码不再写死 ~/.raynex/venv、~/.raynex/data，一律读这里或同名环境变量；没设就按「没有」处理）
 # 出包 / 门禁 / Mac 局用的钉版解释器（tools/rewriter-requirements.txt、pack/fonts/requirements.txt、launchers/macos/requirements-runtime.txt 装齐的 venv；
 #   python3 launchers/macos/prepare_build.py 会建好并打印这一行）。没设：S2A_PYTHON → PATH 上的 python3
 # S2A_PY=$HOME/<venv>/bin/python3

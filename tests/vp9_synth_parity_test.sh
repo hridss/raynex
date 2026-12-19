@@ -56,7 +56,7 @@ RC=$(jobgen_root "$R/link")
 if jobgen_place "$R/src" "$R/obj" "$RC/jobgen-test" && jobgen_complete "$R/link/jobgen-test"; then echo "通 符号链接缓存根：头文件与 libvpx.a 齐全"
 else echo "🔴 符号链接缓存根：生成器缓存落位后不全"; exit 1; fi
 
-C=$(jobgen_root "${S2A_VPX_CACHE:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/cache/vpx}")
+C=$(jobgen_root "${S2A_VPX_CACHE:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/cache/vpx}")
 G=$C/jobgen-$VER-$KEY-$(printf '%s' "$TCV" | shasum -a 256 | cut -c1-8)
 if ! jobgen_complete "$G"; then
     source "$H/tools/plock.sh"; plock_take "$C/.lock-jobgen.flock" - || { echo "✗ 取不到 jobgen 锁"; exit 1; }   # 内核文件锁：持锁者退出（含 kill -9）即放（tools/plock.sh）

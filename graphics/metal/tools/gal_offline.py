@@ -25,7 +25,7 @@ mets = sorted(f for f in os.listdir(msl_dir) if f.endswith('.metal'))
 # 进度（10-26 维护者：进行中的环节要看得到着色器编了多少）：按支数写 S2A_PROGRESS（tools/progress.py，调用方没给就不写）
 sys.path.insert(0, os.path.join(ROOT, 'tools')); from progress import Ticker
 tk = Ticker('通用兜底·编 metallib', len(mets))
-# .air 内容寻址缓存（10-19 出包线，按阶段缓存第一刀）：键 = sha256(MSL 源码 + 平台 + metal 编译器版本)，共享目录 GAL_AIR_CACHE（缺省 ~/.s2arm/run/gal_air_cache/<平台>）；
+# .air 内容寻址缓存（10-19 出包线，按阶段缓存第一刀）：键 = sha256(MSL 源码 + 平台 + metal 编译器版本)，共享目录 GAL_AIR_CACHE（缺省 ~/.raynex/run/gal_air_cache/<平台>）；
 # 命中就 APFS 克隆进本次 msl/（不占空间）。原先只按同目录 mtime 复用，newarch_full 每次新建合并目录，马车8 14112 支每次全编 460 秒
 import hashlib, shutil, ctypes
 _libc = ctypes.CDLL(None, use_errno=True)
@@ -41,7 +41,7 @@ MINV = {'ios': f"-mios-version-min={TC['IPHONEOS_DEPLOYMENT_TARGET']}", 'macos':
 # 与运行时 gal_msl_opts（gal_prog.m）同口径：relaxed 不许编译器假设没有 NaN / Inf（翻译后的 isnan 选择要留住，#807），preserve-invariance 给 [[invariant]] 位置
 MATH = ['-fmetal-math-mode=relaxed', '-fpreserve-invariance']
 MATHK = ('\0' + '\0'.join(MATH)).encode()   # 编译旗进 .air 缓存键（11-01 审计 P2-41：只改旗时旧 .air 照样命中）
-cache = os.path.join(os.environ.get('GAL_AIR_CACHE', os.path.join((os.environ.get('S2A_RUN_ROOT') or os.path.expanduser('~/.s2arm/run')), 'gal_air_cache')), plat); os.makedirs(cache, exist_ok=True)
+cache = os.path.join(os.environ.get('GAL_AIR_CACHE', os.path.join((os.environ.get('S2A_RUN_ROOT') or os.path.expanduser('~/.raynex/run')), 'gal_air_cache')), plat); os.makedirs(cache, exist_ok=True)
 hits = [0]
 def hit_cache(ca, dst):
     """缓存命中：克隆进 dst 并刷新条目修改时间（克隆不读数据、本机读文件也不更新访问时间，不刷新的话 gc 只能按写入先后删、常用条目先删）；

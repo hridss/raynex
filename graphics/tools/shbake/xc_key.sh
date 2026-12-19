@@ -4,12 +4,12 @@
 # 做法：取 HEAD 的 graphics/metal + graphics/third_party + SMAA 查找表，按 Makefile 的编译参数编全部 gal_*.m 与 SPIRV-Cross，ObjC 类表去根（xc_unroot.py），和 gal_xc.c 静态链接 + 死代码剥离，
 #   键 = 剩下的二进制（去符号）哈希 + Makefile 的编译参数（OBJCFLAGS / SPVC_DEF：参数改了也变；10-22 起不哈希整份 Makefile——加个单测目标九款就整份重翻）。渲染器里翻译用不到的代码（出图、绘制、缓冲…）改了键不变；翻译路径上任何一行改了键就变。
 #   10-21 实测：改 gal_present.m 出图日志键不变；改 gal_prog.m 的 MSL 版本选项、改 SPIRV-Cross 源码键都变（tests/xc_key_test.sh）。
-# 缓存：同一组（graphics/metal 树号、graphics/third_party 树号、SMAA 查找表对象号、clang 版本、macOS SDK 版本、本脚本与 xc_unroot.py）只编一次（约 10 秒），结果存 S2A_XCKEY_CACHE（缺省 ~/.s2arm/run/s2arm/cache/xckey）。
+# 缓存：同一组（graphics/metal 树号、graphics/third_party 树号、SMAA 查找表对象号、clang 版本、macOS SDK 版本、本脚本与 xc_unroot.py）只编一次（约 10 秒），结果存 S2A_XCKEY_CACHE（缺省 ~/.raynex/run/raynex/cache/xckey）。
 # S2A_XCKEY_TREE=<目录>：不取 HEAD，直接用该目录（含上述源码、查找表与 tools/toolchain.env；单测用）。
 set -u
 H=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd); R=$(cd "$H/../../.." && pwd)
 LUT=compat/tree/src/Ryujinx.Graphics.Vulkan/Effects/Textures
-C=${S2A_XCKEY_CACHE:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/cache/xckey}; mkdir -p "$C"
+C=${S2A_XCKEY_CACHE:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/cache/xckey}; mkdir -p "$C"
 # 渲染器源码在这几个目录之外引的头：出图 gal_present.m 引 HDR 策略头（直连层与 gal 同一份），取 HEAD 源码要一起带上、也进键的输入
 HDRP=graphics/nvn/gfx/nvn/nvn_hdr_policy.h
 if [ -n "${S2A_XCKEY_TREE:-}" ]; then S=$(cd "$S2A_XCKEY_TREE" && pwd); M=

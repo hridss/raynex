@@ -14,7 +14,7 @@
 # 退出码：0 判完；1 判据红（speed）；2 判不出 / 不判；3 有一局没跑成（没到 MARK 或回放没放成），不拿半截局出结论。
 set -u
 MODE=${1:?snap / move / speed / perf}; G=${2:?款}; SNAP=${3:?快照目录}; shift 3
-R=$(cd "$(dirname "$0")/.." && pwd); PY=${S2A_PY:-$HOME/.s2arm/venv/bin/python3}; [ -x "$PY" ] || PY=python3
+R=$(cd "$(dirname "$0")/.." && pwd); PY=${S2A_PY:-$HOME/.raynex/venv/bin/python3}; [ -x "$PY" ] || PY=python3
 : "${S2A_PRIVATE_TOOLS:?要设 S2A_PRIVATE_TOOLS（entry_check 所在目录）}"
 LOOP=${S2A_LOOP_SEC:-1800}
 REF=   # 本次第一局（起点核对的基准：恢复后第 1 秒截图与它比）
@@ -37,7 +37,7 @@ BAD=()
 counted() { local x b; for x in "$@"; do for b in ${BAD[@]+"${BAD[@]}"}; do [ "$x" = "$b" ] && continue 2; done; echo "$x"; done; }   # 起点核对计入的局
 case $MODE in
   snap)
-    D=${1:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/ab_fixed/${G}_snap_$(date +%m%d%H%M)}
+    D=${1:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/ab_fixed/${G}_snap_$(date +%m%d%H%M)}
     mkdir -p "$(dirname "$SNAP")"   # 即时存档只建快照目录本身（<快照>.new 再换上），上级目录不在就存不成（errno 2）
     LOOP=${S2A_LOOP_SEC:-420}; run "$D" S2A_FPS60=1 S2A_AP_SPEED=route S2A_AP_ROUTE_SNAP="$SNAP"   # 开着 60 帧存（见 speed）
     LC_ALL=C grep -a "固定路线起点快照" "$D/host.log" | tail -1
@@ -45,7 +45,7 @@ case $MODE in
     echo "起点快照：${SNAP}（MARK 截图 $D/ap_mark.png，核是不是要比的场景）";;
   move)
     PAD=${1:?手柄录像.tsv@起始帧}; NEW=${2:?新快照目录}
-    D=${3:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/ab_fixed/${G}_move_$(date +%m%d%H%M)}
+    D=${3:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/ab_fixed/${G}_move_$(date +%m%d%H%M)}
     mkdir -p "$(dirname "$NEW")"
     for k in 1 2; do T=$NEW; [ $k = 2 ] && T=$NEW.check
         run "$D/move$k" S2A_FPS60=1 S2A_SNAP_RESTORE="$SNAP" S2A_SNAP_SAVE_ROLLBACK=1 S2A_AP_PADREC="$PAD" S2A_AP_ROUTE_SNAP="$T"
@@ -55,7 +55,7 @@ case $MODE in
     [ $rc = 0 ] && echo "新起点：${NEW}（核对用的第二份 ${NEW}.check 可删）"
     exit $rc;;
   speed)
-    D=${1:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/ab_fixed/${G}_speed_$(date +%m%d%H%M)}
+    D=${1:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/ab_fixed/${G}_speed_$(date +%m%d%H%M)}
     # 两局都按存快照时的设置（60 帧开）恢复；原帧率局录之前在局内切回原帧率（S2A_AP_ROUTE_HOLD=1，与玩家在设置页关 60 帧同一条路径），等 5 秒再录。
     #   不用「关着存、开着恢复」：游戏开局时按补丁算好的帧率 / 交换间隔在快照内存里，开着恢复只改了补丁槽，游戏不会再算一遍
     #   （11-26 实测一款：关存开恢复 300 秒仍 30 帧；冷起开 60 帧是 59.9）
@@ -70,7 +70,7 @@ case $MODE in
     exit $rc;;
   perf)
     PAD=${1:?手柄录像.tsv@起始帧}; A=${2:?A 组环境}; B=${3:?B 组环境}; N=${4:-2}
-    D=${5:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/ab_fixed/${G}_perf_$(date +%m%d%H%M)}
+    D=${5:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/ab_fixed/${G}_perf_$(date +%m%d%H%M)}
     AS=(); BS=()
     for ((i = 1; i <= N; i++)); do
         for arm in $( ((i % 2)) && echo "a b" || echo "b a"); do   # 第 1 轮 A B、第 2 轮 B A……：发热敏感的读数前后交替

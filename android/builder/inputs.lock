@@ -1,5 +1,5 @@
 # 设备端出包环境包（build_payload.sh）与预编件（prebuilt_*.sh、build_payload_bin.sh）的外部原件：公开出处 + 哈希钉死。
-# fetch_inputs.sh 按这张表下载到 builder-cache（缺省 ~/.s2arm/android/builder-cache），已在且哈希对就不下；不符就报红，不用缓存里别的版本。
+# fetch_inputs.sh 按这张表下载到 builder-cache（缺省 ~/.raynex/android/builder-cache），已在且哈希对就不下；不符就报红，不用缓存里别的版本。
 # 许可与对应源码的位置同步写在 THIRD_PARTY_LICENSES.md。
 # nixport 两件只发在滚动标签（payload-latest / base-latest）下：对方换文件后这里会报 sha 不符，核对后改钉值，不放宽。
 # 名字	缓存文件名	URL	哈希	字节数	许可	出处

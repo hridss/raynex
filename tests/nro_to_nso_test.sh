@@ -21,7 +21,7 @@
 #    ⑦e 反证（11-03 大乱斗 data.arc 实遇）：2 GB 稀疏大文件开头一个假 NRO 头（NRO0、头里大小 0x80000000 > 2^31-1、三段自洽）→ 不去读它、退出 0、不出表（旧实现 pread 2 GB 回 EINVAL 退出 1）
 set -u; H=$(cd "$(dirname "$0")/.." && pwd); T=$(mktemp -d); trap 'rm -rf "$T"' EXIT; bad=0
 ck() { if eval "$2"; then echo "通 $1"; else echo "不通 $1"; bad=1; fi; }
-PY=${S2A_PY:-$HOME/.s2arm/venv/bin/python3}; [ -x "$PY" ] || PY=python3
+PY=${S2A_PY:-$HOME/.raynex/venv/bin/python3}; [ -x "$PY" ] || PY=python3
 REW=${REW:-$(python3 "$H/pack/rewriter.py" c-path 2>/dev/null | tail -1)}; [ -x "$REW" ] || { echo "🔴 取不到 C 改写器（python3 pack/rewriter.py c-path）"; exit 1; }
 # 改写 nro0 的四个产物（patched.bin fixups gates sites 顺序）SHA-256 金样
 G3='354617aed3e4558edcbcd1415658066ecc86f2d38f4a0ec0f797d5635d4b053d d35b01c47b4f52540a9ed47f2a0dcf572f11f09324a0fdeebc11522473efa02e 023f006f9c81e3cd8c5b38590b2470e75fcdef52ae0c83e0433972b019201d34 57257223a78f2746c20d09fe2447a2895e2e88927d20daeb0f1dd274caa4fdea'

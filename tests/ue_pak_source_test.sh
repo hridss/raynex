@@ -7,7 +7,7 @@
 #   的字节 = 原文同位置切片；清单里的原长 / 存储长 / 压缩方式 / 加密标志与手拼的一致。
 # C# 控制台：默认用 ue_cli 的 Release 构建（S2A_UE_CLI 可指定 AOT 二进制或“dotnet <dll>”）
 set -u; H=$(cd "$(dirname "$0")/.." && pwd); T=$(mktemp -d); bad=0
-PY=${S2A_PY:-$HOME/.s2arm/venv/bin/python3}
+PY=${S2A_PY:-$HOME/.raynex/venv/bin/python3}
 ck() { if eval "$2"; then echo "通 $1"; else echo "不通 $1"; bad=1; fi; }
 DN=${DOTNET:-$HOME/.dotnet/dotnet}
 CLI=${S2A_UE_CLI:-}

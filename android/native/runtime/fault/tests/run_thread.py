@@ -64,7 +64,7 @@ def main():
             args.cc=str(ndk/'toolchains/llvm/prebuilt/darwin-x86_64/bin/clang')
         target=['--target=aarch64-linux-android34']   # 同 run_objects.py 的 Bionic API34
         if real not in final.parents:
-            (real/'.s2arm/tmp').mkdir(parents=True,exist_ok=True);scratch=Path(tempfile.mkdtemp(prefix='run_thread-',dir=real/'.s2arm/tmp'));out=scratch
+            (real/'.raynex/tmp').mkdir(parents=True,exist_ok=True);scratch=Path(tempfile.mkdtemp(prefix='run_thread-',dir=real/'.raynex/tmp'));out=scratch
     args.cc=args.cc or 'cc'
     out.mkdir(parents=True,exist_ok=True)
     files=set(SOURCES+[Path('runtime/src/thread.c'),Path('platform/plat.h'),Path('graphics/track/s2a_track.h')])

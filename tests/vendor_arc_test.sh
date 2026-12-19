@@ -3,5 +3,5 @@
 # 门禁覆盖：graphics/tools/shbake/telltale.py graphics/tools/shbake/volition_vpp.py graphics/tools/shbake/nso_zstd.py graphics/tools/shbake/nxsh_extract.py graphics/tools/shbake/tests/t_vendor_arc.py
 set -eu
 cd "$(dirname "$0")/.."
-PY=${S2A_PY:-${PY:-$HOME/.s2arm/venv/bin/python3}}   # 钉版解释器（3.14：夹具用标准库 compression.zstd 造带号字典）
+PY=${S2A_PY:-${PY:-$HOME/.raynex/venv/bin/python3}}   # 钉版解释器（3.14：夹具用标准库 compression.zstd 造带号字典）
 "$PY" -B graphics/tools/shbake/tests/t_vendor_arc.py

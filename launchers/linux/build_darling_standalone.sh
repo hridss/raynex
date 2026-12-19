@@ -24,7 +24,7 @@ set -euo pipefail
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
 SOURCE=${S2A_DARLING_SRC:-$ROOT/build/linux/darling-src}
-PREFIX=${S2A_DARLING_PREFIX_INSTALL:-$HOME/.local/share/S2Arm/darling}
+PREFIX=${S2A_DARLING_PREFIX_INSTALL:-$HOME/.local/share/Raynex/darling}
 DESTDIR=
 JOBS=${JOBS:-$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)}
 BRANCH=standalone

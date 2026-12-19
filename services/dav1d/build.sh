@@ -1,8 +1,8 @@
 #!/bin/bash
 # dav1d（VideoLAN 的 AV1 解码器，BSD-2-Clause）静态库：AV1 软件解码，VideoToolbox 报不支持 AV1 的机器（无 AV1 硬件解码：M1 / M2、A16 及更早）
 #   上给 Switch 2 直连档接管的 nn::codec AV1 解码器用（graphics/nvn/gfx/nvn/nvn2_codec.c；火纹 Fortune's Weave 82 支片头全是 AV1）。有硬件的机器照走 VideoToolbox。
-# 用法：bash services/dav1d/build.sh [osx-arm64|osx-x64|ios-arm64] → 最后一行输出 libs2a_dav1d.a 路径（dav1d + C 垫片 s2a_av1.c）。按版本 / 垫片哈希缓存在 ~/.s2arm/run/s2arm/cache/dav1d，命中秒过。
-# 源码按固定版本 + sha256（与 downloads.videolan.org 同目录的 .sha256 一致）取，不进仓库；源码包按 sha256 缓存在 ${S2A_BUILD_CACHE:-~/.cache/s2arm-build}/sources/（android/tools/fetch_source.sh）。
+# 用法：bash services/dav1d/build.sh [osx-arm64|osx-x64|ios-arm64] → 最后一行输出 libs2a_dav1d.a 路径（dav1d + C 垫片 s2a_av1.c）。按版本 / 垫片哈希缓存在 ~/.raynex/run/raynex/cache/dav1d，命中秒过。
+# 源码按固定版本 + sha256（与 downloads.videolan.org 同目录的 .sha256 一致）取，不进仓库；源码包按 sha256 缓存在 ${S2A_BUILD_CACHE:-~/.cache/raynex-build}/sources/（android/tools/fetch_source.sh）。
 #   做法同 services/vpx/build.sh、services/opus/build.sh；dav1d 只有 meson 构建（要 meson + ninja，Homebrew 装）。arm64 汇编是 .S、clang 直接编，不要 nasm；Intel 关汇编。
 set -euo pipefail
 RID=${1:-osx-arm64}
@@ -19,7 +19,7 @@ H1=$( { cat "$0"; echo "$MMAC $MIOS"; } | shasum -a 256 | cut -c1-12); K=$(cat "
 # 出包作业（S2A_PREBUILT_TOOLS）用 App 里的预编库，不构建（services/prebuilt_lib.sh）
 source "$ROOT/services/prebuilt_lib.sh"; s2a_prebuilt_lib dav1d "$RID" "$KEY" libs2a_dav1d.a
 # 整机级缓存：键 = 本脚本内容（含版本与 sha256）+ 平台，各工作树共用
-C=${S2A_DAV1D_CACHE:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/cache/dav1d}; mkdir -p "$C"
+C=${S2A_DAV1D_CACHE:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/cache/dav1d}; mkdir -p "$C"
 # 下限进键：改了就重编
 OUT=$C/$RID-$VER-$H1
 # 几棵树同时编同一键时排队（.tmp 名字不撞）

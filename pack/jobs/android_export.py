@@ -15,7 +15,7 @@
 通用 App（org.s2arm.android）随发版单独出、发版钥签；玩家电脑不需要 Gradle / NDK / JDK。直连描述符要的通用 App 编译器身份随引擎发
 （<引擎>/Binaries/Android/engine/identity.json，android/tools/engine_template.py 产出）；引擎里没带就由 package.py 从已提交源码现算（开发树）。
 
-adb：Android SDK 里有就用它，没有就从 Google 官方地址下载 platform-tools 放进 ~/.s2arm/android/platform-tools（只下一次，tools/shared_paths.tsv 登记）。
+adb：Android SDK 里有就用它，没有就从 Google 官方地址下载 platform-tools 放进 ~/.raynex/android/platform-tools（只下一次，tools/shared_paths.tsv 登记）。
 """
 from __future__ import annotations
 from core import make_dirs
@@ -49,7 +49,7 @@ def enabled():
 
 def toolchain_dir():
     """玩家机上安卓出包自己的目录（下载的 platform-tools）。不放开发机人手预装的只读工具链目录（tools/shared_paths.tsv 里登记为脚本不写）"""
-    return Path.home() / ".s2arm" / "android"
+    return Path.home() / ".raynex" / "android"
 
 
 def engine_dir(c):
@@ -85,7 +85,7 @@ def find_adb():
 
 
 def fetch_adb(c=None):
-    """下载 Google 官方 platform-tools（约 10 MB）解进 ~/.s2arm/android/platform-tools；已有就直接用。"""
+    """下载 Google 官方 platform-tools（约 10 MB）解进 ~/.raynex/android/platform-tools；已有就直接用。"""
     adb = find_adb()
     if adb:
         return adb

@@ -223,7 +223,7 @@ public final class InPlaceSourceTest {
             try { BootContract.checkInPlaceRoot(bad, games); check(false, "accepted root " + bad); }
             catch (BootContract.BadGame expected) { checks++; }
         }
-        BootContract.checkInPlaceRoot("/storage/emulated/0/S2Arm/Games/游戏", games);
+        BootContract.checkInPlaceRoot("/storage/emulated/0/Raynex/Games/游戏", games);
         checks++;
     }
 

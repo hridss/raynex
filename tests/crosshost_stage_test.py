@@ -180,7 +180,7 @@ class ProducerTests(unittest.TestCase):
             self.skipTest("source producer integration requires .NET 10 SDK; not executed")
         py = os.environ.get("S2A_PYTHON") or os.environ.get("S2A_PY")
         if not py:
-            venv = os.path.expanduser("~/.s2arm/venv/bin/python3")
+            venv = os.path.expanduser("~/.raynex/venv/bin/python3")
             py = venv if os.access(venv, os.X_OK) else shutil.which("python3")
         self.assertTrue(py, "rewrite integration: Python interpreter not found")
         if subprocess.run([py, "-c", "import capstone,lz4"], capture_output=True).returncode:

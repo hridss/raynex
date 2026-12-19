@@ -1783,13 +1783,13 @@ namespace S2A.Services.Tests
                 }
 
             // ---- 游戏登记 + fs 读 RomFS（本机游戏数据，不进仓库；没有就记「未测」）----
-            string game = Environment.GetEnvironmentVariable("S2A_TEST_GAME") ?? Path.Combine(Environment.GetEnvironmentVariable("HOME"), ".s2arm/data/acnh");
+            string game = Environment.GetEnvironmentVariable("S2A_TEST_GAME") ?? Path.Combine(Environment.GetEnvironmentVariable("HOME"), ".raynex/data/acnh");
 
             if (Directory.Exists(Path.Combine(game, "romfs")))
             {
                 var sw = System.Diagnostics.Stopwatch.StartNew();
                 // 旧翻译器版本的着色器磁盘缓存（夹具：01006F8002326000实局写出的 9370 支，头里版本 7354 ≠ 当前）：登记前放进数据根
-                string staleFixture = Path.Combine(Environment.GetEnvironmentVariable("S2A_RUN_ROOT") ?? Path.Combine(Environment.GetEnvironmentVariable("HOME"), ".s2arm/run"), "s2arm/fixtures/acnh_shader_cache_7354");
+                string staleFixture = Path.Combine(Environment.GetEnvironmentVariable("S2A_RUN_ROOT") ?? Path.Combine(Environment.GetEnvironmentVariable("HOME"), ".raynex/run"), "raynex/fixtures/acnh_shader_cache_7354");
                 string shaderCacheDir = Path.Combine(Ryujinx.Common.Configuration.AppDataManager.GamesDirPath, "01006f8002326000", "cache", "shader");
                 bool haveStale = Directory.Exists(staleFixture);
                 long staleCount = 0;
@@ -2888,7 +2888,7 @@ namespace S2A.Services.Tests
             }
 
             // ---- 系统数据按号（fsp-srv OpenDataStorageByDataId）：0100152000022000 产物根的 0100000000000802 Mii 资源 ----
-            string runRoots = Path.Combine(Environment.GetEnvironmentVariable("S2A_RUN_ROOT") ?? Path.Combine(Environment.GetEnvironmentVariable("HOME"), ".s2arm/run"), "s2arm/roots");
+            string runRoots = Path.Combine(Environment.GetEnvironmentVariable("S2A_RUN_ROOT") ?? Path.Combine(Environment.GetEnvironmentVariable("HOME"), ".raynex/run"), "raynex/roots");
             string mk8dPtr = Path.Combine(runRoots, "mk8d@现行");   // 现行是指针文件，内容 = 版本目录名（pack/orch/current.py）；没有 = 下面按无数据跳过
             string sysRoot = Environment.GetEnvironmentVariable("S2A_TEST_SYSTEMDATA") ?? Path.Combine(runRoots, File.Exists(mk8dPtr) ? File.ReadAllText(mk8dPtr).Trim() : "mk8d@无现行", "systemdata");
 

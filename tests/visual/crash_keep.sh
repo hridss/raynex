@@ -7,7 +7,7 @@
 #     （维护方工具 export HOME=$RRA/home），报告却写在真实用户家目录下——按 HOME 找必然找不到（10-26 只查了本机，也是没找到的原因之一）。
 #     单测用 CRASH_DIAG_DIRS（冒号分隔）换成假目录。
 #   证据放哪：派 gate-host（GATE_OUT 非空，tools/gate.sh 的结果目录，随 维护方工具 --pull 拉回本机）→ <仓库>/$GATE_OUT/crash/<标签>/；
-#     本机 → ${S2A_RUN_ROOT:-~/.s2arm/run}/s2arm/evidence/gate_crash/<月日-时分秒>_<标签>/（本机门禁的结果目录是临时的、跑完就删）。CRASH_KEEP_DIR 显式给了就用它
+#     本机 → ${S2A_RUN_ROOT:-~/.raynex/run}/raynex/evidence/gate_crash/<月日-时分秒>_<标签>/（本机门禁的结果目录是临时的、跑完就删）。CRASH_KEEP_DIR 显式给了就用它
 crash_keep() {
   local tag=$1 t0=$2 proc=$3; shift 3
   local real_home dirs d dest n=0 waited=0 f
@@ -16,7 +16,7 @@ crash_keep() {
   dirs=${CRASH_DIAG_DIRS:-/Library/Logs/DiagnosticReports:$real_home/Library/Logs/DiagnosticReports}
   if [ -n "${CRASH_KEEP_DIR:-}" ]; then dest=$CRASH_KEEP_DIR/$tag
   elif [ -n "${GATE_OUT:-}" ]; then dest=$(git rev-parse --show-toplevel 2> /dev/null || pwd)/$GATE_OUT/crash/$tag
-  else dest=${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/evidence/gate_crash/$(date +%m%d-%H%M%S)_$tag; fi
+  else dest=${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/evidence/gate_crash/$(date +%m%d-%H%M%S)_$tag; fi
   mkdir -p "$dest" || { echo "    | 崩溃证据：建不了目录 $dest"; return 1; }
   for f in "$@"; do [ -f "$f" ] && cp "$f" "$dest/" 2> /dev/null; done
   while :; do

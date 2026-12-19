@@ -3,7 +3,7 @@
 # mrs x18, tpidr_el0（#52）：改写器要把线程指针写进虚拟 x18 槽，不再记缺口。合成 NSO，约 5 秒：bash tests/rewriter_mrs_x18_test.sh
 # 期望按 AArch64 语义手写：原位 b 到跳板；跳板存三个临时寄存器 → 取 tpidr 槽的值 → 存进 x18 槽（键页偏移 0）→ 恢复 → 跳回下一条
 set -u; H=$(cd "$(dirname "$0")/.." && pwd); T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
-PY=${S2A_PY:-$HOME/.s2arm/venv/bin/python3}; [ -x "$PY" ] || PY=python3
+PY=${S2A_PY:-$HOME/.raynex/venv/bin/python3}; [ -x "$PY" ] || PY=python3
 REW=${REW:-$(python3 "$H/pack/rewriter.py" c-path 2>/dev/null | tail -1)}; [ -x "$REW" ] || { echo "不通 取不到 C 改写器"; exit 1; }
 mkdir -p "$T/exefs" "$T/c"
 $PY - "$T/exefs/main" <<'EOF'

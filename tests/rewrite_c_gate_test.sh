@@ -8,7 +8,7 @@
 [ "$(uname -s)" = Darwin ] && command -v xcrun > /dev/null || { echo "rewrite_c_gate：要 macOS + Xcode（xcrun / Mac 框架 / Metal），本机 $(uname -s) 没跑（环境未就绪）"; exit 75; }   # 12-08 Linux 影子：需 Mac 声明
 set -u
 H=$(cd "$(dirname "$0")/.." && pwd)
-PY=${S2A_PY:-$HOME/.s2arm/venv/bin/python3}   # 钉版解释器（lz4：rewrite_c_test 造 lz4 压缩输入）
+PY=${S2A_PY:-$HOME/.raynex/venv/bin/python3}   # 钉版解释器（lz4：rewrite_c_test 造 lz4 压缩输入）
 C=$("$PY" "$H/pack/rewriter.py" c-path 2>/dev/null | tail -1); [ -x "$C" ] || { echo "🔴 取不到出包 C 改写器（pack/rewriter.py c-path）"; exit 1; }
 rc=0
 REW=$C "$PY" "$H/tests/rewrite_c_test.py" || { echo "🔴 rewrite_c_test 没过（上面一行写明是产物差、退出码差还是超时）"; rc=1; }

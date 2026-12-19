@@ -6,7 +6,7 @@
 #   宿主直连层把本机见过的管线 / 配对 / 变体记在 ${DM_PSO_USER:-<文档根>/wire/<程序号>/pso_user.tsv}（graphics/nvn/host_adapt.m，只追加）；
 #   文档根 = S2A_DOCS（runtime/run_mac.sh 缺省局目录），没有才 ~/Documents（runtime/include/s2a_docs.h 同口径）。
 #   出包不再实时读这份活文件（不同机器读到的不同、出库途中还会被追加），改由这里并进 <种子目录>/<程序号>/mac_<本机名>.tsv（本机名见 pso_seed_mac_name）：
-#   先原有行、再补新行，按整行去重、不改原有行序（tmp + mv 写；没有新行不动文件）。种子目录 = S2A_PSO_SEED_DIR（缺省 <运行根>/s2arm/pso_seed，同 tools/dev_run.sh 的 pso_keep）。
+#   先原有行、再补新行，按整行去重、不改原有行序（tmp + mv 写；没有新行不动文件）。种子目录 = S2A_PSO_SEED_DIR（缺省 <运行根>/raynex/pso_seed，同 tools/dev_run.sh 的 pso_keep）。
 #   出包（graphics/tools/direct/run_knowledge.py）只读种子目录：Windows 出包机同步这一个目录就和 Mac 出同一个根。每款只打一行结果；读不到程序号 / 没有这份表只记一行、不判红。
 pso_seed_mac_name() {   # 本机名：macOS 的本地主机名（LocalHostName，不随网络变；hostname -s 换网会变成 bogon 之类），取不到退回 hostname -s；只留 [A-Za-z0-9_-]
   { scutil --get LocalHostName 2> /dev/null || hostname -s; } | head -1 | tr -c 'A-Za-z0-9_\n-' _
@@ -14,7 +14,7 @@ pso_seed_mac_name() {   # 本机名：macOS 的本地主机名（LocalHostName�
 pso_seed_merge() {   # pso_seed_merge <程序号（16 位十六进制）> <本机 pso_user.tsv>
   local tid=$1 src=$2 d dst n0 n1
   [ -s "$src" ] || { echo "管线种子来源：本机没有 ${src}（通用模式局 / 没建过管线），不拷"; return 0; }
-  d=${S2A_PSO_SEED_DIR:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/pso_seed}/$tid; dst=$d/mac_$(pso_seed_mac_name).tsv
+  d=${S2A_PSO_SEED_DIR:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/pso_seed}/$tid; dst=$d/mac_$(pso_seed_mac_name).tsv
   mkdir -p "$d" || { echo "管线种子来源：建不了 ${d}，不拷"; return 0; }
   n0=$(grep -ac . "$dst" 2> /dev/null); n0=${n0:-0}
   { [ ! -f "$dst" ] || cat "$dst"; cat "$src"; } | awk 'length($0) && !s[$0]++' > "$dst.tmp.$$" || { rm -f "$dst.tmp.$$"; echo "管线种子来源：写不了 ${dst}，不拷"; return 0; }
@@ -32,7 +32,7 @@ pso_seed_keep_mac() {
 }
 pso_seed_vk_spv() {   # pso_seed_vk_spv <程序号> <本机 vk/ 目录>：Vulkan 首遇现编存下的游戏 SPIR-V（<键>.spv）并进 <种子目录>/<程序号>/vk_spv/（已有同名不覆盖，11-05）
   local tid=$1 src=$2 d f n=0
-  d=${S2A_PSO_SEED_DIR:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/pso_seed}/$tid/vk_spv
+  d=${S2A_PSO_SEED_DIR:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/pso_seed}/$tid/vk_spv
   for f in "$src"/*.spv; do [ -s "$f" ] || continue; mkdir -p "$d" || return 0; [ -e "$d/${f##*/}" ] || { cp "$f" "$d/${f##*/}.tmp.$$" && mv "$d/${f##*/}.tmp.$$" "$d/${f##*/}" && n=$((n + 1)); }; done
   [ "$n" = 0 ] || echo "Vulkan 现编 SPIR-V：本机新收 ${n} 支 → ${d}"
 }

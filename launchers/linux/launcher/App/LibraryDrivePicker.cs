@@ -12,7 +12,7 @@ namespace S2Arm.Launcher;
 //   给「仍然用这里」（带 acceptFormat 重来），下面列出本机 NTFS / ReFS 盘和剩余空间作推荐，点一下就在那块盘上建游戏库（这次本来要搬现有游戏库的，照样搬过去）。
 //   游戏库页的状态卡和添加游戏弹窗里都显示（同一个失败，两处入口）。
 // 选盘模式（library_choose_drive）：玩家第一次建库、本机不止一块能放库的盘时，添加游戏弹窗先列出各盘和剩余空间、标出系统盘，
-//   玩家点哪块就建在哪块（系统盘仍是 %USERPROFILE%\S2Arm）。原先不问就建在系统盘用户目录，出过几款游戏就是几十 GB，玩家清 C 盘才发现。
+//   玩家点哪块就建在哪块（系统盘仍是 %USERPROFILE%\Raynex）。原先不问就建在系统盘用户目录，出过几款游戏就是几十 GB，玩家清 C 盘才发现。
 public sealed partial class EnvironmentWindow
 {
     /// <summary>选盘模式的「失败码」：还没建库、等玩家选盘（不是失败，借同一套字段和列表）</summary>
@@ -26,11 +26,11 @@ public sealed partial class EnvironmentWindow
 
     /// <summary>该不该先问玩家放哪块盘：没选过位置（无设置文件、缺省位置也没建好库）、用的是标准私有目录（--data-root 和测试不问）、
     ///   这次还没选过、本机能放库的盘不止一块。只有一块盘时照旧直接建，不多问一步</summary>
-    // 选盘页只给 Windows（按盘符分卷）；Linux 首启直接用 ~/S2Arm，要换位置在设置里换
+    // 选盘页只给 Windows（按盘符分卷）；Linux 首启直接用 ~/Raynex，要换位置在设置里换
     private bool NeedsLibraryDrive(string defaultLib) =>
         OperatingSystem.IsWindows()
         && !libraryDriveChosen && !File.Exists(LibraryPreference)
-        && SameFolder(privateRoot, LibraryPaths.StandardPrivateRoot)
+        && (SameFolder(privateRoot, LibraryPaths.StandardPrivateRoot) || SameFolder(privateRoot, LibraryPaths.LegacyStandardPrivateRoot))
         && !File.Exists(Path.Combine(defaultLib, ".s2arm-library.json"))
         && LibraryDrives().Count > 1;
 
@@ -111,7 +111,7 @@ public sealed partial class EnvironmentWindow
             var use = Action("library.drives.use", () =>
             {
                 libraryMoveFrom = libraryFailMoveFrom; libraryFailCode = null;
-                if (choose && system) { libraryDriveChosen = true; EnsureLibrary(() => { }); return; }   // 系统盘：照旧缺省库 %USERPROFILE%\S2Arm（被占时 setup 换到旁边）
+                if (choose && system) { libraryDriveChosen = true; EnsureLibrary(() => { }); return; }   // 系统盘：照旧缺省库 %USERPROFILE%\Raynex（被占时 setup 换到旁边）
                 if (choose) libraryDriveChosen = true;
                 ConnectLibrary(LibraryFolderOn(root));
             }, !libraryBusy);

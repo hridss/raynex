@@ -5,7 +5,7 @@
 # pinned host-RID SDK into the build cache (SHA-512 checked against Microsoft's release
 # metadata), then publishes cs/probe into build/android-cs/jniLibs so Gradle packages it.
 # NuGet restore needs network; everything else stays in S2A_BUILD_CACHE
-# (default $HOME/.cache/s2arm-build) and build/.
+# (default $HOME/.cache/raynex-build) and build/.
 set -euo pipefail
 cs_dir=$(cd "$(dirname "$0")" && pwd -P)
 repo_dir=$(cd "$cs_dir/../.." && pwd -P)
@@ -13,7 +13,7 @@ out=$repo_dir/build/android-cs
 # 可复现：托管编译把仓库根映射为固定虚拟路径。Roslyn 给 [GeneratedRegex] 的 file 局部类型名
 # 带源文件路径哈希（如 <RegexGenerator_g>F…__名字），不映射会随挂载目录/两路而变。
 pathmap=$repo_dir=/_/s2a
-cache=${S2A_BUILD_CACHE:-$HOME/.cache/s2arm-build}
+cache=${S2A_BUILD_CACHE:-$HOME/.cache/raynex-build}
 . "$repo_dir/android/tools/ndk_toolchain.sh"
 sdk_version=10.0.403   # compat/tree/global.json
 # Pinned SDK tarball per host RID; SHA-512 from Microsoft release metadata (builds.dotnet.microsoft.com).

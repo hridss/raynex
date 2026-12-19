@@ -632,7 +632,7 @@ class StageTest(unittest.TestCase):
                 seen.add(now)
 
     def test_index_tool_built_once_per_identity_then_reused(self):
-        # 期望手写：同一身份第一次编（dotnet build 一次、-o 到临时目录再改名成 <运行根>/s2arm/bin/romfs_index_<身份>），第二次不编、直接用；身份变了再编一次
+        # 期望手写：同一身份第一次编（dotnet build 一次、-o 到临时目录再改名成 <运行根>/raynex/bin/romfs_index_<身份>），第二次不编、直接用；身份变了再编一次
         calls = []
         def fake_run(args, **kw):
             command = [str(a) for a in args]
@@ -647,7 +647,7 @@ class StageTest(unittest.TestCase):
                  patch.object(stages, 'build_identity', side_effect=['aaaaaaaaaaaa', 'aaaaaaaaaaaa', 'bbbbbbbbbbbb']):
                 engine = stages.Stages(self.store)
                 first = engine._index_tool('dotnet', deps, log)
-                self.assertEqual(first, self.home / 'run/s2arm/bin/romfs_index_aaaaaaaaaaaa/romfs_index.dll')
+                self.assertEqual(first, self.home / 'run/raynex/bin/romfs_index_aaaaaaaaaaaa/romfs_index.dll')
                 self.assertEqual(len(calls), 1); self.assertIn('--no-restore', calls[0])
                 self.assertEqual(engine._index_tool('dotnet', deps, log), first)
                 self.assertEqual(len(calls), 1)
@@ -664,7 +664,7 @@ class StageTest(unittest.TestCase):
             out = Path(command[command.index('-o') + 1]); out.mkdir(parents=True)
             (out / 'romfs_index.dll').write_bytes(b'dll')
             return '', 0
-        binroot = self.home / 'run/s2arm/bin'
+        binroot = self.home / 'run/raynex/bin'
         now = __import__('time').time()
         for name, age in (('romfs_index_old000000001', 2 * 86400), ('romfs_index_old000000002', 2 * 86400), ('romfs_index_old000000003', 3 * 86400),
                           ('romfs_index_cur000000000.tmp.x1', 2 * 86400), ('romfs_index_peer00000000', 600), ('nx_unpack_old', 5 * 86400)):
@@ -766,7 +766,7 @@ class StageTest(unittest.TestCase):
     def test_real_index_core_structure_and_repeat_cache(self):
         initial = refresh.seed(self.store, '原创', self.source)
         tool = os.environ.get('S2A_ORCH_TEST_DOTNET') or shutil.which('dotnet')
-        # 运行根放常驻缓存：产品按身份把 romfs_index 编一次存在 <运行根>/s2arm/bin/romfs_index_<身份>（_index_tool，首次编 / 再次复用由
+        # 运行根放常驻缓存：产品按身份把 romfs_index 编一次存在 <运行根>/raynex/bin/romfs_index_<身份>（_index_tool，首次编 / 再次复用由
         #   test_index_tool_* 用替身单独测），运行根在临时目录里就每跑一次都现编（Mac 约 20 秒、Linux 主机更久）
         run_root = Path(os.environ.get('S2A_TEST_CACHE') or Path.home() / '.cache/s2a-test') / 'orch-stages-run'
         with patch.dict(os.environ, {'DOTNET': tool, 'S2A_PREBUILT_TOOLS': '', 'S2A_RUN_ROOT': str(run_root)}):

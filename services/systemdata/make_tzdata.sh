@@ -12,7 +12,7 @@ USE_BUNDLE=0
 if [ -z "${S2A_TZDATA_CACHE:-}" ] && [ "${1:-}" != --prepare-sources ] && [ -d "$BUNDLED" ]; then
   CACHE=$BUNDLED; USE_BUNDLE=1
 else
-  CACHE=${S2A_TZDATA_CACHE:-${HOME:?请设置 HOME 或 S2A_TZDATA_CACHE}/.cache/s2arm-build/tzdata}
+  CACHE=${S2A_TZDATA_CACHE:-${HOME:?请设置 HOME 或 S2A_TZDATA_CACHE}/.cache/raynex-build/tzdata}
 fi
 CODE=tzcode${TZ_VERSION}.tar.gz; DATA=tzdata${TZ_VERSION}.tar.gz
 check() {

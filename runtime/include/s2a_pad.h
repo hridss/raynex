@@ -62,7 +62,7 @@ int s2a_pad_cap(void);
 void s2a_vpad_set_cap(int n);
 extern void (*volatile s2a_pad_cap_hook)(void);   // 上限变化时调（可为空）
 
-// 分配玩家的顺序表（#520 E；启动器写 ~/Library/Application Support/S2Arm/pad-order.json，宿主读）：
+// 分配玩家的顺序表（#520 E；启动器写 ~/Library/Application Support/Raynex/pad-order.json，宿主读）：
 //   entry 依次是 P1、P2…——NS2 手柄写通道玩家号（ns2_player ≥ 0），系统手柄写名字 + 同名第几只（ns2_player = -1）；
 //   dropped = 分配时在线却没登记的手柄（保持连接、游戏不给玩家位；NS2 手柄写通道玩家号、系统手柄写名字 + 第几只；之后新连上的照常排在后面）
 enum { S2A_PAD_ORDER_MAX = 8, S2A_PAD_ORDER_UNLISTED = 100, S2A_PAD_ORDER_DROPPED = -1 };

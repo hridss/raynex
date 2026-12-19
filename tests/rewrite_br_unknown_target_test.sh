@@ -11,7 +11,7 @@
 # ①② dead / live × 苹果 / 安卓：退出码 3、缺口恰 1 条「0x104 br_x18」、产物照出（v0.3.1 拿不准不停：缺口点保持原指令）
 set -u; H=$(cd "$(dirname "$0")/.." && pwd); T=$(mktemp -d); trap 'rm -rf "$T"' EXIT; bad=0
 ck() { if eval "$2"; then echo "通 $1"; else echo "不通 $1"; bad=1; fi; }
-PY=${PY:-${S2A_PY:-$HOME/.s2arm/venv/bin/python3}}   # 改写器钉死的解释器（tools/rewriter-requirements.txt）
+PY=${PY:-${S2A_PY:-$HOME/.raynex/venv/bin/python3}}   # 改写器钉死的解释器（tools/rewriter-requirements.txt）
 REW=${REW:-$(python3 "$H/pack/rewriter.py" c-path 2>/dev/null | tail -1)}; [ -x "$REW" ] || { echo "不通 取不到 C 改写器（python3 pack/rewriter.py c-path）"; exit 1; }
 mk() { mkdir -p "$T/$1/exefs"; $PY - "$T/$1/exefs/main" "$1" <<'PYEOF'
 import struct, sys

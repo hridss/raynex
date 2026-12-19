@@ -4,7 +4,7 @@ set -euo pipefail
 H=$(cd "$(dirname "$0")" && pwd)
 R=$(cd "$H/../../../.." && pwd)
 . "$R/tools/toolchain.sh"
-PY=${S2A_PY:-$HOME/.s2arm/venv/bin/python3}
+PY=${S2A_PY:-$HOME/.raynex/venv/bin/python3}
 [ -x "$PY" ] || PY=python3
 for tool in glslangValidator spirv-cross; do command -v "$tool" >/dev/null; done
 OUT=${GL_GPU_OUT:-$R/build/gl-gpu-mip/current}

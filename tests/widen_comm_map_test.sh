@@ -7,7 +7,7 @@
 #   ④ 别的程序号、@nsobid 对：0x3000 → 不出
 # 期望：main:0x1000,main:0x1004。旧代码反证：没有 comm_map.py（红）
 set -u; H=$(cd "$(dirname "$0")/.." && pwd); T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
-PY=${S2A_PY:-$HOME/.s2arm/venv/bin/python3}; CM=${CM:-$H/graphics/widen/scan/comm_map.py}
+PY=${S2A_PY:-$HOME/.raynex/venv/bin/python3}; CM=${CM:-$H/graphics/widen/scan/comm_map.py}
 mkdir -p "$T/exefs" "$T/idx/p"
 "$PY" - "$T" <<'PYEOF'
 import struct, sys, os

@@ -3,7 +3,7 @@
 # 门禁覆盖：graphics/tools/shbake/pkz.py
 set -eu
 cd "$(dirname "$0")/.."
-PY=${S2A_PY:-${PY:-$HOME/.s2arm/venv/bin/python3}}
+PY=${S2A_PY:-${PY:-$HOME/.raynex/venv/bin/python3}}
 "$PY" -B - <<'PY'
 from pathlib import Path
 import sys

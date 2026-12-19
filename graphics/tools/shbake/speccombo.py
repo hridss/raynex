@@ -6,8 +6,8 @@
 #   出包 pack/stage_shaders.sh 先调本脚本，表放进每款包 shaders/spec_combos.tsv，运行时载入后在后台补预热。
 import glob, os, re, sys
 
-COL = os.environ.get('S2A_SHCOLLECT', os.path.join((os.environ.get('S2A_RUN_ROOT') or os.path.expanduser('~/.s2arm/run')), 's2arm/shcollect'))
-SD = os.environ.get('S2A_SCHED_DIR', os.path.join((os.environ.get('S2A_RUN_ROOT') or os.path.expanduser('~/.s2arm/run')), 's2arm/sched'))
+COL = os.environ.get('S2A_SHCOLLECT', os.path.join((os.environ.get('S2A_RUN_ROOT') or os.path.expanduser('~/.raynex/run')), 'raynex/shcollect'))
+SD = os.environ.get('S2A_SCHED_DIR', os.path.join((os.environ.get('S2A_RUN_ROOT') or os.path.expanduser('~/.raynex/run')), 'raynex/sched'))
 OUT = os.path.join(COL, '_combos', 'spec_combos.tsv')
 LINE = re.compile('特化组合 (v1(?: [0-9-]+){10})'.encode('utf-8'))
 

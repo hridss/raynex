@@ -11,7 +11,7 @@
 #   ⑤ 0x500 只有 3 档的表（1280,1600,1920 / 720,900,1080）→ 不出（不足 4 档）
 # 期望恰好 3 行（扫描器按偏移排序）。旧代码反证：SCAN=<旧 wide_scan.py> bash tests/widen_scan_fmov_restab_test.sh（旧扫描器三行都没有，红）
 set -u; H=$(cd "$(dirname "$0")/.." && pwd); T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
-PY=${S2A_PY:-$HOME/.s2arm/venv/bin/python3}; SCAN=${SCAN:-$H/graphics/widen/scan/wide_scan.py}
+PY=${S2A_PY:-$HOME/.raynex/venv/bin/python3}; SCAN=${SCAN:-$H/graphics/widen/scan/wide_scan.py}
 "$PY" - "$T/main" <<'PYEOF'
 import struct, sys
 NOP, RET = 0xd503201f, 0xd65f03c0

@@ -22,7 +22,7 @@
   没走到正常收局：设备状态未证，下一手取锁判留置（rc=3），不自动放行。
 - release 要持锁令牌（acquire 生成并记进 holder.json）：令牌不符拒放，防「别的会话顺手清场」。
 
-锁根：--root > S2A_ANDROID_LOCK_ROOT > $S2A_RUN_ROOT/android-devices > ~/.s2arm/run/android-devices。
+锁根：--root > S2A_ANDROID_LOCK_ROOT > $S2A_RUN_ROOT/android-devices > ~/.raynex/run/android-devices。
 
 acquire 退出码：0 取到；1 到时限没取到；2 起不了持锁进程 / 锁文件打不开；3 设备被留置。
 release 退出码：0 已放 / 本就空闲；2 令牌不符或锁被占但找不到持锁小进程（别硬删锁文件，查 ps）。
@@ -40,7 +40,7 @@ SERIAL_RE = re.compile(r"[A-Za-z0-9._:-]+")
 def lock_root():
     if os.environ.get("S2A_ANDROID_LOCK_ROOT"):
         return Path(os.environ["S2A_ANDROID_LOCK_ROOT"])
-    base = os.environ.get("S2A_RUN_ROOT") or os.path.expanduser("~/.s2arm/run")
+    base = os.environ.get("S2A_RUN_ROOT") or os.path.expanduser("~/.raynex/run")
     return Path(base) / "android-devices"
 
 

@@ -87,8 +87,8 @@ def main(argv: list[str]) -> int:
         sys.stderr.write("【红】没找到 .csproj：" + " ".join(argv) + "\n")
         return 1
     cache = cache_dir()
-    run_root = Path(os.environ.get("S2A_RUN_ROOT") or Path.home() / ".s2arm/run")
-    record = run_root / "s2arm/cache/nuget_prefetch" / (fingerprint(projects, dotnet) + ".list")
+    run_root = Path(os.environ.get("S2A_RUN_ROOT") or Path.home() / ".raynex/run")
+    record = run_root / "raynex/cache/nuget_prefetch" / (fingerprint(projects, dotnet) + ".list")
     if record.is_file():
         listed = [l for l in record.read_text().splitlines() if l]
         if listed and all((cache / l).is_dir() for l in listed):

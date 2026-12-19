@@ -8,7 +8,7 @@
 #   ⑤ 反证：旧逻辑（整文件 sha256 前 16 位）对 ② 的重签副本与原文件给出不同值，即旧锁认不出 App 自带的那份
 #   ⑥ versions.json 列了两个版本（打包机装了两份）→ 说不清带的是哪份 → unknown
 # 本机没有 spirv-cross 或 codesign 时跳过（退出 75 = 环境未就绪，不当绿；gate-host 与本机门禁都有，11-01 核；Linux 自检按 tools/contrib_tools.tsv 交 Mac 门禁）。
-set -u; H=$(cd "$(dirname "$0")/.." && pwd); PY=${S2A_PY:-$HOME/.s2arm/venv/bin/python3}; [ -x "$PY" ] || PY=python3
+set -u; H=$(cd "$(dirname "$0")/.." && pwd); PY=${S2A_PY:-$HOME/.raynex/venv/bin/python3}; [ -x "$PY" ] || PY=python3
 SC=$(command -v spirv-cross || true); [ -n "$SC" ] && command -v codesign > /dev/null || { echo "— 本机没有 spirv-cross / codesign，跳过 dmsh_sc_identity_test"; exit 75; }
 W=$(mktemp -d "${TMPDIR:-/tmp}/sc_id.XXXXXX"); trap 'rm -rf "$W"' EXIT
 LOCKV=$(awk -F'\t' '$1 == "spirv-cross" {print $2}' "$H/translator/dmsh_chain.lock")

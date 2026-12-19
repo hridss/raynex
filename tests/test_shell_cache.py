@@ -426,7 +426,7 @@ class ShellCache(unittest.TestCase):
         with patch.dict(os.environ, {"S2A_SHELL_CACHE": str(self.dest)}):
             self.assertEqual(cache.default_cache_dir(), self.dest)
         with patch.dict(os.environ, {"S2A_RUN_ROOT": str(self.parent)}, clear=True):
-            self.assertEqual(cache.default_cache_dir(), self.parent / "s2arm/cache/shell")
+            self.assertEqual(cache.default_cache_dir(), self.parent / "raynex/cache/shell")
 
 
 if __name__ == "__main__":

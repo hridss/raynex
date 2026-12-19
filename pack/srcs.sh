@@ -11,8 +11,8 @@
 #                              一个文件里有多个本体（11-05 索尼克×夏特：卡带里游戏 + 艺术集&原声集两个程序号）：--nacp-only 不带 --title-id 回 1「基础程序应恰好 1 个，实际 N」
 #                              （N ≥ 2）→ 改用 nx_unpack --inspect 按内容清单列出全部本体，每个程序号各出一行（同一路径多行，按程序号排序）、都进缓存；
 #                              调用方按程序号筛行，往 nx_unpack 传 --title-id=<程序号> 只取这一款。--inspect 读不出（退出 3）照旧记「-」不进缓存
-#                              结果按「路径 大小 修改时间（纳秒）」缓存在 S2A_SRC_IDS（缺省 run/s2arm/icons/.ids.tsv）；文件名一概不看（10-20 维护者定）
-# nx_unpack：S2A_NX_UNPACK 给了就用；没给按本树源码哈希取 run/s2arm/bin/nx_unpack_<哈希>/nx_unpack，没有就现编（编到 .tmp 再 mv，内容寻址、只读使用）——
+#                              结果按「路径 大小 修改时间（纳秒）」缓存在 S2A_SRC_IDS（缺省 run/raynex/icons/.ids.tsv）；文件名一概不看（10-20 维护者定）
+# nx_unpack：S2A_NX_UNPACK 给了就用；没给按本树源码哈希取 run/raynex/bin/nx_unpack_<哈希>/nx_unpack，没有就现编（编到 .tmp 再 mv，内容寻址、只读使用）——
 #   共享的旧 bin/nx_unpack 不认新参数（--aoc-only），合入后不重编就会让刷新全红
 _srcs_h=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 # .NET 运行时由本入口自己保证，不靠起任务的人记得 export（11-05：after_r2 v4 由 launchctl submit 起，环境只有系统 PATH、没有 DOTNET_ROOT，
@@ -29,9 +29,9 @@ fi
 [ -n "${DOTNET_ROOT:-}" ] && [ -x "$DOTNET_ROOT/dotnet" ] && ! command -v dotnet > /dev/null 2>&1 && export PATH="$DOTNET_ROOT:$PATH"
 nxu_path() {
   [ -n "${S2A_NX_UNPACK:-}" ] && { echo "$S2A_NX_UNPACK"; return; }
-  local h b; h=$(cat "$_srcs_h"/nx_unpack/*.cs "$_srcs_h"/nx_unpack/*.csproj "$_srcs_h"/../Directory.Build.props | "${S2A_PY:-python3}" -c 'import hashlib,sys; print(hashlib.sha256(sys.stdin.buffer.read()).hexdigest()[:12])'); b=${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/bin/nx_unpack_$h   # 摘要不用 shasum（Windows Git Bash 没有）
+  local h b; h=$(cat "$_srcs_h"/nx_unpack/*.cs "$_srcs_h"/nx_unpack/*.csproj "$_srcs_h"/../Directory.Build.props | "${S2A_PY:-python3}" -c 'import hashlib,sys; print(hashlib.sha256(sys.stdin.buffer.read()).hexdigest()[:12])'); b=${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/bin/nx_unpack_$h   # 摘要不用 shasum（Windows Git Bash 没有）
   if [ ! -x "$b/nx_unpack" ]; then
-    mkdir -p "$(dirname "$b")"   # 新机器上 run/s2arm/bin 还不存在：不建的话编译日志写不进、编译一行都没跑（10-23 Spare-host 全新机器实测）
+    mkdir -p "$(dirname "$b")"   # 新机器上 run/raynex/bin 还不存在：不建的话编译日志写不进、编译一行都没跑（10-23 Spare-host 全新机器实测）
     rm -rf "$b.tmp.$$"; dotnet build -c Release "$_srcs_h/nx_unpack" -o "$b.tmp.$$" > "$b.build.log" 2>&1 && mv "$b.tmp.$$" "$b" 2>/dev/null || rm -rf "$b.tmp.$$"
   fi
   echo "$b/nx_unpack"
@@ -54,7 +54,7 @@ PY
 }
 src_ident() { python3 -c 'import os,sys
 for p in sys.argv[1:]: s = os.stat(p); print(s.st_size, s.st_mtime_ns, s.st_ctime_ns, s.st_ino)' "$@"; }   # 纳秒级：同一秒里原地改写（inode 不变）也认得出
-SRC_DIR=${S2A_GAME_SRC:-$HOME/Downloads}; SRC_IDS=${S2A_SRC_IDS:-${S2A_ICONS:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/icons}/.ids.tsv}
+SRC_DIR=${S2A_GAME_SRC:-$HOME/Downloads}; SRC_IDS=${S2A_SRC_IDS:-${S2A_ICONS:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/icons}/.ids.tsv}
 prog_id() {
   local id; id=$(awk -F'\t' '$1 == "title_id" {print toupper($2)}' "$1/unpack.tsv" 2>/dev/null)
   # 没有 unpack.tsv：按 main.npdm 格式取（META +0x70 指的 ACI0 +0x10），与 tools/addr_need.py npdm_program 同一份实现；不 find 第一处 ACI0（标题名 / ACID 签名里可能碰巧有这四个字节）

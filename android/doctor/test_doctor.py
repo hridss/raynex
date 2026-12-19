@@ -706,10 +706,10 @@ class LayoutTest(unittest.TestCase):
 
     def roots(self, cs=False, ssl=False):
         if cs:
-            self.change('cs/build.sh', 'cache=${S2A_BUILD_CACHE:-$HOME/.cache/s2arm-build}\n', '')
+            self.change('cs/build.sh', 'cache=${S2A_BUILD_CACHE:-$HOME/.cache/raynex-build}\n', '')
             self.change('cs/build.sh', '$cache/dotnet/$sdk_version', '/cache/dotnet/$sdk_version')
         if ssl:
-            self.change('openssl/build.sh', 'cache_root=${S2A_BUILD_CACHE:-$HOME/.cache/s2arm-build}\n', '')
+            self.change('openssl/build.sh', 'cache_root=${S2A_BUILD_CACHE:-$HOME/.cache/raynex-build}\n', '')
             self.change('openssl/build.sh', '$cache_root/', '/cache/')
 
     def assert_pins(self):
@@ -777,17 +777,17 @@ class LayoutTest(unittest.TestCase):
                          '$(choose_cache)', '$unknown', '/other'):
                 with self.subTest(name=name, expr=expr):
                     p.write_text(original.replace(
-                        var + '=${S2A_BUILD_CACHE:-$HOME/.cache/s2arm-build}', var + '=' + expr))
+                        var + '=${S2A_BUILD_CACHE:-$HOME/.cache/raynex-build}', var + '=' + expr))
                     with self.assertRaises(ValueError): d.requirements(self.repo)
-            p.write_text(original.replace(var + '=${S2A_BUILD_CACHE:-$HOME/.cache/s2arm-build}\n', ''))
+            p.write_text(original.replace(var + '=${S2A_BUILD_CACHE:-$HOME/.cache/raynex-build}\n', ''))
             with self.assertRaises(ValueError): d.requirements(self.repo)
             p.write_text(original)
 
     def test_reassigned_cache_and_version_sources_rejected(self):
         for name, var, value in (
-                ('cs/build.sh', 'cache', '${S2A_BUILD_CACHE:-$HOME/.cache/s2arm-build}'),
-                ('openssl/build.sh', 'cache_root', '${S2A_BUILD_CACHE:-$HOME/.cache/s2arm-build}'),
-                ('codecs/build.sh', 'cache_root', '${S2A_BUILD_CACHE:-$HOME/.cache/s2arm-build}'),
+                ('cs/build.sh', 'cache', '${S2A_BUILD_CACHE:-$HOME/.cache/raynex-build}'),
+                ('openssl/build.sh', 'cache_root', '${S2A_BUILD_CACHE:-$HOME/.cache/raynex-build}'),
+                ('codecs/build.sh', 'cache_root', '${S2A_BUILD_CACHE:-$HOME/.cache/raynex-build}'),
                 ('cs/build.sh', 'DOTNET_ROOT', '$cache/dotnet/$sdk_version'),
                 ('openssl/build.sh', 'cache', '$cache_root/openssl/$version-ndk29-api$api'),
                 ('codecs/opus-build.sh', 'target', '$cache_root/codecs/opus-$opus_ver-$key'),

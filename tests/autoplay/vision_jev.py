@@ -6,7 +6,7 @@
 #   playable = p_play ≥ 0.5；自动玩家只在 playable 且宿主读数到场景量级时打 MARK（双证），模型不单独判过。
 # 把握（confidence）< S2A_JEV_MIN_CONF（缺省 0.6）退出码 3（vision.sh 再问一次，仍不够就退到 claude CLI）。
 # 选 TOUCH（这页要点触 / 指针，#196）：选择题给不出坐标，退出码 4，vision.sh 交 claude CLI 定坐标。
-# 外发范围：只发这一张截图（游戏出图帧）+ 固定目标说明与选项表；不发游戏文件 / 存档 / prod.keys。密钥只从仓库外 ~/.s2arm/.secrets/openrouter.key 读，不打印、不写日志 / 局目录 / 命令行。每次调用的模型名、耗时、费用写 <回答.json>.log。
+# 外发范围：只发这一张截图（游戏出图帧）+ 固定目标说明与选项表；不发游戏文件 / 存档 / prod.keys。密钥只从仓库外 ~/.raynex/.secrets/openrouter.key 读，不打印、不写日志 / 局目录 / 命令行。每次调用的模型名、耗时、费用写 <回答.json>.log。
 import base64, io, json, os, sys, time, urllib.error, urllib.request
 
 
@@ -58,7 +58,7 @@ questions = {
 body = {"model": os.environ.get("S2A_JEV_MODEL", "~typesafe/jev-latest"),
         "state": [goal, {"type": "image_url", "image_url": {"url": img_url(png)}}],
         "questions": questions}
-key = open(os.path.expanduser("~/.s2arm/.secrets/openrouter.key")).read().strip()
+key = open(os.path.expanduser("~/.raynex/.secrets/openrouter.key")).read().strip()
 req = urllib.request.Request("https://openrouter.ai/api/alpha/decisions", data=json.dumps(body).encode(),
                              headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"})
 t0 = time.time()

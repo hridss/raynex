@@ -97,5 +97,5 @@ DEVELOPER_DIR=<Xcode>/Contents/Developer swift test --scratch-path <产物目录
 
 - 编译：`xcodebuild -scheme S2ArmShellUI-Package -destination 'generic/platform=tvOS'`，要装了 tvOS 平台的 Xcode（本机 Xcode 27.1 / 27.0 有 tvOS 27.0 SDK；缺省的 Xcode 26.6 没装 tvOS 平台组件，报「tvOS 26.5 is not installed」）。
 - 库界面：`S2ArmShellHostView` 在 tvOS 上挂 `TVLibraryView`；焦点由系统焦点引擎移动，`ShellFocusTarget` 只画焦点框、按 iOS 同一套焦点 id 接「把焦点交给我」的请求。
-- 文档根：tvOS 不让写 Documents，容器文档根是 `<家>/Library/Caches/S2Arm`（`S2ArmShellHost/S2ArmContainer.swift`，与宿主 `runtime/include/s2a_docs.h` 的 `S2A_CONTAINER_DOCS_REL` 同值），资源包在 `<文档根>/games/<程序号>/资源包`。
+- 文档根：tvOS 不让写 Documents，容器文档根是 `<家>/Library/Caches/Raynex`（`S2ArmShellHost/S2ArmContainer.swift`，与宿主 `runtime/include/s2a_docs.h` 的 `S2A_CONTAINER_DOCS_REL` 同值），资源包在 `<文档根>/games/<程序号>/资源包`。
 - 存档持久化：Caches 会被系统清、免费 Apple ID 没有 iCloud；云存档的「云端」在 tvOS 上换成本机偏好存储（`launchers/shared/SaveSync` 的 `DeviceSaveStore`，LZFSE 压缩、合计 900 KB 以内进偏好、超了落 `Library/Preferences/tv-saves/`；做法借 TVPort，MIT）。触发点同 iOS：起局前 `s2a_shell_cloud_sync_vc`、切后台 `s2a_shell_cloud_upload_background`。

@@ -68,7 +68,7 @@ jobs:
         with:
           path: |
             ~/.cache/s2a-ccache
-            ~/.cache/s2arm
+            ~/.cache/raynex
           key: android-vk-${{ matrix.shard }}-${{ github.sha }}
           restore-keys: |
             android-vk-${{ matrix.shard }}-
@@ -100,7 +100,7 @@ jobs:
         with:
           path: |
             ~/.cache/s2a-ccache
-            ~/.cache/s2arm
+            ~/.cache/raynex
           key: android-vk-${{ matrix.shard }}-${{ github.sha }}
       - name: 档红 / 超时时上传档日志（sim_tiers 失败时把日志留在 $RUNNER_TEMP/s2a-vk-sim.*）
         if: failure() || cancelled()

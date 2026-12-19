@@ -59,7 +59,7 @@ var androidEntryProbe = args.Length > 0 && args[0] == "--android-entry-probe";
 if (androidEntryProbe || welcomeMetalProbe || buildRouteProbe || dismissProbe || installActionProbe || detailsProbe || consoleProbe || updateExportProbe || walkProbe || confirmProbe || coverProbe || endJobProbe || packMutexProbe || controlBuildProbe) args = args[1..];
 var outDir = args.Length > 0 ? args[0] : Path.Combine(
     Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-    ".s2arm/run/s2arm/cmdr/evidence/launcher/win");
+    ".raynex/run/raynex/cmdr/evidence/launcher/win");
 Directory.CreateDirectory(outDir);
 
 // 顶部选中游戏按钮断言（v0.4.5 修；0.6.4 改成「更新 / 导出」两件事）：有横图 / 无横图两个分支里都要找得到「导出…」、找不到「推到 iPhone」「导出自签包」；不通过时末尾退出 1

@@ -14,7 +14,7 @@
 enum { S2A_SIGN_OK = 0, S2A_SIGN_NO_CERT = 1, S2A_SIGN_OTHER_TEAM = 2, S2A_SIGN_REPLACED = 3, S2A_SIGN_OLD_FORMAT = 4, S2A_SIGN_COMPUTER = 5, S2A_SIGN_NOT_APP_CERT = 6,
        S2A_SIGN_APPID_MISMATCH = 7 };
 
-static NSString *idir(const char *home) { return [@(home) stringByAppendingPathComponent:@"Library/Application Support/S2Arm/identity"]; }
+static NSString *idir(const char *home) { return [@(home) stringByAppendingPathComponent:@"Library/Application Support/Raynex/identity"]; }
 static NSDictionary *read_json(NSString *p) {
     NSData *d = [NSData dataWithContentsOfFile:p]; id o = d ? [NSJSONSerialization JSONObjectWithData:d options:0 error:nil] : nil;
     return [o isKindOfClass:NSDictionary.class] ? o : nil;

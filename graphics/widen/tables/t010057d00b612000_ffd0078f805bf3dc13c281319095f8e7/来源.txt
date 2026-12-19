@@ -1,4 +1,4 @@
-10-25 候选点集：auto_table 探测出 main 8 点 + sdk 39 点（~/.s2arm/run/s2arm/widen/auto2/t010057d00b612000_ffd0078f805bf3dc13c281319095f8e7/handheld.log 的「probe 点集」行），
+10-25 候选点集：auto_table 探测出 main 8 点 + sdk 39 点（~/.raynex/run/raynex/widen/auto2/t010057d00b612000_ffd0078f805bf3dc13c281319095f8e7/handheld.log 的「probe 点集」行），
 wide_scan 另出的 asp 点 main:0x1f3af4 也算在内。本表取 main-only 变体 9 点（1 asp + 8 movz）：
 main:0x1f3af4(asp)、0x33f508、0x33f878、0x340c90、0x3419e0、0x341a0c、0x3518ac、0x3fa6fc、0x402244。
 另一份 main+sdk 变体 58 点（9 main + 49 sdk）没采用：sdk 这 49 点改动面大得多、没有单独验，main 这 9 点已经能让画面满宽。

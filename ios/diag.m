@@ -7,7 +7,7 @@
 //   Documents/diag 只留最近 3 个（Mac 前端「拉回诊断」能拉到）。
 #include <dlfcn.h>
 #import <UIKit/UIKit.h>
-#include "s2a_docs.h"   // s2a_container_docs：容器文档根（Apple TV 在 Library/Caches/S2Arm）
+#include "s2a_docs.h"   // s2a_container_docs：容器文档根（Apple TV 在 Library/Caches/Raynex）
 #import "s2a_l10n.h"
 #import <MetricKit/MetricKit.h>
 #import <Metal/Metal.h>

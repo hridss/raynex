@@ -185,7 +185,7 @@ def _refs(path, by_name, direct):
             if not hit:   # 相对某个目录写的（services/ 下跑的 opus/build.sh）：末两段只对上仓库里唯一一个文件才认
                 m = TAIL2.get('/'.join(ps[-2:]), ())
                 if len(m) == 1: hit = m[0]
-        # 带目录、所在目录名仓库里根本没有的（部署出去的运行时副本：run/s2arm/bin/train-now/train.sh）不是仓库依赖，不按文件名猜
+        # 带目录、所在目录名仓库里根本没有的（部署出去的运行时副本：run/raynex/bin/train-now/train.sh）不是仓库依赖，不按文件名猜
         #   （10-29 列车线：tools/ledger_post.sh 调部署的列车副本，按文件名挂到 tools/train.sh，72 个单测经它被推到，改列车一批跑 79 个单测）
         #   只认至少两层目录、末两段以上没有任何后缀是仓库路径的写法；「$HERE/x.c」「$TOOLS/dev_run.sh」这类变量加文件名照旧按文件名认
         if not hit and t.count('/') >= 2 and t.split('/')[-2] not in DIRNAMES \

@@ -1,7 +1,7 @@
 #!/bin/bash
-# 门禁本机：gate-host 的 ~/.s2arm/venv 没有 fonttools / skia-pathops，也没有生成产物 run/s2arm/openfonts（10-23 用户体验线实测 ModuleNotFoundError + 目录不存在）；本机都有
+# 门禁本机：gate-host 的 ~/.raynex/venv 没有 fonttools / skia-pathops，也没有生成产物 run/raynex/openfonts（10-23 用户体验线实测 ModuleNotFoundError + 目录不存在）；本机都有
 # 开源替代共享字体单测（秒级、不联网）：bash tests/openfonts_test.sh [产物目录]
-# 产物目录缺省 ~/.s2arm/run/s2arm/openfonts（先跑 pack/fonts/make_open_fonts.py <目录>）；没有产物、或解释器缺依赖，直接报红，不跳过。
+# 产物目录缺省 ~/.raynex/run/raynex/openfonts（先跑 pack/fonts/make_open_fonts.py <目录>）；没有产物、或解释器缺依赖，直接报红，不跳过。
 # 期望值都不经被测代码算出：
 #   ① 编码夹具：8 字节 TTF「00 01 00 00 41 42 43 44」手算 → 36f81a1e 4962180e 49631806 08205b42
 #      （字0 = 0x18029a7f^0x06186249；字1 = 字节反序(8)^key；其后逐 4 字节小端 ^key）；长度非 4 倍数要拒
@@ -14,8 +14,8 @@
 #   ⑥ Ryujinx 装载的 6 个（不含 ext2）文件字节数之和 ≤ 0x1100000（Horizon.FontSize；文件 = 8 字节头 + TTF，恰是共享内存占用）
 set -u
 H=$(cd "$(dirname "$0")/.." && pwd)
-PY=${S2A_PY:-$HOME/.s2arm/venv/bin/python3}
-OUT=${1:-${S2A_RUN_ROOT:-$HOME/.s2arm/run}/s2arm/openfonts}
+PY=${S2A_PY:-$HOME/.raynex/venv/bin/python3}
+OUT=${1:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/openfonts}
 [ -x "$PY" ] || { echo "不通 解释器 $PY 不存在"; exit 1; }
 "$PY" -c 'import fontTools, pathops' 2> /dev/null || { echo "不通 $PY 缺 fonttools / skia-pathops（pip install -r pack/fonts/requirements.txt）"; exit 1; }
 [ -d "$OUT" ] || { echo "不通 产物目录 ${OUT} 不存在（先跑 pack/fonts/make_open_fonts.py ${OUT}）"; exit 1; }

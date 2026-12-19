@@ -5,7 +5,7 @@ H=$(cd "$(dirname "$0")" && pwd)
 R=$(cd "$H/../../../.." && pwd)
 . "$R/tools/toolchain.sh"
 export LIBRARY_PATH="/opt/homebrew/opt/openssl@3/lib:/opt/homebrew/opt/brotli/lib${LIBRARY_PATH:+:$LIBRARY_PATH}"
-PY=${S2A_PY:-$HOME/.s2arm/venv/bin/python3}
+PY=${S2A_PY:-$HOME/.raynex/venv/bin/python3}
 [ -x "$PY" ] || PY=python3
 for tool in glslangValidator spirv-cross; do command -v "$tool" >/dev/null; done
 GL_DS_BASELINE=0

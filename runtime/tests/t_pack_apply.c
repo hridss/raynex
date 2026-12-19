@@ -190,7 +190,7 @@ static void s2arm_cases(const char *T) {
     if (!zstd_pick()) { printf("（跳过 .s2arm 导入：本机既没有 zstd 命令行也没有 Python zstd 模块）\n"); return; }
     char docs[1024], c[2400], src[1200], g[17], base[1200], p[2400]; snprintf(docs, sizeof docs, "%s/s2h/Documents", T);
     snprintf(c, sizeof c, "mkdir -p '%s/放这里导入'", docs); CHECK(sh(c) == 0, "布置 .s2arm 文档根");
-    snprintf(base, sizeof base, "%s/s2h/Library/Application Support/S2Arm/games/0100ABCDE0000000", T);
+    snprintf(base, sizeof base, "%s/s2h/Library/Application Support/Raynex/games/0100ABCDE0000000", T);
     snprintf(src, sizeof src, "%s/a.s2arm", T); s2arm_pack(T, src, "s2arm.json", NULL);
     int rc = s2a_s2arm_import(docs, src, g, sizeof g);
     CHECK(rc == 0 && !strcmp(g, "0100ABCDE0000000"), "① 导入：返回 %d、游戏号「%s」（期望 0、0100ABCDE0000000）", rc, g);
@@ -200,7 +200,7 @@ static void s2arm_cases(const char *T) {
     CHECK(s2arm_read_is(p, "{\"dir\": \"v-0123456789abcdef-s2arm\",\"schema\": 1, \"title_id\": \"0100ABCDE0000000\", \"team\": null}"), "① 清单补上 dir 换上");
     snprintf(p, sizeof p, "%s/资源包/index.tsv", base); CHECK(s2arm_read_is(p, "shaders/a\t1\t-\n"), "① 派生件 index.tsv 进了资源包");
     snprintf(p, sizeof p, "%s/资源包/ctl/control.nacp", base); CHECK(s2arm_read_is(p, "N"), "① 派生件 ctl/control.nacp 进了资源包");
-    snprintf(c, sizeof c, "ls -a '%s/s2h/Library/Application Support/S2Arm' | grep -c s2arm-import", T); CHECK(sh(c) != 0, "① 临时 tar 不留");
+    snprintf(c, sizeof c, "ls -a '%s/s2h/Library/Application Support/Raynex' | grep -c s2arm-import", T); CHECK(sh(c) != 0, "① 临时 tar 不留");
     // ② 拷了一半：截掉后半
     { char half[1200]; snprintf(half, sizeof half, "%s/half.s2arm", T); struct stat st; stat(src, &st);
       snprintf(c, sizeof c, "head -c %lld '%s' > '%s'", (long long)st.st_size / 2, src, half); sh(c);
@@ -288,7 +288,7 @@ static void pair_cases(const char *T) {
     if (!zstd_pick()) { printf("（跳过配对：本机没有 zstd）\n"); return; }
     char R[1024]; snprintf(R, sizeof R, "%s", __FILE__); char *cut = strstr(R, "runtime/tests/"); if (cut) *cut = 0; if (!R[0]) strcpy(R, "./");
     char P[1100], docs[1200], in[1300], c[4096], base[1400]; snprintf(P, sizeof P, "%s/pair", T); snprintf(docs, sizeof docs, "%s/Documents", P);
-    snprintf(in, sizeof in, "%s/放这里导入", docs); snprintf(base, sizeof base, "%s/Library/Application Support/S2Arm/games", P);
+    snprintf(in, sizeof in, "%s/放这里导入", docs); snprintf(base, sizeof base, "%s/Library/Application Support/Raynex/games", P);
     snprintf(c, sizeof c, "mkdir -p '%s' '%s/src' && head -c 3000 /dev/urandom > '%s/src/npdm' && printf x > '%s/src/sh' && printf 'exefs/main.npdm\t%s/src/npdm\nshaders/a.metallib\t%s/src/sh\n' > '%s/src/others.tsv'", in, P, P, P, P, P, P);
     CHECK(sh(c) == 0, "配对：布置夹具");
     #define IMG(g, pk, name) (snprintf(c, sizeof c, "python3 '%spack/img.py' build - '%s/src/others.tsv' '%s/%s' --gid %s --pack-id %s > /dev/null", R, P, in, name, g, pk), sh(c) == 0)
@@ -631,16 +631,16 @@ int main(void) {
         c.source = S2A_LCTX_FILE;
         CHECK(s2a_import_docs_pick(&c, 1, "/proc/Documents", out, sizeof out) == 0, "单款文件来源（构造期写了 S2A_GAME_DATA）：不查（同原先）");
         CHECK(s2a_import_docs_pick(NULL, 0, "/proc/Documents", out, sizeof out) == 1 && !strcmp(out, "/proc/Documents"), "上下文不可用、没设 S2A_GAME_DATA：查进程级 Documents");
-        // 游戏库按款判（多款容器，资源包在 Library/Application Support/S2Arm/games/<游戏号>/资源包，v0.3.0）：资源包不在 → 没有资源；放好完整资源包 → 就绪；游戏号带 / 或以 . 开头 → 按没有资源（不进路径）
+        // 游戏库按款判（多款容器，资源包在 Library/Application Support/Raynex/games/<游戏号>/资源包，v0.3.0）：资源包不在 → 没有资源；放好完整资源包 → 就绪；游戏号带 / 或以 . 开头 → 按没有资源（不进路径）
         char h[1024], pd[1100], cmd[4096]; snprintf(h, sizeof h, "%s/home", T); snprintf(pd, sizeof pd, "%s/Documents", h);
         CHECK(s2a_import_state_game(pd, "0100FD70134FA000") == 2, "本款资源包不在 → S2A_IMPORT_NONE(2)");
-        snprintf(cmd, sizeof cmd, "mkdir -p %1$s && cd %1$s && mkdir -p 'Library/Application Support/S2Arm/games/0100FD70134FA000/资源包'/exefs && printf x > 'Library/Application Support/S2Arm/games/0100FD70134FA000/资源包'/exefs/main.npdm && "
-            "printf 'exefs/main.npdm\t1\tx\n' > 'Library/Application Support/S2Arm/games/0100FD70134FA000/资源包'/index.tsv && printf '{}' > 'Library/Application Support/S2Arm/games/0100FD70134FA000/资源包'/manifest.json", h);
+        snprintf(cmd, sizeof cmd, "mkdir -p %1$s && cd %1$s && mkdir -p 'Library/Application Support/Raynex/games/0100FD70134FA000/资源包'/exefs && printf x > 'Library/Application Support/Raynex/games/0100FD70134FA000/资源包'/exefs/main.npdm && "
+            "printf 'exefs/main.npdm\t1\tx\n' > 'Library/Application Support/Raynex/games/0100FD70134FA000/资源包'/index.tsv && printf '{}' > 'Library/Application Support/Raynex/games/0100FD70134FA000/资源包'/manifest.json", h);
         CHECK(sh(cmd) == 0, "造本款资源包失败");
         CHECK(s2a_import_state_game(pd, "0100FD70134FA000") == 0, "本款资源包完整 → S2A_IMPORT_READY(0)");
         CHECK(s2a_import_state_game(pd, "0100C2500FC20000") == 2, "另一款没放 → 不受这款影响");
         CHECK(s2a_import_state_game(NULL, "0100FD70134FA000") == 2 && s2a_import_state_game(pd, "../x") == 2 && s2a_import_state_game(pd, ".hid") == 2 && s2a_import_state_game(pd, "") == 2, "不合规游戏号 → 按没有资源");
-        snprintf(cmd, sizeof cmd, "rm %s/'Library/Application Support/S2Arm/games/0100FD70134FA000/资源包'/exefs/main.npdm", h); sh(cmd);
+        snprintf(cmd, sizeof cmd, "rm %s/'Library/Application Support/Raynex/games/0100FD70134FA000/资源包'/exefs/main.npdm", h); sh(cmd);
         CHECK(s2a_import_state_game(pd, "0100FD70134FA000") == 3, "缺 main.npdm（Duo 那种没导完）→ S2A_IMPORT_BROKEN(3)");
         // 库界面快判：.applied 等于清单的 index_sha256 就不逐文件核（主线程上 10 万文件要几秒）；不等 / 没有 .applied 退回完整核对；非法游戏号同完整判据
         { char qc[4096], qr[2300], qd[2300]; snprintf(qd, sizeof qd, "%s/games/0100FD70134FA000", pd); s2a_pack_root(qr, sizeof qr, qd);   // 资源包根（v0.3.0 在 Library 下）
@@ -867,7 +867,7 @@ int main(void) {
         char sp2[1500]; snprintf(sp2, sizeof sp2, "%s/放这里导入/Game.s2arm", Ds); s2arm_pack(T, sp2, "s2arm.json", NULL);
         int lfd = open(lg, O_WRONLY | O_CREAT | O_TRUNC, 0644), keep = g_s2a_logfd; g_s2a_logfd = lfd;
         int placed = s2a_img_scan(Ds); g_s2a_logfd = keep; close(lfd);
-        snprintf(c, sizeof c, "test \"$(grep -c '没有着色器库' '%s')\" = 0 && grep -q '^shaders/a' '%s/../Library/Application Support/S2Arm/games/0100ABCDE0000000/资源包/index.tsv'", lg, Ds);
+        snprintf(c, sizeof c, "test \"$(grep -c '没有着色器库' '%s')\" = 0 && grep -q '^shaders/a' '%s/../Library/Application Support/Raynex/games/0100ABCDE0000000/资源包/index.tsv'", lg, Ds);
         const char *s2a_img_scan_noshaders(void);
         CHECK(placed == 2 && sh(c) == 0 && !*s2a_img_scan_noshaders(), "⑭s .s2arm + .img 同文件夹：认领 %d 个（期望 2）、不报没有着色器库、index.tsv 留着色器行（界面文件名「%s」）", placed, s2a_img_scan_noshaders()); }
       // ⑭i 0.6.0 截掉导入本体里重复的派生件：导出格式的 .img（pack/img.py export：电脑资源包的 game.img + 尾部追加 shaders/、game.imgmap 进目录表）导入并解开后，
@@ -993,7 +993,7 @@ int main(void) {
         if (zstd_pick()) { char S5[1400], pg[1600], cat[1700]; struct stat ks; snprintf(S5, sizeof S5, "%s/ext_prog/sub", T);
           snprintf(c, sizeof c, "mkdir -p '%s'", S5); sh(c);
           char sp[1500]; snprintf(sp, sizeof sp, "%s/某游戏.s2arm", S5); s2arm_pack(T, sp, "s2arm.json", NULL);
-          snprintf(pg, sizeof pg, "%s/exth/Library/Application Support/S2Arm/games/0100ABCDE0000000/program", T); snprintf(cat, sizeof cat, "%s/catalogue.json", pg);
+          snprintf(pg, sizeof pg, "%s/exth/Library/Application Support/Raynex/games/0100ABCDE0000000/program", T); snprintf(cat, sizeof cat, "%s/catalogue.json", pg);
           snprintf(S5, sizeof S5, "%s/ext_prog", T);
           int k1 = s2a_img_scan_source(E, S5, "src5", NULL);
           CHECK(k1 == 1 && stat(cat, &ks) == 0 && stat(sp, &ks) == 0, "⑮k 程序件导进 App（返回 %d）、盘上的 .s2arm 还在", k1);
@@ -1146,10 +1146,10 @@ int main(void) {
       snprintf(c2, sizeof c2, "cd '%s/资源包' && rm -f .incoming/*.tar .applied && printf img > game.img && printf 'exefs/main.npdm\t1\tx\ngame.img\t3\tx\n' > index.tsv && printf '' > manifest.json", D);
       CHECK(sh(c2) == 0, "造 IMG 清单置空夹具失败");
       int st2 = s2a_import_state(D); CHECK(st2 != 0, "剃刀 #29：有 game.img、清单被置空 → 闸门不判就绪（实际 %d）", st2); }
-    // 多款容器第一次装一款：本款文档根 <容器>/Documents/games/<游戏号>/ 还不在，资源包在 <容器>/Library/Application Support/S2Arm/games/<游戏号>/资源包。
+    // 多款容器第一次装一款：本款文档根 <容器>/Documents/games/<游戏号>/ 还不在，资源包在 <容器>/Library/Application Support/Raynex/games/<游戏号>/资源包。
     //   期望解开成功且 unpack.log 建在文档根、带完成行「.applied = <清单 sha>」（电脑端 tools/push_pack.py 只认这一行；旧代码日志建不了，电脑端白等 180 秒误报）
     { char cdocs[1100], croot[1300]; snprintf(cdocs, sizeof cdocs, "%s/ctr/Documents/games/0100000000000002", T);
-      snprintf(croot, sizeof croot, "%s/ctr/Library/Application Support/S2Arm/games/0100000000000002/资源包", T);
+      snprintf(croot, sizeof croot, "%s/ctr/Library/Application Support/Raynex/games/0100000000000002/资源包", T);
       snprintf(c, sizeof c, "mkdir -p '%s' && printf '{\"index_sha256\":\"cc02\"}' > '%s/manifest.json' && printf '" NPDM_ROW "' > '%s/index.tsv'", croot, croot, croot);
       CHECK(sh(c) == 0, "造多款容器夹具失败"); put_npdm(croot);
       CHECK(s2a_pack_apply(cdocs) == 0, "多款容器文档根不在：资源包应照样解开（%s）", s2a_pack_apply_failure());
@@ -1216,7 +1216,7 @@ int main(void) {
                  " echo save > \"$d/S2A/ryujinx/bis/user/save/1/data\"; mkdir -p '%s/ref'; cp -R \"$d/资源包\" '%s/ref/pack'; cp -R \"$d/S2A\" '%s/ref/S2A'", P, base, base, base);
         CHECK(sh(c) == 0, "⑮ 造旧布局夹具");
         char G1[1300]; snprintf(G1, sizeof G1, "%s/games/0100AAAA00000001", P);
-        char N1[1500]; snprintf(N1, sizeof N1, "%s/Library/Application Support/S2Arm/games/0100AAAA00000001/资源包", base);
+        char N1[1500]; snprintf(N1, sizeof N1, "%s/Library/Application Support/Raynex/games/0100AAAA00000001/资源包", base);
         // ① 只有旧位置 → 同盘改名挪过去：文件逐字节一样、旧位置没了、存档不动
         CHECK(s2a_pack_migrate_one(G1) == 1, "⑮① 只有旧位置：挪（返回 1）");
         snprintf(c, sizeof c, "diff -r '%s/ref/pack' '%s' && test ! -e '%s/资源包' && diff -r '%s/ref/S2A' '%s/S2A'", base, N1, G1, base, G1);
@@ -1269,11 +1269,11 @@ int main(void) {
         if (kid == 0) { int f; s2a_pack_migrate(P, &f); _exit(0); }
         usleep(2000); kill(kid, SIGKILL); waitpid(kid, NULL, 0);
         int failed = -1; s2a_pack_migrate(P, &failed);
-        snprintf(c, sizeof c, "n=0; for i in $(seq 10 39); do d='%s/games/0100BBBB000000'$i; g='%s/Library/Application Support/S2Arm/games/0100BBBB000000'$i'/资源包';"
+        snprintf(c, sizeof c, "n=0; for i in $(seq 10 39); do d='%s/games/0100BBBB000000'$i; g='%s/Library/Application Support/Raynex/games/0100BBBB000000'$i'/资源包';"
                  " test ! -e \"$d/资源包\" || exit 1; test \"$(ls \"$g/f\" | wc -l | tr -d ' ')\" = 50 || exit 2; test \"$(cat \"$d/S2A/ryujinx/bis/user/save/s\")\" = s$i || exit 3; done", P, base);
         CHECK(failed == 0 && sh(c) == 0, "⑮⑤ 杀掉后再迁：30 款都在新位置、每款 50 个文件、存档都在、旧位置没有（失败 %d 款）", failed);
         // ⑥ 迁好后闸门 / 游戏库按新位置判：新位置就绪 → 就绪；资源包状态读的是 Library 那份
-        snprintf(c, sizeof c, "set -e; g='%s/Library/Application Support/S2Arm/games/0100BBBB00000010/资源包'; mkdir -p \"$g/exefs\"; head -c 100 /dev/urandom > \"$g/exefs/main.npdm\";"
+        snprintf(c, sizeof c, "set -e; g='%s/Library/Application Support/Raynex/games/0100BBBB00000010/资源包'; mkdir -p \"$g/exefs\"; head -c 100 /dev/urandom > \"$g/exefs/main.npdm\";"
                  " printf '{\"index_sha256\": \"q1\"}' > \"$g/manifest.json\"; printf q1 > \"$g/.applied\"", base);
         sh(c);
         CHECK(s2a_import_state_game_quick(P, "0100BBBB00000010") == 0, "⑮⑥ 游戏库快判读新位置：就绪");

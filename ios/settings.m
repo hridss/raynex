@@ -1,6 +1,6 @@
 #include "local_player_prefs.h"
 #import <Foundation/Foundation.h>
-#include "s2a_docs.h"   // s2a_container_docs：容器文档根（Apple TV 在 Library/Caches/S2Arm）
+#include "s2a_docs.h"   // s2a_container_docs：容器文档根（Apple TV 在 Library/Caches/Raynex）
 #import "settings.h"
 #import "cpatch_model.h"
 #import "s2a_l10n.h"
@@ -661,7 +661,7 @@ float s2a_ios_res_scale(NSUserDefaults *defaults) {
     return v >= 0.25f && v <= 4.0f ? v : 1.0f;
 }
 
-// 容器文档根（Apple TV 在 Library/Caches/S2Arm，s2a_container_docs 只在 iOS / tvOS 编出来）；Mac 宿主单测编本文件时照旧取 Documents
+// 容器文档根（Apple TV 在 Library/Caches/Raynex，s2a_container_docs 只在 iOS / tvOS 编出来）；Mac 宿主单测编本文件时照旧取 Documents
 static NSString *settings_container_docs(void) {
 #if TARGET_OS_IPHONE
     char d[1024]; s2a_container_docs(d, sizeof d); return @(d);

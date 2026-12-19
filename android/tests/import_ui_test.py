@@ -226,7 +226,7 @@ def problems(src):
     # —— 用 S2Arm 打开
     manifest = src['manifest']
     activity = manifest[manifest.index('android:name=".LibraryActivity"'):manifest.index('</activity>', manifest.index('android:name=".LibraryActivity"'))]
-    need('android.intent.action.VIEW' in activity and 'android.intent.action.SEND' in activity and '<data android:pathPattern=".*\\\\.s2arm" />' in activity,
+    need('android.intent.action.VIEW' in activity and 'android.intent.action.SEND' in activity and '<data android:pathPattern=".*\\\\.raynex" />' in activity,
          'open with: LibraryActivity takes VIEW / SEND .s2arm')
     need('if (opened != null) { showOpening(openedName(opened)); library.receiveOpened(opened); }' in resume,
          'open with: the opening sheet goes up before the file is handed over')
@@ -297,7 +297,7 @@ class ImportUiTest(unittest.TestCase):
             ('twofile', 'static void scanLibrary(', 'static void scanLibraryRenamed(', 'game folders: in-place scan keeps the pair and skips imported pairs'),
             ('gamelib', '                try { importTwoFiles(); }\n', '                try { }\n', 'scan: GameLibrary.scanImports scans the import folder'),
             ('library', '        library.scanImports();\n        showImports();', '        showImports();', 'scan: Refresh scans the same way'),
-            ('manifest', '<data android:pathPattern=".*\\\\.s2arm" />', '<data android:pathPattern=".*\\\\.zip" />', 'open with: LibraryActivity takes'),
+            ('manifest', '<data android:pathPattern=".*\\\\.raynex" />', '<data android:pathPattern=".*\\\\.zip" />', 'open with: LibraryActivity takes'),
             ('library', 'if (opened != null) { showOpening(openedName(opened)); library.receiveOpened(opened); }',
              'if (opened != null) library.receiveOpened(opened);', 'open with: the opening sheet goes up'),
             ('library', '        if (ok) { hideOpening(); return; }\n', '', 'open with: success closes the sheet'),

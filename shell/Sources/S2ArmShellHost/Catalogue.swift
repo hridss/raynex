@@ -54,16 +54,20 @@ public struct Catalogue: Equatable, Sendable {
         return c
     }
 
-    /// 各款程序包 / 资源包所在的根（同 runtime/include/s2a_docs.h s2a_pack_base_rel：备用位置 Library/S2Arm/games 在就取它，否则 Library/Application Support/S2Arm/games）
-    /// Apple TV：资源包与程序包都在文档根 Library/Caches/S2Arm/games 下（s2a_docs.h：tvOS 的资源包根是 <文档根>/games/<号>/资源包，同 C 侧 s2a_program_games_root）
+    /// 各款程序包 / 资源包所在的根（同 runtime/include/s2a_docs.h s2a_pack_base_rel：备用位置 Library/Raynex/games 在就取它，否则 Library/Application Support/Raynex/games）
+    /// Apple TV：资源包与程序包都在文档根 Library/Caches/Raynex/games 下（s2a_docs.h：tvOS 的资源包根是 <文档根>/games/<号>/资源包，同 C 侧 s2a_program_games_root）
     public static func defaultProgramRoot() -> URL? {
         #if os(tvOS)
         return S2ArmContainer.gamesRoot()
         #else
         let home = URL(fileURLWithPath: NSHomeDirectory())
-        let alt = home.appendingPathComponent("Library/S2Arm/games"), main = home.appendingPathComponent("Library/Application Support/S2Arm/games")
+        let alt = home.appendingPathComponent("Library/Raynex/games"), main = home.appendingPathComponent("Library/Application Support/Raynex/games")
+        let legacy = home.appendingPathComponent("Library/Application Support/S2Arm/games")
         var isDir: ObjCBool = false
-        return FileManager.default.fileExists(atPath: alt.path, isDirectory: &isDir) && isDir.boolValue ? alt : main
+        if FileManager.default.fileExists(atPath: alt.path, isDirectory: &isDir) && isDir.boolValue { return alt }
+        if FileManager.default.fileExists(atPath: main.path, isDirectory: &isDir) && isDir.boolValue { return main }
+        // 改名前的旧位置：启动时改名还没成（有文件占着）也照旧找得到
+        return FileManager.default.fileExists(atPath: legacy.path, isDirectory: &isDir) && isDir.boolValue ? legacy : main
         #endif
     }
 

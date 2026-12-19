@@ -33,7 +33,7 @@ RULES_PATH = Path(__file__).with_name('public_repo_scan_rules.json')
 #   12-09：全量模式原先没有基线、一行都不算新增，内部称呼整个不判，同一棵树增量查出 8 处、全量报 0。现在同一段文字两种模式结论相同；
 #   取不到这个基线（没有 origin/main，如浅检出的 CI）就照旧不判这两类、在标准错误大声说一行（存量不追溯：不能把存量整片当新增报红）
 PRIVATE_BASE_REF = os.environ.get('S2A_SCAN_PRIVATE_BASE') or 'origin/main'
-PRIVATE_RULES_PATH = Path(os.environ.get('S2A_PRIVATE_SCAN_RULES') or Path.home() / '.config' / 's2arm' / 'scan_private_rules.json')
+PRIVATE_RULES_PATH = Path(os.environ.get('S2A_PRIVATE_SCAN_RULES') or Path.home() / '.config' / 'raynex' / 'scan_private_rules.json')
 MAX_BYTES = 16 * 1024 * 1024
 # 可执行 / 库文件头（Mach-O、Mach-O fat、ELF、PE、ar）：白名单外的一律记 build_artifact（构建产物不入仓）
 ARTIFACT_MAGIC = (b'\xcf\xfa\xed\xfe', b'\xce\xfa\xed\xfe', b'\xca\xfe\xba\xbe', b'\x7fELF', b'MZ', b'!<arch>')

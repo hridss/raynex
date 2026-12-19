@@ -15,7 +15,7 @@ Environment:
   S2A_METAL_TOOLCHAIN  directory containing bin/metal and bin/metallib
                        (also accepts a Metal.xctoolchain directory)
   S2A_DARLING_INSTALL  Darling install prefix (bin/darling-run, bin/darlingserver,
-                       libexec/darling); default: /usr or ~/.local/share/S2Arm/darling
+                       libexec/darling); default: /usr or ~/.local/share/Raynex/darling
   S2A_DARLING_ROOT     Darling root to vchroot into
                        (default: <S2A_DARLING_INSTALL>/libexec/darling)
   S2A_DARLING_GUEST    fixed path the prefix is bound to under proot
@@ -46,7 +46,7 @@ ENTRY_TOOLS = ("metal", "metallib", "metal-tt", "air-tt")
 def _toolchain() -> Path:
     value = os.environ.get("S2A_METAL_TOOLCHAIN", "")
     if not value:
-        value = str(Path.home() / ".local/share/S2Arm/metal/toolchain")
+        value = str(Path.home() / ".local/share/Raynex/metal/toolchain")
     return Path(value)
 
 
@@ -65,7 +65,7 @@ def _host_home() -> Path:
     """S2A_DARLING_HOME 在宿主上的路径（写成客体路径 /Volumes/SystemRoot/... 时去掉前缀）"""
     home = os.environ.get("S2A_DARLING_HOME")
     if not home:
-        return Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "S2Arm" / "darling-home"
+        return Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "Raynex" / "darling-home"
     return Path(home[len(SYSTEM_ROOT):] if home.startswith(SYSTEM_ROOT + "/") else home)
 
 
@@ -85,7 +85,7 @@ def _entry(tool: str) -> Path:
 
 def _darling_launcher() -> list[str]:
     install = Path(os.environ.get("S2A_DARLING_INSTALL") or
-                   Path.home() / ".local/share/S2Arm/darling")
+                   Path.home() / ".local/share/Raynex/darling")
     root = os.environ.get("S2A_DARLING_ROOT") or str(install / "libexec/darling")
     guest = os.environ.get("S2A_DARLING_GUEST", "/opt/s2arm-darling")
     proot = os.environ.get("S2A_DARLING_PROOT")
@@ -113,7 +113,7 @@ def _darling_env() -> dict[str, str]:
     env = dict(os.environ)
     home = os.environ.get("S2A_DARLING_HOME")
     if not home:
-        home = str(Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "S2Arm" / "darling-home")
+        home = str(Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "Raynex" / "darling-home")
     if home.startswith(SYSTEM_ROOT):
         guest_home = home
     else:

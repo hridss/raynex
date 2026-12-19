@@ -3,7 +3,7 @@
 # 手机出包的跑局来源：本机这一款真跑记下的管线（wire/<程序号>/pso_user.tsv）与下载的云端种子（同目录 pso_cloud.tsv）交 S2A_PSO_SOURCES，
 #   出库的跑局知识快照（run_knowledge.default_sources）由它们出配对表 P 行与种子表 R 行——单阶段程序款（UE 等）的真实顶点 / 片元配对只有这条来源。
 # 期望（按 iOS 目录约定手写，不由被测实现算）：多款容器 <HOME>/Documents/games/<号>/wire/<号>/，单款包 <HOME>/Documents/wire/<号>/，号一律大写；
-#   本机记录在前、云端种子在后（首用序）；两份都没有 → 不设，照旧 <运行根>/s2arm/pso_seed/<号>；外面显式给了 S2A_PSO_SOURCES 不动。
+#   本机记录在前、云端种子在后（首用序）；两份都没有 → 不设，照旧 <运行根>/raynex/pso_seed/<号>；外面显式给了 S2A_PSO_SOURCES 不动。
 import os
 import subprocess
 import sys
@@ -54,7 +54,7 @@ class PsoSources(unittest.TestCase):
     def test_none_keeps_default(self):
         rc, out, err = run(self.home, TID)
         self.assertEqual(rc, 0, err)
-        self.assertEqual(out, [os.path.join(self.home, 'Library', 'Caches', 'S2Arm', 'run', 's2arm', 'pso_seed', TID)])
+        self.assertEqual(out, [os.path.join(self.home, 'Library', 'Caches', 'Raynex', 'run', 'raynex', 'pso_seed', TID)])
 
     def test_explicit_kept(self):
         self.put('Documents', 'games', TID, 'wire', TID, 'pso_user.tsv')

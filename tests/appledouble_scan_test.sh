@@ -3,5 +3,5 @@
 # 门禁覆盖：graphics/dsx/dsx_win.py pack/orch/stages.py pack/jobs/programs.py graphics/tools/direct/pso_seed.py tests/appledouble_scan_test.py
 set -eu
 R=$(cd "$(dirname "$0")/.." && pwd)
-PY=${S2A_PY:-${PY:-$HOME/.s2arm/venv/bin/python3}}
+PY=${S2A_PY:-${PY:-$HOME/.raynex/venv/bin/python3}}
 exec "$PY" "$R/tests/appledouble_scan_test.py"

@@ -9,7 +9,7 @@
 #   ⑤ 宿主没起来（写 200 行噪声后退出）：设了 DM_OODLE_LOG_DIR → 报错头一行点名 oodle_host.<进程号>.log，文件里 200 行全在（首行、末行都在），报错只带末 3000 字
 #   ⑥ oodle_needs_sdk.py：手造 NSO（三段不压缩），只读段带 \0LZ5_decompress_safe\0 → yes；不带 → no；不是 NSO → 答 no 并说明；文件不在 → 退 2
 # 门禁覆盖：translator/uepak.py translator/oodle_needs_sdk.py graphics/tools/shbake/pkz.py pack/ue_pak.py tests/fake_oodle_host.py
-set -u; H=$(cd "$(dirname "$0")/.." && pwd); PY=${S2A_PY:-$HOME/.s2arm/venv/bin/python3}
+set -u; H=$(cd "$(dirname "$0")/.." && pwd); PY=${S2A_PY:-$HOME/.raynex/venv/bin/python3}
 cd "$H" && "$PY" -B - "$H" <<'PY'
 import os, struct, sys, tempfile, unittest, zlib, importlib.util
 H = sys.argv[1]
