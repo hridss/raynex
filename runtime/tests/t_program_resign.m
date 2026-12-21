@@ -28,8 +28,8 @@ static void ck(int ok, NSString *what) { printf("%s %s\n", ok ? "  通" : "  【
 static SecKeyRef g_key; static SecCertificateRef g_cert;
 static int id_ok(const char *sha, SecKeyRef *k, SecCertificateRef *c) { (void)sha; *k = (SecKeyRef)CFRetain(g_key); *c = (SecCertificateRef)CFRetain(g_cert); return 0; }
 static int id_none(const char *sha, SecKeyRef *k, SecCertificateRef *c) { (void)sha; (void)k; (void)c; return -1; }
-static int prov_other(char *t, size_t tn, char *a, size_t an) { snprintf(t, tn, "FGHIJ67890"); snprintf(a, an, "FGHIJ67890.io.s2arm.games.FGHIJ67890"); return 0; }   // AltStore 装的 App：别的团队
-static int prov_same(char *t, size_t tn, char *a, size_t an) { snprintf(t, tn, "ABCDE12345"); snprintf(a, an, "ABCDE12345.io.s2arm.games.ABCDE12345"); return 0; }
+static int prov_other(char *t, size_t tn, char *a, size_t an) { snprintf(t, tn, "FGHIJ67890"); snprintf(a, an, "FGHIJ67890.io.hrids.games.FGHIJ67890"); return 0; }   // AltStore 装的 App：别的团队
+static int prov_same(char *t, size_t tn, char *a, size_t an) { snprintf(t, tn, "ABCDE12345"); snprintf(a, an, "ABCDE12345.io.hrids.games.ABCDE12345"); return 0; }
 static NSData *g_p12;
 static NSBundle *g_host_bundle;
 @interface NSUserDefaults (S2ALCHostFixture)

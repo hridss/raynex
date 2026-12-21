@@ -14,7 +14,7 @@ import RaynexAppleAdapter
 
     private func phone(online: String?? = nil, installed: Bool = true, current: Bool = true, expires: TimeInterval? = 6 * 86_400 - 60,
                        games: [PhoneOverview.Game] = [], device: String = "D1", lastSeen: Date? = nil) -> PhoneOverview.Phone {
-        PhoneOverview.Phone(device: device, name: "我的手机", installed: installed, shellCurrent: current, bundleId: "io.s2arm.games.T", signedAt: nil, free: true,
+        PhoneOverview.Phone(device: device, name: "我的手机", installed: installed, shellCurrent: current, bundleId: "io.hrids.games.T", signedAt: nil, free: true,
                             expiresAtEstimate: expires.map { now.addingTimeInterval($0) }, online: online, lastSeen: lastSeen, signMode: .appleId, games: games)
     }
     private func game(_ id: String, _ s: PhoneOverview.GameState) -> PhoneOverview.Game { .init(gameId: id, state: s, reasons: s == .suggested ? ["shader"] : [], dataOnComputer: true) }
@@ -49,10 +49,10 @@ import RaynexAppleAdapter
 
     func testParseApps() {
         // 独立 App（0.6.4，作业 apps）：游戏号转大写、到期与签名时刻按秒转日期；旧作业层不带 apps = 空。期望手写
-        let o = PhoneOverview(result: ["phones": [["device": "D1", "apps": [["gameId": "010026300ba4a000", "bundleId": "io.s2arm.games.t.010026300ba4a000", "shellCurrent": false,
+        let o = PhoneOverview(result: ["phones": [["device": "D1", "apps": [["gameId": "010026300ba4a000", "bundleId": "io.hrids.games.t.010026300ba4a000", "shellCurrent": false,
                                                                          "signedAt": 1000.0, "expiresAtEstimate": 865000.0], ["bundleId": "缺游戏号的丢掉"]]],
                                                   ["device": "D2"]]])!
-        XCTAssertEqual(o.phones[0].apps, [PhoneOverview.App(gameId: "010026300BA4A000", bundleId: "io.s2arm.games.t.010026300ba4a000", shellCurrent: false,
+        XCTAssertEqual(o.phones[0].apps, [PhoneOverview.App(gameId: "010026300BA4A000", bundleId: "io.hrids.games.t.010026300ba4a000", shellCurrent: false,
                                                             signedAt: Date(timeIntervalSince1970: 1000), expiresAtEstimate: Date(timeIntervalSince1970: 865000))])
         XCTAssertEqual(o.phones[1].apps, [])
     }
@@ -137,7 +137,7 @@ import RaynexAppleAdapter
     }
 
     // ---- 11-19 自签走查结构 4、5：别的工具（AltStore / SideStore）装的 S2Arm。期望按作业契约（host_update.phone_overview）手写 ----
-    private let alt = "io.s2arm.games.example01"
+    private let alt = "io.hrids.games.example01"
     private let externalFour: [RaynexLauncherModel.ConsoleAction] = [.exportShellIpa, .pushS2arm, .exportS2arm, .handOverIdentity]
     private func externalPhone(online: String?? = .some("usb"), actions: [String] = ["exportShellIpa", "pushS2arm", "exportS2arm", "handOverIdentity"]) -> PhoneOverview.Phone {
         PhoneOverview.Phone(device: "ALT-1", name: "备用手机", installed: true, shellCurrent: false, bundleId: alt, signedAt: nil, free: true,
@@ -258,7 +258,7 @@ import RaynexAppleAdapter
     }
 
     // ---- 同一台 iPhone 上装着不止一个 S2Arm：玩家选、选一次记住（作业契约 host_update.phone_overview needsChoice / candidates、作业 phoneChooseApp）。期望手写 ----
-    private let launcherBid = "io.s2arm.games.example02"
+    private let launcherBid = "io.hrids.games.example02"
     private var twoCandidates: [[String: Any]] {
         [["bundleId": alt, "team": "TEAMALT", "byThisLauncher": false, "identityTeam": "TEAMALT"],
          ["bundleId": launcherBid, "team": "TEAMOWN", "byThisLauncher": true, "identityTeam": NSNull()]]
@@ -326,7 +326,7 @@ import RaynexAppleAdapter
         let runner = ConsoleRunner(probePhones: [choosePhoneRow])
         let m = try makeModel(runner)
         m.phoneOverview = PhoneOverview(result: ["phones": [choosePhoneRow]])
-        XCTAssertNotNil(m.runConsoleAction(.chooseApp, device: "DUO-1", bundleId: "io.s2arm.games.example09", language: "zh-Hans"), "不在候选里的不发")
+        XCTAssertNotNil(m.runConsoleAction(.chooseApp, device: "DUO-1", bundleId: "io.hrids.games.example09", language: "zh-Hans"), "不在候选里的不发")
         XCTAssertNotNil(m.runConsoleAction(.chooseApp, device: "DUO-1", language: "zh-Hans"), "没给包名不发")
         XCTAssertNil(m.runConsoleAction(.chooseApp, device: "DUO-1", bundleId: alt, language: "zh-Hans"))
         for _ in 0..<300 where runner.chooses.isEmpty || m.consoleChoosing != nil { try? await Task.sleep(for: .milliseconds(10)) }

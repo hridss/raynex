@@ -219,9 +219,9 @@ class BundleTests(unittest.TestCase):
     def test_set_bundle_id_rules(self):
         # 改主包名唯一入口的规则（期望手写）：旧包名 + '.' 开头的换前缀；形似前缀（旧包名后不是点）、别家条目不动；没有该键不新增；包名不变不动
         got = bundle.set_bundle_id({'CFBundleIdentifier': 'local.s2arm.app', 'CFBundleName': 'Raynex', 'BGTaskSchedulerPermittedIdentifiers':
-                                    ['local.s2arm.app.onphonepack.*', 'local.s2arm.appx.y', 'other.vendor.task']}, 'io.s2arm.games.abcde12345.c0ffee')
-        self.assertEqual(got, {'CFBundleIdentifier': 'io.s2arm.games.abcde12345.c0ffee', 'CFBundleName': 'Raynex', 'BGTaskSchedulerPermittedIdentifiers':
-                               ['io.s2arm.games.abcde12345.c0ffee.onphonepack.*', 'local.s2arm.appx.y', 'other.vendor.task']})
+                                    ['local.s2arm.app.onphonepack.*', 'local.s2arm.appx.y', 'other.vendor.task']}, 'io.hrids.games.abcde12345.c0ffee')
+        self.assertEqual(got, {'CFBundleIdentifier': 'io.hrids.games.abcde12345.c0ffee', 'CFBundleName': 'Raynex', 'BGTaskSchedulerPermittedIdentifiers':
+                               ['io.hrids.games.abcde12345.c0ffee.onphonepack.*', 'local.s2arm.appx.y', 'other.vendor.task']})
         self.assertEqual(bundle.set_bundle_id({'CFBundleIdentifier': 'a.b'}, 'c.d'), {'CFBundleIdentifier': 'c.d'})
         same = {'CFBundleIdentifier': 'a.b', 'BGTaskSchedulerPermittedIdentifiers': ['a.b.t']}
         self.assertEqual(bundle.set_bundle_id(dict(same), 'a.b'), same)
@@ -233,8 +233,8 @@ class BundleTests(unittest.TestCase):
         tool = importlib.util.module_from_spec(spec); spec.loader.exec_module(tool)
         src = self.root / 'in.ipa'
         with zipfile.ZipFile(src, 'w') as z:
-            z.writestr('Payload/Raynex.app/Info.plist', plistlib.dumps({'CFBundleIdentifier': 'io.s2arm.demo', 'CFBundleExecutable': 'Raynex', 'CFBundleDisplayName': 'Demo',
-                'BGTaskSchedulerPermittedIdentifiers': ['io.s2arm.demo.onphonepack.*', 'other.vendor.task', 'io.s2arm.demox.y']}))
+            z.writestr('Payload/Raynex.app/Info.plist', plistlib.dumps({'CFBundleIdentifier': 'io.hrids.demo', 'CFBundleExecutable': 'Raynex', 'CFBundleDisplayName': 'Demo',
+                'BGTaskSchedulerPermittedIdentifiers': ['io.hrids.demo.onphonepack.*', 'other.vendor.task', 'io.hrids.demox.y']}))
             z.writestr('Payload/Raynex.app/Raynex', b'bin')
         seen = {}
         class Stop(Exception): pass
@@ -247,7 +247,7 @@ class BundleTests(unittest.TestCase):
             tool.main()
         got = seen['info']
         self.assertEqual(got['CFBundleIdentifier'], 'io.s2arm-exp.demo')
-        self.assertEqual(got['BGTaskSchedulerPermittedIdentifiers'], ['io.s2arm-exp.demo.onphonepack.*', 'other.vendor.task', 'io.s2arm.demox.y'])
+        self.assertEqual(got['BGTaskSchedulerPermittedIdentifiers'], ['io.s2arm-exp.demo.onphonepack.*', 'other.vendor.task', 'io.hrids.demox.y'])
         self.assertEqual((got['CFBundleExecutable'], got['CFBundleDisplayName']), ('Raynex', 'Demo Exp'))
 
     def test_identity_cannot_be_overridden_by_optional_metadata(self):

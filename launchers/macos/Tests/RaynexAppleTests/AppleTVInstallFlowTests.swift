@@ -20,7 +20,7 @@ private final class TVRunner: JobProcessRunner {
         let failed = op == "tvInstall"
         let result: [String: Any] = op == "catalog" ? ["games": [["id": "01007EF00011E000", "name": "Fixture", "ready": true, "missing": [], "appleTvReady": true]]] : [:]
         let event: [String: Any] = ["schema": 1, "taskId": taskId, "type": "result", "state": failed ? "failed" : "succeeded", "result": result,
-                                    "message": failed ? "没有 TEAM.io.s2arm.tv.fixture 的开发描述文件" : ""]
+                                    "message": failed ? "没有 TEAM.io.hrids.tv.fixture 的开发描述文件" : ""]
         DispatchQueue.main.async { onLine(try! JSONSerialization.data(withJSONObject: event)); onExit(failed ? 1 : 0) }
         return Handle()
     }

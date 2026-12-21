@@ -30,9 +30,9 @@ openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj '/CN=pc_selfsign_test/OU
   || { echo "✗ 造不出测试证书"; exit 1; }
 R=$OLDPWD
 cc -O1 -I"$R/runtime/src" -I"$R/runtime/include" -o ref "$R/pack/selfsign/tests/ref.c" "$R/runtime/src/selfsign.c" -framework Security -framework CoreFoundation $(python3 "$R/tools/weak_link_decl.py" flags host) 2>ref.err || { echo "✗ 对照程序编不出：$(head -3 ref.err)"; exit 1; }
-./ref id.p12 t ABCDE12345 io.s2arm.games.test in.dylib out_c.dylib || { echo "✗ 手机端签法签不出"; exit 1; }
-cp in.dylib out_r.dylib && S2A_SELFSIGN_NOCHAIN=1 "$R/$B" --key k1.pem --cert c.der --bundle-id io.s2arm.games.test --team ABCDE12345 out_r.dylib || { echo "✗ s2a-selfsign 签不出"; exit 1; }
-cp in.dylib out_r8.dylib && S2A_SELFSIGN_NOCHAIN=1 "$R/$B" --key k8.pem --cert c.der --bundle-id io.s2arm.games.test --team ABCDE12345 out_r8.dylib || { echo "✗ s2a-selfsign（PKCS#8）签不出"; exit 1; }
+./ref id.p12 t ABCDE12345 io.hrids.games.test in.dylib out_c.dylib || { echo "✗ 手机端签法签不出"; exit 1; }
+cp in.dylib out_r.dylib && S2A_SELFSIGN_NOCHAIN=1 "$R/$B" --key k1.pem --cert c.der --bundle-id io.hrids.games.test --team ABCDE12345 out_r.dylib || { echo "✗ s2a-selfsign 签不出"; exit 1; }
+cp in.dylib out_r8.dylib && S2A_SELFSIGN_NOCHAIN=1 "$R/$B" --key k8.pem --cert c.der --bundle-id io.hrids.games.test --team ABCDE12345 out_r8.dylib || { echo "✗ s2a-selfsign（PKCS#8）签不出"; exit 1; }
 blobs() { python3 -I - "$1" <<'PY'
 import struct, sys, hashlib
 b = open(sys.argv[1], 'rb').read()
@@ -52,7 +52,7 @@ blobs out_c.dylib > c.txt; blobs out_r.dylib > r.txt; blobs out_r8.dylib > r8.tx
 ck "① 文件长度、签名之前的字节相同" '[ "$(head -1 c.txt)" = "$(head -1 r.txt)" ]'
 ck "② CodeDirectory / Requirements / XML 权限 / DER 权限四块逐字节相同" '[ "$(grep -E "^0x(0|2|5|7) " c.txt)" = "$(grep -E "^0x(0|2|5|7) " r.txt)" ] && [ $(grep -cE "^0x(0|2|5|7) " r.txt) = 4 ]'
 info=$(codesign -dvvv out_r.dylib 2>&1); ents=$(codesign -d --entitlements - out_r.dylib 2>&1)
-ck "③ Identifier = 包名、TeamIdentifier = 团队号、带权限" '[[ "$info" == *"Identifier=io.s2arm.games.test"* && "$info" == *"TeamIdentifier=ABCDE12345"* && "$ents" == *"ABCDE12345.io.s2arm.games.test"* ]]'
+ck "③ Identifier = 包名、TeamIdentifier = 团队号、带权限" '[[ "$info" == *"Identifier=io.hrids.games.test"* && "$info" == *"TeamIdentifier=ABCDE12345"* && "$ents" == *"ABCDE12345.io.hrids.games.test"* ]]'
 python3 -I - out_r.dylib cd.bin cms.der <<'PY'
 import struct, sys
 b = open(sys.argv[1], 'rb').read(); ncmds = struct.unpack_from('<I', b, 16)[0]; p = 32
@@ -71,7 +71,7 @@ ck "⑤ PKCS#1 / PKCS#8 私钥签出的 CodeDirectory 相同" '[ "$(grep "^0x0 "
 "$R/$B" --key k1.pem out_r.dylib 2>/dev/null; rc2=$?
 printf 'x' > bad.dylib; err=$("$R/$B" --key k1.pem --cert c.der --bundle-id a.b --team ABCDE12345 bad.dylib 2>&1); rc1=$?
 ck "⑥ 缺参数退出码 2、坏文件退出码 1 一行原因" '[ $rc2 = 2 ] && [ $rc1 = 1 ] && [ $(printf "%s\n" "$err" | wc -l) = 1 ]'
-cp in.dylib out_full.dylib && "$R/$B" --key k1.pem --cert c.der --bundle-id io.s2arm.games.test --team ABCDE12345 out_full.dylib
+cp in.dylib out_full.dylib && "$R/$B" --key k1.pem --cert c.der --bundle-id io.hrids.games.test --team ABCDE12345 out_full.dylib
 python3 -I - out_full.dylib full_cms.der <<'PY'
 import struct, sys
 b = open(sys.argv[1], 'rb').read(); ncmds = struct.unpack_from('<I', b, 16)[0]; p = 32

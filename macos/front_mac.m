@@ -918,7 +918,7 @@ static void slot_rumble_on_queue(GCController *device, s2a_pad_vibration pair[2]
 static void rumble_select(GCController *device) {
     if (device == g_rumble_main) return;
     g_rumble_main = device;
-    if (!g_rumble_q) g_rumble_q = dispatch_queue_create("dev.s2arm.mac-rumble", DISPATCH_QUEUE_SERIAL);
+    if (!g_rumble_q) g_rumble_q = dispatch_queue_create("dev.hrids.mac-rumble", DISPATCH_QUEUE_SERIAL);
     BOOL hidRumble = s2a_mac_hid_pad_has_pro(device.vendorName.UTF8String);
     atomic_store(&g_rumble_epoch, (device.haptics || gen1_rumble_mask(device) || hidRumble) && !rumble_off() ? atomic_fetch_add_explicit(&g_rumble_counter, 1, memory_order_relaxed) + 1 : 0);   // 一代任天堂 / 第三方 Pro 没 haptics 也能走 HID
     dispatch_async(g_rumble_q, ^{ rumble_reset_on_queue(); S2ARumbler *r = [S2ARumbler new]; r->device = device; g_rumble_main_rumbler = r; });
@@ -1339,7 +1339,7 @@ __attribute__((visibility("default"), used)) void s2a_pad_set_rumble_slot(int sl
     if (!device) return;
     uint64_t since = atomic_load(&pad_owner_since[slot]);
     if (!since || clock_gettime_nsec_np(CLOCK_UPTIME_RAW) - since < 2 * NSEC_PER_SEC) return;   // 刚接上：macOS 还在设定这只手柄，先不碰它的震动
-    if (!g_rumble_q) g_rumble_q = dispatch_queue_create("dev.s2arm.mac-rumble", DISPATCH_QUEUE_SERIAL);
+    if (!g_rumble_q) g_rumble_q = dispatch_queue_create("dev.hrids.mac-rumble", DISPATCH_QUEUE_SERIAL);
     s2a_pad_vibration left = values[0], right = values[1];   // 块里不能捕获数组：拆成两个值
     BOOL main = device == g_rumble_main;
     dispatch_async(g_rumble_q, ^{

@@ -19,7 +19,7 @@ if os.environ.get("S2A_LC_TEST_MODULE"):
     spec.loader.exec_module(livecontainer)
 
 HOST = "com.example.livecontainer.TEAM"
-GUEST = "io.s2arm.games.app"
+GUEST = "io.hrids.games.app"
 CONTAINER = "test-container"
 
 
@@ -39,7 +39,7 @@ class Files:
 
     def plist(self, path):
         if path.endswith("/Info.plist"):
-            return {"CFBundleIdentifier": "io.s2arm.games", "CFBundleExecutable": "Raynex"}
+            return {"CFBundleIdentifier": "io.hrids.games", "CFBundleExecutable": "Raynex"}
         return {"LCDataUUID": CONTAINER, "LCContainers": [{"folderName": CONTAINER, "name": "Default"}]}
 
     def json(self, path):

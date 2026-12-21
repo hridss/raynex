@@ -26,8 +26,8 @@ internal static class PhoneOverviewCases
         check(string.Join(",", p.Games.Select(g => g.GameId)) == "0100A,0100B" && p.Games[1].DataOnComputer == false, "console: ids upper-cased, unknown states dropped");
 
         // 独立 App（0.6.4，作业 apps）：游戏号转大写、秒转时刻；缺游戏号的丢掉；旧作业层不带 = 空。期望手写
-        var sa = PhoneOverview.Parse(J("""{"phones":[{"device":"D1","apps":[{"gameId":"010026300ba4a000","bundleId":"io.s2arm.games.t.010026300ba4a000","shellCurrent":false,"signedAt":1000,"expiresAtEstimate":865000},{"bundleId":"x"}]},{"device":"D2"}]}"""))!;
-        check(sa.Phones[0].Apps is { Count: 1 } la && la[0] == new PhoneOverview.App("010026300BA4A000", "io.s2arm.games.t.010026300ba4a000", false,
+        var sa = PhoneOverview.Parse(J("""{"phones":[{"device":"D1","apps":[{"gameId":"010026300ba4a000","bundleId":"io.hrids.games.t.010026300ba4a000","shellCurrent":false,"signedAt":1000,"expiresAtEstimate":865000},{"bundleId":"x"}]},{"device":"D2"}]}"""))!;
+        check(sa.Phones[0].Apps is { Count: 1 } la && la[0] == new PhoneOverview.App("010026300BA4A000", "io.hrids.games.t.010026300ba4a000", false,
             DateTimeOffset.FromUnixTimeSeconds(1000), DateTimeOffset.FromUnixTimeSeconds(865000)) && (sa.Phones[1].Apps?.Count ?? 0) == 0, "console: standalone apps parsed");
 
         var now = DateTimeOffset.FromUnixTimeSeconds(2_000_000_000);
@@ -54,8 +54,8 @@ internal static class PhoneOverviewCases
         check(online.Pick(null)?.Device == "OLD" && online.Pick("NEW")?.Device == "NEW", "pick: connected one first; a chosen one wins");
 
         // 11-19 自签走查结构 4、5：别的工具（AltStore / SideStore）装的 S2Arm（同 Mac PhoneConsoleTests；期望按作业契约 host_update.phone_overview 手写）
-        const string alt = "io.s2arm.games.example01";
-        var ext = PhoneOverview.Parse(J("""{"phones":[{"device":"ALT-1","name":"备用手机","installed":true,"installedBy":"external","bundleId":"io.s2arm.games.example01","shellCurrent":null,"signMode":"external","online":"usb","actions":["exportShellIpa","pushS2arm","exportS2arm","handOverIdentity"],"games":[]}, {"device":"P1","installed":true,"installedBy":"launcher","bundleId":"io.example.one","shellCurrent":true}, {"device":"OLD","installed":true,"shellCurrent":true}, {"device":"NEW","installedBy":"weird"}]}"""))!;
+        const string alt = "io.hrids.games.example01";
+        var ext = PhoneOverview.Parse(J("""{"phones":[{"device":"ALT-1","name":"备用手机","installed":true,"installedBy":"external","bundleId":"io.hrids.games.example01","shellCurrent":null,"signMode":"external","online":"usb","actions":["exportShellIpa","pushS2arm","exportS2arm","handOverIdentity"],"games":[]}, {"device":"P1","installed":true,"installedBy":"launcher","bundleId":"io.example.one","shellCurrent":true}, {"device":"OLD","installed":true,"shellCurrent":true}, {"device":"NEW","installedBy":"weird"}]}"""))!;
         var a1 = ext.Phones[0];
         check(a1.InstalledBy == "external" && a1.External && a1.BundleId == alt && !a1.ShellCurrent && a1.Actions!.SequenceEqual(["exportShellIpa", "pushS2arm", "exportS2arm", "handOverIdentity"]),
             "external: installedBy / bundleId / actions parsed, shellCurrent null → false");
@@ -70,7 +70,7 @@ internal static class PhoneOverviewCases
         check(Acts(Ph()) == "renewShell,handOverIdentity,updateSelected" && Acts(Ph(installed: false)).StartsWith("installShell,") && Acts(Ph(current: false)).StartsWith("updateShell,"),
             "actions: launcher phones keep install / update / renew + identity + update selected");
         // #2461：同一个 Apple ID 在另一台电脑上用启动器装的（作业 sameAccount、actions 前面加 updateShell）才放出「更新 S2Arm」
-        var same = PhoneOverview.Parse(J("""{"phones":[{"device":"ALT-1","installed":true,"installedBy":"external","bundleId":"io.s2arm.games.example01","shellCurrent":null,"signMode":"appleId","sameAccount":true,"online":"usb","actions":["updateShell","exportShellIpa","pushS2arm","exportS2arm","handOverIdentity"]}]}"""))!.Phones[0];
+        var same = PhoneOverview.Parse(J("""{"phones":[{"device":"ALT-1","installed":true,"installedBy":"external","bundleId":"io.hrids.games.example01","shellCurrent":null,"signMode":"appleId","sameAccount":true,"online":"usb","actions":["updateShell","exportShellIpa","pushS2arm","exportS2arm","handOverIdentity"]}]}"""))!.Phones[0];
         check(same.SameAccount && !a1.SameAccount, "same account: parsed; absent → false");
         check(Acts(same) == "updateShell,exportShellIpa,pushS2arm,exportS2arm,handOverIdentity", "actions: same Apple ID from another computer → update S2Arm first");
         check(K(same) == "console.status.sameAccountApp", "status: same Apple ID from another computer has its own line");
@@ -82,10 +82,10 @@ internal static class PhoneOverviewCases
         check(!acts0.Contains("installShell") && acts0.Contains("handOverIdentity"), "state: acceptance — external phone has handOverIdentity and no installShell");
         check((string?)Inst(1)["by"] == "s2arm" && Inst(2)["by"] is null && Inst(3)["bundleId"] is null, "state: launcher → s2arm; unknown → null; no bundle → null");
         // 同一台 iPhone 上装着不止一个 S2Arm：玩家选、选一次记住（同 Mac PhoneConsoleTests；期望按作业契约 host_update.phone_overview needsChoice / candidates 手写）
-        const string own = "io.s2arm.games.example02";
-        const string cands = """[{"bundleId":"io.s2arm.games.example01","team":"TEAMALT","byThisLauncher":false,"identityTeam":"TEAMALT"},{"bundleId":"io.s2arm.games.example02","team":"TEAMOWN","byThisLauncher":true,"identityTeam":null}]""";
+        const string own = "io.hrids.games.example02";
+        const string cands = """[{"bundleId":"io.hrids.games.example01","team":"TEAMALT","byThisLauncher":false,"identityTeam":"TEAMALT"},{"bundleId":"io.hrids.games.example02","team":"TEAMOWN","byThisLauncher":true,"identityTeam":null}]""";
         var duo = PhoneOverview.Parse(J("""{"phones":[{"device":"DUO-1","installed":true,"bundleId":"","shellCurrent":null,"signMode":null,"online":"usb","needsChoice":true,"actions":["chooseApp"],"candidates":""" + cands + ""","games":[]},"""
-            + """{"device":"P1","installed":true,"installedBy":"launcher","bundleId":"io.s2arm.games.example02","shellCurrent":true,"candidates":""" + cands + """},"""
+            + """{"device":"P1","installed":true,"installedBy":"launcher","bundleId":"io.hrids.games.example02","shellCurrent":true,"candidates":""" + cands + """},"""
             + """{"device":"OLD","installed":true},{"device":"BAD","candidates":[{"team":"TEAMALT"},{"bundleId":"","team":"X"}]}]}"""))!;
         var d0 = duo.Phones[0];
         check(d0.NeedsChoice && !duo.Phones[1].NeedsChoice && !duo.Phones[2].NeedsChoice, "choose: needsChoice parsed; absent = false");

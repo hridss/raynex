@@ -1054,7 +1054,7 @@ static void home_shortcut(NSString *type, BOOL cold, UIViewController *presenter
     (void)presenter;
     LOG("主屏快捷操作：%s（%s）", type.UTF8String, cold ? "冷启动" : "运行中");
     BOOL library = s2a_launch_ctx_container() && !atomic_load(&g_game_picked);
-    if ([type isEqualToString:@"dev.s2arm.settings"]) {
+    if ([type isEqualToString:@"dev.hrids.settings"]) {
         if (library) {
             // 游戏库设置：冷启动记下、库界面出现时打开；运行中直接通知库界面（ShellUI LibraryView 收 S2AShellOpenSettings）
             if (cold) atomic_store(&g_open_shell_settings, 1);

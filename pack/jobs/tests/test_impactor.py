@@ -24,7 +24,7 @@ class Explain(unittest.TestCase):
                 ('Application verification failed: This device has reached the maximum number of installed apps using a free developer profile', 'free_app_limit'),   # 11-06 Windows 出包机 plumesign 原文（测试设备2 iOS 27）
                 ('Your maximum App ID limit has been reached. You may create up to 10 App IDs every 7 days.', 'free_appid_limit'),   # Apple 9120 的 Xcode 原文措辞
                 ('Developer services error 9120: Your maximum App ID limit has been reached.', 'free_appid_limit'),   # 带 Apple 错误码的转述形态
-                ("Developer API error 9401 (HTTP Some(200)): An App ID with Identifier 'io.s2arm.games.abcde12345' is not available. Please enter a different string.", 'app_id_taken'),   # #408 Windows plumesign 原文
+                ("Developer API error 9401 (HTTP Some(200)): An App ID with Identifier 'io.hrids.games.abcde12345' is not available. Please enter a different string.", 'app_id_taken'),   # #408 Windows plumesign 原文
                 ('Developer Mode is disabled', 'developer_mode_required'),
                 ('    unexpected response from device: missing PairRecordData in pair record response', 'device_pairing_required'),   # #1198 Windows plumesign 原文
                 ('Error: HTTP request error 503 attempting to connect to https://gsa.apple.com/grandslam/GsService2', 'apple_login_refused'),   # D-KF34 / #1798 / D-6NB2 Mac plumesign 登录原文：苹果拒收（11-20 起 macOS;），不是网络

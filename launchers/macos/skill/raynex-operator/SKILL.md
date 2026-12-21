@@ -157,7 +157,7 @@ raynexctl state | errors [游戏号] | logs <任务号|游戏号> [--lines N]
 | `apple_team_not_chosen` | human | Apple ID 在多个团队里、没定下用哪个：和登录过期无关，重新登录没用；请玩家更新到最新版 S2Arm，Windows 上在 Impactor「设置」里给账号选一次团队，然后重装 |
 | `apple_no_team` | human | 这个 Apple ID 在苹果那边没有签名团队：重新登录没用；请玩家在 developer.apple.com/account 用它登录一次、同意开发者协议（免费）再装，或换一个 Apple ID |
 | `signing_tool_prompted` | human | 签名工具停在要人选的问题上，重试结果一样：请玩家更新到最新版 S2Arm，仍这样交错误摘要 |
-| `app_id_taken` | human | 包名在苹果那边已被占用（Apple 错误 9401）：请玩家确认登录的是当初装 S2Arm 的 Apple ID，或付费账号到 developer.apple.com 删掉 io.s2arm.games 开头的旧包名 |
+| `app_id_taken` | human | 包名在苹果那边已被占用（Apple 错误 9401）：请玩家确认登录的是当初装 S2Arm 的 Apple ID，或付费账号到 developer.apple.com 删掉 io.hrids.games 开头的旧包名 |
 | `free_appid_limit` | human | 免费 Apple ID 7 天内最多注册 10 个包名，已用满（Apple 错误 9120）；删 App 不退额度，别让玩家删：请玩家等几天（最早那批满 7 天恢复），或在 Xcode 换一个 Apple ID 登录（你不代做），或用付费开发者账号 |
 | `provisioning_expired` / `signing_failed` | ai | 再 `install` 一次（会重新申请）；还不行 `logs` 看签名哪步报错，必要时改用 AltStore（启动器「装到 iPhone」页底部有步骤，玩家本人登录） |
 | `manual_unpack_required`（警告） | human | 资源包已传完，电脑拉不起手机上的 App：让玩家在 iPhone 上打开这款游戏、保持前台等导入完，不要重推 |

@@ -6724,8 +6724,8 @@
   "en": "Transferring resources"
  },
  {
-  "source": "苹果拒绝注册这个包名（Apple 错误 9401：同一个包名在苹果那边已被占用）。请在 Impactor（Mac 上是 Xcode）里确认登录的是当初装 Raynex 用的那个 Apple ID 再装；付费开发者账号也可以到 developer.apple.com 的「Certificates, Identifiers & Profiles → Identifiers」删掉 io.s2arm.games 开头的旧包名后重试。",
-  "en": "Apple refused to register this App ID (Apple error 9401: the identifier is already taken on Apple's side). In Impactor (Xcode on a Mac), make sure you are signed in with the Apple ID you first installed Raynex with, then install again. With a paid developer account you can also delete the old identifier starting with io.s2arm.games under \"Certificates, Identifiers & Profiles > Identifiers\" on developer.apple.com and try again."
+  "source": "苹果拒绝注册这个包名（Apple 错误 9401：同一个包名在苹果那边已被占用）。请在 Impactor（Mac 上是 Xcode）里确认登录的是当初装 Raynex 用的那个 Apple ID 再装；付费开发者账号也可以到 developer.apple.com 的「Certificates, Identifiers & Profiles → Identifiers」删掉 io.hrids.games 开头的旧包名后重试。",
+  "en": "Apple refused to register this App ID (Apple error 9401: the identifier is already taken on Apple's side). In Impactor (Xcode on a Mac), make sure you are signed in with the Apple ID you first installed Raynex with, then install again. With a paid developer account you can also delete the old identifier starting with io.hrids.games under \"Certificates, Identifiers & Profiles > Identifiers\" on developer.apple.com and try again."
  },
  {
   "source": "机上有推完、还没解开的推送包 {0} 个：其中 {1} 个文件算已推，不重推",

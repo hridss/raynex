@@ -20,7 +20,7 @@ C1 = os.path.join(T, 'col1')
 r = subprocess.run([sys.executable, S, 'g', A], env=dict(os.environ, S2A_SHCOLLECT=C1), capture_output=True, text=True)
 check(r.returncode == 0 and rows(C1) == sorted([V2, B2]), f'① 期望收 v2 + b2 两条、格式不对的两条不收，实得 {rows(C1)}（{r.stderr.strip()}）')
 SD = os.path.join(T, 'sched'); C2 = os.path.join(T, 'col2')
-for jd, bid, line in (('g_1', 'io.s2arm.g', V2), ('g_2', 'io.s2arm-exp.g', B2)):
+for jd, bid, line in (('g_1', 'io.hrids.g', V2), ('g_2', 'io.s2arm-exp.g', B2)):
     o = os.path.join(SD, 'jobs', jd, 'out_1'); os.makedirs(o)
     open(os.path.join(SD, 'jobs', jd, 'job.env'), 'w').write(f'DEV=1\nBUNDLE={bid}\nGAME=g\n')
     open(os.path.join(o, 'host.log'), 'w', encoding='utf-8').write('[gal] 特化管线 ' + line + '\n')

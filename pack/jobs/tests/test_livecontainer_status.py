@@ -20,7 +20,7 @@ if os.environ.get("S2A_LC_TEST_MODULE"):
 
 GID = "0100000000010000"
 TARGET = dict(id="lc:first", hostBundleId="com.example.host", hostName="LiveContainer",
-              home="Documents/Data/Application/first", guest="io.s2arm.games.app", container="first",
+              home="Documents/Data/Application/first", guest="io.hrids.games.app", container="first",
               displayName="LiveContainer / S2Arm / first")
 STATE = "liveContainerState"
 
@@ -100,7 +100,7 @@ class Status(unittest.TestCase):
         self.assertEqual(result["games"][0]["state"], "pending")
 
     def test_native_selection_keeps_native_game_status(self):
-        self.row.update(installed=True, installedBy="external", bundleId="io.s2arm.games.native")
+        self.row.update(installed=True, installedBy="external", bundleId="io.hrids.games.native")
         self.store.pop("chosenLCHostId")
         self.store["chosenBundleId"] = self.row["bundleId"]
         result = self.overview({"version": 1, "games": {GID: {"state": "removed"}}})

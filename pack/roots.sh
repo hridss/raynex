@@ -99,7 +99,7 @@ _root_shared() {
   shared=$(_root_resolve_dir "$S2A_ROOTS_SHARED") || return 0
   [ "$actual" = "$shared" ]
 }
-# 包身份专用（pack/ipa.sh：真 = 正式 io.s2arm.<款>，假 = 实验 io.s2arm-exp.<款>）：安全方向与上面的写守卫相反——
+# 包身份专用（pack/ipa.sh：真 = 正式 io.hrids.<款>，假 = 实验 io.s2arm-exp.<款>）：安全方向与上面的写守卫相反——
 #   两边都解析成功且是同一路径才算共享；解析失败（循环软链等）= 私有 = 实验身份，不让异常配置下的实验包冒充正式身份覆盖测试设备正式 App（10-21 出过）
 _root_identity_shared() {
   local actual shared

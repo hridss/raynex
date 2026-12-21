@@ -29,7 +29,7 @@ struct WidgetFeedTests {
 
     // 只认 group.s2arm.widget 与 group.s2arm.widget.<10 位团队号>；签名工具给每个包另建的、以包名开头的缺省组不认
     @Test func picksOnlyTheSharedGroup() {
-        #expect(WidgetFeed.pickGroup(["group.io.s2arm.games.d9g8my5fb5.D9G8MY5FB5", "group.s2arm.widget.D9G8MY5FB5"]) == "group.s2arm.widget.D9G8MY5FB5")
+        #expect(WidgetFeed.pickGroup(["group.io.hrids.games.d9g8my5fb5.D9G8MY5FB5", "group.s2arm.widget.D9G8MY5FB5"]) == "group.s2arm.widget.D9G8MY5FB5")
         #expect(WidgetFeed.pickGroup(["group.s2arm.widget"]) == "group.s2arm.widget")
         #expect(WidgetFeed.pickGroup(["group.s2arm.widget.extra.D9G8MY5FB5", "group.s2arm.widgetX"]) == nil)
         #expect(WidgetFeed.pickGroup([]) == nil)

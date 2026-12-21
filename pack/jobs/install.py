@@ -3,7 +3,7 @@
 
   ① 团队：优先读 Xcode 团队缓存；账号存在但缓存缺失时核本机开发描述文件与可用签名身份。请求给了 teamId 就用它，否则优先付费团队；找不到不当作未登录
   ② 设备：连着线、已信任的那台 iPhone / iPad（恰好一台；请求可给 device 指定）
-  ③ 包名：io.s2arm.games.<团队号小写>（所有游戏进同一个容器 App，主页亮点「一个 App 装下整个游戏库」，维护者 11-08）——包名在 Apple 那边按团队注册，别的团队用过的同名包名注册不了
+  ③ 包名：io.hrids.games.<团队号小写>（所有游戏进同一个容器 App，主页亮点「一个 App 装下整个游戏库」，维护者 11-08）——包名在 Apple 那边按团队注册，别的团队用过的同名包名注册不了
   ④ pack/ensure_profile.sh（xcodebuild -allowProvisioningUpdates，带设备号时顺带登记这台设备）拿开发描述文件 → pack/dev_sign.py 重签（核「提高内存上限」）
   ⑤ devicectl 装 App → tools/push_pack.py 按内容增量推资源包（同 dev_run、Windows 一键装机）→ 起 App 只解包，机上 .applied 对上本包索引才算装好
 10-26 本机实测（免费个人团队、测试设备2）：描述文件 27 秒、签名 7 秒、安装 3 秒。免费账号签的 App 7 天过期，到期连上再装一次就行（资源包已在机上的不重拷）。"""
@@ -206,7 +206,7 @@ def signing_project(c):
     root = c.private / "signing-helper"
     project = root / "RaynexSigning.xcodeproj"
     make_dirs(project)
-    bundle = "io.s2arm.signing.h" + hashlib.sha256(str(c.private).encode()).hexdigest()[:10]   # 免费账号的包名要全局唯一：按这台机的数据目录算，重开不变
+    bundle = "io.hrids.signing.h" + hashlib.sha256(str(c.private).encode()).hexdigest()[:10]   # 免费账号的包名要全局唯一：按这台机的数据目录算，重开不变
     (project / "project.pbxproj").write_text(SIGNING_PBXPROJ.replace("@BUNDLE@", bundle), encoding="utf-8")
     (root / "App.swift").write_text(SIGNING_APP, encoding="utf-8")
     return dict(path=str(project))
@@ -236,7 +236,7 @@ def pick_team(teams, want=None):
 
 
 # 多款容器（启动器线 11-07，一个 App 装多款游戏；组装见 pack/ship_ext.py container、pack/jobs/ipa.py container）：
-#   包名固定 io.s2arm.games.<团队号小写>：本来就按团队分（不会被别的团队占），不用 NX2Apple 那样「缺省包名被占 → 团队变体 → 落盘沿用」；
+#   包名固定 io.hrids.games.<团队号小写>：本来就按团队分（不会被别的团队占），不用 NX2Apple 那样「缺省包名被占 → 团队变体 → 落盘沿用」；
 #     加款 / 换款都是同一个包名覆盖安装（不卸载，Documents 保留），一个团队只占一个 App ID（免费账号 7 天 10 个的额度）。换团队 = 换包名 = 新沙盒，旧存档要迁
 #   设备侧每款文档根 Documents/games/<游戏号>（存档 / 直连见过的键 / unpack.log 在它下面），资源包根 Library/Application Support/Raynex/games/<游戏号>/资源包
 #     （11-11 挪出 Documents：几万个文件让「文件」App 与文件选择器「最近项目」一直「正在加载」；旧位置 Documents/games/<游戏号>/资源包 过渡期还认，见 pack_listing），
@@ -244,21 +244,21 @@ def pick_team(teams, want=None):
 
 
 def container_bundle_id(team, c=None):
-    """S2A_CONTAINER_SUFFIX（开发用：同一台手机上同时装几份测试包）：包名加后缀 io.s2arm.games.<团队>.<后缀>，几份并存互不覆盖；
+    """S2A_CONTAINER_SUFFIX（开发用：同一台手机上同时装几份测试包）：包名加后缀 io.hrids.games.<团队>.<后缀>，几份并存互不覆盖；
     只收小写字母 / 数字 / 连字符，不设时与玩家完全一样。付费团队没有免费账号每周 10 个包名的限制。
     给了 c 且这个团队的包名曾被别处占用、自动换过（bundle_switched）→ 用换过的那个，之后每次装机、推资源包都对同一个 App"""
     suffix = re.sub(r"[^a-z0-9-]", "", os.environ.get("S2A_CONTAINER_SUFFIX", "").lower())[:40]
-    base = f"io.s2arm.games.{team.lower()}" + (f".{suffix}" if suffix else "")
+    base = f"io.hrids.games.{team.lower()}" + (f".{suffix}" if suffix else "")
     return (read(_bundle_switch_file(c), {}).get(team.lower()) or base) if c is not None else base
 
 
 def app_bundle_id(team, gid):
-    """独立 App（一 App 一游戏，0.6.3）的包名：io.s2arm.games.<团队号小写>.<程序号 16 位小写>。用完整程序号：前 8 位各款常常一样（0100…），只剩几位区分会撞。
+    """独立 App（一 App 一游戏，0.6.3）的包名：io.hrids.games.<团队号小写>.<程序号 16 位小写>。用完整程序号：前 8 位各款常常一样（0100…），只剩几位区分会撞。
     通用壳的 container_bundle_id 是它的前缀，installed_s2arm_on 据此（和设备记录 apps）把独立 App 排除在「手机上的 Raynex」之外"""
-    return f"io.s2arm.games.{team.lower()}.{gid.lower()}"
+    return f"io.hrids.games.{team.lower()}.{gid.lower()}"
 
 
-# 包名被别处占用（Apple 9401：玩家先用自己的签名工具签 S2Arm 时沿用了 io.s2arm.games.<团队> 这个包名，它就注册到了别的 Apple ID 下；
+# 包名被别处占用（Apple 9401：玩家先用自己的签名工具签 S2Arm 时沿用了 io.hrids.games.<团队> 这个包名，它就注册到了别的 Apple ID 下；
 #   之后 Mac 一键装按同一个包名向 Xcode 账号注册被拒——玩家改了签名里的包名才装上，11-11 反馈）：自动换成 <包名>.s2 再签一次，记在私有目录
 ALT_BUNDLE_SUFFIX = ".s2"
 
@@ -2339,9 +2339,9 @@ TEAM_LEFT = ("手机上的 Raynex 是用另一个签名团队（{0}）装的，�
 
 
 def installed_team(rec):
-    """设备记录里这台电脑装在这台手机上的 Raynex（通用壳，没有就看独立 App）的团队号；包名不是 io.s2arm.games.<团队> 这一套（证书、别的工具）→ None"""
+    """设备记录里这台电脑装在这台手机上的 Raynex（通用壳，没有就看独立 App）的团队号；包名不是 io.hrids.games.<团队> 这一套（证书、别的工具）→ None"""
     for b in [rec.get("bundleId")] + [(v or {}).get("bundleId") for v in (rec.get("apps") or {}).values() if isinstance(v, dict)]:
-        m = re.fullmatch(r"io\.s2arm\.games\.([a-z0-9]{10})(?:\..+)?", str(b or "").lower())
+        m = re.fullmatch(r"io\.hrids\.games\.([a-z0-9]{10})(?:\..+)?", str(b or "").lower())
         if m:
             return m[1].upper()
     return None
@@ -2630,7 +2630,7 @@ class WinPhone:
 
     def bundle_for_signing(self):
         """交给 plumesign 的包名：和 Mac 同一个（container_bundle_id(团队号)，团队号取 Impactor 当前账号）。这台记录过只差大小写的包名
-        （早先 Windows 让 plumesign 自己定的 io.s2arm.games.<大写团队号>）就沿用它：换成小写会在手机上多出一个 Raynex、存档留在旧的里。
+        （早先 Windows 让 plumesign 自己定的 io.hrids.games.<大写团队号>）就沿用它：换成小写会在手机上多出一个 Raynex、存档留在旧的里。
         读不到团队号 → None（照旧由 plumesign 定）"""
         if devcert.active(self.c):
             return devcert.state(self.c)["bundleId"]
@@ -2819,7 +2819,7 @@ def external_app_outdated(c, ph):
       App 早于接口起始版（host_update.COMPAT_SINCE，加载不了这一版的程序包、必定打不开）→ phone_app_incompatible，拦；
       接口兼容、只是旧（缺 App 侧的修复，如 #1842 断音）→ phone_app_outdated，玩家点「仍然继续」（acceptOldApp）就照推
     提示一律指向「导出 Raynex.ipa」、用当初装它的工具重装（D-8MVS）：只有别的工具装的（external）才走到这里，这台电脑的总控台对它们只给
-      导出 Raynex.ipa / 推 / 导出 .s2arm / 交身份，绝不出「更新 Raynex」。原先按包名前缀 io.s2arm.games 判成「启动器装的」、叫玩家去点「更新 Raynex」——
+      导出 Raynex.ipa / 推 / 导出 .s2arm / 交身份，绝不出「更新 Raynex」。原先按包名前缀 io.hrids.games 判成「启动器装的」、叫玩家去点「更新 Raynex」——
       AltStore / SideStore 装的也保留这个前缀，玩家找不到那颗按钮
     比不了（开发树没有版本、手机上读不到）→ None，照旧推"""
     import cheats
@@ -3411,7 +3411,7 @@ SAVE_CARRY_FAILED = "从手机上的另一个 Raynex（{0}）复制这款的存�
 
 def carry_saves(c, ph, ap, gid):
     """新装的独立 App 里还没有这款的存档时（put_app 开头的快照没拉到），从手机上别的 Raynex 复制过来：
-    0.6.4 前导出的独立 App 包名都是 io.s2arm.games，侧载工具签成 io.s2arm.games.<团队>（装哪款都进同一个 App，各款存档都在它的容器里），
+    0.6.4 前导出的独立 App 包名都是 io.hrids.games，侧载工具签成 io.hrids.games.<团队>（装哪款都进同一个 App，各款存档都在它的容器里），
     改成按款的包名后装出来是新 App、新容器，旧存档新 App 看不到；通用壳里玩过的同样搬。只复制不搬走：那边的存档一个字节不动。
     别的 App 先照常拉回电脑留一份（snapshot_phone_saves，记号带它的包名，之后也能在手机存档里手动还原）。
     复制的是这款数据根下的存档文件 + 存档索引 + 用户档案（缺一样就不复制，save_carry_incomplete）。
@@ -3529,20 +3529,20 @@ def _identity_source(c, ph):
     return team, fp, plume, "appleId"
 
 
-S2ARM_BID_PREFIX = "io.s2arm.games"   # 启动器装的包名前缀；AltStore / SideStore 等会在后面加一段（常见 .<团队号>），前缀不变
+S2ARM_BID_PREFIX = "io.hrids.games"   # 启动器装的包名前缀；AltStore / SideStore 等会在后面加一段（常见 .<团队号>），前缀不变
 IDENTITY_TEAM_MISMATCH = ("手机上的 Raynex 是用另一个 Apple ID 或证书签的（团队 {0}），和这台电脑上的签名身份（团队 {1}）不是同一个团队，交过去也签不了游戏："
                           "请在启动器里登录装 Raynex 用的那个 Apple ID，或选用同一团队的证书。")
 
 
 def installed_s2arm(c, ph):
     """手机上装着的通用 Raynex（启动器装的、AltStore / SideStore / ESign 等别的工具装的都认）→ [{bundleId, team}]（team 读不到为 None）；
-    按包名前缀 io.s2arm.games 或主程序名（main_executable）认，独立 App（一 App 一游戏）不算（standalone_bids）。列不出（工具旧 / 断开）→ None"""
+    按包名前缀 io.hrids.games 或主程序名（main_executable）认，独立 App（一 App 一游戏）不算（standalone_bids）。列不出（工具旧 / 断开）→ None"""
     return installed_s2arm_on(c, ph.udid, layout.load_device(c, ph.key))
 
 
 # 独立 App 的包名形状（app_bundle_id、devcert.bundle_id 前缀通配那支、导出未签名包的 ipa.standalone_bundle）：只给没有 S2AKind 的老包兜底（新包按 Info.plist 的
 #   S2AKind 认，见 installed_s2arm_on）。后面最多再接两段：撞号自动换的「.s2」（ALT_BUNDLE_SUFFIX）、AltStore / SideStore 签时接的「.团队号」，两段都在也认
-STANDALONE_BID = re.compile(r"(?:io\.s2arm\.games\.[a-z0-9]+\.[0-9a-f]{16}|.+\.s2arm\.[0-9a-f]{16})(?:\.[a-z0-9]+){0,2}")
+STANDALONE_BID = re.compile(r"(?:io\.hrids\.games\.[a-z0-9]+\.[0-9a-f]{16}|.+\.s2arm\.[0-9a-f]{16})(?:\.[a-z0-9]+){0,2}")
 SHELL_BRANDS = ("Raynex", "S2Arm")   # 通用壳 / 多款容器的主屏名带品牌名（新版本 Raynex，旧版本 S2Arm——旧设备上装着的壳还要认）；独立 App 的主屏名是纯游戏名（ship_ext ascii_display_name brand=False）
 
 
@@ -3553,8 +3553,8 @@ def standalone_bids(rec):
 
 def installed_s2arm_on(c, udid, rec=None):
     """同 installed_s2arm，按 UDID 查（总控台逐台现查、推送前还没有手机对象时用）。先看 App 自己写的类别（Info.plist S2AKind，s2a-devpush apps 第五列）：
-    standalone（独立 App，只玩自带那一款）一律不列，container（通用壳）一律列，不管包名改成什么。没有这个键的老包按包名兜底：io.s2arm.games 前缀或主程序名
-    认成 Raynex，再排除设备记录 apps 里的独立 App 包名（它们也是 io.s2arm.games 前缀、主程序也叫 Raynex，算进来会让通用壳判「装着不止一个、要选」）和
+    standalone（独立 App，只玩自带那一款）一律不列，container（通用壳）一律列，不管包名改成什么。没有这个键的老包按包名兜底：io.hrids.games 前缀或主程序名
+    认成 Raynex，再排除设备记录 apps 里的独立 App 包名（它们也是 io.hrids.games 前缀、主程序也叫 Raynex，算进来会让通用壳判「装着不止一个、要选」）和
     包名形状是独立 App 的。兜底认不准的（带壳号、主屏名里却没有 Raynex：多半是老独立 App）照列，标 looksStandalone，推之前说明（push_game）"""
     if not udid:
         return None
@@ -4006,7 +4006,7 @@ def app_phone(ph, bid, standalone=True):
 
 
 def keep_app_bundle(c, ph, gid, many):
-    """#2714 显式描述文件的独立 App 要不要保留原包名（io.s2arm.games.app.<程序号小写>，devcert.bundle_id keep）：同一次推多款（push_selected）时保留——
+    """#2714 显式描述文件的独立 App 要不要保留原包名（io.hrids.games.app.<程序号小写>，devcert.bundle_id keep）：同一次推多款（push_selected）时保留——
     共用描述文件那一个包名只会让后一款顶掉前一款，本来就一定坏；只出一款维持现状。这款上次已按原包名装在这台手机上（设备记录 apps[号].bundleId）
     也保留：续签、补 NRO、单款再推都对同一个 App，不换回描述文件的包名把它顶成另一个 App"""
     if many:
@@ -4038,7 +4038,7 @@ def kept_bundle_rejected(e, name, bid):
 def app_bundle(c, ph, gid, many=False):
     """这款独立 App 的包名 → (包名, 团队号, fixed)。开发者证书：按描述文件（devcert.bundle_id(profile, gid)），显式描述文件只有那一个包名（fixed 真）——
     同一次推多款或这款已按原包名装着时保留原包名（keep_app_bundle，#2714），fixed 假；
-    Apple ID（plumesign：Windows、Mac 通用壳 Apple ID）：io.s2arm.games.<团队号小写>.<程序号小写>（app_bundle_id），plumesign 签名时自己注册 App ID"""
+    Apple ID（plumesign：Windows、Mac 通用壳 Apple ID）：io.hrids.games.<团队号小写>.<程序号小写>（app_bundle_id），plumesign 签名时自己注册 App ID"""
     if devcert.active(c):
         _, prof, _ = devcert.stored(c)
         prof = devcert.parse_profile(prof)

@@ -368,7 +368,7 @@ static uint8_t *slurp(const char *p, size_t *n) {
 // 钥匙串按证书各存一份（0.6.0 走查：团队不符的新证书顶掉原来能用的那张，之后导入的游戏全签不了）：标签 = SS_KC_LABEL.<证书 sha1>，
 //   存一张只换掉同一张的旧项，别的证书原样留着；用哪张由 identity/current.json 定（ios/sign_state.m s2a_cert_settle 按 App 团队挑），起局按它的 sha1 取（s2a_identity_keychain）。
 //   0.6.0 测试包存的旧标签（不带 sha1）那一项不动，按 sha1 取时照样认得
-#define SS_KC_LABEL "io.s2arm.selfsign.identity"
+#define SS_KC_LABEL "io.hrids.selfsign.identity"
 static int kc_store_real(SecKeyRef k, SecCertificateRef c, char *why, size_t why_n) {   // 换掉同一张证书的旧项再存；存后按身份取回核配得上
     char lab[96] = SS_KC_LABEL; CFDataRef cder = SecCertificateCopyData(c);
     if (cder) { uint8_t h[CC_SHA1_DIGEST_LENGTH]; CC_SHA1(CFDataGetBytePtr(cder), (CC_LONG)CFDataGetLength(cder), h); CFRelease(cder);

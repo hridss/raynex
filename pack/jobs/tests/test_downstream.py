@@ -454,8 +454,8 @@ class WinInstallTest(unittest.TestCase):
     def test_signs_installs_and_pushes(self):
         W = FakeWin()
         r = self.go(W)
-        # 包名同 Mac：io.s2arm.ds.<方案>.<小写团队号>；权限按免费团队只申请提高内存上限（扩展寻址免费团队签不了）
-        self.assertEqual(W.ns.bundle, "io.s2arm.ds.demo.abcde12345")
+        # 包名同 Mac：io.hrids.ds.<方案>.<小写团队号>；权限按免费团队只申请提高内存上限（扩展寻址免费团队签不了）
+        self.assertEqual(W.ns.bundle, "io.hrids.ds.demo.abcde12345")
         self.assertEqual(self.c.ents, {IML: True})
         self.assertEqual(self.c.runs[0][:3], ["rcodesign.exe", "sign", "-e"])
         self.assertTrue(self.c.runs[0][-1].endswith("Demo.app"))
@@ -466,11 +466,11 @@ class WinInstallTest(unittest.TestCase):
         self.assertIsNotNone(self.c.cwds[0]); self.assertTrue(Path(self.c.runs[0][-1]).is_absolute())
         self.assertIn("Payload/Demo.app/Demo", W.names)   # 交给 plumesign 的是重新打好的 .ipa
         self.assertEqual((W.ns.udid, W.ns.plumesign), ("UDID1", "plumesign.exe"))
-        self.assertEqual((W.pushed["udid"], W.pushed["bid"], W.pushed["pack"]), ("UDID1", "io.s2arm.ds.demo.abcde12345", self.rec["pack"]))
+        self.assertEqual((W.pushed["udid"], W.pushed["bid"], W.pushed["pack"]), ("UDID1", "io.hrids.ds.demo.abcde12345", self.rec["pack"]))
         self.assertNotIn("docs", W.pushed); self.assertNotIn("apply_after", W.pushed)   # 单款 App：Documents 为根、不起 App 解包（同 Mac）
-        self.assertEqual((r["bundleId"], r["packFiles"], r["packBytes"], r["openToFinish"]), ("io.s2arm.ds.demo.abcde12345", 3, 100, True))
+        self.assertEqual((r["bundleId"], r["packFiles"], r["packBytes"], r["openToFinish"]), ("io.hrids.ds.demo.abcde12345", 3, 100, True))
         saved = json.loads((self.out / "record.json").read_text())
-        self.assertEqual(saved["installed"]["bundleId"], "io.s2arm.ds.demo.abcde12345")
+        self.assertEqual(saved["installed"]["bundleId"], "io.hrids.ds.demo.abcde12345")
         self.assertEqual([i for i, n, _ in self.c.steps], [1, 2, 3, 4])
 
     def test_no_selected_account_stops_before_signing(self):
@@ -1108,7 +1108,7 @@ exit 0
 
 class InstallIosBgTaskIds(unittest.TestCase):
     """install_ios 改包名时后台任务标识前缀跟着换（直接赋 CFBundleIdentifier 留旧前缀：真机「继续处理任务注册不了」、后台只剩约 30 秒）。
-    期望手写（包名按 bundle_id 规则 io.s2arm.ds.<方案>.<团队号小写>）；ditto 真解，写完 Info.plist 后 install_entitlements 处截停读盘"""
+    期望手写（包名按 bundle_id 规则 io.hrids.ds.<方案>.<团队号小写>）；ditto 真解，写完 Info.plist 后 install_entitlements 处截停读盘"""
     def test_bgtask_prefix_follows_bundle_id(self):
         import types
         import install as inst
@@ -1132,9 +1132,9 @@ class InstallIosBgTaskIds(unittest.TestCase):
                 with self.assertRaises(Stop):
                     ds.install_ios(c, {"id": TITLE}, {"id": "demo", "name": "Demo", "targets": {"ios": {}}})
             got = seen["info"]
-            self.assertEqual(got["CFBundleIdentifier"], "io.s2arm.ds.demo.abcde12345")
+            self.assertEqual(got["CFBundleIdentifier"], "io.hrids.ds.demo.abcde12345")
             self.assertEqual(got["BGTaskSchedulerPermittedIdentifiers"],
-                             ["io.s2arm.ds.demo.abcde12345.onphonepack.*", "other.vendor.task", "com.down.demox.y"])
+                             ["io.hrids.ds.demo.abcde12345.onphonepack.*", "other.vendor.task", "com.down.demox.y"])
             self.assertEqual(got["CFBundleExecutable"], "D")
 
 

@@ -183,7 +183,7 @@ class IdentityTarget(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(); self.addCleanup(self.tmp.cleanup)
         self.c = types.SimpleNamespace(r={}, private=self.tmp.name, library=Path(self.tmp.name))
-        self.ph = types.SimpleNamespace(udid="UDID1", key="UDID1", bid="io.s2arm.games.team1")
+        self.ph = types.SimpleNamespace(udid="UDID1", key="UDID1", bid="io.hrids.games.team1")
 
     def target(self, rows, team="TEAM1"):
         cl = types.SimpleNamespace(apps=lambda: rows)
@@ -191,20 +191,20 @@ class IdentityTarget(unittest.TestCase):
             return install.identity_target(self.c, self.ph, team)
 
     def test_altstore_renamed_bundle_same_team(self):
-        rows = [("com.example.other", "Other", "TEAM1"), ("io.s2arm.games.team1.TEAM1", "S2Arm", "TEAM1")]
-        self.assertEqual(self.target(rows), "io.s2arm.games.team1.TEAM1", "启动器的包名没装：交给 AltStore 改过名的那个")
+        rows = [("com.example.other", "Other", "TEAM1"), ("io.hrids.games.team1.TEAM1", "S2Arm", "TEAM1")]
+        self.assertEqual(self.target(rows), "io.hrids.games.team1.TEAM1", "启动器的包名没装：交给 AltStore 改过名的那个")
 
     def test_own_bundle_preferred_and_by_executable(self):
-        rows = [("io.s2arm.games.team1", "S2Arm", "TEAM1"), ("io.s2arm.games.team1.TEAM1", "S2Arm", "TEAM1")]
-        self.assertEqual(self.target(rows), "io.s2arm.games.team1", "两份都在：启动器装的优先")
+        rows = [("io.hrids.games.team1", "S2Arm", "TEAM1"), ("io.hrids.games.team1.TEAM1", "S2Arm", "TEAM1")]
+        self.assertEqual(self.target(rows), "io.hrids.games.team1", "两份都在：启动器装的优先")
         self.assertEqual(self.target([("com.esign.renamed", "S2Arm", "TEAM1")]), "com.esign.renamed", "包名全改了：按主程序名认")
 
     def test_team_unknown_still_delivers(self):
-        self.assertEqual(self.target([("io.s2arm.games.x", "S2Arm", "")]), "io.s2arm.games.x", "读不到团队号：照交，手机侧核团队")
+        self.assertEqual(self.target([("io.hrids.games.x", "S2Arm", "")]), "io.hrids.games.x", "读不到团队号：照交，手机侧核团队")
 
     def test_other_team_reports_which(self):
         with self.assertRaises(install.Failure) as e:
-            self.target([("io.s2arm.games.team9.TEAM9", "S2Arm", "TEAM9")])
+            self.target([("io.hrids.games.team9.TEAM9", "S2Arm", "TEAM9")])
         self.assertEqual(e.exception.code, "identity_team_mismatch")
         self.assertIn("团队 TEAM9", str(e.exception)); self.assertIn("团队 TEAM1", str(e.exception))
 
@@ -212,7 +212,7 @@ class IdentityTarget(unittest.TestCase):
         with self.assertRaises(install.Failure) as e:
             self.target([("com.example.other", "Other", "TEAM1")])
         self.assertEqual(e.exception.code, "shell_install_required")
-        self.assertEqual(self.target(None), "io.s2arm.games.team1", "列不出（工具旧 / 断开）：照旧用启动器的包名")
+        self.assertEqual(self.target(None), "io.hrids.games.team1", "列不出（工具旧 / 断开）：照旧用启动器的包名")
 
 
 class DevpushApps(unittest.TestCase):
@@ -220,10 +220,10 @@ class DevpushApps(unittest.TestCase):
         sys.path.insert(0, str(JOBS.parents[1] / "tools"))
         import push_pack as P
         d = P.Devpush("x", "U", "-", tempfile.mkdtemp())
-        with patch.object(d, "call", lambda *a: (0, "a.b\tA\tT1\nio.s2arm.games.t\tS2Arm\t\n\n")):
-            self.assertEqual(d.apps(), [("a.b", "A", "T1", "", "", "", ""), ("io.s2arm.games.t", "S2Arm", "", "", "", "", "")], "旧工具只有三列：后面各列留空")
-        with patch.object(d, "call", lambda *a: (0, "io.s2arm.games.qb6bcfamys\tS2Arm\tQB6\t0.6.2\n")):
-            self.assertEqual(d.apps(), [("io.s2arm.games.qb6bcfamys", "S2Arm", "QB6", "0.6.2", "", "", "")], "第四列是版本（#1842）；四列的工具没有类别")
+        with patch.object(d, "call", lambda *a: (0, "a.b\tA\tT1\nio.hrids.games.t\tS2Arm\t\n\n")):
+            self.assertEqual(d.apps(), [("a.b", "A", "T1", "", "", "", ""), ("io.hrids.games.t", "S2Arm", "", "", "", "", "")], "旧工具只有三列：后面各列留空")
+        with patch.object(d, "call", lambda *a: (0, "io.hrids.games.qb6bcfamys\tS2Arm\tQB6\t0.6.2\n")):
+            self.assertEqual(d.apps(), [("io.hrids.games.qb6bcfamys", "S2Arm", "QB6", "0.6.2", "", "", "")], "第四列是版本（#1842）；四列的工具没有类别")
         with patch.object(d, "call", lambda *a: (0, "com.acme.one\tS2Arm\tQB6\t0.6.11\tstandalone\t1\tGame One\n")):
             self.assertEqual(d.apps(), [("com.acme.one", "S2Arm", "QB6", "0.6.11", "standalone", "1", "Game One")], "七列：类别 S2AKind、有壳号、主屏名")
         with patch.object(d, "call", lambda *a: (1, "不认识的操作 apps")):

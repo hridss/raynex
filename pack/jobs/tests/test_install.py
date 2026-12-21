@@ -16,9 +16,9 @@ class ContainerVariantTest(unittest.TestCase):
     def test_suffix_changes_bundle_id_only_when_set(self):
         with um.patch.dict(os.environ, {}, clear=False):
             os.environ.pop("S2A_CONTAINER_SUFFIX", None)
-            self.assertEqual(install.container_bundle_id("TEAM1"), "io.s2arm.games.team1")
+            self.assertEqual(install.container_bundle_id("TEAM1"), "io.hrids.games.team1")
         with um.patch.dict(os.environ, {"S2A_CONTAINER_SUFFIX": "Feat/iCloud_Save Sync"}):
-            self.assertEqual(install.container_bundle_id("TEAM1"), "io.s2arm.games.team1.featicloudsavesync")   # 只留小写字母 / 数字 / 连字符
+            self.assertEqual(install.container_bundle_id("TEAM1"), "io.hrids.games.team1.featicloudsavesync")   # 只留小写字母 / 数字 / 连字符
 
     def test_display_name_rewrites_plist_strings_only_when_set(self):
         with tempfile.TemporaryDirectory() as d:
@@ -74,7 +74,7 @@ class PickTests(unittest.TestCase):
         with um.patch.object(install, "xcode_account", return_value=(True, [])), self.assertRaises(Failure) as e: install.pick_team([])
         self.assertEqual(e.exception.code, "xcode_team_pending")      # 登录了但团队没同步（11-08 Spare-host 实走）
         self.assertEqual(install.classify("error: No signing certificate \"iOS Development\" found"), "signing_certificate_missing")
-        self.assertEqual(install.container_bundle_id("TEAM1"), "io.s2arm.games.team1")                  # 多款容器：团队专属固定包名，与款无关
+        self.assertEqual(install.container_bundle_id("TEAM1"), "io.hrids.games.team1")                  # 多款容器：团队专属固定包名，与款无关
         self.assertEqual(install.game_docs("0100c2500fc20000"), "Documents/games/0100C2500FC20000")            # 每款设备侧文档根（游戏号大写，同容器 Games/<游戏号>）
         self.assertEqual(install.game_pack("0100c2500fc20000"), "Library/Application Support/Raynex/games/0100C2500FC20000/资源包")   # 资源包根挪出 Documents（11-11）
         self.assertEqual(install.game_pack_old("0100c2500fc20000"), "Documents/games/0100C2500FC20000/资源包")
@@ -88,7 +88,7 @@ class PickTests(unittest.TestCase):
         self.assertEqual(install.classify('error: No Account for Team "TEAM1".'), "xcode_account_missing")
         self.assertEqual(install.classify("ERROR: Application verification failed: Failed to verify code signature of /var/installd/Library/Caches/com.apple.mobile.installd.staging/temp.lPRCKA/extracted/Raynex.app : 0xe8008018 (The identity used to sign the executable is no longer valid.)"), "signing_identity_invalid")   # D-7VBE：手机不认签名证书（0xe8008018）
         # #897 免费个人团队申请了付费团队才有的权限（Xcode 原文，第一条 error；后面跟的「No profiles … were found」不该盖过它）
-        self.assertEqual(install.classify('error: Cannot create a iOS App Development provisioning profile for "io.s2arm.ds.x". Personal development teams, including "T", do not support the Extended Virtual Addressing capability.'), "free_team_capability")
+        self.assertEqual(install.classify('error: Cannot create a iOS App Development provisioning profile for "io.hrids.ds.x". Personal development teams, including "T", do not support the Extended Virtual Addressing capability.'), "free_team_capability")
         self.assertEqual(install.classify("error: something else"), "signing_failed")
 
     FAKE_TEAM = "ABCDE" + "12345"
@@ -132,7 +132,7 @@ class PickTests(unittest.TestCase):
             c = types.SimpleNamespace(private=Path(d))
             path = install.signing_project(c)["path"]
             text = (Path(path) / "project.pbxproj").read_text(encoding="utf-8")
-            self.assertRegex(text, r'PRODUCT_BUNDLE_IDENTIFIER = "io\.s2arm\.signing\.h[0-9a-f]{10}"')
+            self.assertRegex(text, r'PRODUCT_BUNDLE_IDENTIFIER = "io\.hrids\.signing\.h[0-9a-f]{10}"')
             self.assertNotIn("@BUNDLE@", text); self.assertNotIn("DEVELOPMENT_TEAM", text)
             self.assertEqual(install.signing_project(c)["path"], path)
             self.assertTrue((Path(d) / "signing-helper/App.swift").is_file())
@@ -235,7 +235,7 @@ class FlowTests(unittest.TestCase):
     def _real_ipa(self, path):
         """写真 zip ipa（sign_and_install 用 ditto 真解，要 PKZip 签名）"""
         with zipfile.ZipFile(path, "w") as z:
-            z.writestr("Payload/Raynex.app/Info.plist", plistlib.dumps({"CFBundleIdentifier": "io.s2arm.games", "CFBundleExecutable": "Raynex"}))
+            z.writestr("Payload/Raynex.app/Info.plist", plistlib.dumps({"CFBundleIdentifier": "io.hrids.games", "CFBundleExecutable": "Raynex"}))
             z.writestr("Payload/Raynex.app/Raynex", b"bin")
 
     def _install(self, gid, pushed, applied_before, mbps=0, unpack_ok=True, existing=(), cant_open=False, locked=False, install_errs=()):
@@ -317,7 +317,7 @@ class FlowTests(unittest.TestCase):
         def run(args, log=None, env=None, cwd=None, on_line=None, ok_codes=(0,)):
             runs.append([str(a) for a in args]); on_line("[12:00:00] 资源包：推 2 个文件 3 MB，分 1 批 + 索引 + 清单（1 秒）")
         with um.patch.object(self.c, "run", run):
-            self.assertEqual(install.push_pack(self.c, "dev1", "io.s2arm.ds.x.team1", pack), (2, 3 << 20))
+            self.assertEqual(install.push_pack(self.c, "dev1", "io.hrids.ds.x.team1", pack), (2, 3 << 20))
         push = next(a for a in runs if a[2].endswith("tools/push_pack.py"))
         self.assertIn("run", push); self.assertNotIn("--apply", push)
 
@@ -1466,7 +1466,7 @@ class AssembleTests(unittest.TestCase):
         """手机侧装机产物（真 zip，ipa_games 读 Payload/*.app/s2a_catalogue.json）"""
         path.parent.mkdir(parents=True, exist_ok=True)
         with zipfile.ZipFile(path, "w") as z:
-            z.writestr("Payload/Raynex.app/Info.plist", plistlib.dumps({"CFBundleIdentifier": "io.s2arm.games", "CFBundleExecutable": "Raynex"}))
+            z.writestr("Payload/Raynex.app/Info.plist", plistlib.dumps({"CFBundleIdentifier": "io.hrids.games", "CFBundleExecutable": "Raynex"}))
             z.writestr("Payload/Raynex.app/s2a_catalogue.json", json.dumps({"schema": 1, "shell_id": sid, "games": [{"title_id": g} for g in games]}))
         return path
 
@@ -1495,8 +1495,8 @@ class AssembleTests(unittest.TestCase):
         self.assertEqual(install_ipa_games(ipa), ([self.A], "SID1"))
 
     def test_standalone_bundle_id_per_game(self):
-        """独立 App 组装写进包里的包名每款一个（io.s2arm.games.app.<程序号小写>）：不由启动器签的导出包交侧载工具装，原先各款同为 io.s2arm.games，
-        装一款顶掉前一款；通用壳仍是占位 io.s2arm.games（装机时按团队换）"""
+        """独立 App 组装写进包里的包名每款一个（io.hrids.games.app.<程序号小写>）：不由启动器签的导出包交侧载工具装，原先各款同为 io.hrids.games，
+        装一款顶掉前一款；通用壳仍是占位 io.hrids.games（装机时按团队换）"""
         self._library((self.A, "甲"), (self.B, "乙")); ios_fixture(self.c, self.A); ios_fixture(self.c, self.B)
         got = []
         for gid, alone in ((self.A, True), (self.B, True), (self.A, False)):
@@ -1504,7 +1504,7 @@ class AssembleTests(unittest.TestCase):
             self._assemble(gid, runs=runs, standalone=alone)
             _, cmd = self._games_arg(runs)
             got.append(cmd[cmd.index("--bundle-id") + 1])
-        self.assertEqual(got, ["io.s2arm.games.app.0100000000010000", "io.s2arm.games.app.0100000000020000", "io.s2arm.games"])
+        self.assertEqual(got, ["io.hrids.games.app.0100000000010000", "io.hrids.games.app.0100000000020000", "io.hrids.games"])
 
     def test_assemble_passes_library_banner(self):
         """横图是游戏库的元数据（导入时抓好放在这款文件夹）：组装命令带 --banner 游戏号=那份；没有横图的款不带"""
@@ -1896,7 +1896,7 @@ class AssembleTests(unittest.TestCase):
         """玩家先自签装过同包名的 Raynex：系统安装服务拒绝覆盖的两种原文都认成 app_other_signer（Mac devicectl / Windows 同一句），不落到笼统的装机失败"""
         import impactor
         for raw in ("ERROR: MismatchedApplicationIdentifierEntitlement",
-                    "Upgrade's application-identifier entitlement string (AB12CD34EF.io.s2arm.games.team1) does not match installed application's application-identifier string (ZZ99YY88XX.io.s2arm.games.team1); rejecting upgrade."):
+                    "Upgrade's application-identifier entitlement string (AB12CD34EF.io.hrids.games.team1) does not match installed application's application-identifier string (ZZ99YY88XX.io.hrids.games.team1); rejecting upgrade."):
             with self.subTest(raw=raw[:40]):
                 self.assertEqual((install.classify(raw, default="device_install_failed"), impactor.explain(raw)), ("app_other_signer", "app_other_signer"))
 
@@ -1914,22 +1914,22 @@ class AssembleTests(unittest.TestCase):
 
     def test_taken_bundle_id_switches_once_and_is_remembered(self):
         """包名被别处占用（玩家自签时注册过）：自动换 <包名>.s2 装好、记下、黄字说明；之后算包名直接是换过的"""
-        ph, installed = self._mac_phone({"io.s2arm.games.team1"})
+        ph, installed = self._mac_phone({"io.hrids.games.team1"})
         ph.install("x.ipa", ["0100A"])
-        self.assertEqual((installed, ph.bid), (["io.s2arm.games.team1.s2"], "io.s2arm.games.team1.s2"))
-        self.assertEqual(install.container_bundle_id("TEAM1", self.c), "io.s2arm.games.team1.s2")
-        self.assertEqual(install.container_bundle_id("TEAM1"), "io.s2arm.games.team1")   # 不给 c（开发用 / 旧调用）照旧
+        self.assertEqual((installed, ph.bid), (["io.hrids.games.team1.s2"], "io.hrids.games.team1.s2"))
+        self.assertEqual(install.container_bundle_id("TEAM1", self.c), "io.hrids.games.team1.s2")
+        self.assertEqual(install.container_bundle_id("TEAM1"), "io.hrids.games.team1")   # 不给 c（开发用 / 旧调用）照旧
         self.assertEqual([d["code"] for d in self.c.job["diagnostics"] if d["code"] == "bundle_id_switched"], ["bundle_id_switched"])
 
     def test_alternate_also_taken_reports_app_id_taken(self):
-        ph, installed = self._mac_phone({"io.s2arm.games.team1", "io.s2arm.games.team1.s2"})
+        ph, installed = self._mac_phone({"io.hrids.games.team1", "io.hrids.games.team1.s2"})
         with self.assertRaises(Failure) as e: ph.install("x.ipa", ["0100A"])
         self.assertEqual((e.exception.code, installed), ("app_id_taken", []))
-        self.assertEqual(install.container_bundle_id("TEAM1", self.c), "io.s2arm.games.team1")   # 没装成不记
+        self.assertEqual(install.container_bundle_id("TEAM1", self.c), "io.hrids.games.team1")   # 没装成不记
 
     def test_devcert_does_not_switch(self):
         """证书模式的包名由描述文件定，换不了：照报 app_id_taken"""
-        ph, installed = self._mac_phone({"io.s2arm.games.team1"})
+        ph, installed = self._mac_phone({"io.hrids.games.team1"})
         with um.patch.object(install.devcert, "active", lambda c: True), self.assertRaises(Failure) as e:
             ph.install("x.ipa", ["0100A"])
         self.assertEqual((e.exception.code, installed), ("app_id_taken", []))
@@ -1963,7 +1963,7 @@ class AssembleTests(unittest.TestCase):
         """④ 装回上一版：装的是 Raynex.previous.ipa；装上后现行与上一版对调；被换下的壳 SID2 记进 failedShells；设备记录壳号改回 SID1、只留上一版里有的款（资源包号保留）"""
         A, B = self.A, self.B
         self._ipa(self.c.library / "Raynex.ipa", "SID2", [A, B]); self._ipa(self.c.library / "S2Arm.previous.ipa", "SID1", [A])
-        layout.save_device(self.c, "dev1", dict(games={A: dict(pack="pa"), B: dict(pack="pb")}, shellId="SID2", bundleId="io.s2arm.games.team1", failedShells=["SID0"]))
+        layout.save_device(self.c, "dev1", dict(games={A: dict(pack="pa"), B: dict(pack="pb")}, shellId="SID2", bundleId="io.hrids.games.team1", failedShells=["SID0"]))
         ph, _, signed = self._phone()
         with um.patch.object(install, "phone_for", return_value=ph):
             r = install.restore_previous(self.c)
@@ -2095,14 +2095,14 @@ class ShipExtContainerDropTests(unittest.TestCase):
 
 
 class SignInstallBgTaskIds(unittest.TestCase):
-    """sign_and_install 改包名时后台任务标识前缀跟着换（真机 host.log：「继续处理任务注册不了：BGTaskSchedulerPermittedIdentifiers 里没有 io.s2arm.games.<团队号>….onphonepack.*」）。
+    """sign_and_install 改包名时后台任务标识前缀跟着换（真机 host.log：「继续处理任务注册不了：BGTaskSchedulerPermittedIdentifiers 里没有 io.hrids.games.<团队号>….onphonepack.*」）。
     期望手写；ditto 真解 IPA，写完 Info.plist 后第一步 check_shell_sdk 处截停读 plist"""
     def test_bgtask_prefix_follows_bundle_id(self):
         with tempfile.TemporaryDirectory() as d:
             d = Path(d); ipa = d / "in.ipa"
             with zipfile.ZipFile(ipa, "w") as z:
-                z.writestr("Payload/Raynex.app/Info.plist", plistlib.dumps({"CFBundleIdentifier": "dev.s2arm.shell", "CFBundleExecutable": "Raynex",
-                    "BGTaskSchedulerPermittedIdentifiers": ["dev.s2arm.shell.onphonepack.*", "other.vendor.task", "dev.s2arm.shellx.y"]}))
+                z.writestr("Payload/Raynex.app/Info.plist", plistlib.dumps({"CFBundleIdentifier": "dev.hrids.shell", "CFBundleExecutable": "Raynex",
+                    "BGTaskSchedulerPermittedIdentifiers": ["dev.hrids.shell.onphonepack.*", "other.vendor.task", "dev.hrids.shellx.y"]}))
                 z.writestr("Payload/Raynex.app/Raynex", b"bin")
             for n in ("private", "logs"): (d / n).mkdir()
             c = types.SimpleNamespace(engine=d / "engine", private=d / "private", logs=d / "logs", task="t")
@@ -2112,11 +2112,11 @@ class SignInstallBgTaskIds(unittest.TestCase):
                 seen["info"] = plistlib.loads((Path(app) / "Info.plist").read_bytes()); raise Stop
             with um.patch.dict(os.environ, {"S2A_CONTAINER_NAME": ""}), um.patch.object(install, "check_shell_sdk", sdk):
                 with self.assertRaises(Stop):
-                    install.sign_and_install(c, ipa, {"id": "ABCDE12345"}, {"id": "dev"}, "udid", "io.s2arm.games.abcde12345.c0ffee", [])
+                    install.sign_and_install(c, ipa, {"id": "ABCDE12345"}, {"id": "dev"}, "udid", "io.hrids.games.abcde12345.c0ffee", [])
             got = seen["info"]
-            self.assertEqual(got["CFBundleIdentifier"], "io.s2arm.games.abcde12345.c0ffee")
+            self.assertEqual(got["CFBundleIdentifier"], "io.hrids.games.abcde12345.c0ffee")
             self.assertEqual(got["BGTaskSchedulerPermittedIdentifiers"],
-                             ["io.s2arm.games.abcde12345.c0ffee.onphonepack.*", "other.vendor.task", "dev.s2arm.shellx.y"])
+                             ["io.hrids.games.abcde12345.c0ffee.onphonepack.*", "other.vendor.task", "dev.hrids.shellx.y"])
             self.assertEqual(got["CFBundleExecutable"], "Raynex")
 
 
@@ -2169,7 +2169,7 @@ class WidgetSignTests(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.tmp, True)
         self.app = self.tmp / "Raynex.app"
         x = self.app / "PlugIns/RaynexWidget.appex"; x.mkdir(parents=True)
-        (x / "Info.plist").write_bytes(plistlib.dumps({"CFBundleIdentifier": "io.s2arm.shell.widget", "CFBundleExecutable": "RaynexWidget"}))
+        (x / "Info.plist").write_bytes(plistlib.dumps({"CFBundleIdentifier": "io.hrids.shell.widget", "CFBundleExecutable": "RaynexWidget"}))
         (x / "RaynexWidget").write_bytes(b"bin")
         self.ents = self.tmp / "app.entitlements"
         self.ents.write_bytes(plistlib.dumps({"com.apple.developer.kernel.increased-memory-limit": True}))
@@ -2195,12 +2195,12 @@ class WidgetSignTests(unittest.TestCase):
         return [(r["args"][1].rsplit("/", 1)[-1] if r["args"][0] == "bash" else r["args"][1].rsplit("/", 1)[-1], r["args"][2] if r["args"][0] == "bash" else r["args"][3]) for r in self.runs]
 
     def test_apple_id_signs_extension_first_with_shared_group(self):
-        self.assertTrue(install.widget_prepare(self.c, self.app, "io.s2arm.games.abc"))
-        self.assertEqual(plistlib.loads((self.app / "PlugIns/RaynexWidget.appex/Info.plist").read_bytes())["CFBundleIdentifier"], "io.s2arm.games.abc.widget")
-        install.sign_with_apple_id(self.c, self.app, {"id": "TEAM1"}, "io.s2arm.games.abc", self.ents, "UDID", self.log, False, widget=True)
+        self.assertTrue(install.widget_prepare(self.c, self.app, "io.hrids.games.abc"))
+        self.assertEqual(plistlib.loads((self.app / "PlugIns/RaynexWidget.appex/Info.plist").read_bytes())["CFBundleIdentifier"], "io.hrids.games.abc.widget")
+        install.sign_with_apple_id(self.c, self.app, {"id": "TEAM1"}, "io.hrids.games.abc", self.ents, "UDID", self.log, False, widget=True)
         # 本机还没有两个包名的描述文件：每个都是「先签 → 退出码 3 → 申请 → 再签」，扩展先、主程序后
-        self.assertEqual(self.plain(), [("dev_sign.py", "io.s2arm.games.abc.widget"), ("ensure_profile.sh", "io.s2arm.games.abc.widget"), ("dev_sign.py", "io.s2arm.games.abc.widget"),
-                                        ("dev_sign.py", "io.s2arm.games.abc"), ("ensure_profile.sh", "io.s2arm.games.abc"), ("dev_sign.py", "io.s2arm.games.abc")])
+        self.assertEqual(self.plain(), [("dev_sign.py", "io.hrids.games.abc.widget"), ("ensure_profile.sh", "io.hrids.games.abc.widget"), ("dev_sign.py", "io.hrids.games.abc.widget"),
+                                        ("dev_sign.py", "io.hrids.games.abc"), ("ensure_profile.sh", "io.hrids.games.abc"), ("dev_sign.py", "io.hrids.games.abc")])
         group = ["group.s2arm.widget.TEAM1"]
         self.assertEqual(self.runs[4]["ents"], {"com.apple.developer.kernel.increased-memory-limit": True, "com.apple.security.application-groups": group})
         self.assertEqual(self.runs[1]["ents"], {"com.apple.security.application-groups": group}, "扩展只带共享组，不带内存上限")
@@ -2210,11 +2210,11 @@ class WidgetSignTests(unittest.TestCase):
         self.assertTrue((self.app / "PlugIns").is_dir())
 
     def test_quota_full_strips_widget_and_signs_app_as_before(self):
-        install.widget_prepare(self.c, self.app, "io.s2arm.games.abc")
+        install.widget_prepare(self.c, self.app, "io.hrids.games.abc")
         self.fail_on = lambda a: a[0] == "bash" and a[2].endswith(".widget")   # 扩展包名注册被拒（Apple 9120）
-        install.sign_with_apple_id(self.c, self.app, {"id": "TEAM1"}, "io.s2arm.games.abc", self.ents, "UDID", self.log, False, widget=True)
+        install.sign_with_apple_id(self.c, self.app, {"id": "TEAM1"}, "io.hrids.games.abc", self.ents, "UDID", self.log, False, widget=True)
         self.assertFalse((self.app / "PlugIns").exists(), "带不成：去掉扩展")
-        self.assertEqual(self.plain()[-3:], [("dev_sign.py", "io.s2arm.games.abc"), ("ensure_profile.sh", "io.s2arm.games.abc"), ("dev_sign.py", "io.s2arm.games.abc")])
+        self.assertEqual(self.plain()[-3:], [("dev_sign.py", "io.hrids.games.abc"), ("ensure_profile.sh", "io.hrids.games.abc"), ("dev_sign.py", "io.hrids.games.abc")])
         self.assertEqual(self.runs[-1]["args"][5], str(self.ents), "重签用原来的权限（不带共享组）")
         msg = self.c.diagnostic.call_args.args[0]
         self.assertEqual(self.c.diagnostic.call_args.kwargs, dict(code="widget_skipped", severity="warning"))
@@ -2222,27 +2222,27 @@ class WidgetSignTests(unittest.TestCase):
 
     def test_existing_profile_signs_without_xcodebuild(self):
         # 诊断 D-44DP：本机已有含这台手机的描述文件 → 直接签，一次都不跑 ensure_profile.sh（xcodebuild 看不到这台手机时原先主程序也签不成）
-        self.prof = {"io.s2arm.games.abc"}
-        install.sign_with_apple_id(self.c, self.app, {"id": "TEAM1"}, "io.s2arm.games.abc", self.ents, "UDID", self.log, False)
-        self.assertEqual(self.plain(), [("dev_sign.py", "io.s2arm.games.abc")])
+        self.prof = {"io.hrids.games.abc"}
+        install.sign_with_apple_id(self.c, self.app, {"id": "TEAM1"}, "io.hrids.games.abc", self.ents, "UDID", self.log, False)
+        self.assertEqual(self.plain(), [("dev_sign.py", "io.hrids.games.abc")])
 
     def test_main_app_failure_after_widget_fallback_still_raises(self):
-        install.widget_prepare(self.c, self.app, "io.s2arm.games.abc")
+        install.widget_prepare(self.c, self.app, "io.hrids.games.abc")
         self.fail_on = lambda a: a[0] == "bash"   # 主包名也申请不到：去掉扩展重来一次还是不成 → 照原样报错，不吞
         with self.assertRaises(Failure) as e:
-            install.sign_with_apple_id(self.c, self.app, {"id": "TEAM1"}, "io.s2arm.games.abc", self.ents, "UDID", self.log, False, widget=True)
+            install.sign_with_apple_id(self.c, self.app, {"id": "TEAM1"}, "io.hrids.games.abc", self.ents, "UDID", self.log, False, widget=True)
         self.assertEqual(e.exception.code, "free_appid_limit")
 
     def test_player_off_and_devcert_strip(self):
         self.c.r["widget"] = False
-        self.assertFalse(install.widget_prepare(self.c, self.app, "io.s2arm.games.abc"))
+        self.assertFalse(install.widget_prepare(self.c, self.app, "io.hrids.games.abc"))
         self.assertFalse((self.app / "PlugIns").exists()); self.c.diagnostic.assert_not_called()
         self.setUp()
-        self.assertFalse(install.widget_prepare(self.c, self.app, "io.s2arm.games.abc", devcert=True))
+        self.assertFalse(install.widget_prepare(self.c, self.app, "io.hrids.games.abc", devcert=True))
         self.assertFalse((self.app / "PlugIns").exists())
         self.assertEqual(self.c.diagnostic.call_args.kwargs["code"], "widget_skipped")
         self.setUp(); shutil.rmtree(self.app / "PlugIns")
-        self.assertFalse(install.widget_prepare(self.c, self.app, "io.s2arm.games.abc"), "没有扩展的包：不带")
+        self.assertFalse(install.widget_prepare(self.c, self.app, "io.hrids.games.abc"), "没有扩展的包：不带")
 
 
 class WinWidgetInstallTests(unittest.TestCase):
@@ -2265,7 +2265,7 @@ class WinWidgetInstallTests(unittest.TestCase):
             with zipfile.ZipFile(ns.ipa) as z: given.append(sorted(z.namelist()))
             if len(given) <= len(fails): raise Fail("plumesign 退 1", fails[len(given) - 1])
             if expiry: ns.signed_expiry = expiry   # 同 install_win.install_app：签好的包里读到的真实期限
-            return "io.s2arm.games.abcde12345"
+            return "io.hrids.games.abcde12345"
         W = types.SimpleNamespace(Fail=Fail, install_app=install_app, plumesign_path=lambda x=None: "C:/plumesign.exe",
                                   impactor=types.SimpleNamespace(bundled=lambda r: {}, select_only_account=lambda exe: None))
         r = {} if widget is None else {"widget": widget}
@@ -2343,7 +2343,7 @@ class WinWidgetInstallTests(unittest.TestCase):
 
     def test_taken_bundle_switches_to_s2_and_is_remembered(self):
         """#2370：原包名被占（带小组件、去掉小组件两次都被拒）→ 换 <原包名>.s2 签成、记下、黄字；之后按团队算的包名就是 .s2（期望手写）"""
-        base = "io.s2arm.games.abcde12345"
+        base = "io.hrids.games.abcde12345"
         bundles, c, got = self.run_taken({base})
         self.assertEqual(bundles, [base, base, base + ".s2"])
         self.assertEqual(got, base + ".s2")
@@ -2351,7 +2351,7 @@ class WinWidgetInstallTests(unittest.TestCase):
         self.assertIn("bundle_id_switched", [k.kwargs.get("code") for k in c.diagnostic.call_args_list])
 
     def test_s2_also_taken_reports_and_does_not_remember(self):
-        base = "io.s2arm.games.abcde12345"
+        base = "io.hrids.games.abcde12345"
         bundles, c, got = self.run_taken({base, base + ".s2"})
         self.assertEqual((type(got), got.code), (Failure, "app_id_taken"))
         self.assertEqual(bundles, [base, base, base + ".s2", base + ".s2"])
@@ -2359,13 +2359,13 @@ class WinWidgetInstallTests(unittest.TestCase):
 
     def test_standalone_bid_does_not_switch(self):
         """独立 App（调用方给了包名）：被占照报，不换、不记"""
-        bundles, c, got = self.run_taken({"io.s2arm.games.abcde12345.0100a00000000000"}, bid="io.s2arm.games.abcde12345.0100a00000000000")
+        bundles, c, got = self.run_taken({"io.hrids.games.abcde12345.0100a00000000000"}, bid="io.hrids.games.abcde12345.0100a00000000000")
         self.assertEqual((type(got), got.code, len(bundles)), (Failure, "app_id_taken", 2))
 
     def test_app_group_taken_text_is_app_id_taken(self):
         """#2370 plumesign 原文：共享组标识被占（Developer API error 35）→ 两处分类都认成 app_id_taken（原先落到 device_install_failed）"""
         import impactor
-        raw = "Error: Core error: Developer API error 35 (HTTP Some(200)): An Application Group with Identifier 'group.io.s2arm.games.F9UKWUAL6R.F9UKWUAL6R' is not available. Please enter a different string."
+        raw = "Error: Core error: Developer API error 35 (HTTP Some(200)): An Application Group with Identifier 'group.io.hrids.games.F9UKWUAL6R.F9UKWUAL6R' is not available. Please enter a different string."
         self.assertEqual((impactor.explain(raw), install.classify(raw, default="device_install_failed")), ("app_id_taken", "app_id_taken"))
 
     def test_strip_keeps_exec_bit(self):

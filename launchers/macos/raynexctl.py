@@ -272,7 +272,7 @@ AI_NEXT = {
     'apple_not_signed_in': ('human', 'Raynex 里还没用 Apple ID 登录：请玩家在 Raynex「用 Apple ID 签名」里填邮箱、密码和手机上的验证码登录（要输密码，AI 不代做），然后 raynexctl install <游戏号>'),
     'apple_login_refused': ('human', '苹果登录服务器回 HTTP 5xx（还没核账号密码）：不是网络问题，换网络 / DNS 无效（11-20 起苹果拒收系统名写 macOS; 的请求）；请玩家更新到最新版 Raynex 再登录，仍这样交错误摘要（AI 不重试刷登录）'),
     'apple_server_unreachable': ('human', '这台电脑连不上苹果服务器（*.apple.com，DNS / 连接失败）：不是 Apple ID 的问题；请玩家检查网络、换 DNS 或开关代理（AI 不改玩家网络设置），然后 raynexctl install <游戏号>'),
-    'app_id_taken': ('human', '包名在苹果那边已被占用（Apple 错误 9401）：请玩家确认 Impactor / Xcode 里登录的是当初装 Raynex 的 Apple ID（要输密码，AI 不代做），或付费账号到 developer.apple.com 删掉 io.s2arm.games 开头的旧包名，然后 raynexctl install <游戏号>'),
+    'app_id_taken': ('human', '包名在苹果那边已被占用（Apple 错误 9401）：请玩家确认 Impactor / Xcode 里登录的是当初装 Raynex 的 Apple ID（要输密码，AI 不代做），或付费账号到 developer.apple.com 删掉 io.hrids.games 开头的旧包名，然后 raynexctl install <游戏号>'),
     'signing_failed': ('ai', 'raynexctl logs <任务号> 看签名哪一步报错；偶发的 raynexctl retry <任务号> 一次，再不行请玩家改用 AltStore（装机步骤页第二部分）'),
     'stage_timeout': ('ai', 'raynexctl logs <任务号> 看卡在哪；raynexctl retry <任务号> 重试一次，还超时就 raynexctl diag export <输出.zip> 交给玩家反馈'),
 }
@@ -474,13 +474,13 @@ def device(gid):
             dctl(['device', 'info', 'apps', '--device', u, '--json-output', f.name])
             try: apps = json.load(open(f.name))['result']['apps']
             except Exception: apps = []
-        # 包里的 io.s2arm.games 只是组装时的占位名：装机时换成 io.s2arm.games.<团队>（开发用还可再带后缀），按前缀认手机上实际装的（#642）
-        #   下游深度方案的独立 App（产物在这款的 downstream/<方案>/ 下）：装机时包名改成 io.s2arm.ds.<方案>.<团队>（downstream.bundle_id），
+        # 包里的 io.hrids.games 只是组装时的占位名：装机时换成 io.hrids.games.<团队>（开发用还可再带后缀），按前缀认手机上实际装的（#642）
+        #   下游深度方案的独立 App（产物在这款的 downstream/<方案>/ 下）：装机时包名改成 io.hrids.ds.<方案>.<团队>（downstream.bundle_id），
         #   包里自带的包名（下游自己的）手机上不会有——按装机后的前缀认（原先按包里的包名查，免费团队装好了也报没装）
         parts = os.path.normpath(ipa).split(os.sep)
         ds = parts[parts.index('downstream') + 1] if 'downstream' in parts[:-1] else None
         got = sorted(a.get('bundleIdentifier', '') for a in apps if container_match(a.get('bundleIdentifier', ''), bid)
-                     or ds and a.get('bundleIdentifier', '').lower().startswith(f'io.s2arm.ds.{ds}.'.lower()))
+                     or ds and a.get('bundleIdentifier', '').lower().startswith(f'io.hrids.ds.{ds}.'.lower()))
         import re
         if any(re.fullmatch(r"LiveContainer\d*", a.get("name") or "", re.I) for a in apps):
             phone = next((p for p in call('GET', '/state').get('phoneConsole') or [] if p.get('device') == u), {})

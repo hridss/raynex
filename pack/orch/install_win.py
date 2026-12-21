@@ -210,10 +210,10 @@ def iml_line(ipa):
 
 
 def legacy_case_bundle(bundle):
-    """容器包名的旧写法：0.2.1 及以前 Windows 由 plumesign 自己在包名后接「.大写团队号」（io.s2arm.games.<大写团队号>），0.2.2 起和 Mac 统一小写。
+    """容器包名的旧写法：0.2.1 及以前 Windows 由 plumesign 自己在包名后接「.大写团队号」（io.hrids.games.<大写团队号>），0.2.2 起和 Mac 统一小写。
     苹果的包名不分大小写，这个 Apple ID 早先注册过大写那个时，新写法去注册会被拒（9401），plumesign 查已有 App ID 却分大小写、认不出旧的。
     不是容器包名或团队号里没有字母 → None"""
-    m = re.fullmatch(r'(io\.s2arm\.games\.)([a-z0-9]{10})', bundle or '')
+    m = re.fullmatch(r'(io\.hrids\.games\.)([a-z0-9]{10})', bundle or '')
     return m[1] + m[2].upper() if m and m[2] != m[2].upper() else None
 
 

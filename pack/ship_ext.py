@@ -50,7 +50,7 @@ from module_order import load_order  # noqa: E402  Horizon 装载序（main → 
 import struct  # noqa: E402
 
 TABLES = "S2AShell.tables"
-PLACEHOLDER_ID, PLACEHOLDER_NAME = "dev.s2arm.shell", "S2Arm"
+PLACEHOLDER_ID, PLACEHOLDER_NAME = "dev.hrids.shell", "S2Arm"
 IMAGES = "Frameworks/S2AImages.dylib"
 NRO_TABLES = "nro_tables.tsv"   # 各 NRO 的 fixups / gates 合成的一份（宿主 runtime/src/loader.c nrot_get 读，表里没有的模块照旧读逐模块文件）
 

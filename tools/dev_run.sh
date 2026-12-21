@@ -157,7 +157,7 @@ IB=$(unzip -p "$IPA" 'Payload/*.app/Info.plist' 2>/dev/null | python3 -c 'import
 HW=$(dcp 60 device info details --device "$D" 2>/dev/null | sed -En 's/.*[Uu][Dd][Ii][Dd]: *([0-9A-Fa-f-]+).*/\1/p' | head -1)
 [ "$HW" = "$UD" ] || { t "【红】devicectl 报的硬件 UDID「${HW:-取不到}」≠ 选中的 $DEVNAME ${UD}，停"; fin red whitelist; }
 # 清残留（只部署时不清：人可能正在玩，10-20 维护者 试玩中被结束过一局）：起局前结束**本局要装的这个包名**的残留进程（旧库残留会拖死文件服务，10-20 测试设备1）。
-#   别的包名一律不碰，哪怕是本项目测试身份（io.s2arm.* / io.s2arm-exp.*）：11-04 21:09 能耗线巫师3 基线局按「全部本项目身份」清，维护者 正在测试设备1 手测，
+#   别的包名一律不碰，哪怕是本项目测试身份（io.hrids.* / io.s2arm-exp.*）：11-04 21:09 能耗线巫师3 基线局按「全部本项目身份」清，维护者 正在测试设备1 手测，
 #   结束了机上 20 个 S2Arm 进程（out_1104210838 stale.txt）；11-02 怪猎局结束过 维护者 复测中的一款第一方动作冒险游戏、10-26 结束过银河 2。维护者 11-04 定只清本局包名。
 #   取舍：10-29 真机线改清全部，是因为双人成行挂在后台、每开一款弹「查找本地网络」框（7 局判可疑）——后台别款弹框只让局判可疑（不给绿也不记红），
 #   结束人正在玩的 App 不可挽回，前者让给后者。
@@ -247,13 +247,13 @@ smoke_fin() {   # smoke_fin <fin 的参数…>：部署前没装的先卸再收
   [ -n "$SMOKE_RM" ] && { dcp 120 device uninstall app --device "$D" "$B" > "$O/uninst.log" 2>&1 && t "冒烟：部署前机上没有 ${B}，已卸载（测试设备保持冒烟前的样子）" || t "【黄】冒烟：部署前机上没有 ${B}，收尾卸载失败（$O/uninst.log）"; }
   fin "$@"; }
 # 机上空间不够时腾空间（11-06 维护者：「如果安装遇到了空间问题，就删掉超过 24 小时的咱们的包」）：tools/dev_prune.sh 在本局持着的设备锁里，
-#   按最后装 / 用的时间从旧到新卸 24 小时以上的我方 App（跳过 io.s2arm.01007EF00011E000 等永不卸的、读不出时间的），卸前备份存档，腾到可用 ≥ 需要就停；记 $O/prune.log
+#   按最后装 / 用的时间从旧到新卸 24 小时以上的我方 App（跳过 io.hrids.01007EF00011E000 等永不卸的、读不出时间的），卸前备份存档，腾到可用 ≥ 需要就停；记 $O/prune.log
 devfree() { if [ -n "${S2A_DEV_FREE_CMD:-}" ]; then bash -c "$S2A_DEV_FREE_CMD"; else ideviceinfo -u "$UD" -q com.apple.disk_usage -k AmountDataAvailable 2> /dev/null | awk '{printf "%d", $1 / 1048576}'; fi; }
 space_need() {   # space_need <需要 MB> <为什么>：可用不够就腾；腾完仍不够只记黄（照常往下走，由装包 / 推包自己报红）
   local f; f=$(devfree); [ -n "$f" ] && [ "$f" -lt "$1" ] || return 0
   t "机上可用 ${f} MB < ${2}需要 ${1} MB：卸 24 小时以上的我方 App 腾空间"
   [ -n "${S2A_PRIVATE_TOOLS:-}" ] || { t "【黄】自有设备不自动卸 App：手动清理后重跑"; return 0; }
-  S2A_PRUNE_KEEP="${S2A_PRUNE_KEEP-2:io.s2arm.botw} ${DEVNUM:-$DEV}:$B" bash "$S2A_PRIVATE_TOOLS/dev_prune.sh" "${DEVNUM:-$DEV}" --need-mb "$1" >> "$O/prune.log" 2>&1; t "$(tail -1 "$O/prune.log")"   # 本局正在部署的包永不卸
+  S2A_PRUNE_KEEP="${S2A_PRUNE_KEEP-2:io.hrids.botw} ${DEVNUM:-$DEV}:$B" bash "$S2A_PRIVATE_TOOLS/dev_prune.sh" "${DEVNUM:-$DEV}" --need-mb "$1" >> "$O/prune.log" 2>&1; t "$(tail -1 "$O/prune.log")"   # 本局正在部署的包永不卸
   grep '^卸 ' "$O/prune.log" | sed 's/（.*//' | while read -r x; do t "  $x"; done; }
 IS=$(shasum -a 256 "$IPA" | cut -c1-16)
 if [ "${UNINSTALL:-0}" != 1 ] && probe_from Documents/app.id "$O/r.app.id" && [ -s "$O/r.app.id" ] && [ "$(cat "$O/r.app.id")" = "$IS $(appurl)" ]; then

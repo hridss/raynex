@@ -152,7 +152,7 @@ class Tail(unittest.TestCase):
         self.assertEqual(pkg_srcs.direct_src(full, good), (full + "/shaders/direct", False))   # 这次不是空库：用这次的
 
     def test_plist_write(self):
-        app = self.t / "Raynex.app"; app.mkdir(); (app / "S2Arm").write_bytes(b"x")
+        app = self.t / "Raynex.app"; app.mkdir(); (app / "Raynex").write_bytes(b"x")
         with open(app / "Info.plist", "wb") as f: plistlib.dump({"CFBundleExecutable": "Raynex", "KeepBoolean": True, "S2APsoTarget": "old"}, f)
         d = self.mk("pt2", {"shaders/gal_pso.applegpu_g18p.ios27.0.bin": b""})
         for k, v in (("S2ABuildID", "c1-abcdef12"), ("S2APsoTarget", ipa_tail.pso_target(d))):

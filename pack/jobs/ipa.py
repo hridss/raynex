@@ -451,13 +451,13 @@ def phone_lock(c):
     return c.lock("phone", wait=PHONE_LOCK_WAIT_S)
 
 
-CONTAINER_BUNDLE = "io.s2arm.games"   # 组装时的占位包名：Mac 装机换成团队专属的 io.s2arm.games.<团队>（install.container_bundle_id）；Windows 由 plumesign 按账号定
+CONTAINER_BUNDLE = "io.hrids.games"   # 组装时的占位包名：Mac 装机换成团队专属的 io.hrids.games.<团队>（install.container_bundle_id）；Windows 由 plumesign 按账号定
 
 
 def standalone_bundle(gid):
-    """独立 App 组装时写进包里的包名：io.s2arm.games.app.<程序号 16 位小写>，每款一个。启动器签名装机照旧改成按团队 / 描述文件的（install.app_bundle）；
+    """独立 App 组装时写进包里的包名：io.hrids.games.app.<程序号 16 位小写>，每款一个。启动器签名装机照旧改成按团队 / 描述文件的（install.app_bundle）；
     不由启动器签的（导出给 AltStore / SideStore / 别的签名工具、Apple ID 推送后留在游戏文件夹的那份）就带着它——原先各款都写占位的
-    io.s2arm.games，侧载工具按同一个包名装，后装的一款顶掉前一款（也顶掉通用 Raynex）。「app」不会是团队号（团队号是 10 位大写字母数字）"""
+    io.hrids.games，侧载工具按同一个包名装，后装的一款顶掉前一款（也顶掉通用 Raynex）。「app」不会是团队号（团队号是 10 位大写字母数字）"""
     return f"{CONTAINER_BUNDLE}.app.{gid.lower()}"
 
 

@@ -113,7 +113,7 @@ def targets(c, device):
             failures.append(error)
             continue
         for guest in guests:
-            if not component(guest) or not guest.lower().startswith("io.s2arm.games") or not guest.endswith(".app"):
+            if not component(guest) or not guest.lower().startswith("io.hrids.games") or not guest.endswith(".app"):
                 continue
             if re.search(r"\.[0-9a-f]{16}(?:\.[a-z0-9]+)?\.app$", guest, re.I):
                 continue  # Standalone game apps are not the S2Arm game-library receiver.

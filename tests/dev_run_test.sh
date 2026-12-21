@@ -25,8 +25,8 @@ mkpack() {   # $1 包目录：重算 index.tsv 与 manifest
    printf '{"version": 2, "index_sha256": "%s"}\n' "$(shasum -a 256 index.tsv | cut -d' ' -f1)" > manifest.json)
 }
 J=$T/job; mkdir -p $J/pack/romfs $J/save/device; for i in 1 2 3; do echo "file $i" > $J/pack/romfs/f$i.bin; done; echo s > $J/save/device/s.dat; echo 1600000000 > $J/system_time; echo Japanese > $J/language; mkpack $J/pack
-mkipa $J/app.ipa com.s2arm.test
-printf 'DEV=1\nBUNDLE=com.s2arm.test\nACT_S=1\nARRIVE_S=30\n' > $J/job.env   # 到场上限 30 秒（原 3 秒：满载门禁里假 App 被饿住、第 40 帧的 MARK 超 3 秒，stall2 判成「没到达代表场景」，10-23 列车红）；只验没 MARK 的 nomark 组自己设回 3 秒
+mkipa $J/app.ipa com.hrids.test
+printf 'DEV=1\nBUNDLE=com.hrids.test\nACT_S=1\nARRIVE_S=30\n' > $J/job.env   # 到场上限 30 秒（原 3 秒：满载门禁里假 App 被饿住、第 40 帧的 MARK 超 3 秒，stall2 判成「没到达代表场景」，10-23 列车红）；只验没 MARK 的 nomark 组自己设回 3 秒
 # 用例按依赖分组、各组并行（10-20 回归提速）：每组一份独立的假设备目录 / 设备锁 / 作业目录，组内顺序跑
 grp() {   # grp <组名>：建本组环境（作业目录从模板复制），之后组内 run / ck
   G=$T/g_$1; mkdir -p $G/lock $G/dev; cp -R $T/job $G/job; J=$G/job
@@ -43,8 +43,8 @@ ck "首局装包 1 次" '[ "$(wc -l < $DV/installs.log)" -eq 1 ]'
 ck "首局推 3 个资源文件" 'grep -q "资源包：推 3 个文件" $OUT/run.log'
 [ -z "${S2A_PRIVATE_TOOLS:-}" ] || ck "首局进统一账本：本局目录一行、设备列写设备名「测试设备1」（不是 CoreDevice 标识）、结果 done、窗口 MARK，run.log 记「统一账本」摘要（tools/device_ledger.py）" 'LC_ALL=C awk -F"\t" -v o=$OUT "\$NF==o && \$4==\"测试设备1\" && \$6==\"done\" && \$7==\"MARK\"{f=1} END{exit !f}" $S2A_DEVICE_LEDGER && grep -q "统一账本（MARK）" $OUT/run.log'
 ck "首局 run.log 出五问帧率格（按 frames.tsv 同记分板口径；局只有几秒 → 未测）" 'grep -q "五问帧率格：未测（" $OUT/run.log'
-ck "首局机上解包、.applied 对上" '[ "$(cat $DV/apps/com.s2arm.test/Documents/资源包/.applied)" = "$(python3 -c "import json;print(json.load(open(\"$J/pack/manifest.json\"))[\"index_sha256\"])")" ] && [ -f $DV/apps/com.s2arm.test/Documents/资源包/romfs/f2.bin ]'
-ck "存档推到每局独立目录、起局带 S2A_SAVE_DIR 与 S2A_SYSTEM_TIME" 'ls -d $DV/apps/com.s2arm.test/Documents/sv_*/device/s.dat > /dev/null && tail -1 $DV/launches.log | grep -q "\"S2A_SAVE_DIR\": \"sv_" && tail -1 $DV/launches.log | grep -q "\"S2A_SYSTEM_TIME\": \"1600000000\"" && tail -1 $DV/launches.log | grep -q "\"S2A_SYSTEM_LANGUAGE\": \"Japanese\""'
+ck "首局机上解包、.applied 对上" '[ "$(cat $DV/apps/com.hrids.test/Documents/资源包/.applied)" = "$(python3 -c "import json;print(json.load(open(\"$J/pack/manifest.json\"))[\"index_sha256\"])")" ] && [ -f $DV/apps/com.hrids.test/Documents/资源包/romfs/f2.bin ]'
+ck "存档推到每局独立目录、起局带 S2A_SAVE_DIR 与 S2A_SYSTEM_TIME" 'ls -d $DV/apps/com.hrids.test/Documents/sv_*/device/s.dat > /dev/null && tail -1 $DV/launches.log | grep -q "\"S2A_SAVE_DIR\": \"sv_" && tail -1 $DV/launches.log | grep -q "\"S2A_SYSTEM_TIME\": \"1600000000\"" && tail -1 $DV/launches.log | grep -q "\"S2A_SYSTEM_LANGUAGE\": \"Japanese\""'
 ck "起局显式带 S2A_AUTOPLAY=1（iPhone 上自动玩家缺省关，人手动打开 App 时不该自己按键）" 'tail -1 $DV/launches.log | grep -q "\"S2A_AUTOPLAY\": \"1\""'
 ck "分配闸门绿" 'grep -q "^绿" $OUT/gate.txt'
 ck "拉回 host.log / frames.tsv 非空" '[ -s $OUT/host.log ] && [ -s $OUT/frames.tsv ]'
@@ -53,27 +53,27 @@ ck "锁已放" '[ ! -d $G/lock/device.lock ]'
 run; ck "同包再跑：不重装" 'grep -q "不重装" $OUT/run.log && [ "$(wc -l < $DV/installs.log)" -eq 1 ]'
 ck "同包再跑：推 0 个文件、不再解包" 'grep -q "资源包：推 0 个文件" $OUT/run.log && ! grep -q "机上解开推送包" $OUT/run.log'
 echo changed > $J/pack/romfs/f2.bin; mkpack $J/pack
-run; ck "改 1 个文件：只推 1 个并解包" 'grep -q "资源包：推 1 个文件" $OUT/run.log && grep -q "机上解开推送包" $OUT/run.log && [ "$(cat $DV/apps/com.s2arm.test/Documents/资源包/romfs/f2.bin)" = changed ]'
+run; ck "改 1 个文件：只推 1 个并解包" 'grep -q "资源包：推 1 个文件" $OUT/run.log && grep -q "机上解开推送包" $OUT/run.log && [ "$(cat $DV/apps/com.hrids.test/Documents/资源包/romfs/f2.bin)" = changed ]'
 # 机上实况与账不符（10-25 测试设备2 马车8：已应用索引记着、机上没有）：删掉机上一个文件、账不动 → 抽查发现；按机上实际清单核账，只补推缺的这 1 个（11-02 前整包重推）
-rm -f $DV/apps/com.s2arm.test/Documents/资源包/romfs/f1.bin
-run; ck "机上丢了文件、已应用索引还记着：抽查不符 → 按机上清单核账、只补推 1 个、文件补回、done" '[[ $RES == RESULT=done* ]] && grep -q "机上实况与已应用索引不符" $OUT/run.log && grep -q "按机上实际清单核账：2/3 行" $OUT/run.log && grep -q "资源包：推 1 个文件" $OUT/run.log && [ -f $DV/apps/com.s2arm.test/Documents/资源包/romfs/f1.bin ]'
-rm -f $DV/apps/com.s2arm.test/Documents/资源包/romfs/f1.bin
-FAKE_LIST_FAIL_SUB=Documents/资源包 run; ck "抽查不符、机上清单又拉不回 → 退回整包重推（推 3 个）、补回" '[[ $RES == RESULT=done* ]] && grep -q "机上清单拉不回，不信已应用索引，整包重推" $OUT/run.log && grep -q "资源包：推 3 个文件" $OUT/run.log && [ -f $DV/apps/com.s2arm.test/Documents/资源包/romfs/f1.bin ]'
+rm -f $DV/apps/com.hrids.test/Documents/资源包/romfs/f1.bin
+run; ck "机上丢了文件、已应用索引还记着：抽查不符 → 按机上清单核账、只补推 1 个、文件补回、done" '[[ $RES == RESULT=done* ]] && grep -q "机上实况与已应用索引不符" $OUT/run.log && grep -q "按机上实际清单核账：2/3 行" $OUT/run.log && grep -q "资源包：推 1 个文件" $OUT/run.log && [ -f $DV/apps/com.hrids.test/Documents/资源包/romfs/f1.bin ]'
+rm -f $DV/apps/com.hrids.test/Documents/资源包/romfs/f1.bin
+FAKE_LIST_FAIL_SUB=Documents/资源包 run; ck "抽查不符、机上清单又拉不回 → 退回整包重推（推 3 个）、补回" '[[ $RES == RESULT=done* ]] && grep -q "机上清单拉不回，不信已应用索引，整包重推" $OUT/run.log && grep -q "资源包：推 3 个文件" $OUT/run.log && [ -f $DV/apps/com.hrids.test/Documents/资源包/romfs/f1.bin ]'
 run; ck "实况一致：抽查通过、推 0 个" 'grep -q "机上实况抽查 3 个文件，与已应用索引一致" $OUT/run.log && grep -q "资源包：推 0 个文件" $OUT/run.log'
 S2A_PUSH_FULL=1 run; ck "S2A_PUSH_FULL=1：整包推、照样收推送" '[[ $RES == RESULT=done* ]] && grep -q "S2A_PUSH_FULL=1，整包推送" $OUT/run.log && grep -q "资源包：推 3 个文件" $OUT/run.log && grep -q "机上解开推送包" $OUT/run.log'
 echo again > $J/pack/romfs/f3.bin; mkpack $J/pack
 FAKE_APPLY=vanish run; ck "推了 1 批、App 记解开 0 个包 → 红（收推送包数不符），不当成功" '[[ $RES == RESULT=push* ]] && grep -q "推了 1 批，机上只解开 0 个包" $OUT/run.log'
-run; ck "上一局账写成已应用但文件没到：这局抽查补推、done" '[[ $RES == RESULT=done* ]] && [ "$(cat $DV/apps/com.s2arm.test/Documents/资源包/romfs/f3.bin)" = again ]'
+run; ck "上一局账写成已应用但文件没到：这局抽查补推、done" '[[ $RES == RESULT=done* ]] && [ "$(cat $DV/apps/com.hrids.test/Documents/资源包/romfs/f3.bin)" = again ]'
 # 包切换：新包删了某文件（真机应用时按新索引删掉旧文件），再换回带它的旧包 → 该文件要补推（累计 .pushed 不能当「机上已有」）
-cp -R $J/pack $T/pack_keep; rm $J/pack/romfs/f2.bin; mkpack $J/pack; run; rm -f $DV/apps/com.s2arm.test/Documents/资源包/romfs/f2.bin
-rm -rf $J/pack; cp -R $T/pack_keep $J/pack; run; ck "换回旧包：新包删掉的文件补推回机上（10-20 分片包后回退单库包丢 gal.metallib）" '[[ $RES == RESULT=done* ]] && [ "$(cat $DV/apps/com.s2arm.test/Documents/资源包/romfs/f2.bin 2>/dev/null)" = changed ]'
+cp -R $J/pack $T/pack_keep; rm $J/pack/romfs/f2.bin; mkpack $J/pack; run; rm -f $DV/apps/com.hrids.test/Documents/资源包/romfs/f2.bin
+rm -rf $J/pack; cp -R $T/pack_keep $J/pack; run; ck "换回旧包：新包删掉的文件补推回机上（10-20 分片包后回退单库包丢 gal.metallib）" '[[ $RES == RESULT=done* ]] && [ "$(cat $DV/apps/com.hrids.test/Documents/资源包/romfs/f2.bin 2>/dev/null)" = changed ]'
 printf '901 /private/var/containers/Bundle/Application/A/Raynex.app/S2Arm\n' > $DV/processes.txt; rm -f $DV/terminated.log
 nl=$(wc -l < $DV/launches.log); DEPLOY_ONLY=1 run; rm -f $DV/processes.txt; ck "只部署不清残留（人可能正在玩）" '[ ! -s $DV/terminated.log ]'
  ck "只部署：RESULT=deployed、不起局（launches 不增）" '[[ $RES == RESULT=deployed* ]] && [ "$(wc -l < $DV/launches.log)" -eq $nl ] && grep -q "只部署" $OUT/run.log'
 }
 g_wire() { grp wire   # 旧的直连失败标记（10-26 起运行中不切换）：执行器不再查 / 删，App 起局自己删掉、照包判直连
 mkdir -p $J/pack/shaders/shcache/0100152000022000; echo c > $J/pack/shaders/shcache/0100152000022000/x; mkpack $J/pack
-WD=$DV/apps/com.s2arm.test/Documents/wire/0100152000022000; mkdir -p $WD; echo "GPU 报错 超时" > $WD/fail
+WD=$DV/apps/com.hrids.test/Documents/wire/0100152000022000; mkdir -p $WD; echo "GPU 报错 超时" > $WD/fail
 run; ck "旧 fail 在：执行器不报、App 起局删掉、本局图形模式直连" '[[ $RES == RESULT=done* ]] && ! grep -q "直连失败标记" $OUT/run.log && [ ! -e $WD/fail ] && grep -q "删掉旧的直连失败标记" $OUT/host.log && grep -q "本局图形模式：直连" $OUT/run.log'
 run; ck "没有 fail：图形模式直连" '[[ $RES == RESULT=done* ]] && grep -q "本局图形模式：直连" $OUT/run.log'
 }
@@ -94,14 +94,14 @@ rm -f $DV/hang_count; FAKE_HANG_FROM=2 S2A_PROBE_T=2 run; ck "只有常驻守护
 printf '1102 /Applications/SoftwareUpdateUIService.app/SoftwareUpdateUIService\n' > $DV/processes.txt
 rm -f $DV/hang_count; FAKE_HANG_FROM=2 S2A_PROBE_T=2 run; rm -f $DV/processes.txt
 ck "连挂两次、机上开着 SoftwareUpdateUIService → 判「设备通道挂死」，不再报「更新提示挡住」（10-20 夜有反例，调度据它停机白丢设备时间）" '[[ $RES == RESULT=red*设备通道挂死* ]] && [[ $RES != *更新提示* ]]'
-# 11-04 维护者定（能耗线巫师3 局清残留结束了 维护者 手测机上 20 个进程）：起局前只结束本局包名（MINE）的残留；别款本项目包（PROJ，io.s2arm.*，可能是人正在玩的）、
+# 11-04 维护者定（能耗线巫师3 局清残留结束了 维护者 手测机上 20 个进程）：起局前只结束本局包名（MINE）的残留；别款本项目包（PROJ，io.hrids.*，可能是人正在玩的）、
 #   非本项目身份（OTHER）、系统 App 都不碰。真机 url 带 /private、进程表可能不带：本局进程写成不带 /private 的形式，验按安装目录 UUID 段认。
 #   反证：10-29 写法（清全部本项目身份）会结束 904
-mkdir -p $DV/apps/com.s2arm.test $DV/apps/io.s2arm.proj $DV/apps/com.example.player; echo 'file:///private/var/containers/Bundle/Application/MINE/Raynex.app/' > $DV/apps/com.s2arm.test/url
-echo 'file:///private/var/containers/Bundle/Application/PROJ/Raynex.app/' > $DV/apps/io.s2arm.proj/url; echo 'file:///private/var/containers/Bundle/Application/OTHER/Raynex.app/' > $DV/apps/com.example.player/url
+mkdir -p $DV/apps/com.hrids.test $DV/apps/io.hrids.proj $DV/apps/com.example.player; echo 'file:///private/var/containers/Bundle/Application/MINE/Raynex.app/' > $DV/apps/com.hrids.test/url
+echo 'file:///private/var/containers/Bundle/Application/PROJ/Raynex.app/' > $DV/apps/io.hrids.proj/url; echo 'file:///private/var/containers/Bundle/Application/OTHER/Raynex.app/' > $DV/apps/com.example.player/url
 printf '901 /var/containers/Bundle/Application/MINE/Raynex.app/S2Arm\n902 /private/var/containers/Bundle/Application/OTHER/Raynex.app/S2Arm\n903 /Applications/Weather.app/Weather\n904 /private/var/containers/Bundle/Application/PROJ/Raynex.app/S2Arm\n' > $DV/processes.txt; rm -f $DV/terminated.log
-run; rm -f $DV/processes.txt; rm -rf $DV/apps/io.s2arm.proj $DV/apps/com.example.player; ck "开局清残留：只结束本局包（901）；别款本项目包（904，可能是人正在玩的）、非本项目身份（902）、系统 App（903）不碰" '[[ $RES == RESULT=done* ]] && grep -q "清残留：结束本局包 com.s2arm.test 的残留进程 1 个" $OUT/run.log && grep -qx 901 $DV/terminated.log && ! grep -qx 904 $DV/terminated.log && ! grep -qx 902 $DV/terminated.log && ! grep -qx 903 $DV/terminated.log'
-echo 'file:///private/var/containers/Bundle/Application/MINE/Raynex.app/' > $DV/apps/com.s2arm.test/url   # 本局这个包的两个残留进程（上一局可能重装过，安装目录重写一次）
+run; rm -f $DV/processes.txt; rm -rf $DV/apps/io.hrids.proj $DV/apps/com.example.player; ck "开局清残留：只结束本局包（901）；别款本项目包（904，可能是人正在玩的）、非本项目身份（902）、系统 App（903）不碰" '[[ $RES == RESULT=done* ]] && grep -q "清残留：结束本局包 com.hrids.test 的残留进程 1 个" $OUT/run.log && grep -qx 901 $DV/terminated.log && ! grep -qx 904 $DV/terminated.log && ! grep -qx 902 $DV/terminated.log && ! grep -qx 903 $DV/terminated.log'
+echo 'file:///private/var/containers/Bundle/Application/MINE/Raynex.app/' > $DV/apps/com.hrids.test/url   # 本局这个包的两个残留进程（上一局可能重装过，安装目录重写一次）
 printf '901 /private/var/containers/Bundle/Application/MINE/Raynex.app/S2Arm\n902 /private/var/containers/Bundle/Application/MINE/Raynex.app/PlugIns/X.appex/X\n' > $DV/processes.txt; rm -f $DV/terminated.log $DV/signaled.log
 FAKE_TERM_STUCK=901 run; rm -f $DV/processes.txt; ck "terminate 后仍在的残留（901）发 SIGKILL，已结束的（902）不发" '[[ $RES == RESULT=done* ]] && grep -qx "901 SIGKILL" $DV/signaled.log && ! grep -q "^902" $DV/signaled.log && grep -q "terminate 后仍在的 1 个发 SIGKILL" $OUT/run.log'
 rm -f $DV/hang_src_count; FAKE_HANG_SRC=Documents/host.log FAKE_HANG_SRC_N=2 S2A_LIVE_PULL_T=2 run;   # 挂第 2 次：第 1 次后窗口才开（采 1 秒），第 2 次必在轮询内（挂第 3 次时窗口可能已收、落到收局拉回，用例偶发不成立）
@@ -133,22 +133,22 @@ g_procs() { grp procs; export S2A_KILL_VERIFY_S=0.2   # 收局核实 + 自动化
 #   夹具：本包安装路径 MINE（同真机格式）；FAKE_LINGER = 起局后进程表多一个 777（本包路径），被结束才消失。期望手算：
 #   ① 777 收局后还在、terminate 能停 → 补停、done、run.log「收局核实…已补停」、terminated.log 有 777；登记撤掉
 #   ② 777 terminate / SIGKILL 都停不掉 → red「收局后 App 进程停不掉（pid 777）」；登记留着
-#   ③ 下一局起局前：登记里有别款 io.s2arm.proj（进程 904）→ 结束 904 并记名；没登记的别款 io.s2arm.hand（905，人自己打开的）不碰
+#   ③ 下一局起局前：登记里有别款 io.hrids.proj（进程 904）→ 结束 904 并记名；没登记的别款 io.hrids.hand（905，人自己打开的）不碰
 #   负对照：改动前的执行器 ① ② 都收成 done、777 一次 terminate 都没收到
 run   # 先装一次包，之后改安装路径为真机格式
-MP=/private/var/containers/Bundle/Application/MINE/Raynex.app; echo "file://$MP/" > $DV/apps/com.s2arm.test/url; rm -f $DV/terminated.log $DV/signaled.log $DV/killed.txt $DV/linger_on
+MP=/private/var/containers/Bundle/Application/MINE/Raynex.app; echo "file://$MP/" > $DV/apps/com.hrids.test/url; rm -f $DV/terminated.log $DV/signaled.log $DV/killed.txt $DV/linger_on
 FAKE_LINGER="777 $MP/S2Arm" run; AL=$(find $G -type d -name autolaunch | head -1)
-ck "① 收局后进程还在 → 补停、核实没了、done、撤登记（实得：${RES:0:80}）" '[[ $RES == RESULT=done* ]] && grep -qx 777 $DV/terminated.log && grep -q "收局核实：App 进程 777 收局后还在，已补停" $OUT/run.log && [ -z "$(ls $AL/*/com.s2arm.test 2> /dev/null)" ]'
+ck "① 收局后进程还在 → 补停、核实没了、done、撤登记（实得：${RES:0:80}）" '[[ $RES == RESULT=done* ]] && grep -qx 777 $DV/terminated.log && grep -q "收局核实：App 进程 777 收局后还在，已补停" $OUT/run.log && [ -z "$(ls $AL/*/com.hrids.test 2> /dev/null)" ]'
 rm -f $DV/terminated.log $DV/signaled.log $DV/killed.txt $DV/linger_on
-echo "file://$MP/" > $DV/apps/com.s2arm.test/url   # 夹具每次重装都会重写安装路径（上一局后可能重装过），这里写回真机格式
+echo "file://$MP/" > $DV/apps/com.hrids.test/url   # 夹具每次重装都会重写安装路径（上一局后可能重装过），这里写回真机格式
 FAKE_LINGER="777 $MP/S2Arm" FAKE_TERM_STUCK=777 FAKE_KILL_STUCK=777 run
-ck "② 收局后进程停不掉 → red 写明 pid、发过 SIGKILL、登记留着（实得：${RES:0:120}）" '[[ $RES == RESULT=red*收局后\ App\ 进程停不掉（pid\ 777）* ]] && grep -qx "777 SIGKILL" $DV/signaled.log && [ -n "$(ls $AL/*/com.s2arm.test 2> /dev/null)" ]'
-rm -f $DV/terminated.log $DV/signaled.log $DV/killed.txt $DV/linger_on $AL/*/com.s2arm.test
-mkdir -p $DV/apps/io.s2arm.proj $DV/apps/io.s2arm.hand; echo 'file:///private/var/containers/Bundle/Application/PROJ/Raynex.app/' > $DV/apps/io.s2arm.proj/url; echo 'file:///private/var/containers/Bundle/Application/HAND/Raynex.app/' > $DV/apps/io.s2arm.hand/url
+ck "② 收局后进程停不掉 → red 写明 pid、发过 SIGKILL、登记留着（实得：${RES:0:120}）" '[[ $RES == RESULT=red*收局后\ App\ 进程停不掉（pid\ 777）* ]] && grep -qx "777 SIGKILL" $DV/signaled.log && [ -n "$(ls $AL/*/com.hrids.test 2> /dev/null)" ]'
+rm -f $DV/terminated.log $DV/signaled.log $DV/killed.txt $DV/linger_on $AL/*/com.hrids.test
+mkdir -p $DV/apps/io.hrids.proj $DV/apps/io.hrids.hand; echo 'file:///private/var/containers/Bundle/Application/PROJ/Raynex.app/' > $DV/apps/io.hrids.proj/url; echo 'file:///private/var/containers/Bundle/Application/HAND/Raynex.app/' > $DV/apps/io.hrids.hand/url
 printf '904 /private/var/containers/Bundle/Application/PROJ/Raynex.app/S2Arm\n905 /private/var/containers/Bundle/Application/HAND/Raynex.app/S2Arm\n' > $DV/processes.txt
-for u in $AL/*; do echo "11-07 08:00:00 /x/out_上局" > $u/io.s2arm.proj; done
+for u in $AL/*; do echo "11-07 08:00:00 /x/out_上局" > $u/io.hrids.proj; done
 run; rm -f $DV/processes.txt
-ck "③ 起局前结束登记过的别款遗留（904）并记名、没登记的别款（905）不碰、撤登记（实得：${RES:0:80}）" '[[ $RES == RESULT=done* ]] && grep -qx 904 $DV/terminated.log && ! grep -qx 905 $DV/terminated.log && grep -q "清自动化遗留：结束 io.s2arm.proj 的进程 904" $OUT/run.log && [ -z "$(ls $AL/*/io.s2arm.proj 2> /dev/null)" ]'; }
+ck "③ 起局前结束登记过的别款遗留（904）并记名、没登记的别款（905）不碰、撤登记（实得：${RES:0:80}）" '[[ $RES == RESULT=done* ]] && grep -qx 904 $DV/terminated.log && ! grep -qx 905 $DV/terminated.log && grep -q "清自动化遗留：结束 io.hrids.proj 的进程 904" $OUT/run.log && [ -z "$(ls $AL/*/io.hrids.proj 2> /dev/null)" ]'; }
 g_crash() { grp crash; FAKE_SCENE=crash MARK_AT=45 run; ck "崩溃 → 红" '[[ $RES == RESULT=red* ]] && grep -q CRASH $OUT/host.log'; }
 g_restart() { grp restart   # 进程内重启（11-04 维护者转 Windows 出包线验收②：重启后帧号从 1 重数，执行器拿开窗时的帧号比到底判「窗口内没出新帧」）
   # 手算：MARK 第 60 帧开窗，第 63 帧重启归零；采 2 秒（30 帧/秒）收局时机上帧号约 50–60 < 开窗帧号 → 旧判据红。分段累计：重启前末个心跳 60 + 重启后帧号 > 60 → 绿
@@ -173,19 +173,19 @@ run; ck "job 指定日常手机 → 设备不可用收 skip（未跑，不是游
 g_apq() { grp apq   # 自动玩家自己收局（没 MARK、停帧）→ 报「没到 MARK」不报「出图停在」；心跳报前台失焦 → 一律 suspect（可疑），按截图文字分类写该点的按钮
 printf '#!/bin/sh\necho "软件更新"; echo "“iOS 27.0.1”已经可以安装。"; echo "现在安装"; echo "稍后"\n' > $G/ocr_upd.sh; printf '#!/bin/sh\necho "允许“X”使用无线数据？"; echo "不允许"\n' > $G/ocr_wl.sh; chmod +x $G/ocr_*.sh
 S2A_OCR=$G/ocr_upd.sh FAKE_SCENE=apquit MARK_AT=999 FAKE_UNFOCUS=1 run; ck "自动玩家优雅退出 + 前台失焦（软件更新框）→ suspect「可疑：系统弹框致前台失焦」，带原判红「没到 MARK」、类别软件更新、点「稍后」，局中截了 unfocus.png" '[[ $RES == RESULT=suspect*可疑：系统弹框致前台失焦*类别：软件更新*点「稍后」*执行器原判红：没到\ MARK* ]] && [ -s $OUT/screen/unfocus.png ] && grep -q "^软件更新" $OUT/sysdialog.tsv'
-S2A_OCR=$G/ocr_wl.sh FAKE_UNFOCUS=1 run; ck "好局但前台失焦（无线数据框）→ suspect（不给绿）、选「仅限无线局域网」带包名、不提「软件更新」" '[[ $RES == RESULT=suspect*类别：无线数据*选「仅限无线局域网」*包名\ com.s2arm.test* ]] && [[ $RES != *软件更新* ]] && [[ $RES != *执行器原判红* ]]'
+S2A_OCR=$G/ocr_wl.sh FAKE_UNFOCUS=1 run; ck "好局但前台失焦（无线数据框）→ suspect（不给绿）、选「仅限无线局域网」带包名、不提「软件更新」" '[[ $RES == RESULT=suspect*类别：无线数据*选「仅限无线局域网」*包名\ com.hrids.test* ]] && [[ $RES != *软件更新* ]] && [[ $RES != *执行器原判红* ]]'
 FAKE_UNFOCUS=1 FAKE_NO_SHOT=1 run; ck "失焦但截屏失败 → 仍 suspect、类别未识别、提示到测试设备上看屏幕" '[[ $RES == RESULT=suspect*类别：未识别*到测试设备上看屏幕* ]]'
 run; ck "没有失焦 → 照旧 done、不截 unfocus.png" '[[ $RES == RESULT=done* ]] && [ ! -e $OUT/screen/unfocus.png ]'; }
 g_trunc() { grp trunc   # 旧 App 撞截短包只删残包、后面待解包留着：.pushed 记着残包里的文件（没落地）→ 执行器不信 .pushed，按已应用索引补推
 run; ck "截短组首局 → done" '[[ $RES == RESULT=done* ]]'
-P=$DV/apps/com.s2arm.test/Documents/资源包; grep -v romfs/f1.bin $P/index.tsv > $P/index.applied.tsv; rm -f $P/romfs/f1.bin
+P=$DV/apps/com.hrids.test/Documents/资源包; grep -v romfs/f1.bin $P/index.tsv > $P/index.applied.tsv; rm -f $P/romfs/f1.bin
 mkdir -p $P/.incoming; (cd $J/pack && COPYFILE_DISABLE=1 tar -cf $P/.incoming/1_002.tar romfs/f3.bin); grep romfs/f1.bin $J/pack/index.tsv | cut -f1,3 > $P/.pushed
 echo 上次没解完 > $P/.applied; echo "10-21 00:56:58 解包失败：解 1_001.tar（截短包，已删，下次部署补推） 返回 -4（已解 0 个包 2 个文件）" >> $P/../unpack.log
 run; ck "上次解包撞截短包 → 不信 .pushed：补推残包里的 f1（推 1 个）、解包后机上有 f1" '[[ $RES == RESULT=done* ]] && grep -q "资源包：推 1 个文件" $OUT/run.log && grep -q "不信 .pushed" $OUT/run.log && [ "$(cat $P/romfs/f1.bin 2>/dev/null)" = "file 1" ]'
 }
 g_stalepush() { grp stalepush   # 10-26 运维线（测试设备2 巫师3）：重启打断推送，.incoming 留下截短批、.pushed 记着那批的文件 → 下一局先盖掉残批、不信 .pushed、补推缺的，App 不撞截短
 run; ck "残批组首局 → done" '[[ $RES == RESULT=done* ]]'
-P=$DV/apps/com.s2arm.test/Documents/资源包; grep -v romfs/f2.bin $P/index.tsv > $P/index.applied.tsv; rm -f $P/romfs/f2.bin
+P=$DV/apps/com.hrids.test/Documents/资源包; grep -v romfs/f2.bin $P/index.tsv > $P/index.applied.tsv; rm -f $P/romfs/f2.bin
 mkdir -p $P/.incoming; (cd $J/pack && COPYFILE_DISABLE=1 tar -cf $T/full.tar romfs/f2.bin) && head -c 700 $T/full.tar > $P/.incoming/1792980305_002.tar; grep romfs/f2.bin $J/pack/index.tsv | cut -f1,3 > $P/.pushed
 run; ck "机上残留截短批 → 盖成空包、不信 .pushed、补推 f2（推 1 个）、局 done、机上 f2 在" '[[ $RES == RESULT=done* ]] && grep -q "已用空包盖掉" $OUT/run.log && grep -q "资源包：推 1 个文件" $OUT/run.log && [ "$(cat $P/romfs/f2.bin 2>/dev/null)" = "file 2" ] && ! grep -q "截短" $P/../unpack.log'
 }
@@ -257,7 +257,7 @@ S2A_CONSOLE=1 ENVJSON='"S2A_LOG_CONSOLE":"0"' run; ck "局环境显式 S2A_LOG_C
 rm -f $DV/launched; FAKE_HANG_AFTER_LAUNCH=1 S2A_CONSOLE=1 S2A_END_PULL_T=2 run; ck "起局后文件服务挂死 → 照样 MARK、出帧、done；host.log 由控制台流顶上；第一次超时后余下跳过、记待拉" '[[ $RES == RESULT=done* ]] && grep -q "窗口起点" $OUT/run.log && grep -q "用控制台流顶上" $OUT/run.log && grep -q "Documents/host.log" $OUT/pending_pull.txt && grep -q "Documents/frames.tsv" $OUT/pending_pull.txt && [ "$(grep -c "超 2 秒（文件服务挂住）" $OUT/run.log)" = 1 ]'
 ck "局中一次文件都不拉：起局后只有收局那 1 次拉（挂住后余下跳过）" '[ "$(sed -n "/device process launch/=" $DV/calls.log | tail -1 | xargs -I{} sed -n "{},\$p" $DV/calls.log | grep -c "device copy from")" = 1 ]'
 rm -f $DV/launched; S2A_CONSOLE=1 FAKE_SCENE=crash MARK_AT=100 run; ck "控制台流局 App 崩溃退出 → 红「App 提前退出」带退出码 1" '[[ $RES == RESULT=red*App\ 提前退出*退出码\ 1* ]]'
-w=$T/ipa_con; mkdir -p $w/Payload/X.app; python3 -c 'import plistlib,sys; plistlib.dump({"CFBundleIdentifier": "com.s2arm.test"}, open(sys.argv[1], "wb"))' $w/Payload/X.app/Info.plist; printf 'xx S2A_LOG_CONSOLE yy' > $w/Payload/X.app/Raynex
+w=$T/ipa_con; mkdir -p $w/Payload/X.app; python3 -c 'import plistlib,sys; plistlib.dump({"CFBundleIdentifier": "com.hrids.test"}, open(sys.argv[1], "wb"))' $w/Payload/X.app/Info.plist; printf 'xx S2A_LOG_CONSOLE yy' > $w/Payload/X.app/Raynex
 rm -f $J/app.ipa; (cd $w && zip -qr $J/app.ipa Payload); run; ck "缺省 auto：App 二进制带 S2A_LOG_CONSOLE → 自动走控制台流" '[[ $RES == RESULT=done* ]] && [ -s $OUT/live/con.raw ] && grep -q "控制台流" $OUT/run.log'; }
 g_screen() { grp screen   # 整屏截图：正常局 MARK 时与收局前各一张 2868×1320；截屏失败不影响结论；开局挂死也截一张、结论写明
 pngwh() { python3 -c "import struct,sys;b=open(sys.argv[1],'rb').read(24);print('%dx%d' % struct.unpack('>II', b[16:24]))" "$1" 2>/dev/null; }
@@ -268,12 +268,12 @@ rm -f $DV/hang_count; FAKE_HANG_FROM=2 S2A_PROBE_T=2 run; ck "开局挂死 → �
 g_shc() { grp shc   # 着色器缓存拉回（画面·着色器线 C①）：收局把机上 Documents/S2A/ryujinx/games/<程序号>/cache/shader/ 四个文件拉回 shcache_rt/；拉不到不判红
 run; ck "包里没有 shaders/shcache/<程序号>/ → 跳过一行、不建 shcache_rt/" '[[ $RES == RESULT=done* ]] && grep -q "着色器缓存拉回跳过：包里没有" $OUT/run.log && [ ! -e $OUT/shcache_rt ]'
 mkdir -p $J/pack/shaders/shcache/0100abcd00000000; echo pk > $J/pack/shaders/shcache/0100abcd00000000/shared.toc; mkpack $J/pack
-C=$DV/apps/com.s2arm.test/Documents/S2A/ryujinx/games/0100abcd00000000/cache/shader; mkdir -p $C; for f in guest.toc guest.data shared.toc shared.data; do echo "rt $f" > $C/$f; done
+C=$DV/apps/com.hrids.test/Documents/S2A/ryujinx/games/0100abcd00000000/cache/shader; mkdir -p $C; for f in guest.toc guest.data shared.toc shared.data; do echo "rt $f" > $C/$f; done
 run; ck "四个文件都在 → 拉回 shcache_rt/ 4 个、内容与机上一致、包缓存克隆进 pkg_shcache/（收集器核包用，不依赖包快照存活）、局 done" '[[ $RES == RESULT=done* ]] && ( for f in guest.toc guest.data shared.toc shared.data; do [ "$(cat $OUT/shcache_rt/$f 2> /dev/null)" = "rt $f" ] || exit 1; done ) && grep -q "着色器缓存：拉回 shcache_rt/ 4 个文件" $OUT/run.log && [ "$(cat $OUT/pkg_shcache/shared.toc 2> /dev/null)" = pk ]'
 rm -f $C/guest.data; run; ck "机上缺 guest.data → 拉回 3 个、记「不全 3/4」、不克隆包缓存、局照样 done（不判红）" '[[ $RES == RESULT=done* ]] && [ ! -e $OUT/shcache_rt/guest.data ] && grep -q "着色器缓存拉回不全：3/4" $OUT/run.log && [ ! -e $OUT/pkg_shcache ]'
 FAKE_SCENE=gc run; ck "红局（分配闸门）也拉" '[[ $RES == RESULT=red* ]] && [ -s $OUT/shcache_rt/shared.toc ]'; }
 g_apcrash() { grp apcrash   # 收推送的 App 起来即崩、没走到解包（10-22 链 SDK 27 没接 UIScene 的包，原先白等到部署预算用完报「收推送超时」）→ 当场红；解得慢但活着的不误判
-run; P=$DV/apps/com.s2arm.test/Documents/资源包; ck "首局 → done" '[[ $RES == RESULT=done* ]]'
+run; P=$DV/apps/com.hrids.test/Documents/资源包; ck "首局 → done" '[[ $RES == RESULT=done* ]]'
 echo 旧包 > $P/.applied; rm -f $DV/launched; t0=$(date +%s); FAKE_APPLY=crash run; dt=$(( $(date +%s) - t0 ))
 # 要证的是「当场收局、不白等到部署预算用完」：判据看它没走预算超时那条路（run.log 没有「机上收推送超 N 秒」），不看墙钟——
 #   11-15 02:25 起 main 上这条连红 30 小时：整套 8 组并行 + 门禁机负载 60 时这一局就要 30 秒以上，单跑 53 秒全过（11-16 维护者）
@@ -288,26 +288,26 @@ echo 旧包 > $P/.applied; FAKE_APPLY=linger run; ck "收推送 App 写完 .appl
 echo 旧包 > $P/.applied; S2A_APPLY_EXIT_S=3 FAKE_APPLY=hang run; ck "收推送 App 一直不退 → 到点结束它（记一行）、照常起局 done" '[[ $RES == RESULT=done* ]] && grep -q "秒没自己退出，已结束" $OUT/run.log'; }
 g_smoke() { grp smoke   # 登记冒烟（SMOKE=1）：部署后起 App 看 S2A_SMOKE_S 秒进程在不在；不带自动玩家环境、不跑局
 echo SMOKE=1 >> $J/job.env; S2A_SMOKE_S=2 run; ck "App 一直活着 → RESULT=smoke-ok、起包不带环境（假 devicectl 照真机拒收空对象）、已结束 App" '[[ $RES == RESULT=smoke-ok* ]] && [ "$(tail -1 $DV/launches.log)" = "{}" ] && [ -s $DV/terminated.log ] && grep -q "冒烟：App 起来 2 秒进程一直在" $OUT/run.log'
-ck "部署前机上没有这个身份 → 冒烟收尾卸掉（11-06 冒烟单把按 维护者 令卸掉的款装回测试设备）" '[ ! -d $DV/apps/com.s2arm.test ] && grep -q "冒烟：部署前机上没有 com.s2arm.test，已卸载" $OUT/run.log'
+ck "部署前机上没有这个身份 → 冒烟收尾卸掉（11-06 冒烟单把按 维护者 令卸掉的款装回测试设备）" '[ ! -d $DV/apps/com.hrids.test ] && grep -q "冒烟：部署前机上没有 com.hrids.test，已卸载" $OUT/run.log'
 FAKE_SCENE=crash MARK_AT=999 S2A_SMOKE_S=5 run; ck "App 起来 2 秒内崩（第 50 帧退出）→ RESULT=smoke「App 起来 N 秒退出」，并已把这次的 host.log 拉回、结论带要点行（10-23 xc3 冒烟红没留证据）" '[[ $RES == RESULT=smoke\ *App\ 起来*秒退出*host.log\ 末要：* ]] && [ -s $OUT/host.log ]'
-ck "崩了也卸（部署前没装）" '[ ! -d $DV/apps/com.s2arm.test ] && grep -q "已卸载" $OUT/run.log'
-mkdir -p $DV/apps/com.s2arm.test; echo file:///pre/ > $DV/apps/com.s2arm.test/url; S2A_SMOKE_S=2 run
-ck "部署前机上已装 → 冒烟后照样留着、不卸" '[[ $RES == RESULT=smoke-ok* ]] && [ -d $DV/apps/com.s2arm.test ] && ! grep -q "已卸载" $OUT/run.log'
-rm -rf $DV/apps/com.s2arm.test; FAKE_APPS_GARBAGE=1 S2A_SMOKE_S=2 run
-ck "读不清机上有没有（列表不是 JSON）→ 按装着处理、不卸（rc：${RES%% *}）" '[ -d $DV/apps/com.s2arm.test ] && ! grep -q "已卸载" $OUT/run.log'; }
+ck "崩了也卸（部署前没装）" '[ ! -d $DV/apps/com.hrids.test ] && grep -q "已卸载" $OUT/run.log'
+mkdir -p $DV/apps/com.hrids.test; echo file:///pre/ > $DV/apps/com.hrids.test/url; S2A_SMOKE_S=2 run
+ck "部署前机上已装 → 冒烟后照样留着、不卸" '[[ $RES == RESULT=smoke-ok* ]] && [ -d $DV/apps/com.hrids.test ] && ! grep -q "已卸载" $OUT/run.log'
+rm -rf $DV/apps/com.hrids.test; FAKE_APPS_GARBAGE=1 S2A_SMOKE_S=2 run
+ck "读不清机上有没有（列表不是 JSON）→ 按装着处理、不卸（rc：${RES%% *}）" '[ -d $DV/apps/com.hrids.test ] && ! grep -q "已卸载" $OUT/run.log'; }
 g_ownplay() { export S2A_OWNPLAY_DIR=$T/ownplay_g; grp ownplay   # 两局测试之间有人自己玩过（机上 host.log 不是上一局测试收局时那份，按内容哈希认）→ 起局前存档 + 扫首遇现编，> 0 记记分板读数与着色器线收件箱；没人玩过不动
 run; ck "首局（本机还没有首行记录）→ done、不存档" '[[ $RES == RESULT=done* ]] && [ ! -d $S2A_OWNPLAY_DIR ]'
 run; ck "两局之间没人玩过（机上是上一局测试的 host.log）→ 不存档" '[[ $RES == RESULT=done* ]] && [ ! -d $S2A_OWNPLAY_DIR ]'
-printf '[s2a] 维护者 自己起的局 09:58\n[gal] 管线现建：顶点 sA 片元 sB（3.8 ms，第 1 条，异步）\n[gal] 【首遇】程序 34 编译中，跳过本次绘制（第 1 次）\n' > $DV/apps/com.s2arm.test/Documents/host.log
-mkdir -p $DV/apps/com.s2arm.test/Documents/logs; printf '[s2a] 维护者 更早一次 09:40\n' > $DV/apps/com.s2arm.test/Documents/logs/host-20261106-094000.log
+printf '[s2a] 维护者 自己起的局 09:58\n[gal] 管线现建：顶点 sA 片元 sB（3.8 ms，第 1 条，异步）\n[gal] 【首遇】程序 34 编译中，跳过本次绘制（第 1 次）\n' > $DV/apps/com.hrids.test/Documents/host.log
+mkdir -p $DV/apps/com.hrids.test/Documents/logs; printf '[s2a] 维护者 更早一次 09:40\n' > $DV/apps/com.hrids.test/Documents/logs/host-20261106-094000.log
 rm -f $S2A_BOARD $S2A_SCHED_DIR/inbox/画面着色器.log; run; d=$(ls -d $S2A_OWNPLAY_DIR/*/ 2>/dev/null | head -1)
 ck "中间有人玩过 → 局照常 done；日志存进 ownplay、扫出首遇现编 2；记分板加「维护者 实机局首遇现编 2 次」、着色器线收件箱一行" '[[ $RES == RESULT=done* ]] && [ -n "$d" ] && grep -q "维护者 自己起的局" $d/host.log && grep -q "现建管线 1、程序编译中跳过绘制 1" $d/firstuse.txt && grep -q "维护者 实机局首遇现编 2 次" $S2A_BOARD && grep -q "维护者 实机局首遇现编 2 次" $S2A_SCHED_DIR/inbox/画面着色器.log && grep -q "两局测试之间机上有人自己玩过" $OUT/run.log'
 ck "机上往局日志 logs/host-<起局时刻>.log（不是测试局的）也存进同一目录" 'grep -q "维护者 更早一次" $d/logs/host-20261106-094000.log'
-rm -rf $DV/apps/com.s2arm.test/Documents/logs
+rm -rf $DV/apps/com.hrids.test/Documents/logs
 n=$(ls -d $S2A_OWNPLAY_DIR/*/ | wc -l); run; ck "存过之后下一局（机上又是测试的 host.log）→ 不再存" '[[ $RES == RESULT=done* ]] && [ "$(ls -d $S2A_OWNPLAY_DIR/*/ | wc -l)" = "$n" ]'
 # 11-02：维护者 手玩那局第一行和测试局一模一样（每次开机首行都是同一行），只是后面多了内容；手玩时 env.txt 开了逐帧，frames.tsv 也是这局的
 #   手算期望：按内容哈希认 → 存一个新目录，host.log 带手玩那行、frames.tsv 也存下
-H0=$DV/apps/com.s2arm.test/Documents; { cat $H0/host.log; echo '[s2a] 维护者 手玩 v3 进局'; } > $T/hl && mv $T/hl $H0/host.log; printf 'frame\twall_us\n1\t16000\n2\t32700\n' > $H0/frames.tsv
+H0=$DV/apps/com.hrids.test/Documents; { cat $H0/host.log; echo '[s2a] 维护者 手玩 v3 进局'; } > $T/hl && mv $T/hl $H0/host.log; printf 'frame\twall_us\n1\t16000\n2\t32700\n' > $H0/frames.tsv
 n=$(ls -d $S2A_OWNPLAY_DIR/*/ | wc -l); run; d2=$(printf '%s\n' "$LOG" | sed -n 's/.*存 \([^；]*\)；首遇.*/\1/p' | tail -1)   # 存到哪个目录以本局日志为准（同一分钟建的目录按修改时间排不可靠）
 ck "首行相同、内容不同（手玩局）→ 认出、存新目录，host.log 带手玩那行、frames.tsv 一并存" '[[ $RES == RESULT=done* ]] && [ "$(ls -d $S2A_OWNPLAY_DIR/*/ | wc -l)" -eq $((n + 1)) ] && grep -q "维护者 手玩 v3 进局" $d2/host.log && grep -q "32700" $d2/frames.tsv'
 n=$(ls -d $S2A_OWNPLAY_DIR/*/ | wc -l); DEPLOY_ONLY=1 run; ck "只部署：机上还是测试局那份 → 不存（只部署也走抢救，不误报）" '[ "$(ls -d $S2A_OWNPLAY_DIR/*/ | wc -l)" -eq "$n" ]'; }
@@ -333,11 +333,11 @@ g_dlib() { grp dlib   # 推前抽查带直连库顶层表（10-25 测试设备1 
 for i in 1 2 3 4 5 6 7 8; do echo "dir $i" > $J/pack/romfs/d$i.bin; done; mkdir -p $J/pack/shaders/direct/b-x; echo "map 3" > $J/pack/shaders/direct/shader_map.tsv; echo k > $J/pack/shaders/direct/keys.tsv; echo lib > $J/pack/shaders/direct/b-x/f; mkpack $J/pack
 # 前提（不跑被测实现、按 sha 序直接算）：shader_map.tsv 不在「其余小文件按 sha 最小 5 个」里——旧规则（只核 keys.tsv + 5 个）抽不到它
 pre=$(cd $J/pack && awk -F'\t' '$1 != "shaders/direct/keys.tsv" {print $3, $1}' index.tsv | LC_ALL=C sort | head -5 | grep -c shader_map)
-run; rm -f $DV/apps/com.s2arm.test/Documents/资源包/shaders/direct/shader_map.tsv
-run; ck "机上丢了 shader_map.tsv（前提：按 sha 抽 5 个抽不到它，实为 ${pre}）：顶层表全核 → 抽查不符、按机上清单只补推缺的、补回" '[ "$pre" = 0 ] && [[ $RES == RESULT=done* ]] && grep -q "机上实况与已应用索引不符：shaders/direct/shader_map.tsv" $OUT/run.log && grep -q "按机上实际清单核账" $OUT/run.log && [ "$(cat $DV/apps/com.s2arm.test/Documents/资源包/shaders/direct/shader_map.tsv)" = "map 3" ]'
+run; rm -f $DV/apps/com.hrids.test/Documents/资源包/shaders/direct/shader_map.tsv
+run; ck "机上丢了 shader_map.tsv（前提：按 sha 抽 5 个抽不到它，实为 ${pre}）：顶层表全核 → 抽查不符、按机上清单只补推缺的、补回" '[ "$pre" = 0 ] && [[ $RES == RESULT=done* ]] && grep -q "机上实况与已应用索引不符：shaders/direct/shader_map.tsv" $OUT/run.log && grep -q "按机上实际清单核账" $OUT/run.log && [ "$(cat $DV/apps/com.hrids.test/Documents/资源包/shaders/direct/shader_map.tsv)" = "map 3" ]'
 mkdir -p $J/pack/shaders/direct/b-x; printf 'IDX5' > $J/pack/shaders/direct/b-x/lib.idx; mkpack $J/pack
-pre2=$(cd $J/pack && awk -F'\t' '$1 != "shaders/direct/keys.tsv" {print $3, $1}' index.tsv | LC_ALL=C sort | head -5 | grep -c lib.idx); run; rm -f $DV/apps/com.s2arm.test/Documents/资源包/shaders/direct/b-x/lib.idx
-run; ck "机上丢了直连库容器索引 b-x/lib.idx（10-25 打包容器；前提：按 sha 抽 5 个抽不到它，实为 ${pre2}）：抽查不符、按机上清单只补推缺的、补回" '[ "$pre2" = 0 ] && [[ $RES == RESULT=done* ]] && grep -q "机上实况与已应用索引不符：shaders/direct/b-x/lib.idx" $OUT/run.log && [ "$(cat $DV/apps/com.s2arm.test/Documents/资源包/shaders/direct/b-x/lib.idx)" = IDX5 ]'; }
+pre2=$(cd $J/pack && awk -F'\t' '$1 != "shaders/direct/keys.tsv" {print $3, $1}' index.tsv | LC_ALL=C sort | head -5 | grep -c lib.idx); run; rm -f $DV/apps/com.hrids.test/Documents/资源包/shaders/direct/b-x/lib.idx
+run; ck "机上丢了直连库容器索引 b-x/lib.idx（10-25 打包容器；前提：按 sha 抽 5 个抽不到它，实为 ${pre2}）：抽查不符、按机上清单只补推缺的、补回" '[ "$pre2" = 0 ] && [[ $RES == RESULT=done* ]] && grep -q "机上实况与已应用索引不符：shaders/direct/b-x/lib.idx" $OUT/run.log && [ "$(cat $DV/apps/com.hrids.test/Documents/资源包/shaders/direct/b-x/lib.idx)" = IDX5 ]'; }
 g_vpush() { grp vpush   # 推完机上逐文件核（10-26 八方2：推存档 cpto 成功、机上少了 MJSaveData1）：第一次漏一个文件 → 核对不符、重推一次后照常跑完；连漏两次 → RESULT=push、点名缺的文件
 rm -f $DV/drop_count; FAKE_DROP=s.dat run; ck "推存档第一次漏 s.dat → 核对不符、重推后 done" '[[ $RES == RESULT=done* ]] && grep -q "后机上核对不符（第 1 次）：device/s.dat：本地 2 字节，机上没有" $OUT/run.log'
 rm -f $DV/drop_count; FAKE_DROP=s.dat FAKE_DROP_N=2 run; ck "连漏两次 → RESULT=push「推存档失败（机上核对：device/s.dat…没有）」" '[[ $RES == RESULT=push*推存档失败*device/s.dat*机上没有* ]]'; }
@@ -345,17 +345,17 @@ rm -f $DV/drop_count; FAKE_DROP=s.dat FAKE_DROP_N=2 run; ck "连漏两次 → RE
 #   ① 推之前读到可写 1000 字节 < 待推量 × 2 + 1 GB → RESULT=push「测试设备空间不足」，一批都不推；② 读不到剩余照推，推 tar 时报 POSIX 28 →「测试设备空间不足（推 … POSIX 28）」，
 #   本机不留 push.tar；③ 读到可写 1 TB → 照常 done。改 1 个文件让本局有东西可推
 g_prune() { grp prune   # 装包 / 推包前机上空间不够 → 卸 24 小时以上的我方 App 腾空间（11-06 维护者），本局的包不卸
-  #   期望（按规则手写）：假设备上另有 io.s2arm.zz（没有装机记录、容器没文件）；ideviceinfo 报可写 1000 字节 → prune.log 有「卸 io.s2arm.zz」、run.log 有「腾空间」；
+  #   期望（按规则手写）：假设备上另有 io.hrids.zz（没有装机记录、容器没文件）；ideviceinfo 报可写 1000 字节 → prune.log 有「卸 io.hrids.zz」、run.log 有「腾空间」；
   #   本局包名照常装上、没被卸
-  run; mkdir -p $DV/apps/io.s2arm.zz; echo file:///x/zz/ > $DV/apps/io.s2arm.zz/url
+  run; mkdir -p $DV/apps/io.hrids.zz; echo file:///x/zz/ > $DV/apps/io.hrids.zz/url
   echo "file 1 再改" > $J/pack/romfs/f1.bin; mkpack $J/pack
   printf '#!/bin/sh\necho 1000\n' > $G/ideviceinfo; chmod +x $G/ideviceinfo; PATH=$G:$PATH S2A_PRUNE_ROOTS=$G/rec S2A_SAVE_BACKUP_DIR=$G/bk run
   BB=$(sed -n 's/^BUNDLE=//p' $J/job.env)
-  ck "空间不够 → 卸旧的我方 App 腾空间（prune.log：$(grep -o '^卸 [^（]*' $OUT/prune.log 2> /dev/null | tr '\n' ' ')）、本局包 ${BB} 还在" '[ ! -d $DV/apps/io.s2arm.zz ] && grep -q "^卸 io.s2arm.zz" $OUT/prune.log && grep -q "腾空间" $OUT/run.log && [ -d $DV/apps/$BB ]'; }
+  ck "空间不够 → 卸旧的我方 App 腾空间（prune.log：$(grep -o '^卸 [^（]*' $OUT/prune.log 2> /dev/null | tr '\n' ' ')）、本局包 ${BB} 还在" '[ ! -d $DV/apps/io.hrids.zz ] && grep -q "^卸 io.hrids.zz" $OUT/prune.log && grep -q "腾空间" $OUT/run.log && [ -d $DV/apps/$BB ]'; }
 g_space() { grp space; run
 echo "file 1 改" > $J/pack/romfs/f1.bin; mkpack $J/pack
 printf '#!/bin/sh\necho 1000\n' > $G/ideviceinfo; chmod +x $G/ideviceinfo; PATH=$G:$PATH run
-ck "① 读到可写 1000 字节 → RESULT=push「测试设备空间不足」、一批没推" '[[ $RES == RESULT=push*测试设备空间不足* ]] && grep -q "手机剩余空间不足：可写 0 GB < 要 1 GB" $OUT/run.log && ! ls $DV/apps/com.s2arm.test/Documents/资源包/.incoming/*.tar > /dev/null 2>&1'
+ck "① 读到可写 1000 字节 → RESULT=push「测试设备空间不足」、一批没推" '[[ $RES == RESULT=push*测试设备空间不足* ]] && grep -q "手机剩余空间不足：可写 0 GB < 要 1 GB" $OUT/run.log && ! ls $DV/apps/com.hrids.test/Documents/资源包/.incoming/*.tar > /dev/null 2>&1'
 FAKE_ENOSPC=.incoming run
 ck "② 读不到剩余、推 tar 时 POSIX 28 → RESULT=push「测试设备空间不足（推 … POSIX 28）」、本机不留 push.tar" '[[ $RES == RESULT=push*测试设备空间不足*POSIX\ 28* ]] && [ ! -e $OUT/push.tar ]'
 printf '#!/bin/sh\necho 1000000000000\n' > $G/ideviceinfo; PATH=$G:$PATH run
@@ -381,7 +381,7 @@ g_vbr() { grp vbr   # 真机驾驶员桥（11-01）：S2A_VISION_BRIDGE=1 → �
   run; ck "缺省关：起局环境不带 S2A_VISION_REMOTE、不起桥" '[[ $RES == RESULT=done* ]] && ! grep -q S2A_VISION_REMOTE $OUT/run.log && ! grep -q 驾驶员桥 $OUT/run.log'
 }
 g_pso() { grp pso   # 管线种子来源（维护者 11-02）：卸载 / 覆盖装之前先把机上 wire/<程序号>/pso_user.tsv 拉回 pso_seed/<程序号>/（只部署也拉）；机上没有只记一行、不判红
-mkdir -p $J/pack/shaders/shcache/0100abcd00000000; mkpack $J/pack; P=$S2A_PSO_SEED_DIR/0100ABCD00000000; W=$DV/apps/com.s2arm.test/Documents/wire/0100ABCD00000000
+mkdir -p $J/pack/shaders/shcache/0100abcd00000000; mkpack $J/pack; P=$S2A_PSO_SEED_DIR/0100ABCD00000000; W=$DV/apps/com.hrids.test/Documents/wire/0100ABCD00000000
 DEPLOY_ONLY=1 run; ck "机上还没装 → 装前记「机上没有」、不建种子目录、照常部署" '[[ $RES == RESULT=deployed* ]] && grep -q "管线种子来源（装前）：机上没有" $OUT/run.log && [ ! -d $P ]'
 mkdir -p $W; printf 'R\tab\nC\tcd_b\n' > $W/pso_user.tsv
 UNINSTALL=1 DEPLOY_ONLY=1 run; ck "人玩过留下 2 行、卸载重装 → 卸载前拉回 pso_seed/<程序号>/<作业>_<局>_装前.tsv、与机上原表一致（卸载后机上已没有）" '[[ $RES == RESULT=deployed* ]] && [ "$(ls $P/*_装前.tsv | wc -l)" -eq 1 ] && [ "$(cat $P/*_装前.tsv)" = "$(printf "R\tab\nC\tcd_b")" ] && [ ! -e $W/pso_user.tsv ]'
@@ -389,14 +389,14 @@ mkdir -p $W; printf 'R\tef\n' > $W/pso_user.tsv
 run; ck "覆盖装的测试局：装前、局末各存一份，按局分文件、不盖掉上一份" '[[ $RES == RESULT=done* ]] && [ "$(ls $P/*_装前.tsv | wc -l)" -eq 2 ] && [ "$(ls $P/*_局末.tsv | wc -l)" -eq 1 ] && grep -q "管线种子来源（局末）：拉回 pso_user.tsv 1 行" $OUT/run.log'; }
 g_psod() { grp psod   # 直连包（11-05 能耗线）：没有 shaders/shcache/<程序号>/、只有 shaders/direct/game.tsv → 程序号取 program_id，装前 / 局末照样拉 pso_user.tsv（原先只认 shcache，Windows 出包机直连包一行不回流）
 rm -rf $J/pack/shaders/shcache; mkdir -p $J/pack/shaders/direct; printf 'title_id\t0100DCBA00000000\nprogram_id\t0100DCBA00000000\n' > $J/pack/shaders/direct/game.tsv; mkpack $J/pack
-P=$S2A_PSO_SEED_DIR/0100DCBA00000000; W=$DV/apps/com.s2arm.test/Documents/wire/0100DCBA00000000; mkdir -p $W; printf 'R\tgh\n' > $W/pso_user.tsv
+P=$S2A_PSO_SEED_DIR/0100DCBA00000000; W=$DV/apps/com.hrids.test/Documents/wire/0100DCBA00000000; mkdir -p $W; printf 'R\tgh\n' > $W/pso_user.tsv
 run; ck "直连包测试局：装前、局末各拉回一份进 pso_seed/0100DCBA00000000/（内容 = 机上 1 行），着色器缓存那段照旧跳过、不建 shcache_rt/" '[[ $RES == RESULT=done* ]] && [ "$(ls $P/*_装前.tsv 2> /dev/null | wc -l)" -eq 1 ] && [ "$(ls $P/*_局末.tsv 2> /dev/null | wc -l)" -eq 1 ] && [ "$(cat $P/*_局末.tsv)" = "$(printf "R\tgh")" ] && grep -q "着色器缓存拉回跳过：包里没有" $OUT/run.log && [ ! -e $OUT/shcache_rt ]'; }
 g_vkspv() { grp vkspv   # Vulkan 直连包（11-06 银河 2）：没有 shaders/shcache/、没有 game.tsv，程序号只能从 exefs/main.npdm 取 → 收局照样拉 wire/<程序号>/shaders/、vk/<键>.spv 并进 pso_seed/<程序号>/vk_spv/
 #   期望（手写）：机上 2 支 .spv → pso_seed/0100EEEE00000000/vk_spv/ 恰 2 个、内容同机上；日志「Vulkan 现编 SPIR-V：新收 2 支」。原先取不到程序号、整段跳过且一行不打
 rm -rf $J/pack/shaders/shcache $J/pack/shaders/direct/game.tsv; mkdir -p $J/pack/exefs $J/pack/shaders/direct/vk
 python3 -c "import struct,sys;b=bytearray(0x100);b[:4]=b'META';struct.pack_into('<I',b,0x70,0x80);b[0x80:0x84]=b'ACI0';struct.pack_into('<Q',b,0x90,0x0100EEEE00000000);open(sys.argv[1],'wb').write(b)" $J/pack/exefs/main.npdm
 printf '# s2arm-vk-lib 3\n' > $J/pack/shaders/direct/vk/vk_shaders.tsv; mkpack $J/pack
-P=$S2A_PSO_SEED_DIR/0100EEEE00000000/vk_spv; W=$DV/apps/com.s2arm.test/Documents/wire/0100EEEE00000000/shaders/vk
+P=$S2A_PSO_SEED_DIR/0100EEEE00000000/vk_spv; W=$DV/apps/com.hrids.test/Documents/wire/0100EEEE00000000/shaders/vk
 DEPLOY_ONLY=1 run   # 先装上（首次装包建容器），再在机上放现编产物
 mkdir -p $W; printf 'spv-a' > $W/aaaaaaaaaaaaaaaa.spv; printf 'spv-b' > $W/bbbbbbbbbbbbbbbb.spv; printf 'x' > $W/aaaaaaaaaaaaaaaa.row
 run; ck "Vulkan 包测试局：程序号取 npdm，vk_spv 2 支并进 pso_seed/0100EEEE00000000/vk_spv/、内容同机上" '[[ $RES == RESULT=done* ]] && [ "$(ls $P 2> /dev/null | wc -l | tr -d " ")" = 2 ] && [ "$(cat $P/aaaaaaaaaaaaaaaa.spv)" = spv-a ] && grep -q "Vulkan 现编 SPIR-V：新收 2 支" $OUT/run.log'; }
@@ -406,10 +406,10 @@ run; ck "Vulkan 包测试局：程序号取 npdm，vk_spv 2 支并进 pso_seed/0
 g_stream() { grp stream
   printf '#!/bin/bash\n[ "$3" = put-tar ] || exit 2\n[ -n "${FAKE_DEVPUSH_FAIL:-}" ] && { echo "AFC 连不上" >&2; exit 1; }\nr="$FAKE_DEVPUSH_DIR/apps/$2/$6"; mkdir -p "$(dirname "$r")"\nCOPYFILE_DISABLE=1 tar --format pax -cf "$r" -C "$5" -T "$4" && echo "put-tar $(wc -l < "$4" | tr -d " ") 个文件 $(wc -c < "$r" | tr -d " ") 字节 → $6"\n' > $G/s2a-devpush; chmod +x $G/s2a-devpush
   S2A_DEVPUSH=$G/s2a-devpush FAKE_DEVPUSH_DIR=$DV run
-  ck "流式推包：有 s2a-devpush + UDID → 各批流式写、devicectl 0 批、本机不留 push.tar、done" '[[ $RES == RESULT=done* ]] && grep -q "流式 s2a-devpush 1 批 / devicectl 0 批" $OUT/run.log && [ ! -e $OUT/push.tar ] && [ "$(cat $DV/apps/com.s2arm.test/Documents/资源包/romfs/f1.bin)" = "file 1" ]'
+  ck "流式推包：有 s2a-devpush + UDID → 各批流式写、devicectl 0 批、本机不留 push.tar、done" '[[ $RES == RESULT=done* ]] && grep -q "流式 s2a-devpush 1 批 / devicectl 0 批" $OUT/run.log && [ ! -e $OUT/push.tar ] && [ "$(cat $DV/apps/com.hrids.test/Documents/资源包/romfs/f1.bin)" = "file 1" ]'
   echo changed2 > $J/pack/romfs/f3.bin; mkpack $J/pack
   S2A_DEVPUSH=$G/s2a-devpush FAKE_DEVPUSH_DIR=$DV FAKE_DEVPUSH_FAIL=1 run
-  ck "流式推包这批失败 → 退回 devicectl、done" '[[ $RES == RESULT=done* ]] && grep -q "流式推 .* 没成" $OUT/run.log && grep -q "流式 s2a-devpush 0 批 / devicectl 1 批" $OUT/run.log && [ "$(cat $DV/apps/com.s2arm.test/Documents/资源包/romfs/f3.bin)" = changed2 ]'
+  ck "流式推包这批失败 → 退回 devicectl、done" '[[ $RES == RESULT=done* ]] && grep -q "流式推 .* 没成" $OUT/run.log && grep -q "流式 s2a-devpush 0 批 / devicectl 1 批" $OUT/run.log && [ "$(cat $DV/apps/com.hrids.test/Documents/资源包/romfs/f3.bin)" = changed2 ]'
 }
 # 起组顺序按用时从长到短（11-14 慢单测提速：最长的 stale ≈ 100 秒、hang ≈ 90 秒原先排在第 6 / 22 位，限 8 组并行时它们起得晚、最后单独拖尾；
 #   长组先起、短组填空，墙钟贴近「总组秒数 / 并行数」）。组集合不变，新组按实测用时插进对应位置

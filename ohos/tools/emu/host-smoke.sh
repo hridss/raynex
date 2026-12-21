@@ -70,7 +70,7 @@ done
 cp "${unsigned}" "${tmp}/host.hap"
 (cd "${tmp}" && zip -0 -r host.hap libs)
 cp "${tmp}/host.hap" "${unsigned}"
-bash "${SCRIPT_DIR}/sign.sh" "${unsigned}" "${signed}" io.s2arm.ohos.dev
+bash "${SCRIPT_DIR}/sign.sh" "${unsigned}" "${signed}" io.hrids.ohos.dev
 reachable=$(hdc_t shell echo ok 2>/dev/null | tr -d '\r[:space:]') || reachable=''
 if [[ "${reachable}" != ok ]]; then
     pid=''
@@ -84,8 +84,8 @@ bash "${SCRIPT_DIR}/device.sh"
 output=$(hdc_t install -r "${signed}") || die 'Install failed; inspect hdc output.'
 printf '%s\n' "${output}"
 [[ "${output}" == *'install bundle successfully'* ]] || die 'Install did not report success.'
-D=/data/app/el2/100/base/io.s2arm.ohos.dev/haps/entry/files
-hdc_t shell aa start -a EntryAbility -b io.s2arm.ohos.dev
+D=/data/app/el2/100/base/io.hrids.ohos.dev/haps/entry/files
+hdc_t shell aa start -a EntryAbility -b io.hrids.ohos.dev
 # hdc can return zero for failed shell commands; use explicit success markers.
 wait_path() {
     local path="$1" limit="$2" start=${SECONDS} found
@@ -130,13 +130,13 @@ pending="${D}/pending-import-${id}.json"
 # JSON contains arbitrary key text; quote the whole document for the device shell.
 payload=$(printf '{"key":%s,"directory":".import-%s"}' "${key_json}" "${id}" | sed "s/'/'\\\\''/g")
 hdc_t shell "mkdir -p ${S} && printf 'DEBUG_S2A_AUDIO=dummy\nDEBUG_S2A_VA39=1\n' > ${S}/debug-env.txt && printf 'direct\n' > ${S}/graphics_mode && printf '%s' '${payload}' > ${pending} && chown -R ${owner} ${D}/games ${D}/states ${pending}"
-hdc_t shell aa force-stop io.s2arm.ohos.dev
-hdc_t shell aa start -a EntryAbility -b io.s2arm.ohos.dev
+hdc_t shell aa force-stop io.hrids.ohos.dev
+hdc_t shell aa start -a EntryAbility -b io.hrids.ohos.dev
 wait_path "${pending}.done" 120 || die 'Import did not finalize within 120 s.'
-hdc_t shell aa force-stop io.s2arm.ohos.dev
+hdc_t shell aa force-stop io.hrids.ohos.dev
 # Do not count a previous session's first frame while the new log is being created.
 previous=$(hdc_t shell "ls -t ${S}/host-*.log | head -1" 2>/dev/null | tr -d '\r' | sed 's/[[:space:]]*$//') || previous=''
-hdc_t shell "aa start -a EntryAbility -b io.s2arm.ohos.dev --ps s2armLaunchId ${id} --ps s2armGameKey '${key_shell}'"
+hdc_t shell "aa start -a EntryAbility -b io.hrids.ohos.dev --ps s2armLaunchId ${id} --ps s2armGameKey '${key_shell}'"
 start=${SECONDS}
 session=''
 while :; do

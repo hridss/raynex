@@ -38,7 +38,7 @@ INFO = dict(host_abi=7, chain="abcdef012345", rewriter_id="rw01")
 
 def make_shell(d):
     r = Path(d) / "shell/root"; r.mkdir(parents=True)
-    (r / "Info.plist").write_bytes(plistlib.dumps({"CFBundleExecutable": "Raynex", "CFBundleIdentifier": "dev.s2arm.shell", "CFBundlePackageType": "APPL", "CFBundleName": "Raynex"}))
+    (r / "Info.plist").write_bytes(plistlib.dumps({"CFBundleExecutable": "Raynex", "CFBundleIdentifier": "dev.hrids.shell", "CFBundlePackageType": "APPL", "CFBundleName": "Raynex"}))
     (r / "Raynex").write_bytes(b"\xcf\xfa\xed\xfe" + bytes(60))
     (r / "Frameworks").mkdir(); (r / "PlugIns/W.appex").mkdir(parents=True); (r / "PlugIns/W.appex/W").write_bytes(b"x")
     (r / "S2AShell.tables").write_text("addr_need.tsv\n")
@@ -404,10 +404,10 @@ class AwaitImportTests(JobCase):
     def test_bring_front_calls_devicectl_launch(self):
         seen = []
         with mock.patch("diag.devicectl", lambda c, *a, **k: seen.append(a) or (0, {}, "")):
-            self.assertTrue(self.install.bring_front(self.c, "dev", "io.s2arm.x"))
-        self.assertEqual(seen, [("device", "process", "launch", "--device", "dev", "io.s2arm.x")])
+            self.assertTrue(self.install.bring_front(self.c, "dev", "io.hrids.x"))
+        self.assertEqual(seen, [("device", "process", "launch", "--device", "dev", "io.hrids.x")])
         with mock.patch("diag.devicectl", lambda c, *a, **k: (1, {}, "locked")):
-            self.assertFalse(self.install.bring_front(self.c, "dev", "io.s2arm.x"))
+            self.assertFalse(self.install.bring_front(self.c, "dev", "io.hrids.x"))
 
     def test_unknown_running_uses_short_window(self):
         cl = ImportClient([([f"{GID}.s2arm"], None)])

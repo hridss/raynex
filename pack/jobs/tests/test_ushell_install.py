@@ -22,7 +22,7 @@ GID = "0100000000010000"
 
 class FakePhone:
     def __init__(self):
-        self.key, self.bid, self.udid = "UDID1", "io.s2arm.games.t1", "UDID1"
+        self.key, self.bid, self.udid = "UDID1", "io.hrids.games.t1", "UDID1"
         self.team = dict(id="TEAM1", name="T", free=True)
         self.info = dict(device="iPhone", deviceName="iPhone", deviceKind="iPhone", team="T", free=True)
         self.pending, self.calls = None, []
@@ -105,8 +105,8 @@ class PushGameTests(JobCase):
                     return None, ""
                 except install.Failure as e:
                     return e.code, str(e)
-        # D-8MVS：包名带 io.s2arm.games 前缀的（AltStore / SideStore 装的也保留这个前缀）同样指向总控台上真有的「导出 Raynex.ipa」，不再叫玩家点不存在的「更新 S2Arm」
-        for have, bid in [("0.6.2", "io.s2arm.games.qb6bcfamys"), ("0.6.4", "com.kdt.livecontainer.ABC")]:
+        # D-8MVS：包名带 io.hrids.games 前缀的（AltStore / SideStore 装的也保留这个前缀）同样指向总控台上真有的「导出 Raynex.ipa」，不再叫玩家点不存在的「更新 S2Arm」
+        for have, bid in [("0.6.2", "io.hrids.games.qb6bcfamys"), ("0.6.4", "com.kdt.livecontainer.ABC")]:
             code, msg = run(have, bid)
             self.assertEqual(code, "phone_app_outdated", have); self.assertIn("重新装一次", msg); self.assertIn("Raynex.ipa", msg); self.assertNotIn("更新 Raynex", msg)
             self.assertIn(have, msg); self.assertIn("0.6.7", msg)
@@ -114,7 +114,7 @@ class PushGameTests(JobCase):
             code, msg = run(have, bid, accept=True)
             self.assertNotIn(code, ("phone_app_outdated", "phone_app_incompatible"), f"{have} 确认后照推：{msg}")
             self.assertEqual([g for g, *_ in self.pushed], [[GID]], f"{have} 确认后推了这一款")
-        code, msg = run("0.6.2", "io.s2arm.games.qb6bcfamys", accept=True, since="0.6.5")
+        code, msg = run("0.6.2", "io.hrids.games.qb6bcfamys", accept=True, since="0.6.5")
         self.assertEqual(code, "phone_app_incompatible", "早于接口起始版：确认了也拦"); self.assertIn("读不了", msg); self.assertNotIn("更新 Raynex", msg)
         self.assertEqual(self.pushed, [], "不兼容不推")
         for have in ("0.6.7", "0.6.8", None):
@@ -149,18 +149,18 @@ class PushGameTests(JobCase):
     def test_app_version_from_listing(self):
         """push_phone 取 external App 版本：读本次判归属时列过的那份（installed_s2arm_on 记在作业上），不为取版本再调一次设备；
         本次没列过 → None（照旧推）。期望手写：列表第四列 0.6.2 → 0.6.2；旧工具三列 → None；换一台没列过的 → None"""
-        rows = [("io.s2arm.games.qb6bcfamys", "S2Arm", "QB6", "0.6.2"), ("com.kdt.livecontainer.ABC", "LiveContainer", "", "")]
+        rows = [("io.hrids.games.qb6bcfamys", "S2Arm", "QB6", "0.6.2"), ("com.kdt.livecontainer.ABC", "LiveContainer", "", "")]
         with mock.patch.object(install, "devpush_client", lambda c, u, b, w: SimpleNamespace(apps=lambda: rows)), \
                 mock.patch.object(install, "main_executable", lambda c: "S2Arm"):
             apps = install.installed_s2arm_on(self.c, "U1", {})
         self.assertEqual([a["version"] for a in apps], ["0.6.2"], "LiveContainer 主程序名不是 Raynex、包名也不是前缀：不算")
         self.assertEqual(install.app_version_on(self.c, "U1", "IO.S2ARM.GAMES.QB6BCFAMYS"), "0.6.2", "包名不分大小写")
-        self.assertIsNone(install.app_version_on(self.c, "U2", "io.s2arm.games.qb6bcfamys"), "这台本次没列过")
-        rows[0] = ("io.s2arm.games.qb6bcfamys", "S2Arm", "QB6")
+        self.assertIsNone(install.app_version_on(self.c, "U2", "io.hrids.games.qb6bcfamys"), "这台本次没列过")
+        rows[0] = ("io.hrids.games.qb6bcfamys", "S2Arm", "QB6")
         with mock.patch.object(install, "devpush_client", lambda c, u, b, w: SimpleNamespace(apps=lambda: rows)), \
                 mock.patch.object(install, "main_executable", lambda c: "S2Arm"):
             install.installed_s2arm_on(self.c, "U1", {})
-        self.assertIsNone(install.app_version_on(self.c, "U1", "io.s2arm.games.qb6bcfamys"), "旧工具三列：没有版本")
+        self.assertIsNone(install.app_version_on(self.c, "U1", "io.hrids.games.qb6bcfamys"), "旧工具三列：没有版本")
 
     def test_compat_since_follows_interface(self):
         """接口起始版跟着接口走：HOST_ABI / 直连链号还是 v0.1.0 那一对时 COMPAT_SINCE = 0.1.0；谁改了接口号没改它，这里红"""
@@ -267,7 +267,7 @@ class PushGameTests(JobCase):
     def test_pushes_this_game_only_never_installs(self):
         layout.save_device(self.c, self.ph.key, dict(shellId="S1", bundleId=self.ph.bid, games={"0100000000020000": dict(pack="Q")}))
         r = install.push_game(self.c, GID.lower(), self.ph, steps=False)
-        self.assertEqual(self.pushed, [([GID], "TEAM1", "io.s2arm.games.t1")])
+        self.assertEqual(self.pushed, [([GID], "TEAM1", "io.hrids.games.t1")])
         self.assertEqual(self.ph.calls, [("push", GID)])
         rec = layout.load_device(self.c, self.ph.key)
         self.assertEqual(rec["games"][GID], dict(program=self.prog, pack="P2"))

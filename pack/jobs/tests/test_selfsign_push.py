@@ -22,7 +22,7 @@ import program_pack  # noqa: E402
 from core import Failure  # noqa: E402
 
 GID = "0100000000010000"
-ALT = "io.s2arm.games.example01"
+ALT = "io.hrids.games.example01"
 
 
 def owner(rows, rec):
@@ -36,28 +36,28 @@ def owner(rows, rec):
 
 class Owner(unittest.TestCase):
     def test_owner(self):
-        launcher = dict(shellId="S1", bundleId="io.s2arm.games.team1")
+        launcher = dict(shellId="S1", bundleId="io.hrids.games.team1")
         self.assertEqual(owner(None, launcher), (None, None), "列不出")
         self.assertEqual(owner([("com.other.app", "Other", "T")], launcher), ("none", None), "一个 Raynex 都没装")
-        self.assertEqual(owner([("io.s2arm.games.team1", "S2Arm", "TEAM1")], launcher), ("launcher", "io.s2arm.games.team1"))
+        self.assertEqual(owner([("io.hrids.games.team1", "S2Arm", "TEAM1")], launcher), ("launcher", "io.hrids.games.team1"))
         self.assertEqual(owner([(ALT, "S2Arm", "TEAMALT")], {}), ("external", ALT), "没有设备记录：AltStore 装的")
         self.assertEqual(owner([(ALT, "S2Arm", "TEAMALT")], launcher), ("external", ALT), "启动器装过、手机上只剩 AltStore 那份")
-        self.assertEqual(owner([("io.s2arm.games.team1", "S2Arm", "TEAM1")], dict(bundleId="io.s2arm.games.team1")), ("external", "io.s2arm.games.team1"),
+        self.assertEqual(owner([("io.hrids.games.team1", "S2Arm", "TEAM1")], dict(bundleId="io.hrids.games.team1")), ("external", "io.hrids.games.team1"),
                          "设备记录没有壳号（启动器没装过）：同名包也算别的工具装的")
         # 11-20 维护者：装着不止一个时玩家自选、选过就记住，不再按「已导入身份 → 包名排序」替玩家挑
-        two = [("io.s2arm.games.team1", "S2Arm", "TEAM1"), (ALT, "S2Arm", "TEAMALT")]
+        two = [("io.hrids.games.team1", "S2Arm", "TEAM1"), (ALT, "S2Arm", "TEAMALT")]
         self.assertEqual(owner(two, {}), ("choose", None), "两个、没选过：让玩家选")
         self.assertEqual(owner(two, dict(launcher, chosenBundleId=ALT)), ("external", ALT), "选过 AltStore 那个")
-        self.assertEqual(owner(two, dict(launcher, chosenBundleId="IO.S2ARM.GAMES.TEAM1")), ("launcher", "io.s2arm.games.team1"), "选过启动器装的那个（包名大小写不敏感）")
-        self.assertEqual(owner(two, dict(chosenBundleId="io.s2arm.games.gone")), ("choose", None), "选过的那个已经不在：重新选")
+        self.assertEqual(owner(two, dict(launcher, chosenBundleId="IO.S2ARM.GAMES.TEAM1")), ("launcher", "io.hrids.games.team1"), "选过启动器装的那个（包名大小写不敏感）")
+        self.assertEqual(owner(two, dict(chosenBundleId="io.hrids.games.gone")), ("choose", None), "选过的那个已经不在：重新选")
 
 
 class ChooseApp(unittest.TestCase):
     """phoneChooseApp：选的包现在装在手机上才记；s2arm_candidates 标出这台电脑装的那个与各自导入的签名证书团队（期望手写）"""
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(); self.addCleanup(self.tmp.cleanup)
-        self.store = {"UDID1": dict(shellId="S1", bundleId="io.s2arm.games.team1")}
-        self.rows = [("io.s2arm.games.team1", "S2Arm", "TEAM1"), (ALT, "S2Arm", "TEAMALT")]
+        self.store = {"UDID1": dict(shellId="S1", bundleId="io.hrids.games.team1")}
+        self.rows = [("io.hrids.games.team1", "S2Arm", "TEAM1"), (ALT, "S2Arm", "TEAMALT")]
 
     def run_with(self, fn, **req):
         c = types.SimpleNamespace(private=self.tmp.name, r=req)
@@ -77,14 +77,14 @@ class ChooseApp(unittest.TestCase):
 
     def test_choose_missing_app(self):
         with self.assertRaises(Failure) as e:
-            self.run_with(install.phone_choose_app, device="UDID1", bundleId="io.s2arm.games.gone")
+            self.run_with(install.phone_choose_app, device="UDID1", bundleId="io.hrids.games.gone")
         self.assertEqual(e.exception.code, "phone_app_gone")
         self.assertNotIn("chosenBundleId", self.store["UDID1"])
 
     def test_candidates(self):
         got = self.run_with(lambda c: install.s2arm_candidates(c, "UDID1", self.store["UDID1"]))
         self.assertEqual(got, [dict(bundleId=ALT, team="TEAMALT", byThisLauncher=False, identityTeam="TEAMALT"),
-                               dict(bundleId="io.s2arm.games.team1", team="TEAM1", byThisLauncher=True, identityTeam=None)])
+                               dict(bundleId="io.hrids.games.team1", team="TEAM1", byThisLauncher=True, identityTeam=None)])
 
 
 class PushPhoneMac(unittest.TestCase):
@@ -110,7 +110,7 @@ class PushPhoneMac(unittest.TestCase):
 
     def test_launcher_goes_old_way(self):
         with self.assertRaises(Failure) as e:
-            self.phone(("launcher", "io.s2arm.games.team1"))
+            self.phone(("launcher", "io.hrids.games.team1"))
         self.assertEqual(e.exception.code, "apple_not_signed_in", "启动器装的照旧 mac_phone（要账号）")
 
 
@@ -118,10 +118,10 @@ class PushChoice(unittest.TestCase):
     """推送判出「要选」：现查的候选记进设备记录 pendingChoice、失败带 facts；选好后清掉、再推不报（真 s2arm_owner / s2arm_candidates，手机两份 Raynex 的替身；期望手写）"""
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(); self.addCleanup(self.tmp.cleanup)
-        self.store = {"UDID1": dict(shellId="S1", bundleId="io.s2arm.games.team1")}
-        self.rows = [("io.s2arm.games.team1", "S2Arm", "TEAM1"), (ALT, "S2Arm", "TEAMALT")]
+        self.store = {"UDID1": dict(shellId="S1", bundleId="io.hrids.games.team1")}
+        self.rows = [("io.hrids.games.team1", "S2Arm", "TEAM1"), (ALT, "S2Arm", "TEAMALT")]
         self.cands = [dict(bundleId=ALT, team="TEAMALT", byThisLauncher=False, identityTeam="TEAMALT"),
-                      dict(bundleId="io.s2arm.games.team1", team="TEAM1", byThisLauncher=True, identityTeam=None)]
+                      dict(bundleId="io.hrids.games.team1", team="TEAM1", byThisLauncher=True, identityTeam=None)]
 
     def run_with(self, fn, **req):
         c = types.SimpleNamespace(private=self.tmp.name, r=req)
@@ -151,7 +151,7 @@ class PushChoice(unittest.TestCase):
 
     def test_stale_pending_cleared(self):
         self.store["UDID1"]["pendingChoice"] = dict(candidates=self.cands, at=1)
-        self.rows = [("io.s2arm.games.team1", "S2Arm", "TEAM1")]   # 玩家删掉了另一个：只剩启动器装的
+        self.rows = [("io.hrids.games.team1", "S2Arm", "TEAM1")]   # 玩家删掉了另一个：只剩启动器装的
         self.assertEqual(self.run_with(install.push_phone), "MAC_PHONE")
         self.assertNotIn("pendingChoice", self.store["UDID1"], "不用选了：清掉过时的待选")
 
@@ -161,7 +161,7 @@ class PushGameRoute(unittest.TestCase):
         """meta：手机上 App 导入的签名身份（current.json 内容；None = 没导入）；app_team：手机上这个包的签名团队（installed_s2arm 读到的）"""
         store = {"UDID1": dict(rec)}
         calls = dict(sign=0, identity=0, team=[])
-        ph = types.SimpleNamespace(key="UDID1", udid="UDID1", bid=ALT if external else "io.s2arm.games.team1", info=dict(device="d"), pending=None,
+        ph = types.SimpleNamespace(key="UDID1", udid="UDID1", bid=ALT if external else "io.hrids.games.team1", info=dict(device="d"), pending=None,
                                    pull_kept=lambda g: 0, before_push=lambda packs: None, push=lambda g, p: (3, 30), client=lambda w: object())
         if external:
             ph.external = True
@@ -208,13 +208,13 @@ class PushGameRoute(unittest.TestCase):
         self.assertNotIn("phoneIdentity", out2, "读不到 App 的团队：不凭空判对不上")
 
     def test_launcher_still_signs(self):
-        out, calls, rec = self.run_push(False, dict(shellId="SNOW", bundleId="io.s2arm.games.team1"))
+        out, calls, rec = self.run_push(False, dict(shellId="SNOW", bundleId="io.hrids.games.team1"))
         self.assertEqual((calls["sign"], calls["identity"], calls["team"]), (1, 1, ["TEAM1"]))
         self.assertNotIn("installedBy", out); self.assertNotIn("externalBundleId", rec)
 
     def test_launcher_push_drops_old_external(self):
         """推进启动器那份 = 这台现在用的就是它：之前记的别的工具（externalBundleId / externalAt）清掉，免费签名提醒不再被旧事实压住"""
-        _, _, rec = self.run_push(False, dict(shellId="SNOW", bundleId="io.s2arm.games.team1", externalBundleId=ALT, externalAt=5))
+        _, _, rec = self.run_push(False, dict(shellId="SNOW", bundleId="io.hrids.games.team1", externalBundleId=ALT, externalAt=5))
         self.assertNotIn("externalBundleId", rec); self.assertNotIn("externalAt", rec)
 
     def test_external_push_records_time(self):

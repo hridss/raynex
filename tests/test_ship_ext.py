@@ -120,10 +120,10 @@ class EmbedExtTest(unittest.TestCase):
 class ShipExtTest(unittest.TestCase):
     def shell(self, d, commit_ok=True):
         r = Path(d) / "shell/root"; r.mkdir(parents=True)
-        info = {"CFBundleExecutable": "Raynex", "CFBundleIdentifier": "dev.s2arm.shell", "CFBundleDisplayName": "S2Arm",
+        info = {"CFBundleExecutable": "Raynex", "CFBundleIdentifier": "dev.hrids.shell", "CFBundleDisplayName": "S2Arm",
                 "CFBundlePackageType": "APPL", "CFBundleName": "S2Arm"}
         (r / "Info.plist").write_bytes(plistlib.dumps(info))
-        (r / "S2Arm").write_bytes(b"\xcf\xfa\xed\xfe" + bytes(60))
+        (r / "Raynex").write_bytes(b"\xcf\xfa\xed\xfe" + bytes(60))
         (r / "Frameworks").mkdir()
         (r / "S2AShell.tables").write_text("addr_need.tsv\nwiden_enable.*.tsv\n")
         ident = shell_manifest._defaults() if commit_ok else ("0" * 40, "f" * 16, "x", "1.0", "27")
@@ -161,7 +161,7 @@ class ShipExtTest(unittest.TestCase):
             info = plistlib.loads((app / "Info.plist").read_bytes())
             self.assertEqual(info["CFBundleIdentifier"], "dev.example.game")
             # Info.plist 显示名 ASCII（侧载工具建 App ID 用；夹具 nacp 只有简中标题 → 退回品牌名「S2Arm」），中文「<游戏名> S2Arm」进 zh-Hans / zh-Hant 本地化
-            self.assertEqual(info["CFBundleDisplayName"], "S2Arm")
+            self.assertEqual(info["CFBundleDisplayName"], "Raynex")
             for lang in ("zh-Hans", "zh-Hant"):
                 self.assertEqual((app / f"{lang}.lproj/InfoPlist.strings").read_text(encoding="utf-8"), '"CFBundleDisplayName" = "测试游戏 Raynex";\n')
 
@@ -212,7 +212,7 @@ class ShipExtTest(unittest.TestCase):
 
     def test_build_warns_on_tampered_shell(self):
         with tempfile.TemporaryDirectory() as d:
-            s = self.shell(d); (s / "root/S2Arm").write_bytes(b"\xcf\xfa\xed\xfe" + bytes(59) + b"\x01")
+            s = self.shell(d); (s / "root/Raynex").write_bytes(b"\xcf\xfa\xed\xfe" + bytes(59) + b"\x01")
             r = self.run_build(d, s)
             self.assertIn("🟡", r.stderr); self.assertIn("被改：Raynex", r.stderr); self.assertNotIn("不能用", r.stderr)
 
@@ -514,10 +514,10 @@ class ShellBgTaskIds(unittest.TestCase):
         import argparse
         from pack import ship_ext
         with tempfile.TemporaryDirectory() as d:
-            app = Path(d) / "S2Arm.app"; app.mkdir()
+            app = Path(d) / "Raynex.app"; app.mkdir()
             (app / "Info.plist").write_bytes(plistlib.dumps({"CFBundleExecutable": "Raynex", "CFBundleIdentifier": "local.s2arm.app",
                 "BGTaskSchedulerPermittedIdentifiers": ["local.s2arm.app.onphonepack.*", "other.vendor.task", "local.s2arm.appx.y"]}))
-            (app / "S2Arm").write_bytes(b"\xcf\xfa\xed\xfe" + bytes(60))
+            (app / "Raynex").write_bytes(b"\xcf\xfa\xed\xfe" + bytes(60))
             seen = {}
             class Stop(Exception): pass
             def retarget(r, bid):
@@ -525,10 +525,10 @@ class ShellBgTaskIds(unittest.TestCase):
             with mock.patch.object(ship_ext.widget_ext, "retarget", retarget), self.assertRaises(Stop):
                 ship_ext.cmd_shell(argparse.Namespace(app=str(app), out=str(Path(d) / "out/shell"), tables="", entitlements=None))
             got = seen["info"]
-            self.assertEqual(got["CFBundleIdentifier"], "dev.s2arm.shell")
+            self.assertEqual(got["CFBundleIdentifier"], "dev.hrids.shell")
             self.assertEqual(got["BGTaskSchedulerPermittedIdentifiers"],
-                             ["dev.s2arm.shell.onphonepack.*", "other.vendor.task", "local.s2arm.appx.y"])
-            self.assertEqual((got["CFBundleExecutable"], got["CFBundleDisplayName"]), ("S2Arm", "S2Arm"))
+                             ["dev.hrids.shell.onphonepack.*", "other.vendor.task", "local.s2arm.appx.y"])
+            self.assertEqual((got["CFBundleExecutable"], got["CFBundleDisplayName"]), ("Raynex", "S2Arm"))
 
 
 if __name__ == "__main__":

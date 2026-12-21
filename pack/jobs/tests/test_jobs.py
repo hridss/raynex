@@ -646,7 +646,7 @@ class JobsTests(unittest.TestCase):
             {"identifier": "D3", "hardwareProperties": {"platform": "iOS", "udid": "U3", "marketingName": "iPhone 17 Pro Max"}, "connectionProperties": {"tunnelState": "connected"}},
             {"identifier": "D2", "hardwareProperties": {"platform": "iOS", "udid": "U2"}, "connectionProperties": {"tunnelState": "disconnected"}},
             {"identifier": "M1", "hardwareProperties": {"platform": "macOS"}, "connectionProperties": {"tunnelState": "connected"}}]}}
-        apps = {"result": {"apps": [{"bundleIdentifier": "io.s2arm.d2r.ABCDE12345", "name": "D2R S2A"}, {"bundleIdentifier": "com.other.app", "name": "Other"}]}}
+        apps = {"result": {"apps": [{"bundleIdentifier": "io.hrids.d2r.ABCDE12345", "name": "D2R S2A"}, {"bundleIdentifier": "com.other.app", "name": "Other"}]}}
         calls, batch = [], 1
         def fake(c, *args, timeout=120):
             calls.append(args)
@@ -662,7 +662,7 @@ class JobsTests(unittest.TestCase):
             return (0 if batch < 3 and (source.endswith("host.log") or batch == 1 and source.endswith("frames.tsv")) else 1), {}, ""
         with um.patch.object(diag, "devicectl", fake), um.patch.object(diag.time, "strftime", return_value="same-second"):
             first = diag.pull(self.c)
-            self.assertEqual([a["bundle"] for a in first["apps"]], ["io.s2arm.d2r.ABCDE12345"] * 2)
+            self.assertEqual([a["bundle"] for a in first["apps"]], ["io.hrids.d2r.ABCDE12345"] * 2)
             self.assertEqual(len({a["path"] for a in first["apps"]}), 2)
             self.assertEqual({(Path(a["path"]) / "host.log").read_text() for a in first["apps"]}, {"batch 1 D1 Documents/host.log", "batch 1 D3 Documents/host.log"})
             copies = [a for a in calls if a[:3] == ("device", "copy", "from")]
@@ -699,7 +699,7 @@ class JobsTests(unittest.TestCase):
         A, B = "01008DB008C2C000", "0100000000010000"
         atomic(self.c.library / "catalog.json", dict(schema=1, games=[dict(id=A, name="A"), dict(id=B, name="B")]))
         devices = {"result": {"devices": [{"identifier": "D1", "hardwareProperties": {"platform": "iOS", "udid": "U1"}, "connectionProperties": {"tunnelState": "connected"}}]}}
-        apps = {"result": {"apps": [{"bundleIdentifier": "io.s2arm.games.abcde12345", "name": "S2Arm"}]}}
+        apps = {"result": {"apps": [{"bundleIdentifier": "io.hrids.games.abcde12345", "name": "S2Arm"}]}}
         sources = []
         def fake(c, *args, timeout=120):
             if args[:2] == ("list", "devices"): return 0, devices, ""
@@ -722,7 +722,7 @@ class JobsTests(unittest.TestCase):
         # 拉回的 diag/iml_probe.json（App 首启复核写）has_iml_ent=false → 一行黄字提示重签；true / null / 没文件 / 坏文件 → 不提示、不报错
         import unittest.mock as um, diag
         devices = {"result": {"devices": [{"identifier": "D1", "hardwareProperties": {"platform": "iOS", "udid": "U1"}, "connectionProperties": {"tunnelState": "connected"}}]}}
-        apps = {"result": {"apps": [{"bundleIdentifier": "io.s2arm.acnh", "name": "ACNH S2A"}]}}
+        apps = {"result": {"apps": [{"bundleIdentifier": "io.hrids.acnh", "name": "ACNH S2A"}]}}
         probe = {"v": None}
         def fake(c, *args, timeout=120):
             if args[:2] == ("list", "devices"): return 0, devices, ""
@@ -2672,7 +2672,7 @@ class JobsTests(unittest.TestCase):
         # 期望（#227，游戏库结构 v3）：删 A → 各台手机记录（devices/<设备>.json）里摘掉 A，B 与其余字段原样；没装 A 的那台记录不动；
         #   不装机、不碰默认位置根的 Raynex.ipa（下次给那台装机时现组的容器就不再带 A）
         a, b = "0100000000010000", "0100000000020000"
-        layout.save_device(self.c, "phone1", dict(games={a: dict(pack="pa"), b: dict(pack="pb")}, shellId="S", bundleId="io.s2arm.games.x"))
+        layout.save_device(self.c, "phone1", dict(games={a: dict(pack="pa"), b: dict(pack="pb")}, shellId="S", bundleId="io.hrids.games.x"))
         layout.save_device(self.c, "phone2", dict(games={b: dict(pack="pb")}, shellId="S"))
         untouched = layout.device_path(self.c, "phone2").read_bytes()
         layout.phone_ipa(self.c).write_bytes(b"old")
@@ -2680,7 +2680,7 @@ class JobsTests(unittest.TestCase):
         self.c.r["gameId"] = a
         library.delete(self.c)
         rec = layout.load_device(self.c, "phone1")
-        self.assertEqual((rec["games"], rec["shellId"], rec["bundleId"]), ({b: dict(pack="pb")}, "S", "io.s2arm.games.x"))
+        self.assertEqual((rec["games"], rec["shellId"], rec["bundleId"]), ({b: dict(pack="pb")}, "S", "io.hrids.games.x"))
         self.assertEqual(layout.device_path(self.c, "phone2").read_bytes(), untouched)
         self.assertEqual(layout.phone_ipa(self.c).read_bytes(), b"old")
         self.c.r["gameId"] = b
@@ -3135,7 +3135,7 @@ class JobsTests(unittest.TestCase):
         os.utime(old, (t.time() - 3600, t.time() - 3600))
         devices = {"result": {"devices": [{"identifier": "D1", "hardwareProperties": {"platform": "iOS", "udid": "U1", "marketingName": "iPhone 17 Pro Max"},
                                            "deviceProperties": {"name": "合成甲的iPhone", "osVersionNumber": "27.3"}, "connectionProperties": {"tunnelState": "connected"}}]}}
-        apps = {"result": {"apps": [{"bundleIdentifier": "io.s2arm.games.abcde12345", "name": "S2Arm"}]}}
+        apps = {"result": {"apps": [{"bundleIdentifier": "io.hrids.games.abcde12345", "name": "S2Arm"}]}}
         def fake(c, *args, timeout=120):
             if args[:2] == ("list", "devices"): return 0, devices, ""
             if args[:3] == ("device", "info", "apps"): return 0, apps, ""
@@ -3178,7 +3178,7 @@ class JobsTests(unittest.TestCase):
         good, bad = buf.getvalue(), b"PK\x03\x04 not really a zip"
         devices = {"result": {"devices": [{"identifier": "D1", "hardwareProperties": {"platform": "iOS", "udid": "U1", "marketingName": "iPhone 18 Pro Max"},
                                            "deviceProperties": {"name": "合成乙的iPhone", "osVersionNumber": "27.3"}, "connectionProperties": {"tunnelState": "connected"}}]}}
-        apps = {"result": {"apps": [{"bundleIdentifier": "io.s2arm.games.abcde12345", "name": "S2Arm"}]}}
+        apps = {"result": {"apps": [{"bundleIdentifier": "io.hrids.games.abcde12345", "name": "S2Arm"}]}}
         def fake(c, *args, timeout=120):
             if args[:2] == ("list", "devices"): return 0, devices, ""
             if args[:3] == ("device", "info", "apps"): return 0, apps, ""

@@ -211,7 +211,7 @@ ios-ns2pro:
 	  -o $(NS2_FRAMEWORK)/NS2Pro $(call ios_objlist,$(BUILD)/ios/obj_ns2pro,$(NS2_SRCS)) -framework CoreBluetooth -framework Foundation
 	@rm -rf $(BUILD)/ios/NS2Pro.dSYM; DEVELOPER_DIR=$(DEVELOPER_DIR) xcrun dsymutil --oso-prepend-path=$(IOS_BUILD_ABS) $(NS2_FRAMEWORK)/NS2Pro -o $(BUILD)/ios/NS2Pro.dSYM   # 调试符号包（不进包）：分开编链后 clang 不再自动出，按相对对象路径补
 	@rm -f $(NS2_FRAMEWORK)/Info.plist.tmp
-	@/usr/bin/plutil -create xml1 $(NS2_FRAMEWORK)/Info.plist.tmp && for kv in CFBundleIdentifier=dev.s2arm.NS2Pro CFBundleExecutable=NS2Pro CFBundleName=NS2Pro CFBundlePackageType=FMWK CFBundleShortVersionString=1.0 CFBundleVersion=1 MinimumOSVersion=$(APPLE_MIN); do /usr/bin/plutil -insert $${kv%%=*} -string "$${kv#*=}" $(NS2_FRAMEWORK)/Info.plist.tmp; done
+	@/usr/bin/plutil -create xml1 $(NS2_FRAMEWORK)/Info.plist.tmp && for kv in CFBundleIdentifier=dev.hrids.NS2Pro CFBundleExecutable=NS2Pro CFBundleName=NS2Pro CFBundlePackageType=FMWK CFBundleShortVersionString=1.0 CFBundleVersion=1 MinimumOSVersion=$(APPLE_MIN); do /usr/bin/plutil -insert $${kv%%=*} -string "$${kv#*=}" $(NS2_FRAMEWORK)/Info.plist.tmp; done
 	@/usr/bin/plutil -insert CFBundleSupportedPlatforms -xml '<array><string>$(APPLE_PLATFORM)</string></array>' $(NS2_FRAMEWORK)/Info.plist.tmp
 	@mv -f $(NS2_FRAMEWORK)/Info.plist.tmp $(NS2_FRAMEWORK)/Info.plist
 	@cp runtime/ns2pro/LICENSE $(NS2_FRAMEWORK)/LICENSE

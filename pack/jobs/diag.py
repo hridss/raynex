@@ -1,6 +1,6 @@
 """拉回 iPhone / iPad 上的诊断（Mac 前端「拉回 iPhone 诊断…」，用户体验线 10-23）。
 
-用系统已装 CoreDevice 框架里的 devicectl（不经 Xcode 的包装脚本，见 COREDEVICE）：列出已连接的 iOS 设备 → 找 Raynex 打的 App（包名 io.s2arm.* / io.s2arm-exp.* / local.s2arm.*，
+用系统已装 CoreDevice 框架里的 devicectl（不经 Xcode 的包装脚本，见 COREDEVICE）：列出已连接的 iOS 设备 → 找 Raynex 打的 App（包名 io.hrids.* / io.s2arm-exp.* / local.s2arm.*，
 AltStore 重签后会在后面加团队号，按前缀认）→ 从 App 数据目录只拉诊断要的文件（Documents/diag 里 App 导出的诊断包、最近 3 次
 会话的 host.log、frames.tsv、threads.txt、unpack.log、metrickit/），不拉存档和资源包 → 放进 <私有目录>/diagnostics/<时间-随机>/<设备>_<包名>-随机/。
 请求里给 device（设备号或名字）就只拉那一台。
@@ -19,7 +19,7 @@ import time
 from pathlib import Path
 from core import Failure, make_dirs
 
-PREFIXES = ("io.s2arm.", "io.s2arm-exp.", "local.s2arm.", "s2arm.")
+PREFIXES = ("io.hrids.", "io.s2arm-exp.", "local.s2arm.", "s2arm.")
 # 只拉这些（相对 App 数据目录；Documents/logs = os.c 每局一份的往局日志 host-<起局时刻>.log）；存档（bis/user/save）、资源包、密钥都不碰
 PULL_RECORD = "pull.json"   # 每次拉回的目录里：拉回时刻、来源设备（机型 / 系统）、各款文件数
 HOST_LOGS = "host_logs.tsv"   # 每个 App 拉回的目录里：每份宿主日志是哪款游戏跑的（#2334：文件名只有起局时刻，多款容器混着各款的日志）

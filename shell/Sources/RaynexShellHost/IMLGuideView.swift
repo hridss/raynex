@@ -7,7 +7,7 @@ import ShellUI
 ///   每条结论有出处（11-16 查证）：启动器（pack/dev_sign.py 只核这一项、Windows 签名用的 Impactor 2.7.2 源码按程序自带权限申请能力，
 ///   实测可用内存 8177 MB）；AltStore Classic 2.2 发布说明写明支持这项权限；SideStore 0.7.0 签名会丢（官方 issue #1616 未修）；
 ///   Sideloadly 官方没说免费账号会保留，自定义权限要付费开发者账号，按「暂不支持」写；GetMoreRam 官方说明给 App ID 补上这项能力后重新安装。
-///   11-17：启动器装的也有丢的（当天 8 份诊断包名都是 io.s2arm.games.<团队>）→ 启动器一条补「重装后还在就用 GetMoreRam」；
+///   11-17：启动器装的也有丢的（当天 8 份诊断包名都是 io.hrids.games.<团队>）→ 启动器一条补「重装后还在就用 GetMoreRam」；
 ///   补「自己的开发者证书」一条（描述文件里要带这一项）；GetMoreRam 补「同一个 Apple ID 自签装上、占一个免费名额」（社区说明）
 ///   iOS 只依赖这一项（increased-memory-limit），不教扩展虚拟寻址（那项只有付费账号能签，iOS 用不到）
 struct IMLGuideView: View {

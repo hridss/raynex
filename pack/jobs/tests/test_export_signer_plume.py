@@ -34,7 +34,7 @@ class ExportSignerMacPlume(unittest.TestCase):
 
     def test_mac_plume_uses_plumesign_account(self):
         team, bundle, signer, who = self.run_signer(True)
-        self.assertEqual((team, bundle, who), ("TEAMPLUME", "io.s2arm.games.teamplume", "TEAMPLUME"))
+        self.assertEqual((team, bundle, who), ("TEAMPLUME", "io.hrids.games.teamplume", "TEAMPLUME"))
         self.assertIs(signer, self.selfsign, "同推游戏：s2a-selfsign 用 plumesign 的私钥签")
 
     def test_mac_plume_not_signed_in(self):

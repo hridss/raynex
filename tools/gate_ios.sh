@@ -70,7 +70,7 @@ rsync -rlpDc --delete --exclude /build/ --exclude .git --exclude obj/ --exclude 
 [ -z "${S2A_DEVELOPER_DIR:-}" ] && [ -f "$S/tools/toolchain.sh" ] && { DD=$(cd "$S" && S2A_TC_QUIET=1 bash -c '. tools/toolchain.sh > /dev/null && printf %s "$DEVELOPER_DIR"' 2> /dev/null); [ -n "$DD" ] && export S2A_DEVELOPER_DIR=$DD; }
 CL=; [ -f "$S/pack/shell/closure.py" ] && [ -f "$S/pack/stage_inputs/shell.tsv" ] && grep -q -- '--list-from' "$S/pack/shell/closure.py" && \
   python3 "$S/pack/shell/closure.py" mark "$S" --list-from "$R" > /dev/null 2>&1 && CL=1
-rm -f "$B/cs/nxaot_ios.err"; timeout "${GATE_IOS_WORK_S:-900}" make -s -C "$S" ios S2A_CS=1 IOS_BUNDLE=io.s2arm.gatecheck BUILD="$B" > "$B/gate.log" 2>&1; rc=$?
+rm -f "$B/cs/nxaot_ios.err"; timeout "${GATE_IOS_WORK_S:-900}" make -s -C "$S" ios S2A_CS=1 IOS_BUNDLE=io.hrids.gatecheck BUILD="$B" > "$B/gate.log" 2>&1; rc=$?
 X=$B/ios/Raynex.app/S2Arm
 if [ $rc = 0 ] && [ -x "$X" ]; then ok=1; else ok=0; fi
 CLR=; if [ $ok = 1 ] && [ -n "$CL" ]; then CLR=$(python3 "$S/pack/shell/closure.py" check "$S" 2>&1); [ $? = 0 ] && echo "$CLR" || { ok=0; rc=3; }; fi

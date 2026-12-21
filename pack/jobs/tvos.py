@@ -6,7 +6,7 @@
      各款程序包（image/tvos/kit 出的 tvOS 版，program_pack.sign(platform="tvos")）打成一个 .s2arm，经 devicectl 写进电视上 App 的导入文件夹
      （install.push_program，同 iPhone；TvClient），App 用导入同一条代码解开到 Library/Caches/Raynex/games/<号>/program/、换上清单，宿主按清单加载（runtime/src/launchctx.c program_paths）
   ③ 签名：pack/prov 的申请工程改成 tvOS 目标，xcodebuild -allowProvisioningUpdates 让 Xcode 申请 tvOS 开发描述文件（同 TVPort backend.py:1081 自动签名），
-     再用 pack/dev_sign.py 签；权限按款（entitlements_for）：「提高内存上限」照带（免费账号在 tvOS 上被系统丢掉，不挡），「扩展虚拟寻址」只给 Switch 2 款（只有付费账号签得了）。包名 io.s2arm.tv.<团队号小写>：和 iPhone 的容器分开（开发描述文件按平台出，同一包名 dev_sign 会挑到 iOS 的那份）
+     再用 pack/dev_sign.py 签；权限按款（entitlements_for）：「提高内存上限」照带（免费账号在 tvOS 上被系统丢掉，不挡），「扩展虚拟寻址」只给 Switch 2 款（只有付费账号签得了）。包名 io.hrids.tv.<团队号小写>：和 iPhone 的容器分开（开发描述文件按平台出，同一包名 dev_sign 会挑到 iOS 的那份）
   ④ 覆盖装之前把电视上各款的存档备份到 Mac（同下面的自动备份）；devicectl device install app（TVPort :1368）
   ⑤ tools/push_pack.py 按内容增量推资源包到 App 数据容器 Library/Caches/Raynex/games/<程序号>/资源包（TVPort :1353 送进 Library/Caches）
      → 列电视上的文件、逐个核对大小（TVPort :1353 核两边大小）
@@ -69,7 +69,7 @@ def tv_ready(c, gid):
 
 
 def tv_bundle_id(team):
-    return f"io.s2arm.tv.{team.lower()}"
+    return f"io.hrids.tv.{team.lower()}"
 
 
 # ---- 设备 ----
@@ -680,7 +680,7 @@ def require_pack(c, gid):
 #   电视没有「文件」App、没有文件共享，资源推不进去 → 这款的资源包整份打进 App 本体 Raynex.app/Games/<号>/资源包/（同电视上推好、解好的样子：
 #   index.tsv 列的文件 + index.tsv / manifest.json + index.applied.tsv + .applied = 清单 index_sha256），电视宿主先找包内、没有再找 Library/Caches
 #   （runtime/include/s2a_docs.h s2a_pack_root）。资源包不先拷进 App：组好不带资源的容器 → 打成 ipa → 资源文件从游戏库原地流式追加进 zip，
-#   盘上只多出 ipa 本身（不复制 2–3 倍）。单款一个 App，包名 io.s2arm.tv.<程序号小写>（几款能同时装在电视上；玩家的签名工具一般会自己改包名）。
+#   盘上只多出 ipa 本身（不复制 2–3 倍）。单款一个 App，包名 io.hrids.tv.<程序号小写>（几款能同时装在电视上；玩家的签名工具一般会自己改包名）。
 #   主程序 ad-hoc 签名里带权限（同 TVPort build_ipa.sh:253：侧载工具换签名时保留权限）：提高内存上限照带，Switch 2 款再带扩展虚拟寻址。
 #   单个文件或整包超过 4 GB 时只能写成 zip64：这类大 ipa 有的侧载工具读不了（pack/app_bundle.py write_ipa 的口径），结果里照实标出
 TV_EXPORT_DIRS = {"zh": "Raynex Apple TV 导出", "en": "S2Arm Apple TV Export"}  # 非玩家句
@@ -688,7 +688,7 @@ ZIP32_MAX = 0xFFFFFFFF
 
 
 def tv_export_bundle_id(gid):
-    return f"io.s2arm.tv.{gid.lower()}"
+    return f"io.hrids.tv.{gid.lower()}"
 
 
 def pack_entries(pack):

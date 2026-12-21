@@ -677,13 +677,13 @@ nonisolated(unsafe) private var lastPlayed = ""
         d.append(Data([0x00, 0xa0, 0x82]))
         return d
     }
-    #expect(SigningIdentity.mismatch(provision: provision("ABCDE12345.app.example.fixed"), bundleID: "io.s2arm.games") == "app.example.fixed")
-    #expect(SigningIdentity.mismatch(provision: provision("ABCDE12345.io.s2arm.games"), bundleID: "io.s2arm.games") == nil)
-    #expect(SigningIdentity.mismatch(provision: provision("ABCDE12345.*"), bundleID: "io.s2arm.games") == nil)
-    #expect(SigningIdentity.mismatch(provision: provision("ABCDE12345.io.s2arm.*"), bundleID: "io.s2arm.games") == nil)
-    #expect(SigningIdentity.mismatch(provision: provision("ABCDE12345.com.other.*"), bundleID: "io.s2arm.games") == "com.other.*")
-    #expect(SigningIdentity.mismatch(provision: nil, bundleID: "io.s2arm.games") == nil)
-    #expect(SigningIdentity.mismatch(provision: Data("no plist here".utf8), bundleID: "io.s2arm.games") == nil)
+    #expect(SigningIdentity.mismatch(provision: provision("ABCDE12345.app.example.fixed"), bundleID: "io.hrids.games") == "app.example.fixed")
+    #expect(SigningIdentity.mismatch(provision: provision("ABCDE12345.io.hrids.games"), bundleID: "io.hrids.games") == nil)
+    #expect(SigningIdentity.mismatch(provision: provision("ABCDE12345.*"), bundleID: "io.hrids.games") == nil)
+    #expect(SigningIdentity.mismatch(provision: provision("ABCDE12345.io.hrids.*"), bundleID: "io.hrids.games") == nil)
+    #expect(SigningIdentity.mismatch(provision: provision("ABCDE12345.com.other.*"), bundleID: "io.hrids.games") == "com.other.*")
+    #expect(SigningIdentity.mismatch(provision: nil, bundleID: "io.hrids.games") == nil)
+    #expect(SigningIdentity.mismatch(provision: Data("no plist here".utf8), bundleID: "io.hrids.games") == nil)
 }
 
 // 游戏音量（#1186，同齿轮菜单「声音」）：宿主给了 volume 才出「声音」一组、五档里取最接近的；改值交宿主（种类 volume、键 = 百分比）。期望手算

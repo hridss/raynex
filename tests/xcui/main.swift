@@ -3,8 +3,8 @@ import Foundation
 var bad = 0
 func ck(_ ok: Bool, _ what: String) { print(ok ? "通 \(what)" : "不通 \(what)"); if !ok { bad += 1 } }
 func p(_ s: String) -> XCUIPlan? { try? XCUIPlan.parse(Data(s.utf8)) }
-let good = p(#"{"bundle":"io.s2arm.mk8d","steps":[{"tap":"settings.S2ADockedMode"},{"tap":"settings.done","timeout":3},{"tapxy":[100,200.5]},{"press":[1,2,1.5]},{"wait":2}]}"#)
-ck(good == XCUIPlan(bundle: "io.s2arm.mk8d", steps: [.tap(id: "settings.S2ADockedMode", timeout: 10), .tap(id: "settings.done", timeout: 3), .tapXY(x: 100, y: 200.5), .press(x: 1, y: 2, seconds: 1.5), .wait(2)]),
+let good = p(#"{"bundle":"io.hrids.mk8d","steps":[{"tap":"settings.S2ADockedMode"},{"tap":"settings.done","timeout":3},{"tapxy":[100,200.5]},{"press":[1,2,1.5]},{"wait":2}]}"#)
+ck(good == XCUIPlan(bundle: "io.hrids.mk8d", steps: [.tap(id: "settings.S2ADockedMode", timeout: 10), .tap(id: "settings.done", timeout: 3), .tapXY(x: 100, y: 200.5), .press(x: 1, y: 2, seconds: 1.5), .wait(2)]),
    "五种写法按序解出、tap 缺省等 10 秒")
 ck(p(#"{"bundle":"b","steps":[{"slider":"settings.S2AResolutionScale","to":1},{"slider":"s","to":0.25,"timeout":4}]}"#) == XCUIPlan(bundle: "b", steps: [.slider(id: "settings.S2AResolutionScale", to: 1, timeout: 10), .slider(id: "s", to: 0.25, timeout: 4)]),
    "滑条步解出、缺省等 10 秒")

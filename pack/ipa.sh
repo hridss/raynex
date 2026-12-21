@@ -2,7 +2,7 @@
 # 出包·收尾阶段：pack/ipa.sh <款> [--register] [--all-caps | --native]
 # 在新版本产物根 <款>@pkg-<本树提交> 里出可上机的包目录 pkg/：
 #   ① 预编壳（与游戏无关，按提交出一次缓存，pack/shell_build.sh）+ 本款组装（pack/ship_ext.py build：游戏镜像写进 Frameworks/S2AImages.dylib、随行表进包）→ Raynex.app（构建目录放在产物根里，不和别的构建共用 build/）
-#   ② pack/dev_sign.py 开发直签（包名 io.s2arm.<款>，基础权限 pack/app.entitlements：只有「提高内存上限」）
+#   ② pack/dev_sign.py 开发直签（包名 io.hrids.<款>，基础权限 pack/app.entitlements：只有「提高内存上限」）
 #   ③ 打 pkg/<款>.ipa（Payload/Raynex.app）
 #   ④ 资源包 v2：pkg/pack ← exefs/main.npdm + romfs/ + ctl/control.nacp + systemdata/（字体、时区，pack/stage_sysdata.sh 放），pack/verify.py 逐字节核对
 # 全绿才提交新版本并切现行；--register 再经维护方调度 维护方工具 pkg 登记（调度补位即用；没设 S2A_PRIVATE_TOOLS 报红）。任一步红：中止新版本、现行不动。
@@ -41,8 +41,8 @@ source "$R/tools/plock.sh"
 plock_take "$PL" 0 || { echo "$G 同提交 $C 已有出包在跑（pid $(plock_holder "$PL")），等它出完复用"
   plock_take "$PL" 2400 || { echo "【红】$G 同提交 $C 已有出包（pid $(plock_holder "$PL")）跑了 2400 秒还没完，不等了"; exit 1; }; }
 PL_PID=$PLOCK_PID; trap 'plock_release "$PL_PID"' EXIT
-# 应用身份按根定（10-21 维护者：实验包用独立身份、不得覆盖正式款）：共享根 = 正式款 io.s2arm.<款>；私有根 = 实验身份 io.s2arm-exp.<款>（本机有描述文件，显示名「<游戏名> S2Arm 实验」）
-if _root_identity_shared; then BID=io.s2arm.$G; EXP=; else BID=io.s2arm-exp.$G; EXP=1; fi
+# 应用身份按根定（10-21 维护者：实验包用独立身份、不得覆盖正式款）：共享根 = 正式款 io.hrids.<款>；私有根 = 实验身份 io.s2arm-exp.<款>（本机有描述文件，显示名「<游戏名> S2Arm 实验」）
+if _root_identity_shared; then BID=io.hrids.$G; EXP=; else BID=io.s2arm-exp.$G; EXP=1; fi
 # 共享根只出正式包（测试出包线 10-23）：共享根的 pkg/ 就是正式包的位置，自签 / 改包名 / 改显示名的包会把它覆盖，一律报红
 # S2A_DISPLAY_NAME 已停用（11-04 维护者：显示名只从游戏自带 control.nacp 取，pack/display_name.py）：还设着的调用方报红，不静默忽略
 [ -z "${S2A_DISPLAY_NAME:-}" ] || { echo "【红】S2A_DISPLAY_NAME 已停用：显示名一律「<游戏自带名> S2Arm」（pack/display_name.py）；要区分的包用 S2A_DISPLAY_SUFFIX=<后缀>"; exit 1; }

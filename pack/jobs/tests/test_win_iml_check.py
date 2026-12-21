@@ -26,9 +26,9 @@ KEY = "com.apple.developer.kernel.increased-memory-limit"
 
 def ipa(path, ents=None):
     with zipfile.ZipFile(path, "w") as z:
-        z.writestr("Payload/Raynex.app/Info.plist", plistlib.dumps({"CFBundleIdentifier": "io.s2arm.games.ABCDE12345"}))
+        z.writestr("Payload/Raynex.app/Info.plist", plistlib.dumps({"CFBundleIdentifier": "io.hrids.games.ABCDE12345"}))
         if ents is not None:
-            prof = plistlib.dumps({"Name": "PlumeImpactor io.s2arm.games.ABCDE12345", "TeamIdentifier": ["ABCDE12345"], "Entitlements": ents})
+            prof = plistlib.dumps({"Name": "PlumeImpactor io.hrids.games.ABCDE12345", "TeamIdentifier": ["ABCDE12345"], "Entitlements": ents})
             z.writestr("Payload/Raynex.app/embedded.mobileprovision", b"\x30\x82CMS-header" + prof + b"\x00CMS-signature")
     return path
 
@@ -38,9 +38,9 @@ class ImlCheck(unittest.TestCase):
         self.t = Path(tempfile.mkdtemp())
 
     def test_with_and_without(self):
-        app_id = "ABCDE12345.io.s2arm.games.ABCDE12345"
+        app_id = "ABCDE12345.io.hrids.games.ABCDE12345"
         f = install_win.iml_facts(ipa(self.t / "a.ipa", {"application-identifier": app_id, KEY: True}))
-        self.assertEqual(f, dict(iml=True, name="PlumeImpactor io.s2arm.games.ABCDE12345", app_id=app_id, team="ABCDE12345"))
+        self.assertEqual(f, dict(iml=True, name="PlumeImpactor io.hrids.games.ABCDE12345", app_id=app_id, team="ABCDE12345"))
         self.assertTrue(install_win.iml_line(self.t / "a.ipa").startswith("【IML】签好的 Raynex 带"))
         ipa(self.t / "b.ipa", {"application-identifier": app_id})
         self.assertFalse(install_win.iml_facts(self.t / "b.ipa")["iml"])
@@ -85,7 +85,7 @@ class SignedExpiry(unittest.TestCase):
     def make(self, name, made, until, certs):
         p = self.t / name
         with zipfile.ZipFile(p, "w") as z:
-            z.writestr("Payload/Raynex.app/Info.plist", plistlib.dumps({"CFBundleIdentifier": "io.s2arm.games.abcde12345"}))
+            z.writestr("Payload/Raynex.app/Info.plist", plistlib.dumps({"CFBundleIdentifier": "io.hrids.games.abcde12345"}))
             prof = plistlib.dumps({"CreationDate": made, "ExpirationDate": until, "DeveloperCertificates": certs})
             z.writestr("Payload/Raynex.app/embedded.mobileprovision", b"\x30\x82CMS-header" + prof + b"\x00CMS-signature")
         return p

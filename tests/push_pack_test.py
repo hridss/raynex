@@ -228,7 +228,7 @@ class Apply(Base):
     def test_cant_launch_untrusted_says_trust_or_renew_with_name(self):
         # 手机拒绝打开（devicectl 原文一句包三种原因：没信任开发者 / 签名过期 / 换了团队）：两步都写，装机时读到的证书名填进要点的那一项；
         #   读不到名字时写「点你的开发者 App」。期望手写
-        why = ("Unable to launch io.s2arm.games.T because it has an invalid code signature, inadequate entitlements "
+        why = ("Unable to launch io.hrids.games.T because it has an invalid code signature, inadequate entitlements "
                "or its profile has not been explicitly trusted by the user.")
         with mock.patch.dict(os.environ, {"S2A_TRUST_NAME": "Apple Development: tester@example.com (ABCDE12345)"}):
             r, _ = self.cant_launch(why=why)
@@ -245,7 +245,7 @@ class Apply(Base):
         unlocked = lambda: unlock_at is not None and clock[0] >= unlock_at
         def launch(env):
             tries[0] += 1
-            if not unlocked(): raise push.Fail("起 io.s2arm.x 失败：unexpected response from device: XPC response missing CoreDevice.output")
+            if not unlocked(): raise push.Fail("起 io.hrids.x 失败：unexpected response from device: XPC response missing CoreDevice.output")
             dev.files[f"{RP}/.applied"] = self.WANT; dev.files["Documents/unpack.log"] = f"11-09 解开 1 个包 2 个文件 0 MB，.applied = {self.WANT}（0.2 秒）\n"
         dev.launch = launch
         def sleep(x): clock[0] += x
@@ -262,11 +262,11 @@ class Apply(Base):
         self.assertIsInstance(r, push.NeedsPlayer); self.assertIn("锁着屏", str(r)); self.assertNotIn("开发者模式", str(r))
 
     MAC_LOCKED = """ERROR: The application failed to launch. (com.apple.dt.CoreDeviceError error 10002 (0x2712))
-       BundleIdentifier = io.s2arm.x
-           The request to open "io.s2arm.x" failed. (FBSOpenApplicationServiceErrorDomain error 1 (0x01))
+       BundleIdentifier = io.hrids.x
+           The request to open "io.hrids.x" failed. (FBSOpenApplicationServiceErrorDomain error 1 (0x01))
            BSErrorCodeDescription = RequestDenied
-           NSLocalizedFailureReason = The request was denied by service delegate (SBMainWorkspace) for reason: Locked ("Unable to launch io.s2arm.x because the device was not, or could not be, unlocked").
-               NSLocalizedFailureReason = Unable to launch io.s2arm.x because the device was not, or could not be, unlocked.
+           NSLocalizedFailureReason = The request was denied by service delegate (SBMainWorkspace) for reason: Locked ("Unable to launch io.hrids.x because the device was not, or could not be, unlocked").
+               NSLocalizedFailureReason = Unable to launch io.hrids.x because the device was not, or could not be, unlocked.
                BSErrorCodeDescription = Locked
 See 'devicectl device process launch --help' for more information.
 """
@@ -301,7 +301,7 @@ else: sys.exit(1)
 PY
 """)
         fake.chmod(fake.stat().st_mode | stat.S_IEXEC)
-        d = push.Devicectl("DEV", "io.s2arm.x", self.w, env=dict(os.environ, S2A_DEVICECTL=str(fake)))
+        d = push.Devicectl("DEV", "io.hrids.x", self.w, env=dict(os.environ, S2A_DEVICECTL=str(fake)))
         note = d.owner_note("L/games/X/资源包/game.img")
         self.assertIn("L/games/X/资源包：属主 uid 501、权限 555", note)
         self.assertIn("L/games/X/资源包/game.img：读不到（devicectl rc=1）", note)
@@ -312,10 +312,10 @@ PY
         fake.write_text("#!/bin/sh\nprintf '%s\\n' \"$@\" > '" + str(argv) + "'\n"
                         "for a in \"$@\"; do [ \"$a\" = '{}' ] && { echo 'Error: Unable to decode environment variables.' >&2; exit 64; }; done\nexit 0\n")
         fake.chmod(fake.stat().st_mode | stat.S_IEXEC)
-        d = push.Devicectl("DEV", "io.s2arm.x", self.w, env=dict(os.environ, S2A_DEVICECTL=str(fake)))
+        d = push.Devicectl("DEV", "io.hrids.x", self.w, env=dict(os.environ, S2A_DEVICECTL=str(fake)))
         d.launch({})
         args = argv.read_text().split("\n")
-        self.assertNotIn("--environment-variables", args); self.assertIn("io.s2arm.x", args)
+        self.assertNotIn("--environment-variables", args); self.assertIn("io.hrids.x", args)
         d.launch({"S2A_PACK_APPLY_ONLY": "1"})   # 单款只解包照旧带
         self.assertIn('{"S2A_PACK_APPLY_ONLY": "1"}', argv.read_text().split("\n"))
 
@@ -452,7 +452,7 @@ class BigFallback(unittest.TestCase):
     def run_put_big(self, size, cap, mem=0):
         with tempfile.TemporaryDirectory() as t, mock.patch.object(push, "avail_mem", lambda: mem):
             src = Path(t) / "game.img"; src.write_bytes(b"\0" * size)
-            d = push.Devicectl("C891", "io.s2arm.games.t", t, env={"S2A_DC_FALLBACK_MAX": str(cap)})
+            d = push.Devicectl("C891", "io.hrids.games.t", t, env={"S2A_DC_FALLBACK_MAX": str(cap)})
             class Stream:
                 def put(self, src, rel): raise push.Fail("写文件失败：device socket io failed")
             d.dp = Stream(); said, copied = [], []
@@ -494,7 +494,7 @@ class NoDevpush(unittest.TestCase):
     期望手写：没有流式工具时超上限的文件具名拒推、一次 devicectl 都不调；上限内的照旧交给 devicectl；开推前就拦（机上一个文件都不写）；
     Apple TV 只有 devicectl 一条路，照旧；Mac 实推时没有工具先按源码现编，编不出把原因带进拒推那句"""
     def dev(self, t, cap, env=None):
-        d = push.Devicectl("C891", "io.s2arm.games.t", t, env={"S2A_DC_FALLBACK_MAX": str(cap), **(env or {})})
+        d = push.Devicectl("C891", "io.hrids.games.t", t, env={"S2A_DC_FALLBACK_MAX": str(cap), **(env or {})})
         d.why = "没有 s2a-devpush，本机没有 cargo（Rust 工具链），编不了"; d.copied = []; d.put = lambda src, rel: d.copied.append(rel)
         return d
 
@@ -553,15 +553,15 @@ class NoDevpush(unittest.TestCase):
         calls = []
         def fake(env=None, say=print): calls.append(1); return None, "现编失败（退出码 101）：no matching package"
         with tempfile.TemporaryDirectory() as t, mock.patch.object(push, "build_devpush", fake), mock.patch.object(push, "devpush_path", lambda *a, **k: None):
-            d = push.device("C891", "io.s2arm.games.t", t, via="devicectl", env={})
+            d = push.device("C891", "io.hrids.games.t", t, via="devicectl", env={})
             self.assertEqual((calls, d.why), ([], "没有 s2a-devpush"))   # 单测 / 只读查询不现编
-            d = push.device("C891", "io.s2arm.games.t", t, via="devicectl", env={}, build=True)
+            d = push.device("C891", "io.hrids.games.t", t, via="devicectl", env={}, build=True)
             self.assertEqual(calls, [1]); self.assertIsNone(d.dp); self.assertEqual(d.why, "没有 s2a-devpush，现编失败（退出码 101）：no matching package")
             core = "/Library/Developer/PrivateFrameworks/CoreDevice.framework/Versions/A/Resources/bin/devicectl"
-            push.device("C891", "io.s2arm.games.t", t, via="devicectl", env={"S2A_DEVICECTL": core}, build=True)
+            push.device("C891", "io.hrids.games.t", t, via="devicectl", env={"S2A_DEVICECTL": core}, build=True)
             self.assertEqual(calls, [1, 1])   # 装机作业（pack/jobs/install.py）填系统 CoreDevice 里那份：照样现编
-            push.device("C891", "io.s2arm.games.t", t, via="devicectl", env={"S2A_DEVICECTL": "python3 tests/fake_devicectl.py"}, build=True)
-            push.device("C891", "io.s2arm.games.t", t, via="devicectl", env={"S2A_DEVICECTL": str(Path(t) / "devicectl")}, build=True)
+            push.device("C891", "io.hrids.games.t", t, via="devicectl", env={"S2A_DEVICECTL": "python3 tests/fake_devicectl.py"}, build=True)
+            push.device("C891", "io.hrids.games.t", t, via="devicectl", env={"S2A_DEVICECTL": str(Path(t) / "devicectl")}, build=True)
             self.assertEqual(calls, [1, 1])   # 假 devicectl（脚本 / 临时目录里同名文件）：不现编
 
 
@@ -572,7 +572,7 @@ class DevicectlSaid(unittest.TestCase):
         with tempfile.TemporaryDirectory() as t:
             fake = Path(t) / "devicectl"; fake.write_text("#!/bin/sh\necho 'Copying...'\necho 'ERROR: Lost connection (com.apple.dt.CoreDeviceError error 4)' >&2\nexit 1\n"); fake.chmod(0o755)
             src = Path(t) / "a.tar"; src.write_bytes(b"x")
-            d = push.Devicectl("DEV", "io.s2arm.tv.t", t, env=dict(os.environ, S2A_DEVICECTL=str(fake)))
+            d = push.Devicectl("DEV", "io.hrids.tv.t", t, env=dict(os.environ, S2A_DEVICECTL=str(fake)))
             out = io.StringIO()
             with contextlib.redirect_stdout(out), self.assertRaises(push.Fail):
                 d.put(src, "Documents/inbox/a.tar")
@@ -598,7 +598,7 @@ class NoSpace(unittest.TestCase):
     def test_stream_full_no_retry_no_devicectl(self):   # 流式写报写满：不隔 3 秒重试、不改走 devicectl（白等两分钟），原样交给 run
         with tempfile.TemporaryDirectory() as t:
             src = Path(t) / "game.img"; src.write_bytes(b"\0" * 512)
-            d = push.Devicectl("C891", "io.s2arm.games.t", t, env={"S2A_DC_FALLBACK_MAX": "4096"})
+            d = push.Devicectl("C891", "io.hrids.games.t", t, env={"S2A_DC_FALLBACK_MAX": "4096"})
             calls = []
             class Stream:
                 def put(self, src, rel): calls.append(rel); raise push.Fail(f"资源包写进 iPhone 时中断（{NoSpace.REAL[0]}）：确认手机解锁、数据线插稳后再点一次")
@@ -619,7 +619,7 @@ class NoSpace(unittest.TestCase):
 
     def test_devicectl_free_asks_devpush_first(self):   # 玩家机上多半没装 ideviceinfo：有 s2a-devpush 就按它读（AFC 设备信息），读到就不再问 ideviceinfo
         with tempfile.TemporaryDirectory() as t:
-            d = push.Devicectl("C891", "io.s2arm.games.t", t)
+            d = push.Devicectl("C891", "io.hrids.games.t", t)
             class DP:
                 def free(self): return 123 << 30
             d.dp = DP()
@@ -640,7 +640,7 @@ class PushReason(unittest.TestCase):
     """推送失败的原文 → 摘要里一眼看得懂的一类（11-12 v0.3.1 Mac 玩家「romfs.img 没传完」看不出是哪种）。期望按 s2a-devpush / devicectl 的报错特征手写"""
     def test_kinds(self):
         self.assertIn("USB 看不到手机", push.push_reason("找不到设备 00008140-0001：DeviceNotFound"))
-        self.assertIn("手机锁屏", push.push_reason("取不到 io.s2arm.games.t 的容器（App 装着，可能锁屏 / 不是开发签名）：device socket io failed"))
+        self.assertIn("手机锁屏", push.push_reason("取不到 io.hrids.games.t 的容器（App 装着，可能锁屏 / 不是开发签名）：device socket io failed"))
         self.assertIn("连接断了", push.push_reason("90 秒没有任何进展：和手机的连接可能断了"))
         self.assertIn("连接断了", push.push_reason("写文件失败：device socket io failed"))
         self.assertEqual(push.push_reason("别的原因"), "")

@@ -406,10 +406,10 @@ class SharedAppDeviceTests(unittest.TestCase):
             fn(self.GID)
         return e.exception.code, out.getvalue()
     def test_device_reads_the_phone_console(self):
-        code, out = self.run_cmd(ctl.device, self.st([{"device": "甲", "installed": {"bundleId": "io.s2arm.games.T"}, "needsChoice": False,
+        code, out = self.run_cmd(ctl.device, self.st([{"device": "甲", "installed": {"bundleId": "io.hrids.games.T"}, "needsChoice": False,
                                                        "games": [{"gameId": self.GID, "state": "latest", "reasons": []}]}]))
         self.assertEqual(code, 0)
-        self.assertIn("iPhone「甲」：已装 io.s2arm.games.T；这款游戏：已是最新", out)
+        self.assertIn("iPhone「甲」：已装 io.hrids.games.T；这款游戏：已是最新", out)
         self.assertNotIn("还没出", out)
     def test_device_without_phone_says_package_is_ready(self):
         code, out = self.run_cmd(ctl.device, self.st([]))
@@ -697,12 +697,12 @@ STATE_EMPTY = {"games": [], "tasks": [], "phoneConsole": []}
 
 
 class DeviceBundleTests(unittest.TestCase):
-    """#642：包里是占位名 io.s2arm.games，手机上装的是 io.s2arm.games.<团队>[.后缀]，device 要按前缀认"""
+    """#642：包里是占位名 io.hrids.games，手机上装的是 io.hrids.games.<团队>[.后缀]，device 要按前缀认"""
     def test_container_match(self):
-        bid = "io.s2arm.games"
-        for installed in ("io.s2arm.games", "io.s2arm.games.7r5l7ty4r7", "io.s2arm.games.abc.dev2"):
+        bid = "io.hrids.games"
+        for installed in ("io.hrids.games", "io.hrids.games.7r5l7ty4r7", "io.hrids.games.abc.dev2"):
             self.assertTrue(ctl.container_match(installed, bid), installed)
-        for other in ("io.s2arm.gamesx", "io.s2arm", "com.example.app", ""):
+        for other in ("io.hrids.gamesx", "io.s2arm", "com.example.app", ""):
             self.assertFalse(ctl.container_match(other, bid), other)
 
     def test_device_reports_selected_livecontainer_guest_and_game_state(self):
@@ -717,7 +717,7 @@ class DeviceBundleTests(unittest.TestCase):
             snapshot = {"games": [], "tasks": [], "phoneConsole": [{"device": "U1", "installed": {"bundleId": "lc:guest"},
                                                                   "games": [{"gameId": gid, "state": status}]}]}
             buf = io.StringIO()
-            with mock.patch.object(ctl, "game_bundle", return_value=("x.ipa", "io.s2arm.games")), \
+            with mock.patch.object(ctl, "game_bundle", return_value=("x.ipa", "io.hrids.games")), \
                  mock.patch.object(ctl, "iphone", return_value=[dev]), mock.patch.object(ctl, "dctl", side_effect=fake_dctl), \
                  mock.patch.object(ctl, "call", return_value=snapshot), contextlib.redirect_stdout(buf), self.assertRaises(SystemExit):
                 ctl.device(gid)
@@ -727,24 +727,24 @@ class DeviceBundleTests(unittest.TestCase):
 
     def test_device_reports_installed_team_bundle(self):
         dev = {"hardwareProperties": {"udid": "U1"}, "deviceProperties": {"name": "玩家的手机"}}
-        apps = {"result": {"apps": [{"bundleIdentifier": "com.example.app"}, {"bundleIdentifier": "io.s2arm.games.7r5l7ty4r7"}]}}
+        apps = {"result": {"apps": [{"bundleIdentifier": "com.example.app"}, {"bundleIdentifier": "io.hrids.games.7r5l7ty4r7"}]}}
         def fake_dctl(args):
             out = args[args.index("--json-output") + 1]
             Path(out).write_text(json.dumps(apps))
             return subprocess.CompletedProcess(args, 0, "", "")
         buf = io.StringIO()
-        with mock.patch.object(ctl, "game_bundle", return_value=("x.ipa", "io.s2arm.games")), \
+        with mock.patch.object(ctl, "game_bundle", return_value=("x.ipa", "io.hrids.games")), \
              mock.patch.object(ctl, "iphone", return_value=[dev]), mock.patch.object(ctl, "dctl", side_effect=fake_dctl), \
              mock.patch.object(ctl, "call", return_value=STATE_EMPTY), contextlib.redirect_stdout(buf), self.assertRaises(SystemExit):
             ctl.device("0100000000000000")
-        self.assertIn("已装 io.s2arm.games.7r5l7ty4r7", buf.getvalue())
+        self.assertIn("已装 io.hrids.games.7r5l7ty4r7", buf.getvalue())
         self.assertNotIn("没装", buf.getvalue())
 
 
     def test_device_recognises_downstream_app_renamed_at_install(self):
-        """下游深度方案的独立 App：包里是下游自己的包名，装机时改成 io.s2arm.ds.<方案>.<团队>。原先按包里的包名查，免费团队装好了也报「没装」"""
+        """下游深度方案的独立 App：包里是下游自己的包名，装机时改成 io.hrids.ds.<方案>.<团队>。原先按包里的包名查，免费团队装好了也报「没装」"""
         dev = {"hardwareProperties": {"udid": "U1"}, "deviceProperties": {"name": "玩家的手机"}}
-        apps = {"result": {"apps": [{"bundleIdentifier": "io.s2arm.ds.d2r-mobile.z6563uvhkk"}, {"bundleIdentifier": "io.s2arm.ds.other.z6563uvhkk"}]}}
+        apps = {"result": {"apps": [{"bundleIdentifier": "io.hrids.ds.d2r-mobile.z6563uvhkk"}, {"bundleIdentifier": "io.hrids.ds.other.z6563uvhkk"}]}}
         def fake_dctl(args):
             Path(args[args.index("--json-output") + 1]).write_text(json.dumps(apps))
             return subprocess.CompletedProcess(args, 0, "", "")
@@ -754,7 +754,7 @@ class DeviceBundleTests(unittest.TestCase):
              mock.patch.object(ctl, "iphone", return_value=[dev]), mock.patch.object(ctl, "dctl", side_effect=fake_dctl), \
              mock.patch.object(ctl, "call", return_value=STATE_EMPTY), contextlib.redirect_stdout(buf), self.assertRaises(SystemExit):
             ctl.device("0100000000000000")
-        self.assertIn("已装 io.s2arm.ds.d2r-mobile.z6563uvhkk", buf.getvalue())
+        self.assertIn("已装 io.hrids.ds.d2r-mobile.z6563uvhkk", buf.getvalue())
         self.assertNotIn("other", buf.getvalue()); self.assertNotIn("没装", buf.getvalue())
 
 

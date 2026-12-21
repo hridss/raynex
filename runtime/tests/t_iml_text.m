@@ -12,7 +12,7 @@ int s2a_iml_third_party(void);
 static int bad;
 static void ck(int ok, const char *what) { printf("%s %s\n", ok ? "  ok" : "  ✗", what); if (!ok) bad++; }
 static NSString *g_path;
-static int ids_from_file(char *team, size_t tn, char *appid, size_t an) { return s2a_prov_signing_ids(g_path.UTF8String, "io.s2arm.games.example", team, tn, appid, an); }
+static int ids_from_file(char *team, size_t tn, char *appid, size_t an) { return s2a_prov_signing_ids(g_path.UTF8String, "io.hrids.games.example", team, tn, appid, an); }
 static void use(NSString *name, NSString *appid) {
     g_path = [NSTemporaryDirectory() stringByAppendingPathComponent:name];
     NSMutableData *d = [NSMutableData data];
@@ -27,7 +27,7 @@ static void use(NSString *name, NSString *appid) {
 }
 int main(void) { @autoreleasepool {
     s2a_iml_text_test_prov(ids_from_file);
-    use(@"t_iml_exact.mobileprovision", @"ABCDE12345.io.s2arm.games.example");
+    use(@"t_iml_exact.mobileprovision", @"ABCDE12345.io.hrids.games.example");
     ck(s2a_iml_third_party() == 0, "① App ID = 团队号.本包包名 → 通用措辞");
     use(@"t_iml_other.mobileprovision", @"ABCDE12345.com.seller.signtool");
     ck(s2a_iml_third_party() == 1, "② App ID = 团队号.别的包名（第三方 / 买的证书）→ 第三方措辞");

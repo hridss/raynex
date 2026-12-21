@@ -30,7 +30,7 @@ static class ConsoleProbe
             ["phones"] = new[] { new Dictionary<string, object?> {
                 ["device"] = Udid, ["name"] = "", ["installed"] = false, ["shellCurrent"] = false, ["online"] = Udid, ["signMode"] = "appleId",
                 ["games"] = games.Select(g => new Dictionary<string, object?> { ["gameId"] = g.Id, ["state"] = "notPushed", ["dataOnComputer"] = false }).ToArray(),
-                ["apps"] = new[] { new Dictionary<string, object?> { ["gameId"] = games[0].Id, ["bundleId"] = "io.s2arm.games.abcdefghij.0100000000000000",
+                ["apps"] = new[] { new Dictionary<string, object?> { ["gameId"] = games[0].Id, ["bundleId"] = "io.hrids.games.abcdefghij.0100000000000000",
                     ["shellCurrent"] = false, ["expiresAtEstimate"] = DateTimeOffset.UtcNow.ToUnixTimeSeconds() + 5 * 86400.0 } } } }
         })).RootElement)!;
         foreach (var lang in new[] { "zh-Hans", "en" })

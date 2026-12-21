@@ -6,8 +6,8 @@
      分发描述文件（没有 get-task-allow）照常导入（0.6.3 维护者定；是不是分发按存着的描述文件现算，见 distribution）：通用壳的游戏程序在 App 外映射，iOS 只对带它的 App 放行；
      「独立 App」出法（一 App 一游戏）程序在 App 包里、随安装验签，照样能玩——默认出法据此改成独立 App（install.chosen_layout）。
      缺哪几项权限逐条列「中文名（技术名）——后果」，并给一段可一键复制、直接发给证书发放人的话（requestText）。
-  ② 包名取描述文件的；通配（TEAM.*）→ io.s2arm.games.<小写团队号>（同 Apple ID 模式的算法）；权限 = 描述文件允许的 ∩ Raynex 要的。
-     独立 App 按款另起包名（bundle_id(profile, gid)）：通配 → io.s2arm.games.<团队>.<程序号 16 位小写>，前缀通配 com.x.* → com.x.s2arm.<程序号>，显式 → 只有它那一个
+  ② 包名取描述文件的；通配（TEAM.*）→ io.hrids.games.<小写团队号>（同 Apple ID 模式的算法）；权限 = 描述文件允许的 ∩ Raynex 要的。
+     独立 App 按款另起包名（bundle_id(profile, gid)）：通配 → io.hrids.games.<团队>.<程序号 16 位小写>，前缀通配 com.x.* → com.x.s2arm.<程序号>，显式 → 只有它那一个
   ③ 两端都用 rcodesign（apple-codesign，MPL-2.0，官方发布件、SHA-256 钉在下面）直接读 p12 签名：不进钥匙串、不要 Xcode。
      rcodesign 读不了新式（PBES2 / AES）加密的 p12，导入时规整成老式（3DES）再存：Mac 用系统自带 openssl（LibreSSL），Windows 用 .NET；
      私钥只经管道、不落明文，规整后的 p12 仍用原密码加密。
@@ -62,7 +62,7 @@ REQUEST_TEXT_NO_UDID = ("请提供 Apple Development 开发证书（.p12，附�
                         "包含我的设备 UDID：<你的设备 UDID>，并开启以下权限：调试权限（get-task-allow）、提高内存上限（com.apple.developer.kernel.increased-memory-limit）、"
                         "扩展寻址（com.apple.developer.kernel.extended-virtual-addressing）。")
 EXPIRY_WARN_DAYS = 30
-KEYCHAIN_SERVICE = "io.s2arm.devcert"
+KEYCHAIN_SERVICE = "io.hrids.devcert"
 PASSWORD_ENV = "S2A_DEVCERT_PASSWORD"
 
 # rcodesign 官方发布件（github.com/indygreg/apple-platform-rs，标签 apple-codesign/0.29.0）：SHA-256 与发布页 .sha256 一致（11-09 核）。
@@ -189,10 +189,10 @@ def iso_date(s):
 
 
 def bundle_id(profile, gid=None, keep=False):
-    """包名 → (包名, 能不能自己定)：描述文件的 application-identifier 去掉前缀；通配 * → io.s2arm.games.<小写团队号>（同 Apple ID 模式）；前缀通配 com.x.* → com.x.s2arm。
-    gid（独立 App，一 App 一游戏）：通配 → io.s2arm.games.<小写团队号>.<程序号 16 位小写>（install.app_bundle_id，不用前 8 位：前 8 位会撞）；
+    """包名 → (包名, 能不能自己定)：描述文件的 application-identifier 去掉前缀；通配 * → io.hrids.games.<小写团队号>（同 Apple ID 模式）；前缀通配 com.x.* → com.x.s2arm。
+    gid（独立 App，一 App 一游戏）：通配 → io.hrids.games.<小写团队号>.<程序号 16 位小写>（install.app_bundle_id，不用前 8 位：前 8 位会撞）；
     前缀通配 → com.x.s2arm.<程序号小写>；显式描述文件只有它那一个包名（第二个 False：通用壳与各款独立 App 都只能用它，装一个顶掉另一个）。
-    keep（#2714，只对显式描述文件的独立 App 起作用）：保留组装时的原包名 io.s2arm.games.app.<程序号小写>（ipa.standalone_bundle），签名里的 App ID 跟着写成
+    keep（#2714，只对显式描述文件的独立 App 起作用）：保留组装时的原包名 io.hrids.games.app.<程序号小写>（ipa.standalone_bundle），签名里的 App ID 跟着写成
     「团队号.原包名」（entitlements 按 bid 拼）——同主流签名工具的做法，各款包名不同、能同时装；和描述文件对不上，照规则验签的设备会拒（装机失败照实报）。
     调用方在同一次出多款、或这款已按原包名装在手机上时才给（install.keep_app_bundle）；只出一款维持只用描述文件那一个包名"""
     from install import app_bundle_id, container_bundle_id
@@ -345,7 +345,7 @@ def _dpapi(data, protect):
 
 
 class Secrets:
-    """密码保管：Mac 钥匙串通用密码项（服务 io.s2arm.devcert，账户 = 证书 SHA-1；security -i 从标准输入读命令，密码不上命令行；
+    """密码保管：Mac 钥匙串通用密码项（服务 io.hrids.devcert，账户 = 证书 SHA-1；security -i 从标准输入读命令，密码不上命令行；
     存的是密码 UTF-8 的 base64：security find-generic-password -w 遇到非 ASCII 会改吐十六进制，和本来就像十六进制的密码分不开），
     Windows DPAPI 当前用户加密存 <devcert>/password.dpapi。单测换成内存里的"""
 

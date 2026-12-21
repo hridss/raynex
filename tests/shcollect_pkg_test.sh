@@ -16,7 +16,7 @@ n=0; m=0; while read -r p; do [ -n "$p" ] || continue; m=$((m + 1)); grep -qx "$
 SB
 chmod +x $T/sb
 TID=0100aaaa00000000; mkc $T/base/shaders/shcache/$TID a b
-job() { mkdir -p $T/sched/jobs/$1/out_1; printf 'GAME=g\nBUNDLE=io.s2arm.g\n' > $T/sched/jobs/$1/job.env; printf 'G=g\nPKG=%q\n' "$2" > $T/sched/jobs/$1.job; }
+job() { mkdir -p $T/sched/jobs/$1/out_1; printf 'GAME=g\nBUNDLE=io.hrids.g\n' > $T/sched/jobs/$1/job.env; printf 'G=g\nPKG=%q\n' "$2" > $T/sched/jobs/$1.job; }
 mkc $T/pk/clean/pack/shaders/shcache/$TID a b; job j1 $T/pk/clean; mkc $T/sched/jobs/j1/out_1/shcache_rt a b c
 mkc $T/pk/dirty/pack/shaders/shcache/$TID a b x; job j2 $T/pk/dirty; mkc $T/sched/jobs/j2/out_1/shcache_rt a b x d
 job j3 $T/pk/gone; mkc $T/sched/jobs/j3/out_1/shcache_rt a b e

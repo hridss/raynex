@@ -530,7 +530,7 @@ def must_rebuild(rec, scheme):
 
 
 def bundle_id(scheme, team):
-    return f"io.s2arm.ds.{scheme['id']}.{team.lower()}"
+    return f"io.hrids.ds.{scheme['id']}.{team.lower()}"
 
 
 def install_ios(c, game, scheme):

@@ -2,7 +2,7 @@
 # Copyright 2026 S2Arm contributors
 """独立 App（一 App 一游戏，0.6.3，pack/jobs/install.py put_app / chosen_layout / update_apps）。期望都按规则手写，不跑被测实现推：
   ① 出法：玩家选过的优先（按款 > 缺省），没选过时分发证书 → standalone、其余 → shell；layoutSet 写 / 撤；installMode 带 layout / distribution
-  ② 包名：Apple ID → io.s2arm.games.<团队小写>.<程序号 16 位小写>；证书按描述文件（通配 / 前缀通配 / 显式只有一个）
+  ② 包名：Apple ID → io.hrids.games.<团队小写>.<程序号 16 位小写>；证书按描述文件（通配 / 前缀通配 / 显式只有一个）
   ③ put_app：按独立包名签装（去掉小组件）、资源推进独立 App；设备记录 apps[号] 写全，通用壳的 bundleId / shellId / games 不碰
   ④ installed_s2arm_on：独立 App 不算通用壳（设备记录 apps + 包名形状），通用壳不再判「装着不止一个、要选」
   ⑤ 升级：壳号旧的逐款重签，一款失败不挡后面，新壳认不得的报 container_stale；update_phone 装完壳接着做
@@ -31,9 +31,9 @@ from core import Failure  # noqa: E402
 
 G1, G2, G3 = "0100000000010000", "0100000000020000", "0100000000030000"
 TEAM = "ABCDE12345"
-SHELL_BID = "io.s2arm.games.abcde12345"
-APP1 = "io.s2arm.games.abcde12345.0100000000010000"
-KEEP1 = "io.s2arm.games.app.0100000000010000"   # #2714 显式描述文件保留的原包名（组装时写进包里的那个）
+SHELL_BID = "io.hrids.games.abcde12345"
+APP1 = "io.hrids.games.abcde12345.0100000000010000"
+KEEP1 = "io.hrids.games.app.0100000000010000"   # #2714 显式描述文件保留的原包名（组装时写进包里的那个）
 EXPLICIT = f"{TEAM}.com.acme.one"
 
 
@@ -126,7 +126,7 @@ class Bundle(unittest.TestCase):
 
     def test_explicit_profile_keeps_original_bundle_when_many(self):
         # #2714：显式描述文件一次推多款 → 每款原包名、fixed 假；只推一款维持描述文件那一个包名（fixed 真）。
-        #   反例：通配描述文件推多款也还是按款的 io.s2arm.games.<团队>.<号>（多款这一条只管显式）
+        #   反例：通配描述文件推多款也还是按款的 io.hrids.games.<团队>.<号>（多款这一条只管显式）
         ph = types.SimpleNamespace(key="UDID1")
         with use_devcert(self.c, distribution=True, appid=EXPLICIT):
             self.assertEqual(install.app_bundle(self.c, ph, G1), ("com.acme.one", TEAM, True))
@@ -238,7 +238,7 @@ class PutApp(unittest.TestCase):
         self.assertEqual(out["signMode"], "appleId"); self.assertEqual(len(out["nextSteps"]), 1, "直装：只给 Apple ID 那段，不给导入那步")
         self.assertIsNone(self.c.app_installed, "推完资源：失败页不说「App 已装上、资源没推完」")
 
-    OLD = "io.s2arm.games.ABCDE12345"   # 0.6.4 前导出的独立 App 经 AltStore / SideStore 签成的包名（装哪款都是它）
+    OLD = "io.hrids.games.ABCDE12345"   # 0.6.4 前导出的独立 App 经 AltStore / SideStore 签成的包名（装哪款都是它）
 
     def backup(self, name, data=b"save-1"):
         d = layout.path(self.c, G1, "save_backup", name); (d / "0/user").mkdir(parents=True)
@@ -435,16 +435,16 @@ class ShellOwner(unittest.TestCase):
                 return install.s2arm_owner(c, "UDID1", rec)
 
     def test_bid_shape_covers_unsigned_export(self):
-        """导出未签名包的包名（每款 io.s2arm.games.app.<号>）和侧载工具接「.团队号」后的样子都认成独立 App；通用壳的包名（含换过的 .s2）不认"""
-        for b in ("io.s2arm.games.app.0100000000010000", "io.s2arm.games.app.0100000000010000.abcde12345", APP1, "com.x.s2arm.0100000000010000",
-                  APP1 + ".s2.abcde12345", "io.s2arm.games.app.0100000000010000.s2.abcde12345"):   # 撞号换「.s2」后又被侧载工具接「.团队号」：两段后缀
+        """导出未签名包的包名（每款 io.hrids.games.app.<号>）和侧载工具接「.团队号」后的样子都认成独立 App；通用壳的包名（含换过的 .s2）不认"""
+        for b in ("io.hrids.games.app.0100000000010000", "io.hrids.games.app.0100000000010000.abcde12345", APP1, "com.x.s2arm.0100000000010000",
+                  APP1 + ".s2.abcde12345", "io.hrids.games.app.0100000000010000.s2.abcde12345"):   # 撞号换「.s2」后又被侧载工具接「.团队号」：两段后缀
             self.assertTrue(install.STANDALONE_BID.fullmatch(b), b)
-        for b in (SHELL_BID, SHELL_BID + ".s2", "io.s2arm.games", "io.s2arm.games.abcde12345.mysuffix"):
+        for b in (SHELL_BID, SHELL_BID + ".s2", "io.hrids.games", "io.hrids.games.abcde12345.mysuffix"):
             self.assertFalse(install.STANDALONE_BID.fullmatch(b), b)
 
     def test_sideloaded_new_export_not_counted_as_shell(self):
-        """0.6.4 导出包经 AltStore / SideStore 签成 io.s2arm.games.app.<号>.<团队>，设备记录里没有：按包名形状排除，只剩通用壳、不让玩家选"""
-        with patch.object(self, "ROWS", [(SHELL_BID, "S2Arm", TEAM), (f"io.s2arm.games.app.{G1}.{TEAM}", "S2Arm", TEAM), (APP1, "S2Arm", TEAM)]):
+        """0.6.4 导出包经 AltStore / SideStore 签成 io.hrids.games.app.<号>.<团队>，设备记录里没有：按包名形状排除，只剩通用壳、不让玩家选"""
+        with patch.object(self, "ROWS", [(SHELL_BID, "S2Arm", TEAM), (f"io.hrids.games.app.{G1}.{TEAM}", "S2Arm", TEAM), (APP1, "S2Arm", TEAM)]):
             self.assertEqual(self.owner(dict(shellId="S1", bundleId=SHELL_BID)), ("launcher", SHELL_BID))
 
     def test_kind_marker_decides(self):

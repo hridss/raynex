@@ -201,7 +201,7 @@ class ShellIpaExport(unittest.TestCase):
         import downstream
         with patch.object(downstream, "requested", lambda c, g: None), patch.object(install, "ios_pack", lambda c, g: None), \
                 patch.object(install, "chosen_layout", lambda c, g=None: "shell"), patch.object(install, "push_phone", lambda c: "PH"), \
-                patch.object(install, "push_game", lambda c, g, ph: dict(games=[g], bundleId="io.s2arm.games.x")), \
+                patch.object(install, "push_game", lambda c, g, ph: dict(games=[g], bundleId="io.hrids.games.x")), \
                 patch.object(packer, "assemble_shell", self.fake_shell), patch.object(packer, "current_shell_id", lambda c: "SHELL1"), \
                 patch.object(install, "ensure_shell_ipa", ensure or install.ensure_shell_ipa):
             return install._install(self.c)
@@ -211,7 +211,7 @@ class ShellIpaExport(unittest.TestCase):
         #   「S2Arm 游戏包/Raynex.ipa」（替身组的壳），说明文件开头是写清用途的 ipa 那句；同一版再推不重组
         r = self.device_push()
         folder = Path(self.c.library) / "Raynex 游戏包"
-        self.assertEqual((r["games"], r["bundleId"], r["shellIpa"]), (["0100000000010000"], "io.s2arm.games.x", str(folder / "Raynex.ipa")))
+        self.assertEqual((r["games"], r["bundleId"], r["shellIpa"]), (["0100000000010000"], "io.hrids.games.x", str(folder / "Raynex.ipa")))
         self.assertEqual(self.names(folder / "Raynex.ipa"), sorted([APP, WIDGET]))
         self.assertTrue((folder / "怎么导入.txt").read_text(encoding="utf-8").startswith("Raynex.ipa：Raynex App 本体"))
         self.assertEqual(self.assembled, 1)

@@ -56,7 +56,7 @@ class Windows(unittest.TestCase):
         if cert is not None:
             import devcert
             d = self.t / "devcert"; d.mkdir(exist_ok=True); (d / "cert.p12").write_bytes(b"p12")
-            (d / "state.json").write_text(json.dumps(dict(active=True, certSha1="0" * 40, bundleId="io.s2arm.games.abcde12345", teamId="ABCDE12345", teamName="T")))
+            (d / "state.json").write_text(json.dumps(dict(active=True, certSha1="0" * 40, bundleId="io.hrids.games.abcde12345", teamId="ABCDE12345", teamName="T")))
             ps.append(patch.object(devcert, "summary", lambda c, udid=None: dict(cert, udid=udid)))
         for p in ps:
             p.start()
@@ -134,7 +134,7 @@ class Mac(unittest.TestCase):
         import devcert
         gid = "0100535012974000"; self._fixture(gid); self.c.r.update(gameId=gid, device="测试设备2")
         d = Path(self.c.private) / "devcert"; d.mkdir(parents=True, exist_ok=True); (d / "cert.p12").write_bytes(b"p12")
-        (d / "state.json").write_text(json.dumps(dict(active=True, certSha1="0" * 40, bundleId="io.s2arm.games.abcde12345", teamId="ABCDE12345", teamName="T")))
+        (d / "state.json").write_text(json.dumps(dict(active=True, certSha1="0" * 40, bundleId="io.hrids.games.abcde12345", teamId="ABCDE12345", teamName="T")))
         bad_cert = dict(blocking=[dict(text="证书已过期")], warnings=[], allDevices=False, deviceListed=False, teamName="T")
         with patch.object(devcert, "summary", lambda c, udid=None: dict(bad_cert, udid=udid)):
             r, it = self._ready([dict(self._dev(), hardwareProperties=dict(self._dev()["hardwareProperties"], udid="U1"))])

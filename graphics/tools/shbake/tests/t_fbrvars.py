@@ -34,7 +34,7 @@ check(len(rows()) == 2, f'没有局可扫时期望表不缩，实得 {len(rows()
 check(open(OUT, encoding='utf-8').readline().startswith('# 读帧缓冲变体请求表'), '表头期望注释行')
 # 不给目录：只收正式局（job.env BUNDLE 不是 io.s2arm-exp.*），实验局跳过（10-22 共享收集目录只收正式局）
 SD = os.path.join(T, 'sched'); C2 = os.path.join(T, 'col2')
-for jd, bid, line in (('g_1', 'io.s2arm.g', '[gal] 读帧缓冲变体缺 v1 1111111111111111 2222222222222222 0 128:1'), ('g_2', 'io.s2arm-exp.g', '[gal] 读帧缓冲变体缺 v1 3333333333333333 4444444444444444 0 128:1')):
+for jd, bid, line in (('g_1', 'io.hrids.g', '[gal] 读帧缓冲变体缺 v1 1111111111111111 2222222222222222 0 128:1'), ('g_2', 'io.s2arm-exp.g', '[gal] 读帧缓冲变体缺 v1 3333333333333333 4444444444444444 0 128:1')):
     o = os.path.join(SD, 'jobs', jd, 'out_1'); os.makedirs(o)
     open(os.path.join(SD, 'jobs', jd, 'job.env'), 'w').write(f'DEV=1\nBUNDLE={bid}\nGAME=g\n')
     open(os.path.join(o, 'host.log'), 'w', encoding='utf-8').write(line + '\n')

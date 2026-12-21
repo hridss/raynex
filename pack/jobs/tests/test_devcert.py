@@ -58,38 +58,38 @@ class Parse(unittest.TestCase):
             self.assertEqual(e.exception.code, "devcert_invalid")
 
     def test_bundle_id(self):
-        # 通配 * → io.s2arm.games.<小写团队号>（同 Apple ID 模式）；前缀通配 → 前缀 + s2arm；明确的 → 原样
-        cases = {f"{TEAM}.*": ("io.s2arm.games.abcde12345", True), f"{TEAM}.com.foo.*": ("com.foo.s2arm", True), f"{TEAM}.com.foo.bar": ("com.foo.bar", False)}
+        # 通配 * → io.hrids.games.<小写团队号>（同 Apple ID 模式）；前缀通配 → 前缀 + s2arm；明确的 → 原样
+        cases = {f"{TEAM}.*": ("io.hrids.games.abcde12345", True), f"{TEAM}.com.foo.*": ("com.foo.s2arm", True), f"{TEAM}.com.foo.bar": ("com.foo.bar", False)}
         for appid, want in cases.items():
             with self.subTest(appid=appid):
                 self.assertEqual(devcert.bundle_id(devcert.parse_profile(profile(appid))), want)
 
     def test_standalone_bundle_id(self):
-        # 独立 App 按款（0.6.3）：通配 → io.s2arm.games.<小写团队号>.<完整 16 位程序号小写>；前缀通配 → 前缀 + s2arm.<程序号>；显式 → 只有它那一个（False = 定不了）
+        # 独立 App 按款（0.6.3）：通配 → io.hrids.games.<小写团队号>.<完整 16 位程序号小写>；前缀通配 → 前缀 + s2arm.<程序号>；显式 → 只有它那一个（False = 定不了）
         gid = "0100ABCD0000E000"
-        cases = {f"{TEAM}.*": ("io.s2arm.games.abcde12345.0100abcd0000e000", True), f"{TEAM}.com.foo.*": ("com.foo.s2arm.0100abcd0000e000", True),
+        cases = {f"{TEAM}.*": ("io.hrids.games.abcde12345.0100abcd0000e000", True), f"{TEAM}.com.foo.*": ("com.foo.s2arm.0100abcd0000e000", True),
                  f"{TEAM}.com.foo.bar": ("com.foo.bar", False)}
         for appid, want in cases.items():
             with self.subTest(appid=appid):
                 self.assertEqual(devcert.bundle_id(devcert.parse_profile(profile(appid)), gid), want)
 
     def test_keep_original_bundle_only_for_explicit_standalone(self):
-        # #2714 keep：显式描述文件的独立 App 保留组装时的原包名 io.s2arm.games.app.<程序号小写>、算「能自己定」，签名 App ID = 团队号.原包名；
+        # #2714 keep：显式描述文件的独立 App 保留组装时的原包名 io.hrids.games.app.<程序号小写>、算「能自己定」，签名 App ID = 团队号.原包名；
         #   反例：通配 / 前缀通配本来就按款各起包名，keep 不改；不给 gid（通用壳）keep 不起作用，显式仍只有那一个
         gid = "0100ABCD0000E000"
         explicit = devcert.parse_profile(profile(f"{TEAM}.com.foo.bar"))
-        self.assertEqual(devcert.bundle_id(explicit, gid, keep=True), ("io.s2arm.games.app.0100abcd0000e000", True))
-        self.assertEqual(devcert.entitlements(explicit, "io.s2arm.games.app.0100abcd0000e000")["application-identifier"], f"{TEAM}.io.s2arm.games.app.0100abcd0000e000")
+        self.assertEqual(devcert.bundle_id(explicit, gid, keep=True), ("io.hrids.games.app.0100abcd0000e000", True))
+        self.assertEqual(devcert.entitlements(explicit, "io.hrids.games.app.0100abcd0000e000")["application-identifier"], f"{TEAM}.io.hrids.games.app.0100abcd0000e000")
         self.assertEqual(devcert.bundle_id(explicit, keep=True), ("com.foo.bar", False))
-        for appid, want in ((f"{TEAM}.*", ("io.s2arm.games.abcde12345.0100abcd0000e000", True)), (f"{TEAM}.com.foo.*", ("com.foo.s2arm.0100abcd0000e000", True))):
+        for appid, want in ((f"{TEAM}.*", ("io.hrids.games.abcde12345.0100abcd0000e000", True)), (f"{TEAM}.com.foo.*", ("com.foo.s2arm.0100abcd0000e000", True))):
             with self.subTest(appid=appid):
                 self.assertEqual(devcert.bundle_id(devcert.parse_profile(profile(appid)), gid, keep=True), want)
 
     def test_entitlements_are_profile_intersection(self):
         # 描述文件只开了提高内存上限：签进去的只有身份三项 + 这一项；钥匙串组等 S2Arm 不要的不带
         p = devcert.parse_profile(profile(ents={EVA: None}))
-        self.assertEqual(devcert.entitlements(p, "io.s2arm.games.abcde12345"),
-                         {"application-identifier": f"{TEAM}.io.s2arm.games.abcde12345", "com.apple.developer.team-identifier": TEAM, "get-task-allow": True, IML: True})
+        self.assertEqual(devcert.entitlements(p, "io.hrids.games.abcde12345"),
+                         {"application-identifier": f"{TEAM}.io.hrids.games.abcde12345", "com.apple.developer.team-identifier": TEAM, "get-task-allow": True, IML: True})
         # 签进去的权限照抄描述文件（false 照带 false）；分发描述文件能不能用由 inspect 判（Inspect.test_distribution_profile_blocks）
         p = devcert.parse_profile(profile(ents={"get-task-allow": False}))
         self.assertIs(devcert.entitlements(p, "x")["get-task-allow"], False)
@@ -120,7 +120,7 @@ class Inspect(unittest.TestCase):
         r = self.check(profile(), udid="00000000-000a1b2c3d4e5f60")   # UDID 大小写不同也算在列
         self.assertEqual(self.codes(r), ([], []))
         self.assertEqual((r["bundleId"], r["teamName"], r["deviceListed"], r["certExpires"], r["profileExpires"], r["entitlements"]),
-                         ("io.s2arm.games.abcde12345", "S2Arm Test Co", True, "2027-09-05", "2027-05-28", sorted([IML, EVA])))
+                         ("io.hrids.games.abcde12345", "S2Arm Test Co", True, "2027-09-05", "2027-05-28", sorted([IML, EVA])))
 
     def test_mismatch_is_the_only_blocker(self):
         r = self.check(profile(certs=(b"other",)))
@@ -241,7 +241,7 @@ class Operation(unittest.TestCase):
     def test_import_use_delete(self):
         r = self.imp()
         d = self.t / "private/devcert"
-        self.assertEqual((r["active"], r["bundleId"]), (True, "io.s2arm.games.abcde12345"))
+        self.assertEqual((r["active"], r["bundleId"]), (True, "io.hrids.games.abcde12345"))
         self.assertEqual(self.sec.d, {SHA1: "pw"})
         self.assertEqual(sorted(p.name for p in d.iterdir()), [".state.lock", "cert.p12", "entries", "entries.json", "profile.mobileprovision", "state.json"])   # 根下一份给旧版
         self.assertEqual(sorted(p.name for p in (d / "entries" / SHA1).iterdir()), ["cert.p12", "profile.mobileprovision"])
@@ -285,7 +285,7 @@ class Operation(unittest.TestCase):
         # 11-20 前导入的证书：state.json 只有 active / certSha1 / bundleId / teamId / teamName / imported，没有分发标记。
         #   描述文件 get-task-allow 为假或缺 → 分发；为真 → 不是；描述文件没了 / 坏了 → 不算（期望按描述文件内容手写）
         d = self.t / "private/devcert"; d.mkdir(parents=True, exist_ok=True)
-        (d / "state.json").write_text(json.dumps(dict(active=True, certSha1=SHA1, bundleId="io.s2arm.games.abcde12345", teamId=TEAM, teamName="T", imported="2026-11-01T00:00:00+00:00")))
+        (d / "state.json").write_text(json.dumps(dict(active=True, certSha1=SHA1, bundleId="io.hrids.games.abcde12345", teamId=TEAM, teamName="T", imported="2026-11-01T00:00:00+00:00")))
         for prof, want in ((profile(ents={"get-task-allow": False}), True), (profile(ents={"get-task-allow": None}), True),
                            (profile(), False), (b"broken", False), (None, False)):
             with self.subTest(want=want, prof=prof and prof[-40:]):
@@ -345,7 +345,7 @@ class MultiCert(unittest.TestCase):
     def test_two_certs_each_device_its_own(self):
         self.imp("a", "a", password="pa"); self.imp("b", "b", password="pb", add=True)
         self.assertEqual(self.sec.d, {SHA1: "pa", self.SHA2: "pb"})   # 第二张不顶掉第一张的密码
-        self.assertEqual(devcert.state(self.on(self.U1))["bundleId"], "io.s2arm.games.abcde12345")
+        self.assertEqual(devcert.state(self.on(self.U1))["bundleId"], "io.hrids.games.abcde12345")
         self.assertEqual(devcert.state(self.on(self.U2.lower()))["bundleId"], "com.foo.ipad")   # 描述文件只有一张管这台：自动挑它
         self.assertEqual(devcert.stored(self.on(self.U2))[2], "pb")
         with self.assertRaises(Failure) as e:   # 哪张都不管、又有两张：不猜
@@ -407,11 +407,11 @@ class MultiCert(unittest.TestCase):
         self.imp("a", "a")
         (self.t / "d.mobileprovision").write_bytes(profile(devices=(self.U2,), uuid="dddddddd-0000-0000-0000-000000000004", name="iPad wildcard"))
         self.imp("a", "d", add=True)
-        self.installed(self.U1, "io.s2arm.games.abcde12345")
-        self.installed(self.U2, "io.s2arm.games.abcde12345")
+        self.installed(self.U1, "io.hrids.games.abcde12345")
+        self.installed(self.U2, "io.hrids.games.abcde12345")
         self.assertEqual(devcert.state(self.on(self.U1))["entry"], self.PA)
         self.assertEqual(devcert.state(self.on(self.U2))["entry"], "dddddddd-0000-0000-0000-000000000004")
-        self.installed(self.U3, "io.s2arm.games.abcde12345")   # 哪份都不管 U3：包名对得上也不算，要问
+        self.installed(self.U3, "io.hrids.games.abcde12345")   # 哪份都不管 U3：包名对得上也不算，要问
         self.assertTrue(devcert.needs_choice(self.ctx(), self.U3))
 
     def test_remember_writes_entry_used_for_signing(self):
@@ -455,7 +455,7 @@ class MultiCert(unittest.TestCase):
 
     def test_installed_here_marks_current_app(self):
         self.imp("a", "a"); self.imp("b", "b", add=True)
-        self.installed(self.U1, "io.s2arm.games.abcde12345")
+        self.installed(self.U1, "io.hrids.games.abcde12345")
         self.assertEqual({x["entry"]: x["installedHere"] for x in devcert.listing(self.ctx(), self.U1)}, {self.PA: True, self.PB: False})
 
     def test_legacy_import_replaces(self):
@@ -489,10 +489,10 @@ class MultiCert(unittest.TestCase):
     def test_migrates_single_cert(self):
         d = self.t / "private/devcert"; d.mkdir(parents=True)
         (d / "cert.p12").write_bytes(b"A"); (d / "profile.mobileprovision").write_bytes(profile(devices=(self.U1,), uuid=self.PA))
-        old = dict(active=True, certSha1=SHA1, bundleId="io.s2arm.games.abcde12345", teamId=TEAM, teamName="S2Arm Test Co", imported="2026-11-10T00:00:00+00:00")
+        old = dict(active=True, certSha1=SHA1, bundleId="io.hrids.games.abcde12345", teamId=TEAM, teamName="S2Arm Test Co", imported="2026-11-10T00:00:00+00:00")
         (d / "state.json").write_text(json.dumps(old))
         self.sec.d[SHA1] = "pw"
-        self.installed(self.U2, "io.s2arm.games.abcde12345")   # 用这张装过的另一台（描述文件不管它也一样）：认包名，不问
+        self.installed(self.U2, "io.hrids.games.abcde12345")   # 用这张装过的另一台（描述文件不管它也一样）：认包名，不问
         s = devcert.store(self.ctx())
         self.assertEqual((list(s["entries"]), s["devices"], s["active"]), ([self.PA], {}, True))
         self.assertFalse(devcert.needs_choice(self.ctx(), self.U2))
@@ -520,7 +520,7 @@ class MultiCert(unittest.TestCase):
     def test_schema1_then_write_actions_no_deadlock(self):
         d = self.t / "private/devcert"; d.mkdir(parents=True)
         (d / "cert.p12").write_bytes(b"A"); (d / "profile.mobileprovision").write_bytes(profile(devices=(self.U1,), uuid=self.PA))
-        (d / "state.json").write_text(json.dumps(dict(active=True, certSha1=SHA1, bundleId="io.s2arm.games.abcde12345", teamId=TEAM, teamName="S2Arm Test Co")))
+        (d / "state.json").write_text(json.dumps(dict(active=True, certSha1=SHA1, bundleId="io.hrids.games.abcde12345", teamId=TEAM, teamName="S2Arm Test Co")))
         with patch.object(devcert, "LOCK_WAIT_S", 0.2):   # 自己等自己 = 卡到超时报错
             devcert.operation(self.ctx(action="use", active=True))
             devcert.operation(self.ctx(action="choose", device=self.U1, cert=self.PA))
@@ -530,7 +530,7 @@ class MultiCert(unittest.TestCase):
     def test_status_does_not_claim_legacy_record(self):
         import layout
         self.imp("a", "a")
-        layout.save_device(self.ctx(), "legacy", dict(games={"0100000000000047": {}}, bundleId="io.s2arm.games.abcde12345"))
+        layout.save_device(self.ctx(), "legacy", dict(games={"0100000000000047": {}}, bundleId="io.hrids.games.abcde12345"))
         devcert.operation(self.ctx(action="status", device=self.U2))
         devcert.listing(self.ctx(), self.U2); devcert.needs_choice(self.ctx(), self.U2)
         self.assertTrue(layout.device_path(self.ctx(), "legacy").is_file())
@@ -553,7 +553,7 @@ class MultiCert(unittest.TestCase):
         devcert.operation(self.ctx(action="choose", device=self.U3, cert=self.PB))
         d = self.t / "private/devcert"   # 降级后旧版「换一个证书」：只改根下那份
         (d / "cert.p12").write_bytes(b"A"); (d / "profile.mobileprovision").write_bytes(profile(devices=(self.U3,), uuid="ffffffff-0000-0000-0000-000000000006", name="third"))
-        (d / "state.json").write_text(json.dumps(dict(active=True, certSha1=SHA1, bundleId="io.s2arm.games.abcde12345", teamId=TEAM, teamName="S2Arm Test Co")))
+        (d / "state.json").write_text(json.dumps(dict(active=True, certSha1=SHA1, bundleId="io.hrids.games.abcde12345", teamId=TEAM, teamName="S2Arm Test Co")))
         s = devcert.store(self.ctx())
         self.assertEqual((list(s["entries"]), s["devices"]), ([self.PA, self.PB, "ffffffff-0000-0000-0000-000000000006"], {self.U3: self.PB}))
 
@@ -586,7 +586,7 @@ class MultiCert(unittest.TestCase):
             with patch.object(install, "sign_and_install", lambda *a, **k: None):
                 ph.install("ipa", [])
             self.assertEqual(devcert.store(self.ctx())["devices"], {self.U2: self.PB})
-            self.assertEqual(install.MacPhone(c, udid=self.U1).bid, "io.s2arm.games.abcde12345")   # 同一作业换一台：重新绑
+            self.assertEqual(install.MacPhone(c, udid=self.U1).bid, "io.hrids.games.abcde12345")   # 同一作业换一台：重新绑
 
     def test_readiness_items_two_certs(self):
         import install
@@ -747,7 +747,7 @@ class InstallWiring(unittest.TestCase):
                                        emit=lambda *a, **k: None, begin=lambda *a, **k: None, last_log=None)
         d = self.t / "devcert"; d.mkdir()
         (d / "cert.p12").write_bytes(b"p12")
-        (d / "state.json").write_text(json.dumps(dict(active=True, certSha1=SHA1, bundleId="io.s2arm.games.abcde12345", teamId=TEAM, teamName="S2Arm Test Co")))
+        (d / "state.json").write_text(json.dumps(dict(active=True, certSha1=SHA1, bundleId="io.hrids.games.abcde12345", teamId=TEAM, teamName="S2Arm Test Co")))
 
     def test_windows_signs_then_installs_only(self):
         from test_win_jobs import FakeW
@@ -764,15 +764,15 @@ class InstallWiring(unittest.TestCase):
         signed = []
         def fake_sign(c, app, log):
             signed.append(Path(app).name)
-            return "io.s2arm.games.abcde12345", {}
+            return "io.hrids.games.abcde12345", {}
         with patch.object(self.m, "win_install_mod", return_value=w), as_windows(self.m), \
              patch.object(devcert, "sign_app", fake_sign), patch.object(self.m.WinPhone, "backup", lambda self, g: None):
             self.c.r["device"] = "U1"   # 装机一律带玩家选的那台（设备号贯穿所有装机入口，不带被拒 device_required）
             ph = self.m.WinPhone(self.c)
-            self.assertEqual((ph.bid, ph.bundle_for_signing()), ("io.s2arm.games.abcde12345", "io.s2arm.games.abcde12345"))
+            self.assertEqual((ph.bid, ph.bundle_for_signing()), ("io.hrids.games.abcde12345", "io.hrids.games.abcde12345"))
             ph.install(ipa, ["0100000000000047"])
         self.assertEqual((signed, w.installed, w.calls), (["Raynex.app"], [("C:/plumesign.exe", "Raynex.app", "U1")], []))   # 没走 plumesign 签名
-        self.assertEqual(layout.load_device(self.c, "U1")["bundleId"], "io.s2arm.games.abcde12345")
+        self.assertEqual(layout.load_device(self.c, "U1")["bundleId"], "io.hrids.games.abcde12345")
         self.assertTrue((self.t / "lib/Raynex.signed.ipa").is_file())
 
     def test_windows_readiness_items(self):
@@ -793,7 +793,7 @@ class InstallWiring(unittest.TestCase):
             raise AssertionError("证书模式不该读 Xcode 账号")
         with patch.object(self.m, "xcode_teams", no_xcode), patch.object(self.m, "phone", lambda c: {"id": "D1", "name": "iPhone"}):
             ph = self.m.MacPhone(self.c, udid="U1")
-        self.assertEqual((ph.team["id"], ph.bid, ph.info["team"]), (TEAM, "io.s2arm.games.abcde12345", "S2Arm Test Co"))
+        self.assertEqual((ph.team["id"], ph.bid, ph.info["team"]), (TEAM, "io.hrids.games.abcde12345", "S2Arm Test Co"))
 
 
 @unittest.skipUnless(os.environ.get("S2A_RCODESIGN") and Path("/usr/bin/openssl").is_file(), "要 S2A_RCODESIGN 指向 rcodesign、本机有 /usr/bin/openssl")
@@ -817,7 +817,7 @@ class RealTools(unittest.TestCase):
         app = t / "Payload/Raynex.app"
         (app / "Frameworks").mkdir(parents=True)
         shutil.copy2(sys.executable if Path(sys.executable).read_bytes()[:4] in (b"\xcf\xfa\xed\xfe", b"\xca\xfe\xba\xbe") else "/bin/ls", app / "Raynex")
-        (app / "Info.plist").write_bytes(plistlib.dumps({"CFBundleIdentifier": "io.s2arm.template", "CFBundleExecutable": "Raynex", "CFBundlePackageType": "APPL"}))
+        (app / "Info.plist").write_bytes(plistlib.dumps({"CFBundleIdentifier": "io.hrids.template", "CFBundleExecutable": "Raynex", "CFBundlePackageType": "APPL"}))
         sec = Secrets()
         log = t / "sign.log"
         # 签名不许依赖网络（#794：rcodesign 缺省向苹果时间戳服务器要时间戳，连不上就整次失败）：代理指到不通的端口，要网就会失败
@@ -829,12 +829,12 @@ class RealTools(unittest.TestCase):
         c = types.SimpleNamespace(r=dict(action="import", p12Path=str(t / "in.p12"), profilePath=str(t / "in.mobileprovision")), private=t / "private",
                                   engine=t, library=t, devcert_secrets=sec, devcert_password="test1234", begin=lambda *a: None, run=run)
         got = devcert.operation(c)
-        self.assertEqual((got["blocking"], got["bundleId"], got["missingEntitlements"]), ([], "io.s2arm.games.abcde12345", [EVA]))
+        self.assertEqual((got["blocking"], got["bundleId"], got["missingEntitlements"]), ([], "io.hrids.games.abcde12345", [EVA]))
         bid, _ = devcert.sign_app(c, app, log)
-        self.assertEqual(bid, "io.s2arm.games.abcde12345")
+        self.assertEqual(bid, "io.hrids.games.abcde12345")
         info = subprocess.run([os.environ["S2A_RCODESIGN"], "print-signature-info", app / "Raynex"], capture_output=True, text=True).stdout
         self.assertIn(f"team_name: {TEAM}", info)
-        self.assertIn(f"{TEAM}.io.s2arm.games.abcde12345", info)
+        self.assertIn(f"{TEAM}.io.hrids.games.abcde12345", info)
         self.assertIn(IML, info)
         self.assertNotIn(EVA, info)
         self.assertEqual((app / "embedded.mobileprovision").read_bytes(), (t / "in.mobileprovision").read_bytes())
@@ -860,19 +860,19 @@ class SignAppBgTaskIds(unittest.TestCase):
     def test_bgtask_prefix_follows_bundle_id(self):
         with tempfile.TemporaryDirectory() as d:
             app = Path(d) / "Raynex.app"; app.mkdir()
-            (app / "Info.plist").write_bytes(plistlib.dumps({"CFBundleIdentifier": "dev.s2arm.shell", "CFBundleExecutable": "Raynex",
-                "BGTaskSchedulerPermittedIdentifiers": ["dev.s2arm.shell.onphonepack.*", "other.vendor.task", "dev.s2arm.shellx.y"]}))
+            (app / "Info.plist").write_bytes(plistlib.dumps({"CFBundleIdentifier": "dev.hrids.shell", "CFBundleExecutable": "Raynex",
+                "BGTaskSchedulerPermittedIdentifiers": ["dev.hrids.shell.onphonepack.*", "other.vendor.task", "dev.hrids.shellx.y"]}))
             c = types.SimpleNamespace(engine=Path(d) / "engine")
             class Stop(Exception): pass
             with patch.object(devcert, "stored", return_value=("p12", b"prof", "pw")), patch.object(devcert, "rcodesign_path", return_value="rcs"), \
-                    patch.object(devcert, "inspect", return_value={"blocking": [], "bundleId": "io.s2arm.games.abcde12345", "teamId": "T"}), \
+                    patch.object(devcert, "inspect", return_value={"blocking": [], "bundleId": "io.hrids.games.abcde12345", "teamId": "T"}), \
                     patch.object(devcert, "parse_profile", return_value={}), patch.object(devcert, "entitlements", side_effect=Stop):
                 with self.assertRaises(Stop):
                     devcert.sign_app(c, app, Path(d) / "sign.log")
             got = plistlib.loads((app / "Info.plist").read_bytes())
-            self.assertEqual(got["CFBundleIdentifier"], "io.s2arm.games.abcde12345")
+            self.assertEqual(got["CFBundleIdentifier"], "io.hrids.games.abcde12345")
             self.assertEqual(got["BGTaskSchedulerPermittedIdentifiers"],
-                             ["io.s2arm.games.abcde12345.onphonepack.*", "other.vendor.task", "dev.s2arm.shellx.y"])
+                             ["io.hrids.games.abcde12345.onphonepack.*", "other.vendor.task", "dev.hrids.shellx.y"])
             self.assertEqual(got["CFBundleExecutable"], "Raynex")
 
 

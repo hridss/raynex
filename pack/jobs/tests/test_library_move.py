@@ -120,12 +120,12 @@ class MoveTests(unittest.TestCase):
     def test_free_default_moves_next_to_occupied_default(self):
         lib = self.root / "Raynex"; (lib / "Engine").mkdir(parents=True); (lib / "Raynex.exe").write_text("x")   # 玩家把启动器解压到了缺省库同名文件夹
         r = self.run_setup(lib, freeDefault=True)
-        self.assertEqual((r["library"], r["outcome"]), (str(self.root / "S2Arm Library"), "created"))
-        self.assertTrue((self.root / "S2Arm Library" / ".s2arm-library.json").is_file())
+        self.assertEqual((r["library"], r["outcome"]), (str(self.root / "Raynex Library"), "created"))
+        self.assertTrue((self.root / "Raynex Library" / ".s2arm-library.json").is_file())
         self.assertEqual(sorted(p.name for p in lib.iterdir()), ["Engine", "Raynex.exe"])   # 原文件夹一个字节没动
-        nxt = self.root / "S2Arm Library"; (nxt / ".s2arm-library.json").unlink(); (nxt / "catalog.json").unlink(); (nxt / ".s2arm-layout.json").unlink()
+        nxt = self.root / "Raynex Library"; (nxt / ".s2arm-library.json").unlink(); (nxt / "catalog.json").unlink(); (nxt / ".s2arm-layout.json").unlink()
         (nxt / "note.txt").write_text("x")
-        self.assertEqual(self.run_setup(lib, freeDefault=True)["library"], str(self.root / "S2Arm Library 2"))
+        self.assertEqual(self.run_setup(lib, freeDefault=True)["library"], str(self.root / "Raynex Library 2"))
 
     def test_free_default_keeps_usable_default(self):
         empty = self.root / "Raynex"; empty.mkdir(); (empty / "desktop.ini").write_text(""); (empty / "._x").write_text("")

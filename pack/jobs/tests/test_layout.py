@@ -205,7 +205,7 @@ class Upgrade3Tests(JobCase):
         (L / "iPhone" / C / "tc资源包").mkdir(parents=True); (L / "iPhone" / C / "tc.ipa").write_bytes(b"ipa")
         box = L / "iPhone/container"; (box / "Raynex.app").mkdir(parents=True)
         (box / "Raynex.app/s2a_catalogue.json").write_text(json.dumps({"schema": 1, "shell_id": "SIDA", "games": [{"title_id": A}, {"title_id": B}]}))
-        (box / "Raynex.ipa").write_bytes(b"phone ipa"); (box / "bundle.txt").write_text("io.s2arm.games.team1\n")
+        (box / "Raynex.ipa").write_bytes(b"phone ipa"); (box / "bundle.txt").write_text("io.hrids.games.team1\n")
         atomic(layout.path(self.c, A, "ios-install.json"), dict(at=100, free=True, device="甲机"))
         atomic(layout.path(self.c, B, "ios-install.json"), dict(at=200, free=False, device="乙机"))
         return L
@@ -225,7 +225,7 @@ class Upgrade3Tests(JobCase):
         self.assertIsNone(layout.find_game(self.c, C)); self.assertFalse(any((L / "games").glob("*" + C + "*")))   # 已删的款不新建文件夹
         self.assertEqual((L / "Raynex.ipa").read_bytes(), b"phone ipa")
         self.assertEqual(json.loads((L / "devices/legacy.json").read_text()),
-                         dict(schema=1, games={A: {}, B: {}}, shellId="SIDA", bundleId="io.s2arm.games.team1", failedShells=[],
+                         dict(schema=1, games={A: {}, B: {}}, shellId="SIDA", bundleId="io.hrids.games.team1", failedShells=[],
                               signed=dict(at=200, free=False, device="乙机")))   # 各款已装记录取最新一次并进来
         self.assertFalse(layout.path(self.c, A, "ios-install.json", create=False).exists())
         self.assertFalse(layout.path(self.c, B, "ios-install.json", create=False).exists())
@@ -304,7 +304,7 @@ class DevicesTests(JobCase):
 class FreeSignReminderTests(JobCase):
     """install_record 的免费到期只给「这台手机现在用的就是启动器免费签的那份」（维护者 11-20：换了自签 / 别的方式后提醒一直挂着取消不了）。
     期望按规则手写：签名时刻 at=1000，7 天 = 604800 秒"""
-    OWN, ALT = "io.s2arm.games.team1", "com.altstore.s2arm"
+    OWN, ALT = "io.hrids.games.team1", "com.altstore.s2arm"
 
     def put(self, **rec):
         d = self.c.library / layout.DEVICES; d.mkdir(parents=True, exist_ok=True)

@@ -37,10 +37,10 @@ class AppVersion(unittest.TestCase):
 
 
 class PhoneApps(unittest.TestCase):
-    RECS = [("UDID-AAAA", dict(shellId="S1", bundleId="io.s2arm.games.team1", appVersion="0.7.1",
+    RECS = [("UDID-AAAA", dict(shellId="S1", bundleId="io.hrids.games.team1", appVersion="0.7.1",
                                 signed=dict(at=1796481920.5, device="张三的 iPhone", deviceKind="iPhone"))),
-            ("UDID-BBBB", dict(shellId="S0", bundleId="io.s2arm.games.team1")),   # 旧记录：没有 appVersion、没有签名信息
-            ("UDID-CCCC", dict(externalBundleId="io.s2arm.games.x.ALT", externalAppVersion="0.6.13")),
+            ("UDID-BBBB", dict(shellId="S0", bundleId="io.hrids.games.team1")),   # 旧记录：没有 appVersion、没有签名信息
+            ("UDID-CCCC", dict(externalBundleId="io.hrids.games.x.ALT", externalAppVersion="0.6.13")),
             ("UDID-DDDD", "坏记录")]
 
     def run_with(self, devices=None, adb="/x/adb", versions=None, list_error=None, enabled=True, probe="1"):
@@ -63,9 +63,9 @@ class PhoneApps(unittest.TestCase):
     def test_ios_records_without_identifiers(self):
         got, _ = self.run_with(devices=[])
         self.assertEqual(got["ios"], [
-            dict(index=1, appVersion="0.7.1", shellId="S1", bundleId="io.s2arm.games.team1", installedAt=1796481920, kind="iPhone"),
-            dict(index=2, shellId="S0", bundleId="io.s2arm.games.team1"),
-            dict(index=3, externalBundleId="io.s2arm.games.x.ALT", externalAppVersion="0.6.13")])
+            dict(index=1, appVersion="0.7.1", shellId="S1", bundleId="io.hrids.games.team1", installedAt=1796481920, kind="iPhone"),
+            dict(index=2, shellId="S0", bundleId="io.hrids.games.team1"),
+            dict(index=3, externalBundleId="io.hrids.games.x.ALT", externalAppVersion="0.6.13")])
         text = repr(got)
         self.assertNotIn("UDID", text)
         self.assertNotIn("张三", text)

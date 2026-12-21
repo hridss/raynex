@@ -18,8 +18,8 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import install  # noqa: E402
 
-OWN = "io.s2arm.games.team1"
-ALT = "io.s2arm.games.example01.ALTTEAM1"
+OWN = "io.hrids.games.team1"
+ALT = "io.hrids.games.example01.ALTTEAM1"
 GID = "0100000000010000"
 LAUNCHER = dict(shellId="S_OLD", bundleId=OWN, games={GID: dict(program={})})
 
@@ -62,7 +62,7 @@ class ForgetGoneShell(unittest.TestCase):
         self.assertEqual(st.saves, 1)
 
     def test_gone_two_left(self):
-        out, st = forget(LAUNCHER, [app(ALT), app("io.s2arm.games.other.T2")])
+        out, st = forget(LAUNCHER, [app(ALT), app("io.hrids.games.other.T2")])
         self.assertNotIn("shellId", out)
         self.assertNotIn("externalBundleId", out, "剩两个：不替玩家挑（总控台让玩家选）")
 

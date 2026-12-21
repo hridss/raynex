@@ -489,7 +489,7 @@ import TestPixels
         XCTAssertEqual(model.exportFlows["0100A"]?.rows.map(\.state), [.done, .failed])
         XCTAssertEqual(model.exportFlows["0100A"]?.rows.last?.code, "phone_app_choice_required")
         XCTAssertEqual(model.pushChoice?.device, "PAD-2", "这一行就地列候选")
-        XCTAssertEqual(model.pushChoice?.candidates.map(\.bundleId), ["com.altstore.s2arm.TEAMB", "io.s2arm.games.teama"])
+        XCTAssertEqual(model.pushChoice?.candidates.map(\.bundleId), ["com.altstore.s2arm.TEAMB", "io.hrids.games.teama"])
         let rows = model.exportFlows["0100A"]?.rows ?? []
         XCTAssertNotNil(model.exportRowChoice(rows[1]), "失败的那一行（PAD-2）就地出候选，不只给「重试」")
         XCTAssertNil(model.exportRowChoice(rows[0]), "成功的那一行不出")
@@ -728,7 +728,7 @@ private final class RecordingRunner: JobProcessRunner {
             event["state"] = "failed"; event["message"] = "这台 iPad 上装着不止一个 Raynex"
             event["diagnostics"] = [["severity": "error", "code": "phone_app_choice_required", "message": "这台 iPad 上装着不止一个 Raynex",
                                      "facts": ["device": choiceDevice!, "candidates": [["bundleId": "com.altstore.s2arm.TEAMB", "team": "TEAMB", "byThisLauncher": false],
-                                                                                    ["bundleId": "io.s2arm.games.teama", "team": "TEAMA", "byThisLauncher": true]]]]]
+                                                                                    ["bundleId": "io.hrids.games.teama", "team": "TEAMA", "byThisLauncher": true]]]]]
         case "install" where request["device"] as? String == failDevice && failDevice != nil:
             event["state"] = "failed"; event["message"] = "手机上还没装 Raynex"
             event["diagnostics"] = [["severity": "error", "code": "shell_install_required", "message": "手机上还没装 Raynex"]]

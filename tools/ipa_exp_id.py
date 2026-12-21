@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""把正式包改签成实验身份（11-06 维护者：调度器派的冒烟 / 补位包用了正式身份 io.s2arm.<款>，直接盖掉 维护者 机上的手测包；
-交接 §2 定的是「验证包用实验身份 io.s2arm-exp.*，维护者 手测包用 io.s2arm.*」）。
+"""把正式包改签成实验身份（11-06 维护者：调度器派的冒烟 / 补位包用了正式身份 io.hrids.<款>，直接盖掉 维护者 机上的手测包；
+交接 §2 定的是「验证包用实验身份 io.s2arm-exp.*，维护者 手测包用 io.hrids.*」）。
   python3 tools/ipa_exp_id.py <输入 ipa> <输出 ipa> <款> [--team <团队号>]
 包名改 io.s2arm-exp.<款>；显示名：Info.plist 的 ASCII 名加「 Exp」、各 <语言>.lproj/InfoPlist.strings 的本地化名加「 实验」。
 只剥顶层签名（_CodeSignature / embedded.mobileprovision），内嵌的游戏镜像包等保留各自签名；重签走 pack/dev_sign.py（缺描述文件先 pack/ensure_profile.sh 建），

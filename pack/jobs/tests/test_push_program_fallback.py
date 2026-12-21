@@ -35,7 +35,7 @@ class PushProgramFallback(unittest.TestCase):
     def phone(self, exe):
         ph = install.MacPhone.__new__(install.MacPhone)   # 真的 devpush_client：S2A_DEVPUSH 指替身（发版内置的那份不在仓库里）
         ph.c = types.SimpleNamespace(env=lambda: dict(os.environ, S2A_DEVPUSH=exe), engine=Path(__file__).resolve().parents[3])
-        ph.udid, ph.bid, ph.dev = "UDID-1", "io.s2arm.games.team", {"id": "CORE-1"}
+        ph.udid, ph.bid, ph.dev = "UDID-1", "io.hrids.games.team", {"id": "CORE-1"}
         return ph
 
     def run_put(self, said):
@@ -54,7 +54,7 @@ class PushProgramFallback(unittest.TestCase):
     def test_device_not_found_goes_through_devicectl(self):
         err, sent = self.run_put("找不到设备 UDID-1：device not found")
         self.assertIsNone(err, "改走 devicectl 推成，不报失败")
-        self.assertEqual(sent, [("CORE-1", "io.s2arm.games.team", "0100000000010000.s2arm", "Documents/Import Here/0100000000010000.s2arm")])
+        self.assertEqual(sent, [("CORE-1", "io.hrids.games.team", "0100000000010000.s2arm", "Documents/Import Here/0100000000010000.s2arm")])
         self.assertIn("改走 devicectl", (self.w / "devpush.log").read_text(encoding="utf-8"))
 
     def test_other_failures_still_fail(self):

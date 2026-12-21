@@ -39,7 +39,7 @@ void s2a_ios_slot_feedback_stop(void);
 static uint64_t up_ns(void) { return clock_gettime_nsec_np(CLOCK_UPTIME_RAW); }
 static float clampf(float x, float lo, float hi) { return isfinite(x) ? fminf(hi, fmaxf(lo, x)) : lo; }
 static dispatch_queue_t queue(void) {
-    static dispatch_once_t once; dispatch_once(&once, ^{ g_q = dispatch_queue_create("dev.s2arm.slot-rumble", DISPATCH_QUEUE_SERIAL); });
+    static dispatch_once_t once; dispatch_once(&once, ^{ g_q = dispatch_queue_create("dev.hrids.slot-rumble", DISPATCH_QUEUE_SERIAL); });
     return g_q;
 }
 

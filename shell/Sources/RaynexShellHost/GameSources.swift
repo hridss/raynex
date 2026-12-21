@@ -11,7 +11,7 @@ enum GameSources {
     /// 本进程里已开始访问的文件夹路径（来源号 → 路径）：同一路径不重复开始访问；访问不停（进程结束系统收回）。只在 queue 上读写
     nonisolated(unsafe) private static var opened: [String: String] = [:]
     nonisolated(unsafe) private static var lastFail: [String: String] = [:]   // 同一来源同一原因只记一次日志（离线时每几秒重扫一次）
-    static let queue = DispatchQueue(label: "dev.s2arm.game-sources", qos: .utility)
+    static let queue = DispatchQueue(label: "dev.hrids.game-sources", qos: .utility)
 
     /// 扫全部来源（后台）。skip：库里删过的游戏号，例行扫描不把它们链回来。done 在主线程上回，带新链 / 改链的款数
     static func rescan(skip: [String], store: ShellSettingsStore = .current, done: (@MainActor @Sendable (Int) -> Void)? = nil) {

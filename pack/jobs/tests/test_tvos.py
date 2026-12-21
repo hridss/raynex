@@ -104,7 +104,7 @@ class InstallTest(TvCase):
             raise AssertionError(a)
         def assemble_shell(c, shell):
             out = self.root / "asm"; app = out / "Raynex.app"; app.mkdir(parents=True, exist_ok=True)
-            (app / "Info.plist").write_bytes(plistlib.dumps(dict(CFBundleIdentifier="io.s2arm.games")))
+            (app / "Info.plist").write_bytes(plistlib.dumps(dict(CFBundleIdentifier="io.hrids.games")))
             self.calls.append(("assemble",))
             return out, app
         def sign(c, app, team, bid, udid, log, npdms=None):
@@ -130,22 +130,22 @@ class InstallTest(TvCase):
             return tvos.install_tv(self.c)
 
     def test_command_sequence_with_transient_retry(self):
-        # 期望（手写）：组只有壳的 App → 签名用包名 io.s2arm.tv.abcde12345 + 电视 UDID → 装 App 第一次 3002（临时）再试成 → 推这款程序包 →
+        # 期望（手写）：组只有壳的 App → 签名用包名 io.hrids.tv.abcde12345 + 电视 UDID → 装 App 第一次 3002（临时）再试成 → 推这款程序包 →
         #   推本款资源包（不带 UDID、标电视：#1696 不走数据线流式）到 Library/Caches/Raynex/games/<款>/资源包（文档根 …/games/<款>）→ 列电视上的资源包根核大小；电视记录记下壳号、包名、这款的程序与资源包号
         r = self.run_install([(1, "ERROR: The operation couldn't be completed. (com.apple.dt.CoreDeviceError error 3002.)"), (0, "")])
         docs = f"Library/Caches/Raynex/games/{G}"
-        self.assertEqual(self.calls, [("assemble",), ("sign", "io.s2arm.tv.abcde12345", "TV-UDID"), ("install", "TV-ID"), ("install", "TV-ID"), ("program", (G,)),
-                                      ("push", "TV-ID", "io.s2arm.tv.abcde12345", docs, docs + "/资源包", None, True), ("list", docs + "/资源包")])
+        self.assertEqual(self.calls, [("assemble",), ("sign", "io.hrids.tv.abcde12345", "TV-UDID"), ("install", "TV-ID"), ("install", "TV-ID"), ("program", (G,)),
+                                      ("push", "TV-ID", "io.hrids.tv.abcde12345", docs, docs + "/资源包", None, True), ("list", docs + "/资源包")])
         self.assertEqual((r["deviceKind"], r["deviceName"], r["games"], r["packFiles"], r["installed"]), ("Apple TV", "客厅", [G], 1, True))
         rec = tvos.load_rec(self.c, "TV-UDID")
         self.assertEqual((rec["bundleId"], rec["games"], rec["shellId"], rec["eva"]),
-                         ("io.s2arm.tv.abcde12345", {G: dict(program=dict(sha="s-" + G), pack="pack-" + G)}, "SID", False))
+                         ("io.hrids.tv.abcde12345", {G: dict(program=dict(sha="s-" + G), pack="pack-" + G)}, "SID", False))
         self.assertEqual(layout.devices(self.c), [])   # 电视记录不进 iPhone 的 devices/（「更新 iPhone 上的 S2Arm」不该列电视）
 
     def test_second_game_backs_up_and_pushes_only_changed(self):
         # 电视上已有 H（0.5.x 整包装的：没记壳号，包号没变）：重装只有壳的 App、装前先备份存档（这里电视上没有存档 = 列表 ActionError），
         #   程序包这款和 H 都推（H 原先在 App 里，换成只有壳后要补），资源包只推这款 G
-        self.run_install([(0, "")], rec=dict(bundleId="io.s2arm.tv.abcde12345", games={H: dict(pack="pack-" + H)}))
+        self.run_install([(0, "")], rec=dict(bundleId="io.hrids.tv.abcde12345", games={H: dict(pack="pack-" + H)}))
         self.assertEqual(self.calls[0], ("assemble",))
         self.assertIn(("list", f"Library/Caches/Raynex/games/{H}/{install.SAVE_REL}"), self.calls)
         self.assertIn(("program", (G, H)), self.calls)
@@ -153,7 +153,7 @@ class InstallTest(TvCase):
 
     def test_fresh_shell_not_reinstalled(self):
         # 期望（手写）：电视上已是本版壳（SID）、同包名、免费账号签了 1 小时 → 不组不签不装，只推程序包与资源包；H 资源包号变了也补推
-        fresh = dict(bundleId="io.s2arm.tv.abcde12345", shellId="SID", signed=dict(at=tvos.time.time() - 3600, free=True),
+        fresh = dict(bundleId="io.hrids.tv.abcde12345", shellId="SID", signed=dict(at=tvos.time.time() - 3600, free=True),
                      games={H: dict(pack="old-" + H, program=dict(sha="s-" + H))})
         r = self.run_install([], rec=fresh)
         self.assertEqual([c[0] for c in self.calls if c[0] in ("assemble", "sign", "install")], [])
@@ -170,15 +170,15 @@ class InstallTest(TvCase):
     def test_fresh_shell_but_profile_expiring_reinstalls(self):
         # 期望（手写，#1758 / D-2KTD）：壳签了 1 小时（按时刻算新），但本机已没有能签程序包的描述文件（dev_sign --check 挑不出：一天内到期）→ 当不新，
         #   组、签（先申请描述文件）、装，再推；旧代码只按签名时刻判、跳过重签，签程序包时才退 3
-        fresh = dict(bundleId="io.s2arm.tv.abcde12345", shellId="SID", signed=dict(at=tvos.time.time() - 3600, free=True))
+        fresh = dict(bundleId="io.hrids.tv.abcde12345", shellId="SID", signed=dict(at=tvos.time.time() - 3600, free=True))
         r = self.run_install([(0, "")], rec=fresh, profile_ok=False)
         self.assertEqual([c[0] for c in self.calls if c[0] in ("assemble", "sign", "install")], ["assemble", "sign", "install"])
-        self.assertIn(("profile?", "io.s2arm.tv.abcde12345", TEAM["id"]), self.calls)
+        self.assertIn(("profile?", "io.hrids.tv.abcde12345", TEAM["id"]), self.calls)
         self.assertTrue(r["installed"])
 
     def test_switch2_needs_eva_shell(self):
         # 期望（手写）：现装的壳没带扩展虚拟寻址（eva 没记），这次要放的 G 是 Switch 2 → 壳新鲜也重签重装，记 eva=True；再装一次就不重装
-        fresh = dict(bundleId="io.s2arm.tv.abcde12345", shellId="SID", signed=dict(at=tvos.time.time() - 3600, free=False))
+        fresh = dict(bundleId="io.hrids.tv.abcde12345", shellId="SID", signed=dict(at=tvos.time.time() - 3600, free=False))
         self.run_install([(0, "")], rec=fresh, switch2=(G,))
         self.assertIn(("assemble",), self.calls)
         self.assertTrue(tvos.load_rec(self.c, "TV-UDID")["eva"])
@@ -188,7 +188,7 @@ class InstallTest(TvCase):
 
     def test_other_team_forgets_games(self):
         # 期望（手写）：记录里是别的团队的包名 → 新 App，记录里的 H 不算在电视上（不补推它的程序包），只推 G
-        self.run_install([(0, "")], rec=dict(bundleId="io.s2arm.tv.zzzzz99999", shellId="SID", games={H: dict(pack="pack-" + H)}))
+        self.run_install([(0, "")], rec=dict(bundleId="io.hrids.tv.zzzzz99999", shellId="SID", games={H: dict(pack="pack-" + H)}))
         self.assertIn(("program", (G,)), self.calls)
         self.assertEqual(sorted(tvos.load_rec(self.c, "TV-UDID")["games"]), [G])
 
@@ -351,10 +351,10 @@ class ProvProjectTest(unittest.TestCase):
         engine = Path(__file__).resolve().parents[3]
         with tempfile.TemporaryDirectory() as d:
             ents = Path(d) / "e.plist"; ents.write_bytes(plistlib.dumps({}))
-            pbx = tvos.prov_project(engine, Path(d) / "p", "io.s2arm.tv.team", "TEAM", ents).read_text()
+            pbx = tvos.prov_project(engine, Path(d) / "p", "io.hrids.tv.team", "TEAM", ents).read_text()
         self.assertNotIn("iphoneos", pbx)
         self.assertIn("SDKROOT = appletvos;", pbx); self.assertIn("TARGETED_DEVICE_FAMILY = 3;", pbx); self.assertIn("TVOS_DEPLOYMENT_TARGET = 17.0;", pbx)
-        self.assertIn('"io.s2arm.tv.team"', pbx); self.assertNotIn("S2ABID", pbx); self.assertNotIn("S2ATEAM", pbx)
+        self.assertIn('"io.hrids.tv.team"', pbx); self.assertNotIn("S2ABID", pbx); self.assertNotIn("S2ATEAM", pbx)
 
 
 def npdm(switch2):
@@ -383,7 +383,7 @@ class SignTest(TvCase):
             if name == step:
                 Path(log_path).write_text(text); raise Failure("tool", code="tool_exit")
         with um.patch.object(self.c, "run", run), self.assertRaises(Failure) as e:
-            tvos.sign(self.c, self.app_with(switch2), TEAM, "io.s2arm.tv.x", "TV-UDID", log)
+            tvos.sign(self.c, self.app_with(switch2), TEAM, "io.hrids.tv.x", "TV-UDID", log)
         return e.exception, seen
 
     def test_switch2_without_eva_named_plainly(self):
@@ -413,7 +413,7 @@ class SignTest(TvCase):
 
     def test_missing_entitlements_file(self):
         with um.patch.object(tvos, "ENTITLEMENTS", "pack/no-such.entitlements"), self.assertRaises(Failure) as e:
-            tvos.sign(self.c, self.app_with(False), TEAM, "io.s2arm.tv.x", "TV-UDID", self.root / "l.log")
+            tvos.sign(self.c, self.app_with(False), TEAM, "io.hrids.tv.x", "TV-UDID", self.root / "l.log")
         self.assertEqual(e.exception.code, "engine_incomplete")
 
 
@@ -442,7 +442,7 @@ class ExportTvTest(TvCase):
         seen = {}
         def assemble(c, gid, others, shell, sid):
             out = self.root / "asm"; app = out / "Raynex.app"; (app / f"Games/{gid}").mkdir(parents=True)
-            (app / "Info.plist").write_bytes(plistlib.dumps(dict(CFBundleIdentifier="io.s2arm.games", CFBundleExecutable="Raynex")))
+            (app / "Info.plist").write_bytes(plistlib.dumps(dict(CFBundleIdentifier="io.hrids.games", CFBundleExecutable="Raynex")))
             (app / "Raynex").write_bytes(b"exe"); (app / f"Games/{gid}/main.npdm").write_bytes(npdm(switch2))
             (app / f"Games/{gid}/launch.ctx").write_text(f"version\t1\ngame_id\t{gid}\ngame_data\t@home/Library/Caches/Raynex/games/{gid}/资源包\ndocs\t@home/Library/Caches/Raynex/games/{gid}\n", encoding="utf-8")
             seen["assemble"] = (gid, tuple(others))
@@ -480,8 +480,8 @@ class ExportTvTest(TvCase):
             self.assertEqual(z.read(f"Payload/Raynex.app/Games/{G}/launch.ctx").decode(),
                              f"version\t1\ngame_id\t{G}\ngame_data\t@bundle/Games/{G}/资源包\ndocs\t@home/Library/Caches/Raynex/games/{G}\n")
             self.assertTrue(all(i.compress_type == zipfile.ZIP_STORED for i in z.infolist() if i.filename.startswith(root)))
-            self.assertEqual(plistlib.loads(z.read("Payload/Raynex.app/Info.plist"))["CFBundleIdentifier"], "io.s2arm.tv.0100abcd00010000")
-        self.assertEqual((res["bundleId"], res["zip64"], res["eva"]), ("io.s2arm.tv.0100abcd00010000", False, False))
+            self.assertEqual(plistlib.loads(z.read("Payload/Raynex.app/Info.plist"))["CFBundleIdentifier"], "io.hrids.tv.0100abcd00010000")
+        self.assertEqual((res["bundleId"], res["zip64"], res["eva"]), ("io.hrids.tv.0100abcd00010000", False, False))
         self.assertNotIn("ents", seen)   # Switch 1 款：壳主程序自带「提高内存上限」，不重签
         self.assertFalse(list((self.c.library / "Raynex Apple TV 导出").glob(".partial-*")))
 
@@ -507,7 +507,7 @@ class ExportTvTest(TvCase):
 
 class BackupTest(TvCase):
     """假电视：files = {存档相对路径: (内容, 修改时刻)}；on_copy 每拉一个文件后调一次（模拟拉的时候游戏在存档）"""
-    BID = "io.s2arm.tv.abcde12345"
+    BID = "io.hrids.tv.abcde12345"
 
     def setUp(self):
         super().setUp()
@@ -633,7 +633,7 @@ class BackupTest(TvCase):
 class PullDiagTest(TvCase):
     def test_pull_from_tv_uses_caches_root(self):
         # 期望（手写）：电视上的诊断按 Library/Caches/Raynex 根拉（iOS 的 Documents/<x> → Library/Caches/Raynex/<x>），每款解包日志在 …/games/<款>/unpack.log
-        apps = {"result": {"apps": [{"bundleIdentifier": "io.s2arm.tv.abcde12345", "name": "S2Arm"}]}}
+        apps = {"result": {"apps": [{"bundleIdentifier": "io.hrids.tv.abcde12345", "name": "S2Arm"}]}}
         sources = []
         def fake(c, *a, timeout=120):
             if a[:2] == ("list", "devices"): return 0, {"result": {"devices": [TV]}}, ""

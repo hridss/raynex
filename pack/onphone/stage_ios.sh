@@ -24,7 +24,7 @@ MAN_GEN=
 [ -n "$LIST" ] || { MAN_GEN=$(mktemp -t s2a_subset_manifest); LIST=$MAN_GEN; }
 ST=$DEST.part.$$; trap 'rm -rf "${ST:?}"; [ -z "${MAN_GEN:-}" ] || rm -f "$MAN_GEN"' EXIT
 MIN=$(awk -F= '$1 == "IPHONEOS_DEPLOYMENT_TARGET" { print $2 }' "$R/tools/toolchain.env")
-BID=dev.s2arm.shell
+BID=dev.hrids.shell
 mkdir -p "$ST/Frameworks" "$ST/onphone"
 
 fw_plist() {   # <framework 目录> <可执行名> <包名>

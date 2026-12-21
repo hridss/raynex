@@ -779,38 +779,38 @@ class InstallWin(unittest.TestCase):
     def test_given_bundle_is_passed_as_custom_identifier(self):
         # 9401：调用方定的包名（和 Mac 一致的小写团队号）原样交给 plumesign，它就不再自己接大写团队号
         body = ("print('args', a)\nprint('Installation complete!')\nz = zipfile.ZipFile(a[a.index('-o') + 1], 'w')\n"
-                "z.writestr('Payload/Raynex.app/Info.plist', b'<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>CFBundleIdentifier</key><string>io.s2arm.games.abcde12345</string></dict></plist>')\nz.close()\n")
+                "z.writestr('Payload/Raynex.app/Info.plist', b'<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>CFBundleIdentifier</key><string>io.hrids.games.abcde12345</string></dict></plist>')\nz.close()\n")
         old_ns = self.ns
-        self.ns = lambda d, exe: __import__("argparse").Namespace(**dict(vars(old_ns(d, exe)), bundle="io.s2arm.games.abcde12345"))
+        self.ns = lambda d, exe: __import__("argparse").Namespace(**dict(vars(old_ns(d, exe)), bundle="io.hrids.games.abcde12345"))
         try:
             bid, got, log = self.run_fake(body)
         finally:
             self.ns = old_ns
-        self.assertEqual(bid, 'io.s2arm.games.abcde12345')
-        self.assertIn("'--custom-identifier', 'io.s2arm.games.abcde12345'", log)
+        self.assertEqual(bid, 'io.hrids.games.abcde12345')
+        self.assertIn("'--custom-identifier', 'io.hrids.games.abcde12345'", log)
 
     def test_9401_retries_once_with_the_old_uppercase_spelling(self):
-        # #408：Apple 包名不分大小写。这个 Apple ID 早先（0.2.1 及以前 Windows）注册过 io.s2arm.games.<大写团队号>，本机却没记录 →
+        # #408：Apple 包名不分大小写。这个 Apple ID 早先（0.2.1 及以前 Windows）注册过 io.hrids.games.<大写团队号>，本机却没记录 →
         #   小写的被拒 9401 → 换大写重试一次，成功就返回大写包名；两次输出都在日志里。假 plumesign：只收大写那个
         body = ("ident = a[a.index('--custom-identifier') + 1]\nprint('try', ident)\n"
-                "if ident != 'io.s2arm.games.ABCDE12345':\n"
+                "if ident != 'io.hrids.games.ABCDE12345':\n"
                 "    print(\"Error: Developer API error 9401 (HTTP Some(200)): An App ID with Identifier '\" + ident + \"' is not available.\"); sys.exit(1)\n"
                 "print('Installation complete!')\nz = zipfile.ZipFile(a[a.index('-o') + 1], 'w')\n"
                 "z.writestr('Payload/Raynex.app/Info.plist', ('<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>CFBundleIdentifier</key><string>' + ident + '</string></dict></plist>').encode())\nz.close()\n")
         old_ns = self.ns
-        self.ns = lambda d, exe: __import__("argparse").Namespace(**dict(vars(old_ns(d, exe)), bundle="io.s2arm.games.abcde12345"))
+        self.ns = lambda d, exe: __import__("argparse").Namespace(**dict(vars(old_ns(d, exe)), bundle="io.hrids.games.abcde12345"))
         try:
             bid, got, log = self.run_fake(body)
         finally:
             self.ns = old_ns
-        self.assertEqual(bid, 'io.s2arm.games.ABCDE12345')
-        self.assertEqual(got['push'][1], 'io.s2arm.games.ABCDE12345')
-        self.assertIn('try io.s2arm.games.abcde12345', log); self.assertIn('try io.s2arm.games.ABCDE12345', log)
+        self.assertEqual(bid, 'io.hrids.games.ABCDE12345')
+        self.assertEqual(got['push'][1], 'io.hrids.games.ABCDE12345')
+        self.assertIn('try io.hrids.games.abcde12345', log); self.assertIn('try io.hrids.games.ABCDE12345', log)
 
     def test_9401_on_both_spellings_reports_app_id_taken(self):
         body = "print(\"Error: Developer API error 9401: An App ID with Identifier 'x' is not available.\")\nsys.exit(1)\n"
         old_ns = self.ns
-        self.ns = lambda d, exe: __import__("argparse").Namespace(**dict(vars(old_ns(d, exe)), bundle="io.s2arm.games.abcde12345"))
+        self.ns = lambda d, exe: __import__("argparse").Namespace(**dict(vars(old_ns(d, exe)), bundle="io.hrids.games.abcde12345"))
         try:
             e, got, _ = self.run_fake(body)
         finally:
@@ -818,7 +818,7 @@ class InstallWin(unittest.TestCase):
         self.assertIsInstance(e, install_win.Fail); self.assertEqual(e.err, 'app_id_taken'); self.assertNotIn('push', got)
 
     def test_9401_on_widget_id_installs_without_the_widget(self):
-        # 11-18 Windows 实机：这个 Apple ID 早先被不带包名签过一次，主包名被拒、扩展却注册成了 io.s2arm.games.<大写团队号>.widget，
+        # 11-18 Windows 实机：这个 Apple ID 早先被不带包名签过一次，主包名被拒、扩展却注册成了 io.hrids.games.<大写团队号>.widget，
         #   之后小写主包名 + 小写扩展永远在扩展上 9401，旧写法重试又在主包名上 9401。期望（手写）：认出被拒的是 .widget → 去掉 PlugIns/ 用同一个
         #   小写包名再签一次，装上、照常推资源；两次输出都在日志里。假 plumesign：包里有扩展就在扩展包名上 9401，没有就装好
         body = ("pkg = a[a.index('--package') + 1]; ident = a[a.index('--custom-identifier') + 1]\n"
@@ -832,15 +832,15 @@ class InstallWin(unittest.TestCase):
             import zipfile
             with zipfile.ZipFile(Path(d, 'w.ipa'), 'w') as z:
                 z.writestr('Payload/Raynex.app/Info.plist', b'x'); z.writestr('Payload/Raynex.app/PlugIns/RaynexWidget.appex/Info.plist', b'x')
-            return __import__("argparse").Namespace(**dict(vars(old_ns(d, exe)), ipa=str(Path(d, 'w.ipa')), bundle="io.s2arm.games.abcde12345"))
+            return __import__("argparse").Namespace(**dict(vars(old_ns(d, exe)), ipa=str(Path(d, 'w.ipa')), bundle="io.hrids.games.abcde12345"))
         self.ns = ns
         try:
             bid, got, log = self.run_fake(body)
         finally:
             self.ns = old_ns
-        self.assertEqual(bid, 'io.s2arm.games.abcde12345')
-        self.assertEqual(got['push'][1], 'io.s2arm.games.abcde12345')
-        self.assertIn('try io.s2arm.games.abcde12345 widget', log); self.assertIn('try io.s2arm.games.abcde12345 nowidget', log)
+        self.assertEqual(bid, 'io.hrids.games.abcde12345')
+        self.assertEqual(got['push'][1], 'io.hrids.games.abcde12345')
+        self.assertIn('try io.hrids.games.abcde12345 widget', log); self.assertIn('try io.hrids.games.abcde12345 nowidget', log)
         self.assertNotIn('ABCDE12345', log)   # 不走旧写法重试
 
     def test_already_registered_device_signs_then_installs(self):
@@ -904,8 +904,8 @@ class InstallWin(unittest.TestCase):
         self.assertNotIn('RUST_BACKTRACE', str(e)); self.assertIn('os error 11001', str(e))
 
     def test_legacy_case_bundle(self):
-        self.assertEqual(install_win.legacy_case_bundle('io.s2arm.games.abcde12345'), 'io.s2arm.games.ABCDE12345')
-        for other in (None, 'io.s2arm.games.ABCDE12345', 'io.s2arm.games.0123456789', 'io.s2arm.games.abcde12345.dev', 'a.b.c'):
+        self.assertEqual(install_win.legacy_case_bundle('io.hrids.games.abcde12345'), 'io.hrids.games.ABCDE12345')
+        for other in (None, 'io.hrids.games.ABCDE12345', 'io.hrids.games.0123456789', 'io.hrids.games.abcde12345.dev', 'a.b.c'):
             self.assertIsNone(install_win.legacy_case_bundle(other))   # 已是大写 / 纯数字没有大小写之分 / 开发后缀 / 不是容器包名：不重试
 
     def test_login_rejected(self):

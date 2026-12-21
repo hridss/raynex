@@ -116,9 +116,9 @@ static NSString *pso_target(void) {
     }
     return [[ts.allObjects sortedArrayUsingSelector:@selector(compare:)] componentsJoinedByString:@","];
 }
-static NSString *game_name(void) {   // 款名：包名 io.s2arm.<款> 的最后一段；别的包名用显示名
+static NSString *game_name(void) {   // 款名：包名 io.hrids.<款> 的最后一段；别的包名用显示名
     NSString *b = NSBundle.mainBundle.bundleIdentifier ?: @"";
-    if ([b hasPrefix:@"io.s2arm."]) return [b substringFromIndex:@"io.s2arm.".length];
+    if ([b hasPrefix:@"io.hrids."]) return [b substringFromIndex:@"io.hrids.".length];
     return [NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleDisplayName"] ?: [NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleName"] ?: @"s2arm";
 }
 
