@@ -32,15 +32,15 @@ check(rows() == ['v1 0000000000000001 00000000000000ff 0 3:0 7:2', 'v1 5f505b437
 r = subprocess.run([sys.executable, S, 'g', os.path.join(T, 'empty')], env=env, capture_output=True, text=True)
 check(len(rows()) == 2, f'没有局可扫时期望表不缩，实得 {len(rows())} 条')
 check(open(OUT, encoding='utf-8').readline().startswith('# 读帧缓冲变体请求表'), '表头期望注释行')
-# 不给目录：只收正式局（job.env BUNDLE 不是 io.s2arm-exp.*），实验局跳过（10-22 共享收集目录只收正式局）
+# 不给目录：只收正式局（job.env BUNDLE 不是 io.hrids-exp.*），实验局跳过（10-22 共享收集目录只收正式局）
 SD = os.path.join(T, 'sched'); C2 = os.path.join(T, 'col2')
-for jd, bid, line in (('g_1', 'io.hrids.g', '[gal] 读帧缓冲变体缺 v1 1111111111111111 2222222222222222 0 128:1'), ('g_2', 'io.s2arm-exp.g', '[gal] 读帧缓冲变体缺 v1 3333333333333333 4444444444444444 0 128:1')):
+for jd, bid, line in (('g_1', 'io.hrids.g', '[gal] 读帧缓冲变体缺 v1 1111111111111111 2222222222222222 0 128:1'), ('g_2', 'io.hrids-exp.g', '[gal] 读帧缓冲变体缺 v1 3333333333333333 4444444444444444 0 128:1')):
     o = os.path.join(SD, 'jobs', jd, 'out_1'); os.makedirs(o)
     open(os.path.join(SD, 'jobs', jd, 'job.env'), 'w').write(f'DEV=1\nBUNDLE={bid}\nGAME=g\n')
     open(os.path.join(o, 'host.log'), 'w', encoding='utf-8').write(line + '\n')
 r = subprocess.run([sys.executable, S, 'g'], env=dict(os.environ, S2A_SHCOLLECT=C2, S2A_SCHED_DIR=SD), capture_output=True, text=True)
 R2 = [l.rstrip('\n') for l in open(os.path.join(C2, 'g', 'fbr_vars.tsv'), encoding='utf-8') if not l.startswith('#')] if os.path.exists(os.path.join(C2, 'g', 'fbr_vars.tsv')) else []
-check(R2 == ['v1 1111111111111111 2222222222222222 0 128:1'], f'不给目录时期望只收正式局那 1 条（实验局 io.s2arm-exp.* 跳过），实得 {R2}')
+check(R2 == ['v1 1111111111111111 2222222222222222 0 128:1'], f'不给目录时期望只收正式局那 1 条（实验局 io.hrids-exp.* 跳过），实得 {R2}')
 __import__('shutil').rmtree(T, ignore_errors=True)
 print(f't_fbrvars：{n} 项，失败 {fail}')
 sys.exit(1 if fail else 0)

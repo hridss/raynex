@@ -22,9 +22,9 @@ add_from() { local d=$1 t; if [ -f "$d/shared.toc" ]; then CANDS+=("$d"); return
   [ -f "$d/shcache_rt/shared.toc" ] && CANDS+=("$d/shcache_rt"); }
 if [ $# -gt 0 ]; then for d in "$@"; do add_from "$d"; done
 else for e in "$SD"/jobs/*/job.env; do [ -f "$e" ] || continue; [ "$(sed -n 's/^GAME=//p' "$e" | head -1)" = "$G" ] || continue
-  # 实验包（实验身份 io.s2arm-exp.<款>，sched submit --pkg）的局不收（10-22 测试出包线：塞尔达社区缓存 A/B 的 on 局把社区缓存翻出的 8899 支代码经这里收进了正式包）：
+  # 实验包（实验身份 io.hrids-exp.<款>，sched submit --pkg）的局不收（10-22 测试出包线：塞尔达社区缓存 A/B 的 on 局把社区缓存翻出的 8899 支代码经这里收进了正式包）：
   #   实验包里是什么代码由做实验的线定，不能自动进正式包；要收就显式把局目录作参数给本脚本
-  case "$(sed -n 's/^BUNDLE=//p' "$e" | head -1)" in io.s2arm-exp.*) continue;; esac
+  case "$(sed -n 's/^BUNDLE=//p' "$e" | head -1)" in io.hrids-exp.*) continue;; esac
   for o in "$(dirname "$e")"/out_*/; do [ -d "$o" ] && add_from "${o%/}"; done; done; fi
 [ "${S2A_SHCOLLECT_LIST:-0}" = 1 ] && { for c in ${CANDS[@]+"${CANDS[@]}"}; do echo "$c"; done; exit 0; }   # 只列候选、不收（单测用）
 n_new=0 n_skip=0 n_drop=0 n_cpfail=0

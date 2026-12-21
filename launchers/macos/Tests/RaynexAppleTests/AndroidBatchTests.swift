@@ -95,7 +95,7 @@ import XCTest
         model.exportPhones = []
         try shot(AnyView(ExportSheetView(model: model, request: ExportSheetRequest(gameID: "0100AAAA00000000", preselect: nil, results: false), refreshOnAppear: false,
                                          sign: "appleId", layout: "shell", picked: [])), "mac_exportsheet_android", width: 820, height: 1000)
-        let phone = PhoneOverview.Phone(device: "U1", name: "Probe iPhone", installed: true, shellCurrent: true, bundleId: "com.s2arm.app", signedAt: Date(), free: false,
+        let phone = PhoneOverview.Phone(device: "U1", name: "Probe iPhone", installed: true, shellCurrent: true, bundleId: "com.hrids.app", signedAt: Date(), free: false,
                                         expiresAtEstimate: nil, online: .some("usb"), lastSeen: nil, signMode: .appleId, games: [])
         model.phoneOverview = PhoneOverview(phones: [phone]); model.consoleDevice = "U1"; model.selectedID = RaynexLauncherModel.consoleID
         model.consoleSelection = ["0100AAAA00000000", "0100BBBB00000000"]

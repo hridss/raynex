@@ -702,7 +702,7 @@ class DeviceBundleTests(unittest.TestCase):
         bid = "io.hrids.games"
         for installed in ("io.hrids.games", "io.hrids.games.7r5l7ty4r7", "io.hrids.games.abc.dev2"):
             self.assertTrue(ctl.container_match(installed, bid), installed)
-        for other in ("io.hrids.gamesx", "io.s2arm", "com.example.app", ""):
+        for other in ("io.hrids.gamesx", "io.hridsx", "com.example.app", ""):
             self.assertFalse(ctl.container_match(other, bid), other)
 
     def test_device_reports_selected_livecontainer_guest_and_game_state(self):

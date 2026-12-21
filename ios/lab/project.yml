@@ -79,7 +79,7 @@ targets:
               - UISceneConfigurationName: InputLab
                 UISceneDelegateClassName: S2AInputLabScene
     settings:
-      PRODUCT_BUNDLE_IDENTIFIER: local.s2arm.inputlab
+      PRODUCT_BUNDLE_IDENTIFIER: local.hrids.inputlab
       TARGETED_DEVICE_FAMILY: "1,2"
       CODE_SIGN_STYLE: Automatic
       INFOPLIST_FILE: "$(SRCROOT)/Info.plist"

@@ -8,11 +8,11 @@ import UniformTypeIdentifiers
 /// 主屏小组件的共享数据（11-16 维护者：4×2 小组件进 0.5.0）。游戏库（本文件随 RaynexShellHost 编进主程序）写、
 ///   小组件扩展（ios/widget，runtime/build.mk 用 swiftc 把本文件一起编进扩展）读——两边同一份代码，格式不会各说各话。
 /// 位置：共享组容器里的 widget/games.json + widget/covers/<游戏号>.jpg。
-/// 共享组：签名时声明 group.s2arm.widget；各家签名工具会改写成带团队号的 group.s2arm.widget.<团队号>（这个名字全苹果唯一），
+/// 共享组：签名时声明 group.hrids.widget；各家签名工具会改写成带团队号的 group.hrids.widget.<团队号>（这个名字全苹果唯一），
 ///   有的还给每个包另建一个以包名开头的缺省组。所以不写死组名：运行时读本进程签名里的 application-groups，只认这两种写法，
 ///   主程序与扩展改写后拿到的是同一个组。读不到（签名没带组 / 被侧载工具剥了）= 小组件没有数据，显示「打开 S2Arm」。
 public enum WidgetFeed {
-    public static let groupBase = "group.s2arm.widget"
+    public static let groupBase = "group.hrids.widget"
     /// 小组件种类名（WidgetCenter 按它刷新）
     public static let kind = "RaynexGames"
     /// 点封面打开的链接：s2arm://play/<游戏号>（主程序 Info.plist 登记 s2arm，场景代理交给游戏库「开始」同一入口）
@@ -44,7 +44,7 @@ public enum WidgetFeed {
         public init(games: [Game]) { self.games = games }
     }
 
-    /// 只认 group.s2arm.widget 与 group.s2arm.widget.<团队号>（团队号 10 位字母数字）；别的组（包名开头的缺省组等）不认
+    /// 只认 group.hrids.widget 与 group.hrids.widget.<团队号>（团队号 10 位字母数字）；别的组（包名开头的缺省组等）不认
     public static func pickGroup(_ groups: [String]) -> String? {
         groups.first { g in
             if g == groupBase { return true }

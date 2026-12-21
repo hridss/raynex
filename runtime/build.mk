@@ -117,7 +117,7 @@ IOS_LIBS   += -framework BackgroundTasks   # 手机出包的后台任务（ios/o
 IOS_LIBS   += -framework Security   # 手机端自签（runtime/src/selfsign.c）
 # 诊断包自己写 zip（文件放根目录、文件名带 UTF-8 标记；系统「为上传而读」会多套一层文件夹、中文名按 cp437 解成乱码）：deflate 用系统 zlib
 IOS_LIBS   += -lz
-IOS_BUNDLE ?= local.s2arm.app
+IOS_BUNDLE ?= local.hrids.app
 # SDK 与目标三元组按 S2A_APPLE_OS 取（顶层 Makefile：iphoneos / appletvos）
 IOS_SDK     = $(shell DEVELOPER_DIR=$(DEVELOPER_DIR) xcrun --sdk $(APPLE_SDK) --show-sdk-path)
 IOS_CC      = DEVELOPER_DIR=$(DEVELOPER_DIR) xcrun --sdk $(APPLE_SDK) clang -target $(APPLE_TRIPLE) -isysroot $(IOS_SDK)
@@ -248,8 +248,8 @@ ios: ios-ns2pro
 	  if [ $(S2A_APPLE_OS) = ios ]; then \
 	  /usr/bin/plutil -insert UIFileSharingEnabled -bool YES $(IOS_APP)/Info.plist; \
 	  /usr/bin/plutil -insert LSSupportsOpeningDocumentsInPlace -bool YES $(IOS_APP)/Info.plist; \
-	  /usr/bin/plutil -insert UTExportedTypeDeclarations -json '[{"UTTypeIdentifier":"com.s2arm.game","UTTypeDescription":"S2Arm game package","UTTypeConformsTo":["public.data"],"UTTypeTagSpecification":{"public.filename-extension":["s2arm"]}}]' $(IOS_APP)/Info.plist; \
-	  /usr/bin/plutil -insert CFBundleDocumentTypes -json '[{"CFBundleTypeName":"S2Arm game package","CFBundleTypeRole":"Viewer","LSHandlerRank":"Owner","LSItemContentTypes":["com.s2arm.game"]}]' $(IOS_APP)/Info.plist; \
+	  /usr/bin/plutil -insert UTExportedTypeDeclarations -json '[{"UTTypeIdentifier":"com.hrids.game","UTTypeDescription":"Raynex game package","UTTypeConformsTo":["public.data"],"UTTypeTagSpecification":{"public.filename-extension":["s2arm"]}}]' $(IOS_APP)/Info.plist; \
+	  /usr/bin/plutil -insert CFBundleDocumentTypes -json '[{"CFBundleTypeName":"Raynex game package","CFBundleTypeRole":"Viewer","LSHandlerRank":"Owner","LSItemContentTypes":["com.hrids.game"]}]' $(IOS_APP)/Info.plist; \
 	  /usr/bin/plutil -insert CADisableMinimumFrameDurationOnPhone -bool YES $(IOS_APP)/Info.plist; \
 	  /usr/bin/plutil -insert UIApplicationShortcutItems -json "$$(cat ios/shortcuts.json)" $(IOS_APP)/Info.plist; \
 	  fi; \

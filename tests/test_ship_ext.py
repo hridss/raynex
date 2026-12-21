@@ -508,15 +508,15 @@ class BannerPlaceTest(unittest.TestCase):
 
 
 class ShellBgTaskIds(unittest.TestCase):
-    """出壳（cmd_shell）改成占位包名时后台任务标识前缀跟着换：make 时包名（缺省 local.s2arm.app，runtime/build.mk）写的 <包名>.onphonepack.*
+    """出壳（cmd_shell）改成占位包名时后台任务标识前缀跟着换：make 时包名（缺省 local.hrids.app，runtime/build.mk）写的 <包名>.onphonepack.*
     若停在旧前缀，组装 / 装机从占位名再改名时前缀对不上、永远换不过来（真机「继续处理任务注册不了」）。期望手写；写完 Info.plist 后 retarget 处截停读 plist"""
     def test_bgtask_prefix_follows_placeholder(self):
         import argparse
         from pack import ship_ext
         with tempfile.TemporaryDirectory() as d:
             app = Path(d) / "Raynex.app"; app.mkdir()
-            (app / "Info.plist").write_bytes(plistlib.dumps({"CFBundleExecutable": "Raynex", "CFBundleIdentifier": "local.s2arm.app",
-                "BGTaskSchedulerPermittedIdentifiers": ["local.s2arm.app.onphonepack.*", "other.vendor.task", "local.s2arm.appx.y"]}))
+            (app / "Info.plist").write_bytes(plistlib.dumps({"CFBundleExecutable": "Raynex", "CFBundleIdentifier": "local.hrids.app",
+                "BGTaskSchedulerPermittedIdentifiers": ["local.hrids.app.onphonepack.*", "other.vendor.task", "local.hrids.appx.y"]}))
             (app / "Raynex").write_bytes(b"\xcf\xfa\xed\xfe" + bytes(60))
             seen = {}
             class Stop(Exception): pass
@@ -527,7 +527,7 @@ class ShellBgTaskIds(unittest.TestCase):
             got = seen["info"]
             self.assertEqual(got["CFBundleIdentifier"], "dev.hrids.shell")
             self.assertEqual(got["BGTaskSchedulerPermittedIdentifiers"],
-                             ["dev.hrids.shell.onphonepack.*", "other.vendor.task", "local.s2arm.appx.y"])
+                             ["dev.hrids.shell.onphonepack.*", "other.vendor.task", "local.hrids.appx.y"])
             self.assertEqual((got["CFBundleExecutable"], got["CFBundleDisplayName"]), ("Raynex", "Raynex"))
 
 

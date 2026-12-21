@@ -7,7 +7,7 @@
      「独立 App」出法（一 App 一游戏）程序在 App 包里、随安装验签，照样能玩——默认出法据此改成独立 App（install.chosen_layout）。
      缺哪几项权限逐条列「中文名（技术名）——后果」，并给一段可一键复制、直接发给证书发放人的话（requestText）。
   ② 包名取描述文件的；通配（TEAM.*）→ io.hrids.games.<小写团队号>（同 Apple ID 模式的算法）；权限 = 描述文件允许的 ∩ Raynex 要的。
-     独立 App 按款另起包名（bundle_id(profile, gid)）：通配 → io.hrids.games.<团队>.<程序号 16 位小写>，前缀通配 com.x.* → com.x.s2arm.<程序号>，显式 → 只有它那一个
+     独立 App 按款另起包名（bundle_id(profile, gid)）：通配 → io.hrids.games.<团队>.<程序号 16 位小写>，前缀通配 com.x.* → com.x.hrids.<程序号>，显式 → 只有它那一个
   ③ 两端都用 rcodesign（apple-codesign，MPL-2.0，官方发布件、SHA-256 钉在下面）直接读 p12 签名：不进钥匙串、不要 Xcode。
      rcodesign 读不了新式（PBES2 / AES）加密的 p12，导入时规整成老式（3DES）再存：Mac 用系统自带 openssl（LibreSSL），Windows 用 .NET；
      私钥只经管道、不落明文，规整后的 p12 仍用原密码加密。
@@ -189,9 +189,9 @@ def iso_date(s):
 
 
 def bundle_id(profile, gid=None, keep=False):
-    """包名 → (包名, 能不能自己定)：描述文件的 application-identifier 去掉前缀；通配 * → io.hrids.games.<小写团队号>（同 Apple ID 模式）；前缀通配 com.x.* → com.x.s2arm。
+    """包名 → (包名, 能不能自己定)：描述文件的 application-identifier 去掉前缀；通配 * → io.hrids.games.<小写团队号>（同 Apple ID 模式）；前缀通配 com.x.* → com.x.hrids。
     gid（独立 App，一 App 一游戏）：通配 → io.hrids.games.<小写团队号>.<程序号 16 位小写>（install.app_bundle_id，不用前 8 位：前 8 位会撞）；
-    前缀通配 → com.x.s2arm.<程序号小写>；显式描述文件只有它那一个包名（第二个 False：通用壳与各款独立 App 都只能用它，装一个顶掉另一个）。
+    前缀通配 → com.x.hrids.<程序号小写>；显式描述文件只有它那一个包名（第二个 False：通用壳与各款独立 App 都只能用它，装一个顶掉另一个）。
     keep（#2714，只对显式描述文件的独立 App 起作用）：保留组装时的原包名 io.hrids.games.app.<程序号小写>（ipa.standalone_bundle），签名里的 App ID 跟着写成
     「团队号.原包名」（entitlements 按 bid 拼）——同主流签名工具的做法，各款包名不同、能同时装；和描述文件对不上，照规则验签的设备会拒（装机失败照实报）。
     调用方在同一次出多款、或这款已按原包名装在手机上时才给（install.keep_app_bundle）；只出一款维持只用描述文件那一个包名"""
@@ -203,7 +203,7 @@ def bundle_id(profile, gid=None, keep=False):
     if rest == "*":
         return (app_bundle_id(team, gid) if gid else container_bundle_id(team)), True
     if rest.endswith(".*"):
-        return rest[:-1] + "s2arm" + (f".{gid.lower()}" if gid else ""), True
+        return rest[:-1] + "hrids" + (f".{gid.lower()}" if gid else ""), True
     if gid and keep:
         from ipa import standalone_bundle
         return standalone_bundle(gid), True

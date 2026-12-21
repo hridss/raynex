@@ -16,12 +16,12 @@ logs = []
 for a in sys.argv[2:]:
     logs += [a] if os.path.isfile(a) else glob.glob(os.path.join(a, 'host.log')) + glob.glob(os.path.join(a, '*', 'host.log'))
 # 不给目录时只收正式局（10-22 维护者：共享收集目录只能由收集器从正式局里收；当天塞尔达两次因实验局产物流进共享收集目录被污染）：
-#   job.env 里 BUNDLE=io.s2arm-exp.*（ipa.sh 私有产物根的实验身份，sched submit --pkg）的作业跳过；要收实验局就显式把局目录作参数给本脚本
+#   job.env 里 BUNDLE=io.hrids-exp.*（ipa.sh 私有产物根的实验身份，sched submit --pkg）的作业跳过；要收实验局就显式把局目录作参数给本脚本
 def formal(jobdir):
     try: e = open(os.path.join(jobdir, 'job.env'), encoding='utf-8', errors='replace').read()
     except OSError: return False
     m = re.search(r'^BUNDLE=(.*)$', e, re.M)
-    return bool(m) and not m.group(1).strip().strip("'\"").startswith('io.s2arm-exp.')
+    return bool(m) and not m.group(1).strip().strip("'\"").startswith('io.hrids-exp.')
 if len(sys.argv) <= 2:
     logs = [lg for jd in glob.glob(os.path.join(SD, 'jobs', G + '_*')) if formal(jd) for lg in glob.glob(os.path.join(jd, 'out_*', 'host.log'))]
 

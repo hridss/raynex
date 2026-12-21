@@ -1,7 +1,7 @@
 # 真机交互运行器（XCUITest）：按包名附着别的 App、按无障碍标识点控件、按坐标单指点按。用法见 tools/xcui/README.md；工程由 xcodegen 生成，不入库
 name: S2AXCUI
 options:
-  bundleIdPrefix: com.s2arm.xcui
+  bundleIdPrefix: com.hrids.xcui
   deploymentTarget:
     iOS: "17.0"
 settings:

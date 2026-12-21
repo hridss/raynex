@@ -2201,7 +2201,7 @@ class WidgetSignTests(unittest.TestCase):
         # 本机还没有两个包名的描述文件：每个都是「先签 → 退出码 3 → 申请 → 再签」，扩展先、主程序后
         self.assertEqual(self.plain(), [("dev_sign.py", "io.hrids.games.abc.widget"), ("ensure_profile.sh", "io.hrids.games.abc.widget"), ("dev_sign.py", "io.hrids.games.abc.widget"),
                                         ("dev_sign.py", "io.hrids.games.abc"), ("ensure_profile.sh", "io.hrids.games.abc"), ("dev_sign.py", "io.hrids.games.abc")])
-        group = ["group.s2arm.widget.TEAM1"]
+        group = ["group.hrids.widget.TEAM1"]
         self.assertEqual(self.runs[4]["ents"], {"com.apple.developer.kernel.increased-memory-limit": True, "com.apple.security.application-groups": group})
         self.assertEqual(self.runs[1]["ents"], {"com.apple.security.application-groups": group}, "扩展只带共享组，不带内存上限")
         self.assertIn("--extension", self.runs[2]["args"]); self.assertNotIn("--extension", self.runs[5]["args"])

@@ -153,7 +153,7 @@ def main() -> int:
         (app / "Probe").write_bytes(macho())
         (frameworks / "Probe.dylib").write_bytes(macho(True))
         (app / "Info.plist").write_bytes(plistlib.dumps({
-            "CFBundleExecutable": "Probe", "CFBundleIdentifier": "local.s2arm.w5probe",
+            "CFBundleExecutable": "Probe", "CFBundleIdentifier": "local.hrids.w5probe",
             "CFBundleName": "W5 Probe", "CFBundlePackageType": "APPL",
             "CFBundleVersion": "1", "CFBundleShortVersionString": "1.0",
             "MinimumOSVersion": "15.0"}))

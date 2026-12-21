@@ -20,7 +20,7 @@ static void clear_environment(void) {
 }
 
 static int reload_checks(BOOL explicit) {
-    NSString *suite = [@"local.s2arm.settings-reload." stringByAppendingString:NSUUID.UUID.UUIDString];
+    NSString *suite = [@"local.hrids.settings-reload." stringByAppendingString:NSUUID.UUID.UUIDString];
     NSUserDefaults *defaults = [[NSUserDefaults alloc] initWithSuiteName:suite];
     [defaults setObject:@"1.5" forKey:keys[0]];
     [defaults setObject:@"Fxaa" forKey:keys[1]];
@@ -117,7 +117,7 @@ int main(int argc, char **argv) {
             return reload_checks(!strcmp(argv[2], "--reload-explicit"));
         if (argc != 2) return 2;
         {
-            NSString *suite = [@"local.s2arm.ldn." stringByAppendingString:NSUUID.UUID.UUIDString];
+            NSString *suite = [@"local.hrids.ldn." stringByAppendingString:NSUUID.UUID.UUIDString];
             NSUserDefaults *d = [[NSUserDefaults alloc] initWithSuiteName:suite];
             const char *ldn[] = {"S2A_LDN_SERVER", "S2A_LDN_RELAY", "S2A_LDN_LISTEN"};
             for (int i = 0; i < 3; i++) unsetenv(ldn[i]);
@@ -152,7 +152,7 @@ int main(int argc, char **argv) {
         }
         {   // 游戏内亮度：按款偏好 S2ABrightness（0–1，字符串）→ 起局导出 S2A_BRIGHTNESS；没选过 = 跟随系统不导出；显式启动环境优先。
             //   期望手算，不依赖被测实现：存 0.85 就该是 0.85；存无效值应清除并回退不导出。
-            NSString *suite = [@"local.s2arm.settings-brightness." stringByAppendingString:NSUUID.UUID.UUIDString];
+            NSString *suite = [@"local.hrids.settings-brightness." stringByAppendingString:NSUUID.UUID.UUIDString];
             NSUserDefaults *d = [[NSUserDefaults alloc] initWithSuiteName:suite];
             clear_environment(); [d removeObjectForKey:@"S2ABrightness"];
             s2a_ios_apply_graphics_settings(d);
@@ -168,7 +168,7 @@ int main(int argc, char **argv) {
             clear_environment(); [d removePersistentDomainForName:suite];
         }
         {   // 开着社区宽屏 / 自适应满屏补丁（11-12）：S2Arm 满屏让开（S2A_WIDESCREEN=0）；只开别类补丁不动；显式给了 S2A_WIDESCREEN 的照它
-            NSString *suite = [@"local.s2arm.settings-cpws." stringByAppendingString:NSUUID.UUID.UUIDString];
+            NSString *suite = [@"local.hrids.settings-cpws." stringByAppendingString:NSUUID.UUID.UUIDString];
             NSUserDefaults *d = [[NSUserDefaults alloc] initWithSuiteName:suite];
             clear_environment(); [d setObject:@[@"gfx:a", @"wsauto:fam"] forKey:@"S2ACommunityPatches"]; s2a_ios_apply_graphics_settings(d);
             check(getenv("S2A_WIDESCREEN") && !strcmp(getenv("S2A_WIDESCREEN"), "0"), @"开着自适应满屏 → S2A_WIDESCREEN=0");
@@ -239,7 +239,7 @@ int main(int argc, char **argv) {
         BOOL stray = NO; for (NSDictionary *spec in plist[@"PreferenceSpecifiers"]) if ([spec[@"Key"] isEqual:@"S2AFps60"] || [spec[@"Key"] isEqual:@"S2AWidescreen"]) stray = YES;
         check(!stray, @"系统设置里没有满屏 / 60 帧开关（只在 App 内设置页）");
 
-        NSString *suiteA = [@"local.s2arm.settings-test." stringByAppendingString:NSUUID.UUID.UUIDString];
+        NSString *suiteA = [@"local.hrids.settings-test." stringByAppendingString:NSUUID.UUID.UUIDString];
         NSString *suiteB = [suiteA stringByAppendingString:@".other-app"];
         NSUserDefaults *a = [[NSUserDefaults alloc] initWithSuiteName:suiteA];
         NSUserDefaults *b = [[NSUserDefaults alloc] initWithSuiteName:suiteB];
@@ -352,7 +352,7 @@ int main(int argc, char **argv) {
         {   // 11-27 逐款缺省的根：玩家一项都没选过时，画面五项（渲染倍率 / 抗锯齿 / 画质提升 / 帧率上限 / 档位）与帧率档一个都不写进环境，
             //   交宿主按「逐款缺省 → 定义表缺省」定（runtime/src/gdefaults.c s2a_game_defaults_apply 未设才写）；选过的（含选回全局缺省值）照写。
             //   期望手写；用改前的 settings.m 跑，前一项不通过（原先没选过也写 1 / None / Bilinear / 0 / 0）
-            NSString *suite = [@"local.s2arm.settings-unchosen." stringByAppendingString:NSUUID.UUID.UUIDString];
+            NSString *suite = [@"local.hrids.settings-unchosen." stringByAppendingString:NSUUID.UUID.UUIDString];
             NSUserDefaults *u = [[NSUserDefaults alloc] initWithSuiteName:suite];
             clear_environment(); unsetenv("S2A_FPS_PICK");
             s2a_ios_apply_graphics_settings(u);
@@ -581,7 +581,7 @@ int main(int argc, char **argv) {
             check([@"fps60\t1\t# 默认开：来源 社区帧率补丁，逻辑速度同局 A/B 绿（ρ 1.00、q 1.00，2026-11-20）\n" writeToFile:caps atomically:YES encoding:NSUTF8StringEncoding error:nil], @"fps60 1 清单写进包目录");   // 11-11：验证过的来源清单才写 1，立刻重启才有东西可撤
             NSUserDefaults *std = NSUserDefaults.standardUserDefaults; [std removeObjectForKey:@"S2AFps60"]; [std removeObjectForKey:@"S2AFps60Manual"];
             // 先清空设置页的登记表（进程级，前面 ⓓ 登记过 S2A_FPS60=1）：否则旧实现②会因为登记表里恰好是 1 被撤掉而碰巧过
-            NSString *empty = [@"local.s2arm.settings-p180." stringByAppendingString:NSUUID.UUID.UUIDString];
+            NSString *empty = [@"local.hrids.settings-p180." stringByAppendingString:NSUUID.UUID.UUIDString];
             s2a_ios_reapply_graphics_settings([[NSUserDefaults alloc] initWithSuiteName:empty]); [[NSUserDefaults new] removePersistentDomainForName:empty];
             clear_environment(); unsetenv("DM_PRESENT_INTERVAL");
             NSString *(^val)(void) = ^{ const char *e = getenv("S2A_FPS60"); return e ? @(e) : @"未设"; };

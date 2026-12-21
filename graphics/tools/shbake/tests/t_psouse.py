@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # 管线首用表收集器单测（graphics/tools/shbake/psouse.py）：约 0.1 秒，退出 0 = 全过。期望按规则手写，不跑被测实现推期望：
 #   作业 A（正式，包名 io.hrids.t）：f 键 k1 帧 40、b 键 k2 帧 7、一行坏格式（缺键编码）；作业 B（正式）：k1 帧 12（更早）、新 f 键 k3 帧 90；
-#   作业 C（实验，包名 io.s2arm-exp.t）：f 键 k4 帧 1——不收。表里原有 b 键 k5 帧 3（只增不减，留着）
+#   作业 C（实验，包名 io.hrids-exp.t）：f 键 k4 帧 1——不收。表里原有 b 键 k5 帧 3（只增不减，留着）
 #   → 表 = 3 b k5、7 b k2、12 f k1、90 f k3（按帧升序），4 条；再跑一遍表不变（原样「表 4 → 4」）
 import os, subprocess, sys, tempfile
 H = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -16,7 +16,7 @@ def job(name, bundle, lines):
     open(os.path.join(d, 'out_1', 'host.log'), 'w').write(''.join(f'[gal] {l}\n' for l in lines))
 job('t_1', 'io.hrids.t', [f'管线首用 v1 672 40 f {P1} 01-20ff', f'管线首用 v1 672 7 b {P2} -ff-ff-a2', f'管线首用 v1 672 9 f {P1}'])
 job('t_2', "'io.hrids.t'", [f'管线首用 v1 672 12 f {P1} 01-20ff', f'管线首用 v1 672 90 f {P1} 02-20ff'])
-job('t_3', 'io.s2arm-exp.t', [f'管线首用 v1 672 1 f {P1} 03-20ff'])
+job('t_3', 'io.hrids-exp.t', [f'管线首用 v1 672 1 f {P1} 03-20ff'])
 os.makedirs(os.path.join(T, 'col', 't'))
 open(os.path.join(T, 'col', 't', 'pso_use.tsv'), 'w').write(f'# 旧表\n3\tb\t{P1}\t05-20ff\n')
 env = dict(os.environ, S2A_SHCOLLECT=os.path.join(T, 'col'), S2A_SCHED_DIR=os.path.join(T, 'sched'))

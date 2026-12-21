@@ -59,7 +59,7 @@ class Parse(unittest.TestCase):
 
     def test_bundle_id(self):
         # 通配 * → io.hrids.games.<小写团队号>（同 Apple ID 模式）；前缀通配 → 前缀 + s2arm；明确的 → 原样
-        cases = {f"{TEAM}.*": ("io.hrids.games.abcde12345", True), f"{TEAM}.com.foo.*": ("com.foo.s2arm", True), f"{TEAM}.com.foo.bar": ("com.foo.bar", False)}
+        cases = {f"{TEAM}.*": ("io.hrids.games.abcde12345", True), f"{TEAM}.com.foo.*": ("com.foo.hrids", True), f"{TEAM}.com.foo.bar": ("com.foo.bar", False)}
         for appid, want in cases.items():
             with self.subTest(appid=appid):
                 self.assertEqual(devcert.bundle_id(devcert.parse_profile(profile(appid))), want)
@@ -67,7 +67,7 @@ class Parse(unittest.TestCase):
     def test_standalone_bundle_id(self):
         # 独立 App 按款（0.6.3）：通配 → io.hrids.games.<小写团队号>.<完整 16 位程序号小写>；前缀通配 → 前缀 + s2arm.<程序号>；显式 → 只有它那一个（False = 定不了）
         gid = "0100ABCD0000E000"
-        cases = {f"{TEAM}.*": ("io.hrids.games.abcde12345.0100abcd0000e000", True), f"{TEAM}.com.foo.*": ("com.foo.s2arm.0100abcd0000e000", True),
+        cases = {f"{TEAM}.*": ("io.hrids.games.abcde12345.0100abcd0000e000", True), f"{TEAM}.com.foo.*": ("com.foo.hrids.0100abcd0000e000", True),
                  f"{TEAM}.com.foo.bar": ("com.foo.bar", False)}
         for appid, want in cases.items():
             with self.subTest(appid=appid):
@@ -81,7 +81,7 @@ class Parse(unittest.TestCase):
         self.assertEqual(devcert.bundle_id(explicit, gid, keep=True), ("io.hrids.games.app.0100abcd0000e000", True))
         self.assertEqual(devcert.entitlements(explicit, "io.hrids.games.app.0100abcd0000e000")["application-identifier"], f"{TEAM}.io.hrids.games.app.0100abcd0000e000")
         self.assertEqual(devcert.bundle_id(explicit, keep=True), ("com.foo.bar", False))
-        for appid, want in ((f"{TEAM}.*", ("io.hrids.games.abcde12345.0100abcd0000e000", True)), (f"{TEAM}.com.foo.*", ("com.foo.s2arm.0100abcd0000e000", True))):
+        for appid, want in ((f"{TEAM}.*", ("io.hrids.games.abcde12345.0100abcd0000e000", True)), (f"{TEAM}.com.foo.*", ("com.foo.hrids.0100abcd0000e000", True))):
             with self.subTest(appid=appid):
                 self.assertEqual(devcert.bundle_id(devcert.parse_profile(profile(appid)), gid, keep=True), want)
 

@@ -8,7 +8,7 @@ DEST='generic/platform=iOS'; REG=(); [ -n "$UDID" ] && { DEST="${S2A_PROFILE_DES
 # 工程是 pack/prov/ 里的现成模板（10-26 起；原来每次现跑 xcodegen 生成，用户机没有 Homebrew / xcodegen，新款第一次出包签名必挂）：
 #   模板 = 同一份 xcodegen 规格（name Prov、iOS 17.0、application、UILaunchScreen、自动签名、CODE_SIGN_ENTITLEMENTS app.entitlements）生成的工程，包名 / 团队号留占位 S2ABID / S2ATEAM，这里替换
 # S2A_PROFILE_NEED_UDIDS（我方测试设备，pack/ipa_tail.py 给）：本包名的开发描述文件缺其中任一台 → 先移到 <产物根>/.stale_profiles/（不删），
-#   不移的话 Xcode 认旧的还有效、不重申（11-07 实测：io.s2arm-exp.d2r 旧 46 台，直接跑 7 秒没换；移走后重申得 61 台含 Duo）。重申按账号现有登记设备出，不用插手机
+#   不移的话 Xcode 认旧的还有效、不重申（11-07 实测：io.hrids-exp.d2r 旧 46 台，直接跑 7 秒没换；移走后重申得 61 台含 Duo）。重申按账号现有登记设备出，不用插手机
 if [ -n "${S2A_PROFILE_NEED_UDIDS:-}" ]; then
   SD=${S2A_ROOTS:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/roots}/.stale_profiles
   IFS=: read -r -a PDS <<< "${S2A_PROFILE_DIRS:-$HOME/Library/MobileDevice/Provisioning Profiles:$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles}"

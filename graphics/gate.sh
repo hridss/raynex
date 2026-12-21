@@ -840,7 +840,7 @@ if has "$RUNG" shbake_net; then rcof seen; r=$?; reg $r "seen 记录：$(tail -1
 if has "$RUNG" metal; then rcof air_cache; ac=$?; acc=$(tail -1 "$LOG/air_cache.log")
 else ac=0; acc=".air 缓存命中：本批没改到 graphics/metal，不跑"; fi
 rcof fbrvars; fv=$?; fvc=$(tail -1 "$LOG/fbrvars.log")   # 读帧缓冲变体请求收集：真日志行收进表、并集去重、坏行不收、只收正式局
-# 特化管线表收集（specpipe.py）：v2 / b2 行收、坏行不收；不给目录时只收正式局（实验局 BUNDLE=io.s2arm-exp.* 跳过）
+# 特化管线表收集（specpipe.py）：v2 / b2 行收、坏行不收；不给目录时只收正式局（实验局 BUNDLE=io.hrids-exp.* 跳过）
 rcof specpipe; sp=$?; spc=$(tail -1 "$LOG/specpipe.log")
 if has "$RUNG" track_c; then
 tr=$(grep -o 't_track：[0-9]* 项，失败 [0-9]*' "$LOG/track.log" | tail -1)

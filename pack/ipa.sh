@@ -41,8 +41,8 @@ source "$R/tools/plock.sh"
 plock_take "$PL" 0 || { echo "$G 同提交 $C 已有出包在跑（pid $(plock_holder "$PL")），等它出完复用"
   plock_take "$PL" 2400 || { echo "【红】$G 同提交 $C 已有出包（pid $(plock_holder "$PL")）跑了 2400 秒还没完，不等了"; exit 1; }; }
 PL_PID=$PLOCK_PID; trap 'plock_release "$PL_PID"' EXIT
-# 应用身份按根定（10-21 维护者：实验包用独立身份、不得覆盖正式款）：共享根 = 正式款 io.hrids.<款>；私有根 = 实验身份 io.s2arm-exp.<款>（本机有描述文件，显示名「<游戏名> S2Arm 实验」）
-if _root_identity_shared; then BID=io.hrids.$G; EXP=; else BID=io.s2arm-exp.$G; EXP=1; fi
+# 应用身份按根定（10-21 维护者：实验包用独立身份、不得覆盖正式款）：共享根 = 正式款 io.hrids.<款>；私有根 = 实验身份 io.hrids-exp.<款>（本机有描述文件，显示名「<游戏名> S2Arm 实验」）
+if _root_identity_shared; then BID=io.hrids.$G; EXP=; else BID=io.hrids-exp.$G; EXP=1; fi
 # 共享根只出正式包（测试出包线 10-23）：共享根的 pkg/ 就是正式包的位置，自签 / 改包名 / 改显示名的包会把它覆盖，一律报红
 # S2A_DISPLAY_NAME 已停用（11-04 维护者：显示名只从游戏自带 control.nacp 取，pack/display_name.py）：还设着的调用方报红，不静默忽略
 [ -z "${S2A_DISPLAY_NAME:-}" ] || { echo "【红】S2A_DISPLAY_NAME 已停用：显示名一律「<游戏自带名> S2Arm」（pack/display_name.py）；要区分的包用 S2A_DISPLAY_SUFFIX=<后缀>"; exit 1; }

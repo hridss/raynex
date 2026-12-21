@@ -2,7 +2,7 @@
 # Build the standalone workbench; device/team are always chosen by the caller.
 set -euo pipefail
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
-device= team= bundle=local.s2arm.inputlab install=0 launch=0 provisioning=0
+device= team= bundle=local.hrids.inputlab install=0 launch=0 provisioning=0
 while [ "$#" -gt 0 ]; do
     case "$1" in
         --device) device=${2:?missing device}; shift 2 ;;

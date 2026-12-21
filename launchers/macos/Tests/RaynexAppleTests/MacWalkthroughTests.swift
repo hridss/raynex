@@ -76,7 +76,7 @@ import TestPixels
 
     private func phone(_ device: String, _ name: String, kind: String?, by: PhoneOverview.InstalledBy?, installed: Bool = true, shellCurrent: Bool = true,
                        online: String? = "usb", cert: Bool? = nil, state: PhoneOverview.GameState? = nil, free: Bool = true) -> PhoneOverview.Phone {
-        var p = PhoneOverview.Phone(device: device, name: name, installed: installed, shellCurrent: shellCurrent, bundleId: installed ? "com.s2arm.app" : "",
+        var p = PhoneOverview.Phone(device: device, name: name, installed: installed, shellCurrent: shellCurrent, bundleId: installed ? "com.hrids.app" : "",
                                     signedAt: installed ? Date().addingTimeInterval(-86400) : nil, free: free,
                                     expiresAtEstimate: installed ? Date().addingTimeInterval(6 * 86400) : nil, online: .some(online), lastSeen: nil,
                                     signMode: by == .external ? .external : installed ? .appleId : nil,

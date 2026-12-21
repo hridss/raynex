@@ -53,7 +53,7 @@ class BundleTests(unittest.TestCase):
         self.root = Path(self.temp.name)
         self.app = self.root / 'template'
         self.app.mkdir()
-        self.info = {'CFBundleExecutable': 'Raynex', 'CFBundleIdentifier': 'local.s2arm.app',
+        self.info = {'CFBundleExecutable': 'Raynex', 'CFBundleIdentifier': 'local.hrids.app',
                      'CFBundleDisplayName': 'Raynex', 'UIDeviceFamily': [1, 2],
                      'UIFileSharingEnabled': True, 'Unknown': {'data': b'original', 'number': 7}}
         (self.app / 'Info.plist').write_bytes(plistlib.dumps(self.info))
@@ -198,7 +198,7 @@ class BundleTests(unittest.TestCase):
         x = self.app / 'PlugIns/RaynexWidget.appex'
         x.mkdir(parents=True)
         (x / 'RaynexWidget').write_bytes(b'original synthetic widget')
-        (x / 'Info.plist').write_bytes(plistlib.dumps({'CFBundleExecutable': 'RaynexWidget', 'CFBundleIdentifier': 'local.s2arm.app.widget'}))
+        (x / 'Info.plist').write_bytes(plistlib.dumps({'CFBundleExecutable': 'RaynexWidget', 'CFBundleIdentifier': 'local.hrids.app.widget'}))
         out = self.assemble(bundle_id='com.hrids.library')
         got = plistlib.loads((out / 'PlugIns/RaynexWidget.appex/Info.plist').read_bytes())
         self.assertEqual(got['CFBundleIdentifier'], 'com.hrids.library.widget')
@@ -210,7 +210,7 @@ class BundleTests(unittest.TestCase):
 
     def test_bgtask_identifiers_follow_main_bundle_id(self):
         # 手机出包后台任务（BGContinuedProcessingTask）只认 <主包名>.xxx：换主包名时旧前缀条目跟着换，别家前缀不动
-        info = dict(self.info, BGTaskSchedulerPermittedIdentifiers=['local.s2arm.app.onphonepack.*', 'other.vendor.task'])
+        info = dict(self.info, BGTaskSchedulerPermittedIdentifiers=['local.hrids.app.onphonepack.*', 'other.vendor.task'])
         (self.app / 'Info.plist').write_bytes(plistlib.dumps(info))
         bundle.update_metadata(self.app, {'CFBundleIdentifier': 'com.hrids.library'})
         self.assertEqual(self.read_info()['BGTaskSchedulerPermittedIdentifiers'],
@@ -218,16 +218,16 @@ class BundleTests(unittest.TestCase):
 
     def test_set_bundle_id_rules(self):
         # 改主包名唯一入口的规则（期望手写）：旧包名 + '.' 开头的换前缀；形似前缀（旧包名后不是点）、别家条目不动；没有该键不新增；包名不变不动
-        got = bundle.set_bundle_id({'CFBundleIdentifier': 'local.s2arm.app', 'CFBundleName': 'Raynex', 'BGTaskSchedulerPermittedIdentifiers':
-                                    ['local.s2arm.app.onphonepack.*', 'local.s2arm.appx.y', 'other.vendor.task']}, 'io.hrids.games.abcde12345.c0ffee')
+        got = bundle.set_bundle_id({'CFBundleIdentifier': 'local.hrids.app', 'CFBundleName': 'Raynex', 'BGTaskSchedulerPermittedIdentifiers':
+                                    ['local.hrids.app.onphonepack.*', 'local.hrids.appx.y', 'other.vendor.task']}, 'io.hrids.games.abcde12345.c0ffee')
         self.assertEqual(got, {'CFBundleIdentifier': 'io.hrids.games.abcde12345.c0ffee', 'CFBundleName': 'Raynex', 'BGTaskSchedulerPermittedIdentifiers':
-                               ['io.hrids.games.abcde12345.c0ffee.onphonepack.*', 'local.s2arm.appx.y', 'other.vendor.task']})
+                               ['io.hrids.games.abcde12345.c0ffee.onphonepack.*', 'local.hrids.appx.y', 'other.vendor.task']})
         self.assertEqual(bundle.set_bundle_id({'CFBundleIdentifier': 'a.b'}, 'c.d'), {'CFBundleIdentifier': 'c.d'})
         same = {'CFBundleIdentifier': 'a.b', 'BGTaskSchedulerPermittedIdentifiers': ['a.b.t']}
         self.assertEqual(bundle.set_bundle_id(dict(same), 'a.b'), same)
 
     def test_ipa_exp_id_bgtask_prefix_follows_bundle_id(self):
-        # tools/ipa_exp_id.py 改实验身份 io.s2arm-exp.<款> 时后台任务标识前缀跟着换（期望手写）；进程内跑，第一次 dev_sign 子进程处截停读 Info.plist
+        # tools/ipa_exp_id.py 改实验身份 io.hrids-exp.<款> 时后台任务标识前缀跟着换（期望手写）；进程内跑，第一次 dev_sign 子进程处截停读 Info.plist
         import importlib.util, unittest.mock as um
         spec = importlib.util.spec_from_file_location('ipa_exp_id_under_test', ROOT / 'tools/ipa_exp_id.py')
         tool = importlib.util.module_from_spec(spec); spec.loader.exec_module(tool)
@@ -246,8 +246,8 @@ class BundleTests(unittest.TestCase):
                 um.patch.object(tool.subprocess, 'run', run), self.assertRaises(Stop):
             tool.main()
         got = seen['info']
-        self.assertEqual(got['CFBundleIdentifier'], 'io.s2arm-exp.demo')
-        self.assertEqual(got['BGTaskSchedulerPermittedIdentifiers'], ['io.s2arm-exp.demo.onphonepack.*', 'other.vendor.task', 'io.hrids.demox.y'])
+        self.assertEqual(got['CFBundleIdentifier'], 'io.hrids-exp.demo')
+        self.assertEqual(got['BGTaskSchedulerPermittedIdentifiers'], ['io.hrids-exp.demo.onphonepack.*', 'other.vendor.task', 'io.hrids.demox.y'])
         self.assertEqual((got['CFBundleExecutable'], got['CFBundleDisplayName']), ('Raynex', 'Demo Exp'))
 
     def test_identity_cannot_be_overridden_by_optional_metadata(self):

@@ -1986,8 +1986,8 @@ def bundle_mod(c):
 
 
 def widget_group(team_id):
-    """小组件与主程序共用的 App Group：全苹果唯一，按团队号区分（壳里写的 group.s2arm.widget 是给侧载工具改名用的占位；运行时按前缀认）"""
-    return f"group.s2arm.widget.{team_id}"
+    """小组件与主程序共用的 App Group：全苹果唯一，按团队号区分（壳里写的 group.hrids.widget 是给侧载工具改名用的占位；运行时按前缀认）"""
+    return f"group.hrids.widget.{team_id}"
 
 
 def widget_prepare(c, app, bid, devcert=False):
@@ -2038,7 +2038,7 @@ def sign_with_apple_id(c, app, team, bid, ents, udid, log, steps, vision=False, 
     """Apple ID 模式：按玩家 Xcode 账号申请开发描述文件（ensure_profile.sh）再用钥匙串身份签（dev_sign.py）。
     vision：目标是 Apple Vision Pro（按 iPad 兼容装）——申请描述文件的目标写 id=<UDID>，让 Xcode 自己认平台与「Designed for iPad」变体、登记这台设备
     （原样写 platform=iOS 会找不到这台；理论支持、未真机验证）。
-    widget：带主屏小组件扩展——主程序与扩展各申请一份描述文件（扩展包名 <主包名>.widget，两边都带共享组 group.s2arm.widget.<团队号>），
+    widget：带主屏小组件扩展——主程序与扩展各申请一份描述文件（扩展包名 <主包名>.widget，两边都带共享组 group.hrids.widget.<团队号>），
     先签扩展再签主程序；其中任何一步不成（免费账号包名额度 9120、个人团队不给共享组等）→ 去掉扩展、按原来的权限重签，黄字说原因"""
     if widget:
         try:
@@ -3542,7 +3542,7 @@ def installed_s2arm(c, ph):
 
 # 独立 App 的包名形状（app_bundle_id、devcert.bundle_id 前缀通配那支、导出未签名包的 ipa.standalone_bundle）：只给没有 S2AKind 的老包兜底（新包按 Info.plist 的
 #   S2AKind 认，见 installed_s2arm_on）。后面最多再接两段：撞号自动换的「.s2」（ALT_BUNDLE_SUFFIX）、AltStore / SideStore 签时接的「.团队号」，两段都在也认
-STANDALONE_BID = re.compile(r"(?:io\.hrids\.games\.[a-z0-9]+\.[0-9a-f]{16}|.+\.s2arm\.[0-9a-f]{16})(?:\.[a-z0-9]+){0,2}")
+STANDALONE_BID = re.compile(r"(?:io\.hrids\.games\.[a-z0-9]+\.[0-9a-f]{16}|.+\.(?:s2arm|hrids)\.[0-9a-f]{16})(?:\.[a-z0-9]+){0,2}")
 SHELL_BRANDS = ("Raynex", "S2Arm")   # 通用壳 / 多款容器的主屏名带品牌名（新版本 Raynex，旧版本 S2Arm——旧设备上装着的壳还要认）；独立 App 的主屏名是纯游戏名（ship_ext ascii_display_name brand=False）
 
 

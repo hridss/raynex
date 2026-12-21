@@ -27,7 +27,7 @@ index e57ce3204b37d148268e7bc9a4c7f4a8d24a341c..b85cf17c5b99425d78f247350193cbb8
 +        // (the game never sees it). The swap is the one commit point; ExtraData0 is then written from the pending file. If that fails, or the
 +        // process dies first, the next mount or commit finds the pending file and applies it only when the committed directory carries its token
 +        // (= the swap happened), so a later mount never copies the old ExtraData0 over the new extra data.
-+        private const string TokenAttr = "com.s2arm.save.commit", PendingExtra = ".s2a_extra_pending";
++        private const string TokenAttr = "com.hrids.save.commit", PendingExtra = ".s2a_extra_pending";
 +        private const int TokenSize = 16;
 +
          private SharedRef<ISaveDataFileSystem> _base;

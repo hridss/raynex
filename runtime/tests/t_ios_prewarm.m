@@ -49,7 +49,7 @@ int main(int argc, char **argv) {
         void (*release)(void) = dlsym(RTLD_DEFAULT, "s2a_vaguard_open");
         CHECK(release != NULL); release();
         settings = [[NSUserDefaults alloc] initWithSuiteName:
-            [@"local.s2arm.prewarm." stringByAppendingString:NSUUID.UUID.UUIDString]];
+            [@"local.hrids.prewarm." stringByAppendingString:NSUUID.UUID.UUIDString]];
         [settings setVolatileDomain:@{@"S2AResolutionScale": @"1.5"} forName:NSArgumentDomain];
         CHECK(getenv("S2A_RES_SCALE") == NULL);
         // host_main now always defers iOS for the initial loading screen.

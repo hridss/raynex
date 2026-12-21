@@ -43,7 +43,7 @@ import XCTest
         // 出包成功：完成页（游戏、用时、画面模式、IPA / 资源包大小、包号、各阶段用时、装机三步）
         let out = temp.appendingPathComponent("out"); let app = out.appendingPathComponent("Payload/Raynex.app")
         try FileManager.default.createDirectory(at:app, withIntermediateDirectories:true)
-        try PropertyListSerialization.data(fromPropertyList:["CFBundleIdentifier":"com.s2arm.t", "S2AGraphicsMode":"direct", "S2ABuildID":"5b2552318-1c322069"], format:.xml, options:0).write(to:app.appendingPathComponent("Info.plist"))
+        try PropertyListSerialization.data(fromPropertyList:["CFBundleIdentifier":"com.hrids.t", "S2AGraphicsMode":"direct", "S2ABuildID":"5b2552318-1c322069"], format:.xml, options:0).write(to:app.appendingPathComponent("Info.plist"))
         let zip = Process(); zip.executableURL = URL(fileURLWithPath:"/usr/bin/zip"); zip.currentDirectoryURL = out; zip.arguments = ["-qr", "t.ipa", "Payload"]; try zip.run(); zip.waitUntilExit()
         let pack = out.appendingPathComponent("t资源包"); try FileManager.default.createDirectory(at:pack, withIntermediateDirectories:true)
         try "romfs/a\t5000000000\tx\nshaders/b\t1200000000\ty\n".write(to:pack.appendingPathComponent("index.tsv"), atomically:true, encoding:.utf8)

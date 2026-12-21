@@ -173,8 +173,8 @@ def cmd_shell(a):
         ent = Path(a.entitlements or REPO / "pack/app.entitlements")
         wx = widget_ext.appexes(r)
         with tempfile.TemporaryDirectory() as t:   # 在包外签单个文件：不生成 _CodeSignature（壳是未签名模板，整包签名留给玩家的侧载工具）
-            # 带主屏小组件的壳（11-16）：主程序与扩展都声明共享组 group.s2arm.widget——侧载工具（AltStore / SideStore / Windows 的 plumesign）
-            #   按签名里的权限注册共享组（改名成 group.s2arm.widget.<团队号>）。pack/app.entitlements 不加：Mac「装到 iPhone」按它申请描述文件，
+            # 带主屏小组件的壳（11-16）：主程序与扩展都声明共享组 group.hrids.widget——侧载工具（AltStore / SideStore / Windows 的 plumesign）
+            #   按签名里的权限注册共享组（改名成 group.hrids.widget.<团队号>）。pack/app.entitlements 不加：Mac「装到 iPhone」按它申请描述文件，
             #   全苹果唯一的组名不能让每个玩家都去注册同一个
             if wx:
                 merged = plistlib.loads(ent.read_bytes()); merged.update(plistlib.loads((REPO / "pack/widget.entitlements").read_bytes()))

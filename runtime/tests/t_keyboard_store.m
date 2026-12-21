@@ -21,7 +21,7 @@ static NSString *json(const s2a_input_config *c) {
 }
 static BOOL same(const s2a_input_config *a, const s2a_input_config *b) { return [json(a) isEqualToString:json(b)]; }
 static NSUserDefaults *suite(NSMutableArray *names) {
-    NSString *n = [@"local.s2arm.kbd-store." stringByAppendingString:NSUUID.UUID.UUIDString];
+    NSString *n = [@"local.hrids.kbd-store." stringByAppendingString:NSUUID.UUID.UUIDString];
     [names addObject:n]; return [[NSUserDefaults alloc] initWithSuiteName:n];
 }
 

@@ -14,7 +14,7 @@ namespace S2A.Apple.SaveCommit
         private const uint RenameSwap = 0x2;           // renamex_np RENAME_SWAP
         private const int ONonBlock = 0x4, ONoFollow = 0x100, ODirectory = 0x100000, FFullFsync = 51, SIfMt = 0xF000, SIfReg = 0x8000;
         private const int EIo = 5, EInval = 22, ENotTy = 25, ERange = 34, ENotSup = 45, ENoAttr = 93;
-        private const string TokenAttr = "com.s2arm.save.commit";
+        private const string TokenAttr = "com.hrids.save.commit";
 
         [LibraryImport("libc", SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
         private static partial int clonefile(string src, string dst, uint flags);

@@ -27,7 +27,7 @@
 // ---- 日志 ----
 static os_log_t g_log_obj(void) {
     static os_log_t l; static dispatch_once_t t;
-    dispatch_once(&t, ^{ l = os_log_create("com.s2arm.onphonePack", "shader"); });
+    dispatch_once(&t, ^{ l = os_log_create("com.hrids.onphonePack", "shader"); });
     return l;
 }
 #define SLOG(fmt, ...) os_log(g_log_obj(), fmt, ##__VA_ARGS__)
@@ -36,7 +36,7 @@ static os_log_t g_log_obj(void) {
 // 具名兜底日志子系统（onphonePack.shader.dFallback）
 static os_log_t g_fallback_log(void) {
     static os_log_t l; static dispatch_once_t t;
-    dispatch_once(&t, ^{ l = os_log_create("com.s2arm.onphonePack", "dFallback"); });
+    dispatch_once(&t, ^{ l = os_log_create("com.hrids.onphonePack", "dFallback"); });
     return l;
 }
 #define FLOG(fmt, ...) os_log_error(g_fallback_log(), fmt, ##__VA_ARGS__)
