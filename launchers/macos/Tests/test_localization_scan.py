@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class CommunityTranslationTest(unittest.TestCase):
     def test_community_translations(self):
-        entries = json.loads((ROOT / 'adapter/Sources/S2ArmAppleAdapter/Resources/Localizable.json').read_text())
+        entries = json.loads((ROOT / 'adapter/Sources/RaynexAppleAdapter/Resources/Localizable.json').read_text())
         actual = {entry['source']: entry['en'] for entry in entries}
         expected = {
             '社区资源': 'Community resources',
@@ -25,7 +25,7 @@ class CommunityTranslationTest(unittest.TestCase):
 
 
     def test_community_remaining_missing_literals(self):
-        entries = json.loads((ROOT / 'adapter/Sources/S2ArmAppleAdapter/Resources/Localizable.json').read_text())
+        entries = json.loads((ROOT / 'adapter/Sources/RaynexAppleAdapter/Resources/Localizable.json').read_text())
         actual = {entry['source']: entry['en'] for entry in entries}
         expected = {
             '宽屏': 'Widescreen',
@@ -55,9 +55,9 @@ class CommunityTranslationTest(unittest.TestCase):
                 self.assertEqual(actual.get(source), english)
 
     def test_community_has_no_missing_literal(self):
-        entries = json.loads((ROOT / 'adapter/Sources/S2ArmAppleAdapter/Resources/Localizable.json').read_text())
+        entries = json.loads((ROOT / 'adapter/Sources/RaynexAppleAdapter/Resources/Localizable.json').read_text())
         entries += scan.shared_entries(json.loads((ROOT.parent / 'shared/experience.v1.json').read_text()))
-        rows = scan.audit((ROOT / 'Sources/S2ArmLauncher/CommunityView.swift').read_text(), entries)
+        rows = scan.audit((ROOT / 'Sources/RaynexLauncher/CommunityView.swift').read_text(), entries)
         self.assertEqual([r['source'] for r in rows if r['status'] == 'missing'], [])
 
 
@@ -125,10 +125,10 @@ class ScannerTest(unittest.TestCase):
             self.assertIn('source/en string', result.stderr)
 
     def test_missing_inventory_matches_reviewed_baseline(self):
-        entries = json.loads((ROOT / 'adapter/Sources/S2ArmAppleAdapter/Resources/Localizable.json').read_text())
+        entries = json.loads((ROOT / 'adapter/Sources/RaynexAppleAdapter/Resources/Localizable.json').read_text())
         entries += scan.shared_entries(json.loads((ROOT.parent / 'shared/experience.v1.json').read_text()))
         sources = {str(path.relative_to(ROOT)): path.read_text()
-                   for path in sorted((ROOT / 'Sources/S2ArmLauncher').rglob('*.swift'))}
+                   for path in sorted((ROOT / 'Sources/RaynexLauncher').rglob('*.swift'))}
         baseline = json.loads((ROOT / 'Tests/localization_missing_baseline.json').read_text())
         self.assertEqual(scan.missing_inventory(sources, entries), baseline,
                          'New OR resolved localization gaps: review the exact baseline; do not auto-accept.')

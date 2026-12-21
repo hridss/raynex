@@ -27,8 +27,8 @@ public class Handler { private final java.util.ArrayDeque<Runnable> q=new java.u
  public void registerService(NsdServiceInfo s,int p,RegistrationListener l){service=s;listener=l;registers++;}
  public void unregisterService(RegistrationListener l){unregisters++;}}
 ''',
-'org/s2arm/android/LanDiscoveryBrowser.java': '''package org.s2arm.android; final class LanDiscoveryBrowser {static final String TYPE="_s2arm-ldn._tcp.";}''',
-'org/s2arm/android/PublisherProbe.java': '''package org.s2arm.android;
+'com/hrids/android/LanDiscoveryBrowser.java': '''package com.hrids.android; final class LanDiscoveryBrowser {static final String TYPE="_s2arm-ldn._tcp.";}''',
+'com/hrids/android/PublisherProbe.java': '''package com.hrids.android;
 import android.net.nsd.*; import android.os.Handler;
 public class PublisherProbe {
  static void check(boolean b,String why){if(!b)throw new AssertionError(why);}
@@ -62,7 +62,7 @@ with tempfile.TemporaryDirectory(prefix='s2a-lan-nsd-') as tmp:
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(body)
         paths.append(str(p))
-    source = ROOT / 'app/src/main/java/org/s2arm/android'
+    source = ROOT / 'app/src/main/java/com/hrids/android'
     subprocess.run([str(JAVAC), '-Xlint:all', '-Werror', '-d', str(out), *paths,
                     str(source / 'LanDiscoveryPublisher.java')], check=True)
-    subprocess.run([str(JAVA), '-cp', str(out), 'org.s2arm.android.PublisherProbe'], check=True, timeout=15)
+    subprocess.run([str(JAVA), '-cp', str(out), 'com.hrids.android.PublisherProbe'], check=True, timeout=15)

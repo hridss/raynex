@@ -37,7 +37,7 @@ class HostCacheTests(unittest.TestCase):
         subprocess.run(["clang", "-dynamiclib", "-o", str(mac / build.VAGUARD), str(lib)], check=True)
         (self.app / "Contents/Info.plist").write_text(
             '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleExecutable</key><string>s2arm-host</string>'
-            '<key>CFBundleIdentifier</key><string>org.s2arm.test</string><key>CFBundlePackageType</key><string>APPL</string></dict></plist>')
+            '<key>CFBundleIdentifier</key><string>com.hrids.test</string><key>CFBundlePackageType</key><string>APPL</string></dict></plist>')
         for lang in build.HOST_LANGS:   # 六张界面文字表（签名前放进去，签名封条才验得过）
             table = self.app / "Contents/Resources" / f"{lang}.lproj" / build.HOST_LPROJ
             table.parent.mkdir(parents=True, exist_ok=True)

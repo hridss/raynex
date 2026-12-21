@@ -934,7 +934,7 @@ public sealed partial class EnvironmentWindow
         if (game.Missing.Count > 0) return "files";
         if (game.NeedsKeys && catalog?.KeysReady != true) return "keys";
         if (exportQueue.Any(q => q.Game.Id == game.Id)) return "queued";
-        // 出包（单款或批量）在跑时别的款不挡、点了就排队，出完接着出（同 Mac S2ArmLauncherModel.export，「不许堵门」）；
+        // 出包（单款或批量）在跑时别的款不挡、点了就排队，出完接着出（同 Mac RaynexLauncherModel.export，「不许堵门」）；
         //   正在出的这款本身、别的作业锁着这款（装机只锁装的那款，导入 / 游戏库 / 释放空间锁全部）、环境检查中照旧挡
         if (LockedNow(game)) return "busy";
         return null;
@@ -2096,7 +2096,7 @@ public sealed partial class EnvironmentWindow
     }
 
     /// <summary>
-    /// 作业层认得出、玩家同意就能继续的停装码 → 续跑时带的参数（同 Mac S2ArmLauncherModel.confirmCodes）。
+    /// 作业层认得出、玩家同意就能继续的停装码 → 续跑时带的参数（同 Mac RaynexLauncherModel.confirmCodes）。
     /// 维护者 11-11：「玩家都主动点装机了……能认出的问题让用户确认，用户确认可以继续装，认不出的直接装」。
     /// container_would_drop：手机上别的电脑装的游戏这次带不上；save_backup_failed：覆盖前没能备份手机上的存档；container_stale：旧资源包要按新版重出。
     /// </summary>
@@ -2274,7 +2274,7 @@ public sealed partial class EnvironmentWindow
         if (await ConfirmInstallActionAsync("install.restore")) await RunPhoneJobAsync(game, "installRestore", "install.restore");
     }
 
-    /// <summary>换游戏库 setup 撞上认得出的风险 → 问玩家时带的参数（同 Mac S2ArmLauncherModel.libraryConfirmCodes）：
+    /// <summary>换游戏库 setup 撞上认得出的风险 → 问玩家时带的参数（同 Mac RaynexLauncherModel.libraryConfirmCodes）：
     /// library_in_cloud 选的文件夹在云盘同步目录里；library_folder_not_empty 文件夹里已有别的文件、又不是游戏库（S2Arm 只动自己建的文件）</summary>
     /// 同一张表（共享体验表 errors 的 accept；library_bad_format 带 accept_ui，由选盘页 LibraryDrivePicker 带 acceptFormat，不在这里问）
     private IReadOnlyDictionary<string, string> LibraryConfirmCodes => text.ConfirmFlags;

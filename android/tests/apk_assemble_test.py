@@ -3,7 +3,7 @@
 # Copyright 2026 S2Arm contributors
 """通用 App 的未签名 APK（engine_template.check_universal / apk_assemble.unsigned_copy / apk_sign.sign_file）：
 不要 SDK，合成 APK（手写的最小二进制清单、STORED 原生库、DEFLATED dex、META-INF 签名文件、真 v2 签名块）。
-判据按发版要求手写：包名 org.s2arm.android、没有 assets/game/、没有签名块与签名文件、原生库 16 KB 对齐 / 其余不压缩条目 4 字节对齐、
+判据按发版要求手写：包名 com.hrids.android、没有 assets/game/、没有签名块与签名文件、原生库 16 KB 对齐 / 其余不压缩条目 4 字节对齐、
 发版的 sign_file 能直接签；每条带负对照（不去签名、留签名文件、带游戏、别的包名、不重写对齐，同一判据要红）。"""
 import os
 from pathlib import Path
@@ -44,7 +44,7 @@ def manifest(package):
     return struct.pack('<HHI', 0x0003, 8, 8 + len(body)) + body
 
 
-def write_apk(path, package='org.s2arm.android', extra=()):
+def write_apk(path, package='com.hrids.android', extra=()):
     with zipfile.ZipFile(path, 'w') as z:
         z.writestr(zipfile.ZipInfo('AndroidManifest.xml'), manifest(package), zipfile.ZIP_DEFLATED)
         z.writestr(zipfile.ZipInfo('classes.dex'), b'dex\n035\0' + b'\1' * 3000, zipfile.ZIP_DEFLATED)
@@ -113,7 +113,7 @@ class UniversalApkTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'assets/game'):
             engine_template.check_universal(game)
         per_game = self.tmp / 'per-game.apk'
-        write_apk(per_game, package='org.s2arm.game.t0100000000abcdef')
+        write_apk(per_game, package='com.hrids.game.t0100000000abcdef')
         with self.assertRaisesRegex(ValueError, '包名'):
             engine_template.check_universal(per_game)
         # 不重写对齐：zipfile 直写的包，原生库落点不在 16 KB 上（判据真在量对齐）
@@ -124,11 +124,11 @@ class UniversalApkTest(unittest.TestCase):
             self.assertNotEqual(payload_offset(data, z.getinfo('lib/arm64-v8a/libs2arm_android.so')) % 16384, 0)
 
     def test_universal_build_gives_gradle_no_game_dir(self):
-        """通用 App 不带游戏：构建环境不给 S2ARM_ANDROID_GAME_DIR，build.gradle 没游戏目录时包名就是 org.s2arm.android"""
+        """通用 App 不带游戏：构建环境不给 S2ARM_ANDROID_GAME_DIR，build.gradle 没游戏目录时包名就是 com.hrids.android"""
         env = pkg.build_environment({'PATH': os.defpath, 'HOME': str(self.tmp), 'ANDROID_HOME': '/sdk'})
         self.assertNotIn('S2ARM_ANDROID_GAME_DIR', env)
         gradle = (ANDROID / 'app/build.gradle').read_text(encoding='utf-8')
-        self.assertIn("applicationId gameDir ? \"org.s2arm.game.t${game.titleId.toLowerCase()}\" : 'org.s2arm.android'", gradle)
+        self.assertIn("applicationId gameDir ? \"com.hrids.game.t${game.titleId.toLowerCase()}\" : 'com.hrids.android'", gradle)
         source = (ANDROID / 'tools/engine_template.py').read_text(encoding='utf-8')
         self.assertNotIn('android-game', source)
         self.assertIn("':app:assembleRelease'", source)

@@ -41,7 +41,7 @@ mkdir -p "$BUILD_DIR/managed" "$BUILD_DIR/lib/arm64-v8a"
 cp "$BUILD_DIR/managed/publish/libs2a_savecommit_managed.so" "$BUILD_DIR/lib/arm64-v8a/"
 "$N/aarch64-linux-android34-clang" -std=c11 -O2 -g -fPIC -shared -Wall -Wextra -Werror -Wpedantic \
     -DS2ARM_SOURCE_COMMIT=\""$S2ARM_SOURCE_ID"\" \
-    -DJNI_ENTRY=Java_org_s2arm_probe_savecommit_moongrant_ManagedInstrumentation_nativeRun \
+    -DJNI_ENTRY=Java_com_hrids_probe_savecommit_moongrant_ManagedInstrumentation_nativeRun \
     "$HERE/../native/runner.c" "$HERE/bridge.c" \
     -L"$BUILD_DIR/lib/arm64-v8a" -ls2a_savecommit_managed \
     -Wl,-z,max-page-size=16384 -Wl,-z,defs -Wl,-soname,libmanaged_bridge.so \

@@ -23,7 +23,7 @@ PAGE = 16384
 spec = importlib.util.spec_from_file_location('jni_abi', ANDROID / 'native/jni_abi.py')
 jni = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(jni)
-JNI_SOURCES = [ANDROID / 'app/src/main/java/org/s2arm/android' / name
+JNI_SOURCES = [ANDROID / 'app/src/main/java/com/hrids/android' / name
                for name in ('NativeBridge.java', 'TouchInputBridge.java')]
 JNI_ABI = jni.identity(JNI_SOURCES)[1].encode()
 

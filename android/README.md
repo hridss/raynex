@@ -240,7 +240,7 @@ GPU allocations accounted outside the process mappings.
 
 Host coverage: `bash android/core-runtime/fps-tests/test.sh`,
 `python3 android/tests/nvn_present_count_test.py` and `PerfBriefTest` (in `android/test.sh`). Diagnostic UI coverage uses
-`-Ps2arm.testRunner=org.s2arm.android.FpsOverlayInstrumentation`; add the existing
+`-Ps2arm.testRunner=com.hrids.android.FpsOverlayInstrumentation`; add the existing
 debug-only `-Ps2arm.testAppIdSuffix=.w2` for an isolated install when needed.
 The runner restores only the original FPS preference. Diagnostic samples are
 unavailable and do not certify real NVN game frame rates.
@@ -536,7 +536,7 @@ SERIAL=<device serial> PY=<python with capstone + lz4> \
 ```
 
 The script names the device explicitly, never clears logcat and touches only
-`org.s2arm.android`. On a shared phone, coordinate access before running it.
+`com.hrids.android`. On a shared phone, coordinate access before running it.
 `native/module.c` mapping is also host-tested (`tests/module_test.c`; pass
 `<dir> <name>` to map real rewriter output on the host).
 
@@ -590,7 +590,7 @@ rules, after xbl-android's experience:
   The shared renderer must apply the same transform to its output.
 - The manifest takes orientation / size changes in place (`configChanges`), so
   rotation reaches `surfaceChanged`, not activity recreation.
-  `am start -n org.s2arm.android/.MainActivity --es s2arm.orientation landscape`
+  `am start -n com.hrids.android/.MainActivity --es s2arm.orientation landscape`
   (or `reverse-landscape`, `portrait`) rotates this activity only; no system
   setting changes.
 - The render thread logs frame pacing and swapchain details every 2 s
@@ -628,13 +628,13 @@ menu ("Controller button layout", shown while a controller is attached) or with 
 | Y (top) | Switch X (`0x0004`) | Switch Y (`0x0008`) |
 
 ```sh
-adb shell am start -n org.s2arm.android/.MainActivity --es s2arm.gamemap xbox --es s2arm.touchlog on
-adb shell am start -n org.s2arm.android/.MainActivity --es s2arm.gamemap auto
+adb shell am start -n com.hrids.android/.MainActivity --es s2arm.gamemap xbox --es s2arm.touchlog on
+adb shell am start -n com.hrids.android/.MainActivity --es s2arm.gamemap auto
 ```
 
 The older values still work: `position` = `switch`, `label` = `xbox` (a saved
 `gamepadMapping` from before carries over). For a per-game APK, use its application ID with
-the same `org.s2arm.android.MainActivity` class. The option applies to physical face buttons
+the same `com.hrids.android.MainActivity` class. The option applies to physical face buttons
 only. Sticks, the D-pad, shoulder buttons and the on-screen pad keep their existing mappings.
 
 A new intent with this extra changes the current Activity's layout immediately and saves
@@ -665,7 +665,7 @@ The diagnostic APK also has an SDK-only instrumentation runner (no third-party t
 ```sh
 # Build both APKs with the normal pinned Android toolchain, nativeMode=diagnostic / services=0.
 # Install app-debug.apk and app-debug-androidTest.apk, then run:
-adb shell am instrument -w org.s2arm.android.test/org.s2arm.android.GamepadMappingInstrumentation
+adb shell am instrument -w com.hrids.android.test/com.hrids.android.GamepadMappingInstrumentation
 ```
 
 A successful run reports `passed=true`. It checks the real Activity, preferences, the default
@@ -812,7 +812,7 @@ All of it is listed in one index.
   removed on uninstall, no storage permission.
   - **Explicit private or external input, one transaction.** Start
     `LibraryActivity` with string intent extra
-    `org.s2arm.android.IMPORT_STAGING=<absolute path>` pointing to exactly one
+    `com.hrids.android.IMPORT_STAGING=<absolute path>` pointing to exactly one
     direct child of the app's internal or external `files/import/` directory.
     The full path distinguishes equal names in the two roots. Relative paths,
     `..`, symlinks and paths outside these roots are refused; no fallback guesses
@@ -921,7 +921,7 @@ this tool. See [系统数据缺了怎么办](../docs/贡献者开发测试套件
   resource, and `assets/game/modules/`.
 - Gradle (`S2ARM_ANDROID_GAME_DIR` or `-Ps2arm.gameDir`, relative to the
   repository) gives the app the game's identity:
-  - application ID `org.s2arm.game.t<title id>` (stable per game, so updates
+  - application ID `com.hrids.game.t<title id>` (stable per game, so updates
     keep the save data and the signing identity);
   - the game's name as its label;
   - landscape either way up (`sensorLandscape`, plan §7.4). Phones honour it;
@@ -931,7 +931,7 @@ this tool. See [系统数据缺了怎么办](../docs/贡献者开发测试套件
   - `versionName` `<game version> (S2Arm <runtime version>)`; `versionCode` from
     `--version-code` (default 1), raised for each APK update.
   
-  Without the setting it builds the diagnostic app `org.s2arm.android` as before.
+  Without the setting it builds the diagnostic app `com.hrids.android` as before.
 - Module images are stored uncompressed (`noCompress 'bin'`). At startup they
   are read in place from the signed APK (`AAsset_getBuffer`). `s2a_module_map_mem`
   then copies them into anonymous memory and seals them R|X, with nothing
@@ -963,8 +963,8 @@ The output derives from the player's own game. It stays under `build/` and
 never goes into the repository or a PR.
 
 Checked on the Redmi K50 Ultra (2026-10-22, synthetic package):
-- the per-game build installed as its own app, `org.s2arm.game.t0100000000abcdef`,
-  next to `org.s2arm.android`;
+- the per-game build installed as its own app, `com.hrids.game.t0100000000abcdef`,
+  next to `com.hrids.android`;
 - it reported "Game in this APK: 0100000000ABCDEF" and "modules main map R|X
   (TARGET android, 80 KiB); images read in place from the APK: 1/1";
 - it was uninstalled afterwards;
@@ -1400,10 +1400,10 @@ or service startup: the shared services read the ordinary process environment.
 For an already built per-game debug APK, append to its normal cold launch:
 
 ```sh
-adb shell am start -n '<package>/org.s2arm.android.MainActivity' \
+adb shell am start -n '<package>/com.hrids.android.MainActivity' \
   --es s2arm.debug_env 'S2A_LDN_SERVER=lan'
 # Multiple entries use one string-array extra, not repeated --es with the same key:
-adb shell am start -n '<package>/org.s2arm.android.MainActivity' \
+adb shell am start -n '<package>/com.hrids.android.MainActivity' \
   --esa s2arm.debug_env 'S2A_LDN_SERVER=lan,S2A_TEST_NOTE=a=b'
 ```
 

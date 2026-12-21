@@ -6,7 +6,7 @@ import SwiftUI
 import NXCore
 import NXModel
 import NXLauncher
-import S2ArmAppleAdapter
+import RaynexAppleAdapter
 
 struct PatchMatch: Equatable {
     var build = ""
@@ -31,7 +31,7 @@ struct PatchMatch: Equatable {
 }
 
 struct SGradeCard: View {
-    @ObservedObject var model: S2ArmLauncherModel
+    @ObservedObject var model: RaynexLauncherModel
     @EnvironmentObject var loc: Localizer
     let gameID: String
     @State private var match: PatchMatch?

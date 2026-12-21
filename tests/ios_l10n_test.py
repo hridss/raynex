@@ -40,7 +40,7 @@ SRCS = ['ios/d2r_route.m', 'ios/d2r/embedded_d2r.m', 'ios/d2r/d2r_save_manager.m
         'ios/onphone_pack.m', 'ios/onphone_pack_ui.m']   # 手机出包（0.8.0）
 # 语言按目录自己找（11-13 加繁中 zh-Hant，维护者「任何一种语言缺键就报红」）：ios/l10n/<语言>.lproj 每一种都要有两张表；en 是基准（开发区域），别的语言逐项与 en 比
 LANGS = sorted(d.name[:-len('.lproj')] for d in (H / 'ios/l10n').glob('*.lproj'))
-TABLES = {l: f'ios/l10n/{l}.lproj/S2ArmHost.strings' for l in LANGS}
+TABLES = {l: f'ios/l10n/{l}.lproj/RaynexHost.strings' for l in LANGS}
 INFOPLIST = {l: f'ios/l10n/{l}.lproj/InfoPlist.strings' for l in LANGS}
 ZH_LANGS = [l for l in LANGS if l.startswith('zh')]   # 中文表：值要是中文译文
 BUILD_MK = 'runtime/build.mk'
@@ -89,19 +89,19 @@ UI_STRONG = {'ios/app.m': 's2a_l10n_zh()', 'macos/front_mac.m': 'NSLocale.prefer
 DISPLAY_CALLS = {'runtime/src/pack_apply.c': {'s2a_ios_show_notice', 's2a_ios_show_pack_help'}}
 DISPLAY_FUNCS = {'runtime/src/pack_apply.c': ['s2a_pack_help_detail', 'help_title', 'gate_show'], 'runtime/src/ap_host.c': ['stall_note'], 'runtime/src/hud.c': ['s2a_hud_brief']}
 SAVE_CS = 'services/S2A.Services'
-SHELL_DIR = 'shell/Sources/S2ArmShellHost'
+SHELL_DIR = 'shell/Sources/RaynexShellHost'
 SHELL_XCSTRINGS = 'shell/Sources/ShellUI/Resources/Localizable.xcstrings'
 SHELL_LOG_CALLS = {'NSLog', 'print'}
 SHELL_IDENT = {   # 文件 → {中文字面量开头: 不改的理由}
     'Catalogue.swift': {s: 'Catalogue.problems：清单读不了 / 坏了的原因，只进 NSLog（RaynexShellHostModel 打日志，shell/UPSTREAM.md「问题只进日志」）'
                         for s in ('清单读不了：', '清单 JSON 坏了：', '清单 schema ', '重复的 title_id ', 'title_id \\"', '程序包清单 ')} | {'资源包': '机上目录名 <资源根>/<游戏号>/资源包（runtime/src/pack_apply.c 同名，0.5.x 老款认它），不是显示文字'},
-    'S2ArmShellHostModel.swift': {'资源包': '机上目录名 Documents/games/<游戏号>/资源包（runtime/src/pack_apply.c 同名），不是显示文字',
+    'RaynexShellHostModel.swift': {'资源包': '机上目录名 Documents/games/<游戏号>/资源包（runtime/src/pack_apply.c 同名），不是显示文字',
                                   '保存时刻': '快照清单 manifest.tsv 的键名（runtime/src/snapshot.c 写、宿主模型按它找行），不是显示文字'},
     'S2ArmStorage.swift': {'资源包': '机上目录名 <资源根>/<游戏号>/资源包（runtime/src/pack_apply.c 同名），存储总览按它分类，不是显示文字'},
 }
 SAVESYNC_DIR = 'launchers/shared/SaveSync/Sources/SaveSync'
 MAC_L10N = {'zh': 'launchers/macos/frontend/l10n/zh.json', 'en': 'launchers/macos/frontend/l10n/en.json'}
-MAC_CLOUD_SRC = 'launchers/macos/frontend/Sources/NX2Apple/S2ArmLauncherModel+CloudSaves.swift'
+MAC_CLOUD_SRC = 'launchers/macos/frontend/Sources/NX2Apple/RaynexLauncherModel+CloudSaves.swift'
 EN_CJK = {}   # 原先「<游戏名>资源包」文件夹名照写的三条已随访达拷文件夹那条路删掉（iOS 装机剃刀 #28，11-11）
 ENDONYM = {'settings.language.zhHans', 'settings.language.zhHant', 'settings.language.ja', 'settings.language.es', 'settings.language.fr', 'settings.gameLanguage.ja'}   # 界面语言 / 游戏语言选项里语言的自称（简体中文 / 繁體中文 / 日本語）：每种语言表里都照写同一个自称，玩家不认识当前界面语言也认得出自己的语言
 MAC_PANEL_KEYS = {   # Mac 宿主金手指面板（#534）的界面文案：面板代码在 macos/（AppKit），取文案走 s2a_mac_cheat_text(@"键", 英文兜底)，不经 ios/*.m 的 S2AL，所以键不在 SRCS 的取用集合里

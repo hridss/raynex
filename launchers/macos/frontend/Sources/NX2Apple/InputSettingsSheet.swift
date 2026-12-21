@@ -2,7 +2,7 @@
 // 左边是 Joy-Con 按键图（自旧启动器 ControllerMap 搬来），点一个键在右边改它的键盘 / 鼠标 / 手柄绑定；下面是鼠标与摇杆选项。
 // 键位按玩家保存（本地最多 4 位玩家）：上面选玩家 1–4，各自一份键位、各自保存（玩家 1 = 这款的 input.json，玩家 2–4 = input-pN.json）；
 //   玩家 2–4 没单独存过的显示玩家 1 的键位（与起局一致，保存后单独生效）；切玩家不丢没保存的改动（留在弹窗里，保存才写盘）。
-//   保存走 saveInput 作业（S2ArmLauncherModel+Input），成了给一句「已保存」、留着弹窗继续改别的玩家；没成的原因留在弹窗里。
+//   保存走 saveInput 作业（RaynexLauncherModel+Input），成了给一句「已保存」、留着弹窗继续改别的玩家；没成的原因留在弹窗里。
 //   改键下次开始游戏时生效（起局时玩家 2–4 的交给宿主，槽位各照各的映射采样；鼠标选项与背键始终照玩家 1）。
 //   「管理键位」组（#1987，同 iPad 位置与文案）：导入 / 导出键位文件、设为所有游戏的默认；和恢复默认、按玩法套用一样只改工作副本，点「保存」才写。
 //   恢复默认：玩家 1 回到所有游戏的默认，玩家 2–4 回到玩家 1 存着的那套（保存后回到沿用玩家 1）。
@@ -11,10 +11,10 @@ import SwiftUI
 import NXCore
 import NXModel
 import NXLauncher
-import S2ArmAppleAdapter
+import RaynexAppleAdapter
 
 struct InputSettingsSheet: View {
-    @ObservedObject var model: S2ArmLauncherModel
+    @ObservedObject var model: RaynexLauncherModel
     @EnvironmentObject var loc: Localizer
     @Environment(\.dismiss) private var dismiss
     let gameID: String
@@ -44,7 +44,7 @@ struct InputSettingsSheet: View {
     @State private var sources: [Int: String] = [:]
     @State private var pendingDefault = false
 
-    init(model: S2ArmLauncherModel, gameID: String) {
+    init(model: RaynexLauncherModel, gameID: String) {
         self.model = model
         self.gameID = gameID
     }

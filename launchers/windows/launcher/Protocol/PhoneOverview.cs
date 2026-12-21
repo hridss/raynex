@@ -5,7 +5,7 @@ using System.Text.Json;
 namespace S2Arm.Launcher.Protocol;
 
 /// <summary>
-/// 0.6.0 iPhone 总控台用的「这台手机的全貌」（作业 phoneOverview；同 Mac S2ArmAppleAdapter.PhoneOverview）。开关关着作业回 enabled = false → Parse 给 null。
+/// 0.6.0 iPhone 总控台用的「这台手机的全貌」（作业 phoneOverview；同 Mac RaynexAppleAdapter.PhoneOverview）。开关关着作业回 enabled = false → Parse 给 null。
 /// </summary>
 public sealed record PhoneOverview(IReadOnlyList<PhoneOverview.Phone> Phones)
 {
@@ -38,7 +38,7 @@ public sealed record PhoneOverview(IReadOnlyList<PhoneOverview.Phone> Phones)
         public bool External => InstalledBy == "external";
     }
 
-    /// <summary>总控台一台手机上的按钮（同 Mac S2ArmLauncherModel.ConsoleAction；界面与控制口 GET /state 的 phoneConsole、POST /console-action 同一个来源）</summary>
+    /// <summary>总控台一台手机上的按钮（同 Mac RaynexLauncherModel.ConsoleAction；界面与控制口 GET /state 的 phoneConsole、POST /console-action 同一个来源）</summary>
     public static class Act
     {
         public const string InstallShell = "installShell", UpdateShell = "updateShell", RenewShell = "renewShell", ExportShellIpa = "exportShellIpa",
@@ -197,7 +197,7 @@ public sealed record PhoneOverview(IReadOnlyList<PhoneOverview.Phone> Phones)
         ?? Phones.FirstOrDefault(p => p.Probed && p.Online is not null)
         ?? Phones.OrderByDescending(p => p.LastSeen ?? DateTimeOffset.MinValue).FirstOrDefault();
 
-    /// <summary>首位卡状态行（流程稿表格，自上而下取第一条成立的；同 Mac S2ArmLauncherModel.consoleStatus）。返回 (文案键, 参数)</summary>
+    /// <summary>首位卡状态行（流程稿表格，自上而下取第一条成立的；同 Mac RaynexLauncherModel.consoleStatus）。返回 (文案键, 参数)</summary>
     public static (string Key, object[] Args) Status(Phone? p, DateTimeOffset now, int batchDone = 0, int batchTotal = 0)
     {
         if (p is null) return ("console.status.introduce", []);

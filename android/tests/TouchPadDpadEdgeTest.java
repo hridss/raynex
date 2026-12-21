@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 S2Arm contributors
-package org.s2arm.android;
+package com.hrids.android;
 
 /** Ordinary editor drags and round trips through the production F01 model. */
 public final class TouchPadDpadEdgeTest {

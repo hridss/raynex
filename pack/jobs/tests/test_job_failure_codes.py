@@ -161,7 +161,7 @@ class PackageFailures(JobCase):
         errors = []
         app = self.root / "Probe.app"; app.mkdir()
         (app / "Info.plist").write_bytes(plistlib.dumps({
-            "CFBundleExecutable": "Probe", "CFBundleIdentifier": "org.s2arm.synthetic"}))
+            "CFBundleExecutable": "Probe", "CFBundleIdentifier": "com.hrids.synthetic"}))
         for fixture in ("iml_missing", "iml_banned"):
             (app / "Probe").write_bytes((ROOT / "tests/fixtures/iml_signed" / fixture).read_bytes())
             output = io.StringIO()
@@ -399,10 +399,10 @@ class FreeAccountLimits(unittest.TestCase):
             self.assertNotIn(word, appid)
 
     def test_registered_everywhere(self):
-        loc = {i["source"]: i.get("en") for i in json.loads((ROOT / "launchers/macos/adapter/Sources/S2ArmAppleAdapter/Resources/Localizable.json").read_text())}
+        loc = {i["source"]: i.get("en") for i in json.loads((ROOT / "launchers/macos/adapter/Sources/RaynexAppleAdapter/Resources/Localizable.json").read_text())}
         spec = {i["code"]: i for i in json.loads((ROOT / "launchers/shared/experience.v1.json").read_text())["errors"]["items"]}
         guide = {e["code"] for e in json.loads((JOBS / "impactor_guide.json").read_text())["errors"]}
-        ctl_spec = importlib.util.spec_from_file_location("s2armctl_fal", ROOT / "launchers/macos/s2armctl.py")
+        ctl_spec = importlib.util.spec_from_file_location("s2armctl_fal", ROOT / "launchers/macos/raynexctl.py")
         ctl = importlib.util.module_from_spec(ctl_spec); ctl_spec.loader.exec_module(ctl)
         for code in ("free_app_limit", "free_appid_limit"):
             with self.subTest(code=code):
@@ -856,7 +856,7 @@ class PlayerSummary(unittest.TestCase):
     def test_player_reason_follows_experience_and_has_english(self):
         from errors import PLAYER_REASON
         spec = {i["code"]: i for i in json.loads((ROOT / "launchers/shared/experience.v1.json").read_text())["errors"]["items"]}
-        loc = {i["source"]: i.get("en") for i in json.loads((ROOT / "launchers/macos/adapter/Sources/S2ArmAppleAdapter/Resources/Localizable.json").read_text())}
+        loc = {i["source"]: i.get("en") for i in json.loads((ROOT / "launchers/macos/adapter/Sources/RaynexAppleAdapter/Resources/Localizable.json").read_text())}
         from errors import STAGE_CODES
         self.assertFalse(set(STAGE_CODES.values()) - PLAYER_REASON.keys())
         for code, text in PLAYER_REASON.items():
@@ -873,7 +873,7 @@ class RecoveryCoverage(unittest.TestCase):
         stuck = RECOVERY["library_lock_stuck"]
         self.assertIn("重新连接或重新挂载", stuck)
         self.assertIn("不要手动删除锁文件", stuck)
-        translations = json.loads((ROOT / "launchers/macos/adapter/Sources/S2ArmAppleAdapter/Resources/Localizable.json").read_text())
+        translations = json.loads((ROOT / "launchers/macos/adapter/Sources/RaynexAppleAdapter/Resources/Localizable.json").read_text())
         self.assertTrue(next(i["en"] for i in translations if i.get("source") == source))
         self.assertTrue(next(i["en"] for i in translations if i.get("source") == stuck))
         spec = json.loads((ROOT / "launchers/shared/experience.v1.json").read_text())
@@ -890,7 +890,7 @@ class RecoveryCoverage(unittest.TestCase):
             self.assertEqual(set(oneclick_stages(source + "\nlap 未登记新阶段\n")), set(ipa.ONECLICK_PHASES))
 
     def test_free_quota_translation_matches_chinese(self):
-        loc = json.loads((ROOT / "launchers/macos/adapter/Sources/S2ArmAppleAdapter/Resources/Localizable.json").read_text())
+        loc = json.loads((ROOT / "launchers/macos/adapter/Sources/RaynexAppleAdapter/Resources/Localizable.json").read_text())
         for code in ("free_app_limit", "free_appid_limit"):
             text = next(i["en"] for i in loc if i["source"] == RECOVERY[code])
             self.assertNotIn("AltStore", text)
@@ -912,7 +912,7 @@ class RecoveryCoverage(unittest.TestCase):
         for _, code in install.SIGN_ERRORS: self.assertIn(code, RECOVERY)
         from errors import STAGE_CODES
         self.assertFalse(set(STAGE_CODES.values()) - RECOVERY.keys())
-        translations = json.loads((ROOT / "launchers/macos/adapter/Sources/S2ArmAppleAdapter/Resources/Localizable.json").read_text())
+        translations = json.loads((ROOT / "launchers/macos/adapter/Sources/RaynexAppleAdapter/Resources/Localizable.json").read_text())
         sources = {i["source"] for i in translations if i.get("en")}
         self.assertFalse({k for k, v in RECOVERY.items() if v not in sources})
         spec = json.loads((ROOT / "launchers/shared/experience.v1.json").read_text())

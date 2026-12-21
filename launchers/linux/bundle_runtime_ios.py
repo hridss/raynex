@@ -8,7 +8,7 @@ The target is an existing empty directory; the result is::
 
   Runtime/python/          a copy of the selected Python installation
   Runtime/zstd/            zstd + libzstd (optional; system zstd can be used instead)
-  Runtime/s2arm_env.sh     the job environment (from launchers/linux/launcher/Runtime)
+  Runtime/raynex_env.sh     the job environment (from launchers/linux/launcher/Runtime)
   Runtime/versions.json
   Runtime/licenses/        third-party licence texts found in the source trees
 
@@ -28,7 +28,7 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[2]
-ENV_SCRIPT = ROOT / "launchers/linux/launcher/Runtime/s2arm_env.sh"
+ENV_SCRIPT = ROOT / "launchers/linux/launcher/Runtime/raynex_env.sh"
 ZSTD_WANT = "1.5.7"   # 与 pack/orch/stages.py 的 LAYOUT_ZSTD 同一版：布局阶段硬核版本，别的版本直接停单
 
 
@@ -85,8 +85,8 @@ def main(argv=None) -> int:
             say(f"[Runtime] zstd: {zstd} 不是可执行文件，不随包（使用系统 zstd）")
     else:
         say("[Runtime] zstd: 不随包（使用系统 zstd）")
-    shutil.copy2(ENV_SCRIPT, runtime / "s2arm_env.sh")
-    (runtime / "s2arm_env.sh").chmod(0o755)
+    shutil.copy2(ENV_SCRIPT, runtime / "raynex_env.sh")
+    (runtime / "raynex_env.sh").chmod(0o755)
     licenses = runtime / "licenses"
     licenses.mkdir()
     for name, path in (("Python-LICENSE.txt", python / "LICENSE"), ("zstd-LICENSE", (runtime / "zstd" / "LICENSE") if (runtime / "zstd").exists() else None)):

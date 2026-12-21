@@ -141,7 +141,7 @@ class ShaderPackStageTest(unittest.TestCase):
         resources = self.base / ('resources' + tag)
         with patch.object(game_apk, 'apk_signer_sha256', return_value='a' * 64), \
              patch.object(game_apk, 'apk_identity',
-                          return_value=('org.s2arm.game.t' + TITLE.lower(), 2, False)):
+                          return_value=('com.hrids.game.t' + TITLE.lower(), 2, False)):
             game_apk.resources(str(self.pack), str(apk), str(resources))
         if shader_pack is not None:
             completed = subprocess.run([sys.executable, str(TOOLS / 'attach_shaders.py'),

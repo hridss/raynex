@@ -13,7 +13,7 @@ import tempfile
 import unittest
 
 ANDROID = Path(__file__).resolve().parents[1]
-JAVA = ANDROID / 'app/src/main/java/org/s2arm/android/PadFace.java'
+JAVA = ANDROID / 'app/src/main/java/com/hrids/android/PadFace.java'
 HEADER_DIR = ANDROID.parent / 'runtime/include'
 
 C_PROBE = r'''#include "s2a_pad_face.h"
@@ -29,7 +29,7 @@ int main(void) {
 }
 '''
 
-JAVA_PROBE = r'''package org.s2arm.android;
+JAVA_PROBE = r'''package com.hrids.android;
 public final class PadFaceProbe {
     public static void main(String[] a) {
         StringBuilder out = new StringBuilder();
@@ -60,12 +60,12 @@ class PadFaceReferenceTest(unittest.TestCase):
         return subprocess.run([str(tmp / 'probe')], check=True, capture_output=True, text=True).stdout
 
     def table_java(self, tmp, source):
-        pkg = tmp / 'src/org/s2arm/android'
+        pkg = tmp / 'src/com/hrids/android'
         pkg.mkdir(parents=True, exist_ok=True)
         (pkg / 'PadFace.java').write_text(source, encoding='utf-8')
         (pkg / 'PadFaceProbe.java').write_text(JAVA_PROBE, encoding='utf-8')
         subprocess.run(['javac', '-encoding', 'UTF-8', '-d', str(tmp / 'out'), str(pkg / 'PadFace.java'), str(pkg / 'PadFaceProbe.java')], check=True)
-        return subprocess.run(['java', '-cp', str(tmp / 'out'), 'org.s2arm.android.PadFaceProbe'], check=True, capture_output=True, text=True).stdout
+        return subprocess.run(['java', '-cp', str(tmp / 'out'), 'com.hrids.android.PadFaceProbe'], check=True, capture_output=True, text=True).stdout
 
     def test_java_matches_shared_header(self):
         with tempfile.TemporaryDirectory() as t:

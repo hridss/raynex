@@ -44,7 +44,7 @@ for name in native openread; do
     fi
     "$N/aarch64-linux-android34-clang" "${flags[@]}" -pthread -Dmain=suite_main -c "$source" -o "$BUILD_DIR/obj/$name-test.o"
     "$N/aarch64-linux-android34-clang" "${flags[@]}" -pthread -c "$ROOT/android/native/s2a_savecommit.c" -o "$BUILD_DIR/obj/$name-production.o"
-    "$N/aarch64-linux-android34-clang" "${flags[@]}" -DS2ARM_SOURCE_COMMIT=\""$IDENTITY"\" -DJNI_ENTRY=Java_org_s2arm_probe_savecommit_moongrant_${entry}Instrumentation_nativeRun -c "$HERE/native/runner.c" -o "$BUILD_DIR/obj/$name-runner.o"
+    "$N/aarch64-linux-android34-clang" "${flags[@]}" -DS2ARM_SOURCE_COMMIT=\""$IDENTITY"\" -DJNI_ENTRY=Java_com_hrids_probe_savecommit_moongrant_${entry}Instrumentation_nativeRun -c "$HERE/native/runner.c" -o "$BUILD_DIR/obj/$name-runner.o"
     objects=("$BUILD_DIR/obj/$name-test.o" "$BUILD_DIR/obj/$name-production.o" "$BUILD_DIR/obj/$name-runner.o")
     if [ "$FD_DIAGNOSTICS" = 1 ]; then
         "$N/aarch64-linux-android34-clang" "${flags[@]}" -pthread -c "$HERE/native/fd_observer.c" -o "$BUILD_DIR/obj/$name-observer.o"
@@ -56,9 +56,9 @@ done
 if [ "$INCLUDE_MANAGED" = 1 ]; then
     S2ARM_SOURCE_ID="$IDENTITY" BUILD_DIR="$BUILD_DIR" bash "$HERE/managed/build-library.sh"
 fi
-"$JAVA_HOME/bin/javac" -source 8 -target 8 -Xlint:-options -classpath "$A" -d "$BUILD_DIR/classes" "$HERE"/java/org/s2arm/probe/savecommit/moongrant/*.java
-classes=(); for name in Probe Native OpenRead; do classes+=(-C "$BUILD_DIR/classes" "org/s2arm/probe/savecommit/moongrant/${name}Instrumentation.class"); done
-if [ "$INCLUDE_MANAGED" = 1 ]; then classes+=(-C "$BUILD_DIR/classes" org/s2arm/probe/savecommit/moongrant/ManagedInstrumentation.class); fi
+"$JAVA_HOME/bin/javac" -source 8 -target 8 -Xlint:-options -classpath "$A" -d "$BUILD_DIR/classes" "$HERE"/java/com/hrids/probe/savecommit/moongrant/*.java
+classes=(); for name in Probe Native OpenRead; do classes+=(-C "$BUILD_DIR/classes" "com/hrids/probe/savecommit/moongrant/${name}Instrumentation.class"); done
+if [ "$INCLUDE_MANAGED" = 1 ]; then classes+=(-C "$BUILD_DIR/classes" com/hrids/probe/savecommit/moongrant/ManagedInstrumentation.class); fi
 "$JAVA_HOME/bin/jar" cf "$BUILD_DIR/classes.jar" "${classes[@]}"
 "$B/d8" --lib "$A" --min-api 34 --output "$BUILD_DIR/dex" "$BUILD_DIR/classes.jar"
 MANIFEST=$HERE/AndroidManifest.xml

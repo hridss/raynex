@@ -133,7 +133,7 @@ class ExportPlanTests(JobCase):
             self.assertEqual(self.run_inline(path2), 0)
         self.assertNotIn("【黄】出包请求最外层", err2.getvalue())   # 放对了不报
 
-    # Linux 离线着色器：s2arm_env.sh 给作业进程设的 Darling / Metal 工具链配置要传到出 iPhone 包的子作业（c.env() 清 S2A_*，
+    # Linux 离线着色器：raynex_env.sh 给作业进程设的 Darling / Metal 工具链配置要传到出 iPhone 包的子作业（c.env() 清 S2A_*，
     #   原先子作业一项都拿不到，随包 Darling 判成没装、Linux 出的包不带着色器库）；别的 S2A_* 照旧不传
     def test_iphone_step_gets_darling_env(self):
         task, path = self.new_request({"source": "inline", "items": [{"gameId": A, "name": "甲", "platforms": ["iphone"]}]})

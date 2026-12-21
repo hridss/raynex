@@ -10,7 +10,7 @@ import tempfile
 import unittest
 
 ANDROID = Path(__file__).resolve().parents[1]
-JAVA = ANDROID / 'app/src/main/java/org/s2arm/android'
+JAVA = ANDROID / 'app/src/main/java/com/hrids/android'
 
 class DebugEnvironmentTest(unittest.TestCase):
     def test_production_startup_wiring(self):
@@ -24,7 +24,7 @@ class DebugEnvironmentTest(unittest.TestCase):
         for entry, first_effect in [('create', 's2a_redirect_stderr_once();'),
                                     ('createGame', 'std::lock_guard<std::mutex> lock(g_game_create_lock);'),
                                     ('registerHost', 's2a_redirect_stderr_once();')]:
-            body = bridge.split('Java_org_s2arm_android_NativeBridge_' + entry + '(')[1].split('extern "C"')[0]
+            body = bridge.split('Java_com_hrids_android_NativeBridge_' + entry + '(')[1].split('extern "C"')[0]
             self.assertLess(body.index('if (!g_debug_environment.seal()) return 0;'), body.index(first_effect))
         self.assertIn('buildFeatures { buildConfig true }', (ANDROID/'app/build.gradle').read_text())
         self.assertIn('$<$<CONFIG:Debug>:S2A_ANDROID_DEBUG_ENV=1>', (ANDROID/'CMakeLists.txt').read_text())
@@ -73,7 +73,7 @@ int main() {
             for debug in (True, False):
                 mode = out / str(debug)
                 mode.mkdir()
-                (mode / 'BuildConfig.java').write_text('package org.s2arm.android; final class BuildConfig { static final boolean DEBUG = ' + str(debug).lower() + '; }')
+                (mode / 'BuildConfig.java').write_text('package com.hrids.android; final class BuildConfig { static final boolean DEBUG = ' + str(debug).lower() + '; }')
                 subprocess.run(['javac', '-d', str(mode), str(mode/'BuildConfig.java'), str(JAVA/'DebugEnvironment.java'), str(ANDROID/'tests/DebugEnvironmentTest.java')], check=True)
                 source = (ANDROID/'native/bridge.cpp').read_text()
                 onload = source[source.index('extern "C" int JNI_OnLoad'):]
@@ -84,7 +84,7 @@ int main() {
                     command += ['-DS2A_ANDROID_DEBUG_ENV=1']
                 subprocess.run(command, check=True)
                 for scenario in ('valid', 'invalid', 'sealed', 'raw', 'failure', 'concurrent', 'bounds'):
-                    subprocess.run(['java', '-cp', str(mode), 'org.s2arm.android.DebugEnvironmentTest', str(lib), str(debug).lower(), scenario], check=True)
+                    subprocess.run(['java', '-cp', str(mode), 'com.hrids.android.DebugEnvironmentTest', str(lib), str(debug).lower(), scenario], check=True)
 
 if __name__ == '__main__':
     unittest.main()

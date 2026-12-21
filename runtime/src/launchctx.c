@@ -117,7 +117,7 @@ int s2a_launch_ctx_is_container_dir(const char *b) {
     return !join(p, b, "s2a_catalogue.json") && is_file(p);
 }
 // 清单里有没有这款：逐个找键 "title_id" 后的字符串值比对（title_id 是 16 位十六进制，不含转义；值里有反斜杠的条目不认）。
-//   界面（S2ArmShellHost Catalogue.swift）读同一份清单；这里只核成员，不判 state（界面只对 playable 放 Play）
+//   界面（RaynexShellHost Catalogue.swift）读同一份清单；这里只核成员，不判 state（界面只对 playable 放 Play）
 static int catalogue_has(const char *path, const char *gid, char *why, size_t why_n) {
     FILE *f = fopen(path, "r");
     if (!f) { WHY("游戏清单 %s 打不开（errno %d）", path, errno); return -1; }

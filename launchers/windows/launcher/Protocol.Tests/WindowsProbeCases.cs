@@ -29,7 +29,7 @@ internal static class WindowsProbeCases
             Directory.CreateDirectory(runtime);
             Environment.SetEnvironmentVariable("S2A_TEST_PY_DIR", Path.GetDirectoryName(python));
             Environment.SetEnvironmentVariable("S2A_TEST_MARKER", "MUST_NOT_EXPAND");
-            await File.WriteAllTextAsync(Path.Combine(runtime, "s2arm_env.cmd"),
+            await File.WriteAllTextAsync(Path.Combine(runtime, "raynex_env.cmd"),
                 "@echo off\r\nset \"PATH=%S2A_TEST_PY_DIR%;%PATH%\"\r\n");
             var paths = new LauncherPaths(engine, runtime, Path.Combine(folder, "Shell"));
             var start = EnvironmentProbe.StartInfo(paths, Path.Combine(folder, "request.json"));

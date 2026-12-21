@@ -39,7 +39,7 @@ MODULES = ['main', 'sdk'] + [f'subsdk{i}' for i in range(10)]
 REWRITE_ABI = 'android-sp-safe-v1'   # nothing stashed below sp (fixups "# REWRITE_ABI"); BootContract requires it
 RUNTIME_VERSION = '0.1.0'
 # 直连（NVN->Vulkan）产物：requiredFeatures 里唯一允许出现的能力，descriptor 位置由 BootContract 固定。
-GRAPHICS_FEATURE = 'org.s2arm.graphics.v1'
+GRAPHICS_FEATURE = 'com.hrids.graphics.v1'
 GRAPHICS_MANIFEST = direct_library.DESCRIPTOR_REL
 DIRECT_ABI = 1                      # native/direct/s2a_direct.h S2A_DIRECT_ABI
 
@@ -596,7 +596,7 @@ def game_resource_entries(root, staging, sysdata=None):
     # s2a_caps.tsv: the per-game capability list (fullscreen / 60 fps on unless a strong signal; rewrite stage writes it into the
     # product root for every platform) -- runtime.c applies it from the game data dir before loading modules, like iOS / Mac
     # fps.tsv：60 帧表与改写器读的是同一份（rewrite()），fps.c 从游戏数据根读（#48 D2）
-    # icon.jpg（解包时从控制分区 icon_*.dat 取）/ banner.jpg（电脑端商店横图）：游戏库封面，与 iOS 同一份来源（S2ArmShellHostModel / pack/jobs/library.py 封面三级）
+    # icon.jpg（解包时从控制分区 icon_*.dat 取）/ banner.jpg（电脑端商店横图）：游戏库封面，与 iOS 同一份来源（RaynexShellHostModel / pack/jobs/library.py 封面三级）
     for name in ('romfs.s2aidx', 'systemdata', 'aoc.tsv', 'aoc', 's2a_caps.tsv', 'fps.tsv', 'icon.jpg', 'banner.jpg'):
         if name == 'systemdata':
             if system_data:

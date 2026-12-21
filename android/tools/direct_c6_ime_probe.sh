@@ -4,9 +4,9 @@
 set -euo pipefail
 serial=${S2A_ADB:-$(adb devices | awk 'NR>1 && $2=="device" {print $1; exit}')}
 [ -n "$serial" ] || { echo "no adb device; C6 probe NOT RUN" >&2; exit 2; }
-adb -s "$serial" shell am force-stop org.s2arm.android
+adb -s "$serial" shell am force-stop com.hrids.android
 adb -s "$serial" logcat -c
-adb -s "$serial" shell am start -W -n org.s2arm.android/.MainActivity --ez s2arm.keyboard_selftest true >/dev/null
+adb -s "$serial" shell am start -W -n com.hrids.android/.MainActivity --ez s2arm.keyboard_selftest true >/dev/null
 sleep 3
 adb -s "$serial" shell input text abc
 sleep 1

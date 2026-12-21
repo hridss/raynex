@@ -1389,7 +1389,7 @@
   "export.done.android.reveal_win": "エクスプローラーで表示",
   "export.done.android.howto": "スマホへの入れ方",
   "export.done.android.howto.1": "① 初回だけ、共通の Raynex Android アプリを入れます：スマホで GitHub のリリースページ（github.com/jhaizhou-ops/Raynex/releases）を開き、最新の Raynex-Android の .apk をダウンロードし、タップしてインストールします。「不明なアプリのインストール」を許可するか一度だけ聞かれるので「許可」をタップします。スマホによっては（vivo など）、このアプリは安全チェックを通っていないという確認画面も出ます。画面下のチェックボックスにチェックを入れてから「インストールを続ける」をタップしてください。以降はどのゲームでもアプリを入れ直す必要はありません。",
-  "export.done.android.howto.2": "② 2 つのファイルをスマホの「Android/media/org.s2arm.android/放这里导入」フォルダ（取り込み用フォルダ）にコピーします（ケーブルでパソコンからコピーするか、スマホのファイルマネージャーを使います）。",
+  "export.done.android.howto.2": "② 2 つのファイルをスマホの「Android/media/com.hrids.android/放这里导入」フォルダ（取り込み用フォルダ）にコピーします（ケーブルでパソコンからコピーするか、スマホのファイルマネージャーを使います）。",
   "export.done.android.howto.3": "③ スマホで Raynex を開くと自動で取り込まれ、ゲームがライブラリに表示されます。",
   "export.done.android.pushedNext": "スマホで Raynex を開くと自動で取り込まれ、ゲームがライブラリに表示されます。",
   "export.done.android.download": "ダウンロードページを開く",

@@ -106,7 +106,7 @@ def run(source_text, out, javac, java):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument('--source', type=Path,
-                   default=Path(__file__).resolve().parents[1] / 'app/src/main/java/org/s2arm/android/MainActivity.java')
+                   default=Path(__file__).resolve().parents[1] / 'app/src/main/java/com/hrids/android/MainActivity.java')
     p.add_argument('--out', type=Path)
     p.add_argument('--javac', default=shutil.which('javac') or 'javac')
     p.add_argument('--java', default=shutil.which('java') or 'java')

@@ -2,7 +2,7 @@
 # 门禁覆盖：shell/ launchers/shared/SaveSync/ runtime/build.mk tools/toolchain.env tests/shellui_ios_build_test.sh runtime/include/s2a_docs.h Makefile pack/jobs/toolchain.py
 # 带游戏库的容器壳（S2A_SHELLUI=1）的 iOS Release 编译进门禁（11-07 维护者）：main 上 ShellUI TouchLayoutEditorView 在 Xcode 27.1 Release iOS
 #   「unable to type-check this expression in reasonable time」、容器壳编不过，却一路绿着合入——门禁原先只跑宿主层 swift test（macOS），不编 iOS Release。
-#   这里跑出壳同一条命令（runtime/build.mk ios-shellui：xcodebuild -scheme S2ArmShellHost generic/platform=iOS Release），只编不签不装；门禁机上每个 Xcode 各编一遍，各约 30 秒。
+#   这里跑出壳同一条命令（runtime/build.mk ios-shellui：xcodebuild -scheme RaynexShellHost generic/platform=iOS Release），只编不签不装；门禁机上每个 Xcode 各编一遍，各约 30 秒。
 set -u
 cd "$(dirname "$0")/.." || exit 1
 S2A_TC_QUIET=1 source tools/toolchain.sh > /dev/null || { echo "【红】取不到 Xcode（tools/toolchain.sh）"; exit 75; }
@@ -30,7 +30,7 @@ bad=0; built=0; skipped=0
 for dd in "${XCS[@]}"; do
   v=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$dd/../Info.plist" 2> /dev/null || echo "?")-$(/usr/libexec/PlistBuddy -c "Print :ProductBuildVersion" "$dd/../version.plist" 2> /dev/null || echo "?"); t0=$SECONDS
   if "$MK" -s ios-shellui S2A_SHELLUI=1 BUILD="$B/$v/build" DEVELOPER_DIR="$dd" > "$B/$v.log" 2>&1 \
-     && for o in S2ArmShellHost.o S2ArmShellBridge.o ShellUI.o ShellControllers.o; do [ -s "$B/$v/build/ios/shellui/Build/Products/Release-iphoneos/$o" ] || exit 1; done; then
+     && for o in RaynexShellHost.o RaynexShellBridge.o ShellUI.o ShellControllers.o; do [ -s "$B/$v/build/ios/shellui/Build/Products/Release-iphoneos/$o" ] || exit 1; done; then
     echo "通 Xcode ${v}：游戏库界面 iOS Release 编过（$((SECONDS - t0)) 秒）"; built=$((built + 1))
   elif grep -qs "is not installed. Please download and install the platform" "$B/$v.log" "$B/$v/build/ios/shellui/xcodebuild.log"; then
     # 11-07 gate-host：Xcode 26.6 带 iOS 26.5 SDK 却没下 iOS 平台组件，xcodebuild 找不到 generic/platform=iOS，任何 iOS 程序都编不了——是这台机的 Xcode 装得不全，

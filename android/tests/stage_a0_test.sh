@@ -25,13 +25,13 @@ rm -rf "$G/ctl" "$G/exefs" "$G/romfs" "$G/modules"
 
 mkdir -p "$T/classes"
 javac -d "$T/classes" \
-    "$A/app/src/main/java/org/s2arm/android/Json.java" \
-    "$A/app/src/main/java/org/s2arm/android/BootContract.java" \
-    "$A/app/src/main/java/org/s2arm/android/GamePack.java" \
-    "$A/app/src/main/java/org/s2arm/android/GameMetadata.java" \
+    "$A/app/src/main/java/com/hrids/android/Json.java" \
+    "$A/app/src/main/java/com/hrids/android/BootContract.java" \
+    "$A/app/src/main/java/com/hrids/android/GamePack.java" \
+    "$A/app/src/main/java/com/hrids/android/GameMetadata.java" \
     "$A/tests/BootContractTest.java" \
     "$A/tests/GameMetadataTest.java"
-java -cp "$T/classes" org.s2arm.android.BootContractTest "$G"
-java -cp "$T/classes" org.s2arm.android.GameMetadataTest "$G"
+java -cp "$T/classes" com.hrids.android.BootContractTest "$G"
+java -cp "$T/classes" com.hrids.android.GameMetadataTest "$G"
 "${PY:-python3}" "$H/input_identity_test.py" "$G"
 echo "stage_a0: ok"

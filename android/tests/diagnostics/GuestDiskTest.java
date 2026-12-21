@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 S2Arm contributors
-package org.s2arm.android;
+package com.hrids.android;
 
 import java.io.File;
 import java.io.IOException;
@@ -16,7 +16,7 @@ import java.util.Comparator;
  */
 public final class GuestDiskTest {
     private static int checks, fails;
-    private static final String GAME = "org.s2arm.android.w2:game";
+    private static final String GAME = "com.hrids.android.w2:game";
     private static final String A = "0100000000010000", B = "0100000000020000";
 
     private static void expect(String what, Object want, Object got) {
@@ -61,7 +61,7 @@ public final class GuestDiskTest {
 
             // 别的进程（库页）低内存 → 不算
             expect("非游戏进程不算", false, launch(files, A, 5000,
-                new String[] {"org.s2arm.android.w2"}, new long[] {4500}, new int[] {3}, new int[] {100}));
+                new String[] {"com.hrids.android.w2"}, new long[] {4500}, new int[] {3}, new int[] {100}));
 
             // A 上一局在前台被低内存结束；这次起的是 B → B 仍 memfd，A 记上
             expect("B 不受 A 影响", false, launch(files, B, 6000,

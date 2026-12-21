@@ -17,7 +17,7 @@ if [ "$(uname -s)" = Darwin ]; then
   source "$repo/tools/colima_up.sh" || nr "缺 tools/colima_up.sh"; s2a_colima_up || nr "colima 起不来：$S2A_COLIMA_WHY"
 fi
 "${S2A_VULKAN_ENGINE[@]}" info >/dev/null 2>&1 || nr "Docker/colima 未运行"
-label=$("${S2A_VULKAN_ENGINE[@]}" image inspect --format '{{index .Config.Labels "org.s2arm.vulkan.source"}}' "$S2A_VULKAN_IMAGE" 2>/dev/null) || nr "尚未准备 $S2A_VULKAN_IMAGE"
+label=$("${S2A_VULKAN_ENGINE[@]}" image inspect --format '{{index .Config.Labels "com.hrids.vulkan.source"}}' "$S2A_VULKAN_IMAGE" 2>/dev/null) || nr "尚未准备 $S2A_VULKAN_IMAGE"
 [ "$label" = "$S2A_VULKAN_SOURCE" ] || nr "镜像来源标签不匹配"
 image=$("${S2A_VULKAN_ENGINE[@]}" image inspect --format '{{.Id}}' "$S2A_VULKAN_IMAGE" 2>/dev/null) || nr "镜像身份不可读"
 case "$image" in sha256:*) ;; *) nr "镜像 ID 无效" ;; esac
@@ -38,7 +38,7 @@ case "$mem" in *[!0-9kmgKMG]*|"") nr "S2A_VULKAN_MEM=${mem} 不是 docker 内存
 "${S2A_VULKAN_ENGINE[@]}" run --platform linux/amd64 --rm --pull=never --network=none --memory "$mem" --memory-swap "$mem" \
   --env "S2A_TEST_SOURCE_HEAD=$head" --env "S2A_VULKAN_IMAGE_ID=$image" --env S2A_VULKAN_CACHE=/cache \
   --env "S2A_VK_BACKEND_SRC=${S2A_VK_BACKEND_SRC:-}" \
-  --label "org.s2arm.owner=${S2A_OWNER:-}" --label "org.s2arm.pid=$$" --label "org.s2arm.src=$repo" --label "org.s2arm.head=$head" \
+  --label "com.hrids.owner=${S2A_OWNER:-}" --label "com.hrids.pid=$$" --label "com.hrids.src=$repo" --label "com.hrids.head=$head" \
   --user "$(id -u):$(id -g)" --mount "type=bind,source=$repo,target=/src" --mount "type=bind,source=$cache,target=/cache" \
   --workdir /src "$image" "$@"
 rc=$?

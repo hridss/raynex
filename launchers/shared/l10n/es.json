@@ -1389,7 +1389,7 @@
   "export.done.android.reveal_win": "Mostrar en el Explorador de archivos",
   "export.done.android.howto": "Cómo pasarlo a tu teléfono",
   "export.done.android.howto.1": "① Solo la primera vez, instala la app Raynex para Android: en el teléfono, abre la página de versiones de GitHub (github.com/jhaizhou-ops/Raynex/releases), descarga el .apk más reciente de Raynex-Android y tócalo para instalarlo. Android preguntará una vez si permites instalar apps desconocidas: toca Permitir. Algunos teléfonos (por ejemplo, vivo) muestran además una página de seguridad que dice que la app no ha pasado su comprobación: marca la casilla de la parte inferior y toca Continuar instalación. Después no tendrás que volver a instalar la app para otros juegos.",
-  "export.done.android.howto.2": "② Copia los dos archivos en la carpeta «Android/media/org.s2arm.android/放这里导入» del teléfono (la carpeta de importación), con un cable USB desde el ordenador o con el gestor de archivos del teléfono.",
+  "export.done.android.howto.2": "② Copia los dos archivos en la carpeta «Android/media/com.hrids.android/放这里导入» del teléfono (la carpeta de importación), con un cable USB desde el ordenador o con el gestor de archivos del teléfono.",
   "export.done.android.howto.3": "③ Abre Raynex en el teléfono. Importará los archivos automáticamente y el juego aparecerá en tu biblioteca.",
   "export.done.android.pushedNext": "Abre Raynex en el teléfono. Importará los archivos automáticamente y el juego aparecerá en tu biblioteca.",
   "export.done.android.download": "Abrir la página de descarga",

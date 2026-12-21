@@ -9,12 +9,12 @@ import unittest
 import debug_gate_test
 
 ANDROID = Path(__file__).resolve().parents[1]
-JAVA = ANDROID / 'app/src/main/java/org/s2arm/android'
+JAVA = ANDROID / 'app/src/main/java/com/hrids/android'
 PROBE = r'''
-package org.s2arm.android;
+package com.hrids.android;
 import java.io.*; import java.nio.file.*; import java.util.*;
 public class DebugAppProbe {
- static final String BASE="org.s2arm.game.t0100000000abcdef", TEST=BASE+".w2", TITLE="0100000000ABCDEF";
+ static final String BASE="com.hrids.game.t0100000000abcdef", TEST=BASE+".w2", TITLE="0100000000ABCDEF";
  static int count;
  static void check(boolean b,String why){count++;if(!b)throw new AssertionError(why);}
  public static void main(String[] args) throws Exception {
@@ -48,7 +48,7 @@ public class DebugAppProbe {
    check(TITLE.equals(BootContract.packageTitle(BASE,false)),"default route without gate");
    boolean closed=false;try{BootContract.packageTitle(TEST,false);}catch(IllegalArgumentException e){closed=true;}
    check(closed,"closed gate cannot route test app");
-   for(String bad:new String[]{BASE+".foo",BASE+".w2.extra",BASE+".W2",BASE+"..w2",BASE+".2w",BASE+".w2/",BASE+".w2\n","org.s2arm.android"})
+   for(String bad:new String[]{BASE+".foo",BASE+".w2.extra",BASE+".W2",BASE+"..w2",BASE+".2w",BASE+".w2/",BASE+".w2\n","com.hrids.android"})
     check(BootContract.packageTitle(bad,true)==null,"invalid route "+bad);
    var now=BootContract.readCurrent(game.toFile());
    byte[] artifact=Files.readAllBytes(game.resolve(now.revisionDir).resolve(now.artifact));
@@ -81,7 +81,7 @@ public class DebugAppProbe {
     }
     check(Files.readString(oldSave).equals("original synthetic save"),"original save untouched");
    }
-   for(String wrong:new String[]{BASE,"org.s2arm.game.t0100000000000001.w2"}) {
+   for(String wrong:new String[]{BASE,"com.hrids.game.t0100000000000001.w2"}) {
     boolean refused=false;
     try(InputStream in=ImportGuard.checkedImportSource(p->new ByteArrayInputStream(artifact),wrong,true,true).open(GameInstall.ARTIFACT)){}
     catch(IOException e){refused=true;}check(refused,"import exact installed package");
@@ -96,10 +96,10 @@ public class DebugAppProbe {
 '''
 
 GATE_PROBE = r'''
-package org.s2arm.android;
+package com.hrids.android;
 public class GateAdmissionProbe {
  public static void main(String[] args) throws Exception {
-  String title="0100000000ABCDEF", pkg="org.s2arm.game.t0100000000abcdef.w2";
+  String title="0100000000ABCDEF", pkg="com.hrids.game.t0100000000abcdef.w2";
   var cached=DebugGate.class.getDeclaredField("open"); cached.setAccessible(true);
   int count=0;
   for(boolean installedDebug:new boolean[]{false,true}) for(boolean property:new boolean[]{false,true}) {
@@ -133,14 +133,14 @@ class DebugAppAdmissionTest(unittest.TestCase):
                     path.parent.mkdir(parents=True, exist_ok=True)
                     path.write_text(code)
                     sources.append(path)
-                for name, code in {'BuildConfig': 'package org.s2arm.android; final class BuildConfig { static final boolean DEBUG = %s; }' % str(build_debug).lower(),
+                for name, code in {'BuildConfig': 'package com.hrids.android; final class BuildConfig { static final boolean DEBUG = %s; }' % str(build_debug).lower(),
                                    'GateAdmissionProbe': GATE_PROBE}.items():
                     path = root / (name + '.java')
                     path.write_text(code)
                     sources.append(path)
                 result = subprocess.run(['javac', '-encoding', 'UTF-8', '-d', str(root / 'cls'), *map(str, sources)], capture_output=True, text=True)
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-                result = subprocess.run(['java', '-cp', str(root / 'cls'), 'org.s2arm.android.GateAdmissionProbe'], capture_output=True, text=True, timeout=30)
+                result = subprocess.run(['java', '-cp', str(root / 'cls'), 'com.hrids.android.GateAdmissionProbe'], capture_output=True, text=True, timeout=30)
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
                 print(result.stdout.strip())
 
@@ -149,7 +149,7 @@ class DebugAppAdmissionTest(unittest.TestCase):
         start = library.index('    static GameInstall.Source checkedImportSource(')
         end = library.index('    private static String outcome(', start)
         # Compile the exact production wrapper, not a reimplementation.
-        wrapper = 'package org.s2arm.android; import java.io.*; class ImportGuard {\n' + library[start:end] + '}\n'
+        wrapper = 'package com.hrids.android; import java.io.*; class ImportGuard {\n' + library[start:end] + '}\n'
         self.assertEqual(library.count('GameInstall.install(gamesDir, checkedImportSource('), 1,
                          'SAF must use the checked source')
         self.assertIn('source -> checkedImportSource(source, context.getPackageName(),', library)
@@ -162,7 +162,7 @@ class DebugAppAdmissionTest(unittest.TestCase):
         main = (JAVA / 'MainActivity.java').read_text()
         self.assertIn('BootContract.packageTitle(getPackageName(),', main)
         self.assertIn('(getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0 && DebugGate.open())', main)
-        self.assertNotIn('getPackageName().substring("org.s2arm.game.t".length())', main)
+        self.assertNotIn('getPackageName().substring("com.hrids.game.t".length())', main)
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / 'DebugAppProbe.java').write_text(PROBE)
@@ -182,7 +182,7 @@ class DebugAppAdmissionTest(unittest.TestCase):
             run = subprocess.run(['javac', '-encoding', 'UTF-8', '-d', str(root / 'cls'), *map(str, sources)],
                                  capture_output=True, text=True)
             self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
-            run = subprocess.run(['java', '-cp', str(root / 'cls'), 'org.s2arm.android.DebugAppProbe'],
+            run = subprocess.run(['java', '-cp', str(root / 'cls'), 'com.hrids.android.DebugAppProbe'],
                                  capture_output=True, text=True, timeout=30)
             self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
             print(run.stdout.strip())

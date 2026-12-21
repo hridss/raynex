@@ -8,12 +8,12 @@ import SwiftUI
 import NXCore
 import NXModel
 import NXLauncher
-import S2ArmAppleAdapter
+import RaynexAppleAdapter
 
 private func ix(_ loc: Localizer, _ id: String) -> String { BackendText.launcherText(id, language: loc.lang.sharedCode) }
 
 struct InstallModeCard: View {
-    @ObservedObject var model: S2ArmLauncherModel
+    @ObservedObject var model: RaynexLauncherModel
     @EnvironmentObject var loc: Localizer
 
     var body: some View {
@@ -40,7 +40,7 @@ struct InstallModeCard: View {
 ///   gameId 为空 = 设置里的缺省；给了 gameId = 出包页 / 装机页单款覆盖（单独选过时右上给「跟随设置（当前：…）」撤掉）。
 ///   推荐按签名带不带调试权限（作业层 install.layout_recommend，#1760）：推荐那张底部「✓ 根据你的…推荐」；选了不推荐那张，卡片下方一行橙字说后果，不弹窗、不拦
 struct InstallLayoutRow: View {
-    @ObservedObject var model: S2ArmLauncherModel
+    @ObservedObject var model: RaynexLauncherModel
     @EnvironmentObject var loc: Localizer
     var gameId: String? = nil
     /// 出现时读一次装机方式（按款选过的、证书换过）；离屏截图测试关掉它（测试环境没有作业入口，读失败会弹真的报错框）
@@ -146,9 +146,9 @@ struct InstallLayoutRow: View {
 /// Apple TV 用的 Xcode 团队（出包页 Apple TV 那一行下面）：Apple TV 装机（tvos.install_tv）仍用 Xcode 账号的团队（install.pick_team(xcode_teams, teamId)），
 ///   推到 iPhone 用不到，所以不放在「一键装到 iPhone」卡里。引导项目（Personal Team 运行一次）+ 手填团队号，平时收起；手填过团队号的展开着
 struct AppleTVXcodeTeam: View {
-    @ObservedObject var model: S2ArmLauncherModel
+    @ObservedObject var model: RaynexLauncherModel
     @EnvironmentObject var loc: Localizer
-    @AppStorage(S2ArmLauncherModel.teamCodeKey) private var enteredTeamCode = ""
+    @AppStorage(RaynexLauncherModel.teamCodeKey) private var enteredTeamCode = ""
     @State private var showTeam = false
     @State private var openingGuide = false
     @State private var guideFailure: String?
@@ -211,7 +211,7 @@ struct AppleTVXcodeTeam: View {
 
 /// 出包页：一键装用谁签名 + 「更改」（打开设置那张卡）
 struct InstallModeLine: View {
-    @ObservedObject var model: S2ArmLauncherModel
+    @ObservedObject var model: RaynexLauncherModel
     @EnvironmentObject var loc: Localizer
 
     var body: some View {
@@ -239,7 +239,7 @@ struct InstallModeLine: View {
 /// 游戏库右上角：壳比本版旧才出现，「更新 iPhone 上的 S2Arm」（自签的玩家点游戏的「导出自签包」导出新版）。
 ///   放在标题栏那一排（同 batchPill）：那里拿不到 Localizer 环境对象（真机起局实测取它即崩），文字按调用方给的界面语言从共用规格取
 struct PhoneUpdateButton: View {
-    @ObservedObject var model: S2ArmLauncherModel
+    @ObservedObject var model: RaynexLauncherModel
     let language: String
     private func t(_ id: String) -> String { BackendText.launcherText(id, language: language) }
 

@@ -6,7 +6,7 @@
 //   iOS 且不是自动化局（s2a_unattended.h）→ 停在提示页：按错误码映射的玩家话术一句 + 请从后台划掉再打开（原先 _exit，玩家只看到 App 自己消失）；
 //   Mac，或自动化 / 开发工具起的局 → 照旧失败退出（退出码 1）：执行器靠退出码收局，Mac 进 UIKit / 永久 pause 会让定时收局走不完（#902）。
 // 上屏与诊断分开（11-02 维护者「内部词不上屏」）：本文件只管错误码、码 id、内部摘要与诊断文本，不放任何上屏文案。
-//   上屏文案（标题、按码的一句原因、下一步）只有一份：iOS 字符串表 ios/l10n/<语言>.lproj/S2ArmHost.strings 的 initFail.* 键，六种界面语言齐；
+//   上屏文案（标题、按码的一句原因、下一步）只有一份：iOS 字符串表 ios/l10n/<语言>.lproj/RaynexHost.strings 的 initFail.* 键，六种界面语言齐；
 //   C 层只交码 id（s2a_init_fail_code_id）和「这款要多少、这次给了多少」两个数（地址空间不够那类，MB；没有给 0），ios/app.m 按码 id 取键、拼数字。
 //   码 id → 键的归类登记在 launchers/shared/experience.v1.json 的 init_fail_page，launchers/shared/check_experience.py 核码表、键在各语言表、app.m 用到；
 //   内部摘要（「服务会话初始化失败」这类）、错误码 id、构建号、翻译链、红行只进诊断文本（s2a_init_fail_diag，随诊断包、同时写进 host.log）。

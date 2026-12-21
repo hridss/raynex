@@ -3,10 +3,10 @@
 // 置灰的按钮自己收不到悬停，所以忙时在它上面盖一层透明的悬停区挂说明（只在忙时盖，不忙时什么都不加、不挡点击）。
 import SwiftUI
 import NXModel
-import S2ArmAppleAdapter
+import RaynexAppleAdapter
 import NXLauncher
 
-extension S2ArmLauncherModel {
+extension RaynexLauncherModel {
     /// 有任务在跑时的说明；不忙为 nil
     func busyHint(_ loc: Localizer) -> String? {
         guard let s = busySession else { return nil }   // 主槽优先，其次一局、手机作业
@@ -17,7 +17,7 @@ extension S2ArmLauncherModel {
     }
 }
 
-extension S2ArmLauncherModel {
+extension RaynexLauncherModel {
     /// 游戏页这款的按钮为什么灰（0.7.3）：共享文案键 entry.blocked.*，nil = 不灰。按钮的置灰判据就是它（不另写一份），说的一定是真原因。
     ///   基础项（iPhone「更新这款」原判据 mainHolds || phoneHolds）：这款在玩 / 主槽在出这款或做别的事 / 手机槽在推这款；
     ///   queue：排在出包队列里也算；androidCheck：点了安卓按钮、正在现读手机列表也算（安卓两颗按钮原判据）
@@ -53,7 +53,7 @@ struct CardMenuRow: Identifiable, Equatable {
     var symbol = ""
 }
 
-extension S2ArmLauncherModel {
+extension RaynexLauncherModel {
     /// 右键「移动」在这款还没有游戏文件夹时为什么灰（location.state == none：作业层 layout.state 的「还没建」），其余为 nil
     static func noFolderKey(_ game: GameSummary) -> String? { game.location.state == "none" ? "entry.blocked.noFolder" : nil }
 
@@ -86,7 +86,7 @@ extension S2ArmLauncherModel {
 /// 右键菜单的离屏核对图（0.7.3）：系统菜单（NSMenu）只能在弹出时由系统画、离屏画不出来，这里按 cardMenuRows 同一份数据画一个菜单样子的视图，
 ///   只给单测出图核「哪项灰、说明写在哪一行、写什么」，不进界面
 struct CardMenuPreview: View {
-    @ObservedObject var model: S2ArmLauncherModel
+    @ObservedObject var model: RaynexLauncherModel
     let rows: [CardMenuRow]
     @EnvironmentObject var loc: Localizer
     func text(_ t: CardMenuRow.Title) -> String {
@@ -130,7 +130,7 @@ private struct BlockHintModifier: ViewModifier {
 }
 
 private struct BusyHintModifier: ViewModifier {
-    @ObservedObject var model: S2ArmLauncherModel
+    @ObservedObject var model: RaynexLauncherModel
     let disabled: Bool
     @EnvironmentObject var loc: Localizer
     func body(content: Content) -> some View {
@@ -145,7 +145,7 @@ private struct BusyHintModifier: ViewModifier {
 
 extension View {
     /// 放在 .disabled(…) 之后：忙时悬停说明在等谁、为什么。disabled = 这个按钮此刻是否被禁用（缺省 = 只要忙就禁用的按钮）
-    func busyHint(_ model: S2ArmLauncherModel, disabled: Bool = true) -> some View { modifier(BusyHintModifier(model: model, disabled: disabled)) }
+    func busyHint(_ model: RaynexLauncherModel, disabled: Bool = true) -> some View { modifier(BusyHintModifier(model: model, disabled: disabled)) }
     /// 放在 .disabled(…) 之后：hint = 这颗为什么灰（entryBlockKey 的译文），nil = 不灰、什么都不加
     func blockHint(_ hint: String?) -> some View { modifier(BlockHintModifier(hint: hint)) }
 }

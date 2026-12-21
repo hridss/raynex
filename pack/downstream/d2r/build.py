@@ -119,7 +119,7 @@ def build(dm, romfs, scratch, chain, simulator=False):
         *objects, *libraries,
     ], scratch)
     info = {
-        "CFBundleIdentifier": "org.s2arm.backend.d2r",
+        "CFBundleIdentifier": "com.hrids.backend.d2r",
         "CFBundleExecutable": "S2AD2R",
         "CFBundleName": "S2AD2R",
         "CFBundlePackageType": "FMWK",

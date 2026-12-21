@@ -28,7 +28,7 @@ def main(argv):
     shared = root / "launchers/shared"
     spec = json.loads((shared / "experience.v1.json").read_text(encoding="utf-8"))
     items = {i["id"]: i for i in spec["launcher"]["items"]}
-    table = root / "launchers/macos/adapter/Sources/S2ArmAppleAdapter/Resources/Localizable.json"
+    table = root / "launchers/macos/adapter/Sources/RaynexAppleAdapter/Resources/Localizable.json"
     # 作业层句子：日 / 西 / 法等从英文翻出，占位符对照这句的英文（英文本身省掉某个占位、译文跟着省是对的）；繁中从简中原句转出，对照原句
     english = {e["source"]: e.get("en", "") for e in json.loads(table.read_text(encoding="utf-8"))} if table.exists() else {}
     sources = set(english)

@@ -2,7 +2,7 @@
 // 手机上装一次通用 S2Arm 安卓 App，每款游戏只出两个文件 <名字>.s2arm + <名字>.img，拷进手机的「放这里导入」文件夹就能玩；
 // 启动器可选经 USB 调试把两个文件推过去。不走 iOS 签名 / 描述文件那一套。文案都在共享体验表 launcher.items（export.done.android.* / export.fail.android.*）。
 import Foundation
-import S2ArmAppleAdapter
+import RaynexAppleAdapter
 
 enum AndroidResult {
     /// 推到手机失败码（作业层：只在请求带 installSerial、且确实是推送那步失败时出；出包本身失败的照旧原码）

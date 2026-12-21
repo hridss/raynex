@@ -12,7 +12,7 @@ if not javac:
     print('NOT RUN: javac required; JRE alone cannot compile the model checks')
     raise SystemExit(75)
 java = str(Path(javac).with_name('java'))
-package = root / 'android/app/src/main/java/org/s2arm/android'
+package = root / 'android/app/src/main/java/com/hrids/android'
 with tempfile.TemporaryDirectory(prefix='touch-appearance-') as tmp:
     temp = Path(tmp)
     def run(model, name):
@@ -21,7 +21,7 @@ with tempfile.TemporaryDirectory(prefix='touch-appearance-') as tmp:
         sources = [package / 'Json.java', package / 'TouchPad.java', model, root / 'android/tests/TouchAppearanceModelTest.java']
         subprocess.run([javac, '--release', '11', '-encoding', 'UTF-8', '-Xlint:all', '-Werror',
                         '-d', str(out), *map(str, sources)], check=True, timeout=60)
-        return subprocess.run([java, '-cp', str(out), 'org.s2arm.android.TouchAppearanceModelTest'],
+        return subprocess.run([java, '-cp', str(out), 'com.hrids.android.TouchAppearanceModelTest'],
                               capture_output=True, text=True, timeout=30)
     model = package / 'TouchLayout.java'
     result = run(model, 'positive')

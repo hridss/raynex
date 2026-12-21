@@ -1,8 +1,8 @@
 # Windows / Linux 启动器（C11 / #1629）
 
 Windows 和 Linux 共用这一个 Avalonia 工程（不另起副本）：逻辑在共用后端，宿主差异只在平台层按 `OperatingSystem.IsWindows()` / `IsLinux()` 分支
-（作业命令行 `EnvironmentProbe.Arguments`：cmd.exe + `s2arm_env.cmd` / `/bin/sh` + `s2arm_env.sh`；私有目录 `%LOCALAPPDATA%` / XDG；打开文件夹 `LauncherReveal`）。
-发 Linux 版：`dotnet publish App/S2Arm.csproj -c Release -r linux-x64`。Linux 只出安卓包：iPhone / iPad / Apple TV 卡锁住（Apple 的 Metal 编译工具只许在 Apple 电脑上用），环境检查走 `pack/jobs/linuxenv.py`。
+（作业命令行 `EnvironmentProbe.Arguments`：cmd.exe + `raynex_env.cmd` / `/bin/sh` + `raynex_env.sh`；私有目录 `%LOCALAPPDATA%` / XDG；打开文件夹 `LauncherReveal`）。
+发 Linux 版：`dotnet publish App/Raynex.csproj -c Release -r linux-x64`。Linux 只出安卓包：iPhone / iPad / Apple TV 卡锁住（Apple 的 Metal 编译工具只许在 Apple 电脑上用），环境检查走 `pack/jobs/linuxenv.py`。
 
 首片：Avalonia 12.1.5 / .NET 10 工程骨架与环境自检页。仅调用 `pack/jobs/winenv.py --json --request <临时请求>`，
 显示检查项、后端状态/处理建议与诊断。选游戏、任务/事件/取消页面留后续独立 PR。
@@ -46,14 +46,14 @@ Windows 和 Linux 共用这一个 Avalonia 工程（不另起副本）：逻辑�
 在仓库根目录执行（使用 .NET 10 SDK；`dotnet` 可替换为既有独立 SDK 的绝对路径）：
 
 ```powershell
-dotnet restore launchers/windows/launcher/App/S2Arm.csproj
-dotnet run --project launchers/windows/launcher/App/S2Arm.csproj
-dotnet publish launchers/windows/launcher/App/S2Arm.csproj -c Release -r win-x64 --self-contained true -o <输出目录>
+dotnet restore launchers/windows/launcher/App/Raynex.csproj
+dotnet run --project launchers/windows/launcher/App/Raynex.csproj
+dotnet publish launchers/windows/launcher/App/Raynex.csproj -c Release -r win-x64 --self-contained true -o <输出目录>
 ```
 
 客户端可执行程序为 `S2Arm.exe`，共享体验 JSON 从仓库原件嵌入，资源不需要源码路径。
 发布器同时可能产生调试符号，运行只需要该 exe；引擎和工具运行时仍按约定另行提供。
-生产目录按维护方 `fb11a5591` 的 `launchers/windows/bundle_win.py`：`S2Arm.exe` 同级 `Engine/`、`Runtime/s2arm_env.cmd`、`Shell/`、`Fonts/`；预编件在 `Engine/Binaries/Prepare/`。
+生产目录按维护方 `fb11a5591` 的 `launchers/windows/bundle_win.py`：`S2Arm.exe` 同级 `Engine/`、`Runtime/raynex_env.cmd`、`Shell/`、`Fonts/`；预编件在 `Engine/Binaries/Prepare/`。
 Engine、Runtime、Shell 可在路径设置里手工修改并应用，仅在本次客户端会话保持，不修改系统 PATH。
 预编工具始终跟随所选 Engine 的 `Binaries/Prepare/`，手工选择其它 Runtime 不会移动此位置。
 启动检查时设 `S2A_ENGINE` 供随包 Python 导入引擎模块、`S2A_FONTS` 指向 exe 同级 `Fonts/`；客户端只传发版路径，不判断组件是否就绪。

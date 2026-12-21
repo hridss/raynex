@@ -350,7 +350,7 @@ static void reset_mouse_input(void) {
 }
 static BOOL camera_mouse(void) { return [config[@"mouseOptions"][@"mode"] isEqualToString:@"camera"]; }
 // 第一次锁鼠标时提示一次（#3069：2D 游戏点一下画面光标就没了，玩家不知道按 Esc、也不知道能按款关掉）：每款只提示一次，
-//   记在本机偏好 S2AMouseHinted.<程序号>；缺省模式不动（转动视角）。文案在 ios/l10n/*/S2ArmHost.strings mouse.capture.hint.*，
+//   记在本机偏好 S2AMouseHinted.<程序号>；缺省模式不动（转动视角）。文案在 ios/l10n/*/RaynexHost.strings mouse.capture.hint.*，
 //   设置项的字样照启动器（launchers/shared/experience.v1.json input.title / input.mouseOptions / input.mouse.mode / input.mouse.mode.off）。
 //   横幅被别的提示占着就 5 秒后再试（同 s2a_mic_notice）
 static void mouse_capture_hint(void);
@@ -2662,7 +2662,7 @@ void s2a_front_run(void (*guest_main)(void)) {
         S2AControllerFaceOverlay *faceOverlay = [[S2AControllerFaceOverlay alloc] initWithFrame:NSMakeRect(992, 20, 268, 180)];
         faceOverlay.autoresizingMask = NSViewMinXMargin | NSViewMaxYMargin;
         [view addSubview:faceOverlay]; g_face_overlay = faceOverlay;
-        [NSDistributedNotificationCenter.defaultCenter addObserverForName:@"org.s2arm.controller-face-map.changed" object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) {
+        [NSDistributedNotificationCenter.defaultCenter addObserverForName:@"com.hrids.controller-face-map.changed" object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) {
             (void)note;
             pthread_mutex_lock(&g_compose_mu); pad_face_refresh(YES); pthread_mutex_unlock(&g_compose_mu);
             sample_input();
@@ -2774,6 +2774,6 @@ void s2a_mac_gpu_stuck(const char *why) {
 
 #include "../ios/local_player_prefs.h"
 __attribute__((visibility("default"), used)) int s2a_local_player_persist(const char *uid, const char *name, const char *folder) {
-    NSUserDefaults *defaults = [[NSUserDefaults alloc] initWithSuiteName:@"org.s2arm.macos.nx2apple"];
+    NSUserDefaults *defaults = [[NSUserDefaults alloc] initWithSuiteName:@"com.hrids.macos.nx2apple"];
     return s2a_store_local_player(defaults, uid, name, folder);
 }

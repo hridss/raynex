@@ -39,7 +39,7 @@ void s2a_brightness_hold_log(void);   // 亮度保持（S2A_BRIGHTNESS）：心�
 #include "s2a_sesdiag.h"   // 会话标记：上一局是不是死在前台（启动前崩溃询问）
 #include "s2a_unattended.h"   // 自动化局不弹崩溃询问
 #include "settings.h"   // 浮层开关要在建视图 / Metal 设备之前先落环境变量（#153）
-// 游戏库界面（shell 的 S2ArmShellHost，C 边界同 Sources/S2ArmShellBridge/include/s2a_shell.h）：make ios S2A_SHELLUI=1 才链进来，
+// 游戏库界面（shell 的 RaynexShellHost，C 边界同 Sources/RaynexShellBridge/include/s2a_shell.h）：make ios S2A_SHELLUI=1 才链进来，
 //   缺省壳不带、为空指针（多款容器包配了不带库界面的壳 = 报红提示，不起游戏）。这里本地声明、不 include 那个头：缺省出壳不读 frontend-ios（壳输入闭包）
 // 弱链接[ios]：s2a_shell_library_vc
 // 弱链接[ios]：s2a_shell_set_play_handler
@@ -410,7 +410,7 @@ static int ask_continue(const char *symbol, const char *title, const char *body,
     return 1;
 }
 int s2a_ios_ask_continue(const char *symbol, const char *title, const char *body, const char *go) { return ask_continue(symbol, title, body, go, NULL); }
-// 同上，文案按 S2ArmHost.strings 的键取（五语）：<键>.title / <键>.body +「仍然试试 / 返回」。C 层只认得键名（svc_mem.c 地址空间不够这款，11-20）
+// 同上，文案按 RaynexHost.strings 的键取（五语）：<键>.title / <键>.body +「仍然试试 / 返回」。C 层只认得键名（svc_mem.c 地址空间不够这款，11-20）
 int s2a_ios_ask_continue_l10n(const char *key) {
     if (!key) return 0;
     if ([@(key) isEqualToString:@"addrshort"])
@@ -802,7 +802,7 @@ int s2a_ios_mouse_lock_wanted(void);   // ios/mouse.m
 //   不在主线程启动早期抢 AVAudioSession（phone_motion.m：真机首次抢会话卡约 2 秒）。类别没变不重设
 //   「与其他 App 混音」（#896，S2AMixWithOthers，缺省关）开 = Ambient：别的 App 的音乐 / 播客照放、和游戏混在一起，静音键只静音游戏；
 //   两项都开 = Playback + MixWithOthers：既混音、静音键也不静音游戏（#2273：原先混音优先走 Ambient，「静音键下照样出声」开着也被静音键静音）
-//   游戏库设置页（S2ArmShellHost ShellSettingsView「声音」）也能改：库与游戏同一进程，改完不经过回前台，听偏好变更即设（只在这两个值真变了才设）
+//   游戏库设置页（RaynexShellHost ShellSettingsView「声音」）也能改：库与游戏同一进程，改完不经过回前台，听偏好变更即设（只在这两个值真变了才设）
 static atomic_int g_audio_play = -1;   // 上次按哪组值设的（静音键下出声 | 混音 << 1；-1 = 还没设过）
 // 正在用麦克风的收音会话数（#2151，s2a_mic_begin / s2a_mic_end）：> 0 时类别 = PlayAndRecord（只有它能收音；外放走扬声器、不走听筒，
 //   混音开关照旧带上），用完回到上面三选一。收音期间静音键不静音游戏（PlayAndRecord 不跟随静音键）
@@ -1047,7 +1047,7 @@ void s2a_diag_open_menu(void);
 // 主屏快捷操作（ios/shortcuts.json）：只有「设置」。多款容器打开先是游戏库、游戏界面点了 Play 才建，
 //   设置在库里直达游戏库设置（单款壳仍开游戏内设置）；「存档管理」删掉（库里不知道是哪款），改在长按游戏卡片里
 static _Atomic int g_game_picked;   // 本进程已选过游戏（选上之后才放行 sceneDidBecomeActive 起宿主）
-static _Atomic int g_open_shell_settings;   // 冷启动点了「设置」：游戏库出现时打开游戏库设置（S2ArmShellHostView 经 s2a_shell_take_open_settings 取走）
+static _Atomic int g_open_shell_settings;   // 冷启动点了「设置」：游戏库出现时打开游戏库设置（RaynexShellHostView 经 s2a_shell_take_open_settings 取走）
 int s2a_shell_take_open_settings(void) { return atomic_exchange(&g_open_shell_settings, 0); }   // s2a_shell.h；主线程
 #if !TARGET_OS_TV   // 电视没有主屏快捷项
 static void home_shortcut(NSString *type, BOOL cold, UIViewController *presenter) {
@@ -1294,7 +1294,7 @@ static void library_play_go(const char *gid, S2ASceneDelegate *sd) {
     [sd enterGame];
 }
 // 游戏库按款核资源包（11-07 Duo「游戏没能启动：系统功能没能准备好」：库里对资源包不在机上的款仍给 Play，服务层读 资源包/exefs/main.npdm 抛 DirectoryNotFound）。
-//   库界面（S2ArmShellHost）经 s2a_shell.h 的这两个口问 / 报；这里是强定义，盖过 S2ArmShellBridge 里的弱缺省。判据同起局前的导入闸门（pack_apply.c s2a_import_state，
+//   库界面（RaynexShellHost）经 s2a_shell.h 的这两个口问 / 报；这里是强定义，盖过 RaynexShellBridge 里的弱缺省。判据同起局前的导入闸门（pack_apply.c s2a_import_state，
 //   按本款文档根 Documents/games/<游戏号>）：就绪或已拷到待解开（Play 后闸门解开）= 可开始；不在 / 不完整 = 库里「需要游戏数据」、点了给下面的说明
 static __weak UIWindow *g_lib_window;
 int s2a_import_state_game_quick(const char *proc_docs, const char *gid);   // pack_apply.c
@@ -1351,7 +1351,7 @@ int s2a_shell_game_direct_stale(const char *gid) { return gid && *gid ? s2a_laun
 //   解的时候关自动锁屏（锁屏 = 挂起 = 解包停住），进度经 s2a_pack_apply_progress 记下给库画蒙版，解完回主线程让库重判
 unsigned s2a_pack_repair_tree(const char *dir); int s2a_pack_apply(const char *docs); extern void (*s2a_pack_apply_progress)(int done, int total); const char *s2a_pack_apply_failure(void); const char *s2a_pack_apply_code(void);   // pack_apply.c
 // 装机 / 导入失败按码说人话（11-11 维护者：原文和码只进诊断，不上屏）：码表 launchers/shared/experience.v1.json errors.items，
-//   「标题 + 下一步」由 launchers/shared/experience_strings.py 出包时生成进包里的 S2ArmHost.strings（键 error.<码>.title / .next，仓库表里不放）。
+//   「标题 + 下一步」由 launchers/shared/experience_strings.py 出包时生成进包里的 RaynexHost.strings（键 error.<码>.title / .next，仓库表里不放）。
 //   规格里查不到的码一律按 ios_install_unknown（键是拼出来的，不走 S2AL 字面量）
 //   alert = 1：手机上只有「好」的提示框（.s2arm 导入、「放这里导入」认领）——下一步先取 error.<码>.nextAlert（不叫玩家点没有的「重试」，
 //     errors.py PHONE_ALERT_RECOVERY），没有再取 .next；游戏库卡片「安装没完成」下面有「重试」按钮，用 .next（12-01 D-Y2GA）。
@@ -1364,7 +1364,7 @@ static NSString *space_left_text(void) {
 }
 static NSString *install_error_text_ex(const char *code, int alert) {
     NSString *(^get)(NSString *, NSString *) = ^NSString *(NSString *c, NSString *part) {
-        NSString *k = [NSString stringWithFormat:@"error.%@.%@", c, part], *v = [NSBundle.mainBundle localizedStringForKey:k value:@"" table:@"S2ArmHost"];
+        NSString *k = [NSString stringWithFormat:@"error.%@.%@", c, part], *v = [NSBundle.mainBundle localizedStringForKey:k value:@"" table:@"RaynexHost"];
         return v.length && ![v isEqualToString:k] ? v : nil; };
     NSString *c = code && *code ? @(code) : @"ios_install_unknown", *title = get(c, @"title"), *next = (alert ? get(c, @"nextAlert") : nil) ?: get(c, @"next");
     if (!title || !next) { c = @"ios_install_unknown"; title = get(c, @"title"); next = get(c, @"next"); }
@@ -1929,7 +1929,7 @@ static void widget_open(NSURL *url, void *ctx) {
     home_shortcut(item.type, NO, top); done(YES);
 }
 #endif
-// 游戏进行中切到后台：开了云存档、本机进度比云端新就上传（S2ArmShellHost 要后台收尾时间、只上传不下载；云端更新 / 冲突留给下次起局前同步）。
+// 游戏进行中切到后台：开了云存档、本机进度比云端新就上传（RaynexShellHost 要后台收尾时间、只上传不下载；云端更新 / 冲突留给下次起局前同步）。
 //   宿主还没起（游戏库 / 起局前同步页 / 存档管理页）不传：那时存档没动过
 - (void)sceneDidEnterBackground:(UIScene *)scene {
 #if !TARGET_OS_TV

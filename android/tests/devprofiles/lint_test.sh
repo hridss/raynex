@@ -45,7 +45,7 @@ PY
 bad '顶层塞序列号' "p['serial'] = 'R5CT1234567'" 1 '\$\.serial：白名单外的键'
 bad '身份段塞 ro.serialno' "p['identity']['ro.serialno'] = 'R5CT1234567'" 1 'identity.ro.serialno：白名单外的键'
 bad '机型段塞完整 build fingerprint' "p['model']['fingerprint'] = 'vendor/device:14/UP1A/1:user/release-keys'" 1 'model.fingerprint：白名单外的键'
-bad '系统段塞安装路径' "p['system']['installPath'] = '/data/app/~~x==/org.s2arm.android-y==/base.apk'" 1 'system.installPath：白名单外的键'
+bad '系统段塞安装路径' "p['system']['installPath'] = '/data/app/~~x==/com.hrids.android-y==/base.apk'" 1 'system.installPath：白名单外的键'
 bad '限值里塞账号' "p['vulkan']['properties']['limits']['account'] = 'someone'" 1 'limits.account：白名单外的键'
 bad 'probes 段塞任意键' "p['probes'] = {'imei': '490154203237518'}" 1 'probes.imei：白名单外的键'
 # 其余反例
@@ -90,8 +90,8 @@ cat > "$out/adb" <<EOF
 #!/usr/bin/env bash
 [ "\$1" = -s ] && shift 2
 case "\$*" in
-  "shell run-as org.s2arm.android ls -t files/devprofile") printf '%s\n' notes.txt $gen.json fedcba9876543210.json ;;
-  "exec-out run-as org.s2arm.android cat files/devprofile/"*) cat "$out/phone/\${@: -1}" ;;
+  "shell run-as com.hrids.android ls -t files/devprofile") printf '%s\n' notes.txt $gen.json fedcba9876543210.json ;;
+  "exec-out run-as com.hrids.android cat files/devprofile/"*) cat "$out/phone/\${@: -1}" ;;
   *) echo "adb 替身：不认识的命令 \$*" >&2; exit 9 ;;
 esac
 EOF

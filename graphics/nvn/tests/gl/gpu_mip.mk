@@ -13,6 +13,6 @@ $(GL_GPU_TEST): graphics/nvn/tests/gl/t_gpu_mip.m $(GL_GPU_ARCHIVE) $(NVN_TEST_H
 gl-gpu-mip-build: $(GL_GPU_TEST)
 # 沿用生产项目、产物路径与 NativeAOT 参数；依赖预先还原，测试本身不联网。
 gl-gpu-mip-widen:
-	dotnet publish graphics/widen/S2Arm.Gfx.Widen.csproj -c Release -r osx-arm64 -nodeReuse:false -p:UseSharedCompilation=false \
+	dotnet publish graphics/widen/Raynex.Gfx.Widen.csproj -c Release -r osx-arm64 -nodeReuse:false -p:UseSharedCompilation=false \
 	  --artifacts-path $(abspath $(NVN_TEST_DIR)/widen-artifacts) \
 	  -o $(abspath $(dir $(NVN_TEST_WIDEN))) -p:PublishAot=true -p:NativeLib=Shared -p:InvariantGlobalization=true

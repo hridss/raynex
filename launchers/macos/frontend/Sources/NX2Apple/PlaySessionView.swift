@@ -7,10 +7,10 @@ import SwiftUI
 import NXCore
 import NXModel
 import NXLauncher
-import S2ArmAppleAdapter
+import RaynexAppleAdapter
 
 struct PlaySessionView: View {
-    @ObservedObject var model: S2ArmLauncherModel
+    @ObservedObject var model: RaynexLauncherModel
     @ObservedObject var covers: CoverCache
     @EnvironmentObject var loc: Localizer
     let session: JobSession

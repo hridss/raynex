@@ -10,7 +10,7 @@ s2a_vulkan_image "$here"
 s2a_vulkan_engine
 command -v docker >/dev/null || { echo "需要已配置的 Docker（macOS: colima context）；不自动安装" >&2; exit 75; }
 "${S2A_VULKAN_ENGINE[@]}" info >/dev/null 2>&1 || { echo "Docker 环境未就绪；不自动启动/创建虚拟机" >&2; exit 75; }
-"${S2A_VULKAN_ENGINE[@]}" build --platform linux/amd64 --label "org.s2arm.vulkan.source=$S2A_VULKAN_SOURCE" \
+"${S2A_VULKAN_ENGINE[@]}" build --platform linux/amd64 --label "com.hrids.vulkan.source=$S2A_VULKAN_SOURCE" \
   --tag "$S2A_VULKAN_IMAGE" "$here"
 "${S2A_VULKAN_ENGINE[@]}" image inspect --format '{{.Id}}' "$S2A_VULKAN_IMAGE"
 echo "prepared $S2A_VULKAN_IMAGE"

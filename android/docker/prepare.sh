@@ -39,7 +39,7 @@ import hashlib, pathlib, sys
 print(hashlib.sha256(pathlib.Path(sys.argv[1]).read_bytes()).hexdigest())
 PY
 )
-label=org.s2arm.android.dockerfile-sha256
+label=com.hrids.android.dockerfile-sha256
 installed=$(docker image inspect "$image" --format "{{index .Config.Labels \"$label\"}}" 2>/dev/null || true)
 if [ "$installed" != "$recipe" ]; then
     if [ "${S2ARM_ANDROID_PREPARE_NO_CACHE:-0}" = 1 ]; then

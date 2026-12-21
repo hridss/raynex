@@ -6,10 +6,10 @@
 import AppKit
 import SwiftUI
 import NXLauncher
-import S2ArmAppleAdapter
+import RaynexAppleAdapter
 
 struct FeatureSpotlightView: View {
-    @ObservedObject var model: S2ArmLauncherModel
+    @ObservedObject var model: RaynexLauncherModel
     let language: String
     @State private var index = 0
     @State private var drag: CGFloat = 0

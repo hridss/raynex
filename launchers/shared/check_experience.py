@@ -40,9 +40,9 @@ ERRORS_PY = ROOT / "pack" / "jobs" / "errors.py"
 L10N = ROOT / "launchers" / "shared" / "l10n"
 TITLE_OVERLAYS = ("zh-Hant", "ja", "fr", "es")   # 简中 / 英文就是 title 的两列
 IOS_SETTINGS_M = ROOT / "ios" / "settings.m"
-MAC_PACK_MODE_SWIFT = ROOT / "launchers" / "macos" / "Sources" / "S2ArmLauncher" / "PackMode.swift"
+MAC_PACK_MODE_SWIFT = ROOT / "launchers" / "macos" / "Sources" / "RaynexLauncher" / "PackMode.swift"
 ADAPTER = ROOT / "launchers" / "macos" / "adapter"
-LOCALIZABLE = ADAPTER / "Sources" / "S2ArmAppleAdapter" / "Resources" / "Localizable.json"
+LOCALIZABLE = ADAPTER / "Sources" / "RaynexAppleAdapter" / "Resources" / "Localizable.json"
 
 REQUIRED_STATES = ["idle", "keys_missing", "importing", "preparing", "ready", "running", "failed", "recovering"]
 REQUIRED_LANGS = ["zh-Hans", "en"]
@@ -89,7 +89,7 @@ def load_recovery() -> dict:
     return dict(module.RECOVERY)
 
 
-IOS_STRINGS = {lang: ROOT / "ios" / "l10n" / f"{lang}.lproj" / "S2ArmHost.strings" for lang in ("zh-Hans", "en")}
+IOS_STRINGS = {lang: ROOT / "ios" / "l10n" / f"{lang}.lproj" / "RaynexHost.strings" for lang in ("zh-Hans", "en")}
 
 
 def ios_strings(lang: str) -> dict:
@@ -249,7 +249,7 @@ def main() -> int:
     mac_sources = MAC_PACK_MODE_SWIFT.parent
     localization_src = (mac_sources / "Localization.swift").read_text(encoding="utf-8")
     ok("BackendText.translate" in localization_src, "L() 没有接入适配层的共享翻译（BackendText）")
-    backend_src = (ADAPTER / "Sources" / "S2ArmAppleAdapter" / "BackendText.swift").read_text(encoding="utf-8")
+    backend_src = (ADAPTER / "Sources" / "RaynexAppleAdapter" / "BackendText.swift").read_text(encoding="utf-8")
     ok("sharedEntries(Data(contentsOf: experienceURL()))" in backend_src, "BackendText 没有并入共享规格的中英文")
     for resource in (mac_sources / "Resources" / "experience.v1.json", LOCALIZABLE.parent / "experience.v1.json"):
         ok(not resource.exists() and not resource.is_symlink(), f"源码资源目录不应复制或软链共享规格：{resource.relative_to(ROOT)}")
@@ -307,7 +307,7 @@ def main() -> int:
     ih = INIT_FAIL_H.read_text(encoding="utf-8")
     ok(not re.search(r'#define\s+S2A_INIT_FAIL_(?:TITLE|NEXT|MSG_)', ih), "s2a_init_fail.h 里不该再有上屏文案宏（文案只在 iOS 字符串表 initFail.*，不留两套）")
     tables = {}
-    for t in sorted((ROOT / "ios" / "l10n").glob("*.lproj/S2ArmHost.strings")):
+    for t in sorted((ROOT / "ios" / "l10n").glob("*.lproj/RaynexHost.strings")):
         tables[t.parent.name[:-len(".lproj")]] = dict(re.findall(r'^"([^"]+)"\s*=\s*"((?:[^"\\]|\\.)*)";', t.read_text(encoding="utf-8"), re.M))
     ok(len(tables) >= 6, f"ios/l10n 下应有六种语言的 RaynexHost.strings（实得 {sorted(tables)}）")
     appm = (ROOT / "ios" / "app.m").read_text(encoding="utf-8")

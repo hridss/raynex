@@ -6,10 +6,10 @@ def v1Out = project.findProperty('v1.out') ?: "${rootDir}/../../../../build/andr
 layout.buildDirectory.set(file("${v1Out}/apk"))
 
 android {
-    namespace 'org.s2arm.probe.v1'
+    namespace 'com.hrids.probe.v1'
     compileSdk 36
     defaultConfig {
-        applicationId 'org.s2arm.probe.v1'
+        applicationId 'com.hrids.probe.v1'
         minSdk 35
         targetSdk 36
         versionCode 1

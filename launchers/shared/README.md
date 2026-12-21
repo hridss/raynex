@@ -19,7 +19,7 @@
 - `stage_labels`：`stageId` 到中文 / 英文阶段名。键集合必须与 `pack/contracts/protocol.py` 的 `STAGES` 右值一致（外加 `job` 这个兜底值）。
 - `errors`：错误码表。**码集合的唯一来源是 `pack/jobs/errors.py` 的 `RECOVERY`**，自检直接 import 那个文件比集合，多一个少一个都红。每条只写 `title` / `detail` / `severity` / `retryable` / `recoverable`；**「下一步」不在这里写第二份文案**，只留来源指针 `"next_action": {"from": "pack/jobs/errors.py"}`，四端显示时去读 `RECOVERY[code]`（`errors.py` 的 `recovery()` 已含 packaged / 开发版的回落与 `job_failed` 兜底）。唯一的例外是 `artifact_invalid`（`pack/targets/ios/adapter.py` 抛，`RECOVERY` 里没有），指针指向 `pack/contracts/README.md` 的恢复口径。
 - `prompts`：`items` 是游戏内横幅文案，与 `runtime/include/s2a_direct_prompt.h` 的宏**逐字**相同——那个头文件仍是 iOS / Mac 游戏窗口的唯一实现来源，这里只是把它们列进同一份规格，方便四端对齐；宏集合也一一对应，头文件新增一条横幅而规格没跟上同样判红。（10-26 维护者改定直连运行中不切换，「已切回通用」横幅、直连失败确认弹窗与 #366 退回原因正文一并删掉，revision 3。）每条都带 `en`，头文件同时有 `<宏>_EN` 与之逐字相同：iOS 宿主按 App 语言取中 / 英（`ios/s2a_l10n.h` 的 `S2APICK`，#316 在 revision 39 补齐）。
-- `init_fail_page`：iOS 人手局初启失败提示页（审计 #1534 P1-4）的错误码归类与文案键。文案只有一份：iOS 字符串表 `ios/l10n/<语言>.lproj/S2ArmHost.strings` 的 `initFail.*`（六种界面语言齐；12-02 起，原先是头文件里中英两份宏）。`items` 只登记键（`key`，地址空间那两类另有带数字的 `numbers_key`：`%1$@` = 这次给了多少 MB、`%2$@` = 这款要多少 MB），不抄文案；`codes` 与 `runtime/include/s2a_init_fail.h` 的 `S2A_INIT_FAIL_CODES` 一一对应（码 id、枚举名），每个码归到哪句原因，`ios/app.m` 的 `init_fail_reason` 按码 id 取同一个键；码表外按 `unknown` 用通用句。上屏只放玩家话术，内部摘要只进诊断（11-02 维护者：内部词不上屏）。
+- `init_fail_page`：iOS 人手局初启失败提示页（审计 #1534 P1-4）的错误码归类与文案键。文案只有一份：iOS 字符串表 `ios/l10n/<语言>.lproj/RaynexHost.strings` 的 `initFail.*`（六种界面语言齐；12-02 起，原先是头文件里中英两份宏）。`items` 只登记键（`key`，地址空间那两类另有带数字的 `numbers_key`：`%1$@` = 这次给了多少 MB、`%2$@` = 这款要多少 MB），不抄文案；`codes` 与 `runtime/include/s2a_init_fail.h` 的 `S2A_INIT_FAIL_CODES` 一一对应（码 id、枚举名），每个码归到哪句原因，`ios/app.m` 的 `init_fail_reason` 按码 id 取同一个键；码表外按 `unknown` 用通用句。上屏只放玩家话术，内部摘要只进诊断（11-02 维护者：内部词不上屏）。
 - `selfcheck_page`：iOS 起局自检不过时的提示页文案（`runtime/src/selfcheck.c` `s2a_selfcheck_screen`）。`items` 与 `runtime/include/s2a_selfcheck_page.h` 的宏**逐字**相同、宏集合一一对应（头文件是实现来源）；NPDM 地址空间类型 0–2（32 / 36 位）上屏说「暂不支持」，不再落到「游戏资源不完整」。每句带中英文，不复制进 `Localizable.json`。英文同样落在头文件 `<宏>_EN`，与 `en` 逐字相同（iOS 按 App 语言显示）。
 - `actions`：按钮 id 与文案。
 
@@ -28,7 +28,7 @@
 - 改文案措辞、加一个错误码、加一条 `stage_label`、改 `pack_graphics_mode` 的字面：`revision + 1`，同一提交里改各端；改 `pack_graphics_mode` 的中文字面还要同一次改 `ios/settings.m`，Mac 的 `PackMode.swift` 按标签 id 读取。
 - 改状态集合、改迁移含义、改 `event_map` 语义、改字段含义：开 `experience.v2.json`，旧文件保留一个版本周期，别在原地改语义。（`revision 2` 把 `errors[].next_action` 从文案改成来源指针，是「错误码下一步只有一个来源」这条口径本身，四端要改成读 `RECOVERY`；`errors` 的码集合与显示字段没变。）
 - 改 `prompts` 里的字面：必须同一提交改 `runtime/include/s2a_direct_prompt.h`，否则自检直接红。
-- 改 `init_fail_page` 的码归类或加原因句：同一提交改 `ios/app.m` 的 `init_fail_reason`、六张 `S2ArmHost.strings`（`revision + 1`），头文件码表加码时同步 `codes`，否则自检直接红。
+- 改 `init_fail_page` 的码归类或加原因句：同一提交改 `ios/app.m` 的 `init_fail_reason`、六张 `RaynexHost.strings`（`revision + 1`），头文件码表加码时同步 `codes`，否则自检直接红。
 - 改 `selfcheck_page` 的字面：同一提交改 `runtime/include/s2a_selfcheck_page.h`（`revision + 1`），否则自检直接红。
 
 ## 自检
@@ -49,7 +49,7 @@ bash tests/experience_spec_test.sh                 # 门禁同一入口，支持
 ## 各端怎么用
 
 - **Mac（`launchers/macos`）**：`SharedExperience.swift` 在启动时解码和校验实际资源。任务 `running` / `failed` 取同义状态标题，`completed` / `cancelled` 取任务终态标题；协议 stageId 与同名中文阶段标签从 `stage_labels` 读取。旧 GUI 的里程碑正文、排队 / 取消中 / 中断、完成但有报错 / 警告保留原含义，不把中断冒充恢复中。引导页、游戏就绪徽标等已有专用表达不换成规格的概括性状态说明，布局不变。
-- **Mac 的资源与语言**：适配层包（`launchers/macos/adapter`，新旧两个 Mac 前端共用）的 SwiftPM `SharedExperienceResource` 构建插件声明本目录原件为输入，将普通 JSON 文件生成到构建目录并与作业层文字对照表 `Localizable.json` 一起纳入适配层资源 bundle（翻译与加载在 `BackendText`）；源码资源目录不存副本或符号链接。`build_app.py` 同时兼容 native 与默认 swiftbuild 的资源目录布局，复制后核对普通文件及其字节与原件一致。开发版读 `Bundle.module`，`.app` 必须读包内 `S2ArmAppleAdapter_S2ArmAppleAdapter.bundle`；缺 bundle、缺 JSON、缺消费字段、非法合同或缺中英文均明确失败，不回落到源码路径。资源 loader 抛错供调用方处理，应用启动层写诊断并退出；Mac 门禁动态列举并逐例核对 XCTest 已执行完。中英字段是共享文本唯一来源，现有其它 `L()` 调用合入这些真实字段，不维护重复字符串表。revision 4 将 Completed / Unpack / Asset index 三处英文对齐接入前的 Mac 译法，不改变状态含义。
+- **Mac 的资源与语言**：适配层包（`launchers/macos/adapter`，新旧两个 Mac 前端共用）的 SwiftPM `SharedExperienceResource` 构建插件声明本目录原件为输入，将普通 JSON 文件生成到构建目录并与作业层文字对照表 `Localizable.json` 一起纳入适配层资源 bundle（翻译与加载在 `BackendText`）；源码资源目录不存副本或符号链接。`build_app.py` 同时兼容 native 与默认 swiftbuild 的资源目录布局，复制后核对普通文件及其字节与原件一致。开发版读 `Bundle.module`，`.app` 必须读包内 `RaynexAppleAdapter_RaynexAppleAdapter.bundle`；缺 bundle、缺 JSON、缺消费字段、非法合同或缺中英文均明确失败，不回落到源码路径。资源 loader 抛错供调用方处理，应用启动层写诊断并退出；Mac 门禁动态列举并逐例核对 XCTest 已执行完。中英字段是共享文本唯一来源，现有其它 `L()` 调用合入这些真实字段，不维护重复字符串表。revision 4 将 Completed / Unpack / Asset index 三处英文对齐接入前的 Mac 译法，不改变状态含义。
 - **错误下一步**：四端都不在自己的字符串表里再写一遍，显示时取 `pack/jobs/errors.py` 的 `RECOVERY[code]`（`recovery(code, packaged=…)` 已处理开发版差异与 `job_failed` 兜底）；规格里的 `next_action.from` 只是指路。
 - **出包画面模式**：模式证据仍只读 IPA 的 `Info.plist`，Mac 展示的两句标签从 `pack_graphics_mode.labels` 读取。
 - **iOS / Android / 鸿蒙（后续接入）**：本 Mac 消费分片尚未让这些前端读取 JSON，继续留在 #187。接入时同名字段同一含义，字符串表按 `languages` 取；新增语言时四端同一次 `revision` 内补齐，缺语言按源语言（`zh-Hans`）回落，不自造译名。

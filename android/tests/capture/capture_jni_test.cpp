@@ -26,7 +26,7 @@ int main(int argc,char **argv) {
     for(int i=0;i<6;i++)options[i].optionString=const_cast<char*>(values[i]);
     JavaVMInitArgs args{};args.version=JNI_VERSION_1_6;args.nOptions=6;args.options=options;
     assert(JNI_CreateJavaVM(&vm,reinterpret_cast<void**>(&env),&args)==JNI_OK);
-    jclass codec=env->FindClass("org/s2arm/android/JvmCaptureCodec");assert(codec&&!env->ExceptionCheck());
+    jclass codec=env->FindClass("com/hrids/android/JvmCaptureCodec");assert(codec&&!env->ExceptionCheck());
     jclass wrong=env->FindClass("java/lang/String");assert(wrong&&!env->ExceptionCheck());
     assert(s2a_android_capture_init(nullptr,codec)==EINVAL);
     assert(s2a_android_capture_init(env,wrong)==EINVAL&&!env->ExceptionCheck());

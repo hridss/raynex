@@ -22,7 +22,7 @@ ANDROID = ROOT / 'android'
 TEST_SH = ANDROID / 'test.sh'
 HELPER = ANDROID / 'tools/host_out.sh'
 LEGACY_OUT = ROOT / 'build/android-host-tests'
-CLASS = 'org.s2arm.android.GameTouchTest'
+CLASS = 'com.hrids.android.GameTouchTest'
 
 
 def production_out():
@@ -77,7 +77,7 @@ class HostOutputIsolationTest(unittest.TestCase):
             java_file = source / 'GameTouchTest.java'
             java_file.parent.mkdir(parents=True, exist_ok=True)
             java_file.write_text(
-                'package org.s2arm.android;\n'
+                'package com.hrids.android;\n'
                 'public final class GameTouchTest { public static void main(String[] a) {} }\n',
                 encoding='utf-8')
             classes = source / 'classes'
@@ -85,9 +85,9 @@ class HostOutputIsolationTest(unittest.TestCase):
             compiled = subprocess.run([javac, '-d', str(classes), str(java_file)],
                                       text=True, capture_output=True)
             self.assertEqual(compiled.returncode, 0, compiled.stderr)
-            whole = (classes / 'org/s2arm/android/GameTouchTest.class').read_bytes()
+            whole = (classes / 'com/hrids/android/GameTouchTest.class').read_bytes()
             # 半写文件 = 被中断 / 被另一个 javac 截断的 .class，正是 #919 的红行形态。
-            truncated = previous / 'java/org/s2arm/android/GameTouchTest.class'
+            truncated = previous / 'java/com/hrids/android/GameTouchTest.class'
             truncated.parent.mkdir(parents=True, exist_ok=True)
             truncated.write_bytes(whole[:len(whole) * 6 // 10])
         try:

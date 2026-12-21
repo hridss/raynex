@@ -4,7 +4,7 @@ import SwiftUI
 import NXCore
 import NXModel
 import NXLauncher
-import S2ArmAppleAdapter
+import RaynexAppleAdapter
 
 private func size(_ bytes: Int64) -> String { FreeSpaceView.size(bytes) }
 
@@ -48,7 +48,7 @@ struct GameSizesList: View {
 
 /// 存储总览：进来先起一次 storageOverview（作业层会补量没量过的款）。
 struct StorageOverviewSection: View {
-    @ObservedObject var model: S2ArmLauncherModel
+    @ObservedObject var model: RaynexLauncherModel
     @EnvironmentObject var loc: Localizer
 
     private func t(_ id: String) -> String { BackendText.launcherText("storage." + id, language: loc.lang.sharedCode) }
@@ -62,7 +62,7 @@ struct StorageOverviewSection: View {
                 CardGroup(t("locations")) {
                     ForEach(o.locations) { l in
                         // 行首给具体路径（不再给卷名、路径缩到副行）：几行都叫「系统盘」分不清（名字同出包页下拉框 locationName）
-                        CardRow(S2ArmLauncherModel.locationName(path: l.path, volume: l.volume), detail: detail(l), dot: l.connected ? LauncherPalette.ready : LauncherPalette.unbuilt) {
+                        CardRow(RaynexLauncherModel.locationName(path: l.path, volume: l.volume), detail: detail(l), dot: l.connected ? LauncherPalette.ready : LauncherPalette.unbuilt) {
                             Text(l.isDefault ? t("location.default") : "").font(.manrope(12)).foregroundStyle(.secondary)
                         }
                         if l.id != o.locations.last?.id { CardDivider() }

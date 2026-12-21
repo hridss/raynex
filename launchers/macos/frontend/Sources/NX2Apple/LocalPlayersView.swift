@@ -1,6 +1,6 @@
 // S2Arm addition (not in upstream NX2Apple): local players (#623), the same rules as the iPhone / iPad library
 // (launchers/shared/SaveSync LocalPlayers). The top bar shows who the next game starts as; its popover picks, adds, renames
-// and removes players. The launch job gets the current player (S2ArmLauncherModel.startPlay → pack/jobs/build.py runtime_env).
+// and removes players. The launch job gets the current player (RaynexLauncherModel.startPlay → pack/jobs/build.py runtime_env).
 import SwiftUI
 import NXCore
 import NXModel
@@ -19,7 +19,7 @@ struct PlayerToolbarButton: View {
     @State private var error: String?
     private enum Editing: Equatable { case none, adding, renaming(String), removing(String) }
 
-    private var store: LocalPlayers { S2ArmLauncherModel.playerStore(firstDefault: loc.t("s2arm.players.first")) }
+    private var store: LocalPlayers { RaynexLauncherModel.playerStore(firstDefault: loc.t("s2arm.players.first")) }
     private func name(_ p: LocalPlayer) -> String { p.displayName(firstDefault: loc.t("s2arm.players.first")) }
     private var currentPlayer: LocalPlayer? { players.first { $0.uid == current } }
 

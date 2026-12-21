@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # C2：设备上调用 NativeAOT s2a_direct_compile_v1，与离线 CLI 结果逐字节比对。
-# 前提：已安装带 selftest 的 APK（org.s2arm.android），asset direct-compile-request.json 存在。
+# 前提：已安装带 selftest 的 APK（com.hrids.android），asset direct-compile-request.json 存在。
 set -euo pipefail
 repo=$(cd "$(dirname "$0")/../.." && pwd)
 serial=${S2A_ADB:-$(adb devices | awk 'NR>1 && $2=="device" {print $1; exit}')}
 [ -n "$serial" ] || { echo "no adb device; C2 AOT probe NOT RUN" >&2; exit 2; }
 adb -s "$serial" logcat -c
-adb -s "$serial" shell am force-stop org.s2arm.android
-adb -s "$serial" shell am start -W -n org.s2arm.android/.MainActivity --ez s2arm.direct_compile_selftest true >/dev/null
+adb -s "$serial" shell am force-stop com.hrids.android
+adb -s "$serial" shell am start -W -n com.hrids.android/.MainActivity --ez s2arm.direct_compile_selftest true >/dev/null
 sleep 4
 line=$(adb -s "$serial" logcat -d 2>/dev/null | grep -F "direct compile selftest:" | tail -1)
 [ -n "$line" ] || { echo "no device compile result in logcat" >&2; exit 1; }

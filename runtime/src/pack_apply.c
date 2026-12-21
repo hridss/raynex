@@ -559,7 +559,7 @@ static int pack_apply_locked(const char *docs) {
 enum { S2A_IMPORT_READY = 0, S2A_IMPORT_PENDING = 1, S2A_IMPORT_NONE = 2, S2A_IMPORT_BROKEN = 3, S2A_IMPORT_PARTIAL = 4 };   // 4：只缺非核心文件，玩家确认后照玩（v0.3.1）
 // 闸门下一步（s2a_import_decide）与它的节拍：稳住 3 秒才导入、1 分钟内变过算正在拷、推送没完且 3 分钟没动算停住
 enum { S2A_GATE_READY, S2A_GATE_IMPORT, S2A_GATE_WAIT, S2A_GATE_STALLED, S2A_GATE_NONE, S2A_GATE_BROKEN };
-enum { S2A_GATE_STALL_S = 90 };   // 停住：同游戏库 transferStall（S2ArmShellHostModel.swift，iOS 装机剃刀 #32：原先闸门 180 秒、库 90 秒两套）
+enum { S2A_GATE_STALL_S = 90 };   // 停住：同游戏库 transferStall（RaynexShellHostModel.swift，iOS 装机剃刀 #32：原先闸门 180 秒、库 90 秒两套）
 struct s2a_gate_watch { int n; uint64_t fp; time_t changed; };
 // 资源包完整性（10-26 测试设备2：装机拷到一半被 App 改名，留下有 manifest.json、缺 ctl/control.nacp 的「资源包」，原先只凭 manifest 判就绪，
 //   游戏起来读不到数据 Break、App 退出像闪退）：按 index.tsv（路径<TAB>字节<TAB>sha256）逐个核在不在、大小对不对，返回不符个数，first 记第一个。
@@ -1542,7 +1542,7 @@ int s2a_img_scan(const char *proc_docs) {   // 回前台 / 「重新检查」可
     pthread_mutex_unlock(&g_scan_mu); return placed;
 }
 // ---- 外部游戏来源（11-22 维护者：游戏库设置里加的「游戏来源文件夹」，如外接硬盘）----
-//   壳（S2ArmShellHost GameSources.swift）解析书签、拿到访问权后把文件夹路径与来源号交进来。只认电脑「导出」的完整 .img（格式 1、头魔数 S2AIMG01、
+//   壳（RaynexShellHost GameSources.swift）解析书签、拿到访问权后把文件夹路径与来源号交进来。只认电脑「导出」的完整 .img（格式 1、头魔数 S2AIMG01、
 //   目录表读得出且列着 exefs/main.npdm = 拷完），文件名以 .img 结尾，往下最多两层（同导入文件夹、同 NX2Apple）。不挪、不改外部文件：本款资源包根照旧在 App 内，
 //   game.img 是指向它的软链接，.game.img.source 记「来源号 \t 相对路径 \t 资源包号」；之后同导入一样等游戏库解开（派生件解进 App）。
 //   来源里的 .s2arm（程序件）在扫描时导进 App（盘上的不删、同一个文件不重导，见 s2a_img_scan_source）。
@@ -1721,7 +1721,7 @@ int s2a_import_transferring(const char *root, char *why, size_t n) {
     return busy;
 }
 // 资源包指纹：待导入时看 .incoming 的包、清单，以及推送端开推写的传输清单 .transfer 和它列的文件（同游戏库按 .transfer 判传断了，
-//   S2ArmShellHostModel.swift transferStage；原先闸门只看 .incoming，推送直写 game.img 时镜像在长闸门看不见、到点误报停住，iOS 装机剃刀 #32）；
+//   RaynexShellHostModel.swift transferStage；原先闸门只看 .incoming，推送直写 game.img 时镜像在长闸门看不见、到点误报停住，iOS 装机剃刀 #32）；
 //   指纹在变 = 推送还在往里写。原先没有 / 不完整时还每 3 秒扫整个资源包目录、1 分钟内变过算「正在用访达拷」，随那条路删了（iOS 装机剃刀 #33）
 static uint64_t g_fp_n, g_fp_b;
 static int fp_one(const char *p, const struct stat *st, int flag, struct FTW *f) { (void)p; (void)f; if (flag == FTW_F) { g_fp_n++; g_fp_b += (uint64_t)st->st_size; } return 0; }

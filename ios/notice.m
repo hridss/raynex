@@ -6,7 +6,7 @@
 #import "s2a_l10n.h"
 #include "s2a_launch_ctx.h"   // s2a_launch_ctx_single_game：包里只有一款（独立 App）
 
-UIColor *s2a_notice_accent(void) { return [UIColor colorWithRed:0.02 green:0.53 blue:0.57 alpha:1]; }   // 启动器 Brand.accent（launchers/macos/Sources/S2ArmLauncher/Appearance.swift）
+UIColor *s2a_notice_accent(void) { return [UIColor colorWithRed:0.02 green:0.53 blue:0.57 alpha:1]; }   // 启动器 Brand.accent（launchers/macos/Sources/RaynexLauncher/Appearance.swift）
 
 static UILabel *label(CGFloat size, UIFontWeight w, UIColor *c) {
     UILabel *l = [UILabel new]; l.font = [UIFont systemFontOfSize:size weight:w]; l.textColor = c; l.numberOfLines = 0;

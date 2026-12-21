@@ -25,6 +25,6 @@ make -j"$(nproc)"
 
 - 启动器检测 `/var/run/usbmuxd` 可用就用系统的；否则用随包这份在私有目录起（`-f`，日志进 `<私有目录>/logs/usbmuxd.log`，
   libusb hotplug 自动发现之后插上的手机）。
-- 首次装机若因权限看不到设备：用 `pkexec` 把 `99-s2arm-usbmuxd.rules` 装到 `/etc/udev/rules.d/` 并
+- 首次装机若因权限看不到设备：用 `pkexec` 把 `99-raynex-usbmuxd.rules` 装到 `/etc/udev/rules.d/` 并
   `udevadm control --reload-rules && udevadm trigger`（一次管理员授权；之后不再要）。
 - 不需要发行版的 `usbmuxd` 包；出包本身完全用不到它。

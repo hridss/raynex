@@ -6,11 +6,11 @@ import UniformTypeIdentifiers
 import NXCore
 import NXModel
 import NXLauncher
-import S2ArmAppleAdapter
+import RaynexAppleAdapter
 
 /// The setup and session pages share one cover, heading and package summary.
 struct ExportGameHeader: View {
-    @ObservedObject var model: S2ArmLauncherModel
+    @ObservedObject var model: RaynexLauncherModel
     @ObservedObject var covers: CoverCache
     @EnvironmentObject private var loc: Localizer
     let game: GameSummary

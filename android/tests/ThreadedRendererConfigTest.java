@@ -1,4 +1,4 @@
-package org.s2arm.android;
+package com.hrids.android;
 
 public final class ThreadedRendererConfigTest {
     private static void expect(String expected, boolean present, Object value) {

@@ -179,12 +179,12 @@
   "graphics/track/track.c": {
    "gaps": []
   },
-  "graphics/widen/S2Arm.Gfx.Widen.csproj": {
+  "graphics/widen/Raynex.Gfx.Widen.csproj": {
    "gaps": [
     "未链接"
    ]
   },
-  "graphics/widen/gal/S2Arm.Gfx.Widen.Gal.csproj": {
+  "graphics/widen/gal/Raynex.Gfx.Widen.Gal.csproj": {
    "gaps": [
     "未接线",
     "未链接"
@@ -196,7 +196,7 @@
     "未链接"
    ]
   },
-  "graphics/widen/shader/S2Arm.Gfx.Widen.Shader.csproj": {
+  "graphics/widen/shader/Raynex.Gfx.Widen.Shader.csproj": {
    "gaps": []
   },
   "runtime/src/alias.c": {

@@ -3,7 +3,7 @@
 <p align="center"><a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.md">English</a> · <a href="README.ja.md">日本語</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · <a href="README.tr.md">Türkçe</a></p>
 
 > [!NOTE]
-> **Raynex 是本分支對外發佈所用的名字。** 上游專案是 S2Arm，位於 [jhaizhou-ops/S2Arm](https://github.com/jhaizhou-ops/S2Arm)；本倉庫跟隨上游並在其上疊加自己的改動。套件名（org.s2arm）與 .s2arm 匯入格式保留 s2arm 識別以保持相容；玩家看到的名稱一律是 Raynex。
+> **Raynex 是本分支對外發佈所用的名字。** 上游專案是 S2Arm，位於 [jhaizhou-ops/S2Arm](https://github.com/jhaizhou-ops/S2Arm)；本倉庫跟隨上游並在其上疊加自己的改動。匯入格式 .s2arm 保留 s2arm 識別以保持相容；玩家看到的名稱一律是 Raynex。
 
 > [!NOTE]
 > **Raynex 免費開源，從不接受任何捐贈。** 請只從[本倉庫](https://github.com/hridss/raynex)或其 [Releases](https://github.com/hridss/raynex/releases) 取得 Raynex。
@@ -94,7 +94,7 @@ Android 版首次開放，標 Beta，歡迎開發者一起測試、一起完善�
 
 1. 從[發布頁](https://github.com/hridss/raynex/releases/tag/v0.7.0)下載 `Raynex-Android.apk` 裝到手機上。有的手機（例如 vivo）會跳出一頁說這個 App「未經安全檢測」：勾選頁面下方的確認框，再點「繼續安裝」。以前裝過自簽的 Raynex Android App、或每款一個 App 的舊包，請先解除安裝。
 2. 在 Mac 或 Windows 啟動器裡選遊戲，匯出時選「Android」。
-3. 手機用傳輸線連著時，啟動器會直接推過去並打開 App；沒連時，把 `.s2arm` 和 `.img` 拷到手機的 `Android/media/org.s2arm.android/放这里导入/`（每台手機上這個資料夾都叫這個簡體中文名），打開 App 自動匯入。兩個檔案必須來自同一次出包。
+3. 手機用傳輸線連著時，啟動器會直接推過去並打開 App；沒連時，把 `.s2arm` 和 `.img` 拷到手機的 `Android/media/com.hrids.android/放这里导入/`（每台手機上這個資料夾都叫這個簡體中文名），打開 App 自動匯入。兩個檔案必須來自同一次出包。
 
 ### 從 0.5 升級
 
@@ -116,7 +116,7 @@ Mac 和 Windows 啟動器都開放了控制介面 `s2armctl`：AI 助手可以�
 
 把這句話發給你的 AI 助手（需要它能在你的電腦上執行指令）：
 
-> 請閱讀 https://github.com/hridss/raynex/blob/main/launchers/macos/skill/s2arm-operator/SKILL.md ，然後幫我把我的 Switch 遊戲裝到 iPhone 上。
+> 請閱讀 https://github.com/hridss/raynex/blob/main/launchers/macos/skill/raynex-operator/SKILL.md ，然後幫我把我的 Switch 遊戲裝到 iPhone 上。
 
 它會用這幾條指令一步步推進，你在啟動器視窗裡看得到每一步：
 

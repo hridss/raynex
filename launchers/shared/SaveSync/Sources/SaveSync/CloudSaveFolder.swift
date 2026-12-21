@@ -6,7 +6,7 @@ import CryptoKit
 import Foundation
 
 /// 同步失败的原因：只带结构化信息（文件名 / 设备名 / 原因），给玩家看的句子由显示端按界面语言取（#316）：
-///   iOS shell/Sources/S2ArmShellHost/CloudSaves.swift `CloudSaves.message`、Mac launchers/macos/frontend S2ArmLauncherModel+CloudSaves.swift `cloudErrorText`。
+///   iOS shell/Sources/RaynexShellHost/CloudSaves.swift `CloudSaves.message`、Mac launchers/macos/frontend RaynexLauncherModel+CloudSaves.swift `cloudErrorText`。
 ///   errorDescription 只是日志 / 兜底用的英文，界面不要直接显示它
 public enum SaveSyncError: Error, Equatable, LocalizedError, Sendable {
     /// iCloud 里的文件还没下载到这台设备（文件名）

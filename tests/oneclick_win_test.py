@@ -130,7 +130,7 @@ class MetalPath(unittest.TestCase):
             self.assertEqual(oneclick_win.metal_bin(), explicit)
 
     def test_player_path_wins_bundled_job_path(self):
-        # 随包 s2arm_env.cmd 把作业 PATH 换成只含随包工具、换前存进 S2A_USER_PATH（11-09 Windows 出包机：只设 PATH 的自定义安装在启动器里被忽略）
+        # 随包 raynex_env.cmd 把作业 PATH 换成只含随包工具、换前存进 S2A_USER_PATH（11-09 Windows 出包机：只设 PATH 的自定义安装在启动器里被忽略）
         bundled = self.root / '随包运行时'; bundled.mkdir()
         with patch.dict(os.environ, {'PATH': str(bundled), 'S2A_USER_PATH': str(self.tools)}):
             self.assertEqual(oneclick_win.metal_bin(), self.tools)

@@ -87,11 +87,11 @@ import Foundation
     private(set) var downloadBytes: (received: UInt64, expected: UInt64) = (0, 0)
     private(set) var readyToInstall = false
     private(set) var downloadTask: Task<Void, Never>?
-    private weak var model: S2ArmLauncherModel?
+    private weak var model: RaynexLauncherModel?
     private let defaults: UserDefaults
     private let sleep: (Double) async throws -> Void
 
-    init(model: S2ArmLauncherModel, defaults: UserDefaults,
+    init(model: RaynexLauncherModel, defaults: UserDefaults,
          sleep: @escaping (Double) async throws -> Void = { seconds in
              try await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
          }) {

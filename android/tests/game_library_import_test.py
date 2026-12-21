@@ -10,8 +10,8 @@ import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 JAVA = ROOT / 'app/src/main/java'
-GAME_LIBRARY = JAVA / 'org/s2arm/android/GameLibrary.java'
-LIBRARY_ACTIVITY = JAVA / 'org/s2arm/android/LibraryActivity.java'
+GAME_LIBRARY = JAVA / 'com/hrids/android/GameLibrary.java'
+LIBRARY_ACTIVITY = JAVA / 'com/hrids/android/LibraryActivity.java'
 
 STUBS = {
 'android/os/Parcelable.java': '''package android.os; public interface Parcelable {}''',
@@ -132,7 +132,7 @@ STUBS = {
 'android/widget/FrameLayout.java': '''package android.widget; import android.content.Context; import android.view.View; public class FrameLayout extends View {
  public static class LayoutParams { public LayoutParams(int w,int h){} public LayoutParams(int w,int h,int g){} }
  public FrameLayout(Context c){} public final java.util.List<View> children=new java.util.ArrayList<>(); public void addView(View v){children.add(v);} public void addView(View v,LayoutParams p){children.add(v);} }''',
-'org/s2arm/android/LibraryShelf.java': '''package org.s2arm.android; import android.content.Context; import android.view.View; import java.io.File;
+'com/hrids/android/LibraryShelf.java': '''package com.hrids.android; import android.content.Context; import android.view.View; import java.io.File;
  final class LibraryShelf extends View { interface Listener { void play(String titleId); void openGameSettings(); void openControllers(); void openSettings(); void refreshImports(); void importHelp(); void packOnPhone(); void longPress(String titleId); }
  static final java.util.List<String> added=new java.util.ArrayList<>();
  static Listener listener;
@@ -147,7 +147,7 @@ STUBS = {
  public class ArrayAdapter<T> implements ListAdapter { public ArrayAdapter(Context c,int res,java.util.List<T> items){}
   public boolean areAllItemsEnabled(){return true;} public boolean isEnabled(int p){return true;} public View getView(int p,View c,ViewGroup g){return new View();} }''',
 # 首次进入游戏库的引导（Dialog + Canvas，另有 first_run_guide_test）：这里当作已看过，不弹
-'org/s2arm/android/FirstRunGuide.java': '''package org.s2arm.android; final class FirstRunGuide {
+'com/hrids/android/FirstRunGuide.java': '''package com.hrids.android; final class FirstRunGuide {
  static FirstRunGuide showIfFirst(android.app.Activity a){return null;} void dismiss(){} }''',
 'android/widget/ScrollView.java': '''package android.widget; import android.content.Context; import android.view.View; public class ScrollView extends View {
  public ScrollView(Context c){} public void addView(View v){} }''',
@@ -180,7 +180,7 @@ STUBS = {
   public Builder setPositiveButton(int id,DialogInterface.OnClickListener l){return this;} public Builder setNegativeButton(int id,DialogInterface.OnClickListener l){return this;}
   public AlertDialog create(){throw new AssertionError("save dialog unexpectedly called");}
   public AlertDialog show(){return new AlertDialog();} } }''',
-'org/s2arm/android/R.java': '''package org.s2arm.android; public class R { public static class string { public static final int panel_close=9001, import_game=1, fps_overlay_show=2,
+'com/hrids/android/R.java': '''package com.hrids.android; public class R { public static class string { public static final int panel_close=9001, import_game=1, fps_overlay_show=2,
  library_delete=9101, library_delete_cancel=9102, library_delete_title=9103, library_delete_message=9104, library_delete_busy_playing=9105, library_delete_busy_import=9106, library_deleted=9107, library_delete_failed=9108,
  library_game_starting=7, library_current_game=8, library_switch_title=9, library_switch_message=10, library_switch_confirm=11, library_switch_waiting=12, library_switch_timeout=13, library_launch_failed=14, library_switch_cancel=15, player_err_fmt=100, player_err_import=101, player_err_start=102, player_err_no_space=103, player_err_no_space_next=104, player_err_apk=105, player_err_apk_next=106, player_err_access=107, player_err_access_next=108, player_err_pack=109, player_err_pack_next=110, player_err_other=111, player_err_other_next=112, player_err_vulkan10=990, player_err_vulkan10_next=991, library_title=113, library_more=114, import_progress=115,
  player_err_all_files=130, player_err_all_files_next=131, player_err_in_place=132, player_err_in_place_next=133,
@@ -197,7 +197,7 @@ STUBS = {
  import_games=204, import_refresh=205, import_how=206, import_how_title=207, import_how_text=208, import_dismiss=209, import_running=210, import_opening=211,
  import_missing_img=212, import_missing_s2arm=213, import_pair_mismatch=214, import_format_unsupported=215, import_abi_mismatch=216, import_app_too_old=217,
  import_no_space=218, import_bad_file=219, import_failed_other=220, import_pack_too_old=221, import_no_space_need=222, import_game_running=223, import_version_mismatch=224, library_image_missing_title=225, library_image_missing_text=226, library_unusable_title=227, library_unusable_app_text=228, library_unusable_broken_text=229, odpack_entry=230, odpack_beta_note=231; } }''',
-'org/s2arm/android/NativeBridge.java': '''package org.s2arm.android; final class NativeBridge {
+'com/hrids/android/NativeBridge.java': '''package com.hrids.android; final class NativeBridge {
  static RuntimeLibrary loaded(){throw new AssertionError("save import unexpectedly called");}
  static void load(RuntimeLibrary runtime,String apk,String[] splits,String nativeDir) throws RuntimeLibrary.Rejected {
   throw new AssertionError("save import unexpectedly called");}
@@ -205,37 +205,37 @@ STUBS = {
  static byte[] stageS2arm(byte[] s,byte[] i,byte[] d,String a,String r){throw new AssertionError("two-file import unexpectedly called");}
  }''',
 # 游戏语言另有 GameLanguagesTest / game_language_settings_test；这里面板读支持表回「不知道」，选语言 / 起局快照不该走到
-'org/s2arm/android/GameLanguageSettings.java': '''package org.s2arm.android; final class GameLanguageSettings {
+'com/hrids/android/GameLanguageSettings.java': '''package com.hrids.android; final class GameLanguageSettings {
  static void applyTo(BootSpec s) {}
  static java.util.List<String> supported(android.content.Context c, String t) throws java.io.IOException, BootContract.BadGame {return java.util.List.of();}
  static String note(android.content.Context c, String t, java.util.List<String> s) {return null;}
  static void show(android.app.Activity a, String t, java.util.List<String> s, Runnable r) {throw new AssertionError("game language unexpectedly opened");} }''',
 # 游戏音量另有 GameVolumeTest / game_volume_settings_test；这里面板只读按钮上的字，点开滑条不该走到
-'org/s2arm/android/GameVolumeSettings.java': '''package org.s2arm.android; final class GameVolumeSettings {
+'com/hrids/android/GameVolumeSettings.java': '''package com.hrids.android; final class GameVolumeSettings {
  static String item(android.content.Context c, String t) {return "sound";}
  static void showLibrary(android.app.Activity a, String t, Runnable r) {throw new AssertionError("game volume unexpectedly opened");} }''',
 # #528 第 13 项：社区补丁页另有 community_patch_settings_test；这里面板读表回「包里没有」，点开 / 起局快照不该走到
-'org/s2arm/android/CommunityPatchSettings.java': '''package org.s2arm.android; final class CommunityPatchSettings {
+'com/hrids/android/CommunityPatchSettings.java': '''package com.hrids.android; final class CommunityPatchSettings {
  static String table(android.content.Context c, String t) throws java.io.IOException, BootContract.BadGame {return null;}
  static void show(android.app.Activity a, String t, CommunityPatches.Table x) {throw new AssertionError("community patches unexpectedly opened");}
  static void copyToLaunch(android.content.Context c, android.content.Intent i, String t) {} }''',
 # 手柄钮的列表读系统输入设备表（只在真机上有）；导入用例里不该被点开
-'org/s2arm/android/ControllerList.java': '''package org.s2arm.android; final class ControllerList { static void show(android.app.Activity a) {throw new AssertionError("controller list unexpectedly opened");} }''',
-'org/s2arm/android/AndroidLdnSettings.java': '''package org.s2arm.android; final class AndroidLdnSettings { static void show(android.app.Activity a) {throw new AssertionError("LDN settings unexpectedly called");} }''',
+'com/hrids/android/ControllerList.java': '''package com.hrids.android; final class ControllerList { static void show(android.app.Activity a) {throw new AssertionError("controller list unexpectedly opened");} }''',
+'com/hrids/android/AndroidLdnSettings.java': '''package com.hrids.android; final class AndroidLdnSettings { static void show(android.app.Activity a) {throw new AssertionError("LDN settings unexpectedly called");} }''',
 # These unrelated app boundaries must never be called in an import test.
-'org/s2arm/android/LastSessionNotice.java': '''package org.s2arm.android; import android.content.Context;
+'com/hrids/android/LastSessionNotice.java': '''package com.hrids.android; import android.content.Context;
  public class LastSessionNotice { static String text(Context context,long markedAt){throw new AssertionError("last-session notice unexpectedly called");} }''',
-'org/s2arm/android/GameResume.java': '''package org.s2arm.android; import java.io.File; import java.io.IOException; public class GameResume { static String activeTitle(File c){return null;}
+'com/hrids/android/GameResume.java': '''package com.hrids.android; import java.io.File; import java.io.IOException; public class GameResume { static String activeTitle(File c){return null;}
  public static final String EXTRA="resume"; public static String requireSame(File f,int p,String t,File g) throws IOException,BootContract.BadGame{return t;} }''',
 # 在手机上出包（Beta）页：库页只拿它的类开页面；真类连着前台服务与 android.system，这里不编
-'org/s2arm/android/PackActivity.java': '''package org.s2arm.android; public class PackActivity {}''',
-'org/s2arm/android/GameActivity.java': '''package org.s2arm.android; import android.content.*; public class GameActivity { static final String SWITCH_EXTRA="org.s2arm.android.SWITCH_GAME", NAME_EXTRA="s2arm.game_name";
+'com/hrids/android/PackActivity.java': '''package com.hrids.android; public class PackActivity {}''',
+'com/hrids/android/GameActivity.java': '''package com.hrids.android; import android.content.*; public class GameActivity { static final String SWITCH_EXTRA="com.hrids.android.SWITCH_GAME", NAME_EXTRA="s2arm.game_name";
  public static int runningPid(Context c){return 0;} public static Intent launch(Context c,Intent i,String t){return i.putExtra("fixture.title",t);} }''',
-'org/s2arm/android/BootSpecSource.java': '''package org.s2arm.android; import java.io.*; import android.content.Context;
+'com/hrids/android/BootSpecSource.java': '''package com.hrids.android; import java.io.*; import android.content.Context;
  public class BootSpecSource { public static BootSpec build(Context c,File f,BootContract.Game g) throws IOException {return new BootSpec();} }''',
 # Only Android stat wiring is substituted: call the real fingerprint's host NIO
 # fallback, retaining production install/session/fingerprint validation and receipts.
-'org/s2arm/android/AndroidFileStamp.java': '''package org.s2arm.android; import java.io.*; import java.lang.reflect.*;
+'com/hrids/android/AndroidFileStamp.java': '''package com.hrids.android; import java.io.*; import java.lang.reflect.*;
 public class AndroidFileStamp {
  public static GameFingerprint.Stamp read(File f) throws IOException {
   try { Method m=GameFingerprint.class.getDeclaredMethod("nioStat",File.class); m.setAccessible(true);
@@ -243,13 +243,13 @@ public class AndroidFileStamp {
   } catch(InvocationTargetException e) { if(e.getCause() instanceof IOException)throw (IOException)e.getCause();throw new IOException(e.getCause());
   } catch(ReflectiveOperationException e) {throw new IOException(e);} }
  public static void probe(File f) throws IOException {read(f);} }''',
-'org/s2arm/android/AndroidDirectorySync.java': '''package org.s2arm.android; import java.io.*;
+'com/hrids/android/AndroidDirectorySync.java': '''package com.hrids.android; import java.io.*;
 final class AndroidDirectorySync { static void sync(File directory) throws IOException {
  GameInstall.syncDirectoryOnHost(directory);
 } }''',
-'org/s2arm/android/DebugGate.java': 'package org.s2arm.android; class DebugGate { static boolean enabled; static boolean open(){return enabled;} }',
-'org/s2arm/android/BuildConfig.java': '''package org.s2arm.android; public class BuildConfig { public static final boolean DEBUG=false; public static final String S2A_DISPLAY_VERSION="", S2A_COMMIT=""; }''',   # 运行版本行（RunVersion）读这两项；空 = 取不到
-'org/s2arm/android/ImportProbe.java': '''package org.s2arm.android;
+'com/hrids/android/DebugGate.java': 'package com.hrids.android; class DebugGate { static boolean enabled; static boolean open(){return enabled;} }',
+'com/hrids/android/BuildConfig.java': '''package com.hrids.android; public class BuildConfig { public static final boolean DEBUG=false; public static final String S2A_DISPLAY_VERSION="", S2A_COMMIT=""; }''',   # 运行版本行（RunVersion）读这两项；空 = 取不到
+'com/hrids/android/ImportProbe.java': '''package com.hrids.android;
 import java.io.*; import java.nio.file.*; import java.lang.reflect.*; import java.util.concurrent.*;
 public class ImportProbe {
  static int checks; static boolean refused; static String refusal;
@@ -410,14 +410,14 @@ def _augment_ui_stubs():
     root = ET.parse(ROOT / 'app/src/main/res/values/strings.xml').getroot()
     strings = [n.attrib['name'] for n in root.findall('string')]
     arrays = [n.attrib['name'] for n in root.findall('string-array')]
-    r = STUBS['org/s2arm/android/R.java']
+    r = STUBS['com/hrids/android/R.java']
     existing = set(re.findall(r'\b(\w+)\s*=', r))
     added = ['public static final int %s=%d;' % (name, _UI_ID_BASE + i)
              for i, name in enumerate(n for n in strings if n not in existing)]
     assert '; } }' in r, 'R stub shape changed'
     r = r.replace('; } }', '; ' + ' '.join(added) + ' }\n public static class array { '
                   + ' '.join('public static final int %s=%d;' % (n, _ARRAY_ID_BASE + i) for i, n in enumerate(arrays)) + ' } }')
-    STUBS['org/s2arm/android/R.java'] = r
+    STUBS['com/hrids/android/R.java'] = r
     c = STUBS['android/content/Context.java']
     c = c.replace('throw new AssertionError("diagnostic string unexpectedly requested");}',
                   'return "UI"+id;}   // 其余文案（含新 UI 键）给可读占位')
@@ -436,8 +436,8 @@ def _augment_ui_stubs():
         'android/graphics/Bitmap.java': 'package android.graphics; public class Bitmap {}',
         'android/widget/ImageView.java':
             'package android.widget; import android.content.Context; public class ImageView extends android.view.View { public ImageView(Context c){} public void setImageBitmap(android.graphics.Bitmap b){} public void setScaleType(ScaleType t){} public enum ScaleType {CENTER_CROP} }',
-        'org/s2arm/android/GameDirs.java':
-            'package org.s2arm.android; import java.io.File; import java.util.List;'
+        'com/hrids/android/GameDirs.java':
+            'package com.hrids.android; import java.io.File; import java.util.List;'
             ' final class GameDirs { static final class Dir { final String uri,name; final File path;'
             ' Dir(String u,String n,File p){uri=u;name=n;path=p;} boolean readable(){return false;} }'
             ' static List<Dir> list(android.content.Context c){ File[] m=c.getExternalMediaDirs();'
@@ -447,8 +447,8 @@ def _augment_ui_stubs():
             ' static String signature(android.content.Context c){return "";}'
             ' static boolean isImported(android.content.Context c, File pack, File img){return false;}'
             ' static void rememberImported(android.content.Context c, File pack, File img){} }',
-        'org/s2arm/android/AndroidNextendoSettings.java':
-            'package org.s2arm.android; final class AndroidNextendoSettings { static void show(android.app.Activity a) {} static void apply(android.app.Activity a) {} }',
+        'com/hrids/android/AndroidNextendoSettings.java':
+            'package com.hrids.android; final class AndroidNextendoSettings { static void show(android.app.Activity a) {} static void apply(android.app.Activity a) {} }',
         'android/widget/Switch.java':
             'package android.widget; import android.content.Context; public class Switch extends CompoundButton { public Switch(Context c){super(c);} public void setThumbTintList(android.content.res.ColorStateList l){} public void setTrackTintList(android.content.res.ColorStateList l){} }',
     })
@@ -500,12 +500,12 @@ def _augment_ui_stubs():
                   ' public SharedPreferences.Editor putInt(String key,int value){staged.put(key,value);return this;}'
                   ' public SharedPreferences.Editor putString(String key,String value){staged.put(key,value);return this;}')
     STUBS['android/content/Context.java'] = c
-    STUBS['org/s2arm/android/ControllerList.java'] = (
-        'package org.s2arm.android; final class ControllerList {'
+    STUBS['com/hrids/android/ControllerList.java'] = (
+        'package com.hrids.android; final class ControllerList {'
         ' static java.util.List<String> names(){return new java.util.ArrayList<>();}'
         ' static void show(android.app.Activity a) {throw new AssertionError("controller list unexpectedly opened");} }')
-    STUBS['org/s2arm/android/BuildConfig.java'] = (
-        'package org.s2arm.android; public class BuildConfig { public static final boolean DEBUG=false;'
+    STUBS['com/hrids/android/BuildConfig.java'] = (
+        'package com.hrids.android; public class BuildConfig { public static final boolean DEBUG=false;'
         ' public static final String VERSION_NAME="fixture", S2A_DISPLAY_VERSION="", S2A_COMMIT=""; }')
     STUBS['android/content/DialogInterface.java'] = STUBS['android/content/DialogInterface.java'].replace(
         'interface OnClickListener',
@@ -536,25 +536,25 @@ def _augment_ui_stubs():
         'public void removeAllViews(){children.clear();} public int indexOfChild(android.view.View v){return children.indexOf(v);}'
         ' public void removeView(android.view.View v){children.remove(v);}'
         ' public void addView(android.view.View v,int index){children.add(index,v);}')
-    STUBS['org/s2arm/android/CommunityPatchSettings.java'] = (
-        'package org.s2arm.android; final class CommunityPatchSettings {'
+    STUBS['com/hrids/android/CommunityPatchSettings.java'] = (
+        'package com.hrids.android; final class CommunityPatchSettings {'
         ' static String table(android.content.Context c, String t) throws java.io.IOException, BootContract.BadGame {return null;}'
         ' static void show(android.app.Activity a, String t, CommunityPatches.Table x) {throw new AssertionError("community patches unexpectedly opened");}'
         ' static void copyToLaunch(android.content.Context c, android.content.Intent i, String t) {}'
         ' static Boolean fullscreenChosen(android.content.Context c, String t) {return null;}'
         ' static void setFullscreen(android.app.Activity a, String t, CommunityPatches.Table x, boolean on) {}'
         ' static String caps(android.content.Context c, String t) throws java.io.IOException, BootContract.BadGame {return "";} }')
-    STUBS['org/s2arm/android/LibraryShelf.java'] = STUBS['org/s2arm/android/LibraryShelf.java'].replace(
+    STUBS['com/hrids/android/LibraryShelf.java'] = STUBS['com/hrids/android/LibraryShelf.java'].replace(
         'String selectedId(){return null;}',
         'String selectedId(){return null;} android.graphics.Bitmap selectedArt(){return null;}')
-    STUBS['org/s2arm/android/GameVolumeSettings.java'] = (
-        'package org.s2arm.android; final class GameVolumeSettings {'
+    STUBS['com/hrids/android/GameVolumeSettings.java'] = (
+        'package com.hrids.android; final class GameVolumeSettings {'
         ' static String item(android.content.Context c, String t) {return "sound";}'
         ' static int saved(android.content.Context c, String t) {return 100;}'
         ' static String label(android.content.Context c, int value) {return value + "%";}'
         ' static void showLibrary(android.app.Activity a, String t, Runnable r) {throw new AssertionError("game volume unexpectedly opened");}'
         ' static void showInGame(android.app.Activity a, String t) {throw new AssertionError("game volume unexpectedly opened");} }')
-    STUBS['org/s2arm/android/GameLanguageSettings.java'] = STUBS['org/s2arm/android/GameLanguageSettings.java'].replace(
+    STUBS['com/hrids/android/GameLanguageSettings.java'] = STUBS['com/hrids/android/GameLanguageSettings.java'].replace(
         'static void applyTo(BootSpec s) {}',
         'static void applyTo(BootSpec s) {} static String saved(android.content.Context c, String t) {return null;}'
         ' static String label(android.content.Context c, String t) {return "language";}')
@@ -588,12 +588,12 @@ def _augment_ui_stubs():
             ' public JSONObject put(String k,Object v){return this;} public boolean has(String k){return false;}'
             ' public java.util.Iterator<String> keys(){return java.util.Collections.emptyIterator();}'
             ' public String toString(){return "{}";} }',
-        'org/s2arm/android/GpuReadiness.java':
-            'package org.s2arm.android; final class GpuReadiness { static final class Report { final boolean empty=true; }'
+        'com/hrids/android/GpuReadiness.java':
+            'package com.hrids.android; final class GpuReadiness { static final class Report { final boolean empty=true; }'
             ' static Report build(android.content.Context c){return new Report();}'
             ' static String text(Report r){return "GPU readiness";} }',
-        'org/s2arm/android/GpuDriverImport.java':
-            'package org.s2arm.android; final class GpuDriverImport {'
+        'com/hrids/android/GpuDriverImport.java':
+            'package com.hrids.android; final class GpuDriverImport {'
             ' enum Reason { OK, NOT_ARCHIVE, TOO_MANY_FILES, TOO_LARGE, NO_META, NO_LIBRARY, NO_EXTERNAL, IO }'
             ' static final class Result { final Reason reason; final String name, detail, warning;'
             '  Result(Reason r,String n,String d,String w){reason=r;name=n;detail=d;warning=w;} }'
@@ -619,7 +619,7 @@ def _augment_ui_stubs():
     STUBS['android/graphics/Typeface.java'] = STUBS['android/graphics/Typeface.java'].replace(
         'public static final Typeface DEFAULT=new Typeface();',
         'public static final Typeface DEFAULT=new Typeface(), MONOSPACE=new Typeface();')
-    STUBS['org/s2arm/android/NativeBridge.java'] = STUBS['org/s2arm/android/NativeBridge.java'].replace(
+    STUBS['com/hrids/android/NativeBridge.java'] = STUBS['com/hrids/android/NativeBridge.java'].replace(
         ' static byte[] saveTransfer(byte[] request){throw new AssertionError("save service unexpectedly called");}',
         ' static final int LIBRARY_STALE=1; static int libraryState(String revision){return 0;}'
         ' static byte[] saveTransfer(byte[] request){throw new AssertionError("save service unexpectedly called");}')
@@ -635,7 +635,7 @@ def _augment_ui_stubs():
 
 _augment_ui_stubs()
 
-STUBS['org/s2arm/android/W2ImportProbe.java'] = r'''package org.s2arm.android;
+STUBS['com/hrids/android/W2ImportProbe.java'] = r'''package com.hrids.android;
 import java.io.*; import java.nio.file.*; import java.util.concurrent.*;
 public class W2ImportProbe {
  static java.util.Map<String,String> installedState(Path games) throws Exception {
@@ -650,14 +650,14 @@ public class W2ImportProbe {
   return state;
  }
  public static void main(String[] args) throws Exception {
-  int checks=0;String title="0100000000abcdef",pkg="org.s2arm.game.t"+title;
+  int checks=0;String title="0100000000abcdef",pkg="com.hrids.game.t"+title;
   for(String inbox:new String[]{"internal","external"}) for(int scenario=0;scenario<9;scenario++) {
    Path root=Paths.get(args[0],inbox+scenario),target=root.resolve(inbox+"/import/selected");ImportProbe.stage(target);
    String artifactPackage=pkg+".w2";
    android.content.Context.packageName=artifactPackage;android.content.Context.flags=2;DebugGate.enabled=true;
    if(scenario==1)android.content.Context.flags=0;
    if(scenario==2)DebugGate.enabled=false;
-   if(scenario==3)artifactPackage="org.s2arm.game.t0100000000abcdee.w2";
+   if(scenario==3)artifactPackage="com.hrids.game.t0100000000abcdee.w2";
    if(scenario==4)artifactPackage=pkg+".other";
    if(scenario==5)android.content.Context.packageName=pkg;
    if(scenario==6){artifactPackage=pkg;android.content.Context.packageName=pkg;android.content.Context.flags=0;DebugGate.enabled=false;}
@@ -701,7 +701,7 @@ public class W2ImportProbe {
 }
 '''
 
-STUBS['org/s2arm/android/ReportProbe.java'] = r'''package org.s2arm.android;
+STUBS['com/hrids/android/ReportProbe.java'] = r'''package com.hrids.android;
 import java.io.*; import java.nio.file.*; import java.util.*; import java.util.concurrent.*;
 /** 导入结论回报口（GameLibrary.Report → LibraryActivity.relayReport → 电脑 deploy_game.read_report）：期望按协议手算。 */
 public class ReportProbe {
@@ -749,7 +749,7 @@ public class ReportProbe {
 '''
 
 
-STUBS['org/s2arm/android/NotificationLaunchProbe.java'] = r'''package org.s2arm.android;
+STUBS['com/hrids/android/NotificationLaunchProbe.java'] = r'''package com.hrids.android;
 
 import android.app.Activity;
 import android.os.Bundle;
@@ -881,7 +881,7 @@ class GameLibraryImportTest(unittest.TestCase):
                 library = base / 'GameLibrary.java'
                 library.write_text(text.replace(original, ''), encoding='utf-8')
             if missing_fingerprint:
-                install = JAVA / 'org/s2arm/android/GameInstall.java'
+                install = JAVA / 'com/hrids/android/GameInstall.java'
                 text = install.read_text(encoding='utf-8')
                 original = 'fingerprint, managed);'
                 self.assertEqual(text.count(original), 1)
@@ -889,7 +889,7 @@ class GameLibraryImportTest(unittest.TestCase):
                 mutant.write_text(text.replace(original, 'null, managed);'), encoding='utf-8')
                 sources.append(str(mutant))
             if bypass_admission:
-                install = JAVA / 'org/s2arm/android/GameInstall.java'
+                install = JAVA / 'com/hrids/android/GameInstall.java'
                 text = install.read_text(encoding='utf-8')
                 original = 'sourceCheck.checked(directory(dir))'
                 self.assertEqual(text.count(original), 1)
@@ -903,23 +903,23 @@ class GameLibraryImportTest(unittest.TestCase):
             self.assertEqual(compiled.returncode, 0, compiled.stderr)
             return subprocess.run(
                 ['java', '-Djava.io.tmpdir=' + str(base), '-cp', str(base / 'classes'),
-                 probe or ('org.s2arm.android.W2ImportProbe' if w2 else 'org.s2arm.android.ImportProbe'), str(base / 'data')],
+                 probe or ('com.hrids.android.W2ImportProbe' if w2 else 'com.hrids.android.ImportProbe'), str(base / 'data')],
                 capture_output=True, text=True, timeout=20)
 
     def test_player_launch_requests_notification_permission_once(self):
-        result = self.run_contract(probe='org.s2arm.android.NotificationLaunchProbe')
+        result = self.run_contract(probe='com.hrids.android.NotificationLaunchProbe')
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn('PASS notification permission:', result.stdout)
 
     def test_import_report_reaches_the_connection(self):
         # 导入结论走回报口回给电脑（不靠 logcat）：成功 / 回执 / 原地拒绝 / relayReport 线上字节 / 对端断开都按协议
-        result = self.run_contract(probe='org.s2arm.android.ReportProbe')
+        result = self.run_contract(probe='com.hrids.android.ReportProbe')
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn('PASS import report:', result.stdout)
 
     def test_import_report_dropped_negative_control(self):
         # 负对照：结论只进 logcat、不回报口（修前的样子）→ ReportProbe 必红在「installed line missing from report」
-        result = self.run_contract(probe='org.s2arm.android.ReportProbe', report_dropped=True)
+        result = self.run_contract(probe='com.hrids.android.ReportProbe', report_dropped=True)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('installed line missing from report', result.stderr)
 

@@ -6,7 +6,7 @@
 #   bash android/tools/direct_c6_ime_zh.sh stop
 #
 # Requires:
-#   - adb device and the diagnostic APK org.s2arm.android installed;
+#   - adb device and the diagnostic APK com.hrids.android installed;
 #   - Gboard as the default IME and its 简体中文 (9-key) subtype enabled;
 #   - a 1220x2712 / 480 dpi portrait device (defaults below; override with S2A_C6_*).
 #
@@ -86,7 +86,7 @@ restore() {
     else
         adb_shell settings delete system user_rotation >/dev/null 2>&1 || true
     fi
-    adb_shell am force-stop org.s2arm.android >/dev/null 2>&1 || true
+    adb_shell am force-stop com.hrids.android >/dev/null 2>&1 || true
 }
 trap restore EXIT
 
@@ -102,9 +102,9 @@ fi
 
 adb_shell settings put system accelerometer_rotation 0
 adb_shell settings put system user_rotation 0
-adb_shell am force-stop org.s2arm.android >/dev/null 2>&1 || true
+adb_shell am force-stop com.hrids.android >/dev/null 2>&1 || true
 adb_shell logcat -c
-adb_shell am start -W -n org.s2arm.android/.MainActivity \
+adb_shell am start -W -n com.hrids.android/.MainActivity \
     --ez s2arm.keyboard_selftest true --ei s2arm.keyboard_mode 5 \
     --ei s2arm.keyboard_min 1 --ei s2arm.keyboard_max 16 >/dev/null
 
@@ -132,7 +132,7 @@ elif [ "$case" = stop ]; then
     # Start composing, then ask the session to stop through the HostApi table.
     adb_shell input text nihao
     sleep 1
-    adb_shell am start -n org.s2arm.android/.MainActivity --ei s2arm.request_stop 0 >/dev/null 2>&1 || true
+    adb_shell am start -n com.hrids.android/.MainActivity --ei s2arm.request_stop 0 >/dev/null 2>&1 || true
     sleep 3
 else
     # Hardware key events enter Gboard, which composes pinyin and shows the
@@ -166,8 +166,8 @@ if [ "$case" = cancel ]; then
 elif [ "$case" = stop ]; then
     grep -F "Keyboard selftest reply: rc=-4" "$log"   # stop wakes the waiter
     grep -F "HostApi stop requested: exit requested" "$log"
-    if adb_shell logcat -d -s AndroidRuntime:E | grep -q 'org.s2arm.android'; then
-        echo "fatal AndroidRuntime error for org.s2arm.android" >&2
+    if adb_shell logcat -d -s AndroidRuntime:E | grep -q 'com.hrids.android'; then
+        echo "fatal AndroidRuntime error for com.hrids.android" >&2
         exit 1
     fi
 else

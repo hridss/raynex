@@ -23,7 +23,7 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     here = Path(__file__).resolve().parent
     android = here.parents[1]
-    java = android/'app/src/main/java/org/s2arm/android'
+    java = android/'app/src/main/java/com/hrids/android'
     native = android/'native'
     hle = android.parents[0]/'compat/tree/src/Ryujinx.HLE'
     system = platform.system()
@@ -58,7 +58,7 @@ def main():
     run('java-host-compile', [args.jdk/'bin/javac', '--release', '17', '-d', out,
         java/'CapturePixels.java', here/'CapturePixelsTest.java', here/'JvmCaptureCodec.java'])
     run('pixel-contract', [args.jdk/'bin/java', '-XX:-UsePerfData', '-Djava.io.tmpdir='+str(scratch),
-        '-cp', out, 'org.s2arm.android.CapturePixelsTest'])
+        '-cp', out, 'com.hrids.android.CapturePixelsTest'])
     jar = args.android_sdk/'platforms/android-36/android.jar'
     run('java-android-compile', [args.jdk/'bin/javac', '--release', '17', '-cp', jar, '-d', out/'android',
         java/'CapturePixels.java', java/'CaptureEncoder.java'])

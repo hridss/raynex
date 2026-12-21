@@ -12,7 +12,7 @@ public enum ShellPalette {
     static let hairline = Color.white.opacity(0.08)
 }
 
-/// 宿主层（S2ArmShellHost 调整位置编辑页）取同一份 Localizable.xcstrings 的文字（S2Arm 改动，见 UPSTREAM.md）
+/// 宿主层（RaynexShellHost 调整位置编辑页）取同一份 Localizable.xcstrings 的文字（S2Arm 改动，见 UPSTREAM.md）
 public func shellText(_ key: String.LocalizationValue) -> String { ShellStrings.text(key) }
 
 enum ShellStrings {

@@ -1,7 +1,7 @@
 ﻿# SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 S2Arm contributors
 #
-# 哪些进程占着一个目录（安装程序开装前用：S2Arm.iss PrepareToInstall 解到临时目录调它）。
+# 哪些进程占着一个目录（安装程序开装前用：Raynex.iss PrepareToInstall 解到临时目录调它）。
 # 本文件存成带 BOM 的 UTF-8：PowerShell 5 读无 BOM 的脚本按系统代码页（中文 Windows 是 GBK），中文会把字符串读断。
 #
 # 用法：

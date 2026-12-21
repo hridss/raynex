@@ -75,7 +75,7 @@ def main():
         # Compile and execute the exact production JNI setter with only JNI typedefs and
         # the host-exists state supplied by a CPU fixture. No Android host is instantiated.
         bridge = (root / "android/native/bridge.cpp").read_text()
-        start = bridge.index('extern "C" JNIEXPORT jint JNICALL\nJava_org_s2arm_android_NativeBridge_configureProfileFreeze')
+        start = bridge.index('extern "C" JNIEXPORT jint JNICALL\nJava_com_hrids_android_NativeBridge_configureProfileFreeze')
         end = bridge.index('\n}\n', start) + 3
         setter = bridge[start:end]
         harness = """#include <cstdlib>
@@ -89,15 +89,15 @@ static void *g_game_host = nullptr;
 """ + setter + """
 int main() {
 #ifdef S2A_ANDROID_GAME_RUNTIME
-    if (Java_org_s2arm_android_NativeBridge_configureProfileFreeze(nullptr,nullptr,0) || std::strcmp(std::getenv("S2A_W9_PROFILE_FREEZE"),"0")) return 1;
-    if (Java_org_s2arm_android_NativeBridge_configureProfileFreeze(nullptr,nullptr,1) || std::strcmp(std::getenv("S2A_W9_PROFILE_FREEZE"),"1")) return 2;
+    if (Java_com_hrids_android_NativeBridge_configureProfileFreeze(nullptr,nullptr,0) || std::strcmp(std::getenv("S2A_W9_PROFILE_FREEZE"),"0")) return 1;
+    if (Java_com_hrids_android_NativeBridge_configureProfileFreeze(nullptr,nullptr,1) || std::strcmp(std::getenv("S2A_W9_PROFILE_FREEZE"),"1")) return 2;
     g_game_host = reinterpret_cast<void*>(1);
-    if (Java_org_s2arm_android_NativeBridge_configureProfileFreeze(nullptr,nullptr,0) != EBUSY || std::strcmp(std::getenv("S2A_W9_PROFILE_FREEZE"),"1")) return 3;
-    if (Java_org_s2arm_android_NativeBridge_configureProfileFreeze(nullptr,nullptr,1) != EBUSY) return 4;
+    if (Java_com_hrids_android_NativeBridge_configureProfileFreeze(nullptr,nullptr,0) != EBUSY || std::strcmp(std::getenv("S2A_W9_PROFILE_FREEZE"),"1")) return 3;
+    if (Java_com_hrids_android_NativeBridge_configureProfileFreeze(nullptr,nullptr,1) != EBUSY) return 4;
     std::puts("ANDROID_PROFILE_FLAG checks=4 host_created=false");
 #else
-    if (Java_org_s2arm_android_NativeBridge_configureProfileFreeze(nullptr,nullptr,0) != ENOSYS) return 5;
-    if (Java_org_s2arm_android_NativeBridge_configureProfileFreeze(nullptr,nullptr,1) != ENOSYS) return 6;
+    if (Java_com_hrids_android_NativeBridge_configureProfileFreeze(nullptr,nullptr,0) != ENOSYS) return 5;
+    if (Java_com_hrids_android_NativeBridge_configureProfileFreeze(nullptr,nullptr,1) != ENOSYS) return 6;
     std::puts("ANDROID_PROFILE_FLAG checks=2 game_runtime_compiled=false");
 #endif
 }
@@ -108,7 +108,7 @@ int main() {
             target = out / ("profile-flag-game" if enabled else "profile-flag-diagnostic")
             run(["clang++", "-std=c++17", *(["-DS2A_ANDROID_GAME_RUNTIME"] if enabled else []), cpp, "-o", target])
             print(run([target]).stdout, end="")
-        activity = (root / "android/app/src/main/java/org/s2arm/android/MainActivity.java").read_text()
+        activity = (root / "android/app/src/main/java/com/hrids/android/MainActivity.java").read_text()
         flag = activity.index('getBooleanExtra("s2arm.diag_profile_freeze", false)')
         assert flag < activity.index('NativeBridge.configureProfileFreeze(profileFreeze)') < activity.index('host = gameMode ? NativeBridge.createGame()')
         runtime = (root / "graphics/vulkan/runtime/AndroidVulkanRuntime.cs").read_text()
@@ -123,7 +123,7 @@ int main() {
             java = out / "java"
             java.mkdir()
             manifest = (root / "android/app/src/main/AndroidManifest.xml").read_text()
-            manifest = manifest.replace('xmlns:android=', 'package="org.s2arm.android" xmlns:android=', 1)
+            manifest = manifest.replace('xmlns:android=', 'package="com.hrids.android" xmlns:android=', 1)
             manifest = manifest.replace('${appLabel}', 'Profile CPU compile').replace('${screenOrientation}', 'landscape')
             (java / "AndroidManifest.xml").write_text(manifest)
             run([aapt, "compile", "--dir", root / "android/app/src/main/res", "-o", java / "resources.zip"])

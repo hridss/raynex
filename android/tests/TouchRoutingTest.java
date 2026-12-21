@@ -1,4 +1,4 @@
-package org.s2arm.android;
+package com.hrids.android;
 
 /** Exercises the same routing methods that TouchPadView calls, without Android mocks. */
 public final class TouchRoutingTest {

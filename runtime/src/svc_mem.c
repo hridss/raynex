@@ -605,7 +605,7 @@ static void addr_short_note(int alias_gb) {
         (unsigned long long)(L.win_size >> 20), alias_gb < 0 ? -alias_gb : alias_gb);
 #if TARGET_OS_IPHONE
     if (s2a_unattended()) return;
-    int s2a_ios_ask_continue_l10n(const char *) __attribute__((weak_import));   // ios/app.m：文案按 S2ArmHost.strings 键 addrshort.* 出五语（中英宏 S2A_SELFCHECK_ADDR_* 是实现来源 / 日志用）
+    int s2a_ios_ask_continue_l10n(const char *) __attribute__((weak_import));   // ios/app.m：文案按 RaynexHost.strings 键 addrshort.* 出五语（中英宏 S2A_SELFCHECK_ADDR_* 是实现来源 / 日志用）
     if (s2a_ios_ask_continue_l10n && s2a_ios_ask_continue_l10n("addrshort"))
         LOG("地址空间不够这款：玩家点了「仍要启动」，照常起局");
 #endif

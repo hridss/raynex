@@ -7,7 +7,7 @@ import sys
 import zipfile
 
 HERE = pathlib.Path(__file__).resolve().parent
-JNI_SOURCES = [HERE / 'app/src/main/java/org/s2arm/android' / n for n in ('NativeBridge.java', 'TouchInputBridge.java')]
+JNI_SOURCES = [HERE / 'app/src/main/java/com/hrids/android' / n for n in ('NativeBridge.java', 'TouchInputBridge.java')]
 
 
 def jni_abi():

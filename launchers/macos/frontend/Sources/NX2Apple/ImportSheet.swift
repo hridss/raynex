@@ -7,12 +7,12 @@ import UniformTypeIdentifiers
 import NXCore
 import NXModel
 import NXLauncher
-import S2ArmAppleAdapter
+import RaynexAppleAdapter
 
 struct ImportSheet: View {
     enum Kind { case games, keys }
 
-    @ObservedObject var model: S2ArmLauncherModel
+    @ObservedObject var model: RaynexLauncherModel
     @EnvironmentObject var loc: Localizer
     let kind: Kind
     @State private var targeted = false
@@ -21,7 +21,7 @@ struct ImportSheet: View {
     @State private var copyFeedback: UUID?
     @FocusState private var focusedSource: String?
 
-    var page: S2ArmLauncherModel.ImportPage { model.importPage ?? (kind == .games ? .selection : .keys) }
+    var page: RaynexLauncherModel.ImportPage { model.importPage ?? (kind == .games ? .selection : .keys) }
     private var language: String { loc.lang.sharedCode }
 
     private func w(_ id: String) -> String {

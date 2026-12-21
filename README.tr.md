@@ -3,7 +3,7 @@
 <p align="center"><a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.md">English</a> · <a href="README.ja.md">日本語</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · <a href="README.tr.md">Türkçe</a></p>
 
 > [!NOTE]
-> **Raynex, bu çatalın yayımlandığı addır.** Üst proje S2Arm’dır ([jhaizhou-ops/S2Arm](https://github.com/jhaizhou-ops/S2Arm)); bu depo onu takip eder ve kendi değişikliklerini ekler. Paket adları (org.s2arm) ve .s2arm biçimi uyumluluk için s2arm tanımlayıcısını korur; oyuncunun gördüğü her şey Raynex’tir.
+> **Raynex, bu çatalın yayımlandığı addır.** Üst proje S2Arm’dır ([jhaizhou-ops/S2Arm](https://github.com/jhaizhou-ops/S2Arm)); bu depo onu takip eder ve kendi değişikliklerini ekler. .s2arm biçimi uyumluluk için s2arm tanımlayıcısını korur; oyuncunun gördüğü her şey Raynex’tir.
 
 > [!IMPORTANT]
 > **Community translation (Topluluk çevirisi).** This page is maintained by the community and may lag behind the English [README.md](README.md), which is authoritative. Translated from `README.md` at commit `ec26a3bc6`; compare with `git log ec26a3bc6..HEAD -- README.md` to see what has changed since.
@@ -97,7 +97,7 @@ Not: Her Apple ID'yi yalnızca tek bir bilgisayardaki AltServer üzerinden yöne
 
 1. `Raynex-Android.apk` dosyasını [sürüm sayfasından](https://github.com/hridss/raynex/releases/tag/v0.7.0) indirip telefonunuza kurun. Telefonunuz (örneğin vivo) uygulamanın denetlenmediğini söyleyen bir sayfa gösterirse alttaki kutuyu işaretleyip Kurmaya devam et'e dokunun. Daha önce kendi imzaladığınız bir Raynex Android uygulaması veya oyun başına bir uygulama olan eski paketleri kurduysanız önce onları kaldırın.
 2. Mac veya Windows başlatıcısında bir oyun seçin ve dışa aktarırken Android'i seçin.
-3. Telefon kabloyla bağlıysa başlatıcı iki dosyayı gönderir ve uygulamayı açar. Bağlı değilse `.s2arm` ve `.img` dosyalarını telefondaki `Android/media/org.s2arm.android/放这里导入/` klasörüne kopyalayın (bu klasör her telefonda bu Çince adı taşır) ve uygulamayı açın; dosyalar otomatik olarak içe aktarılır. İki dosya aynı paketlemeden gelmelidir.
+3. Telefon kabloyla bağlıysa başlatıcı iki dosyayı gönderir ve uygulamayı açar. Bağlı değilse `.s2arm` ve `.img` dosyalarını telefondaki `Android/media/com.hrids.android/放这里导入/` klasörüne kopyalayın (bu klasör her telefonda bu Çince adı taşır) ve uygulamayı açın; dosyalar otomatik olarak içe aktarılır. İki dosya aynı paketlemeden gelmelidir.
 
 ### 0.5 sürümünden yükseltme
 
@@ -119,7 +119,7 @@ Hem Mac hem de Windows başlatıcıları `s2armctl` adlı bir denetim arayüzü 
 
 Bunu yapay zekâ asistanınıza gönderin (bilgisayarınızda komut çalıştırabilmesi gerekir):
 
-> Please read https://github.com/hridss/raynex/blob/main/launchers/macos/skill/s2arm-operator/SKILL.md and then help me install my Switch game on my iPhone.
+> Please read https://github.com/hridss/raynex/blob/main/launchers/macos/skill/raynex-operator/SKILL.md and then help me install my Switch game on my iPhone.
 
 Asistan birkaç komutla ilerler ve her adımı başlatıcı penceresinden izleyebilirsiniz:
 

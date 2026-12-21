@@ -17,7 +17,7 @@ import subprocess
 import time
 from pathlib import Path
 
-PACKAGE = "org.s2arm.android"
+PACKAGE = "com.hrids.android"
 ZERO = "input: buttons=0x0000 L=(0,0) R=(0,0)"
 BUTTONS = ("A", "B", "X", "Y", "LS", "RS", "L", "R", "ZL", "ZR", "+", "−")
 CASES = ("native-probes", "buttons", "sticks", "rotation", "home-reset", "finish-reopen")

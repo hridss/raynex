@@ -15,13 +15,13 @@ tests="$repo/android/tests"
 out=${OUT:-build}
 mkdir -p "$out/java" "$out/bin"
 javac -encoding UTF-8 -d "$out/java" \
-    "$tests/stubs/org/s2arm/android/NativeBridge.java" \
-    "$app_java/org/s2arm/android/CapProbeVerdict.java" \
-    "$app_java/org/s2arm/android/CapProbe.java" \
+    "$tests/stubs/com/hrids/android/NativeBridge.java" \
+    "$app_java/com/hrids/android/CapProbeVerdict.java" \
+    "$app_java/com/hrids/android/CapProbe.java" \
     "$tests/CapProbeVerdictTest.java" \
     "$tests/CapProbeStoreTest.java"
-java -cp "$out/java" org.s2arm.android.CapProbeVerdictTest
-java -cp "$out/java" org.s2arm.android.CapProbeStoreTest
+java -cp "$out/java" com.hrids.android.CapProbeVerdictTest
+java -cp "$out/java" com.hrids.android.CapProbeStoreTest
 "${CC:-cc}" -std=gnu11 -Wall -Wextra -Werror \
     "$tests/capprobe_fake_helper.c" -o "$out/bin/capprobe-fake-helper"
 "${CC:-cc}" -std=gnu11 -Wall -Wextra -Werror \

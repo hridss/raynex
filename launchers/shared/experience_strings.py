@@ -22,7 +22,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 SPEC = ROOT / "launchers/shared/experience.v1.json"
 ERRORS_PY = ROOT / "pack/jobs/errors.py"
-LOCALIZABLE = ROOT / "launchers/macos/adapter/Sources/S2ArmAppleAdapter/Resources/Localizable.json"
+LOCALIZABLE = ROOT / "launchers/macos/adapter/Sources/RaynexAppleAdapter/Resources/Localizable.json"
 ZH_HANT = ROOT / "launchers/shared/experience_zh_hant.json"
 
 

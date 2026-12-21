@@ -1271,9 +1271,9 @@ static int run_sections(const char *list) {
 #ifdef V1_JNI
 #undef jint
 #include <jni.h>
-// Called by org.s2arm.probe.v1.ProbeActivity on a background thread. JSON lines go to `out_path`
+// Called by com.hrids.probe.v1.ProbeActivity on a background thread. JSON lines go to `out_path`
 // (the app's private files dir); sections run in this app process, one after another.
-JNIEXPORT jint JNICALL Java_org_s2arm_probe_v1_ProbeActivity_nativeRun(JNIEnv *env, jclass cls, jstring out_path, jstring sections) {
+JNIEXPORT jint JNICALL Java_com_hrids_probe_v1_ProbeActivity_nativeRun(JNIEnv *env, jclass cls, jstring out_path, jstring sections) {
     (void)cls;
     const char *out = (*env)->GetStringUTFChars(env, out_path, NULL);
     const char *list = (*env)->GetStringUTFChars(env, sections, NULL);

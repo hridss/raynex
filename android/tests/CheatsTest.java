@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 S2Arm contributors
-package org.s2arm.android;
+package com.hrids.android;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -51,7 +51,7 @@ public final class CheatsTest {
         return m.group(1).replace("\\'", "'");
     }
     private static String ios(Path l10n, String lproj, String key) throws IOException {
-        Matcher m = Pattern.compile("\"" + Pattern.quote(key) + "\"\\s*=\\s*\"((?:[^\"\\\\]|\\\\.)*)\";").matcher(read(l10n.resolve(lproj).resolve("S2ArmHost.strings")));
+        Matcher m = Pattern.compile("\"" + Pattern.quote(key) + "\"\\s*=\\s*\"((?:[^\"\\\\]|\\\\.)*)\";").matcher(read(l10n.resolve(lproj).resolve("RaynexHost.strings")));
         if (!m.find()) throw new AssertionError(lproj + " has no " + key);
         return m.group(1).replace("\\\"", "\"");
     }

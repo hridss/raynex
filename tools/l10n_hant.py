@@ -79,7 +79,7 @@ def write_xcstrings(path, doc):
 def main(argv):
     overwrite = "--all" in argv
     spec = json.loads((SHARED / "experience.v1.json").read_text(encoding="utf-8"))
-    table = json.loads((ROOT / "launchers/macos/adapter/Sources/S2ArmAppleAdapter/Resources/Localizable.json").read_text(encoding="utf-8"))
+    table = json.loads((ROOT / "launchers/macos/adapter/Sources/RaynexAppleAdapter/Resources/Localizable.json").read_text(encoding="utf-8"))
     out_path = SHARED / "l10n" / "zh-Hant.json"
     old = json.loads(out_path.read_text(encoding="utf-8")) if out_path.exists() else {}
     launcher = {i["id"]: i["zh-Hans"] for i in spec["launcher"]["items"]}

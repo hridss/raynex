@@ -2,7 +2,7 @@
 // Copyright 2026 S2Arm contributors
 import Combine
 import Foundation
-import S2ArmAppleAdapter
+import RaynexAppleAdapter
 
 enum HomeGroup: String, CaseIterable {
     case all, ready, recent, favorites

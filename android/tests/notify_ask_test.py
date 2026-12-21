@@ -16,7 +16,7 @@ import tempfile
 import unittest
 
 ANDROID = Path(__file__).resolve().parents[1]
-JAVA = ANDROID / 'app/src/main/java/org/s2arm/android'
+JAVA = ANDROID / 'app/src/main/java/com/hrids/android'
 ASK = JAVA / 'NotifyAsk.java'
 TEST = ANDROID / 'tests/NotifyAskTest.java'
 ACTIVITY = JAVA / 'PackActivity.java'
@@ -32,7 +32,7 @@ def run_java(ask_src):
                            capture_output=True, text=True)
         if c.returncode:
             return c.returncode, 'javac: ' + c.stdout + c.stderr
-        r = subprocess.run(['java', '-ea', '-cp', str(out), 'org.s2arm.android.NotifyAskTest'], capture_output=True, text=True)
+        r = subprocess.run(['java', '-ea', '-cp', str(out), 'com.hrids.android.NotifyAskTest'], capture_output=True, text=True)
         return r.returncode, r.stdout + r.stderr
 
 

@@ -5,9 +5,9 @@ description: 玩家的 AI 自查自修 S2Arm 游戏内问题的入口：游戏�
 
 # 游戏内问题：自查、自修、回报（给玩家的 AI）
 
-适用：游戏已经导出、装好、能打开，问题出在**游戏里**。导出 / 装机这一段的问题看 [s2arm-operator](../../launchers/macos/skill/s2arm-operator/SKILL.md)。
+适用：游戏已经导出、装好、能打开，问题出在**游戏里**。导出 / 装机这一段的问题看 [raynex-operator](../../launchers/macos/skill/raynex-operator/SKILL.md)。
 
-底线同 s2arm-operator：只在玩家这台电脑上操作；不上传、不打印密钥、游戏文件（NSP / XCI / NCA）、资源包和存档；Issue、PR、提交信息里**不写游戏名，用程序号**（16 位十六进制，例如 `0100XXXXXXXXX000`），不放游戏截图。
+底线同 raynex-operator：只在玩家这台电脑上操作；不上传、不打印密钥、游戏文件（NSP / XCI / NCA）、资源包和存档；Issue、PR、提交信息里**不写游戏名，用程序号**（16 位十六进制，例如 `0100XXXXXXXXX000`），不放游戏截图。
 
 下文 `s2armctl` 指 Mac 的 `/Applications/Raynex.app/Contents/Resources/s2armctl`，Windows 是启动器目录里的 `s2armctl.cmd`。玩家的提示词里带 `--data-root` 时每条都带上。
 
@@ -74,7 +74,7 @@ description: 玩家的 AI 自查自修 S2Arm 游戏内问题的入口：游戏�
    - 画面类（花屏 / 宽屏 / 直连 / GPU 挂死）→ [gfx-triage](../gfx-triage/SKILL.md)
    - 帧率 / 耗电 / 60 帧 → [fps-power-triage](../fps-power-triage/SKILL.md)
    - 崩溃 / 进不去 / 系统服务回答不对 → [native-triage](../native-triage/SKILL.md)
-4. 修之前读 [s2arm-rootfix](../s2arm-rootfix/SKILL.md)：先量再猜、找到给错值的那个机制、先写一个修前会红的单测、修后转绿、做负对照、写清「期望 → 真结果」。
+4. 修之前读 [raynex-rootfix](../raynex-rootfix/SKILL.md)：先量再猜、找到给错值的那个机制、先写一个修前会红的单测、修后转绿、做负对照、写清「期望 → 真结果」。
 5. 提 PR 的规矩：
    - 提交信息、代码注释、PR 正文里**不写游戏名，用程序号**；
    - 不放游戏文件、资源、存档、游戏截图，不放从游戏派生的东西（反编译输出、改写后的模块、编好的着色器）；

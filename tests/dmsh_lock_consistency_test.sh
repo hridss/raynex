@@ -16,7 +16,7 @@ h = sys.argv[1]; sys.path.insert(0, os.path.join(h, 'translator'))
 import dmsh_chain as c
 lock = dict(l.rstrip('\n').split('\t', 1) for l in open(c.LOCK) if '\t' in l and not l.startswith('#'))
 bad = []
-for dll in ('dmsh_xlate.dll', 'Ryujinx.Graphics.Shader.dll', 'Ryujinx.Common.dll', 'S2Arm.Gfx.Widen.Shader.dll'):
+for dll in ('dmsh_xlate.dll', 'Ryujinx.Graphics.Shader.dll', 'Ryujinx.Common.dll', 'Raynex.Gfx.Widen.Shader.dll'):
     now = c.sha16(os.path.join(c.XLATE_DIR, dll))
     if lock.get(dll) != now: bad.append(f'① {dll}：锁 {lock.get(dll)} / 仓库里的二进制 {now}（重编翻译器后没跑 dmsh_chain.py --update-lock）')
 dn = os.environ.get('DOTNET') or (os.path.expanduser('~/.dotnet/dotnet') if os.path.exists(os.path.expanduser('~/.dotnet/dotnet')) else shutil.which('dotnet'))

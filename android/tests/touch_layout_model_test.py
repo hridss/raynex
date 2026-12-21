@@ -11,7 +11,7 @@ import subprocess
 import tempfile
 
 REPO = Path(__file__).resolve().parents[2]
-PACKAGE = Path("android/app/src/main/java/org/s2arm/android")
+PACKAGE = Path("android/app/src/main/java/com/hrids/android")
 
 
 def run(source_root, negative_controls):
@@ -32,7 +32,7 @@ def run(source_root, negative_controls):
             output.mkdir()
             subprocess.run([javac, "--release", "11", "-encoding", "UTF-8", "-Xlint:all", "-Werror", "-d", str(output),
                             *map(str, files)], check=True, timeout=60)
-            return subprocess.run([str(java), "-cp", str(output), "org.s2arm.android.TouchLayoutTest",
+            return subprocess.run([str(java), "-cp", str(output), "com.hrids.android.TouchLayoutTest",
                                    str(fixture), str(output / "edited.json")], text=True, capture_output=True, timeout=30)
 
         result = compile_run(sources, root / "positive")
@@ -60,7 +60,7 @@ def run(source_root, negative_controls):
             ("unknown-fields", "!object.keySet().equals(expected)", "false",
              "accepted unknown top field"),
             ("drag-clamp", "clamp01((p[0] - left) / width)", "(p[0] - left) / width",
-             "at org.s2arm.android.TouchLayout.withButtonCenters"),
+             "at com.hrids.android.TouchLayout.withButtonCenters"),
             ("hit-slop", "px >= f.x - slop && px < f.x + f.width + slop", "px >= f.x && px < f.x + f.width",
              "slop grows A frame"),
         ]

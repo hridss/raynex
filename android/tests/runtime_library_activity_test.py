@@ -13,7 +13,7 @@ import sys
 import unittest
 from pathlib import Path
 
-JAVA = Path(__file__).resolve().parents[1] / "app/src/main/java/org/s2arm/android"
+JAVA = Path(__file__).resolve().parents[1] / "app/src/main/java/com/hrids/android"
 NATIVE_REACH = re.compile(r"\b(NativeBridge\.(?!loaded\(\)|clearStopListener|stopReason)\w+|TouchInputBridge\.\w+|hostKeyboard\.|"
                           r"frameRate\.|library\.|touchPad\.|clearInput\(|tryStartGame\(|requestDebugLifecycle\(|"
                           r"updateFrameRate\(|requestOrientation\(|publishInput\(|stopGame\()")

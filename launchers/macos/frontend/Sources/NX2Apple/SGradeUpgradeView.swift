@@ -4,13 +4,13 @@
 //   玩家点了才升（11-18 维护者：不自动运行；可批量，名字写明批量升级、有全选）：可升级的每行一个勾选框和「升级」，组标题旁「全选」，
 //   页脚「批量升级所选（N 款）」；都排进后台单款升级队列逐款跑（sgradeUpgradeGame：Mac 版、有 iPhone 程序件的也一起补；线程 / 内存
 //   限额在作业层），页面不关，进行中页脚显示「第 i 款 / 共 n 款」和「停止」（已做完的保留）；每款进度画在它的卡片与开始按钮上
-//   （S2ArmLauncherModel+SGradeUpgrade.swift），不挡别的操作。
+//   （RaynexLauncherModel+SGradeUpgrade.swift），不挡别的操作。
 //   原先的「升级并安装 / 导出」两个按钮去掉：装到 iPhone / 导出某款只补那一款（11-18 维护者定），升级完照常装 / 导出就带上。
 import SwiftUI
 import NXCore
 import NXModel
 import NXLauncher
-import S2ArmAppleAdapter
+import RaynexAppleAdapter
 
 struct SGradeScanGame: Identifiable, Equatable {
     let id: String, name: String, program: String, total: Int, patches: [String: Int], iphone: Bool, off: Bool, ownWiden: Bool
@@ -35,7 +35,7 @@ struct SGradeScanGame: Identifiable, Equatable {
 }
 
 struct SGradeUpgradeView: View {
-    @ObservedObject var model: S2ArmLauncherModel
+    @ObservedObject var model: RaynexLauncherModel
     @EnvironmentObject var loc: Localizer
     @Environment(\.dismiss) private var dismiss
     @State private var games: [SGradeScanGame]?

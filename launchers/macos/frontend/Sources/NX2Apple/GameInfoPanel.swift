@@ -5,7 +5,7 @@ import SwiftUI
 import NXCore
 import NXModel
 import NXLauncher
-import S2ArmAppleAdapter
+import RaynexAppleAdapter
 
 /// 游戏封面；没有封面放 S2Arm 图标。
 /// 没封面时的透明底 Raynex 字标（只放深色底，启动器固定深色）。

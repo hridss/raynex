@@ -15,7 +15,7 @@ from pathlib import Path
 args=sys.argv[1:];case=os.environ['FAKE_CASE'];entry=os.environ['FAKE_ENTRY']
 with open(os.environ['FAKE_CALLS'],'a') as f:f.write(' '.join(args)+'\n')
 if args[2:5]==['shell','am','instrument']:
- path='/data/user/0/org.s2arm.probe.savecommit.moongrant/files/'+entry+'-123'
+ path='/data/user/0/com.hrids.probe.savecommit.moongrant/files/'+entry+'-123'
  if case=='wrong-suite':path=path.replace('/Managed-','/Native-')
  if case=='wrong-package':path=path.replace('.moongrant/','.other/')
  if case=='unsafe-path':path+=';echo_bad'

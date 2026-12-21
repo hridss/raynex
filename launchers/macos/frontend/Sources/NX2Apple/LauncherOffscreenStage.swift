@@ -1,4 +1,4 @@
-// S2Arm（不是上游文件）：不上屏的「舞台」——单测用的 LauncherWindowPresenter（两个测试包 NXLauncherTests / S2ArmAppleTests 共用，所以放在这里；生产不调它）。
+// S2Arm（不是上游文件）：不上屏的「舞台」——单测用的 LauncherWindowPresenter（两个测试包 NXLauncherTests / RaynexAppleTests 共用，所以放在这里；生产不调它）。
 //   挂子窗口、显示、收起都只记账，不碰窗口服务器：子窗口不会把父窗口带上真桌面，结果不随桌面焦点、前台程序变，开发机跑单测也不弹窗。
 //   弹出框（NSPopover）不 show：内容控制器放进一个离屏面板，记成锚点所在窗口的子窗口；关的时候照 AppKit 的顺序问 delegate、回调 popoverDidClose。
 //   测试窗口自己用 stage(_:) 登记成「看得见」（它本身也不上屏）

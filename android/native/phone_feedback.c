@@ -351,12 +351,12 @@ EXPORT void s2a_android_pad_feedback(s2a_android_pad_feedback_hooks *out) {
 }
 
 JNIEXPORT void JNICALL
-Java_org_s2arm_android_NativeBridge_configurePhoneFeedback(JNIEnv *env, jclass bridge, jstring package, jboolean gyro, jboolean rumble,
+Java_com_hrids_android_NativeBridge_configurePhoneFeedback(JNIEnv *env, jclass bridge, jstring package, jboolean gyro, jboolean rumble,
                                                            jboolean has_vibrator, jboolean gamepad) {
     (void)bridge;
     if (!g_vm) (*env)->GetJavaVM(env, &g_vm);
     if (!g_feedback_class) {
-        jclass local = (*env)->FindClass(env, "org/s2arm/android/PhoneFeedback");   // 主线程查（反馈线程的类加载器找不到应用类）
+        jclass local = (*env)->FindClass(env, "com/hrids/android/PhoneFeedback");   // 主线程查（反馈线程的类加载器找不到应用类）
         if (local) {
             g_vibrate = (*env)->GetStaticMethodID(env, local, "vibrate", "(II)V");
             g_feedback_class = (*env)->NewGlobalRef(env, local);
@@ -387,7 +387,7 @@ Java_org_s2arm_android_NativeBridge_configurePhoneFeedback(JNIEnv *env, jclass b
 }
 
 JNIEXPORT void JNICALL
-Java_org_s2arm_android_NativeBridge_setDisplayRotation(JNIEnv *env, jclass bridge, jint rotation) {
+Java_com_hrids_android_NativeBridge_setDisplayRotation(JNIEnv *env, jclass bridge, jint rotation) {
     (void)env; (void)bridge;
     int was = atomic_exchange(&g_rotation, rotation & 3);
     if (was != (rotation & 3)) LOGI("手机六轴：屏幕方向 ROTATION_%d", (rotation & 3) * 90);
@@ -396,12 +396,12 @@ Java_org_s2arm_android_NativeBridge_setDisplayRotation(JNIEnv *env, jclass bridg
 // PadFeedback.publish（主线程）：玩家 1 的手柄能不能震、六轴坐标系（S2A_ANDROID_PAD_FRAME_*，厂商号由 Java 换）。
 //   changed = 换了一只手柄：手柄会话换号、旧样本作废（两只手柄是两台刚体）
 JNIEXPORT void JNICALL
-Java_org_s2arm_android_NativeBridge_configurePadFeedback(JNIEnv *env, jclass bridge, jboolean rumble, jboolean has_motor, jint vendor_id,
+Java_com_hrids_android_NativeBridge_configurePadFeedback(JNIEnv *env, jclass bridge, jboolean rumble, jboolean has_motor, jint vendor_id,
                                                          jboolean motion, jboolean changed) {
     (void)bridge;
     if (!g_vm) (*env)->GetJavaVM(env, &g_vm);
     if (!g_pad_class) {
-        jclass local = (*env)->FindClass(env, "org/s2arm/android/PadFeedback");   // 主线程查（反馈线程的类加载器找不到应用类）
+        jclass local = (*env)->FindClass(env, "com/hrids/android/PadFeedback");   // 主线程查（反馈线程的类加载器找不到应用类）
         if (local) {
             g_pad_vibrate = (*env)->GetStaticMethodID(env, local, "vibrate", "(III)V");
             g_pad_motion_wanted = (*env)->GetStaticMethodID(env, local, "motionWanted", "(Z)V");
@@ -445,7 +445,7 @@ Java_org_s2arm_android_NativeBridge_configurePadFeedback(JNIEnv *env, jclass bri
 
 // PadFeedback 的传感器线程：一路一次（gyro = 陀螺仪 rad/s，否则加速度计 m/s²），驱动坐标原样，换算在读的时候做
 JNIEXPORT void JNICALL
-Java_org_s2arm_android_NativeBridge_padSensor(JNIEnv *env, jclass bridge, jboolean gyro, jfloat x, jfloat y, jfloat z) {
+Java_com_hrids_android_NativeBridge_padSensor(JNIEnv *env, jclass bridge, jboolean gyro, jfloat x, jfloat y, jfloat z) {
     (void)env; (void)bridge;
     uint64_t now = now_ns();
     pthread_mutex_lock(&g_pad_mu);

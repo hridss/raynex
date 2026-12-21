@@ -23,7 +23,7 @@ if [[ -n ${PRESENT_WIDEN_LIB:-} ]]; then
     [[ -r "$widen" ]] || { printf '生产 Widen 不存在：%s\n' "$widen" >&2; exit 2; }
 else
     # 仅使用预先准备的生产 AOT；依赖构建与 GPU 测试分开，测试不触发包还原。
-    widen="$out/deps/tests/nvn/widen/S2Arm.Gfx.Widen.dylib"
+    widen="$out/deps/tests/nvn/widen/Raynex.Gfx.Widen.dylib"
     rebuild_widen=0
     if [[ ! -r "$widen" ]]; then
         rebuild_widen=1

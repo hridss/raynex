@@ -1,4 +1,4 @@
-package org.s2arm.android;
+package com.hrids.android;
 
 import android.content.Context;
 import android.os.BatteryManager;
@@ -23,7 +23,7 @@ public final class SystemPowerSamplerTest {
     }
     public static void main(String[] args) throws Exception {
         Class<?> type;
-        try { type = Class.forName("org.s2arm.android.SystemPowerSampler"); }
+        try { type = Class.forName("com.hrids.android.SystemPowerSampler"); }
         catch (ClassNotFoundException absent) { throw new AssertionError("BatteryManager sampler is missing", absent); }
         Constructor<?> ctor = type.getDeclaredConstructor(Context.class, Handler.class, DoubleConsumer.class);
         ctor.setAccessible(true);
@@ -99,10 +99,10 @@ public final class SystemPowerSamplerTest {
         // worker / main 两个执行器这里都只把任务记下、由用例决定什么时候跑——模拟「读卡住了」。
         {
             Constructor<?> ctor2 = type.getDeclaredConstructor(Context.class, Handler.class,
-                java.util.concurrent.Executor.class, java.util.concurrent.Executor.class, Class.forName("org.s2arm.android.SystemPowerSampler$Sink"));
+                java.util.concurrent.Executor.class, java.util.concurrent.Executor.class, Class.forName("com.hrids.android.SystemPowerSampler$Sink"));
             ctor2.setAccessible(true);
             ArrayList<Runnable> work = new ArrayList<>(), back = new ArrayList<>(); ArrayList<Double> out2 = new ArrayList<>();
-            Class<?> sinkType = Class.forName("org.s2arm.android.SystemPowerSampler$Sink");
+            Class<?> sinkType = Class.forName("com.hrids.android.SystemPowerSampler$Sink");
             Object sink2 = java.lang.reflect.Proxy.newProxyInstance(sinkType.getClassLoader(), new Class<?>[] { sinkType },
                 (proxy, method, a) -> { if (method.getName().equals("battery")) out2.add((Double) a[0]); return null; });
             Context c2 = discharging(); Handler h2 = new Handler();

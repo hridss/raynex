@@ -64,7 +64,7 @@ path outside the artifact.
    per-game APK; its `apk.assetRoot` + module path is the asset location, and
    the artifact must carry the `apk` object (package name, versionCode, APK
    SHA-256, signing certificate SHA-256, asset root). The per-game package name
-   is `org.s2arm.game.t<titleId lowercase>`, optionally followed by the fixed Debug test suffix `.w2` (no other suffix). The suffix never changes title/program/module identity. Schema acceptance is structural only: test import and execution additionally require this exact installed APK identity, its actual debuggable flag, and both unified DebugGate gates; release/default behavior is unchanged. `assetRoot`
+   is `com.hrids.game.t<titleId lowercase>`, optionally followed by the fixed Debug test suffix `.w2` (no other suffix). The suffix never changes title/program/module identity. Schema acceptance is structural only: test import and execution additionally require this exact installed APK identity, its actual debuggable flag, and both unified DebugGate gates; release/default behavior is unchanged. `assetRoot`
    is `game/modules` for the per-game APK. `BootContract` checks the fields; on
    every launch the Android shell verifies only `packageName`, `versionCode` and
    the signing certificate (PackageManager `GET_SIGNING_CERTIFICATES`), not the
@@ -97,7 +97,7 @@ unimplemented configuration does not silently become a default.
 ```json
 {
   "extensions": {
-    "org.s2arm.build": { "synthetic": true, "note": "local build" }
+    "com.hrids.build": { "synthetic": true, "note": "local build" }
   },
   "requiredFeatures": []
 }
@@ -113,7 +113,7 @@ unimplemented configuration does not silently become a default.
   feature needs its schema, producer, consumer and rejection tests together.
   A syntax-only JSON Schema check is not capability negotiation.
 - Names use lowercase dot-separated namespaces, for example
-  `org.s2arm.gpu-profile.v1`. Extensions with incompatible payload meanings use
+  `com.hrids.gpu-profile.v1`. Extensions with incompatible payload meanings use
   a new namespaced identifier and, when required, a matching feature requirement.
 - Adding a core optional field still requires coordinated schema/reader
   updates: old closed schemas reject it. Renaming fields, changing their type or

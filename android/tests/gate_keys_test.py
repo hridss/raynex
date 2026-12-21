@@ -97,7 +97,7 @@ need = ['graphics/nvn/tests/hot_cheap_mutation_test.py', 'android/tests/tbuf_rep
         'docs/直连_Vulkan回放接线表.tsv', 'graphics/nvn/replay/rp_exec.c']   # 后两项：hot_cheap 脚本里字面量写出的测试程序读表与源文件
 miss = [x for x in need if x not in rp]
 ok(not miss, 'replay 声明含子步脚本与脚手架（变异测试、test.sh、source / bash 调的脚本、ccdeps）', ' '.join(miss))
-leak = [x for x in ('android/app/src/main/java/org/s2arm/android/AudioFocusPolicy.java', 'android/core-link/provider-tests/run.sh', 'android/', 'graphics/') if x in rp]
+leak = [x for x in ('android/app/src/main/java/com/hrids/android/AudioFocusPolicy.java', 'android/core-link/provider-tests/run.sh', 'android/', 'graphics/') if x in rp]
 ok(not leak, 'replay 声明不含无关安卓文件、别的键的步脚本、整段路由前缀', ' '.join(leak))
 ok(all(os.path.isfile(x) for x in rp), f'replay 声明 {len(rp)} 项都是仓库里存在的文件', ' '.join(x for x in rp if not os.path.isfile(x))[:200])
 # ④c ccdeps 包装

@@ -5,7 +5,7 @@ import SwiftUI
 import NXCore
 import NXModel
 import NXLauncher
-import S2ArmAppleAdapter
+import RaynexAppleAdapter
 
 /// 0.6.0 iPhone 总控台的界面（通用壳开关后面；《0.6.0 极简流程》界面一节）：游戏库首位固定「S2Arm」卡 + 选中它时下方整页。
 ///   开关关着（model.phoneOverview == nil）这里什么都不出，首页就是 0.5.x 的样子。
@@ -19,10 +19,10 @@ extension LauncherView {
     var consoleEnabled: Bool { model.consoleShown }
 
     /// 首位卡状态行（随手机实时变；流程稿表格取第一条成立的）
-    func consoleStatusText(_ s: S2ArmLauncherModel.ConsoleStatus) -> String {
+    func consoleStatusText(_ s: RaynexLauncherModel.ConsoleStatus) -> String {
         switch s {
         case .introduce:   // 没有 iPhone、只有安卓手机：写连着的那台安卓手机
-            if model.consoleAndroidOnly, let a = model.consoleAndroidPhone { return sx("console.status.android", S2ArmLauncherModel.androidPhoneName(a)) }
+            if model.consoleAndroidOnly, let a = model.consoleAndroidPhone { return sx("console.status.android", RaynexLauncherModel.androidPhoneName(a)) }
             return sx("console.status.introduce")
         case .updating(let done, let total): return sx("console.status.updating", done + 1 > total ? total : done + 1, total)
         case .notConnected(let seen):   // 写这台的类型（#1962：iPad 不写 iPhone），读不到写「iPhone / iPad」
@@ -43,7 +43,7 @@ extension LauncherView {
     /// 游戏库首位「在 iPhone 上玩」卡：方形卡片，设备图标在上、raynex 字标在下
     func consoleCard(side: CGFloat) -> some View {
         let selected = model.consoleSelected
-        let focused = navigation.visible && navigation.focusedID == "card." + S2ArmLauncherModel.consoleID
+        let focused = navigation.visible && navigation.focusedID == "card." + RaynexLauncherModel.consoleID
         let artworkSide = selected ? 180 : side
         let status = model.consoleStatus()
         // 手机图标同一时刻只画一个（动画 1：选中时从卡片升到下方页顶）。原先卡片里那个一直在、只把 isSource 让给页顶，
@@ -53,16 +53,16 @@ extension LauncherView {
             // 鼠标点进总控台也现查一次连着的手机（同键盘 / 手柄把焦点移过来，LauncherView+Home 焦点变化那条；同 Windows library.select）：
             //   原先只改选中，随后的焦点变化因已选中不再查，鼠标玩家的总控台永远按设备记录显示，装着多个 S2Arm 时也出不来选择
             let was = model.selectedID
-            model.selectedID = S2ArmLauncherModel.consoleID
-            if was != S2ArmLauncherModel.consoleID { model.refreshPhoneOverview(probe: true) }
-            navigation.focus("card." + S2ArmLauncherModel.consoleID)
+            model.selectedID = RaynexLauncherModel.consoleID
+            if was != RaynexLauncherModel.consoleID { model.refreshPhoneOverview(probe: true) }
+            navigation.focus("card." + RaynexLauncherModel.consoleID)
         } label: {
             HomeCardSurface(selected: selected, focused: focused) {
                 ZStack {
                     consoleCardBackdrop(side: artworkSide)
                     // 图标在上、字在下（#1967：原先「S2Arm」叠在轮廓正中，比手机屏宽，两边压在边框上看不清）；只挪位置不改视图结构（套 VStack 离屏渲染崩在 HomeCardSurface）
                     if !headerShown {
-                        Image(systemName: S2ArmLauncherModel.deviceSymbol(model.consolePhone?.kind)).font(.system(size: artworkSide * 0.34, weight: .thin)).foregroundStyle(.white.opacity(0.9))
+                        Image(systemName: RaynexLauncherModel.deviceSymbol(model.consolePhone?.kind)).font(.system(size: artworkSide * 0.34, weight: .thin)).foregroundStyle(.white.opacity(0.9))
                             .matchedGeometryEffect(id: "console.phone", in: consoleSpace).offset(y: -artworkSide * (selected ? 0.10 : 0.09))
                     } else {   // #1967：设备图标升到页顶后卡片不空着，放 S2Arm 的 App 图标
                         Image(nsImage: NSApplication.shared.applicationIconImage).resizable().interpolation(.high)
@@ -87,7 +87,7 @@ extension LauncherView {
             .offset(y: selected ? -4 : 0)
             .help((model.consolePhone?.name ?? "raynex") + " · " + consoleStatusText(status))
             .accessibilityLabel("raynex").accessibilityValue((model.consolePhone?.name ?? "") + " · " + consoleStatusText(status))
-            .accessibilityAddTraits(selected ? .isSelected : []).controllerID("card." + S2ArmLauncherModel.consoleID)
+            .accessibilityAddTraits(selected ? .isSelected : []).controllerID("card." + RaynexLauncherModel.consoleID)
             .contextMenu {
                 ForEach(ConsoleCardMenu(model: model, loc: loc, navigation: navigation).items, id: \.id) { item in
                     Button { item.action() } label: { Label(item.title, systemImage: item.symbol) }
@@ -144,7 +144,7 @@ extension LauncherView {
                 HStack(alignment: .center, spacing: 18) {
                     Image(systemName: "iphone").font(.system(size: 64, weight: .thin)).foregroundStyle(.white)
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(model.consoleAndroidPhone.map(S2ArmLauncherModel.androidPhoneName) ?? "").font(.manrope(22, .bold))
+                        Text(model.consoleAndroidPhone.map(RaynexLauncherModel.androidPhoneName) ?? "").font(.manrope(22, .bold))
                         Text(sx("console.section.android")).font(.manrope(13)).foregroundStyle(.white.opacity(0.75))
                     }
                 }
@@ -225,12 +225,12 @@ extension LauncherView {
     }
 
     /// 页顶：手机切换 + 大手机轮廓（动画 1：从封面升上来）+ 全部最新（动画 5）
-    private func consoleHeader(_ phone: PhoneOverview.Phone, status: S2ArmLauncherModel.ConsoleStatus) -> some View {
+    private func consoleHeader(_ phone: PhoneOverview.Phone, status: RaynexLauncherModel.ConsoleStatus) -> some View {
         let phones = model.phoneOverview?.phones ?? []
         let allLatest = phone.installed && phone.shellCurrent && !phone.games.isEmpty && phone.games.allSatisfy { $0.state == .latest }
         return HStack(alignment: .center, spacing: 18) {
             ZStack {
-                Image(systemName: S2ArmLauncherModel.deviceSymbol(phone.kind)).font(.system(size: 64, weight: .thin)).foregroundStyle(.white)
+                Image(systemName: RaynexLauncherModel.deviceSymbol(phone.kind)).font(.system(size: 64, weight: .thin)).foregroundStyle(.white)
                     .matchedGeometryEffect(id: "console.phone", in: consoleSpace)
                 if allLatest {
                     Text(sx("console.allLatest")).font(.manrope(9, .bold)).foregroundStyle(.green).shadow(color: .green.opacity(0.7), radius: 6)
@@ -265,7 +265,7 @@ extension LauncherView {
     }
 
     /// 按钮文案键（动作名 → 共享文案；动作集合与控制口 phoneConsole 同一个来源 model.consoleActions）
-    private func consoleActionTitle(_ a: S2ArmLauncherModel.ConsoleAction) -> String {
+    private func consoleActionTitle(_ a: RaynexLauncherModel.ConsoleAction) -> String {
         switch a {
         case .installShell: return sx("console.button.install")
         case .updateShell: return sx("console.button.update")
@@ -280,7 +280,7 @@ extension LauncherView {
     }
 
     /// ① 手机与 App：App 状态 + 一个随状态变的按钮（启动器装的：安装 / 续签 / 更新 S2Arm；别的工具装的：导出 Raynex.ipa）+ 签名方式
-    private func consolePhoneSection(_ phone: PhoneOverview.Phone, status: S2ArmLauncherModel.ConsoleStatus) -> some View {
+    private func consolePhoneSection(_ phone: PhoneOverview.Phone, status: RaynexLauncherModel.ConsoleStatus) -> some View {
         let actions = model.consoleActions(phone)
         let app = actions.first { [.installShell, .updateShell, .renewShell, .exportShellIpa].contains($0) }
         return consoleSection(sx("console.section.phone")) {
@@ -351,7 +351,7 @@ extension LauncherView {
         VStack(alignment: .leading, spacing: 8) {
             Text(sx("console.choose.title", BackendText.deviceKind(phone.kind))).font(.manrope(12.5)).foregroundStyle(.white.opacity(0.8)).fixedSize(horizontal: false, vertical: true)
             ForEach(phone.candidates, id: \.bundleId) { c in
-                let label = S2ArmLauncherModel.candidateLabelKeys(c).map { sx($0) }.joined(separator: " · ")
+                let label = RaynexLauncherModel.candidateLabelKeys(c).map { sx($0) }.joined(separator: " · ")
                 Button { model.runConsoleAction(.chooseApp, device: phone.device, bundleId: c.bundleId, language: loc.lang.sharedCode) } label: {
                     HStack(spacing: 10) {
                         if model.consoleChoosing == c.bundleId { ProgressView().controlSize(.small) } else { Image(systemName: "app.badge.checkmark") }
@@ -458,7 +458,7 @@ extension LauncherView {
         if g.isLegacy { return sx("console.legacy.badge") }
         switch g.state {
         case .latest: return sx("console.game.latest")
-        case .suggested: return sx("update.hint.badge") + " · " + g.reasons.compactMap(S2ArmLauncherModel.updateReasonKey).map(sx).joined(separator: " ")
+        case .suggested: return sx("update.hint.badge") + " · " + g.reasons.compactMap(RaynexLauncherModel.updateReasonKey).map(sx).joined(separator: " ")
         case .notPushed:
             if g.reasons.contains("removed") { return sx("console.game.removed") }
             return sx(g.dataOnComputer == false ? "console.game.notPushedNoData" : "console.game.notPushed")
@@ -483,7 +483,7 @@ extension LauncherView {
     ///   每台 games）就列名字、出包版本、和游戏库一不一致；没回（旧作业层）写一句「暂时看不到」
     private func consoleAndroidSection(games: Bool) -> some View {
         let phone = model.consoleAndroidPhone
-        let installed = S2ArmLauncherModel.androidInstalled(phone)
+        let installed = RaynexLauncherModel.androidInstalled(phone)
         return consoleSection(sx("console.section.android")) {
             Text(sx(games ? "console.android.onlyNote" : "console.android.note")).font(.manrope(12.5)).foregroundStyle(.white.opacity(0.7)).fixedSize(horizontal: false, vertical: true)
             AndroidPhoneRow(model: model, language: loc.lang.sharedCode, id: "console.android.phone", games: true)
@@ -556,7 +556,7 @@ struct ConsoleCardMenu: View {
         let disabled: Bool
         let action: () -> Void
     }
-    @ObservedObject var model: S2ArmLauncherModel
+    @ObservedObject var model: RaynexLauncherModel
     let loc: Localizer
     var navigation: LauncherPadNavigation? = nil
 
@@ -564,9 +564,9 @@ struct ConsoleCardMenu: View {
         let lang = loc.lang.sharedCode
         return [
             Item(id: "console.connect", title: loc.t("home.console.connect"), symbol: "iphone", disabled: false) { [model, navigation] in
-                model.selectedID = S2ArmLauncherModel.consoleID
+                model.selectedID = RaynexLauncherModel.consoleID
                 model.refreshPhoneOverview(probe: true)
-                navigation?.focus("card." + S2ArmLauncherModel.consoleID)
+                navigation?.focus("card." + RaynexLauncherModel.consoleID)
             },
             // 不连手机、不经总控台：把不带游戏的通用 Raynex.ipa 放进「S2Arm 游戏包」（作业 installUpdate + mode export → export_shell_ipa）
             Item(id: "console.exportShellIpa", title: loc.t("home.console.export"), symbol: "square.and.arrow.up", disabled: false) { [model] in

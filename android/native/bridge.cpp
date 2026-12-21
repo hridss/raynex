@@ -35,7 +35,7 @@ extern "C" __attribute__((visibility("default"))) int s2a_android_qa_no_present_
 }
 
 extern "C" JNIEXPORT jint JNICALL
-Java_org_s2arm_android_NativeBridge_configureDebugEnvironment(JNIEnv *env, jclass, jobjectArray entries) {
+Java_com_hrids_android_NativeBridge_configureDebugEnvironment(JNIEnv *env, jclass, jobjectArray entries) {
     if (!s2a_debug_entries_open()) return ENOTSUP;   // 两道门（debug_gate.h）：玩家包与没设属性的调试包都不认
     return g_debug_environment.apply(env, entries);
 }
@@ -136,18 +136,18 @@ static void *self_handle(int flags) {
 #endif
 
 extern "C" JNIEXPORT jstring JNICALL
-Java_org_s2arm_android_NativeBridge_loadedPath(JNIEnv *env, jclass) {
+Java_com_hrids_android_NativeBridge_loadedPath(JNIEnv *env, jclass) {
     const char *path = self_path();
     return env->NewStringUTF(path ? path : "");
 }
 
 extern "C" JNIEXPORT jstring JNICALL
-Java_org_s2arm_android_NativeBridge_jniAbi(JNIEnv *env, jclass) {
+Java_com_hrids_android_NativeBridge_jniAbi(JNIEnv *env, jclass) {
     return env->NewStringUTF(S2A_JNI_ABI_SHA256);
 }
 
 extern "C" JNIEXPORT jlong JNICALL
-Java_org_s2arm_android_NativeBridge_gamePresentCount(JNIEnv *, jclass) {
+Java_com_hrids_android_NativeBridge_gamePresentCount(JNIEnv *, jclass) {
 #ifdef S2A_ANDROID_GAME_RUNTIME
     // UI diagnostics must not initialize NativeAOT before the native loader/memory startup.
     struct s2a_android_runtime_status status{};
@@ -394,7 +394,7 @@ static std::string watch_stop(JNIEnv *env, jclass bridge) {
 }
 
 extern "C" JNIEXPORT jstring JNICALL
-Java_org_s2arm_android_NativeBridge_registerHost(JNIEnv *env, jclass bridge, jstring language, jstring region, jstring zone,
+Java_com_hrids_android_NativeBridge_registerHost(JNIEnv *env, jclass bridge, jstring language, jstring region, jstring zone,
                                                  jint dpi_x, jint dpi_y, jint console_mode) {
     if (!g_debug_environment.seal()) return 0;
     s2a_redirect_stderr_once();
@@ -407,7 +407,7 @@ Java_org_s2arm_android_NativeBridge_registerHost(JNIEnv *env, jclass bridge, jst
     std::string lang = utf(language), reg = utf(region), tz = utf(zone);
     s2a_android_host_config config{lang.c_str(), reg.c_str(), tz.c_str(), static_cast<uint32_t>(std::max(dpi_x, 0)),
                                    static_cast<uint32_t>(std::max(dpi_y, 0)), static_cast<uint32_t>(console_mode)};
-    jclass encoder = env->FindClass("org/s2arm/android/CaptureEncoder");
+    jclass encoder = env->FindClass("com/hrids/android/CaptureEncoder");
     if (env->ExceptionCheck()) { env->ExceptionClear(); return text(env, "HostApi registration failed: JPEG encoder class missing"); }
     int rc = s2a_android_capture_init(env, encoder);
     if (encoder) env->DeleteLocalRef(encoder);
@@ -416,7 +416,7 @@ Java_org_s2arm_android_NativeBridge_registerHost(JNIEnv *env, jclass bridge, jst
 }
 
 extern "C" JNIEXPORT void JNICALL
-Java_org_s2arm_android_NativeBridge_debugRequestStop(JNIEnv *env, jclass, jint reason, jstring detail) {
+Java_com_hrids_android_NativeBridge_debugRequestStop(JNIEnv *env, jclass, jint reason, jstring detail) {
     const s2a_host_api_v1 *api = s2a_host_get();
     if (!api || !api->stop) return;
     const char *chars = detail ? env->GetStringUTFChars(detail, nullptr) : nullptr;
@@ -425,7 +425,7 @@ Java_org_s2arm_android_NativeBridge_debugRequestStop(JNIEnv *env, jclass, jint r
 }
 
 extern "C" JNIEXPORT jlong JNICALL
-Java_org_s2arm_android_NativeBridge_create(JNIEnv *env, jclass, jstring module_dir) {
+Java_com_hrids_android_NativeBridge_create(JNIEnv *env, jclass, jstring module_dir) {
     if (!g_debug_environment.seal()) return 0;
     s2a_redirect_stderr_once();
     const char *chars = module_dir ? env->GetStringUTFChars(module_dir, nullptr) : nullptr;
@@ -439,7 +439,7 @@ Java_org_s2arm_android_NativeBridge_create(JNIEnv *env, jclass, jstring module_d
 }
 
 extern "C" JNIEXPORT jboolean JNICALL
-Java_org_s2arm_android_NativeBridge_gameRuntimeAvailable(JNIEnv *, jclass) {
+Java_com_hrids_android_NativeBridge_gameRuntimeAvailable(JNIEnv *, jclass) {
 #ifdef S2A_ANDROID_GAME_RUNTIME
     return JNI_TRUE;
 #else
@@ -452,7 +452,7 @@ static AndroidHost *g_game_host;
 static std::mutex g_game_create_lock;
 #endif
 extern "C" JNIEXPORT jlong JNICALL
-Java_org_s2arm_android_NativeBridge_createGame(JNIEnv *, jclass) {
+Java_com_hrids_android_NativeBridge_createGame(JNIEnv *, jclass) {
     if (!g_debug_environment.seal()) return 0;
 #ifdef S2A_ANDROID_GAME_RUNTIME
     std::lock_guard<std::mutex> lock(g_game_create_lock);
@@ -469,12 +469,12 @@ Java_org_s2arm_android_NativeBridge_createGame(JNIEnv *, jclass) {
     return 0;
 }
 extern "C" JNIEXPORT jstring JNICALL
-Java_org_s2arm_android_NativeBridge_describe(JNIEnv *env, jclass, jlong handle) {
+Java_com_hrids_android_NativeBridge_describe(JNIEnv *env, jclass, jlong handle) {
     if (!handle) return text(env, "Native host unavailable");
     return text(env, get(handle)->memory + "\n" + get(handle)->window.describe());
 }
 extern "C" JNIEXPORT jstring JNICALL
-Java_org_s2arm_android_NativeBridge_offerSurface(JNIEnv *env, jclass, jlong handle, jobject surface) {
+Java_com_hrids_android_NativeBridge_offerSurface(JNIEnv *env, jclass, jlong handle, jobject surface) {
     if (!handle) return text(env, "Native host unavailable");
     ANativeWindow *window = surface ? ANativeWindow_fromSurface(env, surface) : nullptr;
     s2a_adpf_set_surface(window != nullptr);
@@ -482,7 +482,7 @@ Java_org_s2arm_android_NativeBridge_offerSurface(JNIEnv *env, jclass, jlong hand
     return text(env, get(handle)->window.offer(window));
 }
 extern "C" JNIEXPORT jstring JNICALL
-Java_org_s2arm_android_NativeBridge_updateSurface(JNIEnv *env, jclass, jlong handle, jint width, jint height, jint rotation,
+Java_com_hrids_android_NativeBridge_updateSurface(JNIEnv *env, jclass, jlong handle, jint width, jint height, jint rotation,
                                                   jint left, jint top, jint right, jint bottom, jfloat refresh_hz) {
     if (!handle) return text(env, "Native host unavailable");
     const int32_t insets[4] = {left, top, right, bottom};
@@ -513,7 +513,7 @@ static std::string map_modules(std::vector<std::string> names,
 
 // An installed game's modules (GameLibrary, games/<title id>/modules).
 extern "C" JNIEXPORT jstring JNICALL
-Java_org_s2arm_android_NativeBridge_checkModules(JNIEnv *env, jclass, jstring dir_) {
+Java_com_hrids_android_NativeBridge_checkModules(JNIEnv *env, jclass, jstring dir_) {
     const char *chars = dir_ ? env->GetStringUTFChars(dir_, nullptr) : nullptr;
     if (!chars) return text(env, "modules: no directory");
     std::string dir(chars);
@@ -755,7 +755,7 @@ static void *stop_game(void *context) {
 #endif
 
 extern "C" JNIEXPORT jint JNICALL
-Java_org_s2arm_android_NativeBridge_configureInlineSmeContext(JNIEnv *, jclass, jboolean enabled) {
+Java_com_hrids_android_NativeBridge_configureInlineSmeContext(JNIEnv *, jclass, jboolean enabled) {
 #ifdef S2A_ANDROID_GAME_RUNTIME
     if (!enabled && !s2a_debug_entries_open()) return EPERM;   // 缺省开（#573：SME 核心的信号帧必带 TPIDR2 / ZA）；关掉才是调试入口（debug_gate.h）
     return s2a_android_fault_configure_inline_sme(enabled ? 1 : 0);
@@ -766,7 +766,7 @@ Java_org_s2arm_android_NativeBridge_configureInlineSmeContext(JNIEnv *, jclass, 
 }
 
 extern "C" JNIEXPORT jint JNICALL
-Java_org_s2arm_android_NativeBridge_configureDmaPreserveRead(JNIEnv *, jclass, jboolean enabled) {
+Java_com_hrids_android_NativeBridge_configureDmaPreserveRead(JNIEnv *, jclass, jboolean enabled) {
 #ifdef S2A_ANDROID_GAME_RUNTIME
     if (!s2a_debug_entries_open()) return EPERM;   // 只有显式调试参数才会调到这里（debug_gate.h）
     if (g_game_host && g_game_host->launch_accepted.load()) return EBUSY;
@@ -778,7 +778,7 @@ Java_org_s2arm_android_NativeBridge_configureDmaPreserveRead(JNIEnv *, jclass, j
 }
 
 extern "C" JNIEXPORT jint JNICALL
-Java_org_s2arm_android_NativeBridge_configureVulkanDirect(JNIEnv *, jclass, jint choice) {
+Java_com_hrids_android_NativeBridge_configureVulkanDirect(JNIEnv *, jclass, jint choice) {
     return s2a_android_vk_select(choice);   // 0 通用 / 1 直连 / 2 AUTO（direct_choice.h，#274）；别的值 EINVAL
 }
 
@@ -786,7 +786,7 @@ Java_org_s2arm_android_NativeBridge_configureVulkanDirect(JNIEnv *, jclass, jint
 // 不走 debug gate——owner #1285 要求用户版设备也能用启动参数打开（同包 A/B 只差这一个参数）。
 // VM 首次 mirror_init（不论开关开/关）后冻结：同值 configure 返回 0，不同值返回 EBUSY。
 extern "C" JNIEXPORT jint JNICALL
-Java_org_s2arm_android_NativeBridge_configureMirror(JNIEnv *, jclass, jboolean enabled) {
+Java_com_hrids_android_NativeBridge_configureMirror(JNIEnv *, jclass, jboolean enabled) {
 #ifdef S2A_ANDROID_GAME_RUNTIME
     return s2a_android_mirror_configure(enabled ? 1 : 0);
 #else
@@ -796,7 +796,7 @@ Java_org_s2arm_android_NativeBridge_configureMirror(JNIEnv *, jclass, jboolean e
 }
 
 extern "C" JNIEXPORT jint JNICALL
-Java_org_s2arm_android_NativeBridge_configureBufferReadScratch(JNIEnv *, jclass, jboolean enabled) {
+Java_com_hrids_android_NativeBridge_configureBufferReadScratch(JNIEnv *, jclass, jboolean enabled) {
 #ifdef S2A_ANDROID_GAME_RUNTIME
     if (enabled && !s2a_debug_entries_open()) return EPERM;   // 非缺省值是调试入口（debug_gate.h）
     if (g_game_host) return EBUSY;
@@ -809,7 +809,7 @@ Java_org_s2arm_android_NativeBridge_configureBufferReadScratch(JNIEnv *, jclass,
 
 // 存储缓冲越界记录诊断（缺省关）：Vulkan 渲染器创建时读 S2A_SSBO_OOB_DIAG，记录开关计入宿主缓存能力身份
 extern "C" JNIEXPORT jint JNICALL
-Java_org_s2arm_android_NativeBridge_configureSsboOobDiag(JNIEnv *, jclass, jboolean enabled) {
+Java_com_hrids_android_NativeBridge_configureSsboOobDiag(JNIEnv *, jclass, jboolean enabled) {
 #ifdef S2A_ANDROID_GAME_RUNTIME
     if (enabled && !s2a_debug_entries_open()) return EPERM;   // 非缺省值是调试入口（debug_gate.h）
     if (g_game_host) return EBUSY;
@@ -822,7 +822,7 @@ Java_org_s2arm_android_NativeBridge_configureSsboOobDiag(JNIEnv *, jclass, jbool
 
 // W9 v2 candidate: opt in before the host exists; no live-session profile migration.
 extern "C" JNIEXPORT jint JNICALL
-Java_org_s2arm_android_NativeBridge_configureProfileFreeze(JNIEnv *, jclass, jboolean enabled) {
+Java_com_hrids_android_NativeBridge_configureProfileFreeze(JNIEnv *, jclass, jboolean enabled) {
 #ifdef S2A_ANDROID_GAME_RUNTIME
     if (enabled && !s2a_debug_entries_open()) return EPERM;   // 非缺省值是调试入口（debug_gate.h）
     if (g_game_host) return EBUSY;
@@ -836,7 +836,7 @@ Java_org_s2arm_android_NativeBridge_configureProfileFreeze(JNIEnv *, jclass, jbo
 // red.log 的目录由 Java 侧按当前应用传入（外部私有目录优先，不可用时 Java 再传内部私有目录）；
 // 这里只拼文件名，并预打开文件，把真正不可写的目录报回去（#1357）。
 extern "C" JNIEXPORT jint JNICALL
-Java_org_s2arm_android_NativeBridge_configureRedLogDir(JNIEnv *env, jclass, jstring dir) {
+Java_com_hrids_android_NativeBridge_configureRedLogDir(JNIEnv *env, jclass, jstring dir) {
     std::string value = jstring_or(env, dir, "");
     return s2a_android_redlog_set_dir(value.c_str());
 }
@@ -853,7 +853,7 @@ static std::string g_capprobe_dir, g_capprobe_badlist, g_capprobe_appver;
 static jclass g_capprobe_cls = nullptr;
 
 extern "C" JNIEXPORT void JNICALL
-Java_org_s2arm_android_NativeBridge_configureCapProbe(JNIEnv *env, jclass, jstring dir,
+Java_com_hrids_android_NativeBridge_configureCapProbe(JNIEnv *env, jclass, jstring dir,
                                                       jstring badlist, jstring appver,
                                                       jstring helper_path) {
     g_capprobe_dir = jstring_or(env, dir, "");
@@ -865,7 +865,7 @@ Java_org_s2arm_android_NativeBridge_configureCapProbe(JNIEnv *env, jclass, jstri
     std::string helper = jstring_or(env, helper_path, "");
     (void)setenv("S2A_CAPPROBE_HELPER", helper.c_str(), 1);
     if (!g_capprobe_cls) {
-        jclass local = env->FindClass("org/s2arm/android/CapProbe");
+        jclass local = env->FindClass("com/hrids/android/CapProbe");
         if (local) {
             g_capprobe_cls = static_cast<jclass>(env->NewGlobalRef(local));
             env->DeleteLocalRef(local);
@@ -877,7 +877,7 @@ Java_org_s2arm_android_NativeBridge_configureCapProbe(JNIEnv *env, jclass, jstri
 }
 
 extern "C" JNIEXPORT jstring JNICALL
-Java_org_s2arm_android_NativeBridge_capProbeArm(JNIEnv *env, jclass, jstring arm, jint timeout_ms) {
+Java_com_hrids_android_NativeBridge_capProbeArm(JNIEnv *env, jclass, jstring arm, jint timeout_ms) {
     std::string name = jstring_or(env, arm, "");
     char *line = s2a_capprobe_run(name.c_str(),
                                 timeout_ms > 0 ? static_cast<unsigned>(timeout_ms) : 10000);
@@ -887,7 +887,7 @@ Java_org_s2arm_android_NativeBridge_capProbeArm(JNIEnv *env, jclass, jstring arm
 }
 
 extern "C" JNIEXPORT void JNICALL
-Java_org_s2arm_android_NativeBridge_capProbePublish(JNIEnv *env, jclass, jstring path) {
+Java_com_hrids_android_NativeBridge_capProbePublish(JNIEnv *env, jclass, jstring path) {
     std::string value = jstring_or(env, path, "");
     if (!value.empty()) (void)setenv("S2A_CAPPROBE_RESULT", value.c_str(), 1);
 }
@@ -944,7 +944,7 @@ extern "C" __attribute__((visibility("default"))) void s2a_capprobe_runtime_lost
 // 直连诊断根目录由 Java 侧按当前应用传入（外部私有目录，adb pull 免 run-as）；native
 // 在其下拼 direct-diagnostics，不写死包名。失败返回 errno，诊断仍走会话内部目录。
 extern "C" JNIEXPORT jint JNICALL
-Java_org_s2arm_android_NativeBridge_configureDiagDir(JNIEnv *env, jclass, jstring dir) {
+Java_com_hrids_android_NativeBridge_configureDiagDir(JNIEnv *env, jclass, jstring dir) {
     if (!s2a_debug_entries_open()) return EPERM;   // 外部可拉目录是调试入口（debug_gate.h）；玩家包诊断留会话内部目录
     std::string value = jstring_or(env, dir, "");
     return s2a_direct_diag_set_dir(value.c_str());
@@ -953,14 +953,14 @@ Java_org_s2arm_android_NativeBridge_configureDiagDir(JNIEnv *env, jclass, jstrin
 // 游戏页扫库：这款资源根（<revision>）下的出包预编库和本版合不合，同引擎开库一处判据（libpack_vk.h s2a_libpack_open_root）。
 //   返回 S2A_LIBPACK_ROOT_*：1 本版 / 0 没有 / 2 只有旧链号的库（标「需更新」）/ -1 本版容器坏。只判不留句柄（s2a_libpack_state.h）。
 extern "C" JNIEXPORT jint JNICALL
-Java_org_s2arm_android_NativeBridge_libraryState(JNIEnv *env, jclass, jstring revisionRoot) {
+Java_com_hrids_android_NativeBridge_libraryState(JNIEnv *env, jclass, jstring revisionRoot) {
     std::string root = jstring_or(env, revisionRoot, "");
     return s2a_libpack_root_state(root.c_str());
 }
 
 // frame-log 仅使用 Context 派生的内部私有目录；采集本身仍受双调试门控制。
 extern "C" JNIEXPORT jint JNICALL
-Java_org_s2arm_android_NativeBridge_configureFrameLogDir(JNIEnv *env, jclass, jstring dir) {
+Java_com_hrids_android_NativeBridge_configureFrameLogDir(JNIEnv *env, jclass, jstring dir) {
     std::string value = jstring_or(env, dir, "");
     if (value.empty() || value[0] != '/') return EINVAL;
     return ::setenv("S2A_FRAME_LOG_DIR", value.c_str(), 1) == 0 ? 0 : errno;
@@ -978,7 +978,7 @@ extern "C" const char *s2a_android_gpu_driver_external_dir(void) { return g_gpu_
 extern "C" int s2a_android_vk_probe_driver(void) __attribute__((weak));
 
 extern "C" JNIEXPORT jint JNICALL
-Java_org_s2arm_android_NativeBridge_configureGpuDriver(JNIEnv *env, jclass, jstring files_dir, jstring external_dir) {
+Java_com_hrids_android_NativeBridge_configureGpuDriver(JNIEnv *env, jclass, jstring files_dir, jstring external_dir) {
     std::string files = jstring_or(env, files_dir, "");
     std::string external = jstring_or(env, external_dir, "");
     if (files.empty() || files[0] != '/') return EINVAL;
@@ -996,7 +996,7 @@ Java_org_s2arm_android_NativeBridge_configureGpuDriver(JNIEnv *env, jclass, jstr
 // AndroidVulkanRuntime.CreateRenderer 读它决定是否给 GAL 套 ThreadedRenderer（GPU 模拟 / Vulkan 录制提交分两条线程），
 // auto = 按本游戏上局记录决定。别的值 EINVAL，不按关处理。
 extern "C" JNIEXPORT jint JNICALL
-Java_org_s2arm_android_NativeBridge_configureThreadedRenderer(JNIEnv *env, jclass, jstring mode) {
+Java_com_hrids_android_NativeBridge_configureThreadedRenderer(JNIEnv *env, jclass, jstring mode) {
 #ifdef S2A_ANDROID_GAME_RUNTIME
     if (g_game_host) return EBUSY;
     std::string value = jstring_or(env, mode, "");
@@ -1012,7 +1012,7 @@ Java_org_s2arm_android_NativeBridge_configureThreadedRenderer(JNIEnv *env, jclas
 // 玩家画质选项：宿主创建前设 S2A_HIGH_QUALITY（1 = 高画质，0 = 更省电），后端上屏读它决定是否走 EASU（调试开关 nvk_upscale 可覆盖）。
 //   玩家入口，发布包也认（不走 s2a_debug_entries_open）
 extern "C" JNIEXPORT jint JNICALL
-Java_org_s2arm_android_NativeBridge_configureHighQuality(JNIEnv *, jclass, jboolean on) {
+Java_com_hrids_android_NativeBridge_configureHighQuality(JNIEnv *, jclass, jboolean on) {
 #ifdef S2A_ANDROID_GAME_RUNTIME
     if (g_game_host) return EBUSY;
     return ::setenv("S2A_HIGH_QUALITY", on ? "1" : "0", 1) == 0 ? 0 : errno;
@@ -1029,7 +1029,7 @@ extern "C" void s2a_cheats_host_enable(void);    // runtime/src/loader.c
 extern "C" const char *s2a_main_build_id(void);  // runtime/src/loader.c：主程序构建号（十六进制，装载前空串）
 #endif
 extern "C" JNIEXPORT jint JNICALL
-Java_org_s2arm_android_NativeBridge_configureCheats(JNIEnv *env, jclass, jstring dir) {
+Java_com_hrids_android_NativeBridge_configureCheats(JNIEnv *env, jclass, jstring dir) {
 #ifdef S2A_ANDROID_GAME_RUNTIME
     if (g_game_host) return EBUSY;
     const char *chars = dir ? env->GetStringUTFChars(dir, nullptr) : nullptr;
@@ -1048,13 +1048,13 @@ Java_org_s2arm_android_NativeBridge_configureCheats(JNIEnv *env, jclass, jstring
 //   安卓输出层 android/cs/audio/AAudioHardwareDeviceSession.cs 每次写环前取 s2a_audio_volume()
 extern "C" void S2A_AudioSetVolume(int percent);   // runtime/src/game_volume.c
 extern "C" JNIEXPORT void JNICALL
-Java_org_s2arm_android_NativeBridge_setGameVolume(JNIEnv *, jclass, jint percent) {
+Java_com_hrids_android_NativeBridge_setGameVolume(JNIEnv *, jclass, jint percent) {
     S2A_AudioSetVolume(static_cast<int>(percent));
 }
 
 // 金手指面板页脚与版本对照：本局主程序构建号（装载前、诊断包是空串）
 extern "C" JNIEXPORT jstring JNICALL
-Java_org_s2arm_android_NativeBridge_mainBuildId(JNIEnv *env, jclass) {
+Java_com_hrids_android_NativeBridge_mainBuildId(JNIEnv *env, jclass) {
 #ifdef S2A_ANDROID_GAME_RUNTIME
     const char *b = s2a_main_build_id();
     return env->NewStringUTF(b ? b : "");
@@ -1064,7 +1064,7 @@ Java_org_s2arm_android_NativeBridge_mainBuildId(JNIEnv *env, jclass) {
 }
 
 extern "C" JNIEXPORT jint JNICALL
-Java_org_s2arm_android_NativeBridge_configureReadonlyRangeCheck(JNIEnv *, jclass, jboolean enabled) {
+Java_com_hrids_android_NativeBridge_configureReadonlyRangeCheck(JNIEnv *, jclass, jboolean enabled) {
 #ifdef S2A_ANDROID_GAME_RUNTIME
     if (!enabled && !s2a_debug_entries_open()) return EPERM;   // 非缺省值是调试入口（debug_gate.h）
     return s2a_android_readonly_configure_bounded(enabled ? 1 : 0);
@@ -1075,7 +1075,7 @@ Java_org_s2arm_android_NativeBridge_configureReadonlyRangeCheck(JNIEnv *, jclass
 }
 
 extern "C" JNIEXPORT jint JNICALL
-Java_org_s2arm_android_NativeBridge_startGame(JNIEnv *env, jclass, jlong handle, jobject assets, jstring asset_root,
+Java_com_hrids_android_NativeBridge_startGame(JNIEnv *env, jclass, jlong handle, jobject assets, jstring asset_root,
         jobjectArray names, jobjectArray images, jobjectArray fixups, jobjectArray gates, jobjectArray widen,
         jstring npdm, jstring game_data, jstring state_dir, jlong program_id, jstring boot_spec, jint console_mode,
         jint mode_preference, jbyteArray graphics_descriptor) {
@@ -1309,7 +1309,7 @@ static void foreground_unfreeze(void) {
     __android_log_print(ANDROID_LOG_INFO, "S2Arm", "回前台 / 停机：放开客机与游戏时钟");
 }
 extern "C" JNIEXPORT void JNICALL
-Java_org_s2arm_android_NativeBridge_stopGame(JNIEnv *env, jclass, jlong handle, jstring why,
+Java_com_hrids_android_NativeBridge_stopGame(JNIEnv *env, jclass, jlong handle, jstring why,
                                            jboolean normal) {
 #ifdef S2A_ANDROID_GAME_RUNTIME
     AndroidHost *host = get(handle);
@@ -1344,7 +1344,7 @@ Java_org_s2arm_android_NativeBridge_stopGame(JNIEnv *env, jclass, jlong handle, 
 
 // Per-game APK (tools/game_apk.py) before an A0 artifact is installed: every module listed under assets/dir.
 extern "C" JNIEXPORT jstring JNICALL
-Java_org_s2arm_android_NativeBridge_checkAssetModules(JNIEnv *env, jclass, jobject assets, jstring dir_) {
+Java_com_hrids_android_NativeBridge_checkAssetModules(JNIEnv *env, jclass, jobject assets, jstring dir_) {
     AAssetManager *am = assets ? AAssetManager_fromJava(env, assets) : nullptr;
     std::string dir = jstring_or(env, dir_, "");
     if (!am || dir.empty()) return text(env, "modules: no assets");
@@ -1368,7 +1368,7 @@ Java_org_s2arm_android_NativeBridge_checkAssetModules(JNIEnv *env, jclass, jobje
 // The A0 artifact's apk-asset modules: exactly the images it lists, relative to apk.assetRoot
 // (BootContract has checked the paths; fixups and gates share each image's directory and name).
 extern "C" JNIEXPORT jstring JNICALL
-Java_org_s2arm_android_NativeBridge_checkAssetModulePaths(JNIEnv *env, jclass, jobject assets, jstring root_,
+Java_com_hrids_android_NativeBridge_checkAssetModulePaths(JNIEnv *env, jclass, jobject assets, jstring root_,
                                                           jobjectArray images) {
     AAssetManager *am = assets ? AAssetManager_fromJava(env, assets) : nullptr;
     std::string root = jstring_or(env, root_, "");
@@ -1393,7 +1393,7 @@ Java_org_s2arm_android_NativeBridge_checkAssetModulePaths(JNIEnv *env, jclass, j
 // revision subdirectory, so the directory and module name are split here rather than scanning
 // a fixed modules/ directory (which would also pick up files the contract did not validate).
 extern "C" JNIEXPORT jstring JNICALL
-Java_org_s2arm_android_NativeBridge_checkModulePaths(JNIEnv *env, jclass, jobjectArray paths) {
+Java_com_hrids_android_NativeBridge_checkModulePaths(JNIEnv *env, jclass, jobjectArray paths) {
     if (!paths) return text(env, "modules: no paths");
     const jsize count = env->GetArrayLength(paths);
     if (count == 0) return text(env, "modules: none");
@@ -1419,14 +1419,14 @@ Java_org_s2arm_android_NativeBridge_checkModulePaths(JNIEnv *env, jclass, jobjec
     return text(env, "modules " + list + " map R|X (TARGET android, " + std::to_string(bytes >> 10) + " KiB)");
 }
 extern "C" JNIEXPORT void JNICALL
-Java_org_s2arm_android_NativeBridge_setAudioOutputAllowed(JNIEnv *, jclass, jboolean allowed) {
+Java_com_hrids_android_NativeBridge_setAudioOutputAllowed(JNIEnv *, jclass, jboolean allowed) {
     s2a_aaudio_set_output_allowed(allowed != JNI_FALSE);
 }
 #if defined(S2A_ANDROID_GAME_RUNTIME) && defined(S2A_ANDROID_DEBUG_ENV) && defined(S2A_ANDROID_VK_BACKEND_NVN_VK)
 extern "C" void nvn_vk_stage_foreground(int visible);
 #endif
 extern "C" JNIEXPORT void JNICALL
-Java_org_s2arm_android_NativeBridge_setForeground(JNIEnv *, jclass, jlong handle, jboolean foreground) {
+Java_com_hrids_android_NativeBridge_setForeground(JNIEnv *, jclass, jlong handle, jboolean foreground) {
     if (!handle) return;
     AndroidHost *host = get(handle);
 #if defined(S2A_ANDROID_GAME_RUNTIME) && defined(S2A_ANDROID_DEBUG_ENV) && defined(S2A_ANDROID_VK_BACKEND_NVN_VK)
@@ -1471,11 +1471,11 @@ Java_org_s2arm_android_NativeBridge_setForeground(JNIEnv *, jclass, jlong handle
 // （BuildConfig.VERSION_NAME，dguard 用它区分「另一个包」）；pollSaveAtomic 由 Java 侧
 // 每秒轮询，服务层报出不能原子提交的原因位时提示一次；负数是状态未知（服务层缺导出），不提示（判定在共用 direct_prompt.c）。
 extern "C" JNIEXPORT void JNICALL
-Java_org_s2arm_android_NativeBridge_memoryWarning(JNIEnv *, jclass) {
+Java_com_hrids_android_NativeBridge_memoryWarning(JNIEnv *, jclass) {
     s2a_android_dguard_memory_warning();
 }
 extern "C" JNIEXPORT jlong JNICALL
-Java_org_s2arm_android_NativeBridge_guestBackingBytes(JNIEnv *, jclass) {
+Java_com_hrids_android_NativeBridge_guestBackingBytes(JNIEnv *, jclass) {
 #ifdef S2A_ANDROID_GAME_RUNTIME
     return plat_backing_allocated_bytes();
 #else
@@ -1485,7 +1485,7 @@ Java_org_s2arm_android_NativeBridge_guestBackingBytes(JNIEnv *, jclass) {
 // 后台着色器预热进度（局内菜单「后台预热 a/b，约 N 秒 + 首遇 n」）：s2a_warm_progress 的字段按结构顺序摊成 long[7]：
 //   [phase, why, total, done, rate×1000（每秒完成行数的千分之一）, elapsed 毫秒, pending_first]。任何线程、O(1)，不碰出图线程
 extern "C" JNIEXPORT jlongArray JNICALL
-Java_org_s2arm_android_NativeBridge_warmProgress(JNIEnv *env, jclass) {
+Java_com_hrids_android_NativeBridge_warmProgress(JNIEnv *env, jclass) {
     s2a_warm_state w{};
     s2a_warm_progress(&w);
     const jlong v[7] = {w.phase, w.why, static_cast<jlong>(w.total), static_cast<jlong>(w.done),
@@ -1497,24 +1497,24 @@ Java_org_s2arm_android_NativeBridge_warmProgress(JNIEnv *env, jclass) {
 }
 // #48 P8：PowerStateSampler 每秒推一次（变化时），共用层经 dm_thermal_now / dm_low_power_now 读
 extern "C" JNIEXPORT void JNICALL
-Java_org_s2arm_android_NativeBridge_setPowerState(JNIEnv *, jclass, jint thermal, jboolean power_save) {
+Java_com_hrids_android_NativeBridge_setPowerState(JNIEnv *, jclass, jint thermal, jboolean power_save) {
     s2a_android_power_set(thermal, power_save != JNI_FALSE);
 }
 extern "C" JNIEXPORT void JNICALL
-Java_org_s2arm_android_NativeBridge_setHostBuild(JNIEnv *env, jclass, jstring build) {
+Java_com_hrids_android_NativeBridge_setHostBuild(JNIEnv *env, jclass, jstring build) {
     if (!build) return;
     const char *text = env->GetStringUTFChars(build, nullptr);
     if (text) { s2a_android_host_build_set(text); env->ReleaseStringUTFChars(build, text); }
 }
 extern "C" JNIEXPORT jint JNICALL
-Java_org_s2arm_android_NativeBridge_pollSaveAtomic(JNIEnv *, jclass) {
+Java_com_hrids_android_NativeBridge_pollSaveAtomic(JNIEnv *, jclass) {
     return s2a_save_atomic_poll();
 }
 // 游玩时间落盘（共用 runtime/src/playtime.c，口径同 iOS app.m 的 10 秒心跳与进后台）：Java 侧游戏在前台时每 10 秒、
 //   onPause 与收局前各调一次；攒着不满 1 秒时内部空转。诊断目标不链 playtime.c，弱引用取不到就跳过。
 extern "C" int s2a_playtime_flush(void) __attribute__((weak));
 extern "C" JNIEXPORT void JNICALL
-Java_org_s2arm_android_NativeBridge_flushPlaytime(JNIEnv *, jclass) {
+Java_com_hrids_android_NativeBridge_flushPlaytime(JNIEnv *, jclass) {
     if (s2a_playtime_flush) s2a_playtime_flush();
 }
 // 直连安全网提示出口（dguard_android.c 弱引用，这里是强实现）：在游戏线程上被调，
@@ -1594,7 +1594,7 @@ extern "C" void s2a_ios_fps_capped(int reason) {
 }
 // 「改回 60 帧，本局不再自动降」（FpsCapNotice / MainActivity）：梯子下一帧放开 60 帧、本局不再压（runtime/src/qladder.c s2a_ql_retry）。任意线程
 extern "C" JNIEXPORT void JNICALL
-Java_org_s2arm_android_NativeBridge_ladderRetry60(JNIEnv *, jclass) {
+Java_com_hrids_android_NativeBridge_ladderRetry60(JNIEnv *, jclass) {
     if (s2a_ql_retry60) s2a_ql_retry60();
 }
 // 接口 v2.15（#1228）：运行中切掌机 / 主机走宿主 display->set_console_mode（其内部转
@@ -1602,7 +1602,7 @@ Java_org_s2arm_android_NativeBridge_ladderRetry60(JNIEnv *, jclass) {
 //   （能链接通过就说明 os.c 在）；仅会话运行中由 Java 调来。
 extern "C" void s2a_console_mode_set(int mode);   // runtime/src/os.c
 extern "C" JNIEXPORT jint JNICALL
-Java_org_s2arm_android_NativeBridge_setConsoleMode(JNIEnv *, jclass, jlong handle, jint mode) {
+Java_com_hrids_android_NativeBridge_setConsoleMode(JNIEnv *, jclass, jlong handle, jint mode) {
     if (!handle) return -1;
     const s2a_host_api_v1 *api = s2a_host_get();
     if (!api || !api->display || !api->display->set_console_mode) return -1;
@@ -1610,36 +1610,36 @@ Java_org_s2arm_android_NativeBridge_setConsoleMode(JNIEnv *, jclass, jlong handl
 }
 // #48 A4/A3（system_tuning.c）：省电档开关与直连 present 周期登记值，都不需宿主句柄。
 extern "C" JNIEXPORT void JNICALL
-Java_org_s2arm_android_NativeBridge_setBatteryCap(JNIEnv *, jclass, jboolean enabled) {
+Java_com_hrids_android_NativeBridge_setBatteryCap(JNIEnv *, jclass, jboolean enabled) {
     s2a_android_set_battery_limit(enabled != JNI_FALSE);
 }
 extern "C" JNIEXPORT jlong JNICALL
-Java_org_s2arm_android_NativeBridge_presentPeriodNs(JNIEnv *, jclass) {
+Java_com_hrids_android_NativeBridge_presentPeriodNs(JNIEnv *, jclass) {
     return static_cast<jlong>(s2a_android_present_ns());
 }
 extern "C" JNIEXPORT jstring JNICALL
-Java_org_s2arm_android_NativeBridge_releaseSurface(JNIEnv *env, jclass, jlong handle) {
+Java_com_hrids_android_NativeBridge_releaseSurface(JNIEnv *env, jclass, jlong handle) {
     if (handle) { s2a_adpf_set_surface(0); s2a_gpu_turbo_set_surface(0); }
     return text(env, handle ? get(handle)->window.release() : "Native host unavailable");
 }
 extern "C" JNIEXPORT void JNICALL
-Java_org_s2arm_android_NativeBridge_setReleaseStall(JNIEnv *, jclass, jlong handle, jint ms) {
+Java_com_hrids_android_NativeBridge_setReleaseStall(JNIEnv *, jclass, jlong handle, jint ms) {
     if (handle) get(handle)->window.set_release_stall(ms);
 }
 extern "C" JNIEXPORT void JNICALL
-Java_org_s2arm_android_NativeBridge_setStopStall(JNIEnv *, jclass, jlong handle, jint ms) {
+Java_com_hrids_android_NativeBridge_setStopStall(JNIEnv *, jclass, jlong handle, jint ms) {
     if (handle) get(handle)->window.set_stop_stall(ms);
 }
 extern "C" JNIEXPORT void JNICALL
-Java_org_s2arm_android_NativeBridge_input(JNIEnv *, jclass, jint buttons, jint lx, jint ly, jint rx, jint ry) {
+Java_com_hrids_android_NativeBridge_input(JNIEnv *, jclass, jint buttons, jint lx, jint ly, jint rx, jint ry) {
     const int32_t sticks[] = {lx, ly, rx, ry}; s2a_android_input_set(static_cast<uint32_t>(buttons), sticks);
 }
 extern "C" JNIEXPORT void JNICALL
-Java_org_s2arm_android_NativeBridge_destroy(JNIEnv *env, jclass cls, jlong handle) {
+Java_com_hrids_android_NativeBridge_destroy(JNIEnv *env, jclass cls, jlong handle) {
     AndroidHost *host = get(handle);
     if (host && host->game_runtime) {
         // Game runtime/managed owners and the lease stay alive until the shared shutdown exits.
-        Java_org_s2arm_android_NativeBridge_stopGame(env, cls, handle, nullptr, JNI_TRUE);
+        Java_com_hrids_android_NativeBridge_stopGame(env, cls, handle, nullptr, JNI_TRUE);
         return;
     }
     delete host;
@@ -1751,7 +1751,7 @@ extern "C" unsigned long long s2a_s2arm_import_short(void);
 #endif
 // 两件套导入（NativeBridge.stageS2arm）：路径进出都是标准 UTF-8 字节；结果「码\t游戏号\t原因\t还差字节」（第 4 列只在 no_space 时非 0）
 extern "C" JNIEXPORT jbyteArray JNICALL
-Java_org_s2arm_android_NativeBridge_stageS2arm(JNIEnv *env, jclass, jbyteArray s2arm, jbyteArray img, jbyteArray stage,
+Java_com_hrids_android_NativeBridge_stageS2arm(JNIEnv *env, jclass, jbyteArray s2arm, jbyteArray img, jbyteArray stage,
                                                jstring host_abi, jstring rewriter_id) {
     std::string out;
 #ifdef S2A_ANDROID_GAME_RUNTIME
@@ -1781,7 +1781,7 @@ Java_org_s2arm_android_NativeBridge_stageS2arm(JNIEnv *env, jclass, jbyteArray s
     return result;
 }
 extern "C" JNIEXPORT jbyteArray JNICALL
-Java_org_s2arm_android_NativeBridge_saveTransfer(JNIEnv *env, jclass, jbyteArray request) {
+Java_com_hrids_android_NativeBridge_saveTransfer(JNIEnv *env, jclass, jbyteArray request) {
 #if defined(S2A_CS_STATIC) && defined(S2A_ANDROID_GAME_RUNTIME)
     return s2a::save_transfer(env, request, S2A_SaveTransfer, S2A_SaveTransferFree);
 #else

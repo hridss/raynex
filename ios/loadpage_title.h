@@ -1,5 +1,5 @@
 // 加载页上的游戏名（#502 Gustour：原先固定按 简中 → 繁中 → 日 → 英 取 control.nacp，法语 / 英语玩家看到的是中文，和游戏库封面上的名字对不上）。
-//   ① 游戏库起局时壳把封面上正显示的名字交过来（S2A_GAME_NAME：玩家在这台手机上改过的名 → 清单里的名，shell S2ArmShellHostModel.requestPlay 设）：有就用它，同封面一字不差；
+//   ① 游戏库起局时壳把封面上正显示的名字交过来（S2A_GAME_NAME：玩家在这台手机上改过的名 → 清单里的名，shell RaynexShellHostModel.requestPlay 设）：有就用它，同封面一字不差；
 //   ② 没有（单款独立 App 没有游戏库、老壳）：按系统首选语言取 control.nacp 里那种语言的标题，再退美式英语、英式英语，再按槽位顺序取第一个非空。
 //   纯 Foundation、无 UIKit：ios/loadpage.m 与单测 runtime/tests/t_loadpage_title.m 共用
 #pragma once

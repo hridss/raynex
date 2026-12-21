@@ -2,7 +2,7 @@
 // 翻译走适配层 BackendText（与旧启动器 L() 同一套对照表与共享体验文案），语言跟界面的 loc.lang：中文界面显示原句，其余显示英文。
 import NXModel
 import NXLauncher
-import S2ArmAppleAdapter
+import RaynexAppleAdapter
 
 import NXCore
 
@@ -20,7 +20,7 @@ extension Localizer {
         LauncherCopy.note(BackendText.translate(text, language: lang.sharedCode))
     }
 
-    /// 作业页日志行：阶段行带「▸ 」前缀（S2ArmLauncherModel.ingest），前缀不进翻译。
+    /// 作业页日志行：阶段行带「▸ 」前缀（RaynexLauncherModel.ingest），前缀不进翻译。
     nonisolated func backendLine(_ line: String) -> String {
         let value = line.hasPrefix("▸ ") ? String(line.dropFirst(2)) : line
         let translated = BackendText.translate(value, language: lang.sharedCode)

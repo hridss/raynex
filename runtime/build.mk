@@ -154,7 +154,7 @@ IOS_LD_REPRO = ZERO_AR_DATE=1
 #   多线程合成桩时随机挑一格。小桩直接跳 __stubs 里那一个 objc_msgSend 桩、不自建 GOT（只剩一格）→ 6/6 一致；主程序小约 16 KB，每次消息发送多一次跳转。
 #   -Wl,-reproducible 试过无效（6 次 1:5）
 IOS_LD_DET = -Wl,-objc_stubs_small
-# iOS 游戏库界面（shell：上游 ShellUI / ShellControllers + 我方 S2ArmShellHost，见该目录 UPSTREAM.md；11-07 启动器线 P2 单款启动门）：
+# iOS 游戏库界面（shell：上游 ShellUI / ShellControllers + 我方 RaynexShellHost，见该目录 UPSTREAM.md；11-07 启动器线 P2 单款启动门）：
 #   S2A_SHELLUI=1 才编进主程序（多款容器的库界面，ios/app.m 弱链接取 s2a_shell_library_vc / s2a_shell_set_play_handler）；缺省 0 = 壳不带、整个 make 不读该目录。
 #   xcodebuild 出 4 个目标文件 + 资源包（本地化 + 字体）；Swift 运行时按 iOS 18 下限全取系统 /usr/lib/swift，不随包；资源包拷到 App 根（SwiftPM 的 Bundle.module 在主包根找）。
 #   壳编号：出壳（pack/shell_build.sh）不收外部开关，按壳输入表 pack/stage_inputs/shell.tsv 有没有「入 shell」行定 S2A_SHELLUI——
@@ -167,7 +167,7 @@ ifeq ($(shell uname -m),x86_64)
 # 同一份 SwiftPM 包直接用 swift build --disable-sandbox 编出静态库 + 资源包；-force_load 把五个目标的符号都链进壳（app.m 只弱引用 C 入口）。
 SHELLUI_SWIFT = $(SHELLUI_DD)/swift
 SHELLUI_PRODUCTS = $(SHELLUI_SWIFT)/arm64-apple-ios/release
-IOS_SHELLUI_LINK = -Wl,-force_load,$(SHELLUI_PRODUCTS)/libS2ArmShellHost.a \
+IOS_SHELLUI_LINK = -Wl,-force_load,$(SHELLUI_PRODUCTS)/libRaynexShellHost.a \
   -L$(shell DEVELOPER_DIR=$(DEVELOPER_DIR) xcrun --sdk $(APPLE_SDK) --find swiftc | sed 's|/bin/swiftc$$||')/lib/swift/$(APPLE_SDK) -L$(IOS_SDK)/usr/lib/swift -framework SwiftUI
 .PHONY: ios-shellui
 ios-shellui:
@@ -175,21 +175,21 @@ ios-shellui:
 	cd shell && DEVELOPER_DIR=$(DEVELOPER_DIR) swift build --disable-sandbox -Xswiftc -DS2A_UIKIT_VERSION_UNKNOWN --triple arm64-apple-ios$(IPHONEOS_DEPLOYMENT_TARGET) --sdk $(IOS_SDK) -c release --scratch-path $(SHELLUI_SWIFT) > $(SHELLUI_DD)/swift-build.log 2>&1 || { tail -30 $(SHELLUI_DD)/swift-build.log; echo "🔴 游戏库界面（S2A_SHELLUI=1）编不过，日志 $(SHELLUI_DD)/swift-build.log"; exit 1; }
 else
 SHELLUI_PRODUCTS = $(SHELLUI_DD)/Build/Products/Release-$(APPLE_SDK)
-IOS_SHELLUI_LINK = $(addprefix $(SHELLUI_PRODUCTS)/,S2ArmShellHost.o S2ArmShellBridge.o ShellUI.o ShellControllers.o SaveSync.o) \
+IOS_SHELLUI_LINK = $(addprefix $(SHELLUI_PRODUCTS)/,RaynexShellHost.o RaynexShellBridge.o ShellUI.o ShellControllers.o SaveSync.o) \
   -L$(shell DEVELOPER_DIR=$(DEVELOPER_DIR) xcrun --sdk $(APPLE_SDK) --find swiftc | sed 's|/bin/swiftc$$||')/lib/swift/$(APPLE_SDK) -L$(IOS_SDK)/usr/lib/swift -framework SwiftUI
 .PHONY: ios-shellui
 ios-shellui:
 	@mkdir -p $(SHELLUI_DD)
-	cd shell && DEVELOPER_DIR=$(DEVELOPER_DIR) xcodebuild -quiet -scheme S2ArmShellHost -destination 'generic/platform=$(if $(filter tvos,$(S2A_APPLE_OS)),tvOS,iOS)' -configuration Release \
+	cd shell && DEVELOPER_DIR=$(DEVELOPER_DIR) xcodebuild -quiet -scheme RaynexShellHost -destination 'generic/platform=$(if $(filter tvos,$(S2A_APPLE_OS)),tvOS,iOS)' -configuration Release \
 	  -derivedDataPath $(SHELLUI_DD) IPHONEOS_DEPLOYMENT_TARGET=$(IPHONEOS_DEPLOYMENT_TARGET) TVOS_DEPLOYMENT_TARGET=$(TVOS_DEPLOYMENT_TARGET) build > $(SHELLUI_DD)/xcodebuild.log 2>&1 || { tail -30 $(SHELLUI_DD)/xcodebuild.log; echo "🔴 游戏库界面（S2A_SHELLUI=1）编不过，日志 $(SHELLUI_DD)/xcodebuild.log"; exit 1; }
 endif
 ios: ios-shellui
 endif
-# 主屏小组件（中号 4×2，11-16 维护者进 0.5.0）：ios/widget/S2ArmWidget.swift + 与游戏库共用的数据格式 shell/Sources/S2ArmShellHost/WidgetFeed.swift，
+# 主屏小组件（中号 4×2，11-16 维护者进 0.5.0）：ios/widget/RaynexWidget.swift + 与游戏库共用的数据格式 shell/Sources/RaynexShellHost/WidgetFeed.swift，
 #   swiftc 直接编成 PlugIns/S2ArmWidget.appex（同 Xcode 的扩展编法：-application-extension、入口 _NSExtensionMain；Swift 运行时取系统 /usr/lib/swift，不随包）。
 #   包名 = 主包名 + .widget：出包 / 装机改主包名时由 pack/widget_ext.py 一并改（或整个去掉：证书模式、签不上、额度满）。只在带游戏库界面的壳里编（S2A_SHELLUI=1）
 IOS_WIDGET = $(IOS_APP)/PlugIns/S2ArmWidget.appex
-IOS_WIDGET_SRCS = ios/widget/S2ArmWidget.swift shell/Sources/S2ArmShellHost/WidgetFeed.swift
+IOS_WIDGET_SRCS = ios/widget/RaynexWidget.swift shell/Sources/RaynexShellHost/WidgetFeed.swift
 .PHONY: ios-widget
 ios-widget:
 	@mkdir -p $(IOS_WIDGET) $(BUILD)/ios/widget
@@ -226,8 +226,8 @@ ios: ios-ns2pro
 	@mkdir -p $(IOS_APP)/Frameworks && cp -R $(NS2_FRAMEWORK) $(IOS_APP)/Frameworks/
 	@[ -z "$(S2A_ONPHONE_STAGE)" ] || { cp -R $(S2A_ONPHONE_STAGE)/Frameworks/. $(IOS_APP)/Frameworks/ && cp -R $(S2A_ONPHONE_STAGE)/onphone $(IOS_APP)/onphone; } || { echo "🔴 手机出包探针暂存拷不进 App（$(S2A_ONPHONE_STAGE)）"; exit 1; }
 	@cp -R ios/Settings.bundle $(IOS_APP)/Settings.bundle
-	@cp -R ios/l10n/*.lproj $(IOS_APP)/   # 宿主界面字符串表（ios/s2a_l10n.h S2AL）：<语言>.lproj/S2ArmHost.strings 放主 bundle；同目录 InfoPlist.strings 是权限说明的译文（#316）
-	@for l in zh-Hans zh-Hant en ja es fr; do python3 launchers/shared/experience_strings.py --lang $$l > $(BUILD)/ios/error_$$l.strings || { echo "🔴 装机 / 导入失败文案生成失败（launchers/shared/experience_strings.py --lang $$l）"; exit 1; }; cat $(BUILD)/ios/error_$$l.strings >> $(IOS_APP)/$$l.lproj/S2ArmHost.strings; done   # 失败按码说人话（app.m install_error_text）：码表单一来源 experience.v1.json，生成的键只进包、不进仓库表
+	@cp -R ios/l10n/*.lproj $(IOS_APP)/   # 宿主界面字符串表（ios/s2a_l10n.h S2AL）：<语言>.lproj/RaynexHost.strings 放主 bundle；同目录 InfoPlist.strings 是权限说明的译文（#316）
+	@for l in zh-Hans zh-Hant en ja es fr; do python3 launchers/shared/experience_strings.py --lang $$l > $(BUILD)/ios/error_$$l.strings || { echo "🔴 装机 / 导入失败文案生成失败（launchers/shared/experience_strings.py --lang $$l）"; exit 1; }; cat $(BUILD)/ios/error_$$l.strings >> $(IOS_APP)/$$l.lproj/RaynexHost.strings; done   # 失败按码说人话（app.m install_error_text）：码表单一来源 experience.v1.json，生成的键只进包、不进仓库表
 	@$(call ios_objs_cached,$(BUILD)/ios/obj_app,-fobjc-arc $(NATIVE_INC) -Iruntime/src -Iruntime/ns2pro/include,$(IOS_SRCS))
 	$(IOS_LD_REPRO) $(IOS_CC) -fobjc-arc $(IOS_LD_DET) -Wl,-oso_prefix,$(IOS_BUILD_ABS)/ -o $(IOS_APP)/S2Arm $(call ios_objlist,$(BUILD)/ios/obj_app,$(IOS_SRCS)) $(IOS_LIBS) \
 	  -framework UIKit -framework Foundation -framework CoreGraphics $(IOS_SHELLUI_LINK) $(call S2A_WEAK_U,ios) $(IOS_ONPHONE_LD) -Wl,-S
@@ -288,7 +288,7 @@ NVN_MTL_DEPS := graphics/nvn/gfx/nvn/nvn_mtl.m $(wildcard graphics/nvn/gfx/nvn/*
 NVN_TEST_HOST_SRCS := $(filter-out runtime/src/host_main.c,$(NATIVE_SRCS)) $(APPLE_PLAT_SRCS) graphics/track/track.c graphics/track/glue.c
 NVN_TEST_HOST_OBJS := $(addprefix $(NVN_TEST_DIR)/host/,$(addsuffix .o,$(NVN_TEST_HOST_SRCS)))
 NVN_TEST_LIB := $(NVN_TEST_DIR)/nvn/mac/libnvn.a
-NVN_TEST_WIDEN := $(NVN_TEST_DIR)/widen/S2Arm.Gfx.Widen.dylib
+NVN_TEST_WIDEN := $(NVN_TEST_DIR)/widen/Raynex.Gfx.Widen.dylib
 # nvn_mtl.m 只编一次、各单测共用（见下方 nvn_mtl_view 一段）
 NVN_MTL_VIEW_DIR := $(NVN_TEST_DIR)/mtl
 NVN_MTL_VIEW_LIB := $(NVN_MTL_VIEW_DIR)/libnvn_mtl_view.a

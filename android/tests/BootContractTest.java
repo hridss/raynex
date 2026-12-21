@@ -1,4 +1,4 @@
-package org.s2arm.android;
+package com.hrids.android;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -68,7 +68,7 @@ public final class BootContractTest {
 
     private static String artifactApk(boolean withApk) {
         String apk = withApk
-            ? "  \"apk\": {\"packageName\": \"org.s2arm.game.t0100000000abcdef\", \"versionCode\": 1, "
+            ? "  \"apk\": {\"packageName\": \"com.hrids.game.t0100000000abcdef\", \"versionCode\": 1, "
               + "\"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\", "
               + "\"signingCertSha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\", "
               + "\"assetRoot\": \"game/modules\"},\n"
@@ -234,20 +234,20 @@ public final class BootContractTest {
         replaceArtifact(apkRoot, artifactApk(true));
         BootContract.Game apkGame = BootContract.open(apkRoot);
         check(apkGame.hasApkModules(), "apk-asset module source");
-        check(apkGame.apk != null && apkGame.apk.packageName.equals("org.s2arm.game.t0100000000abcdef"), "apk identity");
+        check(apkGame.apk != null && apkGame.apk.packageName.equals("com.hrids.game.t0100000000abcdef"), "apk identity");
         check(BootContract.openAndMap(apkRoot, g -> "modules main map R|X (apk-asset)").summary().startsWith("ReadyToPlay"),
             "apk-asset ready summary");
         File testApkRoot = valid();
-        replaceArtifact(testApkRoot, artifactApk(true).replace("org.s2arm.game.t0100000000abcdef",
-            "org.s2arm.game.t0100000000abcdef.w2"));
+        replaceArtifact(testApkRoot, artifactApk(true).replace("com.hrids.game.t0100000000abcdef",
+            "com.hrids.game.t0100000000abcdef.w2"));
         BootContract.Game testGame = BootContract.open(testApkRoot);
         check(testGame.titleId.equals("0100000000ABCDEF"), "test suffix preserves title");
-        check(testGame.apk.packageName.equals("org.s2arm.game.t0100000000abcdef.w2"), "test package structure");
-        for (String name : new String[]{"org.s2arm.game.t0100000000abcdef.foo", "org.s2arm.game.t0100000000abcdef.w2.extra",
-                "org.s2arm.game.t0100000000abcdef.W2", "org.s2arm.game.t0100000000000001.w2", "org.s2arm.game.t0100000000abcdef..w2",
-                "org.s2arm.game.t0100000000abcdef.w2;bad", "org.s2arm.game.t0100000000abcdef.2w"}) {
+        check(testGame.apk.packageName.equals("com.hrids.game.t0100000000abcdef.w2"), "test package structure");
+        for (String name : new String[]{"com.hrids.game.t0100000000abcdef.foo", "com.hrids.game.t0100000000abcdef.w2.extra",
+                "com.hrids.game.t0100000000abcdef.W2", "com.hrids.game.t0100000000000001.w2", "com.hrids.game.t0100000000abcdef..w2",
+                "com.hrids.game.t0100000000abcdef.w2;bad", "com.hrids.game.t0100000000abcdef.2w"}) {
             File badTestApk = valid();
-            replaceArtifact(badTestApk, artifactApk(true).replace("org.s2arm.game.t0100000000abcdef", name));
+            replaceArtifact(badTestApk, artifactApk(true).replace("com.hrids.game.t0100000000abcdef", name));
             expectBad(badTestApk, "test suffix cannot replace title or contain invalid segments");
         }
         File noApk = valid();
@@ -260,8 +260,8 @@ public final class BootContractTest {
         expectBad(badAssetRoot, "apk assetRoot must be game/modules");
 
         File badPackage = valid();
-        replaceArtifact(badPackage, artifactApk(true).replace("org.s2arm.game.t0100000000abcdef",
-            "org.s2arm.game.g0100000000abcdef"));
+        replaceArtifact(badPackage, artifactApk(true).replace("com.hrids.game.t0100000000abcdef",
+            "com.hrids.game.g0100000000abcdef"));
         expectBad(badPackage, "apk package name must be t + titleId");
 
         File otherDir = valid();
@@ -384,7 +384,7 @@ public final class BootContractTest {
         byte[] descriptor = "{\"schema\":\"s2a-graphics-v1\",\"titleId\":\"0100000000ABCDEF\"}".getBytes(StandardCharsets.UTF_8);
         write(graphics, graphicsPath, descriptor);
         String graphicsHash = sha(new File(graphics, graphicsPath));
-        String graphicsExtension = "\"requiredFeatures\": [\"org.s2arm.graphics.v1\"], \"extensions\": {\"org.s2arm.graphics.v1\": "
+        String graphicsExtension = "\"requiredFeatures\": [\"com.hrids.graphics.v1\"], \"extensions\": {\"com.hrids.graphics.v1\": "
             + "{\"manifest\": \"shaders/vulkan/direct/graphics.v1.json\", \"sha256\": \"" + graphicsHash
             + "\", \"bytes\": " + descriptor.length + "}}, ";
         replaceArtifact(graphics, artifact(BootContract.REWRITE_ABI, "modules/main.patched.bin", "modules/main.fixups.tsv")
@@ -397,13 +397,13 @@ public final class BootContractTest {
 
         File graphicsMissingExtension = valid();
         replaceArtifact(graphicsMissingExtension, artifact(BootContract.REWRITE_ABI, "modules/main.patched.bin", "modules/main.fixups.tsv")
-            .replaceFirst("\\{", "{\"requiredFeatures\": [\"org.s2arm.graphics.v1\"], "));
+            .replaceFirst("\\{", "{\"requiredFeatures\": [\"com.hrids.graphics.v1\"], "));
         expectBad(graphicsMissingExtension, "graphics feature without extension");
 
         File graphicsNoFeature = valid();
         write(graphicsNoFeature, graphicsPath, descriptor);
         replaceArtifact(graphicsNoFeature, artifact(BootContract.REWRITE_ABI, "modules/main.patched.bin", "modules/main.fixups.tsv")
-            .replaceFirst("\\{", "{\"extensions\": {\"org.s2arm.graphics.v1\": {\"manifest\": \"shaders/vulkan/direct/graphics.v1.json\", "
+            .replaceFirst("\\{", "{\"extensions\": {\"com.hrids.graphics.v1\": {\"manifest\": \"shaders/vulkan/direct/graphics.v1.json\", "
                 + "\"sha256\": \"" + graphicsHash + "\", \"bytes\": " + descriptor.length + "}}, "));
         BootContract.Game noFeature = BootContract.open(graphicsNoFeature);   // 扩展在、只是没登记：照常接受并用上（不堵门）
         check(noFeature.graphics != null && noFeature.graphics.sha256.equals(graphicsHash), "graphics extension without required feature still used");
@@ -411,7 +411,7 @@ public final class BootContractTest {
         File graphicsWrongHash = valid();
         write(graphicsWrongHash, graphicsPath, descriptor);
         replaceArtifact(graphicsWrongHash, artifact(BootContract.REWRITE_ABI, "modules/main.patched.bin", "modules/main.fixups.tsv")
-            .replaceFirst("\\{", "{\"requiredFeatures\": [\"org.s2arm.graphics.v1\"], \"extensions\": {\"org.s2arm.graphics.v1\": "
+            .replaceFirst("\\{", "{\"requiredFeatures\": [\"com.hrids.graphics.v1\"], \"extensions\": {\"com.hrids.graphics.v1\": "
                 + "{\"manifest\": \"shaders/vulkan/direct/graphics.v1.json\", \"sha256\": \"" + graphicsHash + "\", \"bytes\": "
                 + (descriptor.length + 1) + "}}, "));
         expectBad(graphicsWrongHash, "graphics byte length mismatch");
@@ -419,7 +419,7 @@ public final class BootContractTest {
         File graphicsBadManifest = valid();
         write(graphicsBadManifest, graphicsPath, descriptor);
         replaceArtifact(graphicsBadManifest, artifact(BootContract.REWRITE_ABI, "modules/main.patched.bin", "modules/main.fixups.tsv")
-            .replaceFirst("\\{", "{\"requiredFeatures\": [\"org.s2arm.graphics.v1\"], \"extensions\": {\"org.s2arm.graphics.v1\": "
+            .replaceFirst("\\{", "{\"requiredFeatures\": [\"com.hrids.graphics.v1\"], \"extensions\": {\"com.hrids.graphics.v1\": "
                 + "{\"manifest\": \"shaders/vulkan/direct/other.json\", \"sha256\": \"" + graphicsHash + "\", \"bytes\": "
                 + descriptor.length + "}}, "));
         expectBad(graphicsBadManifest, "graphics manifest path is not the frozen location");
@@ -427,7 +427,7 @@ public final class BootContractTest {
         File graphicsExtraField = valid();
         write(graphicsExtraField, graphicsPath, descriptor);
         replaceArtifact(graphicsExtraField, artifact(BootContract.REWRITE_ABI, "modules/main.patched.bin", "modules/main.fixups.tsv")
-            .replaceFirst("\\{", "{\"requiredFeatures\": [\"org.s2arm.graphics.v1\"], \"extensions\": {\"org.s2arm.graphics.v1\": "
+            .replaceFirst("\\{", "{\"requiredFeatures\": [\"com.hrids.graphics.v1\"], \"extensions\": {\"com.hrids.graphics.v1\": "
                 + "{\"manifest\": \"shaders/vulkan/direct/graphics.v1.json\", \"sha256\": \"" + graphicsHash + "\", \"bytes\": "
                 + descriptor.length + ", \"path\": \"x\"}}, "));
         expectBad(graphicsExtraField, "graphics extension extra field");

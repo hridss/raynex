@@ -5,10 +5,10 @@ import SwiftUI
 import NXCore
 import NXModel
 import NXLauncher
-import S2ArmAppleAdapter
+import RaynexAppleAdapter
 
 struct BatchExportView: View {
-    @ObservedObject var model: S2ArmLauncherModel
+    @ObservedObject var model: RaynexLauncherModel
     @EnvironmentObject var loc: Localizer
     @ObservedObject var covers: CoverCache
     let install: (String) -> Void
@@ -115,7 +115,7 @@ struct BatchExportView: View {
     private var locationRow: some View {
         var options: [(value: String, label: String)] = model.locations.map { l in
             let free = l.freeBytes.map { ByteCountFormatter.string(fromByteCount: $0, countStyle: .file) } ?? "?"
-            return (l.path, S2ArmLauncherModel.locationName(path: l.path, volume: l.volume) + " · " + free)
+            return (l.path, RaynexLauncherModel.locationName(path: l.path, volume: l.volume) + " · " + free)
         }
         if !model.batchLocation.isEmpty, !options.contains(where: { $0.value == model.batchLocation }) {
             options.append((model.batchLocation, (model.batchLocation as NSString).abbreviatingWithTildeInPath))
@@ -196,7 +196,7 @@ struct BatchExportView: View {
         let running = state == "running" && model.session?.gameID == gid
         // 安卓出好了、只是没推上手机（android_install_failed）：不当出包失败画红叉，写「已出好，没推到手机」+ 原因（两个文件在交付文件夹）
         let unsent = p == "android" && state == "failed" && r["code"] as? String == "android_install_failed"
-        var text = S2ArmLauncherModel.batchPlatformName(p, language: uiLanguage) + " · " + (unsent ? t("android.unsent") : t("state." + state))
+        var text = RaynexLauncherModel.batchPlatformName(p, language: uiLanguage) + " · " + (unsent ? t("android.unsent") : t("state." + state))
         if running, let stage = model.session?.stage, !stage.isEmpty { text += " · " + loc.backend(stage) }
         if state == "pending", r["interrupted"] as? Bool == true { text += " · " + t("interrupted") }
         if state == "failed", let why = r["message"] as? String, !why.isEmpty { text += "：" + loc.backend(why) }
@@ -283,7 +283,7 @@ struct BatchExportView: View {
 /// 推到哪台安卓手机（可选）：adb 列出的手机成下拉（androidDevices 作业），加一项「不推，只出两个文件」；没连时说不连也行。
 ///   批量出包、导出确认页、总控台共用（单款出包页 ExportView.androidRow 同样子）
 struct AndroidPhoneRow: View {
-    @ObservedObject var model: S2ArmLauncherModel
+    @ObservedObject var model: RaynexLauncherModel
     let language: String
     let id: String
     var games = false   // 刷新时连已装游戏一起要（只总控台）

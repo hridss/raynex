@@ -5,7 +5,7 @@ using System.Text.Json;
 namespace S2Arm.Launcher.Protocol;
 
 /// <summary>
-/// 「更新这款」要整款重出时建议重出（#1961，同 Mac S2ArmLauncherModel+UpdateHints.swift 的口径）：
+/// 「更新这款」要整款重出时建议重出（#1961，同 Mac RaynexLauncherModel+UpdateHints.swift 的口径）：
 /// 作业 updateGame 结束时，update_incomplete 诊断的 facts.action 说清下一步——
 /// repack = 要从原件整款重出、原件在；relinkSource = 原件也不在，先「重新添加原件…」（找回后同样建议整款重出）。
 /// 前端照着做：按钮下写 T("update.repackNote") +「重新出包」按钮，不自动排（整款重出要几小时）；

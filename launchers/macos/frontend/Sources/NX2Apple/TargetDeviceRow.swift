@@ -5,12 +5,12 @@ import UniformTypeIdentifiers
 import NXCore
 import NXModel
 import NXLauncher
-import S2ArmAppleAdapter
+import RaynexAppleAdapter
 
 /// 目标设备一行（出包页、装机页同一份）：连着手机就按它优化、装也装到它；连着多台时列出来选；
 /// 选过的那台不在线时如实说「它不在线」并让玩家改选连着的，不替玩家换成别的（11-11 玩家实报：续签时 iPad 被装上）。没连也可以选机型（不挡出包）。
 struct TargetDeviceRow: View {
-    @ObservedObject var model: S2ArmLauncherModel
+    @ObservedObject var model: RaynexLauncherModel
     @EnvironmentObject var loc: Localizer
 
     private func x(_ id: String) -> String { BackendText.launcherText("export." + id, language: loc.lang.sharedCode) }

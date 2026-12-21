@@ -8,7 +8,7 @@
 // 版本号按段比较（1.10 > 1.9；段数不同短的补 0）：-1 / 0 / 1
 int s2a_sgrade_version_cmp(NSString *a, NSString *b);
 // cat = widescreen / fps；s = s2a_ios_sgrade_state 里这一类；catName = 这一类给玩家看的名字；fpsTarget = 帧率补丁的最高档（0 = 不写档）；
-//   date = 自动关日期的写法；文案走 S2AL（S2ArmHost 表）。→ 那一句；没有可说的 = nil（pending / unknown / 没这一类）
+//   date = 自动关日期的写法；文案走 S2AL（RaynexHost 表）。→ 那一句；没有可说的 = nil（pending / unknown / 没这一类）
 NSString *s2a_sgrade_line(NSString *cat, NSDictionary *s, NSString *catName, NSInteger fpsTarget, NSString *(^date)(NSDate *when));
 
 // 齿轮菜单一级三行的副标题（11-15 维护者定：满屏 / 帧率解锁 / 金手指挪到一级；副标题只写「现在用的是什么」一句）。

@@ -26,7 +26,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="$(Ryu)Ryujinx.Graphics.Shader/Ryujinx.Graphics.Shader.csproj" />
-    <ProjectReference Include="$(Nx)../widen/shader/S2Arm.Gfx.Widen.Shader.csproj" />
+    <ProjectReference Include="$(Nx)../widen/shader/Raynex.Gfx.Widen.Shader.csproj" />
   </ItemGroup>
   <!-- 翻译器指纹 Xfp：影响现编输出的 C# 源码（本工程静态 Compile 进来的全部 + Ryujinx 着色器翻译器 / 它出 SPIR-V 用的 Spv.Generator / 宽屏着色器分析三个工程目录下除 bin、obj 与点文件（.DS_Store 等）外的全部文件，含 .csproj 与嵌入资源）
        逐个 SHA-256，按仓库相对路径（/ 分隔）排序拼成「路径 \t 哈希 \n」再取 SHA-256 前 16 位十六进制：与机器、检出路径无关，任一字节变就变。

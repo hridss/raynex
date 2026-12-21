@@ -6,7 +6,7 @@
 # 前提：make_pack 的 rewrite 需要 capstone + lz4 的 python，用 S2A_PY 指定（默认 python3）：
 #   python3 -m venv /tmp/s2a-venv && /tmp/s2a-venv/bin/pip install lz4 capstone
 #   S2A_PY=/tmp/s2a-venv/bin/python3 bash android/tools/direct_pack_install_probe.sh
-# 设备上要装好 org.s2arm.android（主链包即可，引擎开关无关）。
+# 设备上要装好 com.hrids.android（主链包即可，引擎开关无关）。
 set -euo pipefail
 repo=$(cd "$(dirname "$0")/../.." && pwd)
 py=${S2A_PY:-python3}
@@ -16,7 +16,7 @@ serial=${S2A_ADB:-$(adb devices | awk 'NR>1 && $2=="device" {print $1; exit}')}
 adb_shell() { adb -s "$serial" shell "$@"; }
 work=$(mktemp -d "${TMPDIR:-/tmp}/s2a-direct-pack.XXXXXX")
 trap 'rm -rf "$work"' EXIT
-import_dir=/sdcard/Android/data/org.s2arm.android/files/import
+import_dir=/sdcard/Android/data/com.hrids.android/files/import
 title=0100000000ABCDEF
 
 "$py" - "$work/graphics.v1.json" <<'PY'
@@ -73,7 +73,7 @@ def rewrite_pack(root):
 
 shutil.copytree(sys.argv[1], sys.argv[2])
 path, artifact = rewrite_pack(sys.argv[2])
-artifact['extensions']['org.s2arm.graphics.v1']['sha256'] = 'ff' * 32
+artifact['extensions']['com.hrids.graphics.v1']['sha256'] = 'ff' * 32
 open(path, 'w').write(json.dumps(artifact, indent=1) + '\n')
 
 shutil.copytree(sys.argv[1], sys.argv[3])
@@ -91,8 +91,8 @@ push_pack() {
 wait_for() {
     local pattern=$1 tries=${2:-20}
     adb -s "$serial" logcat -c
-    adb_shell am force-stop org.s2arm.android
-    adb_shell am start -W -n org.s2arm.android/.MainActivity >/dev/null
+    adb_shell am force-stop com.hrids.android
+    adb_shell am start -W -n com.hrids.android/.MainActivity >/dev/null
     for _ in $(seq "$tries"); do
         sleep 1
         line=$(adb -s "$serial" logcat -d | grep -E "$pattern" | tail -1 || true)
@@ -118,7 +118,7 @@ echo "A direct revision $direct_root"
 # B：extension 的 sha256 被篡改 → 必须被拒，提示是 graphics 扩展
 push_pack "$work/tampered" tampered
 b_log=$(refused)
-echo "$b_log" | grep -q 'org.s2arm.graphics.v1' || { echo "tampered descriptor was not refused by the graphics extension" >&2; exit 1; }
+echo "$b_log" | grep -q 'com.hrids.graphics.v1' || { echo "tampered descriptor was not refused by the graphics extension" >&2; exit 1; }
 echo "B $b_log"
 
 # D：descriptor 文件缺失 → 必须被拒（证明设备端真去读这个文件）

@@ -18,12 +18,12 @@ STUBS = {
         public static final int WARN=5, INFO=4;
         public static int println(int p,String a,String b){return 0;} public static int w(String a,String b){return 0;}
     }''',
-    'org/s2arm/android/Stubs.java': '''package org.s2arm.android;
+    'com/hrids/android/Stubs.java': '''package com.hrids.android;
         class TouchInputBridge {}
         class GameSession { static boolean verifyNativeBytes(String a, java.nio.ByteBuffer b, long[] s) { return true; } static int nativeFileAdmission(String p) { return 1; } }
         class MainActivity { static String requestText(String a, String b, int c) { return null; } static void dguardPrompt(String diag) {} static void stallNotice(int kind, int seconds) {} static void fpsCapped(int reason, boolean fast) {} }
     ''',
-    'org/s2arm/android/RuntimeLibrary.java': '''package org.s2arm.android;
+    'com/hrids/android/RuntimeLibrary.java': '''package com.hrids.android;
         import java.io.File;
         final class RuntimeLibrary {
             final File file;
@@ -39,7 +39,7 @@ STUBS = {
             }
         }
     ''',
-    'org/s2arm/android/Probe.java': '''package org.s2arm.android;
+    'com/hrids/android/Probe.java': '''package com.hrids.android;
         public class Probe {
             public static void main(String[] args) throws Exception {
                 RuntimeLibrary first = new RuntimeLibrary(args[1]);
@@ -82,11 +82,11 @@ NATIVE = r'''
 JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *p) {
     (void)vm; (void)p; puts("JNI_OnLoad " LABEL); fflush(stdout); return JNI_VERSION_1_6;
 }
-JNIEXPORT jstring JNICALL Java_org_s2arm_android_NativeBridge_loadedPath(JNIEnv *e, jclass c) {
-    (void)c; Dl_info i; dladdr((void *)Java_org_s2arm_android_NativeBridge_loadedPath, &i);
+JNIEXPORT jstring JNICALL Java_com_hrids_android_NativeBridge_loadedPath(JNIEnv *e, jclass c) {
+    (void)c; Dl_info i; dladdr((void *)Java_com_hrids_android_NativeBridge_loadedPath, &i);
     return (*e)->NewStringUTF(e, i.dli_fname);
 }
-JNIEXPORT jstring JNICALL Java_org_s2arm_android_NativeBridge_jniAbi(JNIEnv *e, jclass c) {
+JNIEXPORT jstring JNICALL Java_com_hrids_android_NativeBridge_jniAbi(JNIEnv *e, jclass c) {
     (void)c; return (*e)->NewStringUTF(e, LABEL);
 }
 '''
@@ -100,7 +100,7 @@ def run():
             path = src / relative
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text)
-        production = ANDROID / 'app/src/main/java/org/s2arm/android/NativeBridge.java'
+        production = ANDROID / 'app/src/main/java/com/hrids/android/NativeBridge.java'
         subprocess.run([str(JAVAC), '-d', str(classes), str(production),
                         *map(str, sorted(src.rglob('*.java')))], check=True)
         code = root / 'fake.c'
@@ -115,7 +115,7 @@ def run():
                             str(code), '-o', str(lib), *(['-ldl'] if system == 'linux' else [])], check=True)
             libraries.append(lib)
         def probe(mode, first, second):
-            result = subprocess.run([str(JAVA), '-cp', str(classes), 'org.s2arm.android.Probe', mode,
+            result = subprocess.run([str(JAVA), '-cp', str(classes), 'com.hrids.android.Probe', mode,
                                      str(first), str(second)], text=True, stdout=subprocess.PIPE,
                                     stderr=subprocess.STDOUT)
             if result.returncode:

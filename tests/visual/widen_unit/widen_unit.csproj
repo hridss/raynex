@@ -7,5 +7,5 @@
     <LangVersion>preview</LangVersion>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
-  <ItemGroup><ProjectReference Include="../../../graphics/widen/S2Arm.Gfx.Widen.csproj" /><ProjectReference Include="../../../graphics/widen/gal/S2Arm.Gfx.Widen.Gal.csproj" /></ItemGroup>
+  <ItemGroup><ProjectReference Include="../../../graphics/widen/Raynex.Gfx.Widen.csproj" /><ProjectReference Include="../../../graphics/widen/gal/Raynex.Gfx.Widen.Gal.csproj" /></ItemGroup>
 </Project>

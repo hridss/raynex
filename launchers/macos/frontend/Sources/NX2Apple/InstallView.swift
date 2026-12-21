@@ -6,10 +6,10 @@ import SwiftUI
 import NXCore
 import NXModel
 import NXLauncher
-import S2ArmAppleAdapter
+import RaynexAppleAdapter
 
 struct InstallView: View {
-    @ObservedObject var model: S2ArmLauncherModel
+    @ObservedObject var model: RaynexLauncherModel
     @EnvironmentObject var loc: Localizer
     @Environment(\.dismiss) private var dismiss
     let gameID: String
@@ -72,7 +72,7 @@ struct InstallView: View {
                                 CardRow(loc.backend(item.title), detail: loc.backend(item.detail), dot: dot(item)) {
                                     // 按钮只按作业层给的动作 / 官方网页画（落点表 install_landing），点了走同一个派发（控制口 /install-action 也走它）；
                                     //   只是去出包页 / 登录 / 看说明 / 开网页，别的作业在跑也不置灰
-                                    if let action = item.action, S2ArmLauncherModel.installActions.contains(action) {
+                                    if let action = item.action, RaynexLauncherModel.installActions.contains(action) {
                                         Button(actionTitle(action)) { model.performInstallAction(action, gameId: gameID) }
                                             .controllerButtonStyle(LauncherSecondaryButtonStyle()).controllerID("install.action." + item.id)
                                     } else if let url = item.url.flatMap(URL.init(string:)) {

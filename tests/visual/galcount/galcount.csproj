@@ -8,6 +8,6 @@
     <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../galrec/S2Arm.GalRec.csproj" />
+    <ProjectReference Include="../galrec/Raynex.GalRec.csproj" />
   </ItemGroup>
 </Project>

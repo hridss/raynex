@@ -188,7 +188,7 @@ def check_artifact_modules(art):
         raise Invalid("modules use apk-asset but artifact has no apk object")
     if "apk" in art:
         apk = art["apk"]
-        want = "org.s2arm.game.t" + art["titleId"].lower()
+        want = "com.hrids.game.t" + art["titleId"].lower()
         if apk.get("packageName") not in (want, want + ".w2"):
             raise Invalid(f"apk.packageName must be {want} with only the optional .w2 test suffix")
         if apk.get("versionCode", 0) < 1:

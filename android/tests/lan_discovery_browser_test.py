@@ -38,7 +38,7 @@ public class NsdManager { public static final int PROTOCOL_DNS_SD=1;
  public void resolveService(NsdServiceInfo s,ResolveListener l){calls++;legacyCalls++;resolve=l;}
 }
 ''',
-'org/s2arm/android/BrowserProbe.java': '''package org.s2arm.android;
+'com/hrids/android/BrowserProbe.java': '''package com.hrids.android;
 import android.net.nsd.*; import android.os.Handler; import java.util.*;
 public class BrowserProbe {
  static void check(boolean b,String why){if(!b)throw new AssertionError(why);}
@@ -87,8 +87,8 @@ with tempfile.TemporaryDirectory(prefix='s2a-lan-nsd-') as tmp:
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(body)
         paths.append(str(p))
-    source = ROOT / 'app/src/main/java/org/s2arm/android'
+    source = ROOT / 'app/src/main/java/com/hrids/android'
     subprocess.run([str(JAVAC), '-Xlint:all', '-Werror', '-d', str(out), *paths,
                     str(source / 'LanDiscoverySession.java'), str(source / 'LanDiscoveryBrowser.java')], check=True)
     for api in ('34', '33'):   # 34+：带执行器的版本（现行路径）；30–33：旧版本
-        subprocess.run([str(JAVA), '-cp', str(out), 'org.s2arm.android.BrowserProbe', api], check=True, timeout=15)
+        subprocess.run([str(JAVA), '-cp', str(out), 'com.hrids.android.BrowserProbe', api], check=True, timeout=15)

@@ -1,4 +1,4 @@
-package org.s2arm.android;
+package com.hrids.android;
 
 import java.io.*;
 import java.nio.charset.StandardCharsets;
@@ -89,9 +89,9 @@ public final class GameSessionAdmissionTest {
         }
         String hash = GamePack.sha256(Files.readAllBytes(path)); String cert = "11".repeat(32);
         artifact(game, text -> text.replace("\"source\":\"revision\"", "\"source\":\"apk-asset\"")
-            .replace("modules/main.", "main.").replace("\"modules\":[", "\"apk\":{\"packageName\":\"org.s2arm.game.t0100000000abcdef\","
+            .replace("modules/main.", "main.").replace("\"modules\":[", "\"apk\":{\"packageName\":\"com.hrids.game.t0100000000abcdef\","
                 + "\"versionCode\":1,\"sha256\":\""+hash+"\",\"signingCertSha256\":\""+cert+"\",\"assetRoot\":\"game/modules\"},\"modules\":["));
-        return new GameSession.InstalledApk(path.toFile(), "org.s2arm.game.t0100000000abcdef",1,List.of(cert),false);
+        return new GameSession.InstalledApk(path.toFile(), "com.hrids.game.t0100000000abcdef",1,List.of(cert),false);
     }
     public static void main(String[] args) throws Exception {
         if (args.length == 2 && args[0].equals("lock-probe")) {

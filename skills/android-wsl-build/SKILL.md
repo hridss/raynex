@@ -5,7 +5,7 @@ description: 在 Windows 主机上出 Android APK：诊断包（Windows 原生�
 
 # Android 出包（Windows + WSL）
 
-本 skill 只讲**怎么把 APK 编出来并验证**；改代码前的根修方法走 [s2arm-rootfix](../s2arm-rootfix/SKILL.md)。固定版本一律从 `android/tools/versions.sh`（解析 `android/docker/Dockerfile` 的 `ARG SDK_PACKAGES`）和 `android/cs/build.sh` 读，不在本 skill 里另立一套。
+本 skill 只讲**怎么把 APK 编出来并验证**；改代码前的根修方法走 [raynex-rootfix](../raynex-rootfix/SKILL.md)。固定版本一律从 `android/tools/versions.sh`（解析 `android/docker/Dockerfile` 的 `ARG SDK_PACKAGES`）和 `android/cs/build.sh` 读，不在本 skill 里另立一套。
 
 ## 0. 先判断要哪种包、在哪个后端编
 

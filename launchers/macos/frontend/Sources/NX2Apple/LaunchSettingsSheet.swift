@@ -8,7 +8,7 @@ import UniformTypeIdentifiers
 import NXCore
 import NXModel
 import NXLauncher
-import S2ArmAppleAdapter
+import RaynexAppleAdapter
 
 /// 一项的状态（作业层 community 结果的 mac 字段）：值是 Bool（开关）或 String（选项）。
 struct LaunchOption {
@@ -91,7 +91,7 @@ struct LaunchMods: Equatable {
     var notes: [String] = []
 }
 
-extension S2ArmLauncherModel {
+extension RaynexLauncherModel {
     /// 读（change 为空）或改这款的启动设置；change 的键是定义表 id，值 Bool / String，NSNull = 回缺省。
     func launchSettings(_ gameID: String, change: [String: Any]? = nil, patches: [String: Bool]? = nil) async throws -> ([String: LaunchOption], [LaunchPatch]) {
         let all = try await launchSettingsAll(gameID, change: change, patches: patches)
@@ -152,7 +152,7 @@ struct LaunchCheatFiles: Equatable {
 struct LaunchSettingsSheet: View {
     @EnvironmentObject private var loc: Localizer
     @Environment(\.dismiss) private var dismiss
-    @ObservedObject var model: S2ArmLauncherModel
+    @ObservedObject var model: RaynexLauncherModel
     let gameID: String
     /// 「手柄设置」：关掉本页、打开同一款游戏的手柄设置页
     var openInput: () -> Void = {}
@@ -179,7 +179,7 @@ struct LaunchSettingsSheet: View {
     private func t(_ id: String) -> String { BackendText.launcherText(id, language: lang) }
     private var gameName: String { model.games.first { $0.id == gameID }?.name ?? gameID }
     private var cheatsDirectory: URL? { model.games.first { $0.id == gameID }?.location.file("cheats") }
-    /// 这款的文件正被别的作业占着（S2ArmLauncherModel.gameFilesHeld）：设置项、金手指、mod 先不让改；别的款在出包时照常能改（#2191）
+    /// 这款的文件正被别的作业占着（RaynexLauncherModel.gameFilesHeld）：设置项、金手指、mod 先不让改；别的款在出包时照常能改（#2191）
     private var held: Bool { model.gameFilesHeld(gameID) }
     private var cheatsHeld: Bool { model.gameFilesHeld(gameID, includingPlay: false) }
 
@@ -532,7 +532,7 @@ struct CrashPrompt: Identifiable {
 }
 
 struct CrashPromptHost: View {
-    @ObservedObject var model: S2ArmLauncherModel
+    @ObservedObject var model: RaynexLauncherModel
     @EnvironmentObject var loc: Localizer
     private func t(_ id: String) -> String { BackendText.launcherText(id, language: loc.lang.sharedCode) }
     var body: some View {

@@ -1,4 +1,4 @@
-package org.s2arm.android;
+package com.hrids.android;
 
 public final class FrameRateSampleTest {
     static void check(boolean ok) { if (!ok) throw new AssertionError(); }

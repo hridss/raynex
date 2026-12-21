@@ -8,7 +8,7 @@ import tempfile
 import unittest
 
 ANDROID = Path(__file__).resolve().parents[1]
-JAVA = ANDROID / 'app/src/main/java/org/s2arm/android'
+JAVA = ANDROID / 'app/src/main/java/com/hrids/android'
 RES = ANDROID / 'app/src/main/res'
 ROOT = ANDROID.parent
 
@@ -73,7 +73,7 @@ class NextendoSettingsTest(unittest.TestCase):
             policy.write_text(source, encoding='utf-8')
             subprocess.run(['javac', '-encoding', 'UTF-8', '-d', tmp, str(policy),
                             str(ANDROID / 'tests/NextendoSettingsTest.java')], check=True)
-            return subprocess.run(['java', '-ea', '-cp', tmp, 'org.s2arm.android.NextendoSettingsTest'],
+            return subprocess.run(['java', '-ea', '-cp', tmp, 'com.hrids.android.NextendoSettingsTest'],
                                   capture_output=True, text=True)
 
     def test_policy(self):

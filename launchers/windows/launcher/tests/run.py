@@ -133,7 +133,7 @@ def main():
         env["S2A_TEST_ENGINE"] = str(ROOT.parents[2])
     cache = Path(env.get("NUGET_PACKAGES", str(Path.home() / ".nuget/packages")))
     cache.mkdir(parents=True, exist_ok=True)
-    projects = [HERE / "../Protocol.Tests/Protocol.Tests.csproj", HERE / "../App/S2Arm.csproj"]
+    projects = [HERE / "../Protocol.Tests/Protocol.Tests.csproj", HERE / "../App/Raynex.csproj"]
     try:
         for project in projects:
             # A local-only source plus disabled network audit makes gate restoration offline.

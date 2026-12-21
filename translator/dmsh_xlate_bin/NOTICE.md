@@ -6,7 +6,7 @@
 | --- | --- | --- | --- |
 | Ryujinx.Common、Ryujinx.Graphics.Shader | 1.0.0（随本仓库 Ryujinx 树） | MIT | https://github.com/Ryujinx/Ryujinx |
 | Spv.Generator | 1.0.0 | MIT（Khronos） | 随 Ryujinx；SPIR-V 语法为 Khronos |
-| S2Arm.Gfx.Widen.Shader、dmsh_xlate | 1.0.0 | Apache-2.0（本仓库） | 本仓库源码编出 |
+| Raynex.Gfx.Widen.Shader、dmsh_xlate | 1.0.0 | Apache-2.0（本仓库） | 本仓库源码编出 |
 | Humanizer 及 Humanizer.Core.* | 3.0.10 | MIT | https://github.com/Humanizr/Humanizer |
 | Gommon | 2.8.1.2 | MIT | https://github.com/Remora/Gommon |
 | Microsoft.IO.RecyclableMemoryStream | 3.0.1 | MIT | https://github.com/Microsoft/Microsoft.IO.RecyclableMemoryStream |

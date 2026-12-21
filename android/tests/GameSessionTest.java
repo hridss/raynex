@@ -1,4 +1,4 @@
-package org.s2arm.android;
+package com.hrids.android;
 import java.io.*;
 import java.nio.file.*;
 import java.util.*;
@@ -25,7 +25,7 @@ public final class GameSessionTest {
         s.cacheRoot = root.resolve("cache").toString();
         String hash = "00".repeat(32), content = "sha256-" + hash;
         BootContract.Module main = new BootContract.Module("main", "apk-asset", "main.patched.bin", "main.fixups.tsv", "main.gates.tsv", null, "0000");
-        BootContract.Apk apk = new BootContract.Apk("org.s2arm.game.t0100000000000000", 1, hash, hash, "game/modules");
+        BootContract.Apk apk = new BootContract.Apk("com.hrids.game.t0100000000000000", 1, hash, hash, "game/modules");
         s.game = new BootContract.Game("0100000000000000", content, "revisions/"+content, "game-build-artifact.json", hash,
             BootContract.REWRITE_ABI, "0.1.0", "vulkan", "exefs/main.npdm", "ctl/control.nacp", "romfs", "modules", null, 1, 1,
             new ArrayList<>(Collections.singletonList(main)), apk, null);

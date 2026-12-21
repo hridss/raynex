@@ -2,7 +2,7 @@
 """Read-only audit of direct Swift L(...) calls (not a Swift parser/UI test).
 
 Exact ordinary string arguments are checked against the launcher catalog and the
-subset exposed by BackendText.sharedEntries (S2ArmAppleAdapter). Templates, composed messages,
+subset exposed by BackendText.sharedEntries (RaynexAppleAdapter). Templates, composed messages,
 dynamic/raw/multiline arguments need manual review. Other UI APIs are not scanned.
 Exit 1: missing literal mappings; 2: invalid input; 0: no missing literal mappings
 (manual review can still be required). Existing gaps are not silently baselined.
@@ -93,7 +93,7 @@ def tokens(text):
 
 
 def shared_entries(spec):
-    """Only entries actually returned by BackendText.sharedEntries (S2ArmAppleAdapter)."""
+    """Only entries actually returned by BackendText.sharedEntries (RaynexAppleAdapter)."""
     titles = [s['title'] for s in spec['states'] if s['id'] in ('running', 'failed')]
     titles += [spec['event_map']['terminal_results'][key]['title']
                for key in ('job.succeeded', 'job.cancelled')]
@@ -156,7 +156,7 @@ def missing_inventory(sources, entries):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('sources', nargs='*', type=Path, help='explicit Swift source files; default: launcher sources')
-    parser.add_argument('--catalog', type=Path, default=ROOT / 'adapter/Sources/S2ArmAppleAdapter/Resources/Localizable.json')
+    parser.add_argument('--catalog', type=Path, default=ROOT / 'adapter/Sources/RaynexAppleAdapter/Resources/Localizable.json')
     parser.add_argument('--shared', type=Path, default=ROOT.parent / 'shared/experience.v1.json')
     args = parser.parse_args(argv)
     try:
@@ -167,7 +167,7 @@ def main(argv=None):
         if {e['source'] for e in entries} & {e['source'] for e in shared}:
             raise ValueError('catalog duplicates shared experience text')
         entries += shared
-        sources = args.sources or sorted((ROOT / 'Sources/S2ArmLauncher').rglob('*.swift'))
+        sources = args.sources or sorted((ROOT / 'Sources/RaynexLauncher').rglob('*.swift'))
         findings = []
         for path in sources:
             findings.extend(dict(path=str(path), **item) for item in audit(path.read_text(encoding='utf-8'), entries))

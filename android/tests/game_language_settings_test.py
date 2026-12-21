@@ -22,7 +22,7 @@ import tempfile
 import unittest
 
 ANDROID = Path(__file__).resolve().parents[1]
-JAVA = ANDROID / 'app/src/main/java/org/s2arm/android'
+JAVA = ANDROID / 'app/src/main/java/com/hrids/android'
 
 STUBS = {
 'android/content/SharedPreferences.java': '''package android.content; public class SharedPreferences { public java.util.Map<String,String> data=new java.util.HashMap<>(); public int writes;
@@ -44,10 +44,10 @@ STUBS = {
 'android/system/Os.java': '''package android.system; public class Os {public static java.util.Map<String,String> env=new java.util.HashMap<>(); public static int sets; public static void setenv(String k,String v,boolean b)throws ErrnoException{env.put(k,v);sets++;}}''',
 'android/util/Log.java': '''package android.util; public class Log {public static int i(String a,String b){return 0;} }''',
 'android/R.java': '''package android; public class R {public static class string {public static final int cancel=2;}}''',
-'org/s2arm/android/BootSpecSource.java': '''package org.s2arm.android; final class BootSpecSource { static String tag="zh-Hans-CN"; static int calls;
+'com/hrids/android/BootSpecSource.java': '''package com.hrids.android; final class BootSpecSource { static String tag="zh-Hans-CN"; static int calls;
  static void user(BootSpec spec){calls++; spec.user.language=spec.language(tag);} }''',
 # BootContract：只留 BootSpec / GameLanguageSettings.supported 用到的形状
-'org/s2arm/android/BootContract.java': '''package org.s2arm.android; final class BootContract {
+'com/hrids/android/BootContract.java': '''package com.hrids.android; final class BootContract {
  static final class BadGame extends Exception { BadGame(String m){super(m);} }
  static final class Game { final String titleId, contentRoot, revisionDir, artifact, artifactSha256, inPlaceRoot;
   Game(String t,String inPlace,String revisionDir){titleId=t;contentRoot=null;this.revisionDir=revisionDir;artifact=null;artifactSha256=null;inPlaceRoot=inPlace;}
@@ -56,7 +56,7 @@ STUBS = {
  static Game open(java.io.File root) throws BadGame { opened=root; if(next==null) throw new BadGame("no game"); return next; } }''',
 }
 
-PROBE = r'''package org.s2arm.android;
+PROBE = r'''package com.hrids.android;
 import android.app.*; import android.content.*; import java.nio.file.*; import java.util.*;
 public class LanguageProbe {
  static int checks;
@@ -136,7 +136,7 @@ public class LanguageProbe {
 
 def r_stub():
     ids = set(re.findall(r'R\.string\.(\w+)', (JAVA / 'GameLanguageSettings.java').read_text(encoding='utf-8')))
-    return 'package org.s2arm.android; public class R {public static class string {' + ''.join(
+    return 'package com.hrids.android; public class R {public static class string {' + ''.join(
         'public static final int %s=%d;' % (key, n + 100) for n, key in enumerate(sorted(ids))) + '}}'
 
 
@@ -147,11 +147,11 @@ class GameLanguageSettingsTest(unittest.TestCase):
             self.assertEqual(source.count(mutation[0]), 1, mutation[0])
             source = source.replace(*mutation)
         stubs = dict(STUBS)
-        stubs['org/s2arm/android/R.java'] = r_stub()
-        stubs['org/s2arm/android/GameLanguageSettings.java'] = source
+        stubs['com/hrids/android/R.java'] = r_stub()
+        stubs['com/hrids/android/GameLanguageSettings.java'] = source
         for name in ('GameLanguages.java', 'BootSpec.java'):
-            stubs['org/s2arm/android/' + name] = (JAVA / name).read_text(encoding='utf-8')
-        stubs['org/s2arm/android/LanguageProbe.java'] = PROBE
+            stubs['com/hrids/android/' + name] = (JAVA / name).read_text(encoding='utf-8')
+        stubs['com/hrids/android/LanguageProbe.java'] = PROBE
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             for rel, text in stubs.items():
@@ -160,7 +160,7 @@ class GameLanguageSettingsTest(unittest.TestCase):
                 path.write_text(text, encoding='utf-8')
             sources = [str(p) for p in (root / 'src').rglob('*.java')]
             subprocess.run(['javac', '-encoding', 'UTF-8', '-d', str(root / 'out')] + sources, check=True)
-            return subprocess.run(['java', '-cp', str(root / 'out'), 'org.s2arm.android.LanguageProbe'], text=True, capture_output=True)
+            return subprocess.run(['java', '-cp', str(root / 'out'), 'com.hrids.android.LanguageProbe'], text=True, capture_output=True)
 
     def test_probe(self):
         run = self.run_probe()

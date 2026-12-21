@@ -17,14 +17,14 @@ static int set_value(const char *key, const char *value, int overwrite) {
     if (writes_until_failure > 0) --writes_until_failure;
     return setenv(key, value, overwrite);
 }
-extern "C" JNIEXPORT jint JNICALL Java_org_s2arm_android_DebugEnvironmentTest_apply(JNIEnv *env, jclass, jobjectArray values) {
+extern "C" JNIEXPORT jint JNICALL Java_com_hrids_android_DebugEnvironmentTest_apply(JNIEnv *env, jclass, jobjectArray values) {
     return state.apply(env, values, set_value);
 }
-extern "C" JNIEXPORT jboolean JNICALL Java_org_s2arm_android_DebugEnvironmentTest_seal(JNIEnv *, jclass) { return state.seal(); }
-extern "C" JNIEXPORT jstring JNICALL Java_org_s2arm_android_DebugEnvironmentTest_value(JNIEnv *env, jclass, jstring key) {
+extern "C" JNIEXPORT jboolean JNICALL Java_com_hrids_android_DebugEnvironmentTest_seal(JNIEnv *, jclass) { return state.seal(); }
+extern "C" JNIEXPORT jstring JNICALL Java_com_hrids_android_DebugEnvironmentTest_value(JNIEnv *env, jclass, jstring key) {
     const char *chars = env->GetStringUTFChars(key, nullptr);
     const char *value = getenv(chars);
     env->ReleaseStringUTFChars(key, chars);
     return value ? env->NewStringUTF(value) : nullptr;
 }
-extern "C" JNIEXPORT void JNICALL Java_org_s2arm_android_DebugEnvironmentTest_failSetenv(JNIEnv *, jclass) { writes_until_failure = 1; }
+extern "C" JNIEXPORT void JNICALL Java_com_hrids_android_DebugEnvironmentTest_failSetenv(JNIEnv *, jclass) { writes_until_failure = 1; }

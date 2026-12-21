@@ -6,14 +6,14 @@
 S2A_ANDROID_ENGINE_DIR（android/tools/engine_template.py 出的目录，同 Windows 发版）必给：Linux 只出安卓包，引擎快照要收 android/、
 带上通用 App 编译器身份；不给出的目录一款也出不了，直接判红。
 产物（<目标> 不许已存在）：
-  Raynex + Avalonia 原生库  启动器：与 Windows 同一个工程 launchers/windows/launcher/App/S2Arm.csproj，
+  Raynex + Avalonia 原生库  启动器：与 Windows 同一个工程 launchers/windows/launcher/App/Raynex.csproj，
                           dotnet publish -c Release -r linux-x64（NativeAOT），不另存一份 Linux 工程
   Engine/                 引擎快照（同 Windows：bundle_engine.snapshot_files 挑仓库文件）+ Binaries/Prepare（bundle_prepare_linux 预编件 + Tzdata）+ engine.json
-  Runtime/                随包运行时（bundle_runtime_linux.py：Python、zstd、s2arm_env.sh、许可）
+  Runtime/                随包运行时（bundle_runtime_linux.py：Python、zstd、raynex_env.sh、许可）
   Fonts/                  开源共享字体 7 份 .bfttf
   CommunityPatches/       社区补丁与金手指本地库快照（同 Windows）
-  AppRun                  从终端直接起启动器的入口：source Runtime/s2arm_env.sh 后执行 Raynex
-  s2armctl、s2armctl.py   给玩家的 AI 用的命令行客户端（同 Windows 的 s2armctl.cmd）：用随包 Python 跑同一份 launchers/macos/s2armctl.py
+  AppRun                  从终端直接起启动器的入口：source Runtime/raynex_env.sh 后执行 Raynex
+  s2armctl、raynexctl.py   给玩家的 AI 用的命令行客户端（同 Windows 的 s2armctl.cmd）：用随包 Python 跑同一份 launchers/macos/raynexctl.py
 不带 Shell/、Shell-tvOS/、ThirdParty/Impactor：Apple 的 Metal 编译工具只许在 Apple 电脑上用，Linux 不出 iPhone / iPad / Apple TV 包。
 启动器作业请求：resources=<目标>、engineDir=<目标>/Engine（同 Windows）。时区、字体两样作为输入给进来，这里只核对后收入。
 """
@@ -33,9 +33,9 @@ import bundle_prepare_linux   # noqa: E402
 import bundle_runtime_linux   # noqa: E402
 import bundle_win   # noqa: E402  引擎快照（单提交 Git 库算 git 值）与 Windows 同一个函数
 
-LAUNCHER = ROOT / "launchers/windows/launcher/App/S2Arm.csproj"   # Windows 与 Linux 共用的 Avalonia 工程，只此一份
-APPRUN = '#!/bin/sh\nHERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)\nexport S2A_UI_RUNTIME="$HERE/Runtime"\n. "$HERE/Runtime/s2arm_env.sh"\nexec "$HERE/S2Arm" "$@"\n'
-S2ARMCTL = '#!/bin/sh\nHERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)\nexec "$HERE/Runtime/python/bin/python3" -X utf8 -B -I "$HERE/s2armctl.py" "$@"\n'
+LAUNCHER = ROOT / "launchers/windows/launcher/App/Raynex.csproj"   # Windows 与 Linux 共用的 Avalonia 工程，只此一份
+APPRUN = '#!/bin/sh\nHERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)\nexport S2A_UI_RUNTIME="$HERE/Runtime"\n. "$HERE/Runtime/raynex_env.sh"\nexec "$HERE/S2Arm" "$@"\n'
+S2ARMCTL = '#!/bin/sh\nHERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)\nexec "$HERE/Runtime/python/bin/python3" -X utf8 -B -I "$HERE/raynexctl.py" "$@"\n'
 
 
 def say(m): print(m, flush=True)
@@ -84,7 +84,7 @@ def bundle(target, tzdata, fonts, python, zstd=None):
     why = patch_pack.stage_snapshot(str(target / "CommunityPatches"))
     say("[组装] 社区补丁快照：" + ("已放进 CommunityPatches" if not why else f"🟡 {why}，本版启动器不带本地补丁库"))
     (target / "AppRun").write_text(APPRUN, encoding="utf-8"); (target / "AppRun").chmod(0o755)
-    shutil.copy2(ROOT / "launchers/macos/s2armctl.py", target / "s2armctl.py")   # 同 bundle_win.py：客户端只此一份
+    shutil.copy2(ROOT / "launchers/macos/raynexctl.py", target / "raynexctl.py")   # 同 bundle_win.py：客户端只此一份
     (target / "s2armctl").write_text(S2ARMCTL, encoding="utf-8"); (target / "s2armctl").chmod(0o755)
     size = sum(p.stat().st_size for p in target.rglob("*") if p.is_file() and not p.is_symlink())
     say(f"🟢 Linux 启动器目录 → {target}（{size / 2**30:.2f} GB）")

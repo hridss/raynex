@@ -9,7 +9,7 @@
     <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../../graphics/widen/S2Arm.Gfx.Widen.csproj" />
-    <ProjectReference Include="../galrec/S2Arm.GalRec.csproj" />
+    <ProjectReference Include="../../../graphics/widen/Raynex.Gfx.Widen.csproj" />
+    <ProjectReference Include="../galrec/Raynex.GalRec.csproj" />
   </ItemGroup>
 </Project>

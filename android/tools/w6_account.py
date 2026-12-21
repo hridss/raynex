@@ -543,7 +543,7 @@ def main():
     ap.add_argument('--sf-before', help='采集开始时的 SurfaceFlinger --timestats -dump')
     ap.add_argument('--sf-after', help='采集结束时的 SurfaceFlinger --timestats -dump')
     ap.add_argument('--seconds', type=float, default=0, help='log/SF 同窗秒数（delta 模式）')
-    ap.add_argument('--package', default='org.s2arm.game.t01001b300b9be000')
+    ap.add_argument('--package', default='com.hrids.game.t01001b300b9be000')
     ap.add_argument('--json')
     ap.add_argument('--strict', action='store_true',
                     help='任一 check 失败或缺少 60s 窗口/GPU/present 时以非 0 退出')

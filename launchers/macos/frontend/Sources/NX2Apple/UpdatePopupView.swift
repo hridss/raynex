@@ -7,7 +7,7 @@ import SwiftUI
 import NXCore
 import NXModel
 import NXLauncher
-import S2ArmAppleAdapter
+import RaynexAppleAdapter
 
 enum UpdateNoteCopy {
     private static let englishHeadings = [
@@ -38,7 +38,7 @@ enum UpdateNoteCopy {
 private func releasePage(_ version: String) -> URL? { URL(string: "https://github.com/jhaizhou-ops/S2Arm/releases/tag/v" + version) }
 
 struct UpdatePopupView: View {
-    @ObservedObject var model: S2ArmLauncherModel
+    @ObservedObject var model: RaynexLauncherModel
     let language: String
 
     /// 关窗时 model.updatePopup 先清空、弹窗还在淡出：留住最后一份内容，免得淡出那一下闪成「有新版」的版面
@@ -199,7 +199,7 @@ struct UpdatePopupView: View {
                     .fixedSize(horizontal: false, vertical: true)
                 HStack(alignment: .firstTextBaseline, spacing: LauncherTheme.Space.small) {
                     Text(t("update.code").replacingOccurrences(of: "{0}", with: code))
-                    Button { NSWorkspace.shared.open(S2ArmLauncherModel.downloadPage) } label: {
+                    Button { NSWorkspace.shared.open(RaynexLauncherModel.downloadPage) } label: {
                         Text(t("update.download_page")).underline()
                     }
                     .controllerButtonStyle(.plain).foregroundStyle(LauncherPalette.cream)
@@ -289,7 +289,7 @@ struct UpdatePopupView: View {
 
 /// 「消息」面板：公告（最新在前）+ 更新说明。打开即看过最新那条公告（model.openMessages）
 struct MessagesPanel: View {
-    @ObservedObject var model: S2ArmLauncherModel
+    @ObservedObject var model: RaynexLauncherModel
     let language: String
     @Environment(\.dismiss) private var dismiss
 

@@ -23,7 +23,7 @@ sys.path.insert(0, str(H / "pack/jobs"))
 import build as jobs_build
 
 LANGS = ("en", "es", "fr", "ja", "zh-Hans", "zh-Hant")
-TABLE = "S2ArmHost.strings"
+TABLE = "RaynexHost.strings"
 PANEL_KEYS = ("cheats.mac.settings", "cheats.mac.empty", "cheats.mac.readError")
 
 results = []

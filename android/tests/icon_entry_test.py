@@ -16,8 +16,8 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 JAVA = ROOT / 'app/src/main/java'
-ICON_ENTRY = JAVA / 'org/s2arm/android/IconEntryActivity.java'
-MAIN_ACTIVITY = JAVA / 'org/s2arm/android/MainActivity.java'
+ICON_ENTRY = JAVA / 'com/hrids/android/IconEntryActivity.java'
+MAIN_ACTIVITY = JAVA / 'com/hrids/android/MainActivity.java'
 MANIFEST = ROOT / 'app/src/main/AndroidManifest.xml'
 
 
@@ -53,11 +53,11 @@ STUBS = {
  }''',
 'android/view/View.java': '''package android.view; public class View {}''',
 # GameActivity is substituted only at the liveness boundary; its runningPid is the probe seam.
-'org/s2arm/android/GameActivity.java': '''package org.s2arm.android; import android.content.Context;
+'com/hrids/android/GameActivity.java': '''package com.hrids.android; import android.content.Context;
  public class GameActivity { public static int pid; static int runningPid(Context c){return pid;}
  public static final String ICON_RESUME_EXTRA="s2arm.icon_resume"; }''',
-'org/s2arm/android/LibraryActivity.java': '''package org.s2arm.android; public class LibraryActivity {}''',
-'org/s2arm/android/IconEntryProbe.java': '''package org.s2arm.android;
+'com/hrids/android/LibraryActivity.java': '''package com.hrids.android; public class LibraryActivity {}''',
+'com/hrids/android/IconEntryProbe.java': '''package com.hrids.android;
 import android.app.Activity; import android.content.Intent;
 public class IconEntryProbe {
  static int checks;
@@ -97,9 +97,9 @@ public class IconEntryProbe {
 # Real GameActivity + real GameSession compile here; only the Android boundary and
 # the superclass are stubbed (stub dir precedes app sources on -sourcepath).
 EDGE_STUBS = {
-'org/s2arm/android/AndroidLdnSettings.java': '''package org.s2arm.android; final class AndroidLdnSettings { static void copyToLaunch(android.content.Context c, android.content.Intent i) {} }''',
-'org/s2arm/android/CommunityPatchSettings.java': '''package org.s2arm.android; final class CommunityPatchSettings { static void copyToLaunch(android.content.Context c, android.content.Intent i, String t) {} }''',
-'org/s2arm/android/GameLanguageSettings.java': '''package org.s2arm.android; final class GameLanguageSettings { static void copyToLaunch(android.content.Context c, android.content.Intent i, String t) {} }''',
+'com/hrids/android/AndroidLdnSettings.java': '''package com.hrids.android; final class AndroidLdnSettings { static void copyToLaunch(android.content.Context c, android.content.Intent i) {} }''',
+'com/hrids/android/CommunityPatchSettings.java': '''package com.hrids.android; final class CommunityPatchSettings { static void copyToLaunch(android.content.Context c, android.content.Intent i, String t) {} }''',
+'com/hrids/android/GameLanguageSettings.java': '''package com.hrids.android; final class GameLanguageSettings { static void copyToLaunch(android.content.Context c, android.content.Intent i, String t) {} }''',
 'android/os/Bundle.java': '''package android.os; public class Bundle {}''',
 'android/content/Context.java': '''package android.content; public class Context {
  public <T> T getSystemService(Class<T> c){return null;} public String getPackageName(){return "fixture";}
@@ -117,11 +117,11 @@ EDGE_STUBS = {
  public static class RunningAppProcessInfo { public String processName; public int pid; } }''',
 'android/app/Activity.java': '''package android.app; import android.content.Context;
  public class Activity extends Context { }''',
-'org/s2arm/android/MainActivity.java': '''package org.s2arm.android;
+'com/hrids/android/MainActivity.java': '''package com.hrids.android;
  public class MainActivity extends android.app.Activity { }''',
 # Only Android stat wiring is substituted: call the real fingerprint's host NIO
 # fallback, retaining production session/fingerprint validation paths.
-'org/s2arm/android/AndroidFileStamp.java': '''package org.s2arm.android; import java.io.*; import java.lang.reflect.*;
+'com/hrids/android/AndroidFileStamp.java': '''package com.hrids.android; import java.io.*; import java.lang.reflect.*;
 public class AndroidFileStamp {
  public static GameFingerprint.Stamp read(File f) throws IOException {
   try { Method m=GameFingerprint.class.getDeclaredMethod("nioStat",File.class); m.setAccessible(true);
@@ -129,7 +129,7 @@ public class AndroidFileStamp {
   } catch(InvocationTargetException e) { if(e.getCause() instanceof IOException)throw (IOException)e.getCause();throw new IOException(e.getCause());
   } catch(ReflectiveOperationException e) {throw new IOException(e);} }
  public static void probe(File f) throws IOException {read(f);} }''',
-'org/s2arm/android/IconEdgeProbe.java': '''package org.s2arm.android;
+'com/hrids/android/IconEdgeProbe.java': '''package com.hrids.android;
 import android.content.Context; import android.content.Intent;
 public class IconEdgeProbe {
  static int checks;
@@ -189,7 +189,7 @@ class IconEntryTest(unittest.TestCase):
                 sources.append(str(path))
             source = ICON_ENTRY
             if force_library:
-                mutant = base / 'org/s2arm/android/IconEntryActivity.java'
+                mutant = base / 'com/hrids/android/IconEntryActivity.java'
                 text = source.read_text(encoding='utf-8')
                 original = 'gamePid != 0'
                 self.assertEqual(text.count(original), 1)
@@ -200,7 +200,7 @@ class IconEntryTest(unittest.TestCase):
                 capture_output=True, text=True)
             self.assertEqual(compiled.returncode, 0, compiled.stderr)
             return subprocess.run(
-                [str(JAVA_BIN), '-cp', str(base / 'classes'), 'org.s2arm.android.IconEntryProbe'],
+                [str(JAVA_BIN), '-cp', str(base / 'classes'), 'com.hrids.android.IconEntryProbe'],
                 capture_output=True, text=True, timeout=20)
 
     def test_alive_routes_to_game_task_idle_to_library(self):
@@ -234,15 +234,15 @@ class IconEntryTest(unittest.TestCase):
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(code, encoding='utf-8')
                 sources.append(str(path))
-            activity = JAVA / 'org/s2arm/android/GameActivity.java'
+            activity = JAVA / 'com/hrids/android/GameActivity.java'
             if drop_session_check:
-                mutant = base / 'org/s2arm/android/GameActivity.java'
+                mutant = base / 'com/hrids/android/GameActivity.java'
                 text = activity.read_text(encoding='utf-8')
                 original = 'intent.getStringExtra(TITLE_EXTRA) == null && !sessionRunning'
                 self.assertEqual(text.count(original), 1)
                 mutant.write_text(text.replace(original, 'intent.getStringExtra(TITLE_EXTRA) == null'), encoding='utf-8')
                 activity = mutant
-            session = JAVA / 'org/s2arm/android/GameSession.java'
+            session = JAVA / 'com/hrids/android/GameSession.java'
             compiled = subprocess.run(
                 [str(JAVAC), '-encoding', 'UTF-8', '-d', str(base / 'classes'),
                  '-sourcepath', str(base) + ':' + str(JAVA),
@@ -250,7 +250,7 @@ class IconEntryTest(unittest.TestCase):
                 capture_output=True, text=True)
             self.assertEqual(compiled.returncode, 0, compiled.stderr)
             return subprocess.run(
-                [str(JAVA_BIN), '-cp', str(base / 'classes'), 'org.s2arm.android.IconEdgeProbe'],
+                [str(JAVA_BIN), '-cp', str(base / 'classes'), 'com.hrids.android.IconEdgeProbe'],
                 capture_output=True, text=True, timeout=20)
 
     def test_idle_cached_process_routes_to_library(self):

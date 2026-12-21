@@ -69,7 +69,7 @@ with patch.object(Path, 'home', return_value=Path(home)):
         meta = {
             'task': {'id': 'R01', 'platform': 'macOS'},
             'code': {'commit': 'a' * 40},
-            'package': {'id': 'org.s2arm.synthetic', 'version': '1.2.3', 'commit': 'a' * 40,
+            'package': {'id': 'com.hrids.synthetic', 'version': '1.2.3', 'commit': 'a' * 40,
                         'sha256': 'b' * 64, 'switches': {}, 'signing': 'ad-hoc', 'build_id': 'synthetic-build', 'target_arch': 'applegpu_g18p.ios27'},
             'game': {'name': 'Synthetic title', 'id': '0100000000000000', 'version': '1.0', 'updates': [], 'dlc': []},
             'device': {'model': 'Synthetic Mac', 'soc': 'Synthetic SoC', 'memory': '16 GiB', 'os': 'Synthetic OS', 'gpu_family': 'Synthetic GPU'},
@@ -502,7 +502,7 @@ with patch.object(Path, 'home', return_value=Path(home)):
         # Independent schema-1 fixture from ios/diag.m build_zip, no actual device data.
         manifest = {
             'schema': 1,
-            'app': {'bundle': 'org.s2arm.synthetic', 'version': '2.3.4', 'commit': '1234567890abcdef1234567890abcdef12345678', 'build_id': 'app-build-synthetic', 'pso_target': 'applegpu_g18p.ios27', 'target_arch': 'WRONG_SOURCE'},
+            'app': {'bundle': 'com.hrids.synthetic', 'version': '2.3.4', 'commit': '1234567890abcdef1234567890abcdef12345678', 'build_id': 'app-build-synthetic', 'pso_target': 'applegpu_g18p.ios27', 'target_arch': 'WRONG_SOURCE'},
             'game': {'name': '合成游戏', 'title_id': '0100000000000000', 'build_id': 'game-build-synthetic', 'pack_fp': '1234567890abcdef'},
             'device': {'model': 'Synthetic iPhone', 'ios': '27.0', 'ram_mb': 8192, 'gpu_family': 'AppleSynthetic', 'low_power': False},
             'settings': {'language': 'zh-Hans', 'token': 'SETTINGS_SECRET_SENTINEL'},
@@ -546,7 +546,7 @@ with patch.object(Path, 'home', return_value=Path(home)):
         report = reports[0]
         self.assertEqual(report['code']['commit'], '1234567890abcdef1234567890abcdef12345678')
         self.assertEqual(report['package']['commit'], report['code']['commit'])
-        self.assertEqual(report['package']['id'], 'org.s2arm.synthetic')
+        self.assertEqual(report['package']['id'], 'com.hrids.synthetic')
         self.assertEqual(report['package']['version'], '2.3.4')
         self.assertEqual(report['package']['build_id'], 'app-build-synthetic')
         self.assertEqual(report['package']['target_arch'], 'applegpu_g18p.ios27')

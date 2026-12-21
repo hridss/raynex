@@ -2,7 +2,7 @@
 // Copyright 2026 S2Arm contributors
 using S2Arm.Launcher.Protocol;
 
-/// <summary>Linux 平台层（EnvironmentProbe.Arguments 的 /bin/sh 那支）真起进程：Runtime/s2arm_env.sh → cd 引擎 → python3 linuxenv.py。
+/// <summary>Linux 平台层（EnvironmentProbe.Arguments 的 /bin/sh 那支）真起进程：Runtime/raynex_env.sh → cd 引擎 → python3 linuxenv.py。
 /// 非 Windows 都跑（Linux 宿主就是这条路；Mac 上同一个 /bin/sh，测的是引号与变量展开）。路径里故意放中文、空格、&amp;、单引号和 $变量：
 /// 用户路径只经环境变量进命令行，变量的值不会再被 shell 展开一遍。</summary>
 internal static class UnixProbeCases
@@ -31,10 +31,10 @@ internal static class UnixProbeCases
             Directory.CreateDirectory(runtime);
             Environment.SetEnvironmentVariable("S2A_TEST_PY_DIR", Path.GetDirectoryName(python));
             Environment.SetEnvironmentVariable("S2A_TEST_MARKER", "MUST_NOT_EXPAND");
-            // 环境脚本只把测试用的 python3 所在目录放到 PATH 最前（同随包 s2arm_env.sh 把 Runtime/python/bin 放前面）
-            await File.WriteAllTextAsync(Path.Combine(runtime, "s2arm_env.sh"), "export PATH=\"$S2A_TEST_PY_DIR:$PATH\"\n");
+            // 环境脚本只把测试用的 python3 所在目录放到 PATH 最前（同随包 raynex_env.sh 把 Runtime/python/bin 放前面）
+            await File.WriteAllTextAsync(Path.Combine(runtime, "raynex_env.sh"), "export PATH=\"$S2A_TEST_PY_DIR:$PATH\"\n");
             var paths = new LauncherPaths(engine, runtime, Path.Combine(folder, "Shell"));
-            check(!EnvironmentProbe.BundleIncomplete(paths), "Linux bundle check looks for Runtime/s2arm_env.sh, not s2arm_env.cmd");
+            check(!EnvironmentProbe.BundleIncomplete(paths), "Linux bundle check looks for Runtime/raynex_env.sh, not raynex_env.cmd");
             var start = EnvironmentProbe.StartInfo(paths, Path.Combine(folder, "request.json"));
             check(start.FileName == "/bin/sh" && start.Arguments.StartsWith("-c "), "non-Windows jobs run through /bin/sh -c, not cmd.exe");
             await File.WriteAllTextAsync(script, """
@@ -59,12 +59,12 @@ print('request-file=' + args.request, file=sys.stderr)
                 throw new Exception($"Probe rc={output.ExitCode}: {output.StandardOutput}\n{output.StandardError}");
             check(output.StandardError.Contains("separate stderr"), "stdout/stderr and exit captured through /bin/sh");
             check(EnvironmentReport.Parse(output.StandardOutput, 0).Checks[0].Name == "中文",
-                "UTF8 and literal special-character paths survive the s2arm_env.sh wrapper");
+                "UTF8 and literal special-character paths survive the raynex_env.sh wrapper");
             var requestFile = output.StandardError.Split('\n').Single(line => line.StartsWith("request-file="))[13..].TrimEnd('\r');
             check(!File.Exists(requestFile), "temporary request removed after probe");
 
-            File.Delete(Path.Combine(runtime, "s2arm_env.sh"));
-            check(EnvironmentProbe.BundleIncomplete(paths), "missing Runtime/s2arm_env.sh reads as an incomplete bundle");
+            File.Delete(Path.Combine(runtime, "raynex_env.sh"));
+            check(EnvironmentProbe.BundleIncomplete(paths), "missing Runtime/raynex_env.sh reads as an incomplete bundle");
             Console.WriteLine("Unix process cases: 6 assertions passed (synthetic backend, no device probe)");
         }
         finally

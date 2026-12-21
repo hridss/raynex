@@ -1,4 +1,4 @@
-// S2Arm（不是上游文件）：0.6.0 Mac「用 Apple ID 签名」登录面板（作业层 pack/jobs/apple_login.py，模型 S2ArmLauncherModel+AppleLogin.swift）。
+// S2Arm（不是上游文件）：0.6.0 Mac「用 Apple ID 签名」登录面板（作业层 pack/jobs/apple_login.py，模型 RaynexLauncherModel+AppleLogin.swift）。
 //   一个面板走到底：邮箱 + 密码 →（要两步验证时）同一面板里填 6 位验证码，能改短信就给「改用短信接收」，「没收到？再发一次」= 停掉这次重起 →
 //   成功写「已登录：账号（团队 名）」；失败写原因和下一步（作业层 RECOVERY）。不拦、不加确认：免费号这里不新建证书，签名时的确认照旧在装机流程里。
 //   AppleIdRow：设置「签名身份」下面一行，没登录给「登录 Apple ID」，登录了写账号并给「换一个 Apple ID」。
@@ -7,7 +7,7 @@ import SwiftUI
 import NXCore
 import NXModel
 import NXLauncher
-import S2ArmAppleAdapter
+import RaynexAppleAdapter
 
 private func lx(_ loc: Localizer, _ id: String) -> String { BackendText.launcherText("install.login." + id, language: loc.lang.sharedCode) }
 
@@ -17,7 +17,7 @@ func appleAccountLine(_ loc: Localizer, _ a: AppleAccount) -> String {
 }
 
 struct AppleLoginSheet: View {
-    @ObservedObject var model: S2ArmLauncherModel
+    @ObservedObject var model: RaynexLauncherModel
     @EnvironmentObject var loc: Localizer
     @State private var email = ""
     @State private var password = ""
@@ -152,7 +152,7 @@ struct AppleLoginSheet: View {
 
 /// 设置「签名身份」下面一行（不用自己的开发者证书时）：没登录 → 「登录 Apple ID」；登录了 → 账号 + 「换一个 Apple ID」
 struct AppleIdRow: View {
-    @ObservedObject var model: S2ArmLauncherModel
+    @ObservedObject var model: RaynexLauncherModel
     @EnvironmentObject var loc: Localizer
     let host: String
 
@@ -171,7 +171,7 @@ struct AppleIdRow: View {
 
 /// 登录面板挂在哪一层弹：同一时刻只有 appleLoginHost 指的那一层弹（装机窗、设置都是 sheet，从被盖住的那层弹不出来）
 private struct AppleLoginSheetHost: ViewModifier {
-    @ObservedObject var model: S2ArmLauncherModel
+    @ObservedObject var model: RaynexLauncherModel
     @EnvironmentObject var loc: Localizer
     let host: String
     func body(content: Content) -> some View {
@@ -182,5 +182,5 @@ private struct AppleLoginSheetHost: ViewModifier {
 }
 
 extension View {
-    func appleLoginSheet(_ model: S2ArmLauncherModel, host: String) -> some View { modifier(AppleLoginSheetHost(model: model, host: host)) }
+    func appleLoginSheet(_ model: RaynexLauncherModel, host: String) -> some View { modifier(AppleLoginSheetHost(model: model, host: host)) }
 }

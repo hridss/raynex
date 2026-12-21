@@ -4,7 +4,7 @@ import AppKit
 import SwiftUI
 import NXCore
 import NXLauncher
-import S2ArmAppleAdapter
+import RaynexAppleAdapter
 import NXModel
 
 extension LauncherView {
@@ -284,7 +284,7 @@ extension LauncherView {
         return ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .bottom, spacing: 8) {
-                    if consoleEnabled { consoleCard(side: side).id("card." + S2ArmLauncherModel.consoleID) }   // 首位固定，不算进游戏数
+                    if consoleEnabled { consoleCard(side: side).id("card." + RaynexLauncherModel.consoleID) }   // 首位固定，不算进游戏数
                     ForEach(homeGames) { game in
                         homeCard(game, side: side).id("card." + game.id)
                     }
@@ -304,7 +304,7 @@ extension LauncherView {
             .onChange(of: navigation.focusedID) { id in
                 guard let id, id.hasPrefix("card.") else { return }
                 let gameID = String(id.dropFirst(5))
-                if consoleEnabled, gameID == S2ArmLauncherModel.consoleID {
+                if consoleEnabled, gameID == RaynexLauncherModel.consoleID {
                     if model.selectedID != gameID { model.selectedID = gameID; model.refreshPhoneOverview(probe: true) }   // 选中总控台时探一次 USB（几秒）
                     return
                 }
@@ -437,7 +437,7 @@ extension LauncherView {
                 : txt("library.status.installed").replacingOccurrences(of: "{0}", with: "\(days)")
                     .replacingOccurrences(of: "{1}", with: kind)
             HStack(spacing: 10) {
-                Label(text, systemImage: S2ArmLauncherModel.deviceSymbol(game.iphoneInstallKind))
+                Label(text, systemImage: RaynexLauncherModel.deviceSymbol(game.iphoneInstallKind))
                     .font(.manrope(12, .medium))
                     .foregroundStyle(days == 0 ? LauncherPalette.danger : days <= 2 ? .orange : .secondary)
                     .accessibilityIdentifier("hero.deviceSigningStatus")
@@ -482,7 +482,7 @@ extension LauncherView {
     }
     // 主按钮在这款开不了局 / 主槽有作业时变成「回到当前任务」：在玩（游戏槽）回那一局，否则回主槽的作业（出包 / 导入…）；
     //   出包在跑时别的款照样「开始游戏」（游戏槽并行），玩着时没出过 Mac 版的款照样「准备」（出包页）。手机作业在顶栏胶囊里看，不占主按钮
-    private func homeReturnSlot(_ game: GameSummary) -> S2ArmLauncherModel.Slot? {
+    private func homeReturnSlot(_ game: GameSummary) -> RaynexLauncherModel.Slot? {
         if game.playable, model.canPlay(game.id) { return nil }
         if model.playBusy, game.playable || model.playHolds(game.id) { return .game }
         if model.mainBusy { return .main }

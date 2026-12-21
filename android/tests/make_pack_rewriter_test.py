@@ -171,7 +171,7 @@ class MakePackRewriterTest(unittest.TestCase):
         (self.root / 'exefs/addr_need.tsv').write_text(self.table(256))
         c, _ = self.make('c', out=self.directory / 'stray-requirements', S2A_REWRITE_SPIN='0')
         self.assertEqual(before, json.loads((c / 'game-build-artifact.json').read_text())['contentRoot'])
-        java = REPO / 'android/app/src/main/java/org/s2arm/android'
+        java = REPO / 'android/app/src/main/java/com/hrids/android'
         tests = REPO / 'android/tests'
         classes = self.directory / 'classes'; classes.mkdir()
         sources = [str(java / (n + '.java')) for n in
@@ -181,7 +181,7 @@ class MakePackRewriterTest(unittest.TestCase):
         compiled = self.command(['javac', '-encoding', 'UTF-8', '-d', str(classes)] + sources, self.env)
         self.assertEqual(compiled.returncode, 0, compiled.stderr)
         for name in ('GamePackTest', 'GameInstallTest'):
-            result = self.command(['java','-cp',str(classes),'org.s2arm.android.' + name,str(a)], self.env)
+            result = self.command(['java','-cp',str(classes),'com.hrids.android.' + name,str(a)], self.env)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_android_defaults_and_explicit_options_reach_actual_cli(self):

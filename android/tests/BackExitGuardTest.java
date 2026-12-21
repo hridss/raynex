@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 S2Arm contributors
-package org.s2arm.android;
+package com.hrids.android;
 
 /** 宿主单测：BackExitGuard 的时间窗口、边界、超时重武装、reset 与时钟回拨保护。 */
 public final class BackExitGuardTest {

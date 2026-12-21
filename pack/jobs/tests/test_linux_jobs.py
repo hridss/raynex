@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Linux 作业层（只出安卓包）：作业环境只用随包运行时（launchers/linux/bundle_runtime_linux.py：Runtime/{python/bin, zstd, s2arm_env.sh}）、
+"""Linux 作业层（只出安卓包）：作业环境只用随包运行时（launchers/linux/bundle_runtime_linux.py：Runtime/{python/bin, zstd, raynex_env.sh}）、
 预编件在引擎 Binaries/Prepare，读取器取预编 nx_unpack。期望按随包布局手写，不跑被测实现推；每条带负对照。"""
 import os
 from pathlib import Path
@@ -19,7 +19,7 @@ import toolchain
 import jobcase
 from launchers.linux import bundle_runtime_linux
 
-ENV_SCRIPT = ROOT / "launchers/linux/s2arm_env.sh"
+ENV_SCRIPT = ROOT / "launchers/linux/raynex_env.sh"
 
 
 class SysView:
@@ -38,7 +38,7 @@ def negctl(case):
 
 
 def script_runtime_dirs(text):
-    """s2arm_env.sh 的 PATH 行里随包运行时下的目录（$S2A_RUNTIME/<目录>），按出现顺序"""
+    """raynex_env.sh 的 PATH 行里随包运行时下的目录（$S2A_RUNTIME/<目录>），按出现顺序"""
     line = next(l for l in text.splitlines() if l.startswith('export PATH='))
     return [p[len("$S2A_RUNTIME/"):] for p in line[len('export PATH="'):-1].split(":") if p.startswith("$S2A_RUNTIME/")]
 
@@ -51,7 +51,7 @@ class RuntimeEnv(unittest.TestCase):
                                    S2A_PREBUILT_TOOLS="/opt/S2Arm/Engine/Binaries/Prepare"))
 
     def test_bundled_spirv_cross_first(self):
-        # 出 iPhone 包的引擎带预编 spirv-cross 命令行（launchers/linux/bundle_prepare_ios.py）：同 iOS 版 s2arm_env.sh，放 PATH 最前
+        # 出 iPhone 包的引擎带预编 spirv-cross 命令行（launchers/linux/bundle_prepare_ios.py）：同 iOS 版 raynex_env.sh，放 PATH 最前
         with tempfile.TemporaryDirectory() as t:
             eng = Path(t, "Engine"); (eng / "Binaries/Prepare/spvc/cli/bin").mkdir(parents=True)
             env = core.linux_runtime_env(Path(t, "Runtime"), eng)
@@ -61,7 +61,7 @@ class RuntimeEnv(unittest.TestCase):
             self.assertEqual(core.linux_runtime_env(Path(t, "Runtime"), Path(t, "无"))["PATH"].split(os.pathsep)[0], str(Path(t, "Runtime/python/bin")))
 
     def test_same_path_as_env_script(self):
-        # 作业环境（core.linux_runtime_env）与随包 s2arm_env.sh（启动器起作业先 source）同一份随包目录：两处各写一遍，这里核一致
+        # 作业环境（core.linux_runtime_env）与随包 raynex_env.sh（启动器起作业先 source）同一份随包目录：两处各写一遍，这里核一致
         self.assertEqual(script_runtime_dirs(ENV_SCRIPT.read_text(encoding="utf-8")), ["python/bin", "zstd"])
         self.assertEqual(core.LINUX_RUNTIME_PATH, ["python/bin", "zstd"])
         negctl(self)
@@ -83,8 +83,8 @@ class RuntimeEnv(unittest.TestCase):
         """照启动器的起法（EnvironmentProbe.Arguments 的 /bin/sh 那支）source 一次：路径都从 Runtime 推，PATH 最前是随包 python / zstd。期望手写"""
         with tempfile.TemporaryDirectory() as t:
             app = Path(t, "S2 Arm 应用").resolve(); (app / "Runtime").mkdir(parents=True)
-            (app / "Runtime/s2arm_env.sh").write_text(ENV_SCRIPT.read_text(encoding="utf-8"), encoding="utf-8")
-            p = subprocess.run(["/bin/sh", "-c", '. "$S2A_UI_RUNTIME/s2arm_env.sh" && printf "%s\\n" "$S2A_ENGINE" "$S2A_FONTS" "$S2A_BASH" "$PYTHONNOUSERSITE" "${PYTHONHOME:-无}" "$PATH"'],
+            (app / "Runtime/raynex_env.sh").write_text(ENV_SCRIPT.read_text(encoding="utf-8"), encoding="utf-8")
+            p = subprocess.run(["/bin/sh", "-c", '. "$S2A_UI_RUNTIME/raynex_env.sh" && printf "%s\\n" "$S2A_ENGINE" "$S2A_FONTS" "$S2A_BASH" "$PYTHONNOUSERSITE" "${PYTHONHOME:-无}" "$PATH"'],
                                capture_output=True, text=True, env={"PATH": "/usr/bin:/bin", "PYTHONHOME": "/elsewhere", "S2A_UI_RUNTIME": str(app / "Runtime")})
         self.assertEqual(p.returncode, 0, p.stderr)
         self.assertEqual(p.stdout.splitlines(), [str(app / "Engine"), str(app / "Fonts"), "/bin/bash", "1", "无",
@@ -123,11 +123,11 @@ class BundledPython(unittest.TestCase):
 
 
 class ContextEnv(unittest.TestCase):
-    """Context.env()：Linux 上 resources/Runtime 有 s2arm_env.sh → 随包运行时环境（预编件在引擎里）；没有 → 照旧源码树环境（不设预编件）"""
+    """Context.env()：Linux 上 resources/Runtime 有 raynex_env.sh → 随包运行时环境（预编件在引擎里）；没有 → 照旧源码树环境（不设预编件）"""
     def env(self, root, platform, with_script=True):
         res = root / "app"; (res / "Runtime").mkdir(parents=True, exist_ok=True)
         if with_script:
-            (res / "Runtime/s2arm_env.sh").write_text("", encoding="utf-8")
+            (res / "Runtime/raynex_env.sh").write_text("", encoding="utf-8")
         c = jobcase.fake_context(root, r={"resources": str(res)}, default_developer=None)
         with patch.object(core, "sys", SysView(platform)):
             return core.Context.env(c), res
@@ -140,7 +140,7 @@ class ContextEnv(unittest.TestCase):
             self.assertEqual(env["PATH"].split(os.pathsep)[:2], [str(res / "Runtime/python/bin"), str(res / "Runtime/zstd")])
             self.assertEqual(env["S2A_BASH"], "/bin/bash")
             negctl(self)
-            # 负对照：没有 s2arm_env.sh（源码树）/ 不是 Linux（Mac 上同样布局）→ 不走随包分支、不设预编件
+            # 负对照：没有 raynex_env.sh（源码树）/ 不是 Linux（Mac 上同样布局）→ 不走随包分支、不设预编件
             for platform, script in (("linux", False), ("darwin", True)):
                 with self.subTest(platform=platform, script=script):
                     other, _ = self.env(Path(t, platform + str(script)), platform, script)
@@ -175,7 +175,7 @@ class Reader(unittest.TestCase):
 
 class DarlingCarry(unittest.TestCase):
     """core.carry_darling：Context.env() 清掉 S2A_* 后，导出编排起的子作业、iPhone 出包起的 oneclick_win 都要把随包 Darling 的整组配置带回（给 xcrun）。
-    期望按 tools/darling-metal/xcrun 与 oneclick_win._linux_metal_ready 读的变量手写，环境取自真跑一遍随包 s2arm_env.sh"""
+    期望按 tools/darling-metal/xcrun 与 oneclick_win._linux_metal_ready 读的变量手写，环境取自真跑一遍随包 raynex_env.sh"""
     NEED = ("S2A_DARLING_INSTALL", "S2A_DARLING_ROOT", "S2A_DARLING_PROOT", "S2A_DARLING_GUEST", "S2A_DARLING_BIND",
             "S2A_METAL_TOOLCHAIN", "S2A_METAL_SHIM", "S2A_METAL_BACKEND")
 
@@ -185,7 +185,7 @@ class DarlingCarry(unittest.TestCase):
             (r / "Runtime").mkdir(); (r / "Engine").mkdir(); (r / "darling/bin").mkdir(parents=True)
             for exe in ("darling/bin/darling-run", "darling/proot"):
                 (r / exe).write_text("#!/bin/sh\n"); (r / exe).chmod(0o755)
-            script = ROOT / "launchers/linux/launcher/Runtime/s2arm_env.sh"
+            script = ROOT / "launchers/linux/launcher/Runtime/raynex_env.sh"
             clean = {"PATH": "/usr/bin:/bin", "HOME": t, "S2A_UI_RUNTIME": str(r / "Runtime"), "S2A_UI_ENGINE": str(r / "Engine")}
             out = subprocess.run(["/bin/sh", "-c", f'. "{script}" && env -0'], env=clean, capture_output=True, check=True).stdout
             job = dict(kv.split("=", 1) for kv in out.decode().split("\0") if "=" in kv)

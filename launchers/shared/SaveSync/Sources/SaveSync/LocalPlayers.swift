@@ -1,7 +1,7 @@
 import CryptoKit
 import Foundation
 
-/// 本地玩家（#623，维护者 11-11）：iPhone / iPad 外壳（shell S2ArmShellHost）和 Mac 启动器共用这一份（放在存档共享包里：玩家就是「这是谁的存档」），不依赖界面。
+/// 本地玩家（#623，维护者 11-11）：iPhone / iPad 外壳（shell RaynexShellHost）和 Mac 启动器共用这一份（放在存档共享包里：玩家就是「这是谁的存档」），不依赖界面。
 ///   一台设备几个人轮流玩，游戏库顶部选「谁在玩」，同一款游戏的存档跟着玩家走（同 Switch 选用户），离线、游戏只装一次。
 ///   存在 App 偏好（按本机，不在游戏数据目录里，删游戏不丢）：S2ALocalPlayers = [{uid, name, folder}]（第一项是第一个玩家），S2ALocalPlayer = 当前玩家的 uid。
 ///   起局时 iOS 宿主 ios/settings.m（s2a_ios_local_player）读这两项、Mac 启动器把当前玩家放进 launch 请求（pack/jobs/build.py runtime_env），

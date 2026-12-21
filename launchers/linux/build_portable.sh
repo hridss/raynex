@@ -181,7 +181,7 @@ install -m 644 "$OFL_SRC" launchers/linux/launcher/App/licenses/NotoSansSC-OFL.t
 
 say "发布启动器（AOT）"
 rm -rf "$OUT/launcher"
-dotnet publish launchers/linux/launcher/App/S2Arm.Linux.csproj -c Release -r linux-x64 -o "$OUT/launcher" -v q \
+dotnet publish launchers/linux/launcher/App/Raynex.Linux.csproj -c Release -r linux-x64 -o "$OUT/launcher" -v q \
     -p:S2ArmVersion="$S2A_VER" -p:S2ArmCommit="$S2A_SHA" -p:S2ArmRelease="$S2A_RELEASE"
 mkdir -p "$OUT/launcher/licenses"
 cp -f launchers/linux/launcher/App/licenses/NotoSansSC-OFL.txt "$OUT/launcher/licenses/"
@@ -200,7 +200,7 @@ cp -L /usr/lib64/libplist-2.0.so.3 "$OUT/usbmuxd/lib/"
 cp -L /usr/lib64/libusb-1.0.so.0 "$OUT/usbmuxd/lib/"
 cp -L /usr/lib64/libudev.so.1 "$OUT/usbmuxd/lib/"   # Alma 的 libusb 带 udev 后端；桌面都有，瘦系统用随包的这份
 cp -L /usr/lib64/libgcc_s.so.1 "$OUT/usbmuxd/lib/"
-cp launchers/linux/third_party/usbmuxd/99-s2arm-usbmuxd.rules "$OUT/usbmuxd/"
+cp launchers/linux/third_party/usbmuxd/99-raynex-usbmuxd.rules "$OUT/usbmuxd/"
 cp /tmp/usbmuxd-1.1.1/COPYING.GPLv2 /tmp/usbmuxd-1.1.1/COPYING.GPLv3 "$OUT/usbmuxd/licenses/" 2>/dev/null || true
 # GPLv2 随包二进制要给源码：上游 tarball（60KB）+ 仓库里的补丁就是完整对应源码
 mkdir -p "$OUT/usbmuxd/src"

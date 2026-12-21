@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """通用层零专用配置（#1357）：android/native、native、gfx 的源码里不得出现
-具体游戏包名 `org.s2arm.game.t`。落盘目录必须由 Java 侧按当前应用传入，native 只拼文件名。
+具体游戏包名 `com.hrids.game.t`。落盘目录必须由 Java 侧按当前应用传入，native 只拼文件名。
 
 测试夹具 / 文档里的包名不在本检查范围（那些是契约样例，不是运行时代码）。
 """
@@ -10,7 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 DIRS = ("android/native", "runtime", "ios", "graphics", "translator")
 SUFFIXES = {".c", ".h", ".cc", ".cpp", ".cxx", ".inc", ".s", ".m", ".mm"}
-NEEDLE = "org.s2arm.game.t"
+NEEDLE = "com.hrids.game.t"
 
 
 def main():

@@ -9,10 +9,10 @@ import SwiftUI
 import NXCore
 import NXModel
 import NXLauncher
-import S2ArmAppleAdapter
+import RaynexAppleAdapter
 
 struct ExportSessionView: View {
-    @ObservedObject var model: S2ArmLauncherModel
+    @ObservedObject var model: RaynexLauncherModel
     @ObservedObject var covers: CoverCache
     @EnvironmentObject var loc: Localizer
     let session: JobSession
@@ -572,7 +572,7 @@ struct ExportSessionView: View {
                     Button(x("fix.continue")) { if let game { model.export(game, platforms: [platform], spaceOverride: true) } }.controllerButtonStyle(LauncherSecondaryButtonStyle(prominent: true)).controllerShortcut(.rightTrigger, focused: true)
                 }
                 // 剃刀 M4：出包前不再按前端的环境检查结果挡人；作业因环境缺东西失败时（作业层错误码），这里给环境检查页的入口
-                if let code = outcome.code, S2ArmLauncherModel.environmentCodes.contains(code) {
+                if let code = outcome.code, RaynexLauncherModel.environmentCodes.contains(code) {
                     Button(loc.t("s2arm.env.title")) { model.showEnvironment = true }.controllerButtonStyle(LauncherSecondaryButtonStyle(prominent: true))
                 }
                 if pushFailed {
@@ -584,7 +584,7 @@ struct ExportSessionView: View {
                     Button(x("fail.retry")) { if let game { model.export(game, platforms: [platform]) } }.controllerButtonStyle(LauncherPrimaryButtonStyle(prominent: true)).controllerShortcut(.rightTrigger, focused: true)
                 }
                 Button(copied == platform ? loc.t("s2arm.export.copied") : loc.t("s2arm.export.copyError")) {
-                    let fallback = S2ArmLauncherModel.reportUnavailable(loc.backend(outcome.message), code: outcome.code)
+                    let fallback = RaynexLauncherModel.reportUnavailable(loc.backend(outcome.message), code: outcome.code)
                     Task {
                         await model.copyErrorReport(platform: name, gameID: session.gameID, operations: [Self.reportOperation(platform)], fallback: fallback)
                         copied = platform

@@ -3,7 +3,7 @@
 <!-- Copyright 2026 S2Arm contributors -->
 <!-- 全 App 系统对话框（AlertDialog）的窗口背景：surface #1A1A1C、圆角 16dp、1dp hairline 描边（白 8%）。
      取值逐项对应 iOS 端 shell/Sources/ShellUI/ShellStyle.swift 的 shellCard（cornerRadius 16、strokeBorder hairline 1）
-     与安卓端 org.s2arm.android.ShellStyle.card（fill(SURFACE, dp(16), HAIRLINE, 1)）。
+     与安卓端 com.hrids.android.ShellStyle.card（fill(SURFACE, dp(16), HAIRLINE, 1)）。
      纯色填充、不透明：游戏内对话框盖在游戏画面上不透底。 -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">

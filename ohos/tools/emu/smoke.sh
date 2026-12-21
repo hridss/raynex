@@ -53,7 +53,7 @@ fi
 unsigned="${work}/hap/entry/build/default/outputs/default/entry-default-unsigned.hap"
 signed="${work}/smoke-signed.hap"
 [[ -f "${SCRIPT_DIR}/sign.sh" ]] || die 'Provide ohos/tools/emu/sign.sh, then rerun smoke.sh.'
-bash "${SCRIPT_DIR}/sign.sh" "${unsigned}" "${signed}" org.s2arm.emu.smoke || die 'Signing failed; inspect sign.sh output and retry.'
+bash "${SCRIPT_DIR}/sign.sh" "${unsigned}" "${signed}" com.hrids.emu.smoke || die 'Signing failed; inspect sign.sh output and retry.'
 reachable=$(hdc_t shell echo ok 2>/dev/null | tr -d '\r[:space:]') || reachable=''
 if [[ "${reachable}" != ok ]]; then
     pid=''
@@ -70,14 +70,14 @@ since=$(hdc_t shell date +%Y%m%d%H%M%S | tr -d '\r[:space:]')000
 install_output=$(hdc_t install -r "${signed}") || die 'Install failed; inspect hdc output and retry.'
 printf '%s\n' "${install_output}" | sed 's/^/[emu] /'
 [[ "${install_output}" == *'install bundle successfully'* ]] || die 'Install did not report success; inspect hdc output and retry.'
-hdc_t shell aa force-stop org.s2arm.emu.smoke
+hdc_t shell aa force-stop com.hrids.emu.smoke
 # install -r keeps app data: drop the previous run's result so it cannot be read as this run's.
-hdc_t shell rm -f /data/app/el2/100/base/org.s2arm.emu.smoke/haps/entry/files/smoke.txt
-hdc_t shell aa start -a EntryAbility -b org.s2arm.emu.smoke
+hdc_t shell rm -f /data/app/el2/100/base/com.hrids.emu.smoke/haps/entry/files/smoke.txt
+hdc_t shell aa start -a EntryAbility -b com.hrids.emu.smoke
 start=${SECONDS}
 result=''
 while (( SECONDS - start < 60 )); do
-    contents=$(hdc_t shell cat /data/app/el2/100/base/org.s2arm.emu.smoke/haps/entry/files/smoke.txt 2>/dev/null | tr -d '\r') || contents=''
+    contents=$(hdc_t shell cat /data/app/el2/100/base/com.hrids.emu.smoke/haps/entry/files/smoke.txt 2>/dev/null | tr -d '\r') || contents=''
     result=$(printf '%s\n' "${contents}" | awk '/^RESULT / {print; exit}')
     [[ -z "${result}" ]] || break
     sleep 3
@@ -92,7 +92,7 @@ if [[ -n "${crashes}" ]]; then
         hdc_t shell cat "/data/log/faultlog/faultlogger/${crash}" | awk '/Reason:/ {print "[emu] " $0}' || true
     done <<< "${crashes}"
 fi
-pid=$(hdc_t shell pidof org.s2arm.emu.smoke 2>/dev/null | tr -d '\r' | sed 's/[[:space:]]*$//') || pid=''
+pid=$(hdc_t shell pidof com.hrids.emu.smoke 2>/dev/null | tr -d '\r' | sed 's/[[:space:]]*$//') || pid=''
 alive=0
 if [[ "${pid}" =~ ^[0-9]+([[:space:]][0-9]+)*$ ]]; then
     alive=1

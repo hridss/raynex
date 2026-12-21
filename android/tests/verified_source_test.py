@@ -9,7 +9,7 @@ import tempfile
 from pathlib import Path
 
 ANDROID = Path(__file__).resolve().parents[1]
-JAVA = ANDROID/'app/src/main/java/org/s2arm/android'
+JAVA = ANDROID/'app/src/main/java/com/hrids/android'
 
 
 def main():
@@ -29,7 +29,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix='s2a-verified-source-') as directory:
         out = Path(directory)
         (out / 'classes').mkdir()
-        (out/'NativeBridge.java').write_text('package org.s2arm.android; final class NativeBridge { ' + method + ' ' + admission + ' }\n')
+        (out/'NativeBridge.java').write_text('package com.hrids.android; final class NativeBridge { ' + method + ' ' + admission + ' }\n')
         cpp = r'''
 #include <jni.h>
 #include <cerrno>
@@ -69,9 +69,9 @@ static jclass g_bridge;
 '''
         cpp += callback
         cpp += r'''
-extern "C" JNIEXPORT jint JNICALL Java_org_s2arm_android_VerifiedSourceProbe_read(JNIEnv *env, jclass, jstring path) {
+extern "C" JNIEXPORT jint JNICALL Java_com_hrids_android_VerifiedSourceProbe_read(JNIEnv *env, jclass, jstring path) {
     env->GetJavaVM(&g_vm);
-    if (!g_bridge) g_bridge = static_cast<jclass>(env->NewGlobalRef(env->FindClass("org/s2arm/android/NativeBridge")));
+    if (!g_bridge) g_bridge = static_cast<jclass>(env->NewGlobalRef(env->FindClass("com/hrids/android/NativeBridge")));
     const char *chars = env->GetStringUTFChars(path,nullptr);
     AndroidHost host; host.asset_paths.emplace("main.patched.bin", chars);
     env->ReleaseStringUTFChars(path,chars);
@@ -82,9 +82,9 @@ extern "C" JNIEXPORT jint JNICALL Java_org_s2arm_android_VerifiedSourceProbe_rea
 }
 // 只按名字规则读（NRO 子模块、随包金手指原文 cheat-src.*）：asset_root 空 = 导入的版本目录（game_data）那一支，不登记 asset_paths、不碰 AAssetManager，
 //   路径全由 module_root 拼（0.7.0 起每款一个 APK 那条路要删，起局只剩这一支）
-extern "C" JNIEXPORT jint JNICALL Java_org_s2arm_android_VerifiedSourceProbe_readRule(JNIEnv *env, jclass, jstring root, jstring name) {
+extern "C" JNIEXPORT jint JNICALL Java_com_hrids_android_VerifiedSourceProbe_readRule(JNIEnv *env, jclass, jstring root, jstring name) {
     env->GetJavaVM(&g_vm);
-    if (!g_bridge) g_bridge = static_cast<jclass>(env->NewGlobalRef(env->FindClass("org/s2arm/android/NativeBridge")));
+    if (!g_bridge) g_bridge = static_cast<jclass>(env->NewGlobalRef(env->FindClass("com/hrids/android/NativeBridge")));
     const char *r = env->GetStringUTFChars(root,nullptr), *n = env->GetStringUTFChars(name,nullptr);
     AndroidHost host; host.module_root = r;
     std::string file = n;
@@ -108,8 +108,8 @@ extern "C" JNIEXPORT jint JNICALL Java_org_s2arm_android_VerifiedSourceProbe_rea
                         *[str(JAVA/(name+'.java')) for name in sources],
                         str(ANDROID/'tests/stubs/android/util/Log.java'),str(out/'NativeBridge.java'),
                         str(ANDROID/'tests/GameSessionAdmissionTest.java'),str(ANDROID/'tests/VerifiedSourceProbe.java')],check=True)
-        subprocess.run([str(home/'bin/java'),'-cp',str(out/'classes'),'org.s2arm.android.VerifiedSourceProbe',str(library)],check=True)
-        subprocess.run([str(home/'bin/java'),'-cp',str(out/'classes'),'org.s2arm.android.GameSessionAdmissionTest'],check=True)
+        subprocess.run([str(home/'bin/java'),'-cp',str(out/'classes'),'com.hrids.android.VerifiedSourceProbe',str(library)],check=True)
+        subprocess.run([str(home/'bin/java'),'-cp',str(out/'classes'),'com.hrids.android.GameSessionAdmissionTest'],check=True)
 
 
 if __name__ == '__main__':

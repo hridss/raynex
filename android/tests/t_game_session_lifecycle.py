@@ -2,7 +2,7 @@
 # 门禁手动：真机生命周期测试需已安装的匹配游戏包、私有 revision 与设备租约；设备验收单独运行
 """Layer-2 S0 lifecycle gate. Requires an installed game runtime and privately imported revision.
 
-Build the matching test APK with -Ps2arm.testRunner=org.s2arm.android.GameSessionLifecycleInstrumentation.
+Build the matching test APK with -Ps2arm.testRunner=com.hrids.android.GameSessionLifecycleInstrumentation.
 Never installs/replaces the game APK. Missing device/private inputs is INCOMPLETE (exit 2), never PASS.
 """
 import argparse
@@ -12,7 +12,7 @@ import sys
 import time
 from pathlib import Path
 
-RUNNER = 'org.s2arm.android.GameSessionLifecycleInstrumentation'
+RUNNER = 'com.hrids.android.GameSessionLifecycleInstrumentation'
 
 
 def main():
@@ -49,7 +49,7 @@ def main():
         adb = Adb(a.serial, lease)
 
         def residual():
-            packages = [x[8:].strip() for x in adb.text('pm list packages org.s2arm.game').splitlines() if x.startswith('package:')]
+            packages = [x[8:].strip() for x in adb.text('pm list packages com.hrids.game').splitlines() if x.startswith('package:')]
             packages = sorted(set(packages + [a.package]))
             games = adb.text('pidof ' + ' '.join(x for pkg in packages for x in (pkg, pkg + ':game')), allowed=(0, 1)).strip()
             records = adb.text('pidof screenrecord', allowed=(0, 1)).strip()

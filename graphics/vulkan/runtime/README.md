@@ -89,9 +89,9 @@ backing 事务使用 session 内的单调 ID，维护最后尝试的阶段，分
 ## 拆线程（ThreadedRenderer；外壳缺省关，`auto` / `true` 显式开）
 
 ```sh
-adb shell am start -S -n <application-id>/org.s2arm.android.MainActivity --ez s2arm.threaded_renderer true    # 开
-adb shell am start -S -n <application-id>/org.s2arm.android.MainActivity --ez s2arm.threaded_renderer false   # 关 = 单线程基线
-adb shell am start -S -n <application-id>/org.s2arm.android.MainActivity --es s2arm.threaded_renderer auto    # 按本游戏上局记录
+adb shell am start -S -n <application-id>/com.hrids.android.MainActivity --ez s2arm.threaded_renderer true    # 开
+adb shell am start -S -n <application-id>/com.hrids.android.MainActivity --ez s2arm.threaded_renderer false   # 关 = 单线程基线
+adb shell am start -S -n <application-id>/com.hrids.android.MainActivity --es s2arm.threaded_renderer auto    # 按本游戏上局记录
 ```
 
 外壳每次游戏启动都在宿主创建前经 JNI 显式设 `S2A_ANDROID_THREADED_RENDERER`（`0` | `1` | `auto`）：带 extra 取 extra（`--ez` 布尔，或 `--es`

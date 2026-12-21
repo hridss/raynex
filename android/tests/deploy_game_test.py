@@ -185,7 +185,7 @@ class OwnLinesTest(unittest.TestCase):
             'I/S2Arm   ( 4242): Game installed: test [0100000000ABCDEF] from import/deploy-x')
 
     def test_other_app_refusal_is_ignored(self):
-        kept = deploy_game.own_lines(self.Adb('4242'), 'org.s2arm.game.t0100000000abcdef', self.LOGS)
+        kept = deploy_game.own_lines(self.Adb('4242'), 'com.hrids.game.t0100000000abcdef', self.LOGS)
         self.assertNotIn('refused', kept)
         self.assertIn('Game installed', kept)
 
@@ -218,7 +218,7 @@ class DeployTest(unittest.TestCase):
         self.write_apk(b'code')
         self.signer = patch.object(game_apk, 'apk_signer_sha256', return_value='a' * 64)
         self.signer.start(); self.addCleanup(self.signer.stop)
-        self.identity = patch.object(game_apk, 'apk_identity', return_value=('org.s2arm.game.t0100000000abcdef', 2, False), create=True)
+        self.identity = patch.object(game_apk, 'apk_identity', return_value=('com.hrids.game.t0100000000abcdef', 2, False), create=True)
         self.identity_mock = self.identity.start(); self.addCleanup(self.identity.stop)
 
     def write_apk(self, code):
@@ -251,22 +251,22 @@ class DeployTest(unittest.TestCase):
         self.assertFalse(adb.started)
 
     def test_debug_application_id_is_bound_without_changing_game_identity(self):
-        self.identity_mock.return_value = ('org.s2arm.game.t0100000000abcdef.w2', 2, True)
+        self.identity_mock.return_value = ('com.hrids.game.t0100000000abcdef.w2', 2, True)
         out = self.deploy(FakeAdb())
         artifact = json.loads((out / 'resources/game-build-artifact.json').read_text())
-        self.assertEqual(artifact['apk']['packageName'], 'org.s2arm.game.t0100000000abcdef.w2')
+        self.assertEqual(artifact['apk']['packageName'], 'com.hrids.game.t0100000000abcdef.w2')
         self.assertEqual(artifact['titleId'], TITLE)
         self.assertEqual(artifact['programId'], TITLE)
         self.assertEqual(artifact['modules'][0]['name'], 'main')
         self.assertEqual(artifact['modules'][0]['buildId'], 'b' * 64)
         self.assertEqual(artifact['modules'][0]['image'], 'main.patched.bin')
         self.assertEqual(json.loads((out / 'deployment.json').read_text())['packageName'],
-                         'org.s2arm.game.t0100000000abcdef.w2')
+                         'com.hrids.game.t0100000000abcdef.w2')
 
     def test_suffix_release_or_wrong_title_is_rejected_before_resource_output(self):
-        for package, debug in [('org.s2arm.game.t0100000000abcdef.w2', False),
-                               ('org.s2arm.game.t0100000000000001.w2', True),
-                               ('org.s2arm.game.t0100000000abcdef..w2', True)]:
+        for package, debug in [('com.hrids.game.t0100000000abcdef.w2', False),
+                               ('com.hrids.game.t0100000000000001.w2', True),
+                               ('com.hrids.game.t0100000000abcdef..w2', True)]:
             with self.subTest(package=package, debug=debug):
                 self.identity_mock.return_value = (package, 2, debug)
                 with self.assertRaises((ValueError, SystemExit)):
@@ -286,7 +286,7 @@ class DeployTest(unittest.TestCase):
         self.assertEqual(adb.calls, [])
 
     def test_manifest_version_mismatch_is_rejected(self):
-        self.identity_mock.return_value = ('org.s2arm.game.t0100000000abcdef', 3, False)
+        self.identity_mock.return_value = ('com.hrids.game.t0100000000abcdef', 3, False)
         with self.assertRaises((ValueError, SystemExit)):
             game_apk.resources(self.pack, self.apk, self.root / 'invalid')
 
@@ -469,17 +469,17 @@ class DeployTest(unittest.TestCase):
         install = next(i for i, x in enumerate(adb.calls) if x[0] == 'install')
         self.assertLess(adb.calls.index(('input', 'keyevent', 'KEYCODE_WAKEUP')), install)
         self.assertLess(adb.calls.index(('wm', 'dismiss-keyguard')), install)
-        imports = [x for x in adb.calls if x[:3] == ('am', 'start', '-W') and 'org.s2arm.android.LibraryActivity' in ' '.join(x)]
+        imports = [x for x in adb.calls if x[:3] == ('am', 'start', '-W') and 'com.hrids.android.LibraryActivity' in ' '.join(x)]
         self.assertEqual(len(imports), 1)
-        self.assertIn('org.s2arm.android.IMPORT_RECEIVE', imports[0])
-        self.assertIn(('forward', 'tcp:0', f'localabstract:s2arm-import.org.s2arm.game.t{TITLE.lower()}'), adb.calls)
+        self.assertIn('com.hrids.android.IMPORT_RECEIVE', imports[0])
+        self.assertIn(('forward', 'tcp:0', f'localabstract:s2arm-import.com.hrids.game.t{TITLE.lower()}'), adb.calls)
         self.assertTrue(any(x[:2] == ('forward', '--remove') for x in adb.calls))
         self.assertFalse(any(x[0] == 'push' or '/sdcard' in ' '.join(map(str, x)) for x in adb.calls))
         res = out / 'resources'
         want = {p.relative_to(res).as_posix(): p.read_bytes() for p in res.rglob('*') if p.is_file()}
         self.assertEqual(adb.received, want)
         self.assertTrue(adb.name.startswith('deploy-'))
-        launches = [x for x in adb.calls if x[:3] == ('am', 'start', '-W') and 'org.s2arm.android.MainActivity' in ' '.join(x)]
+        launches = [x for x in adb.calls if x[:3] == ('am', 'start', '-W') and 'com.hrids.android.MainActivity' in ' '.join(x)]
         self.assertEqual(len(launches), 1)
 
     REMOTE = '/storage/emulated/0/Raynex/Games/' + TITLE
@@ -495,7 +495,7 @@ class DeployTest(unittest.TestCase):
         self.assertLess(adb.calls.index(('rm', '-rf', part)), adb.calls.index(pushes[0]))
         self.assertLess(adb.calls.index(pushes[0]), adb.calls.index(('rm', '-rf', self.REMOTE)))
         self.assertLess(adb.calls.index(('rm', '-rf', self.REMOTE)), mv)
-        package = f'org.s2arm.game.t{TITLE.lower()}'
+        package = f'com.hrids.game.t{TITLE.lower()}'
         self.assertIn(('appops', 'set', package, 'MANAGE_EXTERNAL_STORAGE', 'allow'), adb.calls)
         self.assertEqual(adb.in_place, self.REMOTE)
         self.assertEqual(adb.received, {})

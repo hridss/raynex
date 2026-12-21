@@ -1,12 +1,12 @@
-package org.s2arm.android;
+package com.hrids.android;
 
 import java.util.ArrayList;
 import java.util.List;
-import org.s2arm.android.CapProbeVerdict.ArmResult;
-import org.s2arm.android.CapProbeVerdict.Fingerprint;
-import org.s2arm.android.CapProbeVerdict.KnownBad;
-import org.s2arm.android.CapProbeVerdict.Outcome;
-import org.s2arm.android.CapProbeVerdict.Verdict;
+import com.hrids.android.CapProbeVerdict.ArmResult;
+import com.hrids.android.CapProbeVerdict.Fingerprint;
+import com.hrids.android.CapProbeVerdict.KnownBad;
+import com.hrids.android.CapProbeVerdict.Outcome;
+import com.hrids.android.CapProbeVerdict.Verdict;
 
 /**
  * Every gs_occlusion / tess_occlusion verdict branch of the #1456 probe

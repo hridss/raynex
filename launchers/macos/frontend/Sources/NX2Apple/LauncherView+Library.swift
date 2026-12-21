@@ -8,7 +8,7 @@ import UniformTypeIdentifiers
 import NXCore
 import NXModel
 import NXLauncher
-import S2ArmAppleAdapter
+import RaynexAppleAdapter
 
 extension LauncherView {
     var libraryPage: some View {
@@ -327,7 +327,7 @@ private struct MoreMenuRowLabel: View {
 /// 详情区「更新」圆钮（原型 .btn-row）：没做过 iPhone 版不出；做过、没有原因 → 灰色不可点「无需更新」；有原因 → 刷新图标圆钮，悬停说「更新这款」。
 ///   点了不二次确认、按钮当场变进度（不只标题栏）；同款正在出包 / 推送 / 在玩时置灰（作业层同一款不并行做）
 struct HeroUpdateButton: View {
-    @ObservedObject var model: S2ArmLauncherModel
+    @ObservedObject var model: RaynexLauncherModel
     @EnvironmentObject var loc: Localizer
     let game: GameSummary
     private func txt(_ id: String) -> String { BackendText.launcherText(id, language: loc.lang.sharedCode) }
@@ -364,7 +364,7 @@ struct HeroUpdateButton: View {
 
 /// 按钮下的几行：橙色 = 为什么建议更新（对不上几样写几行）；黄色 = 刚做完的这次没做齐的几项（作业层 update_incomplete 原句）；红色 = 没做成的原因
 struct HeroUpdateLines: View {
-    @ObservedObject var model: S2ArmLauncherModel
+    @ObservedObject var model: RaynexLauncherModel
     @EnvironmentObject var loc: Localizer
     let game: GameSummary
     private func txt(_ id: String) -> String { BackendText.launcherText(id, language: loc.lang.sharedCode) }
@@ -378,7 +378,7 @@ struct HeroUpdateLines: View {
     }
 
     @ViewBuilder var body: some View {
-        let reasons = model.updateReasons(game).compactMap(S2ArmLauncherModel.updateReasonKey).reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }   // libGen / shaderMiss 同着色器那句：只写一次
+        let reasons = model.updateReasons(game).compactMap(RaynexLauncherModel.updateReasonKey).reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }   // libGen / shaderMiss 同着色器那句：只写一次
         let run = model.gameUpdate(game)
         let failure = run.flatMap { $0.running ? nil : $0.failure }
         // 更新只改电脑上这份：这款装到过设备的，做完说一句手机上那份要再导一次（不然玩家以为手机上已经是新的）
@@ -447,7 +447,7 @@ struct HeroUpdateLines: View {
 ///   没出过 → 安卓机器人图标；出过、catalog android.update 有项 → 刷新图标 + 下面橙色原因；空 → 灰对勾「无需更新 · 安卓」；
 ///   安卓出包关着 → 不出。点了都走 exportAndroid（点下时现读手机列表，连着唯一一台就接着推）；同款被占着时置灰，悬停说原因（entryBlockKey）
 struct HeroAndroidButton: View {
-    @ObservedObject var model: S2ArmLauncherModel
+    @ObservedObject var model: RaynexLauncherModel
     @EnvironmentObject var loc: Localizer
     let game: GameSummary
     private func txt(_ id: String) -> String { BackendText.launcherText(id, language: loc.lang.sharedCode) }
@@ -484,14 +484,14 @@ struct HeroAndroidButton: View {
 
 /// 安卓「更新这款」下的橙色原因（同 HeroUpdateLines 的原因行）：android.update 有几样写几行，不认识的码不写
 struct HeroAndroidUpdateLines: View {
-    @ObservedObject var model: S2ArmLauncherModel
+    @ObservedObject var model: RaynexLauncherModel
     @EnvironmentObject var loc: Localizer
     let game: GameSummary
     private func txt(_ id: String) -> String { BackendText.launcherText(id, language: loc.lang.sharedCode) }
 
     @ViewBuilder var body: some View {
         if case .update(let codes) = model.androidUpdateButton(game) {
-            let keys = codes.compactMap(S2ArmLauncherModel.androidUpdateReasonKey)
+            let keys = codes.compactMap(RaynexLauncherModel.androidUpdateReasonKey)
             if !keys.isEmpty {
                 VStack(alignment: .leading, spacing: 3) {
                     ForEach(keys, id: \.self) { key in

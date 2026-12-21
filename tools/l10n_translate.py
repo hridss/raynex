@@ -25,7 +25,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SHARED = ROOT / "launchers/shared"
 FRONT = ROOT / "launchers/macos/frontend/l10n"
-TABLE = ROOT / "launchers/macos/adapter/Sources/S2ArmAppleAdapter/Resources/Localizable.json"
+TABLE = ROOT / "launchers/macos/adapter/Sources/RaynexAppleAdapter/Resources/Localizable.json"
 NAMES = {"ja": ("日本語", 3), "es": ("Español", 4), "fr": ("Français", 5)}
 LANGUAGE_NAME = {"ja": "Japanese", "es": "Spanish (neutral, for Spain and Latin America)", "fr": "French"}
 SLOT = re.compile(r"\{\d+\}|%(?:\d+\$)?(?:l{0,2}[dus]|@|\.?\d*f)")
@@ -176,13 +176,13 @@ def translate_all(lang, pairs, model, workers):
 
 
 def main_ios(lang, model, workers):
-    """iOS：宿主字符串表 ios/l10n/<语言>.lproj（S2ArmHost.strings、InfoPlist.strings，从 en.lproj 翻）+ 系统「设置」页 Settings.bundle/<语言>.lproj/Root.strings + 游戏库界面 Localizable.xcstrings 补这门语言缺的条目"""
+    """iOS：宿主字符串表 ios/l10n/<语言>.lproj（RaynexHost.strings、InfoPlist.strings，从 en.lproj 翻）+ 系统「设置」页 Settings.bundle/<语言>.lproj/Root.strings + 游戏库界面 Localizable.xcstrings 补这门语言缺的条目"""
     l10n = ROOT / "ios/l10n"
     xc_path = ROOT / "shell/Sources/ShellUI/Resources/Localizable.xcstrings"
     xc = json.loads(xc_path.read_text(encoding="utf-8"))
     pairs = {}
     tables = {}
-    for name in ("S2ArmHost.strings", "InfoPlist.strings"):
+    for name in ("RaynexHost.strings", "InfoPlist.strings"):
         en = read_strings(l10n / "en.lproj" / name)
         zh = dict(read_strings(l10n / "zh-Hans.lproj" / name))
         tables[name] = en

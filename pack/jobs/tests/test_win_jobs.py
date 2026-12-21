@@ -101,12 +101,12 @@ class RuntimeEnv(unittest.TestCase):
         self.assertEqual(brw.pe_imports(d / "sort.exe"), [], "不是 PE：没有导入")
 
     def test_env_cmd_saves_player_path_before_replacing_it(self):
-        # Metal 工具装在自定义目录、只加进 PATH：s2arm_env.cmd 换 PATH 之前存进 S2A_USER_PATH，作业层按它找（11-09 Windows 出包机实测 #137）
+        # Metal 工具装在自定义目录、只加进 PATH：raynex_env.cmd 换 PATH 之前存进 S2A_USER_PATH，作业层按它找（11-09 Windows 出包机实测 #137）
         import importlib.util
         spec = importlib.util.spec_from_file_location("brw", ROOT / "launchers/windows/bundle_runtime_win.py")
         brw = importlib.util.module_from_spec(spec); spec.loader.exec_module(brw)
         with tempfile.TemporaryDirectory() as d:
-            brw.env_cmd(Path(d)); lines = Path(d, "s2arm_env.cmd").read_text(encoding="utf-8").splitlines()
+            brw.env_cmd(Path(d)); lines = Path(d, "raynex_env.cmd").read_text(encoding="utf-8").splitlines()
         save = lines.index('if not defined S2A_USER_PATH set "S2A_USER_PATH=%PATH%"')
         reset = next(i for i, l in enumerate(lines) if l.startswith('set "PATH='))
         self.assertLess(save, reset)
@@ -160,7 +160,7 @@ class RuntimeEnv(unittest.TestCase):
         spec = importlib.util.spec_from_file_location("brw", ROOT / "launchers/windows/bundle_runtime_win.py")
         brw = importlib.util.module_from_spec(spec); spec.loader.exec_module(brw)
         with tempfile.TemporaryDirectory() as d:
-            brw.env_cmd(Path(d)); raw = Path(d, "s2arm_env.cmd").read_bytes()
+            brw.env_cmd(Path(d)); raw = Path(d, "raynex_env.cmd").read_bytes()
         self.assertEqual([b for b in raw if b > 0x7F], [])
 
     def test_zstd_dir_not_hardcoded(self):
@@ -185,12 +185,12 @@ class RuntimeEnv(unittest.TestCase):
         # 「不写死出包机盘符」由全仓检查 tools/hardcoded_path_lint.py（tests/hardcoded_path_lint_test.sh）管，这里不再单独断言
 
     def test_same_path_as_bundled_env_cmd(self):
-        # 作业环境与随包 s2arm_env.cmd（启动器 / 手工起出包用）同一份 PATH：两处各写一遍，这里核一致
+        # 作业环境与随包 raynex_env.cmd（启动器 / 手工起出包用）同一份 PATH：两处各写一遍，这里核一致
         import importlib.util, ntpath
         spec = importlib.util.spec_from_file_location("brw", ROOT / "launchers/windows/bundle_runtime_win.py")
         brw = importlib.util.module_from_spec(spec); spec.loader.exec_module(brw)
         with tempfile.TemporaryDirectory() as d:
-            brw.env_cmd(Path(d)); text = Path(d, "s2arm_env.cmd").read_text(encoding="utf-8")
+            brw.env_cmd(Path(d)); text = Path(d, "raynex_env.cmd").read_text(encoding="utf-8")
         self.assertIn('set "LC_ALL=C.UTF-8"', text.splitlines())
         line = next(l for l in text.splitlines() if l.startswith('set "PATH='))
         bundled = [x.replace("%S2A_RT%", "") for x in line[len('set "PATH='):-1].split(";") if x.startswith("%S2A_RT%")]

@@ -2,7 +2,7 @@
 # Cross-compile the WP17 V1 probe inside the pinned Android build image (NDK 29.0.14206865, API 35):
 #   build/android-probes/v1_external_memory/v1probe              arm64 executable for adb shell
 #   build/android-probes/v1_external_memory/jniLibs/arm64-v8a/libv1probe.so
-#   build/android-probes/v1_external_memory/apk/outputs/apk/debug/v1probe-debug.apk   (org.s2arm.probe.v1)
+#   build/android-probes/v1_external_memory/apk/outputs/apk/debug/v1probe-debug.apk   (com.hrids.probe.v1)
 #
 #   bash android/probes/v1_external_memory/build.sh          # executable + APK
 #   bash android/probes/v1_external_memory/build.sh exe      # executable only

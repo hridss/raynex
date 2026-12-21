@@ -144,7 +144,7 @@ def main(argv=None) -> int:
     parser.add_argument("--impactor", type=Path, help="ThirdParty/Impactor 目录（只用其中的 plumesign-linux-x86_64；Impactor 的 AppImage 不随包）")
     parser.add_argument("--zstd", type=Path, help="静态 zstd 1.5.7（launchers/linux/build_portable.sh 产出）：换掉 Runtime/zstd/zstd，老发行版不再依赖宿主 glibc")
     parser.add_argument("--ca", type=Path, help="Mozilla CA 证书包（build_portable.sh 产出）：系统没装 ca-certificates 时给 SSL_CERT_FILE 兜底")
-    parser.add_argument("--usbmuxd", type=Path, help="随包 usbmuxd 目录（build_portable.sh 产出：bin/ lib/ 99-s2arm-usbmuxd.rules）：系统没有设备服务时由启动器起在私有 socket")
+    parser.add_argument("--usbmuxd", type=Path, help="随包 usbmuxd 目录（build_portable.sh 产出：bin/ lib/ 99-raynex-usbmuxd.rules）：系统没有设备服务时由启动器起在私有 socket")
     parser.add_argument("--appimage-runtime", type=Path, help="静态 AppImage type2 runtime（AppImage/type2-runtime）：自带 FUSE，不要求宿主 libfuse2")
     parser.add_argument("--appimage", type=Path)
     args = parser.parse_args(argv)
@@ -279,7 +279,7 @@ def main(argv=None) -> int:
     bundle_engine.seal_snapshot(engine, bundle_engine.source_fingerprint(ROOT))
 
     apprun = target / "AppRun"
-    # 界面进程不 source s2arm_env.sh：那里的 LC_ALL=C.UTF-8 会让中文系统首启变英文界面，随包 python 的 PATH 也会漏给界面拉起的外部程序；
+    # 界面进程不 source raynex_env.sh：那里的 LC_ALL=C.UTF-8 会让中文系统首启变英文界面，随包 python 的 PATH 也会漏给界面拉起的外部程序；
     #   作业照旧各自 source（EnvironmentProbe / 作业进程），界面只要知道 Runtime 在哪、能找到一键下载用的 ipsw / 7z
     apprun.write_text('#!/bin/sh\nHERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)\nexport S2A_APPIMAGE_DIR="$HERE"\nexport S2A_UI_RUNTIME="$HERE/Runtime"\n'
                       'export PATH="$HERE/Runtime/tools:$PATH"\nexec "$HERE/S2Arm" "$@"\n', encoding="utf-8")

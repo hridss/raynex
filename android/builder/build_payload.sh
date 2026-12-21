@@ -783,7 +783,7 @@ print(json.dumps({
 PY
 mkdir -p "$work/tool/s2a/Binaries/Android/engine"
 # 出包只取通用 App 的直连编译器身份（package.py --engine 读 identity.json）；通用 App 本体由正式发版签名出，
-#   载荷不带、不改、不重签（两个签名的 org.s2arm.android 会打架，卸载丢存档）。
+#   载荷不带、不改、不重签（两个签名的 com.hrids.android 会打架，卸载丢存档）。
 cp "$S2A_ENGINE/identity.json" "$work/tool/s2a/Binaries/Android/engine/"
 # 引擎目录的 engine.json：adapter.deliver 的出包版本（packed_by）读它（core.engine_commit）。
 # 只写 commit——本仓库没有发版 tag（release_version 空串，displayVersion 写了也是空，launcher 同此）。

@@ -35,7 +35,7 @@ if __name__ == '__main__':
     r = subprocess.run([sys.executable, str(entry)], capture_output=True, text=True)
     assert r.returncode == 2 and 'INCOMPLETE' in r.stdout, 'missing device/private inputs must remain incomplete'
     assert 'GameSessionLifecycleInstrumentation' in entry.read_text(), 'registered entry must invoke the lifecycle runner'
-    instrument = (repo/'android/app/src/androidTest/java/org/s2arm/android/GameSessionLifecycleInstrumentation.java').read_text()
+    instrument = (repo/'android/app/src/androidTest/java/com/hrids/android/GameSessionLifecycleInstrumentation.java').read_text()
     assert instrument.count('play(title);') == 2 and 'getUiAutomation()' in instrument, 'cold/resume must click actual Library Play'
     assert 'backgroundAndResume(context,pid,title,"cold startup",false)' in instrument and 'backgroundAndResume(context,pid,title,"running guest " + cycle,cycle == 1)' in instrument, 'test bootstrap and steady-state Library/HOME background'
     assert 'cycle < 3' in instrument and 'presents(context,pid) >= 30' in instrument, 'repeat steady-state after actual presents'
@@ -45,11 +45,11 @@ if __name__ == '__main__':
     assert 'SessionExitEvidence.select(' in instrument and 'getProcessStateSummary()' in instrument and 'getTimestamp()' in instrument, 'exit selection must bind current PID/start summary/time'
     assert '.get(0)' not in instrument and 'getHistoricalProcessExitReasons(context.getPackageName(),pid,1)' not in instrument, 'a previous same-PID record cannot complete the wait'
     assert 'presents(context,pid) > 0' in instrument and 'presents(context,pid) > before' in instrument, 'worker-accepted is insufficient: real presents must resume'
-    activity = (repo/'android/app/src/main/java/org/s2arm/android/MainActivity.java').read_text()
+    activity = (repo/'android/app/src/main/java/com/hrids/android/MainActivity.java').read_text()
     assert 'lastLifecyclePresent = NativeBridge.gamePresentCount()' in activity and 'count > lastLifecyclePresent' in activity, 'present receipt must observe a new native counter value'
     assert 'setProcessStateSummary(birth.summary())' in activity and 'game-process-' in activity, 'debug lifecycle receipt must bind the exact process birth into exit metadata'
     native = (repo/'android/native/bridge.cpp').read_text()
-    start = native.index('Java_org_s2arm_android_NativeBridge_gamePresentCount(')
+    start = native.index('Java_com_hrids_android_NativeBridge_gamePresentCount(')
     end = native.index('#endif', start)
     body = native[start:end]
     assert body.index('status.last_phase < S2A_RUNTIME_GUEST_RUNNING') < body.index('s2a_android_services_present_count()'), 'diagnostics cannot initialize NativeAOT before native startup'

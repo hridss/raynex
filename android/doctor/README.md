@@ -61,7 +61,7 @@ OpenSSL 检查两个 ELF64/AArch64 库和许可证；Opus / VP8 按原脚本生�
 
 | 执行位置 | 当前脚本是否能直接使用 | 本次实证 / 下一步 |
 |---|---|---|
-| Linux x86_64 / WSL2 x64 | 脚本 SDK `linux-x64` 和 NDK `linux-x86_64` 匹配；仍须依赖齐备 | 2026-10-28 Ubuntu 24.04.5 x86_64 实跑：`nativeaot_host=ok`。只读检查不下载、不安装；缺项时退出 2，总状态不报绿。10-28 那次 WSL2 未跑。APK 构建 / 签名未完成，安装「未测」。详见下方「Linux x64 主机实证」。2026-11-06 WSL2 x64 + Docker（情形 E）：官方 `docker/build.sh` 全流程退出 0，APK 校验与 v2 签名验证通过；`test.sh` CTest 52/54；同日用测试包名 `org.s2arm.android.w2` 在 Redmi 真机安装通过（E4）。详见「WSL2 x64 + Docker 实证」 |
+| Linux x86_64 / WSL2 x64 | 脚本 SDK `linux-x64` 和 NDK `linux-x86_64` 匹配；仍须依赖齐备 | 2026-10-28 Ubuntu 24.04.5 x86_64 实跑：`nativeaot_host=ok`。只读检查不下载、不安装；缺项时退出 2，总状态不报绿。10-28 那次 WSL2 未跑。APK 构建 / 签名未完成，安装「未测」。详见下方「Linux x64 主机实证」。2026-11-06 WSL2 x64 + Docker（情形 E）：官方 `docker/build.sh` 全流程退出 0，APK 校验与 v2 签名验证通过；`test.sh` CTest 52/54；同日用测试包名 `com.hrids.android.w2` 在 Redmi 真机安装通过（E4）。详见「WSL2 x64 + Docker 实证」 |
 | Linux arm64 原生容器 | 不匹配，原脚本下载 x64 SDK、使用 x86_64 NDK | doctor 报 unsupported；不能仅换成 arm64 基础镜像 |
 | Apple Silicon macOS 原生 | 不能直接执行当前 Linux x64 NativeAOT 脚本 | Server M4/macOS 26.2 实查：主机架构不符、无 Docker、缺精确 Linux x64 SDK/runtime；普通 Mac .NET 可运行并不能消除这些缺项 |
 | Apple Silicon + Linux amd64 仿真容器 | 候选路径，必须显式 `--platform linux/amd64`，需要已有可用仿真 | 本次未安装 Docker/未启动服务，**未验证**仿真或 APK 构建。镜像 metadata=amd64 不证明容器可执行/链接成功。优先转交已验证 Linux x64 构建机 |
@@ -303,17 +303,17 @@ docker run --rm --user "$(id -u):$(id -g)" \
 同日下午在真机上补测，只装、不启动、不触屏。设备窗口经协调方批准。
 
 - **设备**：Redmi 22081212G（Android，arm64）。
-- **包**：从 main `7e16121d7` 用 `docker/build.sh -Ps2arm.testAppIdSuffix=.w2 :app:assembleDebug` 出的 debug APK，包名 `org.s2arm.android.w2`（固定测试后缀）。
+- **包**：从 main `7e16121d7` 用 `docker/build.sh -Ps2arm.testAppIdSuffix=.w2 :app:assembleDebug` 出的 debug APK，包名 `com.hrids.android.w2`（固定测试后缀）。
   - SHA-256 `9a9e251c6f04f3ebd9bf9ea2896c9493dc0a84d3109c333e30fb13d39fa8a262`，12169185 字节。
   - `verify-apk.py` 通过；`apksigner` 是 v2，debug 证书。
-- **为什么用测试包名**：机上已有的 `org.s2arm.android` 是另一把 debug 密钥签的（证书 SHA-256 `0977d882…`，本次构建是 `c152fd19…`）。`install -r` 会被拒，要装就得先卸载、丢它的数据，所以没动它。
+- **为什么用测试包名**：机上已有的 `com.hrids.android` 是另一把 debug 密钥签的（证书 SHA-256 `0977d882…`，本次构建是 `c152fd19…`）。`install -r` 会被拒，要装就得先卸载、丢它的数据，所以没动它。
 - **期望**：装上、机上文件与构建产物逐字节一致、包管理器读得到；收尾卸掉，原有包不变。
 - **真结果**：
   - `adb install` 回 Success；
   - 机上 `base.apk` 的 sha256 与上面一致；
   - `dumpsys package` 读到 versionCode 1、`0.1.0-dev`、DEBUGGABLE、v2 签名；
-  - `adb uninstall org.s2arm.android.w2` 回 Success，`pm path` 为空；
-  - 原有 `org.s2arm.android` 的 `base.apk` sha256 前后一致，包数前后都是 397，最后回到桌面。
+  - `adb uninstall com.hrids.android.w2` 回 Success，`pm path` 为空；
+  - 原有 `com.hrids.android` 的 `base.apk` sha256 前后一致，包数前后都是 397，最后回到桌面。
 
 这只证明安装这一步。构建、签名或安装成功，都不能记成「游戏可玩」。
 
@@ -325,7 +325,7 @@ docker run --rm --user "$(id -u):$(id -g)" \
 | 编译 | `docker/build.sh` 与 `test.sh` 都退出 0 | `docker/build.sh` 退出 0；`test.sh` 退出 8（CTest 52/54，两例红原因见 E3） |
 | APK 校验 | arm64-v8a、16 KB 对齐 | 通过（`verify-apk.py`） |
 | 签名 | `apksigner verify` 通过 | 通过（v2，debug 证书） |
-| 安装 | 真机安装 | 通过（测试包名 `org.s2arm.android.w2`，见 E4） |
+| 安装 | 真机安装 | 通过（测试包名 `com.hrids.android.w2`，见 E4） |
 
 ### 口径问题（#1568 已定，#1570 / #1571 已按定的改）
 

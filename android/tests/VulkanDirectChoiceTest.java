@@ -1,4 +1,4 @@
-package org.s2arm.android;
+package com.hrids.android;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -8,7 +8,7 @@ import java.util.regex.Pattern;
 
 /**
  * VulkanDirectChoice（#274）：intent 取值三态、错值拒绝、缺省不是手动直连，取值与 native direct_choice.h 同值。
- * 用法：java org.s2arm.android.VulkanDirectChoiceTest <android/native/direct_choice.h>
+ * 用法：java com.hrids.android.VulkanDirectChoiceTest <android/native/direct_choice.h>
  */
 public final class VulkanDirectChoiceTest {
     private static void check(boolean condition, String what) {

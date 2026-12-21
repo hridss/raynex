@@ -36,7 +36,7 @@ spec = importlib.util.spec_from_file_location("run_game", ANDROID / "tools" / "r
 run_game = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(run_game)
 
-PKG = "org.s2arm.game.t0123456789abcdef"
+PKG = "com.hrids.game.t0123456789abcdef"
 SERIAL = "TESTSERIAL01"
 FIELDS = ("boot_us", "status", "current_ua", "voltage_uv", "energy_uwh", "charge_uah",
           "temp_tenths_c", "source", "ac_powered", "usb_powered", "wireless_powered",
@@ -551,7 +551,7 @@ if cmd == "shell":
             fail("cat: /proc/stat: Permission denied")
         # starttime（开机 jiffies）：出生 = 当前 uptime - birth_lag（缺省 2s 前起）
         ticks = int(st["uptime_us"] / 1e6 * 100) - st.get("birth_lag_ticks", 200)
-        out("4242 (org.s2arm.game) S " + " ".join(["0"] * 18) + f" {ticks}\\n"); sys.exit(0)
+        out("4242 (com.hrids.game) S " + " ".join(["0"] * 18) + f" {ticks}\\n"); sys.exit(0)
     if c == "getprop":
         if len(sh) == 1 or sh[1:] == ["-T"]:
             import fcntl
@@ -2629,7 +2629,7 @@ class RunGameTest(unittest.TestCase):
 
     def test_checkpoint_wrong_package(self):
         """包名不符：meta.package 与本局包不同 → 拒（装错检查点比不装更糟）。"""
-        cp = self._checkpoint(meta_extra={"package": "org.s2arm.game.t9999999999999999"})
+        cp = self._checkpoint(meta_extra={"package": "com.hrids.game.t9999999999999999"})
         _, out, _ = self.run_tool(argv=["--checkpoint", str(cp)], out_name="out_wpkg")
         man = json.loads((out / "run-manifest.json").read_text())
         self.assertIn("与本局", man["reason"], man["reason"])

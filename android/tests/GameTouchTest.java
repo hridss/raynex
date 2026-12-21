@@ -1,4 +1,4 @@
-package org.s2arm.android;
+package com.hrids.android;
 
 /** Exercises the actual routing state and transport snapshots without an Android runtime. */
 public final class GameTouchTest {

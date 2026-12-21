@@ -12,7 +12,7 @@
                   「放这里导入」文件夹并拉起 App（push_to_phone）。不再出、也不再装每款一个的 APK。
                   带 installSerial 时，上次出的两件套还在、输入（选中原件 / 出包版本 / 预编引擎 / S 级优化 / 横图）与记录（交付文件夹 .android_export.json）
                   逐项相同、两个文件大小与修改时间没变 → 只推送，结果带 reused=True
-通用 App（org.s2arm.android）随发版单独出、发版钥签；玩家电脑不需要 Gradle / NDK / JDK。直连描述符要的通用 App 编译器身份随引擎发
+通用 App（com.hrids.android）随发版单独出、发版钥签；玩家电脑不需要 Gradle / NDK / JDK。直连描述符要的通用 App 编译器身份随引擎发
 （<引擎>/Binaries/Android/engine/identity.json，android/tools/engine_template.py 产出）；引擎里没带就由 package.py 从已提交源码现算（开发树）。
 
 adb：Android SDK 里有就用它，没有就从 Google 官方地址下载 platform-tools 放进 ~/.raynex/android/platform-tools（只下一次，tools/shared_paths.tsv 登记）。
@@ -239,7 +239,7 @@ def phone_games(adb, serial, library):
     return dict(appInstalled=installed, appVersion=version, games=sorted(games, key=lambda g: g["gameId"]))
 
 
-APP_PACKAGE = "org.s2arm.android"   # 通用 S2Arm 安卓 App 的包名
+APP_PACKAGE = "com.hrids.android"   # 通用 S2Arm 安卓 App 的包名
 IMPORT_DIR = f"/sdcard/Android/media/{APP_PACKAGE}/放这里导入"   # App 扫的导入文件夹（getExternalMediaDirs()[0]/放这里导入/，App 读写免权限）  # 非玩家句
 INSTALL_REASONS = ("unauthorized", "offline", "storage", "app_missing", "stalled", "adb_missing", "other")   # android_install_failed 的 facts.reason
 #   adb_missing：推送那一步拿不到 adb（下载失败、锁等超时），不经 install_reason 按原文判，build_job 直接给；前端认不出时按 other

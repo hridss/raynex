@@ -1,4 +1,4 @@
-package org.s2arm.android;
+package com.hrids.android;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
@@ -26,9 +26,9 @@ public final class ImportFolderTest {
     public static void main(String[] args) throws IOException {
         Path tmp = Files.createTempDirectory("s2a-import-folder");
         // ①
-        File root = new File("/storage/emulated/0"), media = new File(root, "Android/media/org.s2arm.android");
-        eq(ImportFolder.shown(media, root, "org.s2arm.android"), "Android/media/org.s2arm.android/放这里导入", "位置：存储根下写相对路径");
-        eq(ImportFolder.shown(null, root, "org.s2arm.android"), "Android/media/org.s2arm.android/放这里导入", "位置：media 拿不到按包名写约定位置");
+        File root = new File("/storage/emulated/0"), media = new File(root, "Android/media/com.hrids.android");
+        eq(ImportFolder.shown(media, root, "com.hrids.android"), "Android/media/com.hrids.android/放这里导入", "位置：存储根下写相对路径");
+        eq(ImportFolder.shown(null, root, "com.hrids.android"), "Android/media/com.hrids.android/放这里导入", "位置：media 拿不到按包名写约定位置");
         eq(ImportFolder.shown(new File("/storage/ABCD-1234/Android/media/x"), root, "x"), "/storage/ABCD-1234/Android/media/x/放这里导入",
             "位置：不在存储根下（SD 卡）给绝对路径");
         // ②

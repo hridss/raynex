@@ -117,7 +117,7 @@ def _reg_values():
 
 def metal_search(environ=None, reg=None):
     """按优先级列出找 metal.exe 的每一处：[(来源, metal.exe 路径或 None, 找到?)]。显式 S2A_METAL_BIN 只列它一处（显式配置无效时不另选一份）。
-    其余依次：玩家手动指定的文件夹（S2A_METAL_PICKED）→ 启动器启动时的 PATH（随包 s2arm_env.cmd 换 PATH 前存进 S2A_USER_PATH）→ 注册表里现在的 PATH（装完没重启启动器）→
+    其余依次：玩家手动指定的文件夹（S2A_METAL_PICKED）→ 启动器启动时的 PATH（随包 raynex_env.cmd 换 PATH 前存进 S2A_USER_PATH）→ 注册表里现在的 PATH（装完没重启启动器）→
     官方安装器卸载登记的安装目录（改过安装目录）→ 官方默认目录（%ProgramW6432% / %ProgramFiles%，系统不在 C 盘也认）。
     「复制错误摘要」带上这张表，玩家一贴就知道哪一处没找到。reg：单测注入 (paths, homes)"""
     e = os.environ if environ is None else environ
@@ -757,7 +757,7 @@ def built_lib(run, out):
 
 
 def _linux_metal_ready():
-    """Linux 离线着色器：Darling + Apple Metal 工具链是否就绪（s2arm_env.sh / LinuxHost 会设这些变量）。
+    """Linux 离线着色器：Darling + Apple Metal 工具链是否就绪（raynex_env.sh / LinuxHost 会设这些变量）。
     工具链在、但件不是钉死版本（旧版 / 手拼混装）→ 抛 Fail 写明哪件什么版本，不当「没装」静默出无着色器包；
     核过的目录写回 S2A_METAL_TOOLCHAIN，出包子进程与 xcrun 垫片只用这一份"""
     if os.environ.get('S2A_METAL_BACKEND') != 'darling':

@@ -18,7 +18,7 @@ import library  # noqa: E402
 from core import Failure  # noqa: E402
 
 DUMPSYS = """Packages:
-  Package [org.s2arm.android] (1a2b3c):
+  Package [com.hrids.android] (1a2b3c):
     versionCode=7020 minSdk=34 targetSdk=35
     versionName=0.1.0-dev
 """
@@ -29,7 +29,7 @@ class AppVersion(unittest.TestCase):
         with patch.object(android_export, "_adb", return_value=(0, DUMPSYS)) as adb:
             self.assertEqual(android_export.app_version("adb", "S1", timeout=10), ("0.1.0-dev", 7020))
         self.assertEqual(adb.call_args.kwargs["timeout"], 10)
-        self.assertEqual(adb.call_args.args[2:], ("shell", "dumpsys", "package", "org.s2arm.android"))
+        self.assertEqual(adb.call_args.args[2:], ("shell", "dumpsys", "package", "com.hrids.android"))
 
     def test_adb_error_gives_none(self):
         with patch.object(android_export, "_adb", return_value=(1, "adb 超时")):

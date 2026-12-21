@@ -57,8 +57,8 @@ def main():
         # Both real bridge modes must compile, including game-only paths.
         # This catches declarations hidden behind the diagnostic preprocessor guard.
         run([sys.executable, ANDROID / 'native/jni_abi.py', '--header', temp / 's2a_jni_abi.h',
-             ANDROID / 'app/src/main/java/org/s2arm/android/NativeBridge.java',
-             ANDROID / 'app/src/main/java/org/s2arm/android/TouchInputBridge.java'])
+             ANDROID / 'app/src/main/java/com/hrids/android/NativeBridge.java',
+             ANDROID / 'app/src/main/java/com/hrids/android/TouchInputBridge.java'])
         bridge_flags = ['-std=gnu++17', '-DS2A_CS_STATIC=1', '-DVK_USE_PLATFORM_ANDROID_KHR',
                         '-I', temp, '-I', ROOT, '-I', ROOT / 'runtime/src',
                         '-I', ROOT / 'runtime/include', '-I', ANDROID / 'native',

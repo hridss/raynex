@@ -204,7 +204,7 @@ PROBE_LOG_MAX = 256 * 1024
 
 def probe_failed_note(c, rc, why, raw, seconds):
     """设备探测读不到设备列表时记一行（#2715：玩家处偶发读不到、维护者环境没复现）：时间、devicectl 退出码、耗时、原因、devicectl 原文前 400 字。
-    启动器连续读不到清空设备列表时在同一个文件补一行汇总（S2ArmLauncherModel.refreshTargets）。超过 256 KB 换一份（上一份改名 device-probe-old.log，诊断包照收）。写不了不影响探测"""
+    启动器连续读不到清空设备列表时在同一个文件补一行汇总（RaynexLauncherModel.refreshTargets）。超过 256 KB 换一份（上一份改名 device-probe-old.log，诊断包照收）。写不了不影响探测"""
     try:
         path = c.logs / PROBE_LOG
         if path.exists() and path.stat().st_size > PROBE_LOG_MAX:

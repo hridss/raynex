@@ -133,7 +133,7 @@ struct ControllerFaceMapping: Equatable {
             try data.write(to: fileURL, options: .atomic)
             sharedMapping = shared; nintendoMapping = nintendo; problem = nil
             if fileURL == PlayerAssignment.orderFileURL.deletingPathExtension().appendingPathExtension("face.json") {
-                DistributedNotificationCenter.default().postNotificationName(.init("org.s2arm.controller-face-map.changed"), object: nil,
+                DistributedNotificationCenter.default().postNotificationName(.init("com.hrids.controller-face-map.changed"), object: nil,
                     userInfo: nil, deliverImmediately: true)
             }
         } catch { problem = error.localizedDescription }

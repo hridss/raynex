@@ -141,14 +141,14 @@ class W6AccountTest(unittest.TestCase):
 statsStart = 100
 statsEnd = 160
 totalFrames = 190
-layerName = e1426d8 SurfaceView[org.s2arm.game.t01001b300b9be000/org.s2arm.android.GameActivity](BLAST)#1
+layerName = e1426d8 SurfaceView[com.hrids.game.t01001b300b9be000/com.hrids.android.GameActivity](BLAST)#1
 totalFrames = 100
 droppedFrames = 1
 averageFPS = 59.500
 present2present histogram is as below:
 16ms=90 24ms=8 33ms=2
 """
-        sf = self.tool.parse_sf_timestats(dump, 'org.s2arm.game.t01001b300b9be000')
+        sf = self.tool.parse_sf_timestats(dump, 'com.hrids.game.t01001b300b9be000')
         self.assertTrue(sf['available'])
         self.assertEqual(sf['windowSeconds'], 60)
         self.assertEqual(sf['frames'], 100)
@@ -161,7 +161,7 @@ present2present histogram is as below:
 
     def test_sf_delta_matches_log_window(self):
         before = """SurfaceFlinger TimeStats:
-layerName = abc SurfaceView[org.s2arm.game.t01001b300b9be000/org.s2arm.android.GameActivity](BLAST)#1
+layerName = abc SurfaceView[com.hrids.game.t01001b300b9be000/com.hrids.android.GameActivity](BLAST)#1
 totalFrames = 100
 droppedFrames = 0
 averageFPS = 60.0
@@ -169,14 +169,14 @@ present2present histogram is as below:
 16ms=90 24ms=10
 """
         after = """SurfaceFlinger TimeStats:
-layerName = abc SurfaceView[org.s2arm.game.t01001b300b9be000/org.s2arm.android.GameActivity](BLAST)#1
+layerName = abc SurfaceView[com.hrids.game.t01001b300b9be000/com.hrids.android.GameActivity](BLAST)#1
 totalFrames = 200
 droppedFrames = 1
 averageFPS = 60.0
 present2present histogram is as below:
 16ms=150 24ms=40 33ms=10
 """
-        sf = self.tool.parse_sf_delta(before, after, 'org.s2arm.game.t01001b300b9be000', 10)
+        sf = self.tool.parse_sf_delta(before, after, 'com.hrids.game.t01001b300b9be000', 10)
         self.assertTrue(sf['available'])
         self.assertEqual(sf['frames'], 100)
         self.assertAlmostEqual(sf['fps'], 10.0)
@@ -189,10 +189,10 @@ present2present histogram is as below:
         # clear 后第一次 dump 还没建出 layer：同 statsStart 时基线按 0，after 就是窗口。
         before = 'SurfaceFlinger TimeStats:\nstatsStart = 1\nstatsEnd = 1\ntotalFrames = 2\n'
         after = ('SurfaceFlinger TimeStats:\nstatsStart = 1\nstatsEnd = 11\n'
-                 'layerName = abc SurfaceView[org.s2arm.game.x](BLAST)#1\n'
+                 'layerName = abc SurfaceView[com.hrids.game.x](BLAST)#1\n'
                  'totalFrames = 100\ndroppedFrames = 0\n'
                  'present2present histogram is as below:\n16ms=100\n')
-        sf = self.tool.parse_sf_delta(before, after, 'org.s2arm.game.x', 10)
+        sf = self.tool.parse_sf_delta(before, after, 'com.hrids.game.x', 10)
         self.assertTrue(sf['available'])
         self.assertEqual(sf['frames'], 100)
         self.assertAlmostEqual(sf['fps'], 10.0)
@@ -200,11 +200,11 @@ present2present histogram is as below:
     def test_sf_delta_layer_change_is_unavailable(self):
         before = 'layerName = one\ntotalFrames = 1\npresent2present histogram is as below:\n16ms=1\n'
         after = 'layerName = two\ntotalFrames = 2\npresent2present histogram is as below:\n16ms=2\n'
-        sf = self.tool.parse_sf_delta(before, after, 'org.s2arm.game.x', 10)
+        sf = self.tool.parse_sf_delta(before, after, 'com.hrids.game.x', 10)
         self.assertFalse(sf['available'])
 
     def test_sf_timestats_missing_layer_is_unavailable(self):
-        sf = self.tool.parse_sf_timestats('statsStart = 1\nstatsEnd = 2\n', 'org.s2arm.game.x')
+        sf = self.tool.parse_sf_timestats('statsStart = 1\nstatsEnd = 2\n', 'com.hrids.game.x')
         self.assertFalse(sf['available'])
 
     def test_restart_breaks_pid_consistency(self):

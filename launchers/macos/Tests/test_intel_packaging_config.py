@@ -88,14 +88,14 @@ class IntelPackagingConfigTest(unittest.TestCase):
         text = (ROOT / "runtime/build.mk").read_text()
         self.assertIn('uname -m', text)
         self.assertIn('swift build --disable-sandbox', text)
-        self.assertIn('-force_load,$(SHELLUI_PRODUCTS)/libS2ArmShellHost.a', text)
-        self.assertIn('xcodebuild -quiet -scheme S2ArmShellHost', text)   # arm64 仍走原路径
+        self.assertIn('-force_load,$(SHELLUI_PRODUCTS)/libRaynexShellHost.a', text)
+        self.assertIn('xcodebuild -quiet -scheme RaynexShellHost', text)   # arm64 仍走原路径
 
     def test_intel_swift_build_marks_uikit_version_unknown(self):
         """swift build --sdk 下 UIKit 的 _underlyingVersion 被忽略（警告 #ModuleVersionMissing），
         上游按 9127.0.85 判 iOS 27.1 的条件会误成立；Intel 路径必须显式打标记关掉那段覆盖。"""
         mk = (ROOT / "runtime/build.mk").read_text()
-        swift = (ROOT / "shell/Sources/S2ArmShellHost/S2ArmShellHostView.swift").read_text()
+        swift = (ROOT / "shell/Sources/RaynexShellHost/RaynexShellHostView.swift").read_text()
         self.assertIn('-DS2A_UIKIT_VERSION_UNKNOWN', mk)
         self.assertIn('!S2A_UIKIT_VERSION_UNKNOWN', swift)
 

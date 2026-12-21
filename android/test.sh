@@ -65,19 +65,19 @@ fi
 # Audio focus policy: lifecycle, denial and late callbacks without Android hardware.
 s2a_gate_step mkdir -p "$out/java"
 s2a_gate_step javac -encoding UTF-8 -d "$out/java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/AudioFocusPolicy.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/AudioFocusPolicy.java" \
     "$android_dir/tests/AudioFocusPolicyTest.java"
-s2a_gate_step java -ea -cp "$out/java" org.s2arm.android.AudioFocusPolicyTest
+s2a_gate_step java -ea -cp "$out/java" com.hrids.android.AudioFocusPolicyTest
 # Private files documents provider: path resolution, hidden keys/ and symlink escape (same java.nio code the device provider uses).
 s2a_gate_step javac -encoding UTF-8 -d "$out/java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/PrivateFilesAccess.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/PrivateFilesAccess.java" \
     "$android_dir/tests/PrivateFilesAccessTest.java"
-s2a_gate_step java -ea -cp "$out/java" org.s2arm.android.PrivateFilesAccessTest
+s2a_gate_step java -ea -cp "$out/java" com.hrids.android.PrivateFilesAccessTest
 # 游戏内返回键防误触状态机（2 秒窗口 / 边界 / 超时重武装 / reset / 时钟回拨保护）
 s2a_gate_step javac -encoding UTF-8 -d "$out/java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/BackExitGuard.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/BackExitGuard.java" \
     "$android_dir/tests/BackExitGuardTest.java"
-s2a_gate_step java -ea -cp "$out/java" org.s2arm.android.BackExitGuardTest
+s2a_gate_step java -ea -cp "$out/java" com.hrids.android.BackExitGuardTest
 # Session marker / guest-disk backing: synthetic temporary dirs only; never reads logs.
 s2a_gate_step bash "$android_dir/tests/diagnostics/run.sh"
 # Capacity selection is shared by the production Android host implementation.
@@ -199,60 +199,60 @@ s2a_gate_step "$PY" "$android_dir/tests/debug_gate_test.py"
 s2a_gate_step "$PY" "$android_dir/tests/common_layer_no_package_test.py"
 s2a_gate_step mkdir -p "$out/java"
 s2a_gate_step javac -encoding UTF-8 -Xlint:all -Werror -d "$out/java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/LanDiscoverySession.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/LanDiscoverySession.java" \
     "$android_dir/tests/LanDiscoverySessionTest.java"
-s2a_gate_step java -cp "$out/java" org.s2arm.android.LanDiscoverySessionTest
+s2a_gate_step java -cp "$out/java" com.hrids.android.LanDiscoverySessionTest
 s2a_gate_step "$PY" "$android_dir/tests/lan_discovery_browser_test.py"
 s2a_gate_step "$PY" "$android_dir/tests/lan_discovery_publisher_test.py"
 s2a_gate_step "$PY" "$android_dir/tests/lan_discovery_jni_test.py"
 s2a_gate_step "$PY" "$android_dir/tests/lan_discovery_provider_test.py"
 # Pure screenshot pixel contract uses the same JDK 17; no SDK/native/Skia dependency.
 s2a_gate_step javac -encoding UTF-8 -d "$out/java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/CapturePixels.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/CapturePixels.java" \
     "$android_dir/tests/capture/CapturePixelsTest.java"
-s2a_gate_step java -cp "$out/java" org.s2arm.android.CapturePixelsTest
+s2a_gate_step java -cp "$out/java" com.hrids.android.CapturePixelsTest
 s2a_gate_step javac -encoding UTF-8 -d "$out/java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/ThreadedRendererConfig.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/ThreadedRendererConfig.java" \
     "$android_dir/tests/ThreadedRendererConfigTest.java"
-s2a_gate_step java -cp "$out/java" org.s2arm.android.ThreadedRendererConfigTest
+s2a_gate_step java -cp "$out/java" com.hrids.android.ThreadedRendererConfigTest
 # Exercise the production keyboard lifecycle against a controllable host UI.
 s2a_gate_step mkdir -p "$out/host-keyboard"
 s2a_gate_step javac -encoding UTF-8 -d "$out/host-keyboard" \
     "$android_dir"/tests/host_keyboard_stubs/android/{app,os,text,view,widget,util}/*.java \
     "$android_dir"/tests/host_keyboard_stubs/org/{json,s2arm/android}/*.java \
-    "$android_dir/app/src/main/java/org/s2arm/android/HostKeyboard.java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/LegacyTextInput.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/HostKeyboard.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/LegacyTextInput.java" \
     "$android_dir/tests/HostKeyboardLifecycleTest.java" \
     "$android_dir/tests/LegacyTextInputTest.java"
-s2a_gate_step java -cp "$out/host-keyboard" org.s2arm.android.HostKeyboardLifecycleTest
-s2a_gate_step java -cp "$out/host-keyboard" org.s2arm.android.LegacyTextInputTest
+s2a_gate_step java -cp "$out/host-keyboard" com.hrids.android.HostKeyboardLifecycleTest
+s2a_gate_step java -cp "$out/host-keyboard" com.hrids.android.LegacyTextInputTest
 # #1456 capprobe：判定合同 + 缓存编排（known-bad / inconclusive 固化 / runtime-lost 回写 / 保留上限）。
 # CapProbe 引用 NativeBridge，宿主编译用 tests/stubs 里的替身。
 s2a_gate_step javac -encoding UTF-8 -d "$out/java" \
-    "$android_dir/tests/stubs/org/s2arm/android/NativeBridge.java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/CapProbeVerdict.java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/CapProbe.java" \
+    "$android_dir/tests/stubs/com/hrids/android/NativeBridge.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/CapProbeVerdict.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/CapProbe.java" \
     "$android_dir/tests/CapProbeVerdictTest.java" \
     "$android_dir/tests/CapProbeStoreTest.java"
-s2a_gate_step java -cp "$out/java" org.s2arm.android.CapProbeVerdictTest
-s2a_gate_step java -cp "$out/java" org.s2arm.android.CapProbeStoreTest
+s2a_gate_step java -cp "$out/java" com.hrids.android.CapProbeVerdictTest
+s2a_gate_step java -cp "$out/java" com.hrids.android.CapProbeStoreTest
 # 设备端出包的 glibc 执行层（宿主 JDK，无设备）：PackEnv 路径 / 变量 / 缺文件报全；GlibcProcess 的跳板 argv、继承 LD_* 清理、
 #   假 linker 脚本真起进程（逐行回调、退出码），假 /proc 认顶层并按进程组（跳板 setsid）先停再杀。AndroidSignals 用 android.system，不在这里编
 #   PackPayload / Tar：宿主 tar 两种格式的环境包解包、越界负对照、戳记与重建（修补按序、出错不写戳记）、guest 变量
 s2a_gate_step javac -encoding UTF-8 -Xlint:all -Werror -d "$out/java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/pack/PackEnv.java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/pack/ProcTree.java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/pack/GlibcProcess.java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/pack/Tar.java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/pack/PackPayload.java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/Streams.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/pack/PackEnv.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/pack/ProcTree.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/pack/GlibcProcess.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/pack/Tar.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/pack/PackPayload.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/Streams.java" \
     "$android_dir/tests/stubs/android/os/Build.java" \
     "$android_dir/tests/pack/PackEnvTest.java" \
     "$android_dir/tests/pack/GlibcProcessTest.java" \
     "$android_dir/tests/pack/PackPayloadTest.java"
-s2a_gate_step java -cp "$out/java" org.s2arm.android.pack.PackEnvTest
-s2a_gate_step java -cp "$out/java" org.s2arm.android.pack.GlibcProcessTest
-s2a_gate_step java -cp "$out/java" org.s2arm.android.pack.PackPayloadTest
+s2a_gate_step java -cp "$out/java" com.hrids.android.pack.PackEnvTest
+s2a_gate_step java -cp "$out/java" com.hrids.android.pack.GlibcProcessTest
+s2a_gate_step java -cp "$out/java" com.hrids.android.pack.PackPayloadTest
 # 出包 execve 垫片的改写判定（include 垫片源码，最终 exec / spawn 换成记录桩）：bionic 目标剥掉 glibc 预载原样 exec，
 #   glibc 目标照旧走跳板，静态 ELF / 没设 S2A_LDSO 不动。垫片只在 glibc 上编得过：只在 Linux 跑，macOS 由 Linux 门禁执行
 if [ "$(uname -s)" = Linux ]; then
@@ -293,21 +293,21 @@ s2a_gate_step "${CC:-cc}" -std=gnu11 -Wall -Wextra -Werror -D__ANDROID__ \
 s2a_gate_step "$out/gs-path-test-debug"
 s2a_gate_step "$out/gs-path-test-release"
 s2a_gate_step javac -encoding UTF-8 -d "$out/java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/GamepadState.java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/PadFace.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/GamepadState.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/PadFace.java" \
     "$android_dir/tests/GamepadStateTest.java"
-s2a_gate_step java -cp "$out/java" org.s2arm.android.GamepadStateTest
+s2a_gate_step java -cp "$out/java" com.hrids.android.GamepadStateTest
 # 手柄四键布局（PadFace，#528 第 10 项）：预设同 Mac、改键对调、位置、文案对 Mac l10n；逐值对共用头 s2a_pad_face.h（C 程序当参照，含负对照）
 s2a_gate_step javac -encoding UTF-8 -d "$out/java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/PadFace.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/PadFace.java" \
     "$android_dir/tests/PadFaceTest.java"
-s2a_gate_step java -cp "$out/java" org.s2arm.android.PadFaceTest "$android_dir/app/src/main/res" "$android_dir/../launchers/macos/frontend/l10n"
+s2a_gate_step java -cp "$out/java" com.hrids.android.PadFaceTest "$android_dir/app/src/main/res" "$android_dir/../launchers/macos/frontend/l10n"
 s2a_gate_step "$PY" "$android_dir/tests/pad_face_reference_test.py"
 # Vulkan 款直连三态（#274）：intent 取值、缺省不是手动直连、与 native direct_choice.h 同值
 s2a_gate_step javac -encoding UTF-8 -d "$out/java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/VulkanDirectChoice.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/VulkanDirectChoice.java" \
     "$android_dir/tests/VulkanDirectChoiceTest.java"
-s2a_gate_step java -cp "$out/java" org.s2arm.android.VulkanDirectChoiceTest "$android_dir/native/direct_choice.h"
+s2a_gate_step java -cp "$out/java" com.hrids.android.VulkanDirectChoiceTest "$android_dir/native/direct_choice.h"
 s2a_gate_step bash "$android_dir/tests/exit_order_test.sh"
 # 面板 / 游戏内返回键（12-05）：游戏库面板返回 / 「✕ 关闭」/ 遮罩同一入口收起并注销回调；编辑按键时返回只取消编辑；两页清单都声明返回回调
 s2a_gate_step "$PY" "$android_dir/tests/panel_back_test.py"
@@ -317,35 +317,35 @@ s2a_gate_step "$PY" "$android_dir/tests/save_atomic_probe_test.py" --out "$out/s
 # A0 端到端（合成包 → 改写器 → stage_a0 → current.json → 契约校验 → BootContract）：要 lz4 / capstone（用门禁同一个 ${PY}）+ JDK
 PY="$PY" s2a_gate_step bash "$android_dir/tests/stage_a0_test.sh"
 s2a_gate_step javac -encoding UTF-8 -d "$out/java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/GameTouch.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/GameTouch.java" \
     "$android_dir/tests/GameTouchTest.java"
-s2a_gate_step java -cp "$out/java" org.s2arm.android.GameTouchTest
+s2a_gate_step java -cp "$out/java" com.hrids.android.GameTouchTest
 s2a_gate_step javac -encoding UTF-8 -d "$out/java" -cp "$out/java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/ThreadedRendererConfig.java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/Json.java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/TouchLayout.java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/TouchPad.java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/TouchLayoutStore.java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/TouchRouting.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/ThreadedRendererConfig.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/Json.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/TouchLayout.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/TouchPad.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/TouchLayoutStore.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/TouchRouting.java" \
     "$android_dir/tests/TouchPadTest.java" \
     "$android_dir/tests/TouchPadDpadEdgeTest.java" \
     "$android_dir/tests/TouchRoutingTest.java"
-s2a_gate_step java -cp "$out/java" org.s2arm.android.TouchPadTest "$repo_dir/ios/layouts/classic-reference.json" \
+s2a_gate_step java -cp "$out/java" com.hrids.android.TouchPadTest "$repo_dir/ios/layouts/classic-reference.json" \
     "$android_dir/app/src/main/assets"
-s2a_gate_step java -cp "$out/java" org.s2arm.android.TouchPadDpadEdgeTest
-s2a_gate_step java -cp "$out/java" org.s2arm.android.TouchRoutingTest
+s2a_gate_step java -cp "$out/java" com.hrids.android.TouchPadDpadEdgeTest
+s2a_gate_step java -cp "$out/java" com.hrids.android.TouchRoutingTest
 # 触屏菜单文案：英文默认和 values-zh 必须成对，MainActivity 不再硬编码（#528 第 11 项）
 s2a_gate_step "$PY" "$android_dir/tests/touch_strings_test.py"
 s2a_gate_step javac -encoding UTF-8 -d "$out/java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/Json.java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/BootContract.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/Json.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/BootContract.java" \
     "$android_dir/tests/BootContractTest.java"
-s2a_gate_step java -cp "$out/java" org.s2arm.android.BootContractTest
+s2a_gate_step java -cp "$out/java" com.hrids.android.BootContractTest
 # 出包版本 / 运行版本两行（12-03，同 iOS launchctx.c s2a_version_lines 原文；诊断卡头认这两行）
 s2a_gate_step javac -encoding UTF-8 -d "$out/java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/RunVersion.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/RunVersion.java" \
     "$android_dir/tests/RunVersionTest.java"
-s2a_gate_step java -cp "$out/java" org.s2arm.android.RunVersionTest
+s2a_gate_step java -cp "$out/java" com.hrids.android.RunVersionTest
 # B6-1 F01 data/editor model: reads the existing iOS reference; no SDK or device evidence.
 s2a_gate_step "$PY" "$android_dir/tests/strings_translation_test.py"
 s2a_gate_step "$PY" "$android_dir/tests/touch_layout_model_test.py"
@@ -353,19 +353,19 @@ s2a_gate_step "$PY" "$android_dir/tests/touch_layout_model_test.py"
 s2a_gate_step "$PY" "$android_dir/tests/touch_appearance_model_test.py"
 s2a_gate_step "$PY" "$android_dir/tests/touch_appearance_wiring_test.py"
 s2a_gate_step javac -encoding UTF-8 -d "$out/java" -cp "$out/java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/BootSpec.java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/ProcessBirth.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/BootSpec.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/ProcessBirth.java" \
     "$android_dir/tests/BootSpecTest.java"
-s2a_gate_step java -cp "$out/java" org.s2arm.android.BootSpecTest "$out/boot-spec"
+s2a_gate_step java -cp "$out/java" com.hrids.android.BootSpecTest "$out/boot-spec"
 s2a_gate_step javac -encoding UTF-8 -d "$out/java" -cp "$out/java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/RuntimeLibrary.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/RuntimeLibrary.java" \
     "$android_dir/tests/JniAbiFixture.java" \
     "$android_dir/tests/RuntimeLibraryTest.java"
 # The JNI ABI hash from source (native/jni_abi.py, baked into the library) must equal the reflection one.
-s2a_gate_step java -cp "$out/java" org.s2arm.android.RuntimeLibraryTest \
+s2a_gate_step java -cp "$out/java" com.hrids.android.RuntimeLibraryTest \
     "$("$PY" "$android_dir/native/jni_abi.py" "$android_dir/tests/JniAbiFixture.java" | tail -1)"
-s2a_gate_step "$PY" "$android_dir/native/jni_abi.py" "$android_dir/app/src/main/java/org/s2arm/android/NativeBridge.java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/TouchInputBridge.java" > /dev/null
+s2a_gate_step "$PY" "$android_dir/native/jni_abi.py" "$android_dir/app/src/main/java/com/hrids/android/NativeBridge.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/TouchInputBridge.java" > /dev/null
 # Compile the actual Android host-field adapter with a frozen HostApi fixture.
 s2a_gate_step "${CC:-cc}" -std=gnu11 -DS2A_UNIT_TEST -DS2A_HOST_FIELDS_ONLY -I "$repo_dir/runtime/include" \
     "$android_dir/tests/host_fields_test.c" "$android_dir/native/plat_android.c" -o "$out/host-fields-test"
@@ -386,7 +386,7 @@ s2a_gate_step "${CC:-cc}" -std=gnu11 -Wall -Wextra -Werror -I "$android_dir/nati
 s2a_gate_step "$out/report-ts-test"
 # 两件套导入的解开一步（runtime/src/pack_apply.c s2a_s2arm_stage，与 iOS 共用解压 / tar / IMG 目录表）：夹具现造，不依赖 zstd 命令行
 s2a_gate_step "${CC:-cc}" -std=gnu11 -D_GNU_SOURCE -Wall -Wextra -Werror -Wno-unused-parameter -DS2A_UNIT_TEST -I "$repo_dir/runtime/include" \
-    "$android_dir/tests/s2arm_stage_test.c" "$repo_dir/runtime/src/pack_apply.c" -o "$out/s2arm-stage-test"
+    "$android_dir/tests/raynex_stage_test.c" "$repo_dir/runtime/src/pack_apply.c" -o "$out/s2arm-stage-test"
 s2a_gate_step "$out/s2arm-stage-test"
 # VM 夹具端点核对（宿主源码级，mac 也跑）：svc_*.c 新引用的 core 符号漏登记当场红，不等 Linux 真链
 s2a_gate_step "$PY" "$android_dir/core-link/runtime-tests/vm/check_endpoints.py" --out "$out/vm-endpoints"
@@ -589,48 +589,48 @@ s2a_gate_step "$PY" "$android_dir/tests/nvk_shader_alias_test.py"
 s2a_gate_step "$PY" "$android_dir/tests/nvk_shader_alias_test.py" --mutants
 s2a_gate_step javac -encoding UTF-8 -d "$out/java" -cp "$out/java" \
     "$android_dir/tests/stubs/android/util/Log.java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/GamePack.java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/GameFingerprint.java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/GameStorage.java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/GameResume.java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/GameSession.java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/GameMods.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/GamePack.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/GameFingerprint.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/GameStorage.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/GameResume.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/GameSession.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/GameMods.java" \
     "$android_dir/tests/GameSessionTest.java" \
     "$android_dir/tests/GameModsTest.java"
-s2a_gate_step java -cp "$out/java" org.s2arm.android.GameSessionTest
+s2a_gate_step java -cp "$out/java" com.hrids.android.GameSessionTest
 # 资源替换类 mod 导入（口径同 pack/jobs/mods.py）：发布结构 / 别的程序号 / 逃逸与符号链接 / 上限 / 开关 / 删除 / zip64
-s2a_gate_step java -ea -cp "$out/java" org.s2arm.android.GameModsTest
+s2a_gate_step java -ea -cp "$out/java" com.hrids.android.GameModsTest
 # 库页游玩时间一行（口径同 Playtime.swift summary，期望照抄 PlaytimeTests.swift）：分钟 / 小时取整、今天昨天 N 天前、读文件、只算路径的 statePath
 s2a_gate_step javac -encoding UTF-8 -d "$out/java" -cp "$out/java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/Playtime.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/Playtime.java" \
     "$android_dir/tests/PlaytimeTest.java"
-s2a_gate_step java -cp "$out/java" org.s2arm.android.PlaytimeTest "$android_dir/app/src/main/res"
+s2a_gate_step java -cp "$out/java" com.hrids.android.PlaytimeTest "$android_dir/app/src/main/res"
 # 游戏库「重新打开帧率补丁」（StallOff：停帧救场标记在本款 state 目录，删了下次起局照常开；删不掉报真原因）
 s2a_gate_step javac -encoding UTF-8 -d "$out/java" -cp "$out/java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/StallOff.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/StallOff.java" \
     "$android_dir/tests/StallOffTest.java"
-s2a_gate_step java -cp "$out/java" org.s2arm.android.StallOffTest
+s2a_gate_step java -cp "$out/java" com.hrids.android.StallOffTest
 # 停帧看门屏上提示（StallNotice：救场横幅定时收、「可能还在加载」等清除才收），文案对 s2a_ui_text.h
 s2a_gate_step javac -encoding UTF-8 -d "$out/java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/StallNotice.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/StallNotice.java" \
     "$android_dir/tests/StallNoticeTest.java"
-s2a_gate_step java -cp "$out/java" org.s2arm.android.StallNoticeTest "$android_dir/app/src/main/res" "$android_dir/../runtime/include/s2a_ui_text.h"
+s2a_gate_step java -cp "$out/java" com.hrids.android.StallNoticeTest "$android_dir/app/src/main/res" "$android_dir/../runtime/include/s2a_ui_text.h"
 # 档位梯子屏上提示（FpsCapNotice，#48 P8：压回带「改回 60 帧」、开 60 帧会加速时只说明、恢复一行；按钮只回一次），文案逐字对 iOS app.fpsCap.*
 s2a_gate_step javac -encoding UTF-8 -d "$out/java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/FpsCapNotice.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/FpsCapNotice.java" \
     "$android_dir/tests/FpsCapNoticeTest.java"
-s2a_gate_step java -cp "$out/java" org.s2arm.android.FpsCapNoticeTest "$android_dir/app/src/main/res" "$android_dir/../ios/l10n"
+s2a_gate_step java -cp "$out/java" com.hrids.android.FpsCapNoticeTest "$android_dir/app/src/main/res" "$android_dir/../ios/l10n"
 # 局内菜单的后台预热行（WarmLine，#502：「后台预热 35k/40k，约 N 秒 + 首遇 n」、编完消失），用例同 iOS t_warm_line.m，文案逐字对 iOS vpad.warm.*
 s2a_gate_step javac -encoding UTF-8 -d "$out/java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/WarmLine.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/WarmLine.java" \
     "$android_dir/tests/WarmLineTest.java"
-s2a_gate_step java -cp "$out/java" org.s2arm.android.WarmLineTest "$android_dir/app/src/main/res" "$android_dir/../ios/l10n"
+s2a_gate_step java -cp "$out/java" com.hrids.android.WarmLineTest "$android_dir/app/src/main/res" "$android_dir/../ios/l10n"
 # 局内 FPS 浮层「NN 帧 · X.X GB」（PerfBrief / PssSampler，#528 第 15 项第二片）：核对匿名常驻量、客体背板、周期与失败显示，文案对 s2a_ui_text.h
 s2a_gate_step javac -encoding UTF-8 -d "$out/java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/PerfBrief.java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/PssSampler.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/PerfBrief.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/PssSampler.java" \
     "$android_dir/tests/PerfBriefTest.java"
-s2a_gate_step java -cp "$out/java" org.s2arm.android.PerfBriefTest "$android_dir/app/src/main/res" "$android_dir/../runtime/include/s2a_ui_text.h"
+s2a_gate_step java -cp "$out/java" com.hrids.android.PerfBriefTest "$android_dir/app/src/main/res" "$android_dir/../runtime/include/s2a_ui_text.h"
 # The shell's BootSpec against boot-spec.v1.schema.json (with and without a region).
 s2a_gate_step "$PY" - "$android_dir/contracts" "$out/boot-spec" <<'PY'
 import importlib.util, os, sys
@@ -643,92 +643,92 @@ for name in sorted(os.listdir(sys.argv[2])):
 print("BootSpec schema: ok")
 PY
 s2a_gate_step javac -encoding UTF-8 -d "$out/java" -cp "$out/java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/GamePack.java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/GameInstall.java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/SaveArchive.java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/ImportReceiver.java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/TwoFileImport.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/GamePack.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/GameInstall.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/SaveArchive.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/ImportReceiver.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/TwoFileImport.java" \
     "$android_dir/tests/GamePackTest.java" \
     "$android_dir/tests/GameInstallTest.java" \
     "$android_dir/tests/TwoFileImportTest.java"
-s2a_gate_step java -cp "$out/java" org.s2arm.android.GamePackTest
-s2a_gate_step java -cp "$out/java" org.s2arm.android.GameInstallTest
+s2a_gate_step java -cp "$out/java" com.hrids.android.GamePackTest
+s2a_gate_step java -cp "$out/java" com.hrids.android.GameInstallTest
 # 两件套导入（.s2arm + .img）App 侧：扫导入文件夹、配对、.img 同卷改名、版本目录 game.img 链接、起局按头核资源包号
-s2a_gate_step java -cp "$out/java" org.s2arm.android.TwoFileImportTest
+s2a_gate_step java -cp "$out/java" com.hrids.android.TwoFileImportTest
 # 在手机上出包（OnDevicePack，宿主，无设备）：全新出包目录、出包命令（fd_exec.py 收原件后 exec oneclick.sh）/ two_piece 参数、
 #   桩原件来源 + 桩 guest 走整条流程进「放这里导入」、prod.keys 拷进本次目录、失败不放半个包、断点续传下载（本机 HttpServer）、R2 → GitHub 顺序
 s2a_gate_step javac -encoding UTF-8 -d "$out/java" -cp "$out/java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/Json.java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/OnDevicePack.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/Json.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/OnDevicePack.java" \
     "$android_dir/tests/OnDevicePackTest.java"
-s2a_gate_step java -cp "$out/java" org.s2arm.android.OnDevicePackTest
+s2a_gate_step java -cp "$out/java" com.hrids.android.OnDevicePackTest
 # 手机出包从 App 收原件描述符（fd_exec.py）：socketpair + SCM_RIGHTS，软链名 / 指向 / 可继承，清单不符、路径外跳、对端早断都报错
 s2a_gate_step "$PY" "$android_dir/tests/fd_exec_test.py"
 # 出包前问一次通知权限（NotifyAsk + PackActivity 接线）：只问一次、等回答才开始、答什么都开始、回答前重建不重复请求；负对照各红在对应用例
 s2a_gate_step "$PY" "$android_dir/tests/notify_ask_test.py"
 # 游戏库界面看「放这里导入」：位置说法、游戏名、用 S2Arm 打开落下的文件名（对 TwoFileImport.receive 真结果）
 s2a_gate_step javac -encoding UTF-8 -d "$out/java" -cp "$out/java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/ImportFolder.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/ImportFolder.java" \
     "$android_dir/tests/ImportFolderTest.java"
-s2a_gate_step java -cp "$out/java" org.s2arm.android.ImportFolderTest
+s2a_gate_step java -cp "$out/java" com.hrids.android.ImportFolderTest
 # 玩家指定的游戏目录：SAF 文档 ID → 真实路径（主存储 / SD 卡；逻辑目录与越界回 null）
 s2a_gate_step javac -encoding UTF-8 -d "$out/java" -cp "$out/java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/GameDirPath.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/GameDirPath.java" \
     "$android_dir/tests/GameDirPathTest.java"
-s2a_gate_step java -cp "$out/java" org.s2arm.android.GameDirPathTest
+s2a_gate_step java -cp "$out/java" com.hrids.android.GameDirPathTest
 # 资源包直传接收（电脑经 adb forward 直接写进 App 私有目录，不经共享存储）
 s2a_gate_step javac -encoding UTF-8 -d "$out/java" -cp "$out/java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/ImportReceiver.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/ImportReceiver.java" \
     "$android_dir/tests/ImportReceiverTest.java"
-s2a_gate_step java -cp "$out/java" org.s2arm.android.ImportReceiverTest
+s2a_gate_step java -cp "$out/java" com.hrids.android.ImportReceiverTest
 # 游戏库导出存档（SaveExport，#528 第 12 项）：当前存档 / 恢复前备份，口径同 iOS 存档页；假服务核请求与清理，文案对 ios/l10n；
 #   游戏在跑时（维护方定）：请求带 hostRunning=true、save_changed 隔 1 秒共试 3 次；存储锁在别的进程（子 JVM 扮游戏）手里 → 不拿锁导
 s2a_gate_step javac -encoding UTF-8 -d "$out/java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/SaveExport.java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/GameStorage.java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/Streams.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/SaveExport.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/GameStorage.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/Streams.java" \
     "$android_dir/tests/stubs/android/os/Build.java" \
     "$android_dir/tests/SaveExportTest.java"
-s2a_gate_step java -cp "$out/java" org.s2arm.android.SaveExportTest "$android_dir/app/src/main/res" "$android_dir/../ios/l10n"
+s2a_gate_step java -cp "$out/java" com.hrids.android.SaveExportTest "$android_dir/app/src/main/res" "$android_dir/../ios/l10n"
 # InputStream 的 API 33 方法（Streams，minSdk 30）：33+ 照调原方法、30–32 自己读，两边结果逐字节同 JDK 原方法；低版本一次不碰新方法
 s2a_gate_step javac -encoding UTF-8 -Xlint:all -Werror -d "$out/java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/Streams.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/Streams.java" \
     "$android_dir/tests/stubs/android/os/Build.java" \
     "$android_dir/tests/StreamsTest.java"
-s2a_gate_step java -cp "$out/java" org.s2arm.android.StreamsTest
+s2a_gate_step java -cp "$out/java" com.hrids.android.StreamsTest
 # 游戏库「社区补丁…」（CommunityPatches，#528 第 13 项）：iOS 同一组真表夹具读表分组、中文名、三态写回；页面开着的与运行时（cpatch.c 手抄口径）逐行一致；文案对 iOS
 s2a_gate_step javac -encoding UTF-8 -d "$out/java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/CommunityPatches.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/CommunityPatches.java" \
     "$android_dir/tests/CommunityPatchesTest.java"
-s2a_gate_step java -cp "$out/java" org.s2arm.android.CommunityPatchesTest "$android_dir/app/src/main/res" "$android_dir/../ios/l10n" \
-    "$android_dir/../runtime/tests/cpatch" "$android_dir/app/src/main/java/org/s2arm/android"
+s2a_gate_step java -cp "$out/java" com.hrids.android.CommunityPatchesTest "$android_dir/app/src/main/res" "$android_dir/../ios/l10n" \
+    "$android_dir/../runtime/tests/cpatch" "$android_dir/app/src/main/java/com/hrids/android"
 # 游戏语言（GameLanguages / GameLanguageSettings，按款选，同 iOS）：列表、位序、写法、文案对 iOS 与宿主枚举；选了才设 S2A_SYSTEM_LANGUAGE、换语言标签；
 # 18 种的标签逐个对服务层 SystemLocale.Map、支持位对 community.py（C# / Python 当参照，含负对照）；宿主那一侧（ExplicitSystemLanguage）在 core-runtime/tests/run_services.sh
 s2a_gate_step javac -encoding UTF-8 -d "$out/java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/Json.java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/BootContract.java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/BootSpec.java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/GameLanguages.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/Json.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/BootContract.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/BootSpec.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/GameLanguages.java" \
     "$android_dir/tests/GameLanguagesTest.java"
-s2a_gate_step java -cp "$out/java" org.s2arm.android.GameLanguagesTest "$android_dir/.." "$android_dir/app/src/main/res"
+s2a_gate_step java -cp "$out/java" com.hrids.android.GameLanguagesTest "$android_dir/.." "$android_dir/app/src/main/res"
 s2a_gate_step "$PY" "$android_dir/tests/game_language_reference_test.py"
 s2a_gate_step "$PY" "$android_dir/tests/game_language_settings_test.py"
 # 游戏音量（GameVolume / GameVolumeSettings，按款 0–100，同 iOS #1186）：五档、起局变量与「100 不设」、文案对 iOS，按款文件读写；
 # 起局设 S2A_AUDIO_VOLUME、局内五档当场走 JNI、游戏库滑条、接线（含负对照）。真 AAudio 会话乘它（一半 / 原样 / 局中）见 tests/android_game_volume_test.sh
 s2a_gate_step javac -encoding UTF-8 -d "$out/java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/GameVolume.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/GameVolume.java" \
     "$android_dir/tests/GameVolumeTest.java"
-s2a_gate_step java -cp "$out/java" org.s2arm.android.GameVolumeTest "$android_dir/.." "$android_dir/app/src/main/res"
+s2a_gate_step java -cp "$out/java" com.hrids.android.GameVolumeTest "$android_dir/.." "$android_dir/app/src/main/res"
 s2a_gate_step "$PY" "$android_dir/tests/game_volume_settings_test.py"
 # 游戏内金手指面板（Cheats / CheatsPanel，同 iOS，四指菜单进入）：切段、列哪些、版本口径（Mac #2489：公开库来源且不符不列，全等）、开关 / 状态文件、导入、文案对 iOS；
 # 切段逐个对服务层 Cheats.Parse 原文、列表逐个对启动器 listing()（C# / Python 当参照，含负对照）；接线（JNI 登记、起局顺序、四指菜单、目录、状态表、范围）
 s2a_gate_step javac -encoding UTF-8 -d "$out/java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/Json.java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/Cheats.java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/Streams.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/Json.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/Cheats.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/Streams.java" \
     "$android_dir/tests/stubs/android/os/Build.java" \
     "$android_dir/tests/CheatsTest.java"
-s2a_gate_step java -cp "$out/java" org.s2arm.android.CheatsTest "$android_dir/app/src/main/res" "$android_dir/../ios/l10n"
+s2a_gate_step java -cp "$out/java" com.hrids.android.CheatsTest "$android_dir/app/src/main/res" "$android_dir/../ios/l10n"
 s2a_gate_step "$PY" "$android_dir/tests/cheats_reference_test.py"
 s2a_gate_step "$PY" "$android_dir/tests/cheats_panel_test.py"
 # App 界面按 iOS 收口（读源码 / 资源核，含负对照）：右上三钮各开各的、手柄数跟设备表、设置面板分「App 设置 / 游戏设置」、空库给导入入口、
@@ -752,11 +752,11 @@ s2a_gate_step "$PY" "$android_dir/tests/ns2_synth_nacp_test.py"   # Switch 2 合
 s2a_gate_step "$PY" "$android_dir/tests/game_icon_test.py"   # 合成控制分区图标、各密度资源、回退与链接拒绝
 s2a_gate_step "$PY" "$android_dir/tests/debug_app_admission_test.py"
 s2a_gate_step javac -encoding UTF-8 -d "$out/java" -cp "$out/java" "$android_dir/tests/GameSessionAdmissionTest.java" "$android_dir/tests/GameFingerprintTest.java"
-s2a_gate_step java -cp "$out/java" org.s2arm.android.GameSessionAdmissionTest
-s2a_gate_step java -cp "$out/java" org.s2arm.android.GameFingerprintTest
+s2a_gate_step java -cp "$out/java" com.hrids.android.GameSessionAdmissionTest
+s2a_gate_step java -cp "$out/java" com.hrids.android.GameFingerprintTest
 # 原地来源（游戏文件留在共享存储、只登记元数据）：首次核 SHA、身份命中、改 / 删 / 挪具名拒、只认登记的根、清理不碰原地文件
 s2a_gate_step javac -encoding UTF-8 -d "$out/java" -cp "$out/java" "$android_dir/tests/InPlaceSourceTest.java"
-s2a_gate_step java -cp "$out/java" org.s2arm.android.InPlaceSourceTest
+s2a_gate_step java -cp "$out/java" com.hrids.android.InPlaceSourceTest
 s2a_gate_step "$PY" "$android_dir/tests/android_file_stamp_test.py"
 s2a_gate_step "$PY" "$android_dir/tests/verified_source_test.py"
 s2a_gate_step "$PY" "$android_dir/../graphics/vulkan/wsi/tests/startup_surface_test.py"
@@ -785,25 +785,25 @@ fi
 # 留给带 SDK 的 Gradle 构建，不在无设备门禁编。新增纯 Java 类时补到这份清单。
 s2a_gate_step javac -encoding UTF-8 -d "$out/java" -cp "$out/java" \
     "$android_dir/tests/stubs/android/util/Log.java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/TouchPad.java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/TouchLayoutStore.java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/GameMetadata.java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/GameSession.java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/RuntimeLibrary.java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/GamepadState.java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/Json.java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/BootContract.java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/BootSpec.java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/GamePack.java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/GameFingerprint.java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/GameInstall.java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/ImportReceiver.java"
+    "$android_dir/app/src/main/java/com/hrids/android/TouchPad.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/TouchLayoutStore.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/GameMetadata.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/GameSession.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/RuntimeLibrary.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/GamepadState.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/Json.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/BootContract.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/BootSpec.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/GamePack.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/GameFingerprint.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/GameInstall.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/ImportReceiver.java"
 # J09-S1：纯合成密钥；长空白回归由 PlayerKeysTest 启独立 JVM，10 秒限时并回收自身子进程。
 # 同入口区分系统祖先软链与 App 数据根/files/中间目录软链，并核旧权限恢复及 hardlink 不改 inode。
 s2a_gate_step javac -encoding UTF-8 -d "$out/java" \
-    "$android_dir/app/src/main/java/org/s2arm/android/PlayerKeys.java" \
+    "$android_dir/app/src/main/java/com/hrids/android/PlayerKeys.java" \
     "$android_dir/tests/PlayerKeysTest.java"
-s2a_gate_step java -cp "$out/java" org.s2arm.android.PlayerKeysTest
+s2a_gate_step java -cp "$out/java" com.hrids.android.PlayerKeysTest
 echo "App 纯 Java 类编译：ok"
 # 运行时现场改写 NRO 的头转换（android/native/nro_nso.c）与出包侧 runtime/rewriter/nro_to_nso.py 逐字节对拍（合成 NRO + 负对照）
 s2a_gate_step "$PY" "$android_dir/tests/nro_nso_c_test.py"
@@ -821,12 +821,12 @@ s2a_gate_step bash "$android_dir/core-runtime/fps-tests/test.sh"
 s2a_gate_step "$PY" "$android_dir/tests/run_manifest_test.py"
 s2a_gate_step "$PY" "$android_dir/tests/game_process_manifest_test.py"
 s2a_gate_step javac -encoding UTF-8 -d "$out/java" -cp "$out/java" \
-    "$android_dir/app/src/androidTest/java/org/s2arm/android/SessionLogEvidence.java" \
-    "$android_dir/app/src/androidTest/java/org/s2arm/android/SessionExitEvidence.java" \
+    "$android_dir/app/src/androidTest/java/com/hrids/android/SessionLogEvidence.java" \
+    "$android_dir/app/src/androidTest/java/com/hrids/android/SessionExitEvidence.java" \
     "$android_dir/tests/SessionExitEvidenceTest.java" \
     "$android_dir/tests/SessionLogEvidenceTest.java"
-s2a_gate_step java -cp "$out/java" org.s2arm.android.SessionLogEvidenceTest
-s2a_gate_step java -cp "$out/java" org.s2arm.android.SessionExitEvidenceTest
+s2a_gate_step java -cp "$out/java" com.hrids.android.SessionLogEvidenceTest
+s2a_gate_step java -cp "$out/java" com.hrids.android.SessionExitEvidenceTest
 s2a_gate_step "$PY" "$android_dir/tests/job_contract_test.py"
 s2a_gate_step "$PY" "$android_dir/tests/sysdata_pack_test.py"
 s2a_gate_step "$PY" "$android_dir/tests/pack_layout_test.py"

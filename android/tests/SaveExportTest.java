@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 S2Arm contributors
-package org.s2arm.android;
+package com.hrids.android;
 
 import java.io.BufferedReader;
 import java.io.ByteArrayOutputStream;
@@ -87,7 +87,7 @@ public final class SaveExportTest {
         return m.group(1).replace("\\'", "'");
     }
     private static String ios(Path l10n, String lproj, String key) throws Exception {
-        String s = new String(Files.readAllBytes(l10n.resolve(lproj).resolve("S2ArmHost.strings")), StandardCharsets.UTF_8);
+        String s = new String(Files.readAllBytes(l10n.resolve(lproj).resolve("RaynexHost.strings")), StandardCharsets.UTF_8);
         Matcher m = Pattern.compile("\"" + Pattern.quote(key) + "\"\\s*=\\s*\"((?:[^\"\\\\]|\\\\.)*)\";").matcher(s);
         if (!m.find()) throw new AssertionError(lproj + " has no " + key);
         return m.group(1).replace("\\\"", "\"");

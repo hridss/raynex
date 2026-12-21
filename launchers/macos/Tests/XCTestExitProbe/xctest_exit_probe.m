@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 S2Arm contributors
 // 退出探针（只在测试里，不进 App）：测试进程跑到一半自己退出时，把「在哪条用例里」和调用栈写进标准错误。
-//   11-17：高负载下 S2ArmAppleTests 进程在一条快照用例中途正常退出（系统日志有退出收尾，没被杀、没有崩溃报告），
+//   11-17：高负载下 RaynexAppleTests 进程在一条快照用例中途正常退出（系统日志有退出收尾，没被杀、没有崩溃报告），
 //   后面的用例没跑，单跑、重跑都复现不了。登记的回调在 exit 里面执行，调用栈里就有调 exit 的那一处。
 //   +load 在测试包加载时就跑，不管 swift test 过滤选了哪些用例；整个测试包正常跑完、没跑 XCTest 的那一遍都不出声
 #import <Foundation/Foundation.h>

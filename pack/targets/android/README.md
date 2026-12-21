@@ -8,7 +8,7 @@ bash pack/oneclick/oneclick.sh <源包目录> --target android --keys <prod.keys
 
 成功后事件 `result` 包含 `program`（`<私有输出目录>/android-delivery/program/`，改写模块，手机导入落到版本目录 `modules/`）与 `pack`（版本目录根要的派生件与 A0 三件 `index.tsv` / `manifest.json`（v2）/ `game-build-artifact.json`（`romfs` 为 `game.img`），加上只装游戏原始资源的 `game.img`；`index.tsv` 列版本目录全部文件，另有一行 `game.img<TAB>字节数<TAB>资源包号`，手机按它与 .img 头配对）。启动器作业层（`adapter.py`）再把它们打成两件套 `<游戏库>/Android/<程序号>/<名字>.s2arm + <名字>.img`，容器格式与 iOS 逐字同一份（`pack/jobs/install.py s2arm_bytes`、`pack/img.py`）：`s2arm.json` 的 `host_abi` 为 `android-arm64`、`rewriter_id` 为安卓改写约定（`android-sp-safe-v1`）、`signer` 为 null。输出包含玩家数据，不能提交或公开。支持 Apple Silicon Mac、Linux x64/arm64 与 64 位 Windows。
 
-不再出每款一个的 APK：手机上装一次通用 S2Arm App（包名 `org.s2arm.android`，发版钥签），每款游戏只交上面两个文件，放进 App 的「放这里导入」文件夹导入。
+不再出每款一个的 APK：手机上装一次通用 S2Arm App（包名 `com.hrids.android`，发版钥签），每款游戏只交上面两个文件，放进 App 的「放这里导入」文件夹导入。
 
 **通用 App 与编译器身份**：构建机 / 发版时用 `android/tools/engine_template.py --out <目录>` 编一次（nativeMode=game 正式构建、不带任何游戏），产出 `universal-unsigned.apk`（只含 ZIP 数据、没签过名，原生库 16 KB 对齐；发版用发版钥 `apk_sign.py sign_file` 签成 S2Arm-android.apk）与 `identity.json`（直连编译器构建身份）。发版时设 `S2A_ANDROID_ENGINE_DIR=<目录>` 打包，两端启动器的引擎里就带 `Binaries/Android/engine/identity.json`，同时收进 `android/` 源码；出包时 `package.py --engine <目录>`（或环境 `S2A_ANDROID_ENGINE`）用它给直连描述符，不导出源码、不跑 Gradle。玩家电脑不需要 JDK / Android SDK / NDK / Gradle。Windows 由 `pack/orch/oneclick_win.py --target android` 走同一段。
 
@@ -16,7 +16,7 @@ bash pack/oneclick/oneclick.sh <源包目录> --target android --keys <prod.keys
 
 没有 Raynex.app 内置字体的 Linux 用户可传 `--fonts <包含 .bfttf 的目录>`，或先安装 `pack/fonts/requirements.txt`，运行 `python3 pack/fonts/make_open_fonts.py <目录>` 生成开源替代字体后通过 `--fonts` 指定；未提供字体会明确报错。
 
-启动器请求带 `installSerial` 时，出完两件套用 adb 推进那台手机的 `/sdcard/Android/media/org.s2arm.android/放这里导入/` 再拉起 App（`pack/jobs/android_export.py push_to_phone`）；手机上没装通用 App、未授权、断开、空间不足等按 `android_install_failed` 报，`facts.reason` 分 unauthorized / offline / storage / app_missing / other。
+启动器请求带 `installSerial` 时，出完两件套用 adb 推进那台手机的 `/sdcard/Android/media/com.hrids.android/放这里导入/` 再拉起 App（`pack/jobs/android_export.py push_to_phone`）；手机上没装通用 App、未授权、断开、空间不足等按 `android_install_failed` 报，`facts.reason` 分 unauthorized / offline / storage / app_missing / other。
 
 默认出包启用 NVN→Vulkan 后端；没有离线程序时描述符记录空文件与空 profile，由设备生成 live profile 并按需编译。描述符的翻译闭包取直连编译器的构建身份（`cli identity`，由 `android/cs/build.sh --direct-identity` 生成到 `build/android-direct/identity.json`；随包的是 `engine_template.py` 与通用 App 同一次构建写出的那份），与通用 App 里编进的编译器同源同配置；不使用手写常量，设备端编译器拒收别的闭包。
 

@@ -7,8 +7,8 @@
 ```
 App/       Avalonia 页面（从 windows/launcher/App 复制）
 Protocol/  作业协议与进程启动（从 windows/launcher/Protocol 复制）
-Runtime/s2arm_env.sh  Linux 作业环境（PATH / S2A_ENGINE / Darling / Metal）
-S2Arm.Linux.csproj
+Runtime/raynex_env.sh  Linux 作业环境（PATH / S2A_ENGINE / Darling / Metal）
+Raynex.Linux.csproj
 ```
 
 ## 明确不做的事
@@ -21,7 +21,7 @@ S2Arm.Linux.csproj
 
 | 能力 | Windows | Linux |
 |---|---|---|
-| 作业启动 | `cmd.exe` + `s2arm_env.cmd` | `/bin/sh` + `s2arm_env.sh` |
+| 作业启动 | `cmd.exe` + `raynex_env.cmd` | `/bin/sh` + `raynex_env.sh` |
 | 私有目录 | `%LOCALAPPDATA%` | `$XDG_DATA_HOME/S2Arm` |
 | 默认库 | `%USERPROFILE%\\S2Arm` | `$HOME/Raynex` |
 | 打开文件夹 | `explorer.exe` | `xdg-open` |
@@ -36,10 +36,10 @@ S2Arm.Linux.csproj
 ## 构建
 
 ```sh
-dotnet publish launchers/linux/launcher/App/S2Arm.Linux.csproj -c Release -r linux-x64 --self-contained true -p:PublishAot=true -o build/linux/S2Arm
+dotnet publish launchers/linux/launcher/App/Raynex.Linux.csproj -c Release -r linux-x64 --self-contained true -p:PublishAot=true -o build/linux/S2Arm
 ```
 
-发布目录需要 `Engine/`、`Runtime/`（含 `s2arm_env.sh`）、`Shell/`、`Fonts/`、`darling/`（见 `launchers/linux/bundle_linux.py`）。
+发布目录需要 `Engine/`、`Runtime/`（含 `raynex_env.sh`）、`Shell/`、`Fonts/`、`darling/`（见 `launchers/linux/bundle_linux.py`）。
 
 ## Darling standalone（离线着色器运行环境）
 
@@ -71,7 +71,7 @@ bash launchers/linux/build_darling_standalone.sh   --prefix /opt/s2arm-darling -
 
 脚本会处理 fork 的 submodule 地址：`.gitmodules` 里的相对地址 `../darling-*` 在 mozilla 下大多不存在，要改成 `darlinghq/*`（只有 `libcxx`、`darlingserver` 是真 fork，保留 mozilla）。配置用 `-DTARGET_i386=OFF -DCOMPONENTS=system`，`system` 已经够：`metal` 只链 CoreFoundation + libSystem + libbz2 + libc++。
 
-装好后 `s2arm_env.sh` 会自动认 `~/.local/share/Raynex/darling`、`/usr` 或随包目录；也可以显式设 `S2A_DARLING_INSTALL` / `S2A_DARLING_ROOT`。
+装好后 `raynex_env.sh` 会自动认 `~/.local/share/Raynex/darling`、`/usr` 或随包目录；也可以显式设 `S2A_DARLING_INSTALL` / `S2A_DARLING_ROOT`。
 
 ## 打包（x86_64 Linux）
 
@@ -99,7 +99,7 @@ python3 launchers/linux/bundle_linux.py build/linux/S2ArmAppDir \
 
 `--darling` 指向 Darling **standalone** 安装前缀（含 `bin/darling-run`、`bin/darlingserver`、`libexec/darling`，可选 `proot`；来自 [`mozilla/darling` 的 `standalone` 分支](https://github.com/mozilla/darling/tree/standalone)）。AppImage 里用 proot 把整个前缀绑到固定 `/opt/s2arm-darling`，因为 `darling-run` / `darlingserver` 的安装前缀编死在二进制里；系统安装（`/usr`）不需要 proot。
 
-`--usbmuxd` 是随包的 `usbmuxd` 1.1.1 + libplist / libusb（系统没有 `/var/run/usbmuxd` 时由启动器起在 `$XDG_RUNTIME_DIR/raynex/usbmuxd.sock`；首次遇到手机插着但没 USB 权限时用 pkexec 装一次 `99-s2arm-usbmuxd.rules`）。`--ca` 是 Mozilla CA 证书包，系统没装 `ca-certificates` 时兜底。`--tools` 是 `ipsw` + 静态 `7z`：设置页「下载并安装离线着色器」用它们解开 Apple 的 MetalToolchain 资产；Apple 的工具链本身不随包分发，在设置里一键下载；编译着色器用的是苹果的工具。
+`--usbmuxd` 是随包的 `usbmuxd` 1.1.1 + libplist / libusb（系统没有 `/var/run/usbmuxd` 时由启动器起在 `$XDG_RUNTIME_DIR/raynex/usbmuxd.sock`；首次遇到手机插着但没 USB 权限时用 pkexec 装一次 `99-raynex-usbmuxd.rules`）。`--ca` 是 Mozilla CA 证书包，系统没装 `ca-certificates` 时兜底。`--tools` 是 `ipsw` + 静态 `7z`：设置页「下载并安装离线着色器」用它们解开 Apple 的 MetalToolchain 资产；Apple 的工具链本身不随包分发，在设置里一键下载；编译着色器用的是苹果的工具。
 
 `--appimage-runtime` 可选：指向 [AppImage/type2-runtime](https://github.com/AppImage/type2-runtime) 的静态 `runtime-x86_64`，打出的 AppImage 自带 FUSE，Ubuntu 24.04 / Fedora 44 起不用另装 `libfuse2`。
 

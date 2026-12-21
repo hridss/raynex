@@ -3406,7 +3406,7 @@ def load_input(c):
                 default=default, defaultProblem=default_problem)
 
 
-# 标准键位（#1987）：没设所有游戏的默认时，「生效的缺省」就是它。同 Mac 启动器 InputConfig.standard（S2ArmLauncherModel+Input.swift）
+# 标准键位（#1987）：没设所有游戏的默认时，「生效的缺省」就是它。同 Mac 启动器 InputConfig.standard（RaynexLauncherModel+Input.swift）
 #   与宿主 s2a_input_config_default（runtime/src/input_config.c）；test_jobs 读 Swift 原文逐项核对，改一边记得改另一边。
 #   gamepad：前 16 个按键位依次对 16 个手柄键；axes：四轴各照各的源
 STANDARD_INPUT = dict(

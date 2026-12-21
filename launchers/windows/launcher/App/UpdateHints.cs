@@ -9,7 +9,7 @@ using S2Arm.Launcher.Protocol;
 namespace S2Arm.Launcher;
 
 /// <summary>
-/// 0.6.0「建议更新」（通用壳开关后面，同 Mac S2ArmLauncherModel+UpdateHints）：每份游戏列表读一次作业 updateHints（只读 game.json），
+/// 0.6.0「建议更新」（通用壳开关后面，同 Mac RaynexLauncherModel+UpdateHints）：每份游戏列表读一次作业 updateHints（只读 game.json），
 /// 对不上的款封面右上出「建议更新」（点了选中这款），选中写原因 + 末行 +「更新这款」（作业 updateGame 只在电脑上重做这一款，ExportFlow.cs）。不点照旧能用；开关关着什么都不出。
 /// </summary>
 public sealed partial class EnvironmentWindow

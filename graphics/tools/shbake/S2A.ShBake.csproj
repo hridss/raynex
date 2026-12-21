@@ -31,6 +31,6 @@
   <ItemGroup>
     <ProjectReference Include="$(RyuGpu)/src/Ryujinx.Graphics.Gpu/Ryujinx.Graphics.Gpu.csproj" />
     <ProjectReference Include="../../metal/cs/caps/NxGalCaps.csproj" />   <!-- 只引渲染器的能力表（翻译结果依赖它），不引渲染器本体：着色器阶段键（tools/csproj_closure.py）不随渲染器其余代码变 -->
-    <ProjectReference Include="../../widen/shader/S2Arm.Gfx.Widen.Shader.csproj" />   <!-- 宽屏着色器改写（画幅线）：出库前 WidenIndex.Transform，与运行时同一份；只引着色器改写工程，不引运行时宽屏逻辑与 GAL 包装层（着色器阶段键不随它们变） -->
+    <ProjectReference Include="../../widen/shader/Raynex.Gfx.Widen.Shader.csproj" />   <!-- 宽屏着色器改写（画幅线）：出库前 WidenIndex.Transform，与运行时同一份；只引着色器改写工程，不引运行时宽屏逻辑与 GAL 包装层（着色器阶段键不随它们变） -->
   </ItemGroup>
 </Project>

@@ -1,4 +1,4 @@
-package org.s2arm.android;
+package com.hrids.android;
 
 import java.lang.reflect.Method;
 
@@ -12,7 +12,7 @@ public final class SystemPowerTest {
     }
     public static void main(String[] args) throws Exception {
         Class<?> power;
-        try { power = Class.forName("org.s2arm.android.SystemPower"); }
+        try { power = Class.forName("com.hrids.android.SystemPower"); }
         catch (ClassNotFoundException absent) { throw new AssertionError("battery net discharge sampler is missing", absent); }
         Method sample = power.getDeclaredMethod("watts", int.class, int.class, long.class, int.class);
         sample.setAccessible(true);

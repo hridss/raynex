@@ -23,7 +23,7 @@ S2ARM_ANDROID_VK_ENGINE=1 S2ARM_ANDROID_VK_BACKEND=nvk \
 B. 正式性能路（Release，测量版强制开）：
 - OFF 包：`bash build/measure/build.sh`（现状，默认关）。
 - ON 包：临时把 `android/native/nvn/nvn_vk_pipe_demand.c:nvn_vk_pipe_demand_on()` 首行改 `return 1;`，再 `bash build/measure/build.sh`；装另一台/另一轮。
-- 每组前 `adb shell am force-stop org.s2arm.game.t0100f2c0115b6000`。
+- 每组前 `adb shell am force-stop com.hrids.game.t0100f2c0115b6000`。
 
 ## 2. 跑分（同机、同存档、同路线；一次只差一个变量）
 

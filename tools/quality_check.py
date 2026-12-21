@@ -350,7 +350,7 @@ def check_android(o, name, ai=True):
     logcat.txt、gfx_mode.txt。没有自动玩家：开窗即已在可玩画面（android.json mark），整窗口就是读数窗口。五项：
       画面 / 到游戏画面：同 iPhone，AI 看截图（题面说明覆盖层不算错）
       帧率：先判采集窗口覆盖——frame_window_us 窗口内帧 span 覆盖 <95% → 「窗口覆盖不足」没数据；
-        再要间隔窗口 ≥ 55 秒、平均 ≥ 目标 × 99%、慢帧（> 1.5 倍预算）≤ 1%——disp_us 已确认读数优先，无确认退回 wall_us；目标取 tools/fps_truth.tsv（程序号从包名 org.s2arm.game.t<程序号> 取），没有按 60
+        再要间隔窗口 ≥ 55 秒、平均 ≥ 目标 × 99%、慢帧（> 1.5 倍预算）≤ 1%——disp_us 已确认读数优先，无确认退回 wall_us；目标取 tools/fps_truth.tsv（程序号从包名 com.hrids.game.t<程序号> 取），没有按 60
       满屏：截图就是整屏，直接数左右纯黑列（同 bars()；只看 AI 判为游戏画面的，没有判官时看全部）
       直连默认启动：启动命令带了 --es s2arm.graphics_mode 就不算默认启动（没数据）；直连 / 通用认 logcat「direct provider prepared」/「Gpu LoadShaders」，
         其次 gfx_mode.txt 首行；直连且有游戏画面 → 过，通用 → 不过
@@ -636,7 +636,7 @@ def report(o, out, name=None, root=None, device='', contributor=''):
         shutil.copyfile(q, os.path.join(ev, 'shots_ap', nm))
     os.rmdir(os.path.join(ev, 'shots')) if not os.listdir(os.path.join(ev, 'shots')) else None
     pid, bid = ident(ev)
-    if not pid and os.path.exists(os.path.join(ev, 'android.json')):   # 安卓局：程序号从包名 org.s2arm.game.t<程序号> 取，没有构建号
+    if not pid and os.path.exists(os.path.join(ev, 'android.json')):   # 安卓局：程序号从包名 com.hrids.game.t<程序号> 取，没有构建号
         mm = re.search(r't([0-9a-fA-F]{16})', open(os.path.join(ev, 'android.json'), encoding='utf-8').read()); pid = mm.group(1).upper() if mm else ''
     name = name or pid or os.path.basename(os.path.abspath(o))
     r = check(ev, name)

@@ -19,7 +19,7 @@ import tempfile
 import unittest
 
 ANDROID = Path(__file__).resolve().parents[1]
-JAVA = ANDROID / 'app/src/main/java/org/s2arm/android'
+JAVA = ANDROID / 'app/src/main/java/com/hrids/android'
 FIXTURES = ANDROID.parent / 'runtime/tests/cpatch'
 
 STUBS = {
@@ -44,7 +44,7 @@ STUBS = {
 'android/util/Log.java': '''package android.util; public class Log {public static int i(String a,String b){return 0;} public static int w(String a,String b,Throwable t){return 0;} }''',
 'android/R.java': '''package android; public class R {public static class string {public static final int ok=1;}}''',
 # BootContract：只留 CommunityPatchSettings.table 用到的形状；open 记下打开的目录、回测试放好的 Game
-'org/s2arm/android/BootContract.java': '''package org.s2arm.android; final class BootContract {
+'com/hrids/android/BootContract.java': '''package com.hrids.android; final class BootContract {
  static final class BadGame extends Exception { BadGame(String m){super(m);} }
  static final class Module { final String image; Module(String i){image=i;} }
  static final class Apk { final String assetRoot; Apk(String r){assetRoot=r;} }
@@ -74,7 +74,7 @@ STUBS = {
  } }''',
 }
 
-PROBE = r'''package org.s2arm.android;
+PROBE = r'''package com.hrids.android;
 import android.app.*; import android.content.*; import android.widget.*; import java.nio.file.*;
 public class PatchProbe {
  static int checks;
@@ -185,7 +185,7 @@ def r_stub():
     ids = set()
     for name in ('CommunityPatchSettings.java', 'CommunityPatchStrings.java'):
         ids |= set(re.findall(r'R\.string\.(\w+)', (JAVA / name).read_text(encoding='utf-8')))
-    return 'package org.s2arm.android; public class R {public static class string {' + ''.join(
+    return 'package com.hrids.android; public class R {public static class string {' + ''.join(
         'public static final int %s=%d;' % (key, n + 100) for n, key in enumerate(sorted(ids))) + '}}'
 
 
@@ -196,12 +196,12 @@ class CommunityPatchSettingsTest(unittest.TestCase):
             self.assertEqual(source.count(mutation[0]), 1, mutation[0])
             source = source.replace(*mutation)
         stubs = dict(STUBS)
-        stubs['org/s2arm/android/R.java'] = r_stub()
-        stubs['org/s2arm/android/CommunityPatchSettings.java'] = source
+        stubs['com/hrids/android/R.java'] = r_stub()
+        stubs['com/hrids/android/CommunityPatchSettings.java'] = source
         for name in ('CommunityPatches.java', 'CommunityPatchStrings.java', 'Streams.java'):
-            stubs['org/s2arm/android/' + name] = (JAVA / name).read_text(encoding='utf-8')
+            stubs['com/hrids/android/' + name] = (JAVA / name).read_text(encoding='utf-8')
         stubs['android/os/Build.java'] = (ANDROID / 'tests/stubs/android/os/Build.java').read_text(encoding='utf-8')
-        stubs['org/s2arm/android/PatchProbe.java'] = PROBE
+        stubs['com/hrids/android/PatchProbe.java'] = PROBE
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             for rel, text in stubs.items():
@@ -210,7 +210,7 @@ class CommunityPatchSettingsTest(unittest.TestCase):
                 path.write_text(text, encoding='utf-8')
             sources = [str(p) for p in (root / 'src').rglob('*.java')]
             subprocess.run(['javac', '-encoding', 'UTF-8', '-d', str(root / 'out')] + sources, check=True)
-            return subprocess.run(['java', '-cp', str(root / 'out'), 'org.s2arm.android.PatchProbe', str(FIXTURES)],
+            return subprocess.run(['java', '-cp', str(root / 'out'), 'com.hrids.android.PatchProbe', str(FIXTURES)],
                                   text=True, capture_output=True)
 
     def test_probe(self):

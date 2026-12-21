@@ -13,7 +13,7 @@ SDK 36；APK 用 `gradle --offline`，Gradle 缓存卷默认 `s2arm-owned-pr-and
 bash android/probes/v1_external_memory/build.sh        # 可执行 + APK
 bash android/probes/v1_external_memory/build.sh exe    # 只出可执行
 # build/android-probes/v1_external_memory/v1probe                                   adb shell 用
-# build/android-probes/v1_external_memory/apk/outputs/apk/debug/v1probe-debug.apk   包名 org.s2arm.probe.v1，debug 签名
+# build/android-probes/v1_external_memory/apk/outputs/apk/debug/v1probe-debug.apk   包名 com.hrids.probe.v1，debug 签名
 ```
 
 ## 运行
@@ -26,10 +26,10 @@ adb shell /data/local/tmp/v1probe bench > bench.jsonl
 adb shell /data/local/tmp/v1probe sparse > sparse.jsonl
 # APK：同一套节在应用进程里顺序执行（不 fork），JSON 行写 files/v1probe.jsonl 并打到 logcat（tag S2ArmV1）
 adb install -r .../v1probe-debug.apk
-adb shell am start -n org.s2arm.probe.v1/.ProbeActivity [--es sections device,ahb,...]
-adb shell run-as org.s2arm.probe.v1 cat files/done          # rc=0 表示所有节完成
-adb shell run-as org.s2arm.probe.v1 cat files/v1probe.jsonl > apk.jsonl
-adb uninstall org.s2arm.probe.v1
+adb shell am start -n com.hrids.probe.v1/.ProbeActivity [--es sections device,ahb,...]
+adb shell run-as com.hrids.probe.v1 cat files/done          # rc=0 表示所有节完成
+adb shell run-as com.hrids.probe.v1 cat files/v1probe.jsonl > apk.jsonl
+adb uninstall com.hrids.probe.v1
 ```
 
 `start` 行记录 `mode`（`fork` = adb 子进程 / `inproc` = APK 进程内）、uid、SELinux 上下文、机型 / SoC / fingerprint。

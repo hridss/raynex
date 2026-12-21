@@ -4,7 +4,7 @@
 档案由 App 每次建 Vulkan 设备时写在私有目录 files/devprofile/<事实摘要前 16 位>.json（android/native/direct/dev_facts.c）。
 两条取法，产物相同：
   debug 包：   python3 android/tools/device_profile.py --out <目录> [--serial <序列号>] [--package <包名>]
-               （adb run-as 读私有目录；包名缺省 org.s2arm.android）
+               （adb run-as 读私有目录；包名缺省 com.hrids.android）
   release 包： 从诊断包（zip，含 devprofile/<名>.json）里取出，再
                python3 android/tools/device_profile.py --out <目录> --bundle <诊断包.zip>
                或 --bundle-on-device <手机上诊断包的路径>（先 adb pull 到临时目录）
@@ -49,7 +49,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--out', required=True)
     ap.add_argument('--serial')
-    ap.add_argument('--package', default='org.s2arm.android')
+    ap.add_argument('--package', default='com.hrids.android')
     src = ap.add_mutually_exclusive_group()
     src.add_argument('--bundle')
     src.add_argument('--bundle-on-device')

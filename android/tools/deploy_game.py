@@ -26,7 +26,7 @@ import game_apk
 from filecopy import copy_file
 
 REPO = Path(__file__).resolve().parents[2]
-IMPORT_RECEIVE_EXTRA = 'org.s2arm.android.IMPORT_RECEIVE'
+IMPORT_RECEIVE_EXTRA = 'com.hrids.android.IMPORT_RECEIVE'
 RESOURCE_DELTA = 'game-resource-delta.tsv'
 
 
@@ -387,7 +387,7 @@ def save_archive_size(archive):
 def send_save(adb, package, title, archive, timeout):
     """Send one archive and wait for the shared restore service's commit receipt."""
     size = save_archive_size(archive)
-    library = package + '/org.s2arm.android.LibraryActivity'
+    library = package + '/com.hrids.android.LibraryActivity'
     start_activity(adb, '-n', library, '--ez', IMPORT_RECEIVE_EXTRA, 'true')
     port = adb.call('forward', 'tcp:0', 'localabstract:s2arm-import.' + package, timeout=30).strip()
     if not port.isdigit():
@@ -490,7 +490,7 @@ def deploy_resources(apk, resources, adb, work, mode='auto', timeout=180, push_t
     if adb.installed_hash(package) != artifact['apk']['sha256']:
         raise RuntimeError('安装后的 APK 哈希与冻结 APK 不符，停止部署')
     name = 'deploy-' + work.name
-    library = package + '/org.s2arm.android.LibraryActivity'
+    library = package + '/com.hrids.android.LibraryActivity'
     est = push_timeout or (push_timeout_for(resources) if paths is None else transfer_timeout(planned_bytes))
     if in_place:
         remote = push_in_place(adb, resources, title, est, log)
@@ -561,7 +561,7 @@ def deploy_resources(apk, resources, adb, work, mode='auto', timeout=180, push_t
         since = adb.shell('date', '+%m-%d %H:%M:%S.000')
         before = adb.shell('logcat', '-d', '-v', 'brief', '-T', since, '-s', 'S2Arm:I')
         prior = set(before.splitlines())
-        launch = ['-n', package + '/org.s2arm.android.MainActivity']
+        launch = ['-n', package + '/com.hrids.android.MainActivity']
         if mode != 'auto':
             launch += ['--es', 's2arm.graphics_mode', mode]
         start_activity(adb, *launch)

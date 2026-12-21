@@ -72,7 +72,7 @@ class ExperienceStrings(unittest.TestCase):
         for l in alert_lines:
             self.assertRegex(l, r"install_error_text_ex\([^;]*?, 1\)", l)
         for lang in ("zh-Hans", "zh-Hant", "en", "ja", "es", "fr"):
-            strings = (ROOT / f"ios/l10n/{lang}.lproj/S2ArmHost.strings").read_text(encoding="utf-8")
+            strings = (ROOT / f"ios/l10n/{lang}.lproj/RaynexHost.strings").read_text(encoding="utf-8")
             for key, slots in (("error.space.left", ("%@",)),):
                 line = next((l for l in strings.splitlines() if l.startswith(f'"{key}" = ')), "")
                 with self.subTest(lang=lang, key=key):
@@ -83,7 +83,7 @@ class ExperienceStrings(unittest.TestCase):
     def test_output_is_a_valid_strings_file(self):
         for lang in ("zh-Hans", "en"):
             with tempfile.TemporaryDirectory() as d:
-                f = Path(d, "S2ArmHost.strings"); f.write_text(run("--lang", lang).stdout, encoding="utf-8")
+                f = Path(d, "RaynexHost.strings"); f.write_text(run("--lang", lang).stdout, encoding="utf-8")
                 self.assertEqual(subprocess.run(["plutil", "-lint", str(f)], capture_output=True).returncode, 0, lang)
 
     def test_missing_english_fails_and_names_the_code(self):

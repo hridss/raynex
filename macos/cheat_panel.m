@@ -15,7 +15,7 @@ NSString *s2a_mac_cheat_text(NSString *key, NSString *fallback) {
         NSURL *url = [NSBundle.mainBundle URLForResource:@(lang) withExtension:@"lproj"];
         if (url) table = [NSBundle bundleWithURL:url];
     });
-    return [table localizedStringForKey:key value:fallback table:@"S2ArmHost"] ?: fallback;
+    return [table localizedStringForKey:key value:fallback table:@"RaynexHost"] ?: fallback;
 }
 
 static NSString *statusText(NSString *status) {

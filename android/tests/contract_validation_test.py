@@ -30,7 +30,7 @@ class ContractValidationTest(unittest.TestCase):
     def test_package_schema_exact_suffix(self):
         schema = json.loads((CONTRACTS / 'game-build-artifact.v1.schema.json').read_text())
         pattern = schema['properties']['apk']['properties']['packageName']['pattern']
-        base = 'org.s2arm.game.t0100000000abcdef'
+        base = 'com.hrids.game.t0100000000abcdef'
         for suffix in ('', '.w2'):
             self.assertIsNotNone(re.search(pattern, base + suffix))
         for suffix in ('.foo', '.w2.extra', '.W2', '\n', '.w2\n'):
@@ -42,13 +42,13 @@ class ContractValidationTest(unittest.TestCase):
             docs['artifact']['apk']['packageName'] += '.w2'
             result = self.validate(docs, game)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        for package in ('org.s2arm.game.t0100000000000001.w2',
-                        'org.s2arm.game.t0100000000abcdef.foo',
-                        'org.s2arm.game.t0100000000abcdef.w2.extra',
-                        'org.s2arm.game.t0100000000abcdef.W2',
-                        'org.s2arm.game.t0100000000abcdef..w2',
-                        'org.s2arm.game.t0100000000abcdef.2w',
-                        'org.s2arm.game.t0100000000abcdef.w2;bad'):
+        for package in ('com.hrids.game.t0100000000000001.w2',
+                        'com.hrids.game.t0100000000abcdef.foo',
+                        'com.hrids.game.t0100000000abcdef.w2.extra',
+                        'com.hrids.game.t0100000000abcdef.W2',
+                        'com.hrids.game.t0100000000abcdef..w2',
+                        'com.hrids.game.t0100000000abcdef.2w',
+                        'com.hrids.game.t0100000000abcdef.w2;bad'):
             docs = copy.deepcopy(self.docs)
             docs['artifact']['apk']['packageName'] = package
             self.assert_rejected(docs, 'packageName')

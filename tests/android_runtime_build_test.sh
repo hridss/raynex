@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 门禁只看：runtime/src/* runtime/include/* runtime/rewriter/* platform/* graphics/track/* graphics/nvn/gfx/nvn/* graphics/nvn/gfx/tex/* graphics/nvn/replay/* android/native/* android/codecs/* android/third_party/libadrenotools/* android/core-link/*.cmake android/CMakeLists.txt android/app/src/main/java/org/s2arm/android/NativeBridge.java android/app/src/main/java/org/s2arm/android/TouchInputBridge.java android/tools/ndk_toolchain.sh android/tools/versions.sh android/docker/Dockerfile
+# 门禁只看：runtime/src/* runtime/include/* runtime/rewriter/* platform/* graphics/track/* graphics/nvn/gfx/nvn/* graphics/nvn/gfx/tex/* graphics/nvn/replay/* android/native/* android/codecs/* android/third_party/libadrenotools/* android/core-link/*.cmake android/CMakeLists.txt android/app/src/main/java/com/hrids/android/NativeBridge.java android/app/src/main/java/com/hrids/android/TouchInputBridge.java android/tools/ndk_toolchain.sh android/tools/versions.sh android/docker/Dockerfile
 # 安卓构建 CMake 实际编的全部源只编不跑（配置约 2 秒、生成文件约 3 秒、本机并行编约 5 秒）：bash tests/android_runtime_build_test.sh
 # 起因（11-12）：一笔只改 runtime/src/pack_apply.c 的提交在安卓构建里 -Werror=unused-function 编不过（iOS 专用函数没进平台条件），
 #   合入前层没拦住——改 runtime/src 的支不路由到任何安卓原生编译，合进 main 后安卓出包才红。

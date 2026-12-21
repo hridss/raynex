@@ -148,7 +148,7 @@ receipts are in [VALIDATION.md](VALIDATION.md).
 The new path is **off by default**. A per-game Android candidate enables it on a cold launch:
 
 ```sh
-adb shell am start -S -n <application-id>/org.s2arm.android.MainActivity --ez s2arm.diag_profile_freeze true
+adb shell am start -S -n <application-id>/com.hrids.android.MainActivity --ez s2arm.diag_profile_freeze true
 ```
 
 Omit the extra or pass `false` for the existing path. `MainActivity` calls the JNI setter

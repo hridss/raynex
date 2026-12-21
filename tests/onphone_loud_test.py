@@ -99,7 +99,7 @@ class Summary(unittest.TestCase):
 
 
 class Note(unittest.TestCase):
-    FMT = next(l.split(' = "', 1)[1][:-2] for l in (H / 'ios/l10n/zh-Hans.lproj/S2ArmHost.strings').read_text(encoding='utf-8').splitlines()
+    FMT = next(l.split(' = "', 1)[1][:-2] for l in (H / 'ios/l10n/zh-Hans.lproj/RaynexHost.strings').read_text(encoding='utf-8').splitlines()
                if l.startswith('"onphonePack.note.noPrecompile"'))
 
     def test_note_has_reason(self):

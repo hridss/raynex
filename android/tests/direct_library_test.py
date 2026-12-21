@@ -1392,7 +1392,7 @@ int main(int argc, char **argv) {
         """The installed revision (modules/ dropped, rows sorted) for a direct pack."""
         out = self.base / name
         with patch.object(game_apk, 'apk_signer_sha256', return_value='a' * 64), \
-             patch.object(game_apk, 'apk_identity', return_value=('org.s2arm.game.t' + TITLE.lower(), 2, False)):
+             patch.object(game_apk, 'apk_identity', return_value=('com.hrids.game.t' + TITLE.lower(), 2, False)):
             game_apk.resources(str(pack), str(self.make_apk()), str(out))
         return out
 

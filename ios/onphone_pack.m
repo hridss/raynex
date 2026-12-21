@@ -34,7 +34,7 @@
 #import "s2a_l10n.h"
 
 int s2a_program_resign_if_needed(const char *home, const char *game_data, const char *gid, char *module_dir, char *images, size_t n, char *why, size_t why_n);   // ios/program_resign.m
-void s2a_shell_refresh(void) __attribute__((weak_import));   // 游戏库界面（S2ArmShellBridge）：重读游戏清单
+void s2a_shell_refresh(void) __attribute__((weak_import));   // 游戏库界面（RaynexShellBridge）：重读游戏清单
 
 enum { K_PY, K_C };
 // prior_s：各段先验秒数（总进度按时间算，12-09：原先按固定权重，段 7 占 30/103，前 6 段两分钟走完显示 61%，段 7 还要二十几分钟）。

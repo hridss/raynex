@@ -65,7 +65,7 @@ public sealed partial class EnvironmentWindow
             return;
         }
         status.Text = L("正在下载并解压…（约 672 MB，解压后约 240 MB）", "Downloading and unpacking… (about 672 MB downloaded, about 240 MB installed)");
-        // 与作业、环境检查同一个起法：先 source Runtime/s2arm_env.sh（随包 python / ipsw / 7z 的 PATH，系统没有证书包时的 SSL_CERT_FILE），
+        // 与作业、环境检查同一个起法：先 source Runtime/raynex_env.sh（随包 python / ipsw / 7z 的 PATH，系统没有证书包时的 SSL_CERT_FILE），
         //   界面进程自己不带这套环境（AppRun 只导出 S2A_UI_RUNTIME / S2A_APPIMAGE_DIR / tools PATH）
         var info = new ProcessStartInfo("/bin/sh")
         {

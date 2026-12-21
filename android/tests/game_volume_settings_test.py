@@ -21,7 +21,7 @@ import unittest
 
 ANDROID = Path(__file__).resolve().parents[1]
 REPO = ANDROID.parent
-JAVA = ANDROID / 'app/src/main/java/org/s2arm/android'
+JAVA = ANDROID / 'app/src/main/java/com/hrids/android'
 
 STUBS = {
 'android/content/Context.java': '''package android.content; public class Context { public java.io.File files;
@@ -51,12 +51,12 @@ STUBS = {
 'android/system/Os.java': '''package android.system; public class Os {public static java.util.Map<String,String> env=new java.util.HashMap<>(); public static int sets; public static void setenv(String k,String v,boolean b)throws ErrnoException{env.put(k,v);sets++;}}''',
 'android/util/Log.java': '''package android.util; public class Log {public static int i(String a,String b){return 0;} public static int w(String a,String b,Throwable t){return 0;} }''',
 'android/R.java': '''package android; public class R {public static class string {public static final int cancel=2, ok=3;}}''',
-'org/s2arm/android/R.java': '''package org.s2arm.android; public class R {public static class string {public static final int game_volume=10, game_volume_item=11, game_volume_mute=12, game_volume_save_failed=13;}}''',
-'org/s2arm/android/GameActivity.java': '''package org.s2arm.android; final class GameActivity { static final String TITLE_EXTRA="org.s2arm.android.TITLE"; }''',
-'org/s2arm/android/NativeBridge.java': '''package org.s2arm.android; final class NativeBridge { static java.util.List<Integer> volumes=new java.util.ArrayList<>(); static void setGameVolume(int p){volumes.add(p);} }''',
+'com/hrids/android/R.java': '''package com.hrids.android; public class R {public static class string {public static final int game_volume=10, game_volume_item=11, game_volume_mute=12, game_volume_save_failed=13;}}''',
+'com/hrids/android/GameActivity.java': '''package com.hrids.android; final class GameActivity { static final String TITLE_EXTRA="com.hrids.android.TITLE"; }''',
+'com/hrids/android/NativeBridge.java': '''package com.hrids.android; final class NativeBridge { static java.util.List<Integer> volumes=new java.util.ArrayList<>(); static void setGameVolume(int p){volumes.add(p);} }''',
 }
 
-PROBE = r'''package org.s2arm.android;
+PROBE = r'''package com.hrids.android;
 import android.app.*; import android.content.*; import android.system.Os; import android.widget.*; import java.io.File; import java.nio.file.*;
 public final class Probe {
   static int checks;
@@ -118,7 +118,7 @@ def compile_and_run(java_overrides=None):
             p = src / rel
             p.parent.mkdir(parents=True, exist_ok=True)
             p.write_text(body, encoding='utf-8')
-        pkg = src / 'org/s2arm/android'
+        pkg = src / 'com/hrids/android'
         for name in ('GameVolume.java', 'GameVolumeSettings.java'):
             body = (java_overrides or {}).get(name) or (JAVA / name).read_text(encoding='utf-8')
             (pkg / name).write_text(body, encoding='utf-8')
@@ -128,7 +128,7 @@ def compile_and_run(java_overrides=None):
         javac = subprocess.run(['javac', '-encoding', 'UTF-8', '-d', str(out), *files], capture_output=True, text=True)
         if javac.returncode:
             return javac.returncode, javac.stdout + javac.stderr
-        run = subprocess.run(['java', '-cp', str(out), 'org.s2arm.android.Probe'], capture_output=True, text=True)
+        run = subprocess.run(['java', '-cp', str(out), 'com.hrids.android.Probe'], capture_output=True, text=True)
         return run.returncode, run.stdout + run.stderr
 
 
@@ -139,7 +139,7 @@ def read(rel):
 def wiring(sources):
     """接线检查：返回不满足的项（空 = 全满足）。sources = {相对路径: 源码}。"""
     bad = []
-    main = sources['android/app/src/main/java/org/s2arm/android/MainActivity.java']
+    main = sources['android/app/src/main/java/com/hrids/android/MainActivity.java']
     lang = main.find('GameLanguageSettings.apply(getIntent());')
     vol = main.find('GameVolumeSettings.apply(this, getIntent());')
     host = main.find('NativeBridge.createGame()')
@@ -151,16 +151,16 @@ def wiring(sources):
     menu = menu[:menu.find('\n    }\n')]
     if not re.search(r'if \(gameMode\) \{[^}]*GameVolume\.file\(getFilesDir\(\), titleId\)[^}]*GameVolumeSettings\.showInGame\(this, titleId\)', menu, re.S):
         bad.append('four-finger menu has the Sound row, game mode only')
-    lib = sources['android/app/src/main/java/org/s2arm/android/LibraryActivity.java']
+    lib = sources['android/app/src/main/java/com/hrids/android/LibraryActivity.java']
     if 'GameVolumeSettings.showLibrary(this, titleId, () -> showVolume(titleId))' not in lib:
         bad.append('library button opens the slider for the centred game')
     if not re.search(r'volumeTitle = null;\s*volumeRow\.setVisible\(false\);', lib):
         bad.append('library button hidden when no game is centred')
     if 'showVolume(titleId);' not in lib:
         bad.append('library panel reads the volume of the centred game')
-    if 'static native void setGameVolume(int percent);' not in sources['android/app/src/main/java/org/s2arm/android/NativeBridge.java']:
+    if 'static native void setGameVolume(int percent);' not in sources['android/app/src/main/java/com/hrids/android/NativeBridge.java']:
         bad.append('NativeBridge declares setGameVolume')
-    if not re.search(r'Java_org_s2arm_android_NativeBridge_setGameVolume\(JNIEnv \*, jclass, jint percent\) \{\s*S2A_AudioSetVolume\(', sources['android/native/bridge.cpp']):
+    if not re.search(r'Java_com_hrids_android_NativeBridge_setGameVolume\(JNIEnv \*, jclass, jint percent\) \{\s*S2A_AudioSetVolume\(', sources['android/native/bridge.cpp']):
         bad.append('bridge.cpp implements setGameVolume with S2A_AudioSetVolume')
     if not re.search(r'^\s*\.\./runtime/src/game_volume\.c\s*$', sources['android/core-link/LinkSources.cmake'], re.M):
         bad.append('game_volume.c in the single-library link list')
@@ -176,8 +176,8 @@ def wiring(sources):
     return bad
 
 
-WIRED = ['android/app/src/main/java/org/s2arm/android/MainActivity.java', 'android/app/src/main/java/org/s2arm/android/LibraryActivity.java',
-         'android/app/src/main/java/org/s2arm/android/NativeBridge.java', 'android/native/bridge.cpp', 'android/core-link/LinkSources.cmake',
+WIRED = ['android/app/src/main/java/com/hrids/android/MainActivity.java', 'android/app/src/main/java/com/hrids/android/LibraryActivity.java',
+         'android/app/src/main/java/com/hrids/android/NativeBridge.java', 'android/native/bridge.cpp', 'android/core-link/LinkSources.cmake',
          'docs/安卓接入矩阵_例外.tsv', 'android/cs/audio/AAudioSink.cs', 'android/cs/audio/AAudioHardwareDeviceSession.cs']
 
 
@@ -209,7 +209,7 @@ class GameVolumeSettingsTest(unittest.TestCase):
         print('负对照二（局内选了不调 JNI）：红在「live: JNI 25」')
         sources = {k: read(k) for k in WIRED}
         # 三：MainActivity 不设
-        main = 'android/app/src/main/java/org/s2arm/android/MainActivity.java'
+        main = 'android/app/src/main/java/com/hrids/android/MainActivity.java'
         s = dict(sources); s[main] = s[main].replace('GameVolumeSettings.apply(this, getIntent());', '')
         self.assertEqual(wiring(s), ['MainActivity sets the game volume at start'])
         print('负对照三（MainActivity 不设）：红在「MainActivity sets the game volume at start」')

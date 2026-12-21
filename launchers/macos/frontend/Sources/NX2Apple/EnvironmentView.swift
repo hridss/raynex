@@ -8,7 +8,7 @@ import UniformTypeIdentifiers
 import NXCore
 import NXModel
 import NXLauncher
-import S2ArmAppleAdapter
+import RaynexAppleAdapter
 
 private enum SettingsTab: String, CaseIterable, Identifiable {
     case general, iphone, environment, updates
@@ -27,7 +27,7 @@ private enum SettingsTab: String, CaseIterable, Identifiable {
 }
 
 struct EnvironmentView: View {
-    @ObservedObject var model: S2ArmLauncherModel
+    @ObservedObject var model: RaynexLauncherModel
     @EnvironmentObject var loc: Localizer
     @Environment(\.dismiss) private var dismiss
     var onOpenSpace: (() -> Void)? = nil
@@ -229,7 +229,7 @@ struct EnvironmentView: View {
             }
         }
         DiagCodeView(model: model)   // 诊断码（#1449）：帖子里给的码粘这里，下次推那款生效一局
-        // iCloud 存档同步（S2ArmLauncherModel+CloudSaves）：选 iCloud 云盘里的文件夹，iPhone / iPad 上选同一个
+        // iCloud 存档同步（RaynexLauncherModel+CloudSaves）：选 iCloud 云盘里的文件夹，iPhone / iPad 上选同一个
         CardGroup(loc.t("s2arm.env.cloud.group")) {
             CardRow(loc.t("s2arm.env.cloud.title"), detail: loc.t(model.cloudFolder == nil ? "s2arm.env.cloud.off" : "s2arm.env.cloud.on"),
                     detail2: model.cloudFolder?.path ?? "") {

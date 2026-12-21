@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 S2Arm contributors
-// iPhone 上 S2Arm 的更新：手动更新（11-16 维护者「那改成更稳妥的手动更新吧 启动器和移动端都是」；同 Mac S2ArmLauncherModel.keptModulesTick / +PhoneBanner.swift）。
+// iPhone 上 S2Arm 的更新：手动更新（11-16 维护者「那改成更稳妥的手动更新吧 启动器和移动端都是」；同 Mac RaynexLauncherModel.keptModulesTick / +PhoneBanner.swift）。
 //   每 2 分钟跑一次 phoneKeptPull 作业查手机要不要更新：Windows 自己不从手机收回代码模块（WinPhone.pull_kept 回 0，收回只在 Mac 上做），
 //   kept 只会来自 Mac 收回过的同一个游戏库里还没补进的（一般为空），平时起作用的是壳旧了（shellUpdate）；
 //   查到要更新只重读游戏库，顶栏亮「更新 iPhone」，不自动装。
@@ -24,7 +24,7 @@ public sealed partial class EnvironmentWindow
 
     private string AutoUpdatePhoneOffPath => Path.Combine(privateRoot, "auto-update-phone.off");
     // 自动更新的后台作业失败不再静默（0.5.0 候选验收：请求体被拒、循环 catch 吞掉，十几分钟一单都没发出也看不出来）：
-    //   每次失败写一行 <私有目录>/logs/phone-auto-update.log（诊断包收 logs/），带「连续第几次」；成功一次计数归零。同 Mac S2ArmLauncherModel+PhoneBanner.swift
+    //   每次失败写一行 <私有目录>/logs/phone-auto-update.log（诊断包收 logs/），带「连续第几次」；成功一次计数归零。同 Mac RaynexLauncherModel+PhoneBanner.swift
     private readonly Dictionary<string, int> phoneAutoFails = new();
     // 连败退避（#3081：手机不在 / 作业一直失败时每 2 分钟照发一单，一夜 182 次）：连败第 n 次（n ≥ 2）后跳过 2^(n-1) - 1 轮，
     //   间隔 2 → 4 → 8 → 16 → 30 分钟封顶；成功一次（NotePhoneAuto 清零）立即回到每 2 分钟

@@ -237,7 +237,7 @@ def apk_identity(apk):
 
 
 def validate_apk_package(title, package, debug):
-    base = 'org.s2arm.game.t' + title.lower()
+    base = 'com.hrids.game.t' + title.lower()
     if not re.fullmatch(r'[0-9A-F]{16}', title):
         raise ValueError('Invalid game title identity')
     if package == base:

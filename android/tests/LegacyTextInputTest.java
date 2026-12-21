@@ -1,4 +1,4 @@
-package org.s2arm.android;
+package com.hrids.android;
 import android.app.Activity;
 import android.app.AlertDialog;
 import java.util.concurrent.CountDownLatch;

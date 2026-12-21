@@ -1,4 +1,4 @@
-package org.s2arm.android;
+package com.hrids.android;
 
 public final class GamepadStateTest {
     private static void check(boolean condition) {

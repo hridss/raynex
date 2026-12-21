@@ -37,7 +37,7 @@ class SignedSamples(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             app = Path(directory) / "Probe.app"
             app.mkdir()
-            (app / "Info.plist").write_bytes(plistlib.dumps({"CFBundleExecutable":"Probe", "CFBundleIdentifier":"org.s2arm.synthetic"}))
+            (app / "Info.plist").write_bytes(plistlib.dumps({"CFBundleExecutable":"Probe", "CFBundleIdentifier":"com.hrids.synthetic"}))
             for name, want in (("iml_ok",0),("iml_missing",1),("iml_banned",1),("iml_ok_fat",0)):
                 with self.subTest(sample=name), contextlib.redirect_stdout(io.StringIO()):
                     shutil.copyfile(ROOT / "tests/fixtures/iml_signed" / name, app / "Probe")
@@ -46,7 +46,7 @@ class SignedSamples(unittest.TestCase):
     def test_openssl_signed_synthetic_profile(self):
         value = iml_formats.read_profile((ROOT / "tests/fixtures/iml_signed/profile_synthetic.cms").read_bytes())
         self.assertEqual({"Entitlements": {
-            iml_check.IML_KEY: True, "application-identifier": "TESTTEAM.org.s2arm.*",
+            iml_check.IML_KEY: True, "application-identifier": "TESTTEAM.com.hrids.*",
             "com.apple.developer.team-identifier": "TESTTEAM"},
             "TeamIdentifier": ["TESTTEAM"], "ApplicationIdentifierPrefix": ["TESTTEAM"],
             "ProvisionedDevices": ["SYNTHETIC-DEVICE"], "ExpirationDate": dt.datetime(2099,1,1)}, value)

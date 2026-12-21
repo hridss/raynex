@@ -5,7 +5,7 @@ using S2Arm.Launcher.Protocol;
 
 // #1961「更新这款」要整款重出时只建议、不自动排：作业 updateGame 的 update_incomplete 诊断带 facts.action，
 // 前端在按钮下写 update.repackNote +「重新出包」按钮；玩家点了才排进「只出 iPhone、出完不装设备」的整款重出。
-// 期望值手写自作业层（pack/jobs/install.py refresh_local）与 Mac 前端同一口径（S2ArmLauncherModel+UpdateHints.swift），不照 C# 实现反推。
+// 期望值手写自作业层（pack/jobs/install.py refresh_local）与 Mac 前端同一口径（RaynexLauncherModel+UpdateHints.swift），不照 C# 实现反推。
 public static class UpdateRepackCases
 {
     private static JsonElement J(string json) => JsonDocument.Parse(json).RootElement.Clone();

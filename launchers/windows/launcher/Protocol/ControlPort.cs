@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 S2Arm contributors
-// 本机控制口（Windows 版，协议同 launchers/macos/adapter ControlPort.swift，客户端同一份 launchers/macos/s2armctl.py）：
+// 本机控制口（Windows 版，协议同 launchers/macos/adapter ControlPort.swift，客户端同一份 launchers/macos/raynexctl.py）：
 // 只听 127.0.0.1；每次启动随机令牌；端口与令牌写 <私有目录>/control.json。命令怎么做由界面层的处理函数定，这里只管收发。
 using System.Net;
 using System.Net.Sockets;

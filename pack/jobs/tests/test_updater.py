@@ -948,7 +948,7 @@ class LegacyCleanupTests(unittest.TestCase):
 
     def test_in_use_reads_process_table(self):
         """期望手写：进程表里有可执行文件在这个目录下的 → 在用；只是名字前缀相同的另一个目录（Raynex.app.s2arm-old2）不算；进程表拿不到（None）→ 一律算在用"""
-        exes = ["/Applications/Raynex.app.s2arm-old/Contents/MacOS/S2ArmApple --control", "/Applications/Raynex.app.s2arm-old2/x"]
+        exes = ["/Applications/Raynex.app.s2arm-old/Contents/MacOS/RaynexApple --control", "/Applications/Raynex.app.s2arm-old2/x"]
         check = updater.in_use_by(exes)
         self.assertTrue(check(Path("/Applications/Raynex.app.s2arm-old")))
         self.assertFalse(check(Path("/Applications/Raynex.app.s2arm-new")))

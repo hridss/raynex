@@ -349,7 +349,7 @@ static void present_picker(int keys) {
     s2a_present_picker(top_vc(), p, keys ? "onphone-keys" : "onphone-src");
 }
 static void pick_game(void) { present_picker(0); }
-// 游戏库设置「在这台 iPhone 上出包」（S2ArmShellBridge s2a_shell.h；主线程）
+// 游戏库设置「在这台 iPhone 上出包」（RaynexShellBridge s2a_shell.h；主线程）
 void s2a_shell_onphone_pack(void) {
     s2a_opp_snapshot s;
     if (s2a_onphone_pack_saved(work_dir().fileSystemRepresentation, &s)) { if (!s2a_onphone_pack_active()) g_last = s; show_page(); return; }   // 在跑 / 上次没跑完：直接到出包页

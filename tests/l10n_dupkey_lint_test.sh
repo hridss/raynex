@@ -1,5 +1,5 @@
 #!/bin/bash
-# 门禁覆盖：tools/l10n_dupkeys.py .gitattributes launchers/shared/experience.v1.json launchers/macos/adapter/Sources/S2ArmAppleAdapter/Resources/Localizable.json launchers/macos/frontend/l10n ios/l10n ios/Settings.bundle shell/Sources/ShellUI/Resources/Localizable.xcstrings android/app/src/main/res
+# 门禁覆盖：tools/l10n_dupkeys.py .gitattributes launchers/shared/experience.v1.json launchers/macos/adapter/Sources/RaynexAppleAdapter/Resources/Localizable.json launchers/macos/frontend/l10n ios/l10n ios/Settings.bundle shell/Sources/ShellUI/Resources/Localizable.xcstrings android/app/src/main/res
 # 本地化 / 体验表内重复键（tools/l10n_dupkeys.py，11-11 合入运维线）：名字带 lint，入队确定性快检查自动跑，重复就当场拒收、点名哪张表哪个键第几项。
 #   起因：launcher/ios-error-codes 的 Localizable.json 同一个 source 写了两条，按键合并器判不了、每次合 main 冲突退回。期望按构造手写：
 #   ① 假仓库四张表都干净 → 退出 0、「重复 0 处」

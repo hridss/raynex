@@ -6,7 +6,7 @@ repo=$(cd "$(dirname "$0")/../.." && pwd)
 serial=${S2A_ADB:-$(adb devices | awk 'NR>1 && $2=="device" {print $1; exit}')}
 [ -n "$serial" ] || { echo "no adb device; wsi draw probe NOT RUN" >&2; exit 2; }
 command -v dotnet >/dev/null || { echo "no dotnet; wsi draw probe NOT RUN" >&2; exit 2; }
-pkg=${S2A_PKG:-org.s2arm.game.t01001b300b9be000}
+pkg=${S2A_PKG:-com.hrids.game.t01001b300b9be000}
 out=$(mktemp -d "${TMPDIR:-/tmp}/s2a-nvn-vk-wsi-draw.XXXXXX")
 trap 'rm -rf "$out"' EXIT
 (cd "$repo/graphics/tools/direct/tests/compiler" && dotnet run -c Release -- --emit-requests "$out/c2req") >/dev/null
@@ -19,7 +19,7 @@ adb -s "$serial" shell chmod 666 "$blob"
 adb -s "$serial" shell setprop debug.s2a.wsi_blob "$blob"
 adb -s "$serial" shell am force-stop "$pkg"
 adb -s "$serial" logcat -c
-adb -s "$serial" shell am start -W -n "$pkg/org.s2arm.android.WsiProbeActivity" >/dev/null
+adb -s "$serial" shell am start -W -n "$pkg/com.hrids.android.WsiProbeActivity" >/dev/null
 sleep 6
 lines=$(adb -s "$serial" logcat -d 2>/dev/null | grep -E 'nvn-vk draw present' | tail -1)
 echo "$lines"

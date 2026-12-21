@@ -54,7 +54,7 @@ int s2a_iml_claim(void) { return s2a_iml_lost() && !__atomic_exchange_n(&g_iml_t
 // 诊断询问这次会问（diag.m，上次没正常退出；进游戏画面时定）：由它说，游戏里提示条让给它，免得提示条和询问框同时在屏幕上
 int s2a_diag_will_ask(void) __attribute__((weak_import));
 static int diag_will_ask(void) { return s2a_diag_will_ask && s2a_diag_will_ask(); }
-// 游戏库顶上的提示（S2ArmShellHostModel，s2a_shell.h）：确定丢了、这次还没别处说过才给标题与一句短正文（详情在库里的「了解详情」页），调用方 free。
+// 游戏库顶上的提示（RaynexShellHostModel，s2a_shell.h）：确定丢了、这次还没别处说过才给标题与一句短正文（详情在库里的「了解详情」页），调用方 free。
 //   库里真画出这条提示时（s2a_shell_iml_notice_seen）记下（11-16 维护者：打开 App 就提示）
 void s2a_shell_iml_notice_seen(void) { __atomic_store_n(&g_iml_told, 1, __ATOMIC_SEQ_CST); }
 char *s2a_shell_iml_notice(void) {

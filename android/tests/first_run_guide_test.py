@@ -22,7 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from app_ui_wiring_test import body, code  # noqa: E402  同一套源码切片工具
 
 ANDROID = Path(__file__).resolve().parents[1]
-JAVA = ANDROID / 'app/src/main/java/org/s2arm/android'
+JAVA = ANDROID / 'app/src/main/java/com/hrids/android'
 RES = ANDROID / 'app/src/main/res'
 LANGS = ('values', 'values-zh', 'values-es', 'values-fr', 'values-ja', 'values-b+zh+Hant')
 FILES = {'guide': JAVA / 'FirstRunGuide.java', 'library': JAVA / 'LibraryActivity.java'}

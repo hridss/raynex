@@ -1,5 +1,5 @@
 #!/bin/bash
-# 门禁覆盖：tools/jobs_l10n_lint.py tools/jobs_l10n_baseline.json pack/jobs launchers/macos/adapter/Sources/S2ArmAppleAdapter/Resources/Localizable.json launchers/shared/experience.v1.json
+# 门禁覆盖：tools/jobs_l10n_lint.py tools/jobs_l10n_baseline.json pack/jobs launchers/macos/adapter/Sources/RaynexAppleAdapter/Resources/Localizable.json launchers/shared/experience.v1.json
 # 作业层玩家句要有翻译（tools/jobs_l10n_lint.py，11-14 i18n 第四批）：名字带 lint，入队确定性快检查自动跑。期望按构造手写：
 #   ① 假仓库：对照表有的整句、带 {0} 句式套得上的 f-string、按「；」拆开每段都有的句子（含「；」开头的拼句片段）、共享体验表的阶段名都算覆盖；共享表 launcher 界面句不算（两端翻译不取它）→ 只缺那 1 处
 #   ② 加一句对照表没有的 → 退出 1，点名 pack/jobs/a.py:行 与原句
@@ -12,8 +12,8 @@
 set -u; H=$(cd "$(dirname "$0")/.." && pwd); T=$(cd "$(mktemp -d)" && pwd -P); trap 'rm -rf "$T"' EXIT; bad=0
 ck() { if eval "$2"; then echo "通 $1"; else echo "不通 $1"; bad=1; fi; }
 D=$H/tools/jobs_l10n_lint.py
-R=$T/r; mkdir -p $R/pack/jobs/tests $R/launchers/macos/adapter/Sources/S2ArmAppleAdapter/Resources $R/launchers/shared $R/tools
-L=$R/launchers/macos/adapter/Sources/S2ArmAppleAdapter/Resources/Localizable.json
+R=$T/r; mkdir -p $R/pack/jobs/tests $R/launchers/macos/adapter/Sources/RaynexAppleAdapter/Resources $R/launchers/shared $R/tools
+L=$R/launchers/macos/adapter/Sources/RaynexAppleAdapter/Resources/Localizable.json
 printf '[\n {"source": "游戏已停止。", "en": "Game stopped."},\n {"source": "还剩 {0} 款", "en": "{0} left"},\n {"source": "甲句", "en": "A"},\n {"source": "乙句", "en": "B"}\n]\n' > $L
 printf '{"launcher": {"items": [{"id": "x", "zh-Hans": "界面句不算", "en": "UI only"}]}, "stage_labels": {"s": {"zh-Hans": "共享句", "en": "Shared"}}}\n' > $R/launchers/shared/experience.v1.json
 cat > $R/pack/jobs/a.py <<'PY'

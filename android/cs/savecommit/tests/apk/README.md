@@ -2,7 +2,7 @@
 
 仅用于原有 `../native_host_test.c`、`../open_read_host_test.c` 原样测试；直接链接
 `android/native/s2a_savecommit.c`，不复制实现、不放宽任何断言。
-两个 Instrumentation 都只 target 本包 `org.s2arm.probe.savecommit.moongrant`，不创建
+两个 Instrumentation 都只 target 本包 `com.hrids.probe.savecommit.moongrant`，不创建
 Activity/窗口；只在自己的 `filesDir` 新建原创合成夹具。零权限声明，不调用 UiAutomation、
 权限身份切换、root、重启、磁盘填满或游戏接口。**不接设备门禁**。
 

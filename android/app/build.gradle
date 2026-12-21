@@ -157,7 +157,7 @@ def payloadStampAssets = tasks.register('payloadStampAssets', PayloadStampAssets
 
 // Per-game APK (implementation plan §2.3 / §8.2): S2ARM_ANDROID_GAME_DIR or -Ps2arm.gameDir, the
 // output of tools/game_apk.py (relative to the repository), gives the app the game's own identity
-// and its rewritten modules as assets. Unset: org.s2arm.android; nativeMode=game can consume imported revisions.
+// and its rewritten modules as assets. Unset: com.hrids.android; nativeMode=game can consume imported revisions.
 def gameDirName = project.findProperty('s2arm.gameDir') ?: System.getenv('S2ARM_ANDROID_GAME_DIR')
 def nativeMode = project.findProperty('s2arm.nativeMode') ?: 'diagnostic'
 def pgoMode = project.findProperty('s2arm.pgo')
@@ -234,17 +234,17 @@ if (releaseRequested && !releaseKeystore.isFile()) {
 }
 
 android {
-    namespace 'org.s2arm.android'
+    namespace 'com.hrids.android'
     buildFeatures { buildConfig true }
     compileSdk 36
     ndkVersion '29.0.14206865'
     defaultConfig {
         // One app per game, keyed by the stable title id (an application id segment starts with a letter).
-        applicationId gameDir ? "org.s2arm.game.t${game.titleId.toLowerCase()}" : 'org.s2arm.android'
+        applicationId gameDir ? "com.hrids.game.t${game.titleId.toLowerCase()}" : 'com.hrids.android'
         manifestPlaceholders = [appLabel: gameDir ? '@string/game_name' : '@string/app_name',
                                 appIcon: gameDir ? (game.launcherIcon == 'game' ? '@mipmap/game_icon' : '@drawable/ic_launcher') : '@drawable/ic_raynex',
                                 screenOrientation: gameDir ? 'sensorLandscape' : 'unspecified']
-        testInstrumentationRunner project.findProperty('s2arm.testRunner') ?: 'org.s2arm.android.GamepadMappingInstrumentation'
+        testInstrumentationRunner project.findProperty('s2arm.testRunner') ?: 'com.hrids.android.GamepadMappingInstrumentation'
         // Same switch as the native S2A_ANDROID_EXPERIMENTAL_TOUCH below: the touch menu offers passthrough only when built in.
         buildConfigField 'boolean', 'EXPERIMENTAL_TOUCH', project.findProperty('s2arm.experimentalTouch') == 'true' ? 'true' : 'false'
         // 运行版本（12-03，起局日志「运行版本」一行，同 iOS S2ADisplayVersion / S2ACommit）：出包导出源码树时

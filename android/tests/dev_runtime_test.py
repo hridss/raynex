@@ -52,7 +52,7 @@ FAKE_ADB = textwrap.dedent('''\
         save(); sys.exit(0)
     if len(args) != 2 or args[0] != "shell": sys.exit(2)
     argv = shlex.split(args[1])  # adb shell passes one command to the device shell
-    pkg = "org.s2arm.game.t0100000000abcdef"
+    pkg = "com.hrids.game.t0100000000abcdef"
     prop = "debug.s2a.debug_env"
     if argv == ["pm", "path", pkg]: print("package:/data/app/x/base.apk")
     elif argv == ["sha256sum", "/data/app/x/base.apk"]: print(state["installed"] + "  /data/app/x/base.apk")
@@ -86,13 +86,13 @@ FAKE_ADB = textwrap.dedent('''\
         if argv[2] == state.get("previous") and state.get("fail_restore"): sys.exit(1)
     elif argv == ["logcat", "-c"]: pass
     elif argv[:3] == ["am", "start", "-W"]:
-        if argv[3:5] not in (["-n", pkg + "/org.s2arm.android.LibraryActivity"],
-                             ["-n", pkg + "/org.s2arm.android.MainActivity"]):
+        if argv[3:5] not in (["-n", pkg + "/com.hrids.android.LibraryActivity"],
+                             ["-n", pkg + "/com.hrids.android.MainActivity"]):
             print("activity not exported or unexpected", file=sys.stderr); sys.exit(1)
         state["start"] = argv; save()
     elif argv == ["logcat", "-d", "-s", "S2Arm:V"]:
         start = state.get("start", [])
-        if (not state.get("game_alive") and state.get("user_selects_game") and state.get("gate") == "1" and len(start) >= 9 and start[3:5] == ["-n", pkg + "/org.s2arm.android.LibraryActivity"]
+        if (not state.get("game_alive") and state.get("user_selects_game") and state.get("gate") == "1" and len(start) >= 9 and start[3:5] == ["-n", pkg + "/com.hrids.android.LibraryActivity"]
                 and start[5:8] == ["--es", "s2arm.dev_runtime", state["lib"]]):
             print("W S2Arm : runtime-library: dev-override sha256=" + state["lib"] + " base-apk=x")
     else: sys.exit(2)
@@ -146,7 +146,7 @@ class DevRuntime(unittest.TestCase):
                  "getprop_error": getprop_error, "enable_no_effect": enable_no_effect}
         (t / "state.json").write_text(json.dumps(state))
         (t / "adb.py").write_text(FAKE_ADB)
-        args = ["push", "--serial", "S1", "--package", "org.s2arm.game.t0100000000abcdef",
+        args = ["push", "--serial", "S1", "--package", "com.hrids.game.t0100000000abcdef",
                                "--console-mode", "docked", "--lib-dir", str(t / "out"), "--clean",
                                "--adb", f"{sys.executable} {t / 'adb.py'} {t / 'state.json'}"]
         if no_start: args.append("--no-start")
@@ -165,7 +165,7 @@ class DevRuntime(unittest.TestCase):
             self.assertIn("chmod 0444", copy)
             self.assertIn('chmod -R u+w "$x"; rm -rf "$x"', copy)
             start = next(c for c in shell if c.startswith("am start -W"))
-            self.assertIn("-n org.s2arm.game.t0100000000abcdef/org.s2arm.android.LibraryActivity", start)
+            self.assertIn("-n com.hrids.game.t0100000000abcdef/com.hrids.android.LibraryActivity", start)
             self.assertIn(f"--es s2arm.dev_runtime {state['lib']} --es s2arm.console_mode docked", start)
             self.assertEqual(rc, 0)
 

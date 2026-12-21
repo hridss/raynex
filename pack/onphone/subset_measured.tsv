@@ -477,7 +477,7 @@
 文件	graphics/tools/shbake/srcpack.py
 文件	graphics/widen/SpirvCbufUseText.cs
 文件	graphics/widen/scan/wide_scan.py
-文件	graphics/widen/shader/S2Arm.Gfx.Widen.Shader.csproj
+文件	graphics/widen/shader/Raynex.Gfx.Widen.Shader.csproj
 文件	graphics/widen/shader/SpirvCbufUse.cs
 文件	graphics/widen/shader/SpirvEdgePush.cs
 文件	graphics/widen/shader/SpirvExtrap.cs
@@ -565,7 +565,7 @@
 文件	translator/dmsh_xlate_bin/.source_sha
 文件	translator/dmsh_xlate_bin/Ryujinx.Common.dll
 文件	translator/dmsh_xlate_bin/Ryujinx.Graphics.Shader.dll
-文件	translator/dmsh_xlate_bin/S2Arm.Gfx.Widen.Shader.dll
+文件	translator/dmsh_xlate_bin/Raynex.Gfx.Widen.Shader.dll
 文件	translator/dmsh_xlate_bin/dmsh_xlate.dll
 文件	translator/dsh_batch.py
 文件	translator/ns2_shaders.py

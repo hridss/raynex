@@ -14,7 +14,7 @@ SUITE=${1:-all}
 case "$SUITE" in native) entries=(Native);; openread) entries=(OpenRead);; managed) entries=(Managed);; all) entries=(Native OpenRead);; *) echo 'Usage: run.sh [native|openread|managed|all]' >&2; exit 2;; esac
 if [ -e "$RUN_DIR" ]; then echo 'RUN_DIR must not exist; preserve earlier evidence' >&2; exit 2; fi
 mkdir -p "$RUN_DIR"
-PACKAGE=org.s2arm.probe.savecommit.moongrant
+PACKAGE=com.hrids.probe.savecommit.moongrant
 failure=0
 for entry in "${entries[@]}"; do
     # Does not install, clear data, launch UI, change permissions or run another app.

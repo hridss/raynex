@@ -7,10 +7,10 @@ import UniformTypeIdentifiers
 import NXCore
 import NXModel
 import NXLauncher
-import S2ArmAppleAdapter
+import RaynexAppleAdapter
 
 struct ExportView: View {
-    @ObservedObject var model: S2ArmLauncherModel
+    @ObservedObject var model: RaynexLauncherModel
     @EnvironmentObject var loc: Localizer
     @ObservedObject var covers: CoverCache
     /// 当前页面的选择；打开时恢复上次手动选择，没有时由模型选缺省位置。
@@ -154,7 +154,7 @@ struct ExportView: View {
     private var locationRow: some View {
         var options: [(value: String, label: String)] = model.locations.map { l in
             let free = l.freeBytes.map { ByteCountFormatter.string(fromByteCount: $0, countStyle: .file) }
-            let name = S2ArmLauncherModel.locationName(path: l.path, volume: l.volume)
+            let name = RaynexLauncherModel.locationName(path: l.path, volume: l.volume)
             return (l.path, l.connected ? x("location.free").replacingOccurrences(of: "{0}", with: name).replacingOccurrences(of: "{1}", with: free ?? "?")
                                         : x("location.offline").replacingOccurrences(of: "{0}", with: name))
         }

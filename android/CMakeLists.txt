@@ -107,8 +107,8 @@ if(ANDROID)
     # NativeBridge.load refuses a library whose hash differs from the installed APK's Java side, and
     # verify-apk.py fails an APK whose library does not carry the hash of these sources.
     find_package(Python3 REQUIRED COMPONENTS Interpreter)
-    set(s2a_jni_java "${CMAKE_CURRENT_SOURCE_DIR}/app/src/main/java/org/s2arm/android/NativeBridge.java"
-        "${CMAKE_CURRENT_SOURCE_DIR}/app/src/main/java/org/s2arm/android/TouchInputBridge.java")
+    set(s2a_jni_java "${CMAKE_CURRENT_SOURCE_DIR}/app/src/main/java/com/hrids/android/NativeBridge.java"
+        "${CMAKE_CURRENT_SOURCE_DIR}/app/src/main/java/com/hrids/android/TouchInputBridge.java")
     add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/s2a_jni_abi.h"
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/native/jni_abi.py"
             --header "${CMAKE_CURRENT_BINARY_DIR}/s2a_jni_abi.h" ${s2a_jni_java}

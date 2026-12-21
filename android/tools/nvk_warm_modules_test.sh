@@ -202,7 +202,7 @@ PY
 mkdir -p "$tmp/java" "$tmp/games" "$tmp/cache"
 "$tmp/t_seed" --emit "$tmp"
 javac -encoding UTF-8 -sourcepath "$android/app/src/main/java" -d "$tmp/java" "$android/tests/GameInstallTest.java"
-java -Djava.io.tmpdir="$tmp" -cp "$tmp/java" org.s2arm.android.GameInstallTest --install-warm-seeds \
+java -Djava.io.tmpdir="$tmp" -cp "$tmp/java" com.hrids.android.GameInstallTest --install-warm-seeds \
   "$tmp/input/rev" "$tmp/games" "$tmp/revision"
 revision="$(cat "$tmp/revision")"
 # Invalid links must never turn identical valid fixture bytes into a seed.

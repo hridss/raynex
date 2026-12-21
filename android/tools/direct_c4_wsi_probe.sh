@@ -12,8 +12,8 @@ restore() {
 }
 trap restore EXIT
 adb -s "$serial" logcat -c
-adb -s "$serial" shell am force-stop org.s2arm.android
-adb -s "$serial" shell am start -W -n org.s2arm.android/.WsiProbeActivity >/dev/null
+adb -s "$serial" shell am force-stop com.hrids.android
+adb -s "$serial" shell am start -W -n com.hrids.android/.WsiProbeActivity >/dev/null
 sleep 4
 target_rotation=$(( rotation == 0 ? 1 : 0 ))
 adb -s "$serial" shell settings put system accelerometer_rotation 0

@@ -3,13 +3,13 @@
 import Foundation
 import Sparkle
 import XCTest
-import S2ArmAppleAdapter
+import RaynexAppleAdapter
 @testable import NX2AppleUI
 
 @MainActor final class LauncherUpdateTests: XCTestCase {
     private var defaultSuite: String!
     private var defaults: UserDefaults!
-    private var model: S2ArmLauncherModel!
+    private var model: RaynexLauncherModel!
     private var sim: SimulatedUpdateDriver!
 
     override func setUp() async throws {
@@ -26,10 +26,10 @@ import S2ArmAppleAdapter
         defaults.removePersistentDomain(forName: defaultSuite)
     }
 
-    private func makeModel() -> S2ArmLauncherModel {
+    private func makeModel() -> RaynexLauncherModel {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(defaultSuite)
         let client = JobClient(environment: JobEnvironment(privateRoot: root, resources: root))
-        return S2ArmLauncherModel(client: client, updateDefaults: defaults)
+        return RaynexLauncherModel(client: client, updateDefaults: defaults)
     }
 
     func testUpdateNotesUseSimplifiedChineseForBothChineseLanguagesAndEnglishOtherwise() {

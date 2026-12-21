@@ -292,7 +292,7 @@ def cmd_build(a):
 
 
 # ---------- 多款容器（启动器线 11-07：一个 App 装多款游戏 = 公共宿主 + 每款镜像包 + 启动上下文，一进程一款） ----------
-# 共用布局约定 v1（宿主侧 runtime/src/launchctx.c、vawin.c s2a_window_container_need 与 frontend-ios S2ArmShellHost Catalogue 按同一份读）：
+# 共用布局约定 v1（宿主侧 runtime/src/launchctx.c、vawin.c s2a_window_container_need 与 frontend-ios RaynexShellHost Catalogue 按同一份读）：
 #   Raynex.app/<主程序>                              壳主程序（公共宿主）
 #   Raynex.app/s2a_catalogue.json                    {"schema":1,"shell_id":…,"games":[{title_id,name,display_version,icon,state}]}（不认识的键宿主忽略）
 #   Raynex.app/Games/<游戏号>/                       每款随行表（单款放 App 根的那些，含 main.npdm）+ icon.jpg + launch.ctx（启动上下文 v1）

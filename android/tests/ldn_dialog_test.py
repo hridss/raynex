@@ -10,7 +10,7 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-JAVA = ROOT / 'app/src/main/java/org/s2arm/android'
+JAVA = ROOT / 'app/src/main/java/com/hrids/android'
 STUBS = {
 'android/content/DialogInterface.java': '''package android.content; public interface DialogInterface { interface OnClickListener {void onClick(DialogInterface d,int w);} interface OnShowListener {void onShow(DialogInterface d);} }''',
 'android/content/SharedPreferences.java': '''package android.content; public class SharedPreferences { public java.util.Map<String,String> data=new java.util.HashMap<>(); public int writes; public String getString(String k,String d){return data.getOrDefault(k,d);} public SharedPreferences edit(){return this;} public SharedPreferences putString(String k,String v){data.put(k,v);return this;} public void apply(){writes++;} }''',
@@ -36,7 +36,7 @@ STUBS = {
 'android/text/TextWatcher.java': '''package android.text; public interface TextWatcher {void beforeTextChanged(CharSequence s,int a,int b,int c);void onTextChanged(CharSequence s,int a,int b,int c);void afterTextChanged(Editable e);}''',
 'android/R.java': '''package android; public class R {public static class string {public static int cancel=1;}}''',
 }
-PROBE = r'''package org.s2arm.android;
+PROBE = r'''package com.hrids.android;
 import android.app.*; import android.widget.*;
 public class DialogProbe {
  static int checks;
@@ -74,10 +74,10 @@ class DialogTest(unittest.TestCase):
         import re
         ids = sorted(set(re.findall(r'R\.string\.(\w+)', source)))
         stubs = dict(STUBS)
-        stubs['org/s2arm/android/R.java'] = 'package org.s2arm.android; public class R {public static class string {' + ''.join('public static final int %s=%d;' % (key, n+10) for n, key in enumerate(ids)) + '}}'
-        stubs['org/s2arm/android/AndroidLdnSettings.java'] = source
-        stubs['org/s2arm/android/LdnSettings.java'] = (JAVA / 'LdnSettings.java').read_text(encoding='utf-8')
-        stubs['org/s2arm/android/DialogProbe.java'] = PROBE
+        stubs['com/hrids/android/R.java'] = 'package com.hrids.android; public class R {public static class string {' + ''.join('public static final int %s=%d;' % (key, n+10) for n, key in enumerate(ids)) + '}}'
+        stubs['com/hrids/android/AndroidLdnSettings.java'] = source
+        stubs['com/hrids/android/LdnSettings.java'] = (JAVA / 'LdnSettings.java').read_text(encoding='utf-8')
+        stubs['com/hrids/android/DialogProbe.java'] = PROBE
         with tempfile.TemporaryDirectory(prefix='ldn-dialog-') as tmp:
             files = []
             for relative, text in stubs.items():
@@ -86,7 +86,7 @@ class DialogTest(unittest.TestCase):
                 path.write_text(text, encoding='utf-8')
                 files.append(str(path))
             subprocess.run(['javac', '-encoding', 'UTF-8', '-d', tmp, *files], check=True)
-            return subprocess.run(['java', '-ea', '-cp', tmp, 'org.s2arm.android.DialogProbe'], capture_output=True, text=True)
+            return subprocess.run(['java', '-ea', '-cp', tmp, 'com.hrids.android.DialogProbe'], capture_output=True, text=True)
 
     def test_dialog(self):
         result = self.run_probe()

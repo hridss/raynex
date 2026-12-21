@@ -1,4 +1,4 @@
-package org.s2arm.android;
+package com.hrids.android;
 
 import java.io.File;
 import java.nio.charset.StandardCharsets;
@@ -46,11 +46,11 @@ public final class BootSpecTest {
         s.game = new BootContract.Game("0100000000ABCDEF", root, "revisions/" + root, "game-build-artifact.json", "cd".repeat(32),
             BootContract.REWRITE_ABI, "0.1.0", "vulkan", "exefs/main.npdm", "ctl/control.nacp", "romfs", "modules", null, 8, 4096,
             Collections.emptyList(), null, null);
-        s.gameRoot = "/data/user/10/org.s2arm.android/files/games/0100000000ABCDEF";
-        s.userRoot = "/data/user/10/org.s2arm.android/files/user/0";
+        s.gameRoot = "/data/user/10/com.hrids.android/files/games/0100000000ABCDEF";
+        s.userRoot = "/data/user/10/com.hrids.android/files/user/0";
         s.saveRoot = s.userRoot + "/saves/0100000000ABCDEF";
-        s.cacheRoot = "/data/user/10/org.s2arm.android/cache";
-        s.logDir = "/data/user/10/org.s2arm.android/files/logs";
+        s.cacheRoot = "/data/user/10/com.hrids.android/cache";
+        s.logDir = "/data/user/10/com.hrids.android/files/logs";
         s.screen.width = 2712; s.screen.height = 1220; s.screen.densityDpi = 520; s.screen.refreshHz = 120.0f;
         return s;
     }

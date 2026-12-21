@@ -2,7 +2,7 @@
 // Copyright 2026 S2Arm contributors
 import SwiftUI
 import NXLauncher
-import S2ArmAppleAdapter
+import RaynexAppleAdapter
 
 /// The banner is the default artwork; a cover the player customized takes precedence (the player's choice wins).
 struct HomeBackdrop: View {

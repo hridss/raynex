@@ -13,8 +13,8 @@
   <PropertyGroup><DefineConstants>$(DefineConstants);WIDEN_LAZY</DefineConstants></PropertyGroup>
   <ItemGroup><Compile Include="../widen_scanbench/WidenOldModel.cs" /></ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="../galrec/S2Arm.GalRec.csproj" />
-    <ProjectReference Include="../../../graphics/widen/gal/S2Arm.Gfx.Widen.Gal.csproj" />
+    <ProjectReference Include="../galrec/Raynex.GalRec.csproj" />
+    <ProjectReference Include="../../../graphics/widen/gal/Raynex.Gfx.Widen.Gal.csproj" />
     <ProjectReference Include="../../../graphics/metal/cs/NxGal.csproj" />
     <ProjectReference Include="../refvk/RefVk.csproj" />
   </ItemGroup>

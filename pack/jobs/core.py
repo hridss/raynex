@@ -1310,11 +1310,11 @@ class Context:
         if (patches / "INDEX.tsv").is_file():
             env["S2A_PATCH_DIR"] = str(patches)
         runtime = Path(self.r.get("resources") or self.private) / "Runtime"
-        if os.name == "nt" and (runtime / "s2arm_env.cmd").is_file():   # Windows 随包运行时（launchers/windows/bundle_runtime_win.py）
+        if os.name == "nt" and (runtime / "raynex_env.cmd").is_file():   # Windows 随包运行时（launchers/windows/bundle_runtime_win.py）
             env.update(win_runtime_env(runtime, self.engine, env.get("SystemRoot") or r"C:\Windows"))
             env["S2A_METAL_BIN"] = win_metal_dir(os.environ)
             return env
-        if sys.platform.startswith("linux") and (runtime / "s2arm_env.sh").is_file():   # Linux 随包运行时（launchers/linux/bundle_runtime_linux.py）
+        if sys.platform.startswith("linux") and (runtime / "raynex_env.sh").is_file():   # Linux 随包运行时（launchers/linux/bundle_runtime_linux.py）
             env.update(linux_runtime_env(runtime, self.engine))
             return env
         # 3、4、5 都是「作业 PATH 只有 Runtime + 系统目录」的便携运行环境。4 起不再带 oead / GNU timeout；5 起不再带 .NET 运行时；
@@ -1454,9 +1454,9 @@ class Context:
             # #3081：s2armctl 等直调作业时请求没带 resources（安装目录），私有目录下也没有随包运行时 → 作业只能用系统环境，
             #   后面的工具再报「找不到 python / nx_unpack」就看不出缘由。照常继续（不拦），每个作业在日志里点明一次
             if self._on_windows() and not self.r.get("resources") and not getattr(self, "_said_no_runtime", False) \
-                    and not (Path(self.private) / "Runtime" / "s2arm_env.cmd").is_file():
+                    and not (Path(self.private) / "Runtime" / "raynex_env.cmd").is_file():
                 self._said_no_runtime = True
-                out.write("[s2a] 【黄】作业请求没有 resources（S2Arm 安装目录），私有目录下也没有随包运行时 Runtime\\s2arm_env.cmd："
+                out.write("[s2a] 【黄】作业请求没有 resources（S2Arm 安装目录），私有目录下也没有随包运行时 Runtime\\raynex_env.cmd："
                           "本作业用系统环境，随包的 python / 工具都不在；直调作业时请带 resources=<安装目录>\n")  # 非玩家句
                 out.flush()
             if run_env.get("S2A_DEVELOPER_DIR"):
@@ -1702,7 +1702,7 @@ WIN_RUNTIME_PATH = ["python", r"python\Scripts", r"git\usr\bin", "zstd"]   # 同
 
 
 def win_metal_dir(environ):   # 应用布局：只在 Windows 上调（env() 里 os.name == "nt" 那支），Windows 的作业层就在引擎快照的 pack/jobs 里，__file__ 往上两级是引擎根
-    """Windows 出包用的 Metal 工具目录：在作业进程（还带着玩家的 S2A_METAL_BIN 与 s2arm_env.cmd 存下的 S2A_USER_PATH）按 oneclick_win.metal_exe
+    """Windows 出包用的 Metal 工具目录：在作业进程（还带着玩家的 S2A_METAL_BIN 与 raynex_env.cmd 存下的 S2A_USER_PATH）按 oneclick_win.metal_exe
     选一次，显式交给子进程——env() 剥掉 S2A_*、PATH 换成只含随包工具，子进程自己选只会落到官方默认目录（11-09 Windows 出包机实测 #137：
     S2A_METAL_BIN 指自定义目录 / 只设 PATH / 指不存在的目录，三种都悄悄用了 C:\\Program Files 那份）。显式配置无效时原样传下去，由出包预检报缺"""
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
@@ -1711,7 +1711,7 @@ def win_metal_dir(environ):   # 应用布局：只在 Windows 上调（env() 里
 
 
 def win_runtime_env(runtime, engine, system_root):
-    """Windows 出包作业的环境（同随包 s2arm_env.cmd）：只用随包 Python / bash / zstd + 系统目录（不带 .NET：C# 件是 NativeAOT 单文件），预编件在引擎 Binaries/Prepare（同 Mac）"""
+    """Windows 出包作业的环境（同随包 raynex_env.cmd）：只用随包 Python / bash / zstd + 系统目录（不带 .NET：C# 件是 NativeAOT 单文件），预编件在引擎 Binaries/Prepare（同 Mac）"""
     import ntpath
     rt = str(runtime)
     paths = [ntpath.join(rt, d) for d in WIN_RUNTIME_PATH] + [ntpath.join(system_root, "system32"), system_root,
@@ -1727,13 +1727,13 @@ def win_runtime_env(runtime, engine, system_root):
                 S2A_ENGINE=str(engine))
 
 
-LINUX_RUNTIME_PATH = ["python/bin", "zstd"]   # 同随包 launchers/linux/s2arm_env.sh 的 PATH（tests 核两处一致）
+LINUX_RUNTIME_PATH = ["python/bin", "zstd"]   # 同随包 launchers/linux/raynex_env.sh 的 PATH（tests 核两处一致）
 
 
 def linux_runtime_env(runtime, engine):
-    """Linux 出包作业的环境（同随包 s2arm_env.sh）：随包 Python / zstd + 系统目录（bash 用系统 /bin/bash；不带 .NET：C# 件是 NativeAOT 单文件），预编件在引擎 Binaries/Prepare"""
+    """Linux 出包作业的环境（同随包 raynex_env.sh）：随包 Python / zstd + 系统目录（bash 用系统 /bin/bash；不带 .NET：C# 件是 NativeAOT 单文件），预编件在引擎 Binaries/Prepare"""
     paths = [str(Path(runtime) / d) for d in LINUX_RUNTIME_PATH] + ["/usr/bin", "/bin", "/usr/sbin", "/sbin"]
-    # 出 iPhone 包的随包 spirv-cross 命令行（同 launchers/linux/launcher/Runtime/s2arm_env.sh：预编件里有就放 PATH 最前）：
+    # 出 iPhone 包的随包 spirv-cross 命令行（同 launchers/linux/launcher/Runtime/raynex_env.sh：预编件里有就放 PATH 最前）：
     #   translator/dmsh_chain.py 按 PATH 上的 spirv-cross 核链号，这里重建 PATH 时漏了它，Linux 编着色器库报「spirv-cross: actual missing」
     spvc = Path(engine) / "Binaries/Prepare/spvc/cli/bin"
     if spvc.is_dir():
@@ -1946,7 +1946,7 @@ def status(private):
 
 
 def carry_darling(env, source=None):
-    """Context.env() 会清掉所有 S2A_*：Linux 离线着色器的 Darling / Metal 工具链配置（s2arm_env.sh 设的 S2A_DARLING_* / S2A_METAL_*）
+    """Context.env() 会清掉所有 S2A_*：Linux 离线着色器的 Darling / Metal 工具链配置（raynex_env.sh 设的 S2A_DARLING_* / S2A_METAL_*）
     从作业进程环境整组带回来——导出编排起子作业（export_plan）、iPhone 出包起 oneclick_win（ipa）两处都要。按前缀带、不列名单：
     原先只在 ipa 按名单带，漏了 S2A_DARLING_INSTALL / S2A_DARLING_GUEST，编排起的子作业更是一项都没带，随包 Darling 判成没装、
     Linux 出的 iPhone 包一份着色器库都不带"""

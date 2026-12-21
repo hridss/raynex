@@ -10,7 +10,7 @@ using S2Arm.Launcher.Protocol;
 
 namespace S2Arm.Launcher;
 
-// 批量出包（v0.2.4，照 Mac S2ArmLauncherModel+Batch.swift / BatchExportView.swift）：一次放进多款 → 识别完列成清单，每款勾平台
+// 批量出包（v0.2.4，照 Mac RaynexLauncherModel+Batch.swift / BatchExportView.swift）：一次放进多款 → 识别完列成清单，每款勾平台
 // （Windows 出 iPhone / 安卓 Beta，Mac 一栏置灰）→ 一批共用一个存放位置 → 起一个出包编排作业（export，剃刀 H13）一款接一款地出。
 // 清单、状态和规则（下一个出谁、磁盘满暂停、继续 / 重试 / 取消、汇总）在共用后端 pack/jobs/batch.py，执行在 pack/jobs/export_plan.py，这里只发起作业、画状态。
 public sealed partial class EnvironmentWindow

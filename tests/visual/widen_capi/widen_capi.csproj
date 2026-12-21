@@ -10,7 +10,7 @@
     <Nullable>disable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../../graphics/widen/S2Arm.Gfx.Widen.csproj" />
-    <UnmanagedEntryPointsAssembly Include="S2Arm.Gfx.Widen" />
+    <ProjectReference Include="../../../graphics/widen/Raynex.Gfx.Widen.csproj" />
+    <UnmanagedEntryPointsAssembly Include="Raynex.Gfx.Widen" />
   </ItemGroup>
 </Project>

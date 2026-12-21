@@ -250,7 +250,7 @@ class CommunityTests(unittest.TestCase):
         accept = '[@[@"builtin", @"headphones", @"external"] containsObject:'
         for path in ("ios/settings.m", "ios/game_options.m"):
             self.assertIn(accept, (REPO / path).read_text(encoding="utf-8"))   # 两处接受的显式类型同一组
-        shell = (REPO / "shell/Sources/S2ArmShellHost/S2ArmGameSettings.swift").read_text(encoding="utf-8")
+        shell = (REPO / "shell/Sources/RaynexShellHost/S2ArmGameSettings.swift").read_text(encoding="utf-8")
         self.assertIn('["auto", "builtin", "headphones", "external"]', shell)   # shell 多选与表同值同序
         csharp = (REPO / "compat/tree/src/Ryujinx.Audio.Backends.Apple/AppleAudioDeviceType.cs").read_text(encoding="utf-8")
         self.assertEqual([v for v in values if f'"{v}"' not in csharp], [])   # C# 选择器认得表里每个值

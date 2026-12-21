@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 S2Arm contributors
-package org.s2arm.android;
+package com.hrids.android;
 
 import java.io.File;
 import java.nio.charset.StandardCharsets;
@@ -14,7 +14,7 @@ import java.util.regex.Pattern;
  * 游戏音量（GameVolume，同 iOS #1186）宿主单测：
  * 五档对 ios/vpad.m、起局变量名与「100 不设」对 ios/settings.m 和 runtime/src/game_volume.c、文案对 iOS l10n；
  * 读写：没有文件 = 100、坏值当 100、超范围截、100 删文件、换名写入不留临时文件、程序号不合规不存。
- * 用法：java org.s2arm.android.GameVolumeTest &lt;仓库根&gt; &lt;android/app/src/main/res&gt;
+ * 用法：java com.hrids.android.GameVolumeTest &lt;仓库根&gt; &lt;android/app/src/main/res&gt;
  */
 public final class GameVolumeTest {
     private static int checks;
@@ -25,7 +25,7 @@ public final class GameVolumeTest {
     private static String read(Path p) throws Exception { return new String(Files.readAllBytes(p), StandardCharsets.UTF_8); }
 
     private static String iosString(Path l10n, String lang, String key) throws Exception {
-        Matcher m = Pattern.compile("\"" + Pattern.quote(key) + "\"\\s*=\\s*\"([^\"]*)\";").matcher(read(l10n.resolve(lang + ".lproj/S2ArmHost.strings")));
+        Matcher m = Pattern.compile("\"" + Pattern.quote(key) + "\"\\s*=\\s*\"([^\"]*)\";").matcher(read(l10n.resolve(lang + ".lproj/RaynexHost.strings")));
         if (!m.find()) throw new AssertionError("iOS " + lang + " has no " + key);
         return m.group(1);
     }

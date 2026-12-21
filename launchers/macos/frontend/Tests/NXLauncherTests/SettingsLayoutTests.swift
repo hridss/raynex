@@ -10,7 +10,7 @@ import TestPixels
 import NXCore
 import NXModel
 @testable import NXLauncher
-import S2ArmAppleAdapter
+import RaynexAppleAdapter
 @testable import NX2AppleUI
 
 /// Real SwiftUI pages with original, asset-free job responses; never reads the player's library.
@@ -327,7 +327,7 @@ import S2ArmAppleAdapter
             let game = GameSummary(id: "fixture", name: "Original location fixture",
                 location: GameLocation(catalog: ["state": "ok", "path": first]))
             for stage in 0..<4 {
-                let model = stage < 2 ? fixture.model : S2ArmLauncherModel(client: fixture.model.provider.client)
+                let model = stage < 2 ? fixture.model : RaynexLauncherModel(client: fixture.model.provider.client)
                 fixture.quiet(model)
                 if stage >= 2 {
                     if stage == 3 { fixture.runner.storageResponse = ["locations": [], "last": ""] }
@@ -1345,8 +1345,8 @@ import S2ArmAppleAdapter
         }
         let menu = ConsoleCardMenu(model: fixture.model, loc: Localizer(.zh), navigation: fixture.navigation)
         try XCTUnwrap(menu.items.first { $0.id == "console.connect" }).action()
-        XCTAssertEqual(fixture.model.selectedID, S2ArmLauncherModel.consoleID, "连接选中「在 iPhone 上玩」卡")
-        XCTAssertEqual(fixture.navigation.focusedID, "card." + S2ArmLauncherModel.consoleID)
+        XCTAssertEqual(fixture.model.selectedID, RaynexLauncherModel.consoleID, "连接选中「在 iPhone 上玩」卡")
+        XCTAssertEqual(fixture.navigation.focusedID, "card." + RaynexLauncherModel.consoleID)
         try XCTUnwrap(menu.items.first { $0.id == "console.exportShellIpa" }).action()
         for _ in 0..<200 where !fixture.runner.requests.contains(where: { $0["operation"] as? String == "installUpdate" }) { try await Task.sleep(for: .milliseconds(10)) }
         let request = try XCTUnwrap(fixture.runner.requests.first { $0["operation"] as? String == "installUpdate" }, "点了发出更新 / 导出作业")
@@ -1479,9 +1479,9 @@ import S2ArmAppleAdapter
     }
 
     func testSigningIdentityUsesCardInsetsWithoutModeSwitch() async throws {
-        let previous = UserDefaults.standard.object(forKey: S2ArmLauncherModel.teamCodeKey)
-        UserDefaults.standard.set("fixture-team-id", forKey: S2ArmLauncherModel.teamCodeKey)
-        defer { UserDefaults.standard.set(previous, forKey: S2ArmLauncherModel.teamCodeKey) }
+        let previous = UserDefaults.standard.object(forKey: RaynexLauncherModel.teamCodeKey)
+        UserDefaults.standard.set("fixture-team-id", forKey: RaynexLauncherModel.teamCodeKey)
+        defer { UserDefaults.standard.set(previous, forKey: RaynexLauncherModel.teamCodeKey) }
         let fixture = try SettingsFixture()
         defer { fixture.remove() }
         for language in [Lang.zh, .en] {
@@ -2189,9 +2189,9 @@ import S2ArmAppleAdapter
     }
 
     func testStoredTeamIdDoesNotPreventCollapsingTheGuide() async throws {
-        let previous = UserDefaults.standard.object(forKey: S2ArmLauncherModel.teamCodeKey)
-        UserDefaults.standard.set("fixture-team-id", forKey: S2ArmLauncherModel.teamCodeKey)
-        defer { UserDefaults.standard.set(previous, forKey: S2ArmLauncherModel.teamCodeKey) }
+        let previous = UserDefaults.standard.object(forKey: RaynexLauncherModel.teamCodeKey)
+        UserDefaults.standard.set("fixture-team-id", forKey: RaynexLauncherModel.teamCodeKey)
+        defer { UserDefaults.standard.set(previous, forKey: RaynexLauncherModel.teamCodeKey) }
         let fixture = try SettingsFixture()
         defer { fixture.remove() }
         let page = AnyView(ScrollView { AppleTVXcodeTeam(model: fixture.model).padding(32) }.launcherSheet())   // Apple TV 用的 Xcode 团队（出包页 Apple TV 那一行下面）
@@ -2206,7 +2206,7 @@ import S2ArmAppleAdapter
         fixture.navigation.focus("env.teamManual"); fixture.navigation.handle(.confirm)
         try await waitUntil { fixture.navigation.controlTargets(in: window).contains { $0.id == "env.teamGuideOpen" } }
         XCTAssertTrue(fixture.navigation.controlTargets(in: window).contains { $0.id == "env.teamGuideOpen" })
-        XCTAssertEqual(UserDefaults.standard.string(forKey: S2ArmLauncherModel.teamCodeKey), "fixture-team-id")
+        XCTAssertEqual(UserDefaults.standard.string(forKey: RaynexLauncherModel.teamCodeKey), "fixture-team-id")
     }
 
     func testKeyboardClearIsSeparateFromRecordAndSavesOnlyThatBinding() async throws {
@@ -2557,7 +2557,7 @@ private struct SearchControlPreview: View {
 
 @MainActor private final class SettingsFixture {
     let root: URL
-    let model: S2ArmLauncherModel
+    let model: RaynexLauncherModel
     let navigation = LauncherPadNavigation()
     let runner = SettingsRunner()
     /// 模型想弹的提示框（标题：内容）：走记录不走真 NSAlert（runAlert 注入）
@@ -2567,12 +2567,12 @@ private struct SearchControlPreview: View {
         try FileManager.default.createDirectory(at: root.appendingPathComponent("Engine/pack/jobs"), withIntermediateDirectories: true)
         try FileManager.default.createDirectory(at: root.appendingPathComponent("library"), withIntermediateDirectories: true)
         try Data().write(to: root.appendingPathComponent("Engine/pack/jobs/main.py"))
-        model = S2ArmLauncherModel(client: JobClient(environment: JobEnvironment(privateRoot: root, resources: root,
+        model = RaynexLauncherModel(client: JobClient(environment: JobEnvironment(privateRoot: root, resources: root,
             library: root.appendingPathComponent("library").path, libraryId: "layout-fixture"), runner: runner))
         quiet(model)
     }
     /// 这个夹具里建的模型（含重启后新建的）一律接上：提示框记下来，不弹真窗
-    func quiet(_ m: S2ArmLauncherModel) { m.runAlert = { [weak self] a in self?.alerts.append(a.messageText + "：" + a.informativeText); return .alertSecondButtonReturn } }
+    func quiet(_ m: RaynexLauncherModel) { m.runAlert = { [weak self] a in self?.alerts.append(a.messageText + "：" + a.informativeText); return .alertSecondButtonReturn } }
     func remove() { try? FileManager.default.removeItem(at: root) }
 }
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """作业层玩家句要有翻译（11-14 i18n 第四批）：pack/jobs 只说中文原句，两端显示时按对照表翻（Mac / Windows 同一份
-launchers/macos/adapter/Sources/S2ArmAppleAdapter/Resources/Localizable.json，加上共享体验表 experience.v1.json 里状态 / 结局 / 画面模式 / 阶段名几类）。
+launchers/macos/adapter/Sources/RaynexAppleAdapter/Resources/Localizable.json，加上共享体验表 experience.v1.json 里状态 / 结局 / 画面模式 / 阶段名几类）。
 这里扫 pack/jobs/*.py（不含 tests/）里含中文的字符串字面量与 f-string，对照表里查不到的就是「英文界面会露中文」。
 
 - 整句查；f-string 的 {表达式} 当 {0} 占位，对照表里带 {N} 的句式能套上也算；按「\\n」「；」拆开每段都查得到也算（同 BackendText.translate）。
@@ -22,7 +22,7 @@ from pathlib import Path
 HAN = re.compile(r"[一-鿿]")
 LOG = re.compile(r"(log|print|debug|warn|trace)", re.I)
 MARK = "# 非玩家句"
-TABLE = "launchers/macos/adapter/Sources/S2ArmAppleAdapter/Resources/Localizable.json"
+TABLE = "launchers/macos/adapter/Sources/RaynexAppleAdapter/Resources/Localizable.json"
 SHARED = "launchers/shared/experience.v1.json"
 BASELINE = "tools/jobs_l10n_baseline.json"
 

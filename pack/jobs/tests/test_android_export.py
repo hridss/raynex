@@ -587,7 +587,7 @@ class ResumablePushTests(unittest.TestCase):
     假 adb = 内存里的手机文件系统：shell 认 pm / mkdir / stat / dd|head|sha256sum / truncate / rm / mv / monkey，exec-in 认「cat >> 路径」。
     flips：每次 exec-in 把它收到的第几个字节悄悄写坏（None = 不坏），模拟玩家遇到的「推完了但内容不对」。
     期望值全按本地字节直接算（最终文件 == 本地字节、累计送出字节数），不复述实现。"""
-    INBOX = "/sdcard/Android/media/org.s2arm.android/放这里导入"
+    INBOX = "/sdcard/Android/media/com.hrids.android/放这里导入"
 
     def setUp(self):
         import hashlib, tempfile
@@ -626,7 +626,7 @@ class ResumablePushTests(unittest.TestCase):
         argv = [w for w in shlex.split(line) if not w.startswith("2>")]   # 照手机 sh：重定向不是参数
         out, rc = "", 0
         if argv[0] == "pm":
-            out = "package:/data/app/org.s2arm.android/base.apk\n"
+            out = "package:/data/app/com.hrids.android/base.apk\n"
         elif argv[0] in ("mkdir", "monkey"):
             pass
         elif argv[0] == "touch":     # 「放这里导入/.raynex-push」标记：建个空文件（只在手机上记账，不参与传输核对）
@@ -1037,7 +1037,7 @@ class PhoneGamesTests(unittest.TestCase):
             if "game.img" in cmd:
                 out = ""
                 for name, data in blocks or []:
-                    out += f"== /sdcard/Android/media/org.s2arm.android/games/{name}/\n"
+                    out += f"== /sdcard/Android/media/com.hrids.android/games/{name}/\n"
                     out += "".join(f" {b:02x}" + ("\n" if i % 16 == 15 else "") for i, b in enumerate(data)) + "\n"
                 return 0, out
             raise AssertionError(cmd)

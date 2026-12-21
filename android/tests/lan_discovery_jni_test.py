@@ -19,7 +19,7 @@ JAVA = JAVAC.parent / 'java'
 settings = subprocess.run([str(JAVA), '-XshowSettings:properties', '-version'], text=True, capture_output=True, check=True)
 JDK = pathlib.Path(re.search(r'java.home = (.+)', settings.stderr).group(1).strip())
 SYSTEM = 'darwin' if sys.platform == 'darwin' else 'linux'
-PROBE = r'''package org.s2arm.android;
+PROBE = r'''package com.hrids.android;
 public class Probe {
  static native int install(); static native int start(long program,int port); static native void stop();
  static native void hosting(int on); static native int calls(); static native String chosen();
@@ -93,23 +93,23 @@ static std::string address;
 static void selected(const char *p){count++;address=p?p:"";entered=true;
  while(blocked)std::this_thread::sleep_for(std::chrono::milliseconds(1));
  if(reenter.exchange(false))provider->stop();}
-extern "C" JNIEXPORT jint JNICALL Java_org_s2arm_android_Probe_install(JNIEnv*,jclass){provider=s2a_android_lan_provider(selected);return provider&&provider->abi==1;}
-extern "C" JNIEXPORT jint JNICALL Java_org_s2arm_android_Probe_start(JNIEnv*,jclass,jlong p,jint port){return provider->start(p,port);}
-extern "C" JNIEXPORT void JNICALL Java_org_s2arm_android_Probe_stop(JNIEnv*,jclass){provider->stop();}
-extern "C" JNIEXPORT void JNICALL Java_org_s2arm_android_Probe_hosting(JNIEnv*,jclass,jint on){provider->set_hosting(on);}
-extern "C" JNIEXPORT jint JNICALL Java_org_s2arm_android_Probe_calls(JNIEnv*,jclass){return count;}
-extern "C" JNIEXPORT jstring JNICALL Java_org_s2arm_android_Probe_chosen(JNIEnv*e,jclass){return e->NewStringUTF(address.c_str());}
-extern "C" JNIEXPORT void JNICALL Java_org_s2arm_android_Probe_reenter(JNIEnv*,jclass){reenter=true;}
-extern "C" JNIEXPORT void JNICALL Java_org_s2arm_android_Probe_block(JNIEnv*,jclass,jboolean on){entered=false;blocked=on;}
-extern "C" JNIEXPORT jboolean JNICALL Java_org_s2arm_android_Probe_entered(JNIEnv*,jclass){return entered;}
+extern "C" JNIEXPORT jint JNICALL Java_com_hrids_android_Probe_install(JNIEnv*,jclass){provider=s2a_android_lan_provider(selected);return provider&&provider->abi==1;}
+extern "C" JNIEXPORT jint JNICALL Java_com_hrids_android_Probe_start(JNIEnv*,jclass,jlong p,jint port){return provider->start(p,port);}
+extern "C" JNIEXPORT void JNICALL Java_com_hrids_android_Probe_stop(JNIEnv*,jclass){provider->stop();}
+extern "C" JNIEXPORT void JNICALL Java_com_hrids_android_Probe_hosting(JNIEnv*,jclass,jint on){provider->set_hosting(on);}
+extern "C" JNIEXPORT jint JNICALL Java_com_hrids_android_Probe_calls(JNIEnv*,jclass){return count;}
+extern "C" JNIEXPORT jstring JNICALL Java_com_hrids_android_Probe_chosen(JNIEnv*e,jclass){return e->NewStringUTF(address.c_str());}
+extern "C" JNIEXPORT void JNICALL Java_com_hrids_android_Probe_reenter(JNIEnv*,jclass){reenter=true;}
+extern "C" JNIEXPORT void JNICALL Java_com_hrids_android_Probe_block(JNIEnv*,jclass,jboolean on){entered=false;blocked=on;}
+extern "C" JNIEXPORT jboolean JNICALL Java_com_hrids_android_Probe_entered(JNIEnv*,jclass){return entered;}
 '''
 with tempfile.TemporaryDirectory(prefix='s2a-lan-jni-') as tmp:
     out = pathlib.Path(tmp)
-    stubs = dict(loader['STUBS']); stubs['org/s2arm/android/Probe.java'] = PROBE
+    stubs = dict(loader['STUBS']); stubs['com/hrids/android/Probe.java'] = PROBE
     java = []
     for name, body in stubs.items():
         p = out / name; p.parent.mkdir(parents=True, exist_ok=True); p.write_text(body); java.append(str(p))
-    subprocess.run([str(JAVAC), '-d', str(out), *java, str(ANDROID/'app/src/main/java/org/s2arm/android/NativeBridge.java')], check=True)
+    subprocess.run([str(JAVAC), '-d', str(out), *java, str(ANDROID/'app/src/main/java/com/hrids/android/NativeBridge.java')], check=True)
     (out/'android').mkdir(exist_ok=True)
     (out/'android/log.h').write_text(r'''#include <cstdio>
 #include <cstdarg>
@@ -134,7 +134,7 @@ int env_failure;
 jint fail_get_env(JavaVM *, void **out, jint) { *out = nullptr; return env_failure == 2 ? JNI_EDETACHED : JNI_ERR; }
 jint fail_attach(JavaVM *, void **out, void *) { *out = nullptr; return JNI_ERR; }
 }
-extern "C" JNIEXPORT void JNICALL Java_org_s2arm_android_Probe_failEnvironment(JNIEnv *, jclass, jint mode) {
+extern "C" JNIEXPORT void JNICALL Java_com_hrids_android_Probe_failEnvironment(JNIEnv *, jclass, jint mode) {
     if (!mode) { vm = real_vm; return; }
     real_vm = vm; failing_functions = *vm->functions;
     failing_functions.GetEnv = fail_get_env;
@@ -164,7 +164,7 @@ extern "C" JNIEXPORT void JNICALL Java_org_s2arm_android_Probe_failEnvironment(J
         subprocess.run([os.environ.get('CXX','c++'), '-std=c++17',('-dynamiclib' if SYSTEM == 'darwin' else '-shared'),'-fPIC','-pthread','-Wall','-Wextra','-Werror',
           '-I',str(out),'-I',str(JDK/'include'),'-I',str(JDK/'include'/SYSTEM),'-I',str(ROOT/'runtime/include'),
           str(out/'bridge.cpp'),str(out/'harness.cpp'),str(out/'elect.o'),'-o',str(lib)],check=True)
-        result=subprocess.run([str(JAVA),'-cp',str(out),'org.s2arm.android.Probe',str(lib)],text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=15)
+        result=subprocess.run([str(JAVA),'-cp',str(out),'com.hrids.android.Probe',str(lib)],text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=15)
         print(result.stdout,end='')
         if negative:
             expected = 'callback after reentrant stop' if mutation == 'fence' else 'stop returned while callback in flight'

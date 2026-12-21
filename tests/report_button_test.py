@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# 门禁输入：launchers/shared/experience.v1.json launchers/macos/frontend/Sources/NX2Apple/ launchers/macos/adapter/Sources/S2ArmAppleAdapter/ launchers/macos/Sources/S2ArmLauncher/ launchers/macos/frontend/l10n/ launchers/windows/launcher/ launchers/linux/launcher/ launchers/shared/l10n/ pack/jobs/
+# 门禁输入：launchers/shared/experience.v1.json launchers/macos/frontend/Sources/NX2Apple/ launchers/macos/adapter/Sources/RaynexAppleAdapter/ launchers/macos/Sources/RaynexLauncher/ launchers/macos/frontend/l10n/ launchers/windows/launcher/ launchers/linux/launcher/ launchers/shared/l10n/ pack/jobs/
 """故障报修 / 上传诊断 / 导出诊断包入口已从玩家界面移除（12-16）：负向门禁，只读源码与共享规格，标准库。
 期望（按需求手写）：
   ① 共享规格 launcher.items 不再有 report.button / report.hint / console.help.report / diag.fileWord / game.diag /
@@ -11,7 +11,7 @@
      ExportDiagnosticsAsync、console.help.report 等）；Windows UI.Snapshots 的 ReportProbe 已删
   ④ 玩家文案层（Mac 前端 l10n / 共享 l10n 的 launcher 块）不再有 s2arm.diagUpload.* / s2arm.play.diagnostics /
      已删 item 键
-  ⑤ 保留项还在（射程对照）：内部诊断导出（Mac Store.exportDiagnostics、S2ArmLauncherModel.copyErrorReport、
+  ⑤ 保留项还在（射程对照）：内部诊断导出（Mac Store.exportDiagnostics、RaynexLauncherModel.copyErrorReport、
      控制接口 pull/export、pack/jobs/library.py diagnostics、settings.diagCode）
 """
 import json
@@ -21,8 +21,8 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = ROOT / "launchers/shared/experience.v1.json"
 MAC = ROOT / "launchers/macos/frontend/Sources/NX2Apple"
-MAC_ADAPTER = ROOT / "launchers/macos/adapter/Sources/S2ArmAppleAdapter"
-MAC_OLD = ROOT / "launchers/macos/Sources/S2ArmLauncher"
+MAC_ADAPTER = ROOT / "launchers/macos/adapter/Sources/RaynexAppleAdapter"
+MAC_OLD = ROOT / "launchers/macos/Sources/RaynexLauncher"
 MAC_L10N = ROOT / "launchers/macos/frontend/l10n"
 WIN = ROOT / "launchers/windows/launcher"
 LINUX = ROOT / "launchers/linux/launcher"
@@ -102,7 +102,7 @@ class ReportButtonRemoved(unittest.TestCase):
 
     def test_internal_diagnostics_kept(self):   # ⑤
         self.assertIn("func exportDiagnostics()", read(MAC_OLD / "Store.swift"))
-        self.assertIn("func copyErrorReport(", read(MAC / "S2ArmLauncherModel.swift"))
+        self.assertIn("func copyErrorReport(", read(MAC / "RaynexLauncherModel.swift"))
         self.assertIn("POST /diagnostics", read(MAC / "S2ArmControl.swift"))
         self.assertIn("def diagnostics(", read(PACK_JOBS / "library.py"))
         self.assertFalse((PACK_JOBS / "diag_upload.py").exists())

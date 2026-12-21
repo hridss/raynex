@@ -3,7 +3,7 @@
   "runId": "run-20261022-0001",
   "createdAt": "2026-10-22T08:20:00Z",
   "app": {
-    "applicationId": "org.s2arm.android",
+    "applicationId": "com.hrids.android",
     "versionCode": 1,
     "versionName": "0.1.0-dev",
     "commit": "aecf7a8f",

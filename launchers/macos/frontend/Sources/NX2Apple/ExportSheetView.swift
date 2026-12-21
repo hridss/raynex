@@ -2,15 +2,15 @@
 // Copyright 2026 S2Arm contributors
 // S2Arm（不是上游文件）：导出确认页（0.6.4 维护者：游戏详情区 iPhone 这一侧只有「更新」「导出」两件事）。
 //   ① 怎么签名（Apple ID / 我的证书〔导入过才可选〕/ 自签）② 出法（通用 S2Arm / 独立 App）③ 导到哪（设备多选，默认都不勾 = 导出到文件夹并打开）→［取消］［开始］。
-//   开始之后同一页换成结果：勾了设备每台一行（失败的那台单独重试）；没勾就是现有「导出好了」那张卡。作业与参数见 S2ArmLauncherModel+ExportSheet
+//   开始之后同一页换成结果：勾了设备每台一行（失败的那台单独重试）；没勾就是现有「导出好了」那张卡。作业与参数见 RaynexLauncherModel+ExportSheet
 import SwiftUI
 import NXCore
 import NXModel
 import NXLauncher
-import S2ArmAppleAdapter
+import RaynexAppleAdapter
 
 struct ExportSheetView: View {
-    @ObservedObject var model: S2ArmLauncherModel
+    @ObservedObject var model: RaynexLauncherModel
     @EnvironmentObject var loc: Localizer
     @Environment(\.dismiss) private var dismiss
     let request: ExportSheetRequest
@@ -23,7 +23,7 @@ struct ExportSheetView: View {
     @State private var started = false
     @State private var importCert = false
 
-    init(model: S2ArmLauncherModel, request: ExportSheetRequest, refreshOnAppear: Bool = true, sign: String? = nil, layout: String? = nil, picked: Set<String>? = nil) {
+    init(model: RaynexLauncherModel, request: ExportSheetRequest, refreshOnAppear: Bool = true, sign: String? = nil, layout: String? = nil, picked: Set<String>? = nil) {
         self.model = model; self.request = request; self.refreshOnAppear = refreshOnAppear
         _sign = State(initialValue: sign ?? "appleId")
         _layout = State(initialValue: layout ?? "shell")
@@ -43,7 +43,7 @@ struct ExportSheetView: View {
     /// 设备的称呼：类型照实写（iPhone / iPad；读不到写「设备」）+ 名字
     static func deviceLabel(kind: String?, name: String, language: String) -> String {
         let k = kind.flatMap { $0.isEmpty ? nil : $0 } ?? BackendText.launcherText("exportsheet.device.generic", language: language)
-        return S2ArmLauncherModel.named(k, name, language: language)
+        return RaynexLauncherModel.named(k, name, language: language)
     }
 
     /// 失败那一行的「去首位 S2Arm 卡」按钮按失败码分：没装 →「先装 S2Arm」，不是本版 →「先更新 S2Arm」；别的码不给
@@ -57,7 +57,7 @@ struct ExportSheetView: View {
 
     /// 这次能勾的设备行（顺序同作业给的）
     var rows: [ExportDeviceRow] {
-        (model.exportPhones ?? []).map { S2ArmLauncherModel.exportDeviceRow($0, gameId: id, sign: sign, layout: layout) }
+        (model.exportPhones ?? []).map { RaynexLauncherModel.exportDeviceRow($0, gameId: id, sign: sign, layout: layout) }
     }
     /// 真正会导入的那几台：勾了、而且按现在的签名 / 出法还能勾（换了签名后不能勾的自动不算）
     var chosen: [ExportDeviceRow] { rows.filter { $0.selectable && picked.contains($0.device) } }
@@ -327,9 +327,9 @@ struct ExportSheetView: View {
                     Button(t(key)) { openConsole(row.device) }
                         .controllerButtonStyle(LauncherSecondaryButtonStyle())
                 }
-                let confirm = row.code.flatMap { S2ArmLauncherModel.confirmCodes[$0] } != nil
+                let confirm = row.code.flatMap { RaynexLauncherModel.confirmCodes[$0] } != nil
                 if model.exportRowChoice(row) == nil {   // 要选用哪个 S2Arm 时不给「重试」：没选之前重试必然再失败
-                    Button(t(confirm ? S2ArmLauncherModel.confirmAcceptLabel(row.code) : "phone.retry")) { model.retryExportRow(id, device: row.device) }
+                    Button(t(confirm ? RaynexLauncherModel.confirmAcceptLabel(row.code) : "phone.retry")) { model.retryExportRow(id, device: row.device) }
                         .controllerButtonStyle(LauncherSecondaryButtonStyle()).accessibilityIdentifier("exportsheet.retry." + row.device)
                 }
             }
@@ -340,7 +340,7 @@ struct ExportSheetView: View {
     }
 
     /// 导出页这一行停在「装着不止一个 S2Arm、还没选」：就地列候选（同推送失败页 / 总控台：只写事实、不推荐），点一个记住并接着推这一台
-    private func chooser(_ choice: S2ArmLauncherModel.PushChoice) -> some View {
+    private func chooser(_ choice: RaynexLauncherModel.PushChoice) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(t("console.choose.title").replacingOccurrences(of: "{0}", with: model.deviceKind(of: choice.device)))
                 .font(LauncherTheme.TypeStyle.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
@@ -349,7 +349,7 @@ struct ExportSheetView: View {
                     HStack(spacing: 8) {
                         if model.consoleChoosing == c.bundleId { ProgressView().controlSize(.small) } else { Image(systemName: "app.badge.checkmark") }
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(S2ArmLauncherModel.candidateLabelKeys(c).map { t($0) }.joined(separator: " · ")).font(LauncherTheme.TypeStyle.caption)
+                            Text(RaynexLauncherModel.candidateLabelKeys(c).map { t($0) }.joined(separator: " · ")).font(LauncherTheme.TypeStyle.caption)
                             Text(c.bundleId + (c.team.isEmpty ? "" : " · " + t("console.choose.team").replacingOccurrences(of: "{0}", with: c.team)))
                                 .font(.manrope(11)).foregroundStyle(.secondary)
                         }

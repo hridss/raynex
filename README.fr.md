@@ -3,7 +3,7 @@
 <p align="center"><a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.md">English</a> · <a href="README.ja.md">日本語</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · <a href="README.tr.md">Türkçe</a></p>
 
 > [!NOTE]
-> **Raynex est le nom sous lequel ce fork est publié.** Le projet d’origine est S2Arm, sur [jhaizhou-ops/S2Arm](https://github.com/jhaizhou-ops/S2Arm) ; ce dépôt le suit et y ajoute ses propres changements. Les noms de paquet (org.s2arm) et le format .s2arm conservent l’identifiant s2arm pour la compatibilité ; tout ce que voit le joueur est Raynex.
+> **Raynex est le nom sous lequel ce fork est publié.** Le projet d’origine est S2Arm, sur [jhaizhou-ops/S2Arm](https://github.com/jhaizhou-ops/S2Arm) ; ce dépôt le suit et y ajoute ses propres changements. Le format .s2arm conserve l’identifiant s2arm pour la compatibilité ; tout ce que voit le joueur est Raynex.
 
 > [!NOTE]
 > **Raynex est gratuit et open source, et n’accepte jamais aucun don.** Procurez-vous-le uniquement dans [ce dépôt](https://github.com/hridss/raynex) ou ses [Releases](https://github.com/hridss/raynex/releases).
@@ -94,7 +94,7 @@ Attention : gérez chaque identifiant Apple depuis AltServer sur un seul ordinat
 
 1. Téléchargez `Raynex-Android.apk` depuis la [page de la version](https://github.com/hridss/raynex/releases/tag/v0.7.0) et installez-le sur le téléphone. Si votre téléphone (vivo par exemple) affiche une page indiquant que l'App n'a pas été vérifiée, cochez la case en bas puis touchez Continuer l'installation. Si vous aviez installé une App Raynex Android autosignée ou les anciens paquets d'une App par jeu, désinstallez-les d'abord.
 2. Dans le lanceur Mac ou Windows, choisissez un jeu et sélectionnez Android à l'export.
-3. Téléphone branché par câble, le lanceur envoie les deux fichiers et ouvre l'App. Sinon, copiez le `.s2arm` et le `.img` dans `Android/media/org.s2arm.android/放这里导入/` sur le téléphone (ce dossier porte ce nom chinois sur tous les téléphones) et ouvrez l'App ; elle les importe automatiquement. Les deux fichiers doivent provenir du même export.
+3. Téléphone branché par câble, le lanceur envoie les deux fichiers et ouvre l'App. Sinon, copiez le `.s2arm` et le `.img` dans `Android/media/com.hrids.android/放这里导入/` sur le téléphone (ce dossier porte ce nom chinois sur tous les téléphones) et ouvrez l'App ; elle les importe automatiquement. Les deux fichiers doivent provenir du même export.
 
 ### Mettre à niveau depuis la 0.5
 
@@ -116,7 +116,7 @@ Les lanceurs Mac et Windows proposent tous deux une interface de contrôle, `s2a
 
 Envoyez ceci à votre assistant IA (il doit pouvoir exécuter des commandes sur votre ordinateur) :
 
-> Lis https://github.com/hridss/raynex/blob/main/launchers/macos/skill/s2arm-operator/SKILL.md , puis aide-moi à installer mon jeu Switch sur mon iPhone.
+> Lis https://github.com/hridss/raynex/blob/main/launchers/macos/skill/raynex-operator/SKILL.md , puis aide-moi à installer mon jeu Switch sur mon iPhone.
 
 Il avancera pas à pas avec ces commandes, et vous verrez chaque étape dans la fenêtre du lanceur :
 

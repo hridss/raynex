@@ -5,7 +5,7 @@
   engine_template.py --out <引擎目录> --without-payload      # 只给内部一次性测试包
 
 从已提交源码导出构建树，同一后端（macOS 宿主原生 / Linux docker）、nativeMode=game 正式构建，不带任何游戏
-（不给游戏目录：包名 org.s2arm.android，没有 assets/game），核游戏运行时链接报告、verify-apk.py、优化参数。
+（不给游戏目录：包名 com.hrids.android，没有 assets/game），核游戏运行时链接报告、verify-apk.py、优化参数。
 Gradle 正式构建用的是构建机本地钥，这里按条目重写一遍 ZIP（apk_assemble.unsigned_copy：去掉签名块与 META-INF 签名文件，
 原生库按 16 KB、其余不压缩条目按 4 字节对齐），出只含 ZIP 数据、从没签过名的 APK，发版时用发版钥（apk_sign.py sign_file）签。
 
@@ -37,13 +37,13 @@ from pack.targets.android import package as pkg   # noqa: E402
 import apk_assemble   # noqa: E402
 import axml   # noqa: E402
 
-PACKAGE = 'org.s2arm.android'
+PACKAGE = 'com.hrids.android'
 APK_NAME = 'universal-unsigned.apk'
 SIGNING_BLOCK_MAGIC = b'APK Sig Block 42'
 
 
 def check_universal(apk):
-    """通用 App 的三条硬要求，不满足报 ValueError：包名 org.s2arm.android、没有 assets/game/（不带任何游戏）、
+    """通用 App 的三条硬要求，不满足报 ValueError：包名 com.hrids.android、没有 assets/game/（不带任何游戏）、
     完全没签过名（中央目录前没有签名块、没有 META-INF 签名文件：带了 sign_file 会拒签）。"""
     with zipfile.ZipFile(apk) as z:
         names = z.namelist()

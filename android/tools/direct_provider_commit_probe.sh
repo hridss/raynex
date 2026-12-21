@@ -19,12 +19,12 @@ nacp = open(sys.argv[1] + '/ctl/control.nacp', 'rb').read()
 print(f'{struct.unpack_from("<Q", nacp, 0x3038)[0]:016X}')
 PY
 )
-pkg=org.s2arm.game.t$(echo "$title" | tr 'A-F' 'a-f')
+pkg=com.hrids.game.t$(echo "$title" | tr 'A-F' 'a-f')
 work=$(mktemp -d "${TMPDIR:-/tmp}/s2a-provider.XXXXXX")
 trap 'rm -rf "$work"' EXIT
 python3 "$repo/android/tools/game_apk.py" --resources "$pack" "$apk" "$work/res" >/dev/null
 
-launch() { adb -s "$serial" logcat -c; adb_shell am force-stop "$pkg"; adb_shell am start -W -n "$pkg/org.s2arm.android.MainActivity" >/dev/null; sleep "${1:-12}"; }
+launch() { adb -s "$serial" logcat -c; adb_shell am force-stop "$pkg"; adb_shell am start -W -n "$pkg/com.hrids.android.MainActivity" >/dev/null; sleep "${1:-12}"; }
 
 # 全新安装（清掉旧 attempt 锁），把资源包装进去
 adb -s "$serial" uninstall "$pkg" >/dev/null 2>&1 || true

@@ -118,7 +118,7 @@ CONTENT_CONTRACT = 's2a-direct-program-content-v1'
 RUNTIME_COMPILER_ABI = 's2a-direct-compile-v1'
 FRONTEND = 'nvn'
 BACKEND = 'vulkan-direct'
-GRAPHICS_FEATURE = 'org.s2arm.graphics.v1'
+GRAPHICS_FEATURE = 'com.hrids.graphics.v1'
 
 # native/direct/program_cache.c: the private-cache container, reused verbatim for the library.
 PCACHE_MAGIC = b'S2APC1\n\x00'

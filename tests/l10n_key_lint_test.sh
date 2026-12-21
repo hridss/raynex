@@ -1,5 +1,5 @@
 #!/bin/bash
-# 门禁覆盖：launchers/macos/*.swift launchers/windows/launcher/*.cs ios/*.m launchers/shared/experience.v1.json launchers/macos/frontend/l10n/en.json ios/l10n/en.lproj/S2ArmHost.strings tools/l10n_key_lint.py
+# 门禁覆盖：launchers/macos/*.swift launchers/windows/launcher/*.cs ios/*.m launchers/shared/experience.v1.json launchers/macos/frontend/l10n/en.json ios/l10n/en.lproj/RaynexHost.strings tools/l10n_key_lint.py
 # 界面文案键对表（11-15：v0.4.0 候选出包完成页金色横幅显示 [export.export.boost.title]——横幅收到会加「export.」前缀的 x，自己的键又带前缀；
 #   标题、说明、四个分类共 6 个键都成了键名，候选重切）。本测让同类「前缀重复 / 键不存在」在入队预检就红。
 # 期望（按规则手写，不跑被测实现推导）：
@@ -23,7 +23,7 @@ cat > "$R/launchers/shared/experience.v1.json" << 'E'
 {"launcher": {"items": [{"id": "export.done"}, {"id": "export.boost.title"}, {"id": "export.boost.fps"}, {"id": "export.sign.mode"}]}}
 E
 echo '{"library.play": "Play"}' > "$R/launchers/macos/frontend/l10n/en.json"
-printf '"app.ok" = "OK";\n' > "$R/ios/l10n/en.lproj/S2ArmHost.strings"
+printf '"app.ok" = "OK";\n' > "$R/ios/l10n/en.lproj/RaynexHost.strings"
 cat > "$R/launchers/macos/frontend/Sources/A/Page.swift" << 'E'
 struct Page: View {
     private func x(_ id: String) -> String { BackendText.launcherText("export." + id, language: lang) }

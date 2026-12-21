@@ -6,14 +6,14 @@ import Foundation
 import Sparkle
 
 @MainActor final class SparkleUpdate: NSObject, SPUUserDriver, SPUUpdaterDelegate, LauncherUpdateDriver {
-    weak var model: S2ArmLauncherModel?
+    weak var model: RaynexLauncherModel?
     private(set) var updater: SPUUpdater!
     private var expected: UInt64 = 0, received: UInt64 = 0
     /// 下载解开好、等玩家点「现在更新并重启」时 Sparkle 给的回复
     private var installReply: ((SPUUserUpdateChoice) -> Void)?
     private(set) var foundVersion: String?
 
-    init(model: S2ArmLauncherModel) {
+    init(model: RaynexLauncherModel) {
         self.model = model
         super.init()
         updater = SPUUpdater(hostBundle: .main, applicationBundle: .main, userDriver: self, delegate: self)

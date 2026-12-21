@@ -9,7 +9,7 @@ namespace S2Arm.Launcher;
 /// 只在这份启动器就是安装程序登记的那份时写（卸载项的 InstallLocation 等于本程序目录）；压缩包版（便携版）、别处的副本都不碰注册表。</summary>
 public partial class EnvironmentWindow
 {
-    /// <summary>安装程序的 AppId（launchers/windows/installer/S2Arm.iss），定下就不改</summary>
+    /// <summary>安装程序的 AppId（launchers/windows/installer/Raynex.iss），定下就不改</summary>
     private const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\{E44C11E8-9CDE-42B0-BBF0-619FA69156F2}_is1";
 
     private static void SyncInstalledVersion()

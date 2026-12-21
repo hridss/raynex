@@ -445,7 +445,7 @@ jobs:
           sudo rm -rf build/linux/darling-src
           echo "DARLING_PREFIX=$PREFIX" >> "$GITHUB_ENV"
 
-      - name: 生成 Runtime/（python + 静态 zstd + s2arm_env.sh）
+      - name: 生成 Runtime/（python + 静态 zstd + raynex_env.sh）
         run: |
           set -euxo pipefail
           rm -rf build/linux/runtime

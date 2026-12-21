@@ -250,7 +250,7 @@ public sealed partial class EnvironmentWindow : Window
             if (!libraryBusy) importDialog = null;
             welcomeHome = true; Navigate("library");
         };
-        // 版本号（11-11 维护者：玩家截图时我们一眼看出是哪一版）：正式版 v0.3.0，开发版 v0.2.9-dev+短提交号（S2Arm.csproj 构建时算好）
+        // 版本号（11-11 维护者：玩家截图时我们一眼看出是哪一版）：正式版 v0.3.0，开发版 v0.2.9-dev+短提交号（Raynex.csproj 构建时算好）
         //   11-14 界面梳理第二轮：放到品牌名下面一行小字（同 Mac），放不下就截断；左栏裁掉超出部分，窗口窄时不再画到右侧按钮底下
         var versionLabel = new TextBlock { Text = DisplayVersion, FontSize = 11, FontWeight = FontWeight.SemiBold, Foreground = Brush.Parse("#8C8A85"),
             TextTrimming = TextTrimming.CharacterEllipsis };

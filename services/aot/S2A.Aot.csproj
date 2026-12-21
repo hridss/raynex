@@ -22,16 +22,16 @@
     <ProjectReference Include="$(RepoRoot)platform/apple/cs/S2A.Apple.csproj" />   <!-- 苹果平台实现（视频解码等），Compose 登记 -->
     <ProjectReference Include="$(RepoRoot)graphics/metal/cs/NxGal.csproj" />
     <ProjectReference Include="$(RepoRoot)graphics/loop/S2A.Gfx.csproj" />
-    <ProjectReference Include="$(RepoRoot)graphics/widen/gal/S2Arm.Gfx.Widen.Gal.csproj" />   <!-- 宽屏包装层（画幅线） -->
-    <ProjectReference Include="$(RepoRoot)tests/visual/galrec/S2Arm.GalRec.csproj" />   <!-- GAL 调用流录像（画幅线），S2A_GALREC 开 -->
+    <ProjectReference Include="$(RepoRoot)graphics/widen/gal/Raynex.Gfx.Widen.Gal.csproj" />   <!-- 宽屏包装层（画幅线） -->
+    <ProjectReference Include="$(RepoRoot)tests/visual/galrec/Raynex.GalRec.csproj" />   <!-- GAL 调用流录像（画幅线），S2A_GALREC 开 -->
     <!-- 直连兜底现编（s2a_dsh_compile，graphics/tools/direct/dsh）：与本程序集同用 compat/tree 的着色器翻译器 -->
     <ProjectReference Include="$(RepoRoot)graphics/tools/direct/dsh/S2A.Dsh.csproj" />
   </ItemGroup>
   <ItemGroup>
     <!-- 库模式只导出主程序集的 [UnmanagedCallersOnly]；引用程序集要点名，否则 S2A_Init 不导出（编译照样成功） -->
     <UnmanagedEntryPointsAssembly Include="S2A.Services" />
-    <UnmanagedEntryPointsAssembly Include="S2Arm.Gfx.Widen.Gal" />   <!-- s2a_ap_cam（画幅线，自动玩家在线读镜头位姿） -->
-    <UnmanagedEntryPointsAssembly Include="S2Arm.Gfx.Widen" />   <!-- s2a_widen_*（画幅线，宽屏核心 C 接口，直连回放层调：graphics/widen/export/s2a_widen.h） -->
+    <UnmanagedEntryPointsAssembly Include="Raynex.Gfx.Widen.Gal" />   <!-- s2a_ap_cam（画幅线，自动玩家在线读镜头位姿） -->
+    <UnmanagedEntryPointsAssembly Include="Raynex.Gfx.Widen" />   <!-- s2a_widen_*（画幅线，宽屏核心 C 接口，直连回放层调：graphics/widen/export/s2a_widen.h） -->
     <UnmanagedEntryPointsAssembly Include="S2A.Dsh" />   <!-- s2a_dsh_compile（直连兜底现编，回放层调：graphics/tools/direct/dsh/DshCApi.cs） -->
     <!-- Ryujinx 旧 HLE 服务靠反射建实例、分发命令（IpcService.CmifCommands / sm 服务名表）：整程序集保留 -->
     <!-- 根程序集自己也要保留：否则 Compose 的模块初始化（登记渲染器工厂 / 渲染循环）被裁掉 -->

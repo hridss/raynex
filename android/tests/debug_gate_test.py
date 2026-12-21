@@ -12,7 +12,7 @@ import tempfile
 import unittest
 
 ANDROID = Path(__file__).resolve().parents[1]
-JAVA = ANDROID / 'app/src/main/java/org/s2arm/android'
+JAVA = ANDROID / 'app/src/main/java/com/hrids/android'
 
 STUBS = {
     'android/os/Bundle.java': '''package android.os;
@@ -25,7 +25,7 @@ public class Intent { public final android.os.Bundle b = new android.os.Bundle()
     'android/util/Log.java': '''package android.util;
 public class Log { public static int i(String t, String m) { System.out.println(m); return 0; } }''',
 }
-PROBE = '''package org.s2arm.android;
+PROBE = '''package com.hrids.android;
 public class GateProbe { public static void main(String[] a) {
   android.content.Intent i = new android.content.Intent();
   String[] debug = {"s2arm.experimental_inline_sme_context", "s2arm.experimental_revision", "s2arm.diag_ssbo_oob",
@@ -58,11 +58,11 @@ class DebugGateTest(unittest.TestCase):
             sources = []
             for rel, text in STUBS.items():
                 path = out / 'src' / rel; path.parent.mkdir(parents=True, exist_ok=True); path.write_text(text); sources.append(path)
-            (out / 'src/BuildConfig.java').write_text('package org.s2arm.android; final class BuildConfig { static final boolean DEBUG = %s; }' % str(debug).lower())
+            (out / 'src/BuildConfig.java').write_text('package com.hrids.android; final class BuildConfig { static final boolean DEBUG = %s; }' % str(debug).lower())
             (out / 'src/GateProbe.java').write_text(PROBE)
             sources += [out / 'src/BuildConfig.java', out / 'src/GateProbe.java', JAVA / 'DebugGate.java']
             subprocess.run([str(tool), '-d', str(out / 'cls')] + list(map(str, sources)), check=True)
-            return subprocess.run([str(tool.parent / 'java'), '-cp', str(out / 'cls'), 'org.s2arm.android.GateProbe'],
+            return subprocess.run([str(tool.parent / 'java'), '-cp', str(out / 'cls'), 'com.hrids.android.GateProbe'],
                                   check=True, capture_output=True, text=True).stdout
 
     def test_release_and_unset_property_strip_every_debug_extra(self):
@@ -84,7 +84,7 @@ class DebugGateTest(unittest.TestCase):
     def test_native_side_refuses_non_default_values_when_closed(self):
         bridge = (ANDROID / 'native/bridge.cpp').read_text()
         def body(name):
-            return bridge.split('Java_org_s2arm_android_NativeBridge_' + name + '(')[1].split('extern "C"')[0]
+            return bridge.split('Java_com_hrids_android_NativeBridge_' + name + '(')[1].split('extern "C"')[0]
         self.assertIn('if (!s2a_debug_entries_open()) return ENOTSUP;', body('configureDebugEnvironment'))
         self.assertIn('if (!s2a_debug_entries_open()) return EPERM;', body('configureDmaPreserveRead'))
         for name, cond in [('configureInlineSmeContext', '!enabled'), ('configureBufferReadScratch', 'enabled'),

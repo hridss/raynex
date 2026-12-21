@@ -8,7 +8,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Protocol/Protocol.csproj" />
-    <ProjectReference Include="../App/S2Arm.csproj" />
+    <ProjectReference Include="../App/Raynex.csproj" />
     <PackageReference Include="Avalonia.Headless" Version="12.1.5" />
     <PackageReference Include="Avalonia.Skia" Version="12.1.5" />
   </ItemGroup>

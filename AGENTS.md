@@ -5,7 +5,7 @@
 1. [CONTRIBUTING.md](CONTRIBUTING.md)：如何贡献、分支、提交、安全规矩。
 2. [docs/贡献指南.md](docs/贡献指南.md)：开发流程、代码风格、测试要求。
 3. [docs/贡献者开发测试套件.md](docs/贡献者开发测试套件.md)：**四步闭环**——自查（一条命令出标准化报告）→ 自纠（按症状查 `docs/排查/` 手册）→ 自修 → 提 PR 与回报。
-4. [skills/s2arm-rootfix/SKILL.md](skills/s2arm-rootfix/SKILL.md)：**修任何问题前先加载**——先量再猜、修机制不修症状、对齐 Ryujinx 真值、先红后绿、负对照、报射程；按症状再加载 `skills/gfx-triage/` 或 `skills/native-triage/`。
+4. [skills/raynex-rootfix/SKILL.md](skills/raynex-rootfix/SKILL.md)：**修任何问题前先加载**——先量再猜、修机制不修症状、对齐 Ryujinx 真值、先红后绿、负对照、报射程；按症状再加载 `skills/gfx-triage/` 或 `skills/native-triage/`。
 5. 改 `android/` 下的文件：再读 [android/AGENTS.md](android/AGENTS.md)（安卓只做直连、尽量不与 iOS 分叉）。
 
 玩家操作原则（不做防御性拦截；适用于启动器、App、安装程序、更新器里所有面向玩家的流程）：

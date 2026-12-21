@@ -7,7 +7,7 @@ import TestPixels
 import NXCore
 import NXModel
 @testable import NXLauncher
-import S2ArmAppleAdapter
+import RaynexAppleAdapter
 @testable import NX2AppleUI
 
 /// 出包页平台卡（安卓开放：Beta 小标 + 备注；勾上安卓后的「推到哪台安卓手机（可选）」行）六语各一张。纯离屏：NSHostingView 不进窗口直接画进位图，不开窗口。
@@ -26,7 +26,7 @@ import S2ArmAppleAdapter
             let lang = try XCTUnwrap(Lang.find(code), code)
             let note = BackendText.launcherText("export.note.android", language: lang.sharedCode)
             XCTAssertFalse(note.isEmpty || note.contains("export.note"), "\(code)：备注有译文")
-            let model = S2ArmLauncherModel(client: JobClient(environment: JobEnvironment(privateRoot: root, resources: root, library: root.path, libraryId: "x")))
+            let model = RaynexLauncherModel(client: JobClient(environment: JobEnvironment(privateRoot: root, resources: root, library: root.path, libraryId: "x")))
             if !model.exportTargets.contains(.android) { model.toggleExport(.android) }   // 勾上安卓：出「推到哪台安卓手机（可选）」那行（没连手机的提示）
             XCTAssertTrue(model.exportTargets.contains(.android), "\(code)：安卓勾上了")
             let none = BackendText.launcherText("export.android.none", language: lang.sharedCode)

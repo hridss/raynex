@@ -35,7 +35,7 @@ if [[ -n ${PRESENT_WIDEN_LIB:-} ]]; then
     [[ "$widen" = /* ]] || widen="$root/$widen"
     [[ -r "$widen" ]] || { printf 'Missing production Widen: %s\n' "$widen" >&2; exit 2; }
 else
-    widen="$out/deps/widen/S2Arm.Gfx.Widen.dylib"
+    widen="$out/deps/widen/Raynex.Gfx.Widen.dylib"
     bash "$root/graphics/widen/publish_native.sh" "$out/deps/widen-artifacts" "$out/deps/widen"   # 不经顶层 Makefile：它解析时扫全部宿主源码
 fi
 make -j1 -C "$root/graphics/nvn" mac

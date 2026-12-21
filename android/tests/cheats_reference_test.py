@@ -20,10 +20,10 @@ import unittest
 
 ANDROID = Path(__file__).resolve().parents[1]
 REPO = ANDROID.parent
-JAVA = ANDROID / 'app/src/main/java/org/s2arm/android'
+JAVA = ANDROID / 'app/src/main/java/com/hrids/android'
 CHEATS_CS = REPO / 'services/S2A.Services/Cheats.cs'
 
-JAVA_PROBE = r'''package org.s2arm.android;
+JAVA_PROBE = r'''package com.hrids.android;
 import java.nio.file.*; import java.util.*;
 public final class CheatsProbe {
     public static void main(String[] a) throws Exception {
@@ -237,7 +237,7 @@ class CheatsReferenceTest(unittest.TestCase):
     def java(self, source, *args):
         with tempfile.TemporaryDirectory() as t:
             tmp = Path(t)
-            pkg = tmp / 'src/org/s2arm/android'
+            pkg = tmp / 'src/com/hrids/android'
             pkg.mkdir(parents=True)
             (pkg / 'Cheats.java').write_text(source, encoding='utf-8')
             shutil.copy(JAVA / 'Json.java', pkg / 'Json.java')
@@ -246,7 +246,7 @@ class CheatsReferenceTest(unittest.TestCase):
             shutil.copy(ANDROID / 'tests/stubs/android/os/Build.java', tmp / 'src/android/os/Build.java')
             (pkg / 'CheatsProbe.java').write_text(JAVA_PROBE, encoding='utf-8')
             subprocess.run(['javac', '-encoding', 'UTF-8', '-d', str(tmp / 'out')] + [str(p) for p in (tmp / 'src').rglob('*.java')], check=True)
-            run = subprocess.run(['java', '-Dfile.encoding=UTF-8', '-Dstdout.encoding=UTF-8', '-cp', str(tmp / 'out'), 'org.s2arm.android.CheatsProbe'] + [str(a) for a in args],
+            run = subprocess.run(['java', '-Dfile.encoding=UTF-8', '-Dstdout.encoding=UTF-8', '-cp', str(tmp / 'out'), 'com.hrids.android.CheatsProbe'] + [str(a) for a in args],
                                  capture_output=True)
             if run.returncode != 0:
                 return ['<probe exited %d>' % run.returncode]

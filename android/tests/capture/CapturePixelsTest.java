@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 S2Arm contributors
-package org.s2arm.android;
+package com.hrids.android;
 public final class CapturePixelsTest {
     static int n;
     static void check(boolean ok) { if (!ok) throw new AssertionError("assertion " + n); ++n; }

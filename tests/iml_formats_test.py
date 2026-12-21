@@ -97,7 +97,7 @@ def cms(payload, oid=b"\x2a\x86\x48\x86\xf7\x0d\x01\x07\x02", extra=b""):
 
 
 def profile():
-    return {"Entitlements": {IML: True, "application-identifier": "TESTTEAM.org.s2arm.*",
+    return {"Entitlements": {IML: True, "application-identifier": "TESTTEAM.com.hrids.*",
                              "com.apple.developer.team-identifier": "TESTTEAM"},
             "TeamIdentifier": ["TESTTEAM"], "ApplicationIdentifierPrefix": ["TESTTEAM"],
             "ProvisionedDevices": ["SYNTHETIC-DEVICE"],
@@ -105,7 +105,7 @@ def profile():
 
 
 def signed_ents():
-    return {IML: True, "application-identifier": "TESTTEAM.org.s2arm.probe",
+    return {IML: True, "application-identifier": "TESTTEAM.com.hrids.probe",
             "com.apple.developer.team-identifier": "TESTTEAM"}
 
 
@@ -228,7 +228,7 @@ class AppTests(unittest.TestCase):
         self.app = Path(self.tmp.name) / "中文 Probe.app"
         self.app.mkdir()
         (self.app / "Info.plist").write_bytes(plistlib.dumps({
-            "CFBundleExecutable": "Probe", "CFBundleIdentifier": "org.s2arm.probe"}))
+            "CFBundleExecutable": "Probe", "CFBundleIdentifier": "com.hrids.probe"}))
         (self.app / "Probe").write_bytes(macho(superblob(signed_ents(), signed_ents())))
 
     def run_check(self, **kw):
@@ -304,7 +304,7 @@ class AppTests(unittest.TestCase):
     def test_bad_app_paths_and_plists(self):
         for exe in ("../Probe", "C:\\Probe", "../private", ""):
             with self.subTest(exe=exe):
-                (self.app / "Info.plist").write_bytes(plistlib.dumps({"CFBundleExecutable": exe,"CFBundleIdentifier":"org.s2arm.probe"}))
+                (self.app / "Info.plist").write_bytes(plistlib.dumps({"CFBundleExecutable": exe,"CFBundleIdentifier":"com.hrids.probe"}))
                 self.assertEqual(1, self.run_check()[0])
 
     def test_macos_contents_layout(self):

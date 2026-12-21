@@ -9,10 +9,10 @@ import SwiftUI
 import NXCore
 import NXModel
 import NXLauncher
-import S2ArmAppleAdapter
+import RaynexAppleAdapter
 
 struct PhoneJobPanel: View {
-    @ObservedObject var model: S2ArmLauncherModel
+    @ObservedObject var model: RaynexLauncherModel
     @EnvironmentObject var loc: Localizer
     let session: JobSession
     /// 成功页额外的提示（装机页：第一次打开前要信任、免费 Apple ID 7 天到期……）
@@ -363,7 +363,7 @@ struct PhoneJobPanel: View {
             }
             LauncherFlowRow(spacing: 12, rowSpacing: 10) {
                 // 还没用 Apple ID 登录 / 登录过期（0.6.0 Mac：S2Arm 自己登录）：就在这里登录，登录好再点一次（RECOVERY 的「登录 Apple ID」指的就是它）
-                if let code = session.failureCode, let reason = S2ArmLauncherModel.appleLoginCodes[code] {
+                if let code = session.failureCode, let reason = RaynexLauncherModel.appleLoginCodes[code] {
                     Button { model.openAppleLogin(host: model.installViewOpen != nil ? "install" : "main", reason: reason) } label: {
                         Label(t("install.login.open"), systemImage: "person.crop.circle")
                     }
@@ -392,7 +392,7 @@ struct PhoneJobPanel: View {
     }
 
     /// 推送停在「装着不止一个 S2Arm、还没选」：就在失败页列出候选（同总控台「选用哪个 S2Arm」：只写事实、不推荐），点一个记住并自动重推刚才那一次
-    private func chooser(_ choice: S2ArmLauncherModel.PushChoice) -> some View {
+    private func chooser(_ choice: RaynexLauncherModel.PushChoice) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(t("console.choose.title").replacingOccurrences(of: "{0}", with: model.deviceKind(of: choice.device))).font(.manrope(13)).foregroundStyle(.white.opacity(0.8)).fixedSize(horizontal: false, vertical: true)
             ForEach(choice.candidates, id: \.bundleId) { c in
@@ -400,7 +400,7 @@ struct PhoneJobPanel: View {
                     HStack(spacing: 10) {
                         if model.consoleChoosing == c.bundleId { ProgressView().controlSize(.small) } else { Image(systemName: "app.badge.checkmark") }
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(S2ArmLauncherModel.candidateLabelKeys(c).map { t($0) }.joined(separator: " · ")).font(.manrope(13, .medium))
+                            Text(RaynexLauncherModel.candidateLabelKeys(c).map { t($0) }.joined(separator: " · ")).font(.manrope(13, .medium))
                             Text(c.bundleId + (c.team.isEmpty ? "" : " · " + t("console.choose.team").replacingOccurrences(of: "{0}", with: c.team)))
                                 .font(.manrope(11)).foregroundStyle(.white.opacity(0.55))
                         }
@@ -416,8 +416,8 @@ struct PhoneJobPanel: View {
         }.accessibilityIdentifier("phone.chooseApp")
     }
 
-    /// 这次失败是作业层可确认继续的停装（会挤掉别处装的游戏 / 存档没能备份 / 都要按新版重出……，S2ArmLauncherModel.confirmCodes），且待确认的就是这一单
-    private var pendingConfirm: S2ArmLauncherModel.DropConfirm? {
+    /// 这次失败是作业层可确认继续的停装（会挤掉别处装的游戏 / 存档没能备份 / 都要按新版重出……，RaynexLauncherModel.confirmCodes），且待确认的就是这一单
+    private var pendingConfirm: RaynexLauncherModel.DropConfirm? {
         guard let d = model.dropConfirm, d.kind == session.kind, session.failureCode == d.code else { return nil }
         return d
     }
@@ -440,10 +440,10 @@ struct PhoneJobPanel: View {
                 PhoneJobFact(label: t("phone.next"), text: loc.backend(session.suggestion))
             }
             LauncherFlowRow(spacing: 12, rowSpacing: 10) {
-                Button { if let d = model.dropConfirm { model.confirmDrop(d) } } label: { Label(t(S2ArmLauncherModel.confirmAcceptLabel(pendingConfirm?.code)), systemImage: "arrow.right") }
+                Button { if let d = model.dropConfirm { model.confirmDrop(d) } } label: { Label(t(RaynexLauncherModel.confirmAcceptLabel(pendingConfirm?.code)), systemImage: "arrow.right") }
                     .controllerButtonStyle(LauncherPrimaryButtonStyle(size: .prominent)).controllerID("phone.drop.confirm").controllerShortcut(.rightTrigger)
                 // 这个码有并列的另一条路（共享体验表 alternate，如新建证书确认的「改用已有证书」）：玩家自己选，点了不重发、去那个动作的落点
-                if let d = pendingConfirm, let alt = S2ArmLauncherModel.confirmAlternates[d.code] {
+                if let d = pendingConfirm, let alt = RaynexLauncherModel.confirmAlternates[d.code] {
                     Button(t(alt.labelKey)) { model.takeConfirmAlternate(d) }
                         .controllerButtonStyle(LauncherSecondaryButtonStyle(size: .prominent)).accessibilityIdentifier("phone.drop.alternate")
                 }

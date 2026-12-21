@@ -36,7 +36,7 @@ public final class ShellSettingsStore: @unchecked Sendable {
     public static let interfaceLanguageKey = "S2AUILanguage"
     public static let interfaceLanguages = ["system", "zh-Hans", "zh-Hant", "en", "ja", "es", "fr"]
     /// S2Arm: the game source folders (settings → Game sources), such as one on an external drive: each is an id, the name the
-    /// page shows and the folder's bookmark. The host reads its games in place (S2ArmShellHost GameSources.swift).
+    /// page shows and the folder's bookmark. The host reads its games in place (RaynexShellHost GameSources.swift).
     public static let gameSourcesKey = "S2AGameSources"
     public struct GameSource: Equatable, Sendable {
         public let id: String

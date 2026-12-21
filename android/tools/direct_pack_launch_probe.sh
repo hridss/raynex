@@ -20,7 +20,7 @@ nacp = open(sys.argv[1] + '/ctl/control.nacp', 'rb').read()
 print(f'{struct.unpack_from("<Q", nacp, 0x3038)[0]:016X}')
 PY
 )
-pkg=org.s2arm.game.t$(echo "$title" | tr 'A-F' 'a-f')
+pkg=com.hrids.game.t$(echo "$title" | tr 'A-F' 'a-f')
 work=$(mktemp -d "${TMPDIR:-/tmp}/s2a-launch.XXXXXX")
 trap 'rm -rf "$work"' EXIT
 
@@ -28,14 +28,14 @@ python3 "$repo/android/tools/game_apk.py" --resources "$pack" "$apk" "$work/res"
 import_dir=/sdcard/Android/data/$pkg/files/import
 adb_shell rm -rf "$import_dir"
 adb_shell am force-stop "$pkg"
-adb_shell am start -W -n "$pkg/org.s2arm.android.MainActivity" >/dev/null
+adb_shell am start -W -n "$pkg/com.hrids.android.MainActivity" >/dev/null
 sleep 5
 adb -s "$serial" push "$work/res" "$import_dir/" >/dev/null
 # scoped storage：adb 建的子目录对 App 不可读（manifest=false），必须放开权限。
 adb_shell chmod -R 0777 "$import_dir/$(basename "$work/res")"
 adb -s "$serial" logcat -c
 adb_shell am force-stop "$pkg"
-adb_shell am start -W -n "$pkg/org.s2arm.android.MainActivity" >/dev/null
+adb_shell am start -W -n "$pkg/com.hrids.android.MainActivity" >/dev/null
 sleep 10
 installed=$(adb -s "$serial" logcat -d | grep -E "Game (installed|already installed|build artifact updated)" | tail -1 || true)
 [ -n "$installed" ] || { echo "resource package was not installed" >&2; exit 1; }
@@ -44,14 +44,14 @@ echo "install: $installed"
 # 第一局：AUTO（不带 extra）。会话日志在下次启动时被 dump 出来。
 adb -s "$serial" logcat -c
 adb_shell am force-stop "$pkg"
-adb_shell am start -W -n "$pkg/org.s2arm.android.MainActivity" >/dev/null
+adb_shell am start -W -n "$pkg/com.hrids.android.MainActivity" >/dev/null
 sleep 12
 accepted=$(adb -s "$serial" logcat -d | grep -F "Game startup accepted:" | tail -1 || true)
 [ -n "$accepted" ] || { echo "AUTO session was not accepted" >&2; exit 1; }
 echo "auto: $accepted"
 adb -s "$serial" logcat -c
 adb_shell am force-stop "$pkg"
-adb_shell am start -W -n "$pkg/org.s2arm.android.MainActivity" >/dev/null
+adb_shell am start -W -n "$pkg/com.hrids.android.MainActivity" >/dev/null
 sleep 10
 selection=$(adb -s "$serial" logcat -d | grep -F "graphics selection:" | tail -1 || true)
 [ -n "$selection" ] || { echo "no graphics selection line in the previous session log" >&2; exit 1; }
@@ -62,7 +62,7 @@ echo "auto selection: $selection"
 # 第二局：手动 direct（必须报红、不降级成 generic）。
 adb -s "$serial" logcat -c
 adb_shell am force-stop "$pkg"
-adb_shell am start -W -n "$pkg/org.s2arm.android.MainActivity" --es s2arm.graphics_mode direct >/dev/null
+adb_shell am start -W -n "$pkg/com.hrids.android.MainActivity" --es s2arm.graphics_mode direct >/dev/null
 sleep 12
 manual=$(adb -s "$serial" logcat -d | grep -E "direct requested but backend is not available|Game runtime returned" | tail -2 || true)
 echo "$manual" | grep -q 'direct requested but backend is not available' \

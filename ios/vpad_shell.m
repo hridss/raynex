@@ -1,4 +1,4 @@
-// 游戏库（shell S2ArmShellHost）调整虚拟手柄布局的宿主实现，接口见 s2a_shell.h「虚拟手柄布局」。
+// 游戏库（shell RaynexShellHost）调整虚拟手柄布局的宿主实现，接口见 s2a_shell.h「虚拟手柄布局」。
 //   11-07 维护者：按住游戏 / 点设置 → 虚拟手柄布局 → 二级页拖动按键（范例图上找位置），按游戏存，不套用到其他游戏。
 //   与游戏内（vpad.m 拖动编辑）同一份数据：Documents/games/<游戏号>/VPadLayouts（多款容器选游戏后的 $S2A_DOCS，runtime/src/launchctx.c），
 //   外观设置仍在 App 级 Documents/VPadLayouts。只在主线程调（库界面）。

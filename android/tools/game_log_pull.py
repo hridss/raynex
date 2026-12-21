@@ -40,7 +40,7 @@ def fetch(port, offset, timeout=10):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--serial', required=True)
-    ap.add_argument('--package', required=True, help='游戏包名，如 org.s2arm.game.t0100f2c0115b6000')
+    ap.add_argument('--package', required=True, help='游戏包名，如 com.hrids.game.t0100f2c0115b6000')
     ap.add_argument('--out', required=True)
     ap.add_argument('--interval', type=float, default=5.0)
     ap.add_argument('--until-exit', action='store_true')

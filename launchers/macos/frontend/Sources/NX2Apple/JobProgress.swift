@@ -4,7 +4,7 @@
 // 显示沿用 NXCore BuildProgress（上游原样文件）：Stage.clock 给「本阶段已用 · 还剩」并在两次事件之间倒数，progressDetail 给计数。
 import Foundation
 import NXCore
-import S2ArmAppleAdapter
+import RaynexAppleAdapter
 
 struct JobProgress: Equatable {
     private(set) var stage = ""

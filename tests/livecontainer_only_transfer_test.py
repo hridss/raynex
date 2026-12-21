@@ -11,7 +11,7 @@ class LiveContainerOnlyTransfer(unittest.TestCase):
     def test_no_wifi_dependency_or_receiver_hook(self):
         paths = [
             "launchers/macos/adapter/Package.swift", "shell/Package.swift",
-            "shell/Sources/S2ArmShellHost/S2ArmShellHostView.swift",
+            "shell/Sources/RaynexShellHost/RaynexShellHostView.swift",
             "launchers/macos/bundle_engine.py", "pack/stage_inputs/shell.tsv",
         ]
         for path in paths:
@@ -22,10 +22,10 @@ class LiveContainerOnlyTransfer(unittest.TestCase):
 
     def test_wifi_implementation_removed(self):
         self.assertFalse((ROOT / "launchers/shared/LocalTransfer/Package.swift").exists())
-        self.assertFalse((ROOT / "launchers/macos/adapter/Sources/S2ArmAppleAdapter/LocalGamePush.swift").exists())
+        self.assertFalse((ROOT / "launchers/macos/adapter/Sources/RaynexAppleAdapter/LocalGamePush.swift").exists())
 
     def test_device_overview_keeps_host_detection_without_duplicate_wifi_rows(self):
-        source = (ROOT / "launchers/macos/adapter/Sources/S2ArmAppleAdapter/S2ArmEngineProvider.swift").read_text()
+        source = (ROOT / "launchers/macos/adapter/Sources/RaynexAppleAdapter/S2ArmEngineProvider.swift").read_text()
         self.assertIn('extra["liveContainer"] = true', source)
         for marker in ["localTransferBrowser", "pushLocalGames", 'hasPrefix("lan:")']:
             self.assertFalse(marker in source, "withdrawn Wi-Fi marker remains: " + marker)

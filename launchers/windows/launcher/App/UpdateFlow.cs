@@ -112,7 +112,7 @@ public sealed partial class EnvironmentWindow
     //    最多一个弹窗（这版更新了什么 / 有新版）、横幅（最新一条没看过的重要公告）、「消息」列表与未读数（只算最新那条公告）
     private JsonElement? updatePopup;   // {kind: update | afterUpdate, version, notes?}；kind = feature 是新功能大窗（FeatureSpotlight.cs）
     private JsonElement? availableUpdate;   // 有新版那一版 {version, notes?}：顶栏「有新版 vX」点开回到弹窗
-    private bool installWhenReady;   // 玩家点了「现在更新」时还没下：下完接着装（同 Mac S2ArmLauncherModel.installWhenReady）
+    private bool installWhenReady;   // 玩家点了「现在更新」时还没下：下完接着装（同 Mac RaynexLauncherModel.installWhenReady）
     private JsonElement[] messages = [];
     private int unreadMessages;
     private bool messagesOpen;

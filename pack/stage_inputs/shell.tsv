@@ -126,7 +126,7 @@
 入	graphics/track/track.c
 入	graphics/widen/CameraTrack.cs
 入	graphics/widen/CbufShadow.cs
-入	graphics/widen/S2Arm.Gfx.Widen.csproj
+入	graphics/widen/Raynex.Gfx.Widen.csproj
 入	graphics/widen/SpirvCbufUseText.cs
 入	graphics/widen/WidenFrame.cs
 入	graphics/widen/WidenRewriter.cs
@@ -179,7 +179,7 @@
 入	android/tools/fetch_source.sh
 入	platform/apple/cs
 入	shell
-入	launchers/macos/adapter/Sources/S2ArmAppleAdapter/Resources/Localizable.json
+入	launchers/macos/adapter/Sources/RaynexAppleAdapter/Resources/Localizable.json
 入	launchers/shared/SaveSync
 入	platform/apple/plat_apple.c
 入	platform/build.mk

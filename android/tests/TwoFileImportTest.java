@@ -1,4 +1,4 @@
-package org.s2arm.android;
+package com.hrids.android;
 
 import java.io.File;
 import java.io.IOException;
@@ -12,7 +12,7 @@ import java.util.Map;
 
 /**
  * 两件套导入的 App 侧（TwoFileImport + GameInstall.linkImage + GamePack / BootContract / GameFingerprint 的 game.img 布局），
- * 宿主 JDK 真跑安装事务；原生解开一步（s2a_s2arm_stage，宿主 C 单测 s2arm_stage_test.c 另测）换成假的：按 .s2arm 里写的码回结果，
+ * 宿主 JDK 真跑安装事务；原生解开一步（s2a_s2arm_stage，宿主 C 单测 raynex_stage_test.c 另测）换成假的：按 .s2arm 里写的码回结果，
  * 码是 ok 时把一个两件套布局的包（index.tsv 第一行 game.img\t字节数\t资源包号，artifact romfs = game.img）写进暂存目录。期望都按约定手写：
  *   ① 同名一对 → ok：.s2arm 删掉、.img 挪到 media/games/&lt;号&gt;/game.img、版本目录里 game.img 是指向它的链接、起局校验（BootContract.open）与指纹核对过
  *   ② 只有 .s2arm → missing_img，文件留着 ③ 只有 .img → missing_s2arm（带游戏号），文件留着；没变再扫不重报

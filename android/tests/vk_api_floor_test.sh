@@ -5,7 +5,7 @@
 set -euo pipefail
 repo=$(cd "$(dirname "$0")/../.." && pwd)
 src=$repo/android/native/direct/vk_device.c
-java=$repo/android/app/src/main/java/org/s2arm/android/PlayerError.java
+java=$repo/android/app/src/main/java/com/hrids/android/PlayerError.java
 . "$repo/android/tools/ndk_toolchain.sh"
 ndk=$(s2a_ndk_resolve) || { echo 'NDK 29 missing' >&2; exit 2; }
 tag=$(s2a_ndk_prebuilt_tag "$ndk") || exit 2

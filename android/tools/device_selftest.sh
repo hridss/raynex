@@ -4,10 +4,10 @@
 # files/selftest through run-as, restarts the app and prints its "Rewrite self-test" line.
 #   SERIAL=<serial> PY=<python with capstone + lz4> [ADB=adb] bash android/tools/device_selftest.sh
 # The device is named explicitly and logcat is never cleared. On a shared phone, get access
-# first. The script touches only org.s2arm.android.
+# first. The script touches only com.hrids.android.
 set -euo pipefail
 : "${SERIAL:?set SERIAL to the device serial}"
-ADB=${ADB:-adb}; PY=${PY:-python3}; PKG=org.s2arm.android
+ADB=${ADB:-adb}; PY=${PY:-python3}; PKG=com.hrids.android
 R=$(cd "$(dirname "$0")/../.." && pwd); T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 a() { "$ADB" -s "$SERIAL" "$@"; }
 "$PY" "$R/android/tools/selftest_nso.py" "$T/selftest.nso"

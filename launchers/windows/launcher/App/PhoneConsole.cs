@@ -9,7 +9,7 @@ using S2Arm.Launcher.Protocol;
 namespace S2Arm.Launcher;
 
 /// <summary>
-/// 0.6.0 iPhone 总控台（通用壳开关后面；同 Mac LauncherView+PhoneConsole / S2ArmLauncherModel+PhoneConsole，《0.6.0 极简流程》界面一节）：
+/// 0.6.0 iPhone 总控台（通用壳开关后面；同 Mac LauncherView+PhoneConsole / RaynexLauncherModel+PhoneConsole，《0.6.0 极简流程》界面一节）：
 /// 游戏库列表第一行固定「S2Arm」（不算进游戏数），选中它时上方大图区换成这台手机的总控台。开关关着 phoneOverview 为 null，什么都不出。
 /// 本段接 ① 手机与 App、② 游戏同步、⑥ 帮助；③④⑤ 等对应作业进 main 后接。不加门、不加锁：要手机的按钮只在没连时灰并就近写原因。
 /// </summary>
@@ -627,7 +627,7 @@ public sealed partial class EnvironmentWindow
     ///   （确认页唯一的预勾例外：玩家点的就是「这台续签」；其余入口一律默认都不勾），签名 / 出法照确认页缺省，玩家点「开始」才推</summary>
     private void RenewApp(LibraryGame game, string device) => OpenExport(game, preDevice: device);
 
-    // ---- 顶栏动态窗口（同 Mac S2ArmLauncherModel+PhoneConsole「顶栏动态窗口」）：有和 App 相关的作业时「游戏库」那颗显示进度，做完闪 ✓，失败 / 停下留「!」直到点开 ----
+    // ---- 顶栏动态窗口（同 Mac RaynexLauncherModel+PhoneConsole「顶栏动态窗口」）：有和 App 相关的作业时「游戏库」那颗显示进度，做完闪 ✓，失败 / 停下留「!」直到点开 ----
     private bool dynamicDone, dynamicAlert;
 
     private void DynamicFinished(string state)

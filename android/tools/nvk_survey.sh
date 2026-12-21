@@ -16,7 +16,7 @@ S=${2:-60}
 case $T in [0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f]) ;; *) echo "【红】程序号要 16 位十六进制：$T" >&2; exit 2;; esac
 case $S in ''|*[!0-9]*) echo "【红】秒数要是整数：$S" >&2; exit 2;; esac
 O=${3:-./nvk-survey-$T-$(date +%Y%m%d-%H%M%S)}
-P=org.s2arm.android
+P=com.hrids.android
 
 ADB=$(command -v adb 2> /dev/null || true)
 if [ -z "$ADB" ]; then

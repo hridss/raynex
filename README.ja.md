@@ -94,7 +94,7 @@ Mac で直接遊ぶこともできます。「この Mac」を選ぶだけです
 
 1. [リリースページ](https://github.com/hridss/raynex/releases/tag/v0.7.0)から `Raynex-Android.apk` をダウンロードしてスマホにインストールします。機種によっては（vivo など）「安全性が確認されていない」という画面が出ます。画面下のチェックを入れてから「インストールを続ける」をタップしてください。以前に自己署名の Raynex Android App や、ゲームごとに 1 つずつの旧パッケージを入れていた場合は、先にアンインストールしてください。
 2. Mac または Windows のランチャーでゲームを選び、書き出し先に「Android」を選びます。
-3. スマホをケーブルでつないでいれば、ランチャーが 2 ファイルを送って App を開きます。つないでいない場合は `.s2arm` と `.img` をスマホの `Android/media/org.s2arm.android/放这里导入/`（このフォルダはどのスマホでもこの中国語の名前です）にコピーして App を開くと、自動で取り込まれます。2 つのファイルは同じ書き出しのものである必要があります。
+3. スマホをケーブルでつないでいれば、ランチャーが 2 ファイルを送って App を開きます。つないでいない場合は `.s2arm` と `.img` をスマホの `Android/media/com.hrids.android/放这里导入/`（このフォルダはどのスマホでもこの中国語の名前です）にコピーして App を開くと、自動で取り込まれます。2 つのファイルは同じ書き出しのものである必要があります。
 
 ### 0.5 からのアップグレード
 
@@ -116,7 +116,7 @@ Mac と Windows のランチャーはどちらも操作用インターフェー�
 
 次の文を AI アシスタントに送ってください（あなたのパソコンでコマンドを実行できる AI が必要です）：
 
-> https://github.com/hridss/raynex/blob/main/launchers/macos/skill/s2arm-operator/SKILL.md を読んでから、私の Switch ゲームを iPhone に入れるのを手伝ってください。
+> https://github.com/hridss/raynex/blob/main/launchers/macos/skill/raynex-operator/SKILL.md を読んでから、私の Switch ゲームを iPhone に入れるのを手伝ってください。
 
 AI は次のコマンドで一歩ずつ進めます。各手順はランチャーのウィンドウで見えます：
 

@@ -67,8 +67,8 @@ frontend_tests() {
 frontend_tests & frontend_pid=$!
 capped build/macos/tests/swift-discovery.raw swift test "${swift_args[@]}" list || exit $?
 grep -aE '^[A-Za-z0-9_]+\.[^/[:space:]]+/[^[:space:]]+$' build/macos/tests/swift-discovery.raw > build/macos/tests/swift-discovery.log || :   # 列表行（capped 把编译输出也收进同一份日志，按原先的列用例行格式挑出来）
-# 三个 XCTest 模块（S2ArmLauncherTests / S2ArmAppleTests / S2ArmAppleAdapterTests）各起一个进程同时跑（11-14 门禁提速：原先一个 swift test 串着跑，
-#   约 29 + 25 + 0.6 秒，整步取决于最慢那个模块）。按模块切、不在模块内再切：S2ArmAppleTests 里有用例改写 xctest 进程共用的
+# 三个 XCTest 模块（RaynexLauncherTests / RaynexAppleTests / RaynexAppleAdapterTests）各起一个进程同时跑（11-14 门禁提速：原先一个 swift test 串着跑，
+#   约 29 + 25 + 0.6 秒，整步取决于最慢那个模块）。按模块切、不在模块内再切：RaynexAppleTests 里有用例改写 xctest 进程共用的
 #   UserDefaults「appLanguage」（跨进程可见），同一模块的用例仍在同一进程里按原顺序跑，与原先完全一样。
 #   上面 list 已编好，这里 --skip-build；SwiftPM 默认对 scratch 目录加锁、三个进程会互等，只读跑测试用 --ignore-lock。
 #   各模块输出按模块顺序拼成同一份 swift-execution.log，check_xctest.py 照旧核「发现的每个用例恰好跑完一次」——漏切、多切都会红

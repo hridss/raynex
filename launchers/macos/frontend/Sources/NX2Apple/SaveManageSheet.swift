@@ -1,4 +1,4 @@
-// S2Arm（不是上游文件）：一款游戏的存档弹窗（saveStatus / saveBackup / saveInspect / saveRestore，见 S2ArmLauncherModel+Saves）。
+// S2Arm（不是上游文件）：一款游戏的存档弹窗（saveStatus / saveBackup / saveInspect / saveRestore，见 RaynexLauncherModel+Saves）。
 // 打开就读当前存档；「备份到…」存成玩家选位置的 .s2asave；「选择备份…」先检查备份、给预览，确认覆盖后才恢复（覆盖前作业层自动留一份当前存档）。
 // 作业的进度、结果和失败原因都留在弹窗里，不跳作业页。作业由弹窗自己的 SaveSheetState 发起，不占模型的 session；
 // 游戏在跑或别的任务在用游戏库时作业层拿不到执行锁、原话报错，界面同时按 model.busy 先把按钮置灰。
@@ -8,7 +8,7 @@ import UniformTypeIdentifiers
 import NXCore
 import NXModel
 import NXLauncher
-import S2ArmAppleAdapter
+import RaynexAppleAdapter
 import SaveSync
 
 /// 弹窗里正在跑的存档作业、它的进度，和最近一次的结果 / 失败。
@@ -52,7 +52,7 @@ final class SaveSheetState: ObservableObject {
 }
 
 struct SaveManageSheet: View {
-    @ObservedObject var model: S2ArmLauncherModel
+    @ObservedObject var model: RaynexLauncherModel
     @EnvironmentObject var loc: Localizer
     @Environment(\.dismiss) private var dismiss
     let gameID: String
@@ -62,13 +62,13 @@ struct SaveManageSheet: View {
     @State private var confirming = false
     @State private var dropTargeted = false
 
-    init(model: S2ArmLauncherModel, gameID: String, source: URL? = nil) {
+    init(model: RaynexLauncherModel, gameID: String, source: URL? = nil) {
         self.model = model
         self.gameID = gameID
         self.source = source
     }
 
-    private static let backupType = UTType(exportedAs: "org.s2arm.save-backup", conformingTo: .zip)
+    private static let backupType = UTType(exportedAs: "com.hrids.save-backup", conformingTo: .zip)
     private var game: GameSummary? { model.games.first { $0.id == gameID } }
     private var gameName: String { game?.name ?? gameID }
     /// 别的作业（一局、出包、导入……）在跑，或弹窗自己在跑：存档动作先不让点。
@@ -93,7 +93,7 @@ struct SaveManageSheet: View {
                 Text(t("save.folder.note")).font(LauncherTheme.TypeStyle.detail).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true).padding(.top, 4)
                 // 本地玩家（#623）：建过玩家时写明存档位置是谁的，备份 / iCloud 是这款所有玩家一起
-                if let player = S2ArmLauncherModel.launchPlayer() {
+                if let player = RaynexLauncherModel.launchPlayer() {
                     Text(loc.t("s2arm.players.saveNote").replacingOccurrences(of: "{0}", with: player.displayName(firstDefault: loc.t("s2arm.players.first"))))
                         .font(.manrope(12.5, .semibold)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true).padding(.top, 4)
                 }

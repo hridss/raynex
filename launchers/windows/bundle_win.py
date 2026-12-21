@@ -199,10 +199,10 @@ def bundle(target, shell, tzdata, fonts, tv_shell=None):
         raise SystemExit(f"【红】最近的 tag {tag} 不是 vX.Y.Z（或测试版 vX.Y.Z-test.N），发版前要先打 tag")
     (target / "version.txt").write_text(match[1] + "\n", encoding="ascii")
     # 给玩家的 AI 用：控制客户端、手册（同 Mac build_app）；用随包 Python 跑，玩家不用另装
-    shutil.copy2(ROOT / "launchers/macos/s2armctl.py", target / "s2armctl.py")
-    (target / "s2armctl.cmd").write_text('@"%~dp0Runtime\\python\\python.exe" -X utf8 -B -I "%~dp0s2armctl.py" %*\r\n', encoding="ascii", newline="")
-    (target / "skill/s2arm-operator").mkdir(parents=True)
-    shutil.copy2(ROOT / "launchers/macos/skill/s2arm-operator/SKILL.md", target / "skill/s2arm-operator/SKILL.md")
+    shutil.copy2(ROOT / "launchers/macos/raynexctl.py", target / "raynexctl.py")
+    (target / "s2armctl.cmd").write_text('@"%~dp0Runtime\\python\\python.exe" -X utf8 -B -I "%~dp0raynexctl.py" %*\r\n', encoding="ascii", newline="")
+    (target / "skill/raynex-operator").mkdir(parents=True)
+    shutil.copy2(ROOT / "launchers/macos/skill/raynex-operator/SKILL.md", target / "skill/raynex-operator/SKILL.md")
     size = sum(p.stat().st_size for p in target.rglob("*") if p.is_file())
     say(f"🟢 Windows 启动器目录 → {target}（{size / 2**30:.2f} GB）")
     return identity

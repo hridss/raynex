@@ -7,7 +7,7 @@
 # 环境：S2A_ADB 可代替 --serial；不设 package 时默认本机 D3 测试包。
 set -euo pipefail
 serial=${S2A_ADB:-}
-package=org.s2arm.game.t01001b300b9be000
+package=com.hrids.game.t01001b300b9be000
 seconds=60
 out=
 while [ $# -gt 0 ]; do

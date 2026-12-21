@@ -55,7 +55,7 @@ def bundle_plumesign(resources, cache=None, fetch=None):
 def copy_launcher_resources(bindir, resources):
     """Copy SwiftPM resources and verify the shipped document is the shared original.
     两个前端都要：作业层文字的翻译（Localizable.json + 共享体验规格）在适配层资源包里（BackendText，.app 里只认 Resources 下这份）。"""
-    source_bundle = bindir / "S2ArmAppleAdapter_S2ArmAppleAdapter.bundle"
+    source_bundle = bindir / "RaynexAppleAdapter_RaynexAppleAdapter.bundle"
     specifications = list(source_bundle.rglob("experience.v1.json"))
     if len(specifications) != 1 or specifications[0].is_symlink():
         raise SystemExit("SwiftPM 资源包必须包含一份普通文件形式的共享体验规格")
@@ -92,7 +92,7 @@ def release_identity(engine_json):
     except (OSError, ValueError):
         source = ""
     # 顶栏版本号（11-11 维护者：玩家截图里要看得出是哪一版）：HEAD 正好是发版 tag 且没改动 = 正式版「v0.3.0」；
-    #   否则是开发版「v<最近 tag>-dev+<短提交号>」。发版流程先在构建树上打 tag 再构建（release.sh），所以正式包落在 tag 上。同 Windows S2Arm.csproj
+    #   否则是开发版「v<最近 tag>-dev+<短提交号>」。发版流程先在构建树上打 tag 再构建（release.sh），所以正式包落在 tag 上。同 Windows Raynex.csproj
     #   测试版（11-19：0.6.0 测试包）：HEAD 落在预发布 tag（v0.6.0-test.1）上 → 顶栏「v0.6.0-test.1」（test 字样即测试版标记，中英文界面共用）；
     #   S2AVersion 记完整版本号（含预发布段）交给更新器比新旧（pack/jobs/updater.py version_key：测试版 < 同号正式版），
     #   CFBundleShortVersionString 只收数字段，测试版也是 0.6.0（系统看的仍是 CFBundleVersion 提交数）
@@ -252,9 +252,9 @@ def main():
     shutil.copytree(ROOT / "launchers/macos/gui_jobs", resources / "GUIJobs", ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "tests"))
     shutil.copy2(ROOT / "launchers/macos/README.md", resources / "README.md")
     # 给玩家的 AI 用（维护者 10-23）：控制客户端 + 说明；s2armctl 用 App 自带 Python 跑，玩家不用另装 Python
-    shutil.copy2(ROOT / "launchers/macos/s2armctl.py", resources / "s2armctl.py")
-    shutil.copytree(ROOT / "launchers/macos/skill", resources / "skill", dirs_exist_ok=True)   # 玩家自己的 AI 用的 skill（s2arm-operator，10-26）
-    (resources / "s2armctl").write_text('#!/bin/sh\nR="$(cd "$(dirname "$0")" && pwd)"\nexec "$R/Runtime/python/bin/python3" -B -I "$R/s2armctl.py" "$@"\n')
+    shutil.copy2(ROOT / "launchers/macos/raynexctl.py", resources / "raynexctl.py")
+    shutil.copytree(ROOT / "launchers/macos/skill", resources / "skill", dirs_exist_ok=True)   # 玩家自己的 AI 用的 skill（raynex-operator，10-26）
+    (resources / "s2armctl").write_text('#!/bin/sh\nR="$(cd "$(dirname "$0")" && pwd)"\nexec "$R/Runtime/python/bin/python3" -B -I "$R/raynexctl.py" "$@"\n')
     (resources / "s2armctl").chmod(0o755)
     # 内置 Python 一律带 -B：-I 会忽略 PYTHONDONTWRITEBYTECODE，不带 -B 就往 App 包里写 __pycache__，签名封存被破坏（11-02 beta.4 走查：
     #   AI 用 s2armctl 后 codesign 报「a sealed resource is missing or invalid」，系统按新身份看待 App，文件访问授权可能失效）
@@ -318,7 +318,7 @@ def main():
                 **release_identity(resources / "Engine/engine.json"))
     # Sparkle：appcast 地址、验签公钥（Ed25519，私钥只在发版机 ~/.raynex/.secrets/sparkle_ed25519）；不开定时检查（查新版走启动时的公告 / 消息）
     info.update(SUFeedURL=SPARKLE_FEED, SUPublicEDKey=SPARKLE_PUBLIC_KEY, SUEnableAutomaticChecks=False, SUAutomaticallyUpdate=False)
-    info["UTExportedTypeDeclarations"] = [dict(UTTypeIdentifier="org.s2arm.save-backup", UTTypeDescription="S2Arm Save Backup",
+    info["UTExportedTypeDeclarations"] = [dict(UTTypeIdentifier="com.hrids.save-backup", UTTypeDescription="S2Arm Save Backup",
         UTTypeConformsTo=["public.zip-archive"], UTTypeTagSpecification={"public.filename-extension": ["s2asave"]})]
     (app / "Contents/Info.plist").write_bytes(plistlib.dumps(info))
     # 蓝牙授权框的说明文字：每种界面语言一份 <lproj>/InfoPlist.strings（文字取 frontend/l10n 的 bluetooth.usage）。

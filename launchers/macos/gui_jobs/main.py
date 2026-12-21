@@ -109,7 +109,7 @@ def environment_checks(c):
         _, ok = probe(["docker", "image", "inspect", "s2arm-android-build:1"])
         add("Docker 工具链", ok, "Docker 需运行，镜像 s2arm-android-build:1 需准备完成")
         gradle = source / "android/app/build.gradle" if source else None
-        activity = source / "android/app/src/main/java/org/s2arm/android/LibraryActivity.java" if source else None
+        activity = source / "android/app/src/main/java/com/hrids/android/LibraryActivity.java" if source else None
         runtime = bool(gradle and gradle.is_file() and "s2arm.nativeMode" in gradle.read_text() and activity.is_file())
         add("安卓游戏运行时", runtime, "游戏运行时已接入。" if runtime else "安卓游戏运行时尚未接入。")
     else:

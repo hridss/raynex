@@ -79,7 +79,7 @@ class AndroidWidenDisabled(unittest.TestCase):
                         continue
                     archive.write(item, 'assets/game/modules/' + item.name)
         with mock.patch.object(game_apk, 'apk_signer_sha256', return_value='a' * 64), \
-             mock.patch.object(game_apk, 'apk_identity', return_value=('org.s2arm.game.t0100000000001000', 1, False)):
+             mock.patch.object(game_apk, 'apk_identity', return_value=('com.hrids.game.t0100000000001000', 1, False)):
             make_apk(False)
             with self.assertRaisesRegex(SystemExit, 'main.widen.tsv'):
                 game_apk.resources(str(packaged), str(apk), str(self.root / 'missing-resources'))

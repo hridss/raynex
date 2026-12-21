@@ -250,7 +250,7 @@ gpu_share_off() { [ "$GPU_SHR_OK" = 1 ] && gpu_share_release; return 0; }
 gpu_share() { local r; gpu_share_on "$@" || return; shift; "$@"; r=$?; gpu_share_off; return $r; }
 run_present_residency() {
   local out="build/tests/present-residency" widen_build="build/tests/present-residency/deps"
-  local widen_target="$widen_build/tests/nvn/widen/S2Arm.Gfx.Widen.dylib"
+  local widen_target="$widen_build/tests/nvn/widen/Raynex.Gfx.Widen.dylib"
   local widen_lib="$PWD/$widen_target" build_status test_status fps_status=0 focus_status=0 settings_status=0
   timeout 240 make -s -j1 S2A_CS=0 BUILD="$widen_build" "$widen_target" > "$LOG/present_residency_widen.log" 2>&1
   build_status=$?; redlog $build_status "$LOG/present_residency_widen.log"

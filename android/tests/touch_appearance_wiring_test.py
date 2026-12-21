@@ -6,7 +6,7 @@ from pathlib import Path
 import sys
 import xml.etree.ElementTree as ET
 root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parents[2]
-java = root / 'android/app/src/main/java/org/s2arm/android'
+java = root / 'android/app/src/main/java/com/hrids/android'
 view = (java / 'TouchPadView.java').read_text()
 model = (java / 'TouchLayout.java').read_text()
 activity = (java / 'MainActivity.java').read_text()

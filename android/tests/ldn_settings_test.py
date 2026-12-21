@@ -8,7 +8,7 @@ import tempfile
 import unittest
 
 ANDROID = Path(__file__).resolve().parents[1]
-JAVA = ANDROID / 'app/src/main/java/org/s2arm/android'
+JAVA = ANDROID / 'app/src/main/java/com/hrids/android'
 
 
 class LdnSettingsTest(unittest.TestCase):
@@ -45,7 +45,7 @@ class LdnSettingsTest(unittest.TestCase):
             policy = root / 'LdnSettings.java'
             policy.write_text(source, encoding='utf-8')
             subprocess.run(['javac', '-encoding', 'UTF-8', '-d', tmp, str(policy), str(ANDROID / 'tests/LdnSettingsTest.java')], check=True)
-            return subprocess.run(['java', '-ea', '-cp', tmp, 'org.s2arm.android.LdnSettingsTest'], capture_output=True, text=True)
+            return subprocess.run(['java', '-ea', '-cp', tmp, 'com.hrids.android.LdnSettingsTest'], capture_output=True, text=True)
 
     def test_policy(self):
         result = self.run_policy()

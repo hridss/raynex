@@ -52,8 +52,8 @@ from pathlib import Path
 
 ANDROID = Path(__file__).resolve().parents[1]
 REPO = ANDROID.parents[0]
-ACTIVITY = "org.s2arm.android.MainActivity"
-LIBRARY_ACTIVITY = "org.s2arm.android.LibraryActivity"
+ACTIVITY = "com.hrids.android.MainActivity"
+LIBRARY_ACTIVITY = "com.hrids.android.LibraryActivity"
 DEBUG_GATE = "debug.s2a.debug_env"
 SONAME = b"libs2arm_android.so"
 SHA = re.compile(r"[0-9a-f]{64}")
@@ -110,7 +110,7 @@ def jni_abi():
     spec = importlib.util.spec_from_file_location("jni_abi", ANDROID / "native/jni_abi.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    java = ANDROID / "app/src/main/java/org/s2arm/android"
+    java = ANDROID / "app/src/main/java/com/hrids/android"
     return module.identity([java / "NativeBridge.java", java / "TouchInputBridge.java"])[1]
 
 

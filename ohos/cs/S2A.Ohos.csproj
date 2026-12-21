@@ -31,7 +31,7 @@
     <ProjectReference Include="$(RepoRoot)graphics/tools/direct/compiler/S2A.DirectCompiler.csproj" />
     <Compile Include="$(RepoRoot)graphics/metal/cs/NxTrack.cs" />
     <ProjectReference Include="$(RepoRoot)services/S2A.Services/S2A.Services.csproj" />
-    <ProjectReference Include="$(RepoRoot)graphics/widen/gal/S2Arm.Gfx.Widen.Gal.csproj" />
+    <ProjectReference Include="$(RepoRoot)graphics/widen/gal/Raynex.Gfx.Widen.Gal.csproj" />
     <ProjectReference Include="$(RepoRoot)compat/tree/src/Ryujinx.Graphics.Vulkan/Ryujinx.Graphics.Vulkan.csproj" />
   </ItemGroup>
   <ItemGroup>

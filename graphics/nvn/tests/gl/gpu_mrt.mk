@@ -16,7 +16,7 @@ gl-gpu-mrt-build: $(GL_MRT_TEST)
 # 在本目标的产物路径还原；只用本机缓存，缺依赖报错，不隐式下载。
 gl-gpu-mrt-widen:
 	@mkdir -p $(NVN_TEST_DIR)/widen-offline-feed
-	dotnet publish graphics/widen/S2Arm.Gfx.Widen.csproj -c Release -r osx-arm64 -nodeReuse:false -p:UseSharedCompilation=false \
+	dotnet publish graphics/widen/Raynex.Gfx.Widen.csproj -c Release -r osx-arm64 -nodeReuse:false -p:UseSharedCompilation=false \
 	  -p:RestoreSources=$(abspath $(NVN_TEST_DIR)/widen-offline-feed) \
 	  --artifacts-path $(abspath $(NVN_TEST_DIR)/widen-artifacts) \
 	  -o $(abspath $(dir $(NVN_TEST_WIDEN))) -p:PublishAot=true -p:NativeLib=Shared -p:InvariantGlobalization=true

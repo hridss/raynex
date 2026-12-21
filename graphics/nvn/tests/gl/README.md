@@ -6,7 +6,7 @@
 
 ```sh
 export LIBRARY_PATH="$(brew --prefix openssl@3)/lib:$(brew --prefix brotli)/lib${LIBRARY_PATH:+:$LIBRARY_PATH}"
-dotnet restore graphics/widen/S2Arm.Gfx.Widen.csproj -r osx-arm64 \
+dotnet restore graphics/widen/Raynex.Gfx.Widen.csproj -r osx-arm64 \
   --artifacts-path build/tests/nvn/widen-artifacts -p:PublishAot=true -p:NativeLib=Shared
 bash graphics/nvn/tests/gl/t_gpu_mip.sh
 S2A_WIDEN_DIRECT=1 S2A_SCREEN_W=2346 S2A_WIDEN_FULL=1 bash graphics/nvn/tests/gl/t_gpu_mip.sh

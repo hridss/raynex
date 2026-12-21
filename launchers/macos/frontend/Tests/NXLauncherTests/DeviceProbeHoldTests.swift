@@ -11,16 +11,16 @@ final class DeviceProbeHoldTests: XCTestCase {
 
     func testOneMissedReadKeepsThePhone() {
         var n = 0
-        let r = S2ArmLauncherModel.devicesAfterProbe(previous: phone, fresh: [], error: "读取设备列表超时", failures: &n)
+        let r = RaynexLauncherModel.devicesAfterProbe(previous: phone, fresh: [], error: "读取设备列表超时", failures: &n)
         XCTAssertEqual(udids(r.devices), ["phone-1"]); XCTAssertNil(r.error); XCTAssertFalse(r.report); XCTAssertEqual(n, 1)
     }
 
     func testClearsOnlyAfterGraceConsecutiveMisses() {
         var n = 0, devices = phone
-        for i in 1...S2ArmLauncherModel.deviceProbeGrace {
-            let r = S2ArmLauncherModel.devicesAfterProbe(previous: devices, fresh: [], error: "读不到设备列表", failures: &n)
+        for i in 1...RaynexLauncherModel.deviceProbeGrace {
+            let r = RaynexLauncherModel.devicesAfterProbe(previous: devices, fresh: [], error: "读不到设备列表", failures: &n)
             devices = r.devices
-            if i < S2ArmLauncherModel.deviceProbeGrace {
+            if i < RaynexLauncherModel.deviceProbeGrace {
                 XCTAssertEqual(udids(devices), ["phone-1"], "第 \(i) 次读不到仍留着"); XCTAssertFalse(r.report)
             } else {
                 XCTAssertTrue(devices.isEmpty, "连续 \(i) 次读不到才清空"); XCTAssertEqual(r.error, "读不到设备列表"); XCTAssertTrue(r.report)
@@ -30,19 +30,19 @@ final class DeviceProbeHoldTests: XCTestCase {
 
     func testGoodReadResetsTheCountAndUnplugIsImmediate() {
         var n = 0
-        _ = S2ArmLauncherModel.devicesAfterProbe(previous: phone, fresh: [], error: "超时", failures: &n)
+        _ = RaynexLauncherModel.devicesAfterProbe(previous: phone, fresh: [], error: "超时", failures: &n)
         // 读到了且设备列表为空（拔线）：立即清空，不留旧的
-        let unplug = S2ArmLauncherModel.devicesAfterProbe(previous: phone, fresh: [], error: nil, failures: &n)
+        let unplug = RaynexLauncherModel.devicesAfterProbe(previous: phone, fresh: [], error: nil, failures: &n)
         XCTAssertTrue(unplug.devices.isEmpty); XCTAssertNil(unplug.error); XCTAssertEqual(n, 0)
         // 计数已清零：又一次读不到只算第 1 次
-        let again = S2ArmLauncherModel.devicesAfterProbe(previous: phone, fresh: [], error: "超时", failures: &n)
+        let again = RaynexLauncherModel.devicesAfterProbe(previous: phone, fresh: [], error: "超时", failures: &n)
         XCTAssertEqual(udids(again.devices), ["phone-1"]); XCTAssertEqual(n, 1)
     }
 
     func testNoPreviousDeviceReportsAtOnce() {
         // 本来就没有设备（首轮就读不到）：没有可留的，直接报原因，界面说「读不到」而不是「没插」
         var n = 0
-        let r = S2ArmLauncherModel.devicesAfterProbe(previous: [], fresh: [], error: "读不到设备列表", failures: &n)
+        let r = RaynexLauncherModel.devicesAfterProbe(previous: [], fresh: [], error: "读不到设备列表", failures: &n)
         XCTAssertTrue(r.devices.isEmpty); XCTAssertEqual(r.error, "读不到设备列表"); XCTAssertTrue(r.report)
     }
 }

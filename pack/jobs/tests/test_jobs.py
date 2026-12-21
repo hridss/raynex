@@ -928,7 +928,7 @@ class JobsTests(unittest.TestCase):
             self.assertNotIn("工具没有任何输出就退出", (d / "said.log").read_text())
 
     def test_run_says_once_when_windows_runtime_missing(self):
-        # #3081：Windows 上请求没带 resources、私有目录也没有 Runtime\\s2arm_env.cmd → 作业照常跑，日志点明一次（同一作业跑两个工具也只一次）；
+        # #3081：Windows 上请求没带 resources、私有目录也没有 Runtime\\raynex_env.cmd → 作业照常跑，日志点明一次（同一作业跑两个工具也只一次）；
         #   带了 resources 不说。期望（手写）
         from unittest.mock import patch
         d = self.root / "noruntime"; d.mkdir()
@@ -3210,7 +3210,7 @@ class JobsTests(unittest.TestCase):
         import unittest.mock as um, os, sys, time as t
         rep = self.root / "DiagnosticReports"; rep.mkdir()
         (rep / "s2arm-host-2026-11-14-101500.ips").write_text('{"exception": "EXC_BREAKPOINT", "path": "/Users/Synthetic/x", "mail": "synth@example.invalid"}')
-        (rep / "S2ArmApple-2026-11-14-101600.ips").write_text('{"app": "launcher"}')
+        (rep / "RaynexApple-2026-11-14-101600.ips").write_text('{"app": "launcher"}')
         old = rep / "s2arm-host-2026-11-01-090000.ips"; old.write_text("old"); os.utime(old, (t.time() - 8 * 86400, t.time() - 8 * 86400))
         (rep / "Finder-2026-11-14-101700.ips").write_text("other app")
         big = rep / "s2arm-host-2026-11-14-101800.ips"; big.write_bytes(b"x" * (library.MAC_CRASH_FILE_LIMIT + 1))
@@ -3219,7 +3219,7 @@ class JobsTests(unittest.TestCase):
             library.diagnostics(self.c)
         with zipfile.ZipFile(destination) as archive:
             crash = sorted(n for n in archive.namelist() if n.startswith("mac_crash/"))
-            self.assertEqual(crash, ["mac_crash/S2ArmApple-2026-11-14-101600.ips", "mac_crash/s2arm-host-2026-11-14-101500.ips"])
+            self.assertEqual(crash, ["mac_crash/RaynexApple-2026-11-14-101600.ips", "mac_crash/s2arm-host-2026-11-14-101500.ips"])
             text = archive.read("mac_crash/s2arm-host-2026-11-14-101500.ips").decode()
             self.assertIn("EXC_BREAKPOINT", text); self.assertNotIn("synth@example.invalid", text); self.assertNotIn("/Users/Synthetic", text)
             m = json.loads(archive.read("manifest.json"))["mac_crash_reports"]

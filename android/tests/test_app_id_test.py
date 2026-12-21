@@ -23,13 +23,13 @@ class AppIdTest(unittest.TestCase):
     def test_default_and_debug_suffix_contract(self):
         title = '0100000000ABCDEF'
         for suffix in ('', '.w2'):
-            game_apk.validate_apk_package(title, 'org.s2arm.game.t0100000000abcdef' + suffix, True)
-        game_apk.validate_apk_package(title, 'org.s2arm.game.t0100000000abcdef', False)
+            game_apk.validate_apk_package(title, 'com.hrids.game.t0100000000abcdef' + suffix, True)
+        game_apk.validate_apk_package(title, 'com.hrids.game.t0100000000abcdef', False)
         for suffix in ('.test_2.extra', '.foo', '.w2.extra', '.W2', '.', '..w2', '.2w', '.w-2', '.w2/', '.w2;echo', '.w2\n'):
             with self.subTest(suffix=suffix), self.assertRaises(ValueError):
-                game_apk.validate_apk_package(title, 'org.s2arm.game.t0100000000abcdef' + suffix, True)
+                game_apk.validate_apk_package(title, 'com.hrids.game.t0100000000abcdef' + suffix, True)
         with self.assertRaises(ValueError):
-            game_apk.validate_apk_package(title, 'org.s2arm.game.t0100000000abcdef.w2', False)
+            game_apk.validate_apk_package(title, 'com.hrids.game.t0100000000abcdef.w2', False)
 
     def test_gradle_suffix_is_explicit_debug_only_before_signing(self):
         source = (ANDROID / 'app/build.gradle').read_text()
@@ -53,7 +53,7 @@ class AppIdTest(unittest.TestCase):
             root = Path(tmp)
             for suffix, debug in (('', False), ('', True), ('.w2', True)):
                 with self.subTest(suffix=suffix, debug=debug):
-                    name = 'org.s2arm.game.t0100000000abcdef' + suffix
+                    name = 'com.hrids.game.t0100000000abcdef' + suffix
                     (root / 'AndroidManifest.xml').write_text(
                         '<manifest xmlns:android="http://schemas.android.com/apk/res/android" '
                         f'package="{name}" android:versionCode="7" android:versionName="1">'

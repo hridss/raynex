@@ -682,7 +682,7 @@ class PushReason(unittest.TestCase):
 def localized(text):
     """同启动器 BackendText 的句式匹配（{n} 占位 = 非贪婪任意串，整句锚定），占位里的值也要能翻（原因一类是整句对照）"""
     import re
-    table = json.loads((Path(__file__).resolve().parents[1] / "launchers/macos/adapter/Sources/S2ArmAppleAdapter/Resources/Localizable.json").read_text(encoding="utf-8"))
+    table = json.loads((Path(__file__).resolve().parents[1] / "launchers/macos/adapter/Sources/RaynexAppleAdapter/Resources/Localizable.json").read_text(encoding="utf-8"))
     exact = {e["source"] for e in table}
     for e in table:
         parts = re.split(r"\{\d+\}", e["source"])

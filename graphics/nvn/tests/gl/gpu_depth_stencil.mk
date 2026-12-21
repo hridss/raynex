@@ -21,7 +21,7 @@ gl-depth-stencil-build: $(GL_DS_TEST)
 gl-depth-stencil-widen:
 	@mkdir -p $(NVN_TEST_DIR)/widen-offline-feed
 	# 只用已安装 / 已缓存依赖；缺依赖报错，测试不隐式下载。
-	dotnet publish graphics/widen/S2Arm.Gfx.Widen.csproj -c Release -r osx-arm64 -nodeReuse:false -p:UseSharedCompilation=false \
+	dotnet publish graphics/widen/Raynex.Gfx.Widen.csproj -c Release -r osx-arm64 -nodeReuse:false -p:UseSharedCompilation=false \
 	  -p:RestoreSources=$(abspath $(NVN_TEST_DIR)/widen-offline-feed) \
 	  --artifacts-path $(abspath $(NVN_TEST_DIR)/widen-artifacts) \
 	  -o $(abspath $(dir $(NVN_TEST_WIDEN))) -p:PublishAot=true -p:NativeLib=Shared -p:InvariantGlobalization=true

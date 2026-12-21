@@ -9,10 +9,10 @@ import UniformTypeIdentifiers
 import NXCore
 import NXModel
 import NXLauncher
-import S2ArmAppleAdapter
+import RaynexAppleAdapter
 
 struct WelcomeView: View {
-    @ObservedObject var model: S2ArmLauncherModel
+    @ObservedObject var model: RaynexLauncherModel
     @EnvironmentObject var loc: Localizer
 
     private enum Step: Int { case mac, games, keys }
@@ -253,7 +253,7 @@ struct WelcomeView: View {
                 Text(tool.name).font(.manrope(14.5, .bold))
                 if !tool.isOK {
                     Text(tool.what).font(.manrope(13)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                    if S2ArmLauncherModel.appleBuildTools.contains(tool.id) {   // 不挡第 1 步：写明什么时候才要
+                    if RaynexLauncherModel.appleBuildTools.contains(tool.id) {   // 不挡第 1 步：写明什么时候才要
                         Text(w("tool.appleBuildOnly")).font(.manrope(12.5)).foregroundStyle(LauncherPalette.building).fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("welcome.tool.appleBuildOnly." + tool.id)
                     }

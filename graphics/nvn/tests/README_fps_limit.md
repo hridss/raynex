@@ -19,7 +19,7 @@ GL interval 0、上限 120 在 120 Hz 链接上只等一个实际拍；正的游
 核心检查需要 Apple 芯片 Mac、支持 Metal 4 的系统/设备、可显示窗口的桌面会话和当前 Xcode；不要求 120 Hz 屏幕。先按 [生产依赖说明](README_present_residency.md#准备生产依赖)准备与被测源码一致的 Widen，再执行：
 
 ```bash
-FPS_WIDEN_LIB=/绝对路径/S2Arm.Gfx.Widen.dylib \
+FPS_WIDEN_LIB=/绝对路径/Raynex.Gfx.Widen.dylib \
   bash graphics/nvn/tests/t_fps_limit.sh
 ```
 
@@ -36,7 +36,7 @@ FPS_WIDEN_LIB=/绝对路径/S2Arm.Gfx.Widen.dylib \
 有实际 120 Hz 屏幕时，另执行下列命令，**仅运行 26 项**高刷新率检查：
 
 ```bash
-FPS_HIGH_REFRESH=1 FPS_WIDEN_LIB=/绝对路径/S2Arm.Gfx.Widen.dylib \
+FPS_HIGH_REFRESH=1 FPS_WIDEN_LIB=/绝对路径/Raynex.Gfx.Widen.dylib \
   bash graphics/nvn/tests/t_fps_limit.sh
 ```
 

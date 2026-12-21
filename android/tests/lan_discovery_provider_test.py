@@ -15,7 +15,7 @@ def fixtures(name):
     return ast.literal_eval(next(n.value for n in tree.body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='STUBS' for t in n.targets)))
 stubs=fixtures('lan_discovery_browser_test.py')
 pub=fixtures('lan_discovery_publisher_test.py')
-stubs.pop('org/s2arm/android/BrowserProbe.java')
+stubs.pop('com/hrids/android/BrowserProbe.java')
 stubs['android/net/nsd/NsdServiceInfo.java']=pub['android/net/nsd/NsdServiceInfo.java'].replace('private String name,type;', 'private String name,type; public java.net.InetAddress host; public java.net.InetAddress getHost(){return host;}')
 # One service manager exposes both production NSD listener surfaces.
 browser=stubs['android/net/nsd/NsdManager.java']
@@ -48,13 +48,13 @@ stubs.update({
  public void acquire(){if(deny)throw new SecurityException("denied");held=true;acquires++;}
  public boolean isHeld(){return held;}public void release(){if(!held)throw new AssertionError("double release");held=false;releases++;}}}
 ''',
-'org/s2arm/android/NativeBridge.java':'''package org.s2arm.android;final class NativeBridge {
+'com/hrids/android/NativeBridge.java':'''package com.hrids.android;final class NativeBridge {
  static LanDiscovery provider;static String own;static int snapshots,failures;
  static int configureLanDiscovery(Object o){provider=(LanDiscovery)o;return 0;}
  static void lanSnapshot(long g,String name,String[] n,String[] a,int[] p){own=name;snapshots++;}
  static void lanUnavailable(long g){failures++;}}
 ''',
-'org/s2arm/android/ProviderProbe.java':'''package org.s2arm.android;
+'com/hrids/android/ProviderProbe.java':'''package com.hrids.android;
 import android.content.Context;import android.os.Handler;
 public class ProviderProbe {
  static void check(boolean b,String why){if(!b)throw new AssertionError(why);}
@@ -91,6 +91,6 @@ with tempfile.TemporaryDirectory(prefix='s2a-lan-provider-') as temp:
     out=pathlib.Path(temp); paths=[]
     for name,body in stubs.items():
         p=out/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_text(body);paths.append(str(p))
-    sources=sorted((ROOT/'app/src/main/java/org/s2arm/android').glob('LanDiscovery*.java'))
+    sources=sorted((ROOT/'app/src/main/java/com/hrids/android').glob('LanDiscovery*.java'))
     subprocess.run([str(JAVAC),'-Xlint:all','-Werror','-d',str(out),*paths,*map(str,sources)],check=True)
-    subprocess.run([str(JAVA),'-cp',str(out),'org.s2arm.android.ProviderProbe'],check=True,timeout=15)
+    subprocess.run([str(JAVA),'-cp',str(out),'com.hrids.android.ProviderProbe'],check=True,timeout=15)

@@ -1,4 +1,4 @@
-package org.s2arm.android;
+package com.hrids.android;
 
 import com.sun.net.httpserver.HttpServer;
 
@@ -13,7 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-import org.s2arm.android.pack.PackPayload;
+import com.hrids.android.pack.PackPayload;
 
 /**
  * 在手机上出包（OnDevicePack，宿主 JDK 真跑；guest 换成桩、下载连本机 HttpServer）。期望都在测试里手写：

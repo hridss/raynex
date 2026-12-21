@@ -11,7 +11,7 @@ using S2Arm.Launcher.Protocol;
 
 namespace S2Arm.Launcher;
 
-/// <summary>S 级优化升级（11-18 维护者：点了才升、可批量，名字写明批量升级、有全选；同 Mac S2ArmLauncherModel+SGradeUpgrade.swift）。
+/// <summary>S 级优化升级（11-18 维护者：点了才升、可批量，名字写明批量升级、有全选；同 Mac RaynexLauncherModel+SGradeUpgrade.swift）。
 /// 排队只在作业层一份（sgradeUpgradeBatch，两端共用；关掉升级页 / 窗口队列照常跑）：界面只提交 / 追加号、调停止（sgradeUpgradeStop）、读状态。
 /// 状态来源：跑队列作业的事件（type=batch 每款 start / end，整款进度 sgradeProgress 带 gameId）实时更新；队列在跑时每 1.5 秒查 sgradeUpgradeStatus；
 /// 都盖在游戏库 catalog 的 sgradeState / sgradeProgress 上。这款封面画进度、主按钮（装到 iPhone / 出包）写「正在升级 xx%」/「排队中」不可点</summary>

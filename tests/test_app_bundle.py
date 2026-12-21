@@ -73,7 +73,7 @@ class BundleTests(unittest.TestCase):
         self.out = self.root / 'output/Raynex.app'
 
     def assemble(self, **overrides):
-        args = dict(bundle_id='org.s2arm.original', display_name='Original <Game> & Test',
+        args = dict(bundle_id='com.hrids.original', display_name='Original <Game> & Test',
                     icon=self.icon, metadata={'S2ABuildID': 'original-build'})
         args.update(overrides)
         return bundle.assemble(self.app, self.out, **args)
@@ -174,8 +174,8 @@ class BundleTests(unittest.TestCase):
     def test_two_caller_selected_identities_use_one_assembler(self):
         from PIL import Image
         before = inventory(self.app)
-        for name, bid, color in [('Original <Game> & Test', 'org.s2arm.original', (255, 0, 0)),
-                                 ('S2Arm', 'org.s2arm.library', (0, 0, 255))]:
+        for name, bid, color in [('Original <Game> & Test', 'com.hrids.original', (255, 0, 0)),
+                                 ('S2Arm', 'com.hrids.library', (0, 0, 255))]:
             with self.subTest(name=name):
                 self.out = self.root / bid / 'Raynex.app'
                 self.icon.write_bytes(png(color))
@@ -199,9 +199,9 @@ class BundleTests(unittest.TestCase):
         x.mkdir(parents=True)
         (x / 'S2ArmWidget').write_bytes(b'original synthetic widget')
         (x / 'Info.plist').write_bytes(plistlib.dumps({'CFBundleExecutable': 'S2ArmWidget', 'CFBundleIdentifier': 'local.s2arm.app.widget'}))
-        out = self.assemble(bundle_id='org.s2arm.library')
+        out = self.assemble(bundle_id='com.hrids.library')
         got = plistlib.loads((out / 'PlugIns/S2ArmWidget.appex/Info.plist').read_bytes())
-        self.assertEqual(got['CFBundleIdentifier'], 'org.s2arm.library.widget')
+        self.assertEqual(got['CFBundleIdentifier'], 'com.hrids.library.widget')
         self.assertTrue(os.access(out / 'PlugIns/S2ArmWidget.appex/S2ArmWidget', os.X_OK))
         self.assertEqual(widget_ext.executables(out), ['PlugIns/S2ArmWidget.appex/S2ArmWidget'])
         self.assertTrue(widget_ext.strip(out))
@@ -212,9 +212,9 @@ class BundleTests(unittest.TestCase):
         # 手机出包后台任务（BGContinuedProcessingTask）只认 <主包名>.xxx：换主包名时旧前缀条目跟着换，别家前缀不动
         info = dict(self.info, BGTaskSchedulerPermittedIdentifiers=['local.s2arm.app.onphonepack.*', 'other.vendor.task'])
         (self.app / 'Info.plist').write_bytes(plistlib.dumps(info))
-        bundle.update_metadata(self.app, {'CFBundleIdentifier': 'org.s2arm.library'})
+        bundle.update_metadata(self.app, {'CFBundleIdentifier': 'com.hrids.library'})
         self.assertEqual(self.read_info()['BGTaskSchedulerPermittedIdentifiers'],
-                         ['org.s2arm.library.onphonepack.*', 'other.vendor.task'])
+                         ['com.hrids.library.onphonepack.*', 'other.vendor.task'])
 
     def test_set_bundle_id_rules(self):
         # 改主包名唯一入口的规则（期望手写）：旧包名 + '.' 开头的换前缀；形似前缀（旧包名后不是点）、别家条目不动；没有该键不新增；包名不变不动
@@ -252,7 +252,7 @@ class BundleTests(unittest.TestCase):
 
     def test_identity_cannot_be_overridden_by_optional_metadata(self):
         self.assemble(metadata={'CFBundleIdentifier': 'org.wrong.id', 'CFBundleDisplayName': 'wrong'})
-        self.assertEqual(self.read_info(self.out)['CFBundleIdentifier'], 'org.s2arm.original')
+        self.assertEqual(self.read_info(self.out)['CFBundleIdentifier'], 'com.hrids.original')
         self.assertEqual(self.read_info(self.out)['CFBundleDisplayName'], 'Original <Game> & Test')
 
     def test_display_name_ascii_and_localized(self):
@@ -271,9 +271,9 @@ class BundleTests(unittest.TestCase):
 
     def test_localized_names_merge_into_template_lproj(self):
         """#316：模板壳自带宿主界面字符串表 <语言>.lproj/RaynexHost.strings（runtime/build.mk ios），本地化显示名要并进同一个 .lproj，不因目录已在而失败、也不丢原表"""
-        (self.app / 'zh-Hans.lproj').mkdir(); (self.app / 'zh-Hans.lproj/S2ArmHost.strings').write_text('"common.ok" = "好";\n', encoding='utf-8')
+        (self.app / 'zh-Hans.lproj').mkdir(); (self.app / 'zh-Hans.lproj/RaynexHost.strings').write_text('"common.ok" = "好";\n', encoding='utf-8')
         self.assemble(display_name='Terraria S2Arm', localized_names={'zh-Hans': '泰拉瑞亚 Raynex'})
-        self.assertEqual((self.out / 'zh-Hans.lproj/S2ArmHost.strings').read_text(encoding='utf-8'), '"common.ok" = "好";\n')
+        self.assertEqual((self.out / 'zh-Hans.lproj/RaynexHost.strings').read_text(encoding='utf-8'), '"common.ok" = "好";\n')
         self.assertEqual((self.out / 'zh-Hans.lproj/InfoPlist.strings').read_text(encoding='utf-8'), '"CFBundleDisplayName" = "泰拉瑞亚 Raynex";\n')
 
     def test_localized_name_keeps_template_infoplist_keys(self):
@@ -629,7 +629,7 @@ class BundleTests(unittest.TestCase):
             return subprocess.run([sys.executable, '-X', 'utf8=0', '-I', '-B',
                                    str(ROOT / 'pack/app_bundle.py'), *map(str, args)],
                                   capture_output=True, encoding='utf-8')
-        result = run('assemble', self.app, self.out, '--bundle-id', 'org.s2arm.cli',
+        result = run('assemble', self.app, self.out, '--bundle-id', 'com.hrids.cli',
                      '--display-name', 'Original <Game>', '--icon', self.icon)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('Raynex.app', result.stdout)
@@ -638,7 +638,7 @@ class BundleTests(unittest.TestCase):
         self.assertEqual(self.read_info(self.out)['S2ABuildID'], '原创包')
         result = run('write_ipa', self.out, self.root / 'CLI.ipa')
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(run('assemble', self.app, self.out, '--bundle-id', 'org.s2arm.cli',
+        self.assertEqual(run('assemble', self.app, self.out, '--bundle-id', 'com.hrids.cli',
                              '--display-name', 'Dup', '--icon', self.icon).returncode, 1)
 
 

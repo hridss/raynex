@@ -28,7 +28,7 @@ public static class EnvironmentProbe
     {
         paths = new(Path.GetFullPath(paths.Engine), Path.GetFullPath(paths.Runtime), paths.Shell);
         var windows = OperatingSystem.IsWindows();
-        var envFile = windows ? "s2arm_env.cmd" : "s2arm_env.sh";
+        var envFile = windows ? "raynex_env.cmd" : "raynex_env.sh";
         if (!Directory.Exists(paths.Engine) || !Directory.Exists(paths.Runtime) ||
             !File.Exists(Path.Combine(paths.Runtime, envFile)))
             throw new DirectoryNotFoundException($"Configured engine/runtime or {envFile} is missing.");
@@ -53,15 +53,15 @@ public static class EnvironmentProbe
         return info;
     }
 
-    /// <summary>Windows 走 cmd.exe / s2arm_env.cmd；Linux 走 /bin/sh / s2arm_env.sh。两段 body 只差解释器名和变量语法。</summary>
+    /// <summary>Windows 走 cmd.exe / raynex_env.cmd；Linux 走 /bin/sh / raynex_env.sh。两段 body 只差解释器名和变量语法。</summary>
     public static string Arguments(LauncherPaths paths, string windowsBody, string linuxBody) =>
         OperatingSystem.IsWindows()
-            ? "/d /v:off /s /c \"\"%S2A_UI_RUNTIME%\\s2arm_env.cmd\" && cd /d \"%S2A_UI_ENGINE%\" && " + windowsBody + "\""
-            : "-c \". \\\"$S2A_UI_RUNTIME/s2arm_env.sh\\\" && cd \\\"$S2A_UI_ENGINE\\\" && " + linuxBody + "\"";
+            ? "/d /v:off /s /c \"\"%S2A_UI_RUNTIME%\\raynex_env.cmd\" && cd /d \"%S2A_UI_ENGINE%\" && " + windowsBody + "\""
+            : "-c \". \\\"$S2A_UI_RUNTIME/raynex_env.sh\\\" && cd \\\"$S2A_UI_ENGINE\\\" && " + linuxBody + "\"";
 
     /// <summary>引擎或运行时不在：通常是在压缩包里直接打开了 S2Arm.exe，系统只解出了这一个文件。</summary>
     public static bool BundleIncomplete(LauncherPaths paths) =>
-        !Directory.Exists(Path.GetFullPath(paths.Engine)) || !File.Exists(Path.Combine(Path.GetFullPath(paths.Runtime), OperatingSystem.IsWindows() ? "s2arm_env.cmd" : "s2arm_env.sh"));
+        !Directory.Exists(Path.GetFullPath(paths.Engine)) || !File.Exists(Path.Combine(Path.GetFullPath(paths.Runtime), OperatingSystem.IsWindows() ? "raynex_env.cmd" : "raynex_env.sh"));
 
     public static async Task<ProbeOutput> RunAsync(LauncherPaths paths, CancellationToken cancellationToken)
     {

@@ -22,9 +22,9 @@ public sealed record LauncherPaths(string Engine, string Runtime, string Shell)
 
 public sealed record ProbeOutput(int ExitCode, string StandardOutput, string StandardError);
 
-/// <summary>S2Arm.exe 旁边没有 Engine / Runtime\s2arm_env.cmd（没完整解压、或被杀毒软件删了）：所有作业都起不来。
+/// <summary>S2Arm.exe 旁边没有 Engine / Runtime\raynex_env.cmd（没完整解压、或被杀毒软件删了）：所有作业都起不来。
 /// 单独一个类型，界面据此给「要先解压」那句，不把英文原文甩给玩家（#2591：添加游戏页红字是这句英文，诊断包也传不了）</summary>
-public sealed class BundleIncompleteException() : DirectoryNotFoundException("Configured engine/runtime or s2arm_env.cmd is missing.");
+public sealed class BundleIncompleteException() : DirectoryNotFoundException("Configured engine/runtime or raynex_env.cmd is missing.");
 
 public static class EnvironmentProbe
 {
@@ -59,16 +59,16 @@ public static class EnvironmentProbe
         return info;
     }
 
-    /// <summary>Runtime 里先跑的环境脚本：Windows 是 s2arm_env.cmd，Linux 是 s2arm_env.sh（launchers/linux 打包时放进去）。</summary>
-    private static string EnvScript => OperatingSystem.IsWindows() ? "s2arm_env.cmd" : "s2arm_env.sh";
+    /// <summary>Runtime 里先跑的环境脚本：Windows 是 raynex_env.cmd，Linux 是 raynex_env.sh（launchers/linux 打包时放进去）。</summary>
+    private static string EnvScript => OperatingSystem.IsWindows() ? "raynex_env.cmd" : "raynex_env.sh";
 
     /// <summary>作业命令行：先跑 Runtime 的环境脚本、进引擎目录，再跑 body。用户路径只经环境变量进来，这里只有固定的 shell 代码。
     /// Windows：cmd.exe 不走 CommandLineToArgvW，用 ArgumentList 会多出 C 风格的引号转义，所以整段手拼；Linux：/bin/sh -c 一整段。
     /// 两段 body 只差解释器名（python / python3）和变量写法（%X% / $X）。</summary>
     public static string Arguments(string windowsBody, string linuxBody) =>
         OperatingSystem.IsWindows()
-            ? "/d /v:off /s /c \"\"%S2A_UI_RUNTIME%\\s2arm_env.cmd\" && cd /d \"%S2A_UI_ENGINE%\" && " + windowsBody + "\""
-            : "-c \". \\\"$S2A_UI_RUNTIME/s2arm_env.sh\\\" && cd \\\"$S2A_UI_ENGINE\\\" && " + linuxBody + "\"";
+            ? "/d /v:off /s /c \"\"%S2A_UI_RUNTIME%\\raynex_env.cmd\" && cd /d \"%S2A_UI_ENGINE%\" && " + windowsBody + "\""
+            : "-c \". \\\"$S2A_UI_RUNTIME/raynex_env.sh\\\" && cd \\\"$S2A_UI_ENGINE\\\" && " + linuxBody + "\"";
 
     /// <summary>引擎或运行时不在：通常是在压缩包里直接打开了 S2Arm.exe，系统只解出了这一个文件。</summary>
     public static bool BundleIncomplete(LauncherPaths paths) =>

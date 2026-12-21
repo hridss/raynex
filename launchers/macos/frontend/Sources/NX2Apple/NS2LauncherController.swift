@@ -127,7 +127,7 @@ final class NS2LauncherController: ObservableObject {
         self.notifications = notifications
         orderFileURL = orderFile
         requestURL = orderFile.deletingLastPathComponent().appendingPathComponent("assign-request.json")
-        defaults = store ?? UserDefaults(suiteName: "org.s2arm.macos.game") ?? .standard
+        defaults = store ?? UserDefaults(suiteName: "com.hrids.macos.game") ?? .standard
         autoConnectOnOpen = defaults.object(forKey: "S2AMacNS2AutoConnectOnOpen") as? Bool ?? false
         disconnectAfterGame = defaults.object(forKey: "S2AMacNS2DisconnectAfterGame") as? Bool ?? false
         // 记住这台设备一律开（#520 UI 稿没有这个开关）：长按 SYNC 连过一次，之后按任一键就重连。以前存过的「关」不再读
@@ -390,7 +390,7 @@ final class NS2LauncherController: ObservableObject {
     ///   关着时连继承来的同名变量也去掉。两只 Joy-Con 拼 / 拆由分配玩家定（assign done），不经环境变量
     nonisolated static func helperEnvironment(base: [String: String], socketPath: String, rememberDevice: Bool) -> [String: String] {
         var environment = base
-        environment["S2A_NS2_DEFAULTS_SUITE"] = "org.s2arm.macos.game"
+        environment["S2A_NS2_DEFAULTS_SUITE"] = "com.hrids.macos.game"
         environment["S2A_NS2_SOCKET"] = socketPath
         if rememberDevice { environment["S2A_NS2_REMEMBER_DEVICE"] = "1" } else { environment.removeValue(forKey: "S2A_NS2_REMEMBER_DEVICE") }
         // 旁路 socket：第二个连接程序（第二组手柄）接到这里（与游戏通道同目录）
@@ -1020,7 +1020,7 @@ final class NS2SecondHelper {
 
     nonisolated static func environment(base: [String: String], upstream: String, rememberDevice: Bool, group: Int = 1) -> [String: String] {
         var e = base
-        e["S2A_NS2_DEFAULTS_SUITE"] = "org.s2arm.macos.game.\(group + 1)"   // 每组自己的重连记忆
+        e["S2A_NS2_DEFAULTS_SUITE"] = "com.hrids.macos.game.\(group + 1)"   // 每组自己的重连记忆
         e["S2A_NS2_GROUP"] = String(group)
         e["S2A_NS2_UPSTREAM"] = upstream
         e.removeValue(forKey: "S2A_NS2_SOCKET"); e.removeValue(forKey: "S2A_NS2_SIDE_SOCKET")

@@ -58,7 +58,7 @@ def main():
         print('STARTUP_STOP_COMPILED', flush=True)
         subprocess.run([str(out/'stop')], check=True, timeout=20)
         bridge = (native.parent/'bridge.cpp').read_text()
-        getter = 'jlong ' + method(bridge, 'Java_org_s2arm_android_NativeBridge_gamePresentCount(')
+        getter = 'jlong ' + method(bridge, 'Java_com_hrids_android_NativeBridge_gamePresentCount(')
         (out/'present.cpp').write_text((HERE/'StartupPresentFixture.cpp.in').read_text().replace('PRODUCTION_METHODS', getter))
         subprocess.run([os.environ.get('CXX', 'c++'), '-std=c++17', '-Wall', '-Wextra', '-Werror',
                         '-I'+str(native.parent), '-I'+str(REPO/'runtime/include'), str(out/'present.cpp'), '-o', str(out/'present')], check=True)

@@ -4,7 +4,7 @@
 
 // Independent from W3's core bridge. No JNI array pinning across host calls.
 extern "C" JNIEXPORT jint JNICALL
-Java_org_s2arm_android_TouchInputBridge_touchEnable(JNIEnv *, jclass, jboolean enabled) {
+Java_com_hrids_android_TouchInputBridge_touchEnable(JNIEnv *, jclass, jboolean enabled) {
 #ifdef S2A_ANDROID_EXPERIMENTAL_TOUCH
     return s2a_android_touch_enable(enabled ? 1 : 0);
 #else
@@ -13,7 +13,7 @@ Java_org_s2arm_android_TouchInputBridge_touchEnable(JNIEnv *, jclass, jboolean e
 }
 
 extern "C" JNIEXPORT jint JNICALL
-Java_org_s2arm_android_TouchInputBridge_touchFrame(JNIEnv *env, jclass, jintArray packed,
+Java_com_hrids_android_TouchInputBridge_touchFrame(JNIEnv *env, jclass, jintArray packed,
                                             jint count, jint flags, jlong timestamp_ns,
                                             jlong generation, jlong revision) {
     if (timestamp_ns < 0 || count < 0 || count > static_cast<jint>(S2A_TOUCH_MAX_POINTS) ||
@@ -39,7 +39,7 @@ Java_org_s2arm_android_TouchInputBridge_touchFrame(JNIEnv *env, jclass, jintArra
 }
 
 extern "C" JNIEXPORT jint JNICALL
-Java_org_s2arm_android_TouchInputBridge_touchViewport(JNIEnv *env, jclass, jlongArray packed) {
+Java_com_hrids_android_TouchInputBridge_touchViewport(JNIEnv *env, jclass, jlongArray packed) {
     if (!packed || env->GetArrayLength(packed) < 8) return S2A_HOST_E_ARGUMENT;
     int64_t values[8]{};
     int result = s2a_android_game_touch_viewport_read(values);
@@ -50,16 +50,16 @@ Java_org_s2arm_android_TouchInputBridge_touchViewport(JNIEnv *env, jclass, jlong
 }
 
 extern "C" JNIEXPORT void JNICALL
-Java_org_s2arm_android_TouchInputBridge_touchViewportRevoke(JNIEnv *, jclass) {
+Java_com_hrids_android_TouchInputBridge_touchViewportRevoke(JNIEnv *, jclass) {
     s2a_android_game_touch_revoke();
 }
 
 extern "C" JNIEXPORT void JNICALL
-Java_org_s2arm_android_TouchInputBridge_touchViewportRetire(JNIEnv *, jclass) {
+Java_com_hrids_android_TouchInputBridge_touchViewportRetire(JNIEnv *, jclass) {
     s2a_android_game_touch_retire();
 }
 
 extern "C" JNIEXPORT void JNICALL
-Java_org_s2arm_android_TouchInputBridge_touchTrace(JNIEnv *, jclass, jboolean enabled) {
+Java_com_hrids_android_TouchInputBridge_touchTrace(JNIEnv *, jclass, jboolean enabled) {
     s2a_android_game_touch_trace_set(enabled);
 }

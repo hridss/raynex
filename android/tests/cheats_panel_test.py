@@ -17,7 +17,7 @@ import unittest
 
 ANDROID = Path(__file__).resolve().parents[1]
 REPO = ANDROID.parent
-JAVA = ANDROID / 'app/src/main/java/org/s2arm/android'
+JAVA = ANDROID / 'app/src/main/java/com/hrids/android'
 FILES = {
     'bridge': ANDROID / 'native/bridge.cpp',
     'native': JAVA / 'NativeBridge.java',
@@ -66,7 +66,7 @@ def problems(src):
 
     # 原生
     b = src['bridge']
-    cfg = body(b, 'Java_org_s2arm_android_NativeBridge_configureCheats(')
+    cfg = body(b, 'Java_com_hrids_android_NativeBridge_configureCheats(')
     game = cfg[:cfg.index('#else')] if '#else' in cfg else ''
     need('#ifdef S2A_ANDROID_GAME_RUNTIME' in cfg and 'return ENOSYS;' in cfg[cfg.index('#else'):] if '#else' in cfg else False,
          'configureCheats: game runtime only, ENOSYS elsewhere')
@@ -75,7 +75,7 @@ def problems(src):
     need('setenv("S2A_CHEATS_DIR"' in game and 's2a_cheats_host_enable();' in game
          and game.index('setenv("S2A_CHEATS_DIR"') < game.index('s2a_cheats_host_enable();') and 'if (rc == 0) s2a_cheats_host_enable();' in game,
          'configureCheats: S2A_CHEATS_DIR set, then the host registered only on success')
-    need('s2a_main_build_id()' in body(b, 'Java_org_s2arm_android_NativeBridge_mainBuildId('), 'mainBuildId: s2a_main_build_id')
+    need('s2a_main_build_id()' in body(b, 'Java_com_hrids_android_NativeBridge_mainBuildId('), 'mainBuildId: s2a_main_build_id')
     n = src['native']
     need('static native int configureCheats(String dir);' in n and 'static native String mainBuildId();' in n, 'NativeBridge declares both natives')
     loader = body(src['loader'], 'const char *s2a_cheats_dir(void)')

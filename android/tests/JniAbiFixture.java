@@ -1,4 +1,4 @@
-package org.s2arm.android;
+package com.hrids.android;
 
 /** Native declarations in the shapes NativeBridge uses, for RuntimeLibraryTest: jni_abi.py (source) == jniAbi (reflection). */
 final class JniAbiFixture {

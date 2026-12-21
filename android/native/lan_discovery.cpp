@@ -140,7 +140,7 @@ extern "C" const s2a_lan_discovery_v1 *s2a_android_lan_provider(void (*callback)
     return &provider;
 }
 extern "C" JNIEXPORT jint JNICALL
-Java_org_s2arm_android_NativeBridge_configureLanDiscovery(JNIEnv *env, jclass, jobject object) {
+Java_com_hrids_android_NativeBridge_configureLanDiscovery(JNIEnv *env, jclass, jobject object) {
     std::lock_guard<std::recursive_mutex> serial(gate);
     if (bridge) return env->IsSameObject(bridge, object) ? 0 : -EBUSY;
     if (!object || env->GetJavaVM(&vm) != JNI_OK) return -EINVAL;
@@ -159,14 +159,14 @@ Java_org_s2arm_android_NativeBridge_configureLanDiscovery(JNIEnv *env, jclass, j
     return bridge ? 0 : -ENOMEM;
 }
 extern "C" JNIEXPORT void JNICALL
-Java_org_s2arm_android_NativeBridge_lanUnavailable(JNIEnv *, jclass, jlong generation) {
+Java_com_hrids_android_NativeBridge_lanUnavailable(JNIEnv *, jclass, jlong generation) {
     std::lock_guard<std::recursive_mutex> lock(gate);
     if (!active || static_cast<uint64_t>(generation) != epoch) return;
     offline(); active = false;
     __android_log_print(ANDROID_LOG_ERROR, "S2Arm", "【红】LAN discovery unavailable; stopped session");
 }
 extern "C" JNIEXPORT void JNICALL
-Java_org_s2arm_android_NativeBridge_lanSnapshot(JNIEnv *env, jclass, jlong generation,
+Java_com_hrids_android_NativeBridge_lanSnapshot(JNIEnv *env, jclass, jlong generation,
     jstring own, jobjectArray names, jobjectArray addresses, jintArray ports) {
     std::lock_guard<std::recursive_mutex> lock(gate);
     if (!active || static_cast<uint64_t>(generation) != epoch || !names || !addresses || !ports) return;

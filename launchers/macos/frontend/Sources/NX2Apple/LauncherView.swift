@@ -1,6 +1,6 @@
 // Derived from NX2Apple frontend/Sources/NX2Apple/LauncherView.swift (908e4e84, MIT; see ../../UPSTREAM.md).
 // S2Arm changes: one page, the Library (the Builds and Settings pages, engine sync banner, artwork editor, Manage menu, console mode
-// are not taken); the state is S2ArmLauncherModel (adapter services) instead of LauncherStores; while a game runs
+// are not taken); the state is RaynexLauncherModel (adapter services) instead of LauncherStores; while a game runs
 // the library gives way to JobSessionView (the launch job's events and Stop), and Back returns to the library. Second cut: the top bar
 // adds Add games (open panel, or drop files on the window → import job) and the environment check (EnvironmentView); the options
 // sheet is joined by the install-to-iPhone sheet (InstallView); any job (prepare, install, import) runs in JobSessionView. Export
@@ -17,10 +17,10 @@ import UniformTypeIdentifiers
 import NXCore
 import NXModel
 import NXLauncher
-import S2ArmAppleAdapter
+import RaynexAppleAdapter
 
 struct LauncherView: View {
-    @ObservedObject var model: S2ArmLauncherModel
+    @ObservedObject var model: RaynexLauncherModel
     @ObservedObject var home: HomeLibraryState
     @ObservedObject var navigation: LauncherPadNavigation
     @EnvironmentObject var loc: Localizer
@@ -52,7 +52,7 @@ struct LauncherView: View {
     @State private var returnToEnvFromSpace = false
     let brand: String
 
-    init(model: S2ArmLauncherModel, brand: String) {
+    init(model: RaynexLauncherModel, brand: String) {
         self.model = model; self.brand = brand
         self.home = model.home; self.navigation = model.gamepad
     }
@@ -180,7 +180,7 @@ struct LauncherView: View {
             Button(txt("library.missing.forget"), role: .destructive) { if let g = missingFor { model.forgetGame(g) }; missingFor = nil }
             Button(txt("game.cancel"), role: .cancel) { missingFor = nil }
         } message: { Text(txt("library.missing.body")) }
-        // 换游戏库撞上认得出的风险（云盘同步目录 / 有别的文件的文件夹，S2ArmLauncherModel.libraryConfirmCodes）：讲清后果，玩家选「仍然继续」带上对应参数重来（v0.3.1）
+        // 换游戏库撞上认得出的风险（云盘同步目录 / 有别的文件的文件夹，RaynexLauncherModel.libraryConfirmCodes）：讲清后果，玩家选「仍然继续」带上对应参数重来（v0.3.1）
         .alert(BackendText.errorTitle(model.libraryConfirm?.code ?? "library_in_cloud", language: uiLanguage) ?? txt("install.drop_title"), isPresented: Binding(get: { model.libraryConfirm != nil }, set: { if !$0 { model.libraryConfirm = nil } })) {
             Button(txt("install.drop_confirm")) { if let c = model.libraryConfirm { model.libraryConfirm = nil; model.changeLibrary(to: c.url, move: c.move, accept: c.accept) } }
             Button(txt("phone.drop.cancel"), role: .cancel) { model.libraryConfirm = nil }
@@ -585,7 +585,7 @@ struct LauncherView: View {
                     else { model.downloadUpdate() }
                 }
                 .controllerButtonStyle(LauncherSecondaryButtonStyle())
-                Button(txt("update.download_page")) { NSWorkspace.shared.open(S2ArmLauncherModel.downloadPage) }
+                Button(txt("update.download_page")) { NSWorkspace.shared.open(RaynexLauncherModel.downloadPage) }
                     .controllerButtonStyle(LauncherSecondaryButtonStyle())
             }
         }
@@ -675,7 +675,7 @@ struct LauncherView: View {
     /// 跑完还没回去看 → 「已装好 / 没装完 · 查看结果」（#308，Mac 与 Windows 同一套入口）。
     @ViewBuilder private var phonePill: some View {
         if installFor == nil {
-            if let s = model.phoneSession, S2ArmLauncherModel.phoneKinds.contains(s.kind), let id = s.gameID {
+            if let s = model.phoneSession, RaynexLauncherModel.phoneKinds.contains(s.kind), let id = s.gameID {
                 Button { openPhoneResult(id) } label: {
                     HStack(spacing: 6) {
                         ProgressView().controlSize(.mini)

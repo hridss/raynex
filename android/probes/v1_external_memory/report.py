@@ -180,7 +180,7 @@ def avc_summary(root, devs):
             seen = {}
             with open(path, encoding="utf-8", errors="replace") as f:
                 for line in f:
-                    if "v1probe" not in line and "org.s2arm.probe.v1" not in line:
+                    if "v1probe" not in line and "com.hrids.probe.v1" not in line:
                         continue  # other apps' denials in the same time window
                     if ("scontext=u:r:untrusted_app" in line) != (mode == "apk"):
                         continue  # the previous adb run's last second overlaps the next window
@@ -305,7 +305,7 @@ def main():
     print(adb_vs_apk(root, devs))
     print("\n### V1-b APK 进程内读数\n")
     print(b_detail(root, devs, "apk"))
-    print("\n### V1-b avc denied 行（logcat -b all，运行时间段内，只取 comm/进程为 v1probe 或 app=org.s2arm.probe.v1 的行）\n")
+    print("\n### V1-b avc denied 行（logcat -b all，运行时间段内，只取 comm/进程为 v1probe 或 app=com.hrids.probe.v1 的行）\n")
     print(avc_summary(root, devs))
     for dev in devs:
         n = len([f for f in os.listdir(f"{root}/{dev}") if re.fullmatch(r"bench_\d+\.jsonl", f)])

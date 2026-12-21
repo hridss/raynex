@@ -4,7 +4,7 @@
 power.tsv / logcat.txt / gfx_mode.txt / battery.txt / thermal.txt / frame_log.txt；
 另有 logcat_d.txt（收局整窗 dump）与 run-manifest.json（原状 / 还原范围 / 失败原因 / 注记））。
 
-    run_game.py --apk game.apk --package org.s2arm.game.t<TITLE> --serial S --out DIR --seconds 60
+    run_game.py --apk game.apk --package com.hrids.game.t<TITLE> --serial S --out DIR --seconds 60
                 [--resources DIR | --pack DIR]     # 资源：走 deploy_game.deploy_resources（不启动）
                 [--mode auto|generic|direct]      # s2arm.graphics_mode 冷启动 intent extra；
                                                   # 起局后按本局 PID 的「graphics selection:」行

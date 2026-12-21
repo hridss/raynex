@@ -20,7 +20,7 @@ import hashlib, pathlib, sys
 print(hashlib.sha256(pathlib.Path(sys.argv[1]).read_bytes()).hexdigest())
 PY_RECIPE
 ) || red '镜像配方不可读'
-label=org.s2arm.android.dockerfile-sha256
+label=com.hrids.android.dockerfile-sha256
 installed=$(docker image inspect "$image" --format "{{index .Config.Labels \"$label\"}}") || red '无法读取镜像配方标签'
 [ "$installed" = "$recipe" ] || { need '镜像配方不匹配'; red '镜像配方不匹配；运行 bash android/docker/prepare.sh'; }
 image_id=$(docker image inspect "$image" --format '{{.Id}}') || red '无法识别镜像'

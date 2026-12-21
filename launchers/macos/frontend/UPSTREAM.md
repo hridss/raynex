@@ -5,8 +5,8 @@
 - 取自：上游 `frontend/`（Mac 启动器 SwiftPM 包）
 - 用途：S2Arm × NX2Apple 的 Mac 正式前端（第一刀：库 → Play → 运行事件 / 停止 → 回库；
   第二刀：环境检查、导入游戏、准备运行、打 iPhone 包、装到 iPhone，后端收成设计稿 2.13 的 EngineProvider 形状 `S2ArmEngineProvider`）。
-  后端一律走 S2Arm 作业层（`pack/jobs/main.py`），经 `launchers/macos/adapter`（`S2ArmAppleAdapter`）接入；
-  装配入口是 `launchers/macos` 的可执行 target `S2ArmApple`。旧 `launchers/macos/Sources/S2ArmLauncher` 本阶段并存不动。
+  后端一律走 S2Arm 作业层（`pack/jobs/main.py`），经 `launchers/macos/adapter`（`RaynexAppleAdapter`）接入；
+  装配入口是 `launchers/macos` 的可执行 target `RaynexApple`。旧 `launchers/macos/Sources/RaynexLauncher` 本阶段并存不动。
 
 ## 取用清单
 
@@ -23,14 +23,14 @@
 
 | 本目录 | 上游 `frontend/` | 改动 |
 |---|---|---|
-| `Sources/NX2Apple/LauncherView.swift` | 同名 | 只保留库页；状态换成 `S2ArmLauncherModel`（不用 `LauncherStores`）；作业进行中（一局 / 准备 / 装机 / 导入）换成 `JobSessionView`，出包换成 `ExportSessionView`；点某款的「出包」库页换成出包页 `ExportView`；顶栏加「添加游戏」（选文件 / 拖进窗口 → import 作业）与「环境检查」；加装机页、释放空间两个 sheet；去掉 Builds / Settings 页、启动选项 sheet、引擎同步横幅、封面编辑、管理菜单、主机模式与手柄驱动；顶栏显示品牌名（一行大号，与窗口三个按钮同一中线：空的 unified 工具栏把标题栏撑到顶栏高、系统把按钮居中）；顶栏加 Switch 2 Pro 手柄按钮与弹窗（`Switch2ProConnectionPopover`）；顶栏最前加本地玩家按钮与弹窗（`PlayerToolbarButton`，S2Arm 自有 `LocalPlayersView.swift`，#623） |
+| `Sources/NX2Apple/LauncherView.swift` | 同名 | 只保留库页；状态换成 `RaynexLauncherModel`（不用 `LauncherStores`）；作业进行中（一局 / 准备 / 装机 / 导入）换成 `JobSessionView`，出包换成 `ExportSessionView`；点某款的「出包」库页换成出包页 `ExportView`；顶栏加「添加游戏」（选文件 / 拖进窗口 → import 作业）与「环境检查」；加装机页、释放空间两个 sheet；去掉 Builds / Settings 页、启动选项 sheet、引擎同步横幅、封面编辑、管理菜单、主机模式与手柄驱动；顶栏显示品牌名（一行大号，与窗口三个按钮同一中线：空的 unified 工具栏把标题栏撑到顶栏高、系统把按钮居中）；顶栏加 Switch 2 Pro 手柄按钮与弹窗（`Switch2ProConnectionPopover`）；顶栏最前加本地玩家按钮与弹窗（`PlayerToolbarButton`，S2Arm 自有 `LocalPlayersView.swift`，#623） |
 | `Sources/NX2Apple/LauncherView+Library.swift` | 同名 | 游戏换成适配层 `GameSummary`（catalog 作业），封面用游戏库 `cover.jpg`（`CoverFill` / `CoverCache`，不取上游 Artwork 体系）；主按钮是「出包」（打开出包页），Mac 版已做好的款旁边加次按钮「开始游戏」（launch 作业），再是「释放空间」圆钮；「开始游戏」旁有启动设置圆钮（齿轮，11-09；游戏语言等逐款选项，11-14 维护者确认玩家可选）；卡片与主按钮带自己的辅助功能标签（原先被读成图片）；空库页加「添加游戏」；去掉重建、iPhone 重签、管理菜单、Switch 2 徽标、筛选 |
 | `Sources/NXLauncher/LauncherStyles.swift`、`LauncherDropdown.swift`、`LauncherCard.swift` | 同名 | 按钮/开关登记实际动作与边界；滑块支持键盘、手柄和标准辅助功能；下拉菜单隔离焦点；统一消费 `LauncherTheme.swift` 的尺寸、排版与材质 |
 | `l10n/en.json`、`l10n/zh.json` | 同名 | 我方键 `s2arm.*`、`home.*`；保留上游键，精简说明并去掉说明末尾句号 |
-| `Package.swift` | 同名 | 我方重写：只含取用的文件；上游 app target `NX2Apple` 改成库 target `NX2AppleUI`（路径仍是 `Sources/NX2Apple`），依赖 `S2ArmAppleAdapter`；下限同上游 macOS 13、Swift 5 语言模式 |
+| `Package.swift` | 同名 | 我方重写：只含取用的文件；上游 app target `NX2Apple` 改成库 target `NX2AppleUI`（路径仍是 `Sources/NX2Apple`），依赖 `RaynexAppleAdapter`；下限同上游 macOS 13、Swift 5 语言模式 |
 
-S2Arm 新增（不是上游文件）：`Sources/NX2Apple/S2ArmLauncherModel.swift`（界面状态，接适配层 `S2ArmEngineProvider`；出包的平台队列 `ExportRun`）、`ExportView.swift`（出包页：游戏信息、平台多选卡、能不能出包；没有游戏选项）、`ExportSessionView.swift`（出包进行中 / 做完：平台队列、总用时与预计还需（适配层 `MilestoneEstimate`）、步骤清单、按平台的结果动作）、`JobSessionView.swift`（作业页：事件 / 停止或取消 / 结局 / 回库，第一刀叫 PlaySessionView）、
-`EnvironmentView.swift`（环境检查清单与一键处理，卡片用 NXLauncher 的 CardGroup / CardRow；游戏库在云盘 / 非 APFS 给「换游戏库」）、`InstallView.swift`（装机前清单，每 5 秒重查）、`FreeSpaceView.swift`（释放空间：spaceSurvey / spaceFree 作业，勾选删除、二次确认）、`JobProgress.swift`（作业页的第几步 / 本阶段计数 / 按实测速率算的剩余时间，显示借 NXCore `BuildProgress` 的 `Stage.clock` 与 `progressDetail`）、`BackendText+Localizer.swift`（作业层中文原句按界面语言显示，翻译走适配层 `BackendText`）、`S2ArmAppleRoot.swift`（本包唯一 public 入口：`package` 访问级别不跨 SwiftPM 包）。
+S2Arm 新增（不是上游文件）：`Sources/NX2Apple/RaynexLauncherModel.swift`（界面状态，接适配层 `S2ArmEngineProvider`；出包的平台队列 `ExportRun`）、`ExportView.swift`（出包页：游戏信息、平台多选卡、能不能出包；没有游戏选项）、`ExportSessionView.swift`（出包进行中 / 做完：平台队列、总用时与预计还需（适配层 `MilestoneEstimate`）、步骤清单、按平台的结果动作）、`JobSessionView.swift`（作业页：事件 / 停止或取消 / 结局 / 回库，第一刀叫 PlaySessionView）、
+`EnvironmentView.swift`（环境检查清单与一键处理，卡片用 NXLauncher 的 CardGroup / CardRow；游戏库在云盘 / 非 APFS 给「换游戏库」）、`InstallView.swift`（装机前清单，每 5 秒重查）、`FreeSpaceView.swift`（释放空间：spaceSurvey / spaceFree 作业，勾选删除、二次确认）、`JobProgress.swift`（作业页的第几步 / 本阶段计数 / 按实测速率算的剩余时间，显示借 NXCore `BuildProgress` 的 `Stage.clock` 与 `progressDetail`）、`BackendText+Localizer.swift`（作业层中文原句按界面语言显示，翻译走适配层 `BackendText`）、`RaynexAppleRoot.swift`（本包唯一 public 入口：`package` 访问级别不跨 SwiftPM 包）。
 
 不取游戏选项（11-07 维护者）：上游 `LaunchOptionsView.swift`（每款启动选项 sheet）不取用——游戏语言跟设备系统语言，Mac 主机模式 / 手机掌机模式，60 帧缺省开、起不来自动降级，满屏缺省通用 + 补丁包，都由 S2Arm 作业层 / 宿主定，界面不给开关；适配层 `settingsSchema` 回空表。
 
@@ -42,7 +42,7 @@ S2Arm 新增（不是上游文件）：`Sources/NX2Apple/S2ArmLauncherModel.swif
 
 `LauncherView+Library.swift` 的 `CoverCache` 在后台读取时间戳与图片字节，同路径在途请求去重；主线程只读取缓存和发布加载结果，避免宗卷或文件授权等待挡住首页。
 
-以上为 S2Arm 本地扩展，同步上游时保留；对应测试位于 `Tests/NXLauncherTests/` 及父包 `../Tests/S2ArmAppleTests/{HomeLibraryTests,LauncherPadNavigationTests,CoverCacheTests}.swift`。
+以上为 S2Arm 本地扩展，同步上游时保留；对应测试位于 `Tests/NXLauncherTests/` 及父包 `../Tests/RaynexAppleTests/{HomeLibraryTests,LauncherPadNavigationTests,CoverCacheTests}.swift`。
 
 ## 2026-11-14：统一设置主题
 

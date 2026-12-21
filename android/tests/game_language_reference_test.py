@@ -20,12 +20,12 @@ import unittest
 
 ANDROID = Path(__file__).resolve().parents[1]
 REPO = ANDROID.parent
-JAVA = ANDROID / 'app/src/main/java/org/s2arm/android/GameLanguages.java'
+JAVA = ANDROID / 'app/src/main/java/com/hrids/android/GameLanguages.java'
 LOCALE = REPO / 'services/S2A.Services/SystemLocale.cs'
 ENUMS = REPO / 'compat/tree/src/Ryujinx.HLE/HOS/SystemState'
 COMMUNITY = REPO / 'pack/jobs/community.py'
 
-JAVA_PROBE = r'''package org.s2arm.android;
+JAVA_PROBE = r'''package com.hrids.android;
 import java.nio.file.*; import java.util.*;
 public final class GameLanguageProbe {
     public static void main(String[] a) throws Exception {
@@ -161,12 +161,12 @@ class GameLanguageReferenceTest(unittest.TestCase):
     def java(self, source, *args):
         with tempfile.TemporaryDirectory() as t:
             tmp = Path(t)
-            pkg = tmp / 'src/org/s2arm/android'
+            pkg = tmp / 'src/com/hrids/android'
             pkg.mkdir(parents=True)
             (pkg / 'GameLanguages.java').write_text(source, encoding='utf-8')
             (pkg / 'GameLanguageProbe.java').write_text(JAVA_PROBE, encoding='utf-8')
             subprocess.run(['javac', '-encoding', 'UTF-8', '-d', str(tmp / 'out'), str(pkg / 'GameLanguages.java'), str(pkg / 'GameLanguageProbe.java')], check=True)
-            run = subprocess.run(['java', '-cp', str(tmp / 'out'), 'org.s2arm.android.GameLanguageProbe'] + [str(a) for a in args],
+            run = subprocess.run(['java', '-cp', str(tmp / 'out'), 'com.hrids.android.GameLanguageProbe'] + [str(a) for a in args],
                                  capture_output=True, text=True)
             if run.returncode != 0:   # 崩了也算对不上（比对时整张表不等）
                 return ['<probe exited %d: %s>' % (run.returncode, run.stderr.strip().splitlines()[-1] if run.stderr.strip() else '')]

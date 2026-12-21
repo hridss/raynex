@@ -81,7 +81,7 @@ internal static class WindowsLibraryCases
             Directory.CreateDirectory(Path.Combine(engine, "pack", "jobs"));
             Directory.CreateDirectory(runtime);
             var python = Environment.GetEnvironmentVariable("S2A_TEST_PYTHON")!;
-            await File.WriteAllTextAsync(Path.Combine(runtime, "s2arm_env.cmd"),
+            await File.WriteAllTextAsync(Path.Combine(runtime, "raynex_env.cmd"),
                 "@echo off\r\nset \"PATH=" + Path.GetDirectoryName(python) + ";%PATH%\"\r\n");
             await File.WriteAllTextAsync(Path.Combine(engine, "pack", "jobs", "main.py"), """
 import argparse,json,os,sys

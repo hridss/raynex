@@ -3,7 +3,7 @@
   "sessionId": "3f2c1a9e-7b6d-4c8f-9a10-2d4e6f8a0b1c",
   "titleId": "0100000000ABCDEF",
   "contentRoot": "sha256-e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-  "gameRoot": "/data/user/0/org.s2arm.android/files/games/0100000000ABCDEF",
+  "gameRoot": "/data/user/0/com.hrids.android/files/games/0100000000ABCDEF",
   "revisionDir": "revisions/sha256-e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "artifact": "game-build-artifact.json",
   "artifactSha256": "71a25f09893d1c80988f901d40c01c37a3762693470c14b9ce6e4cfab7007d50",
@@ -20,13 +20,13 @@
     "refreshHz": 120.0
   },
   "paths": {
-    "userRoot": "/data/user/0/org.s2arm.android/files/user/0",
-    "saveRoot": "/data/user/0/org.s2arm.android/files/user/0/saves/0100000000ABCDEF",
-    "cacheRoot": "/data/user/0/org.s2arm.android/cache"
+    "userRoot": "/data/user/0/com.hrids.android/files/user/0",
+    "saveRoot": "/data/user/0/com.hrids.android/files/user/0/saves/0100000000ABCDEF",
+    "cacheRoot": "/data/user/0/com.hrids.android/cache"
   },
   "mode": "game",
   "diagnostics": {
-    "logDir": "/data/user/0/org.s2arm.android/files/logs",
+    "logDir": "/data/user/0/com.hrids.android/files/logs",
     "statsSchema": "s2a-stats-v1"
   },
   "consoleMode": "handheld",

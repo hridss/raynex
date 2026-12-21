@@ -376,7 +376,7 @@ For a no-game interactive native preview, run its built test binary with
 
 ## Data and isolation
 
-- Launcher identity: `org.s2arm.macos.launcher`; private settings/jobs/keys/tools:
+- Launcher identity: `com.hrids.macos.launcher`; private settings/jobs/keys/tools:
   `~/Library/Application Support/Raynex`. `--data-root <directory>` isolates testing.
   Existing LumaDock/NSMac settings and libraries are not automatically migrated.
 - Each library has `.s2arm-library.json` with a UUID. A missing external disk or

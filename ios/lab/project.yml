@@ -23,7 +23,7 @@ targets:
       - ios/sgrade_style.m   # S 级优化金色样式（s2a_sgrade_gold / header / image；设置页、齿轮菜单、金手指页都用）
       - ios/sgrade_line.m   # S 级状态句（设置页满屏 / 帧率行）
       - ios/warm_line.m   # 齿轮菜单的后台预热行（#502；工作台取不到 s2a_warm_progress，这一行不出）
-      - ios/l10n   # 宿主界面字符串表（<语言>.lproj/S2ArmHost.strings，ios/s2a_l10n.h S2AL，#316）
+      - ios/l10n   # 宿主界面字符串表（<语言>.lproj/RaynexHost.strings，ios/s2a_l10n.h S2AL，#316）
       - ios/settings.m
       - ios/controller.m
       - ios/keyboard.m            # iPad 外接键盘（#1869）：GCKeyboard 采键，controller.m 照 Mac 选源

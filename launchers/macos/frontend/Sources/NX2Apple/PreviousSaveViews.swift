@@ -1,14 +1,14 @@
-// S2Arm（不是上游文件）：回到上一份存档的两处界面（S2ArmLauncherModel+SavePrevious）。
+// S2Arm（不是上游文件）：回到上一份存档的两处界面（RaynexLauncherModel+SavePrevious）。
 //   PreviousSavePromptHost：开始前「这款上次没能正常读存档，要回到上一份存档吗？」两个按钮，之后「可以随时换回来」
 //   PreviousSaveRow：齿轮页「回到上一份存档」（有上一份才显示）
 import NXCore
 import NXModel
 import NXLauncher
-import S2ArmAppleAdapter
+import RaynexAppleAdapter
 import SwiftUI
 
 struct PreviousSavePromptHost: View {
-    @ObservedObject var model: S2ArmLauncherModel
+    @ObservedObject var model: RaynexLauncherModel
     @EnvironmentObject var loc: Localizer
     private func t(_ id: String) -> String { BackendText.launcherText(id, language: loc.lang.sharedCode) }
     var body: some View {
@@ -32,7 +32,7 @@ struct PreviousSavePromptHost: View {
 
 /// 齿轮页的一行：有上一份才显示；点了就换（可逆，再点一次换回来），换完由 PreviousSavePromptHost 提示可以换回来
 struct PreviousSaveRow: View {
-    @ObservedObject var model: S2ArmLauncherModel
+    @ObservedObject var model: RaynexLauncherModel
     let gameID: String
     let t: (String) -> String
     @State private var has = false

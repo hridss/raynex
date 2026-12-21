@@ -17,14 +17,14 @@ static int native_calls; static uint64_t native_count;
 static uint64_t s2a_android_nvn_present_count() { native_calls++; return native_count; }
 PRODUCTION_METHODS
 int main() {
-    assert(Java_org_s2arm_android_NativeBridge_gamePresentCount(nullptr,nullptr)==0 && calls==0);
+    assert(Java_com_hrids_android_NativeBridge_gamePresentCount(nullptr,nullptr)==0 && calls==0);
     available=1;
     for (phase=S2A_RUNTIME_CREATED;phase<S2A_RUNTIME_GUEST_RUNNING;phase++)
-        assert(Java_org_s2arm_android_NativeBridge_gamePresentCount(nullptr,nullptr)==0 && calls==0);
+        assert(Java_com_hrids_android_NativeBridge_gamePresentCount(nullptr,nullptr)==0 && calls==0);
     phase=S2A_RUNTIME_GUEST_RUNNING;
-    assert(Java_org_s2arm_android_NativeBridge_gamePresentCount(nullptr,nullptr)==42 && calls==1);   // 原生计数为 0：问托管侧
+    assert(Java_com_hrids_android_NativeBridge_gamePresentCount(nullptr,nullptr)==42 && calls==1);   // 原生计数为 0：问托管侧
     assert(native_calls==1);   // 起局前不读原生计数（上面那一串 0 都在阶段检查处返回）
     native_count=7;
-    assert(Java_org_s2arm_android_NativeBridge_gamePresentCount(nullptr,nullptr)==7 && calls==1);    // 原生计数有值：直接用，不再问托管侧
+    assert(Java_com_hrids_android_NativeBridge_gamePresentCount(nullptr,nullptr)==7 && calls==1);    // 原生计数有值：直接用，不再问托管侧
     puts("PASS native present counter cannot initialize NativeAOT before guest admission");
 }

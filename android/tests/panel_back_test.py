@@ -97,7 +97,7 @@ public class PanelBackFixture {
     }
     static class GameFixture extends ActivityBase {
         boolean gameMode=true, gameStopping;
-        final org.s2arm.android.BackExitGuard backExitGuard=new org.s2arm.android.BackExitGuard();   // 真状态机（BackExitGuard.java 同编）
+        final com.hrids.android.BackExitGuard backExitGuard=new com.hrids.android.BackExitGuard();   // 真状态机（BackExitGuard.java 同编）
         android.widget.Toast backExitToast;
         TouchPad touchPad=new TouchPad();
         List<String> events=new ArrayList<>();
@@ -185,7 +185,7 @@ def main():
     p.add_argument('--java', default=shutil.which('java') or 'java')
     a = p.parse_args()
     app = Path(a.root) / 'app/src/main'
-    src = app / 'java/org/s2arm/android'
+    src = app / 'java/com/hrids/android'
     lib = (src / 'LibraryActivity.java').read_text(encoding='utf-8')
     game = (src / 'MainActivity.java').read_text(encoding='utf-8')
     bad = []
@@ -216,7 +216,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix='s2a-panel-back-') as temp:
         harness = Path(temp) / 'PanelBackFixture.java'
         harness.write_text(harness_src, encoding='utf-8')
-        subprocess.run([a.javac, '-encoding', 'UTF-8', '-d', temp, str(harness), str(app / 'java/org/s2arm/android/BackExitGuard.java')], check=True)
+        subprocess.run([a.javac, '-encoding', 'UTF-8', '-d', temp, str(harness), str(app / 'java/com/hrids/android/BackExitGuard.java')], check=True)
         rc = subprocess.run([a.java, '-cp', temp, 'PanelBackFixture']).returncode
     return 1 if bad or rc else 0
 

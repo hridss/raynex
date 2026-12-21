@@ -1,4 +1,4 @@
-package org.s2arm.android;
+package com.hrids.android;
 
 import java.io.File;
 import java.nio.charset.StandardCharsets;
@@ -10,7 +10,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * 库页游玩时间一行（Playtime.summary / read）的宿主回归。期望值照抄苹果侧 launchers/macos/Tests/S2ArmAppleAdapterTests/PlaytimeTests.swift
+ * 库页游玩时间一行（Playtime.summary / read）的宿主回归。期望值照抄苹果侧 launchers/macos/Tests/RaynexAppleAdapterTests/PlaytimeTests.swift
  * （按规则手算：分钟向下取整至少 1；满 1 小时按 0.1 小时向下取、10 小时起取整；按本机时区比日历日），文案读真 strings.xml（参数 = res 目录）。
  * 另加两条安卓侧的：2.3 小时（138 分 = 23 个 0.1 小时）、库页按只算路径的 GameSession.statePath 找到起局用的同一个 state 目录。
  */

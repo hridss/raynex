@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 S2Arm contributors
-package org.s2arm.android;
+package com.hrids.android;
 
 import java.io.File;
 import java.io.IOException;
@@ -81,7 +81,7 @@ public final class LastSessionTest {
             LastSession.mark(d, LastSession.NONE);
 
             // pick: the exit record of the marked session
-            String game = "org.s2arm.android:game", main = "org.s2arm.android";
+            String game = "com.hrids.android:game", main = "com.hrids.android";
             expect("没有记录", -1, LastSession.pick(game, 1000, new String[0], new long[0]));
             expect("只有库页进程的记录", -1,
                 LastSession.pick(game, 1000, new String[]{main, main}, new long[]{2000, 3000}));

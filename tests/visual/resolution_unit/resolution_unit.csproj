@@ -7,9 +7,9 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../../graphics/widen/gal/S2Arm.Gfx.Widen.Gal.csproj" />
+    <ProjectReference Include="../../../graphics/widen/gal/Raynex.Gfx.Widen.Gal.csproj" />
     <ProjectReference Include="../../../graphics/metal/cs/NxGal.csproj" />
     <ProjectReference Include="../../../compat/tree/src/Ryujinx.Graphics.Gpu/Ryujinx.Graphics.Gpu.csproj" />
-    <ProjectReference Include="../galrec/S2Arm.GalRec.csproj" />
+    <ProjectReference Include="../galrec/Raynex.GalRec.csproj" />
   </ItemGroup>
 </Project>

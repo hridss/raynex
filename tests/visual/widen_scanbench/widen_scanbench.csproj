@@ -12,7 +12,7 @@
     <DefineConstants Condition="Exists('../../../graphics/widen/CbufShadow.cs')">$(DefineConstants);WIDEN_LAZY</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../../graphics/widen/gal/S2Arm.Gfx.Widen.Gal.csproj" />
-    <ProjectReference Include="../galrec/S2Arm.GalRec.csproj" />
+    <ProjectReference Include="../../../graphics/widen/gal/Raynex.Gfx.Widen.Gal.csproj" />
+    <ProjectReference Include="../galrec/Raynex.GalRec.csproj" />
   </ItemGroup>
 </Project>

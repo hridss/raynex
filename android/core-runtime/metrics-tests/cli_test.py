@@ -33,11 +33,11 @@ class ExportTests(unittest.TestCase):
         def remote(command, **kwargs):
             self.assertEqual(command[:3], ["not-real-adb", "-s", "transport"])
             if command[3] == "shell":
-                self.assertEqual(command[3:7], ["shell", "-T", "run-as", "org.s2arm.game.t0100000000abcdef"])
+                self.assertEqual(command[3:7], ["shell", "-T", "run-as", "com.hrids.game.t0100000000abcdef"])
                 args = command[7:]
                 if fail_control: raise subprocess.CalledProcessError(1, command)
             else:
-                self.assertEqual(command[3:6], ["exec-out", "run-as", "org.s2arm.game.t0100000000abcdef"])
+                self.assertEqual(command[3:6], ["exec-out", "run-as", "com.hrids.game.t0100000000abcdef"])
                 args = command[6:]
                 if fail_control:
                     # exec-out cannot carry a remote shell exit status: the old control falsely succeeds.
@@ -71,7 +71,7 @@ class ExportTests(unittest.TestCase):
                           ["touch", STATE + "/" + ACTIVE + "/mark.request"]): data = b""
             else: raise AssertionError(args)
             return SimpleNamespace(stdout=data)
-        argv = [str(SOURCE), action, "--adb", "not-real-adb", "--serial", "transport", "--package", "org.s2arm.game.t0100000000abcdef",
+        argv = [str(SOURCE), action, "--adb", "not-real-adb", "--serial", "transport", "--package", "com.hrids.game.t0100000000abcdef",
                 "--state-dir", STATE, "--output", str(output), *extra]
         with patch.object(sys, "argv", argv), patch.object(metrics.subprocess, "run", remote), contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
             metrics.main()

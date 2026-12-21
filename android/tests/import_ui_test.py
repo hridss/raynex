@@ -18,7 +18,7 @@ import unittest
 import xml.etree.ElementTree as ET
 
 ANDROID = Path(__file__).resolve().parents[1]
-JAVA = ANDROID / 'app/src/main/java/org/s2arm/android'
+JAVA = ANDROID / 'app/src/main/java/com/hrids/android'
 RES = ANDROID / 'app/src/main/res'
 FILES = {
     'library': JAVA / 'LibraryActivity.java',

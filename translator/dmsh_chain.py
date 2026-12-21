@@ -148,7 +148,7 @@ def tools_now():
         "dmsh_xlate.dll",
         "Ryujinx.Graphics.Shader.dll",
         "Ryujinx.Common.dll",
-        "S2Arm.Gfx.Widen.Shader.dll",
+        "Raynex.Gfx.Widen.Shader.dll",
     ):
         p = os.path.join(XLATE_DIR, dll)
         if phone and not os.path.isfile(p):

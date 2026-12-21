@@ -49,7 +49,7 @@ int main(int argc, char **argv) { @autoreleasepool {
     NSMutableArray *statuses=[NSMutableArray array];
     for(NSString *language in @[@"en",@"zh-Hans"]) {
         for(NSString *status in @[@"about.mode.direct",@"about.mode.unrecorded",@"about.directLib.none",@"about.unknown"]) {
-            NSString *v=text(host,status,@"S2ArmHost",language);
+            NSString *v=text(host,status,@"RaynexHost",language);
             check(v.length && ![v isEqual:status],[@"host fixed status exists " stringByAppendingString:status]);
             if(v) [statuses addObject:v];
         }

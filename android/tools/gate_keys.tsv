@@ -89,7 +89,7 @@ rule	runtime-host	android/tests/ts_queue_test.c
 rule	runtime-host	$out/ts-queue-test
 rule	runtime-host	android/tests/report_ts_test.c
 rule	runtime-host	$out/report-ts-test
-rule	runtime-host	android/tests/s2arm_stage_test.c
+rule	runtime-host	android/tests/raynex_stage_test.c
 rule	runtime-host	$out/s2arm-stage-test
 rule	runtime-host	android/tests/gs_path_test.c
 rule	runtime-host	$out/gs-path-test-

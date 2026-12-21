@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 门禁覆盖：android/app/src/main/java/org/s2arm/android/PlayerSources.java android/tests/PlayerSourcesTest.java
+# 门禁覆盖：android/app/src/main/java/com/hrids/android/PlayerSources.java android/tests/PlayerSourcesTest.java
 # Real host tests; selector fixtures below are not Mac, JDK 8 or Android execution evidence.
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -121,12 +121,12 @@ self_test_jdk
 out=$(mktemp -d "${TMPDIR:-/tmp}/s2arm-player-sources.XXXXXXXX")
 trap 'rm -rf "$out"' EXIT
 "$JAVAC" -encoding UTF-8 -d "$out" \
-    "$root/android/app/src/main/java/org/s2arm/android/PlayerSources.java" \
+    "$root/android/app/src/main/java/com/hrids/android/PlayerSources.java" \
     "$root/android/tests/PlayerSourcesTest.java"
-"$JAVA" -Xmx32m -cp "$out" org.s2arm.android.PlayerSourcesTest
+"$JAVA" -Xmx32m -cp "$out" com.hrids.android.PlayerSourcesTest
 # Separate host JVM: selective permission checks exercise the actual available-space API.
-"$JAVA" -Xmx32m -cp "$out" org.s2arm.android.PlayerSourcesTest --space-api
+"$JAVA" -Xmx32m -cp "$out" com.hrids.android.PlayerSourcesTest --space-api
 # A real symlink, not a fabricated platform path, exercises canonical temporary-root assertions.
 mkdir "$out/temp-real"
 ln -s "$out/temp-real" "$out/temp-alias"
-"$JAVA" -Xmx32m -Djava.io.tmpdir="$out/temp-alias" -cp "$out" org.s2arm.android.PlayerSourcesTest --temp-root
+"$JAVA" -Xmx32m -Djava.io.tmpdir="$out/temp-alias" -cp "$out" com.hrids.android.PlayerSourcesTest --temp-root

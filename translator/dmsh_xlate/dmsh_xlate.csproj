@@ -17,7 +17,7 @@
   <ItemGroup>
     <ProjectReference Include="$(RyuSrc)/src/Ryujinx.Graphics.Shader/Ryujinx.Graphics.Shader.csproj" />
     <ProjectReference Include="$(RyuSrc)/src/Ryujinx.Common/Ryujinx.Common.csproj" />
-    <ProjectReference Include="$(WidenSrc)shader/S2Arm.Gfx.Widen.Shader.csproj" />
+    <ProjectReference Include="$(WidenSrc)shader/Raynex.Gfx.Widen.Shader.csproj" />
   </ItemGroup>
   <!-- Embeds its own source: the source-sha argument prints its hash, by which dmsh_chain.py checks that the translator was built from the in-repo source -->
   <ItemGroup>

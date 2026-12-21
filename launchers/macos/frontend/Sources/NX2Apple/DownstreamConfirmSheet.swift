@@ -6,10 +6,10 @@ import SwiftUI
 import NXCore
 import NXModel
 import NXLauncher
-import S2ArmAppleAdapter
+import RaynexAppleAdapter
 
 struct DownstreamConfirmSheet: View {
-    @ObservedObject var model: S2ArmLauncherModel
+    @ObservedObject var model: RaynexLauncherModel
     @Environment(\.dismiss) private var dismiss
     let gameID: String
     /// 界面语言（挂弹页处从 Localizer 取；单测离屏渲染时直接给）
@@ -56,7 +56,7 @@ struct DownstreamConfirmSheet: View {
 
 /// 挂确认页的空视图：LauncherView 的修饰链已经很长，弹页放在这里，那边只加一个 .background
 struct DownstreamPromptHost: View {
-    @ObservedObject var model: S2ArmLauncherModel
+    @ObservedObject var model: RaynexLauncherModel
     @EnvironmentObject var loc: Localizer
     private struct Target: Identifiable { let id: String }
     var body: some View {

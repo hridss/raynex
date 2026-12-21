@@ -1,4 +1,4 @@
-package org.s2arm.android;
+package com.hrids.android;
 
 import android.os.Build;
 import android.os.Handler;
@@ -11,7 +11,7 @@ public final class SystemTuningTest {
     private static void check(boolean value, String what) { if (!value) throw new AssertionError(what); }
     public static void main(String[] args) throws Exception {
         Class<?> type;
-        try { type = Class.forName("org.s2arm.android.SystemTuning"); }
+        try { type = Class.forName("com.hrids.android.SystemTuning"); }
         catch (ClassNotFoundException absent) { throw new AssertionError("system tuning poller is missing", absent); }
         Constructor<?> ctor = type.getDeclaredConstructor(android.content.Context.class, Handler.class);
         ctor.setAccessible(true);
@@ -21,7 +21,7 @@ public final class SystemTuningTest {
 
         Build.VERSION.SDK_INT = 34;   // API 31+：GameManager 可用（现行路径）；API 30 见文末
         long[] now = {1_000_000_000L}; final long HOLD = 5_000_000_000L;
-        java.lang.reflect.Field clock = Class.forName("org.s2arm.android.FrameRateVote").getDeclaredField("clock");
+        java.lang.reflect.Field clock = Class.forName("com.hrids.android.FrameRateVote").getDeclaredField("clock");
         clock.setAccessible(true); clock.set(null, (java.util.function.LongSupplier) () -> now[0]);
         android.content.Context context = new android.content.Context();
         Handler handler = new Handler();

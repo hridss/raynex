@@ -79,7 +79,7 @@ k 吸附到「1920 宽多出偶数列」：2868×1320 → 2346×1080（k = 1.221
 反过来按 ② 取 1956 时掌机档每帧从 1564 宽目标合成进交换链都要 1564 → 1564.8 重采样、裁剪奇数，产品档位更常见，所以取 ①。
 
 ## 组成
-工程两个：`shader/S2Arm.Gfx.Widen.Shader.csproj`（着色器改写：SpirvEdgePush / SpirvFragCoord / SpirvCbufUse / WidenShaders / WidenIndex，出包烘焙 graphics/tools/shbake 只引它，着色器阶段键只随它变）与 `S2Arm.Gfx.Widen.csproj`（运行时：WidenFrame / WidenRewriter / CameraTrack，引前者）。10-21 拆开前改运行时宽屏逻辑也会让九款重新翻译（动森键：main 上只改 WidenFrame.cs 838dfd19 → 81cc38c0；拆后只改 WidenFrame.cs 键不变、改 shader/ 下文件键变）。
+工程两个：`shader/Raynex.Gfx.Widen.Shader.csproj`（着色器改写：SpirvEdgePush / SpirvFragCoord / SpirvCbufUse / WidenShaders / WidenIndex，出包烘焙 graphics/tools/shbake 只引它，着色器阶段键只随它变）与 `Raynex.Gfx.Widen.csproj`（运行时：WidenFrame / WidenRewriter / CameraTrack，引前者）。10-21 拆开前改运行时宽屏逻辑也会让九款重新翻译（动森键：main 上只改 WidenFrame.cs 838dfd19 → 81cc38c0；拆后只改 WidenFrame.cs 键不变、改 shader/ 下文件键变）。
 
 | 文件 | 做什么 |
 |---|---|

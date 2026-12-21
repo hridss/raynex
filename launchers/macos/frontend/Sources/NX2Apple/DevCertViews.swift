@@ -10,12 +10,12 @@ import UniformTypeIdentifiers
 import NXCore
 import NXModel
 import NXLauncher
-import S2ArmAppleAdapter
+import RaynexAppleAdapter
 
 private func sx(_ loc: Localizer, _ id: String) -> String { BackendText.launcherText("export.sign." + id, language: loc.lang.sharedCode) }
 
 struct DevCertRow: View {
-    @ObservedObject var model: S2ArmLauncherModel
+    @ObservedObject var model: RaynexLauncherModel
     @EnvironmentObject var loc: Localizer
     /// 标题与「不用证书」那一项的叫法：环境检查「装到 iPhone 的方式」里叫「签名身份」「Apple ID 签名」（0.6.0 起 Apple ID 在 S2Arm 里登录，不经 Xcode）
     var title: String? = nil
@@ -124,7 +124,7 @@ struct DevCertRow: View {
 }
 
 struct DevCertSheet: View {
-    @ObservedObject var model: S2ArmLauncherModel
+    @ObservedObject var model: RaynexLauncherModel
     /// true = 加一张（不顶掉在用的）；device 给了 = 导入后给这台选它（选证书窗里导入）
     var add = false
     var device: String? = nil
@@ -246,7 +246,7 @@ struct DevCertSheet: View {
 /// 「这台用哪张证书」（#487）：每张一行（团队 · 描述文件名 · 到期），描述文件管这台的打勾、不管的标警告；这台现装的 App 是哪张签的就预选哪张。
 ///   选的那张包名和这台现装的不同 → 写明会另装一个 S2Arm；选了不管这台的 → 再确认一次（装不上）。也可当场导入一张新的给这台。
 struct DevCertChooseSheet: View {
-    @ObservedObject var model: S2ArmLauncherModel
+    @ObservedObject var model: RaynexLauncherModel
     let choice: DevCertChoice
     @EnvironmentObject var loc: Localizer
     @State private var picked: String?

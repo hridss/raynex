@@ -652,7 +652,7 @@
       },
       "S2Arm.Gfx.Widen.Shader/1.0.0": {
         "runtime": {
-          "S2Arm.Gfx.Widen.Shader.dll": {
+          "Raynex.Gfx.Widen.Shader.dll": {
             "assemblyVersion": "1.0.0.0",
             "fileVersion": "1.0.0.0"
           }

@@ -10,7 +10,7 @@ main `777962e5` 已在外部纹理登记时发布驻留集并关闭 #298；本�
 
 ```bash
 make -j1 S2A_CS=0 BUILD="$PWD/build/tests/present-residency/deps" \
-  "$PWD/build/tests/present-residency/deps/tests/nvn/widen/S2Arm.Gfx.Widen.dylib"
+  "$PWD/build/tests/present-residency/deps/tests/nvn/widen/Raynex.Gfx.Widen.dylib"
 ```
 
 也可用 `PRESENT_WIDEN_LIB` 指向已核对与当前源码一致的生产 Widen。显式路径不由 runner 检查源码新旧，调用者须先核对；runner 会把实际链接输入的 SHA-256 写进 `link-inputs.sha256`。
@@ -26,7 +26,7 @@ bash graphics/nvn/tests/t_present_residency.sh
 使用已有生产库时执行：
 
 ```bash
-PRESENT_WIDEN_LIB="$PWD/build/tests/nvn/widen/S2Arm.Gfx.Widen.dylib" \
+PRESENT_WIDEN_LIB="$PWD/build/tests/nvn/widen/Raynex.Gfx.Widen.dylib" \
   bash graphics/nvn/tests/t_present_residency.sh
 ```
 

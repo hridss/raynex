@@ -42,7 +42,7 @@ o=$(r ios NOTICE launchers/linux/main.py); ck "同上 → 不跑 iOS 编译（�
 o=$(r hooks launchers/windows/launcher/x.c); ck "Windows 启动器里有自己钩子的那块照旧路由到它（实得：${o}）" '[ "$(echo $o)" = "launchers/windows/launcher/gate.sh" ]'
 o=$(r hooks runtime/rewriter/rewriter.c); ck "改改写器（runtime/rewriter/rewriter.c）→ 原生 + gfx + 鸿蒙 + 安卓钩子（ohos/gate.sh 路由含 runtime/rewriter/：鸿蒙复用同一改写器；android/gate.sh 11-26 按实测读数加 runtime/rewriter/；实得：${o}）" '[ "$(echo $o)" = "android/gate.sh graphics/gate.sh ohos/gate.sh runtime/gate.sh" ]'
 o=$(r hooks weird/x.c); ck "表外代码路径 → 钩子全跑（实得：${o}）" '[ "$(wc -w <<< "$o" | tr -d " ")" = "$(find . -mindepth 2 -maxdepth 4 -name gate.sh -not -path "./tools/*" -not -path "./.git/*" | wc -l | tr -d " ")" ]'
-o=$(r hooks launchers/macos/Sources/S2ArmLauncher/Store.swift); ck "改 Mac 前端 → 仅 Mac 钩子、iOS 不跑" '[ "$o" = "launchers/macos/gate.sh " ] && [ "$(r ios launchers/macos/Sources/S2ArmLauncher/Store.swift)" = "no " ]'
+o=$(r hooks launchers/macos/Sources/RaynexLauncher/Store.swift); ck "改 Mac 前端 → 仅 Mac 钩子、iOS 不跑" '[ "$o" = "launchers/macos/gate.sh " ] && [ "$(r ios launchers/macos/Sources/RaynexLauncher/Store.swift)" = "no " ]'
 o=$(r hooks pack/roots.sh); ck "公共 pack 文件保留单测路由、不挂前端钩子" '[ -z "$(echo "$o" | tr -d " ")" ] && [[ "$(r tests pack/roots.sh)" == *tests/pack_test.sh* ]]'
 o=$(r hooks tools/toolchain.sh); ck "公共工具链保留原有路由、不挂前端钩子" '[ -z "$(echo "$o" | tr -d " ")" ] && [ "$(r ios tools/toolchain.sh)" = "no " ]'
 # tool 档要跑的钩子 = 文件头「# 门禁路由：」明确点到改动的（10-31：原先 tool 档一个钩子都不跑）

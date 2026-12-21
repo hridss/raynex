@@ -29,7 +29,7 @@ use std::sync::{Arc, atomic::{AtomicU64, Ordering}};
 /// 最近一次有进展的时刻（相对进程起点的毫秒）：每写进一块数据就更新；看门狗线程据此判「卡住」
 static ALIVE: std::sync::LazyLock<Arc<AtomicU64>> = std::sync::LazyLock::new(|| Arc::new(AtomicU64::new(0)));
 static START: std::sync::LazyLock<Instant> = std::sync::LazyLock::new(Instant::now);
-const STALL_SECONDS: u64 = 90;   // 同手机游戏库判「传输中断」的 90 秒（S2ArmShellHostModel.transferStall）：电脑经 devicectl 写 ≤1 GB 一批落盘实测约 33 秒，留余量
+const STALL_SECONDS: u64 = 90;   // 同手机游戏库判「传输中断」的 90 秒（RaynexShellHostModel.transferStall）：电脑经 devicectl 写 ≤1 GB 一批落盘实测约 33 秒，留余量
 
 fn now_ms() -> u64 { START.elapsed().as_millis() as u64 }
 

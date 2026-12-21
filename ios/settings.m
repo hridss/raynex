@@ -487,7 +487,7 @@ void s2a_ios_apply_graphics_settings(NSUserDefaults *defaults) {
         }
     }
     // 按游戏的设置（11-07 维护者：游戏库里按住游戏 / 点设置，60 帧、宽屏强制启用点一下就切）：多款容器选了游戏后 S2A_LAUNCH_GAME_ID 有值，
-    //   游戏库把这款的选择写在独立偏好 S2AGame.<游戏号>（shell S2ArmShellHost）；排在 App 级设置前面（两边都只在环境变量未设时写，先写的赢）。
+    //   游戏库把这款的选择写在独立偏好 S2AGame.<游戏号>（shell RaynexShellHost）；排在 App 级设置前面（两边都只在环境变量未设时写，先写的赢）。
     //   单款壳没有游戏号，不走这段
     const char *gid = getenv("S2A_LAUNCH_GAME_ID");
     NSUserDefaults *game = gid && *gid ? [[NSUserDefaults alloc] initWithSuiteName:[@"S2AGame." stringByAppendingString:@(gid)]] : nil;
@@ -635,7 +635,7 @@ int s2a_dev_plist_from(NSDictionary *info, int *on) {
 __attribute__((visibility("default"))) int s2a_dev_plist(int *on) { @autoreleasepool { return s2a_dev_plist_from(NSBundle.mainBundle.infoDictionary, on); } }
 
 // 设置页「关于本包」只读三行（#377 F09）：画面模式、直连库版本、出包时间。数据全部来自包内 Info.plist —— 出包时写进去，
-// 这里只负责把英文键名换成当前语言的展示串（#316，S2ArmHost.strings）；缺字段不猜，直接显示「未知」，免得把「没出直连库」显示成「直连成功」。
+// 这里只负责把英文键名换成当前语言的展示串（#316，RaynexHost.strings）；缺字段不猜，直接显示「未知」，免得把「没出直连库」显示成「直连成功」。
 void s2a_ios_publish_bundle_info(NSDictionary *info, NSUserDefaults *defaults) {
     NSString *mode = [info[@"S2AGraphicsMode"] isKindOfClass:NSString.class] ? info[@"S2AGraphicsMode"] : nil;
     NSString *lib = [info[@"S2ADirectLibVersion"] isKindOfClass:NSString.class] ? info[@"S2ADirectLibVersion"] : nil;
@@ -693,7 +693,7 @@ void s2a_ios_apply_diag_run(NSUserDefaults *defaults) {
     fprintf(stderr, "[S2A 诊断局] 本局开逐通道读数（第 3600 / 7200 次出图），读数写 %s，下一局自动关\n", dir.fileSystemRepresentation);
 }
 
-// 本地玩家（#623，维护者 11-11）：游戏库（shell/Sources/S2ArmShellHost/LocalPlayers.swift）把玩家表写在 App 偏好 S2ALocalPlayers
+// 本地玩家（#623，维护者 11-11）：游戏库（shell/Sources/RaynexShellHost/LocalPlayers.swift）把玩家表写在 App 偏好 S2ALocalPlayers
 //   （数组，每项 {uid, name, folder}；第一项 uid 空串 = 第一个玩家）、当前玩家的 uid 写在 S2ALocalPlayer。按本机存，不在游戏数据目录里，删游戏不丢。
 //   这里只读、校验：表里没有当前那个 / 字段不对 → 第一个玩家；文件夹名只认一层、不以 . 开头、不含 /（防拼出本款文档根以外的路径），不对就按用户号起名
 static BOOL player_folder_ok(id v) {

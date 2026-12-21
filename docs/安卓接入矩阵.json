@@ -818,7 +818,7 @@
    "parallel": []
   },
   {
-   "id": "graphics/widen/S2Arm.Gfx.Widen.csproj",
+   "id": "graphics/widen/Raynex.Gfx.Widen.csproj",
    "kind": "gfx-csproj",
    "layer_map": {
     "layer": "核心",
@@ -840,7 +840,7 @@
    "parallel": []
   },
   {
-   "id": "graphics/widen/gal/S2Arm.Gfx.Widen.Gal.csproj",
+   "id": "graphics/widen/gal/Raynex.Gfx.Widen.Gal.csproj",
    "kind": "gfx-csproj",
    "layer_map": {
     "layer": "核心",
@@ -862,7 +862,7 @@
    "parallel": []
   },
   {
-   "id": "graphics/widen/shader/S2Arm.Gfx.Widen.Shader.csproj",
+   "id": "graphics/widen/shader/Raynex.Gfx.Widen.Shader.csproj",
    "kind": "gfx-csproj",
    "layer_map": {
     "layer": "核心",

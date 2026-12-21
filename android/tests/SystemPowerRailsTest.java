@@ -1,4 +1,4 @@
-package org.s2arm.android;
+package com.hrids.android;
 
 import android.content.Context;
 import android.os.Build;
@@ -23,7 +23,7 @@ public final class SystemPowerRailsTest {
     }
     public static void main(String[] args) throws Exception {
         Class<?> railsType;
-        try { railsType = Class.forName("org.s2arm.android.SystemPowerRails"); }
+        try { railsType = Class.forName("com.hrids.android.SystemPowerRails"); }
         catch (ClassNotFoundException absent) { throw new AssertionError("SystemHealthManager rails path is missing", absent); }
         Method create = railsType.getDeclaredMethod("create", Context.class, Consumer.class);
         Method poll = railsType.getDeclaredMethod("poll"), stop = railsType.getDeclaredMethod("stop");
@@ -111,8 +111,8 @@ public final class SystemPowerRailsTest {
             "stale discovery callback after stop must not re-register rails");
 
         // 采样器 Sink 走线：低频原始电流/状态日志 + rails 通道逐拍下发
-        Class<?> samplerType = Class.forName("org.s2arm.android.SystemPowerSampler");
-        Class<?> sinkType = Class.forName("org.s2arm.android.SystemPowerSampler$Sink");
+        Class<?> samplerType = Class.forName("com.hrids.android.SystemPowerSampler");
+        Class<?> sinkType = Class.forName("com.hrids.android.SystemPowerSampler$Sink");
         ArrayList<Double> batteryOut = new ArrayList<>(), railsOut = new ArrayList<>();
         events.clear();
         Object sink = Proxy.newProxyInstance(SystemPowerRailsTest.class.getClassLoader(),

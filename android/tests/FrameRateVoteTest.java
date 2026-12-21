@@ -1,4 +1,4 @@
-package org.s2arm.android;
+package com.hrids.android;
 
 import android.view.Surface;
 import java.lang.reflect.Constructor;
@@ -9,7 +9,7 @@ public final class FrameRateVoteTest {
     private static void check(boolean value, String what) { if (!value) throw new AssertionError(what); }
     public static void main(String[] args) throws Exception {
         Class<?> type;
-        try { type = Class.forName("org.s2arm.android.FrameRateVote"); }
+        try { type = Class.forName("com.hrids.android.FrameRateVote"); }
         catch (ClassNotFoundException absent) { throw new AssertionError("surface frame-rate voter is missing", absent); }
         Constructor<?> ctor = type.getDeclaredConstructor(); ctor.setAccessible(true);
         Method attach = type.getDeclaredMethod("attach", Surface.class), target = type.getDeclaredMethod("target", float.class),

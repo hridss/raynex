@@ -8,7 +8,7 @@
                  （launchers/macos/requirements-runtime.txt）要已装进它的 site-packages，这里只核、不联网装；
                  根里的软链：指向根内的保留（绝对链改相对），指向根外（出包机路径）的换成目标内容
   zstd/          钉版 zstd 命令行（pack/orch/stages.py LAYOUT_ZSTD；缺省取 PATH 上的 zstd）+ LICENSE（同目录或 programs/ 的源码根）
-  s2arm_env.sh   出包作业的环境（launchers/linux/s2arm_env.sh）：启动器起作业前 source 它
+  raynex_env.sh   出包作业的环境（launchers/linux/raynex_env.sh）：启动器起作业前 source 它
   licenses/      Python / zstd / 改写器固定依赖的许可原文
   versions.json  各件版本
 不带 .NET（C# 件是 NativeAOT 单文件，见 bundle_prepare_linux.py）、不带 bash（Linux 自带 /bin/bash）。
@@ -23,7 +23,7 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[2]
-ENV_SCRIPT = ROOT / "launchers/linux/s2arm_env.sh"
+ENV_SCRIPT = ROOT / "launchers/linux/raynex_env.sh"
 PINS = ROOT / "launchers/macos/requirements-runtime.txt"
 sys.path.insert(0, str(ROOT))
 from pack.orch.stages import LAYOUT_ZSTD   # noqa: E402  布局阶段钉的 zstd 版本只此一份
@@ -115,8 +115,8 @@ def licenses(rt):
 
 
 def smoke(rt):
-    """按启动器的起法跑一次：source s2arm_env.sh 后 PATH 上的 python3 / zstd 是随包那两份，钉版包能导入"""
-    script = ('. "$S2A_UI_RUNTIME/s2arm_env.sh" && command -v python3 && command -v zstd && '
+    """按启动器的起法跑一次：source raynex_env.sh 后 PATH 上的 python3 / zstd 是随包那两份，钉版包能导入"""
+    script = ('. "$S2A_UI_RUNTIME/raynex_env.sh" && command -v python3 && command -v zstd && '
               'python3 -c "import capstone, lz4.block, numpy, PIL.Image, zstandard, ctypes, lzma, sqlite3; print(\'python ok\')"')
     p = subprocess.run(["/bin/sh", "-c", script], capture_output=True, text=True,
                        env={"PATH": "/usr/bin:/bin", "HOME": os.environ.get("HOME", "/"), "S2A_UI_RUNTIME": str(rt)})
@@ -135,7 +135,7 @@ def main(argv=None):
     rt.mkdir(parents=True); versions = {}
     say("[运行时] python"); python(rt, Path(a.python).resolve(), versions)
     say("[运行时] zstd"); zstd(rt, a.zstd, versions)
-    shutil.copy2(ENV_SCRIPT, rt / "s2arm_env.sh"); (rt / "s2arm_env.sh").chmod(0o755)
+    shutil.copy2(ENV_SCRIPT, rt / "raynex_env.sh"); (rt / "raynex_env.sh").chmod(0o755)
     licenses(rt)
     (rt / "versions.json").write_text(json.dumps(versions, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     smoke(rt)

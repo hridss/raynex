@@ -25,7 +25,7 @@ _spec = importlib.util.spec_from_file_location('game_library_import_test', HERE 
 _imports = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_imports)
 JAVA = _imports.JAVA
-LIBRARY_ACTIVITY = JAVA / 'org/s2arm/android/LibraryActivity.java'
+LIBRARY_ACTIVITY = JAVA / 'com/hrids/android/LibraryActivity.java'
 
 
 def _replace(text, old, new):
@@ -49,19 +49,19 @@ def stubs():
     out['android/app/AlertDialog.java'] = _replace(out['android/app/AlertDialog.java'],
         'public AlertDialog show(){return new AlertDialog();}',
         'public AlertDialog show(){shown++;return new AlertDialog();} public static int shown;')
-    out['org/s2arm/android/GameActivity.java'] = _replace(out['org/s2arm/android/GameActivity.java'],
+    out['com/hrids/android/GameActivity.java'] = _replace(out['com/hrids/android/GameActivity.java'],
         'public static int runningPid(Context c){return 0;}', 'public static int pid; public static int runningPid(Context c){return pid;}')
-    out['org/s2arm/android/LastSessionNotice.java'] = '''package org.s2arm.android; import android.content.Context;
+    out['com/hrids/android/LastSessionNotice.java'] = '''package com.hrids.android; import android.content.Context;
  public class LastSessionNotice { static volatile int calls; static volatile long markedAt;
  static String text(Context context,long t){calls++;markedAt=t;return "NOTICE";} }'''
     # 布局检查要拿到根视图（面板与状态区的上下层）
     out['android/app/Activity.java'] = _replace(out['android/app/Activity.java'],
         'public void setContentView(View v){}', 'public View contentView; public void setContentView(View v){contentView=v;}')
-    out['org/s2arm/android/LastSessionProbe.java'] = PROBE
+    out['com/hrids/android/LastSessionProbe.java'] = PROBE
     return out
 
 
-PROBE = r'''package org.s2arm.android;
+PROBE = r'''package com.hrids.android;
 import java.io.*; import java.lang.reflect.*; import java.nio.file.*;
 public class LastSessionProbe {
  static int checks;
@@ -160,7 +160,7 @@ class LastSessionNoticeTest(unittest.TestCase):
                                        str(activity), *sources], capture_output=True, text=True)
             self.assertEqual(compiled.returncode, 0, compiled.stderr)
             return subprocess.run(['java', '-Djava.io.tmpdir=' + str(base), '-cp', str(base / 'classes'),
-                                   'org.s2arm.android.LastSessionProbe', str(base / 'data')],
+                                   'com.hrids.android.LastSessionProbe', str(base / 'data')],
                                   capture_output=True, text=True, timeout=60)
 
     def test_notice_contract(self):

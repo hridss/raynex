@@ -346,7 +346,7 @@
   "export.done.android.reveal_win": "在檔案總管中顯示",
   "export.done.android.howto": "怎麼裝到手機",
   "export.done.android.howto.1": "① 第一次先裝一次通用 Raynex 安卓 App：在手機上打開 GitHub 釋出頁（github.com/jhaizhou-ops/Raynex/releases），下載最新的 Raynex-Android 安裝檔（.apk），點開安裝。系統會問一次「允許安裝不明應用程式」，點允許。有的手機（例如 vivo）還會跳出一頁安全提示，說這個 App「未經安全檢測」：勾選頁面下方的確認框，再點「繼續安裝」。之後每款遊戲都不用再裝 App。",
-  "export.done.android.howto.2": "② 把這兩個檔案拷進手機的「Android/media/org.s2arm.android/放这里导入」資料夾（傳輸線接電腦拷，或用手機的檔案管理員）。",
+  "export.done.android.howto.2": "② 把這兩個檔案拷進手機的「Android/media/com.hrids.android/放这里导入」資料夾（傳輸線接電腦拷，或用手機的檔案管理員）。",
   "export.done.android.howto.3": "③ 打開手機上的 Raynex，會自動匯入，遊戲就出現在遊戲庫裡。",
   "export.done.android.pushedNext": "打開手機上的 Raynex，會自動匯入，遊戲就出現在遊戲庫裡。",
   "export.done.android.download": "打開下載頁",

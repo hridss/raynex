@@ -24,7 +24,7 @@ from core import make_dirs
 
 SOCKET_NAME = "usbmuxd.sock"
 SYSTEM_SOCKET = "/var/run/usbmuxd"
-RULE_NAME = "99-s2arm-usbmuxd.rules"
+RULE_NAME = "99-raynex-usbmuxd.rules"
 APPLE_PRODUCT = re.compile(r"^(?:12[9a][0-9a-f]|8600)$", re.I)   # iPhone / iPad 的 USB 产品号（同 39-usbmuxd.rules）
 
 _ours: str | None = None   # 本进程起的私有 socket；系统守护接管时只清掉自己设的那条环境变量
