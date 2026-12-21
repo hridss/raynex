@@ -33,15 +33,15 @@ Every highlight on the README has a section here: what it claims, the number, ho
 
 ## AI at the wheel
 
-**Claim**: the Mac and Windows launchers expose the `s2armctl` control interface; an AI can import, build, install and read progress and errors, with every step visible in the window; a self-check, self-fix and feedback toolkit comes with it; a full recording shows an AI diagnosing and fixing a real problem.
+**Claim**: the Mac and Windows launchers expose the `raynexctl` control interface; an AI can import, build, install and read progress and errors, with every step visible in the window; a self-check, self-fix and feedback toolkit comes with it; a full recording shows an AI diagnosing and fixing a real problem.
 
 **Code**:
 - Control client: `launchers/macos/raynexctl.py`, tests `launchers/macos/Tests/test_raynexctl.py`
-- Operator manual for AI: `launchers/macos/skill/raynex-operator/SKILL.md`. The AI advances with `s2armctl next`, follows the prescription for each error code (retry, rebuild in compatibility mode), and when it cannot fix the problem it creates a diagnostic bundle with `s2armctl diag export` / `diag pull` for the player to file with the problem-report template
+- Operator manual for AI: `launchers/macos/skill/raynex-operator/SKILL.md`. The AI advances with `raynexctl next`, follows the prescription for each error code (retry, rebuild in compatibility mode), and when it cannot fix the problem it creates a diagnostic bundle with `raynexctl diag export` / `diag pull` for the player to file with the problem-report template
 - Developer diagnosis and root-fix skills: `skills/`
 - Self-check and problem-report templates: `.github/ISSUE_TEMPLATE/`
 
-**Recording**: an uncut session of an AI handling a real failure through `s2armctl`, from the error through diagnosis and fix to the game on screen, linked to the matching issue or commit.
+**Recording**: an uncut session of an AI handling a real failure through `raynexctl`, from the error through diagnosis and fix to the game on screen, linked to the matching issue or commit.
 
 ## Tested at scale
 

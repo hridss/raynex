@@ -52,7 +52,7 @@ enum Words {
         "notPlayed": ["zh-Hans": "还没玩过", "zh-Hant": "還沒玩過", "en": "Not played yet", "ja": "未プレイ", "es": "Sin jugar", "fr": "Pas encore joué"],
         "empty": ["zh-Hans": "打开 S2Arm，游戏会显示在这里", "zh-Hant": "打開 S2Arm，遊戲會顯示在這裡", "en": "Open S2Arm to see your games here",
                   "ja": "S2Arm を開くとここにゲームが表示されます", "es": "Abre S2Arm para ver aquí tus juegos", "fr": "Ouvrez S2Arm pour voir vos jeux ici"],
-        "name": ["zh-Hans": "S2Arm 游戏库", "zh-Hant": "S2Arm 遊戲庫", "en": "S2Arm Library", "ja": "S2Arm ライブラリ", "es": "Biblioteca de S2Arm", "fr": "Bibliothèque S2Arm"],
+        "name": ["zh-Hans": "Raynex 游戏库", "zh-Hant": "Raynex 遊戲庫", "en": "Raynex Library", "ja": "Raynex ライブラリ", "es": "Biblioteca de Raynex", "fr": "Bibliothèque Raynex"],
         "desc": ["zh-Hans": "最近玩的游戏和玩得最多的游戏，点封面直接开", "zh-Hant": "最近玩的遊戲和玩得最多的遊戲，點封面直接開",
                  "en": "Your latest and most-played games. Tap a cover to play.", "ja": "最近遊んだゲームとよく遊ぶゲーム。カバーをタップして起動",
                  "es": "Tus juegos más recientes y más jugados. Toca una portada para jugar.", "fr": "Vos jeux récents et les plus joués. Touchez une couverture pour jouer."],
@@ -247,7 +247,7 @@ struct WidgetView: View {
     }
 }
 
-struct S2ArmGamesWidget: Widget {
+struct RaynexGamesWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: WidgetFeed.kind, provider: Provider()) { entry in
             WidgetView(entry: entry).containerBackground(for: .widget) { Color(red: 0.30, green: 0.32, blue: 0.40) }
@@ -259,6 +259,6 @@ struct S2ArmGamesWidget: Widget {
     }
 }
 
-@main struct S2ArmWidgetBundle: WidgetBundle {
-    var body: some Widget { S2ArmGamesWidget() }
+@main struct RaynexWidgetBundle: WidgetBundle {
+    var body: some Widget { RaynexGamesWidget() }
 }

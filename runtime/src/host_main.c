@@ -1,5 +1,5 @@
 // 宿主入口：构造函数预留纯地址窗口 → 装模块 → 按 NPDM 排布局 → 初始化 C# → 游戏主线程初始化 SDK → nnMain；iOS 预热的宿主初始化等 scene 激活。
-// 用法：s2arm-host <模块目录> [模块名…] [-- 游戏参数…]。模块目录是改写器产物（<名>.patched.bin / fixups.tsv / gates.tsv）与 main.npdm 所在处；
+// 用法：raynex-host <模块目录> [模块名…] [-- 游戏参数…]。模块目录是改写器产物（<名>.patched.bin / fixups.tsv / gates.tsv）与 main.npdm 所在处；
 // 模块名缺省 main subsdk0…subsdk9 sdk 中有随行表（.fixups.tsv）的（与 exefs 列举一致；DT_INIT 按逆序跑，见 loader.c）
 // 弱链接[host,ios]：S2A_Init（C# 服务层（S2A.Aot）提供；原生层单独构建没有；链接行按这行放行未定义，runtime/build.mk 自动收）
 // 弱链接[host]：S2A_InitSession（C# 服务层（S2A.Aot）提供；同上）
@@ -377,7 +377,7 @@ static int host_run(int argc, char **argv) {
     // iOS：模块映像在外置镜像包（启动上下文 images，loader.c ext_pack），随行表与 main.npdm 在启动上下文的模块目录（单款兼容 = 可执行文件同目录）
     const char *dir = lc->module_dir; int n = 0, i = argc;
 #else
-    if (argc < 2) die("用法：s2arm-host <模块目录> [模块名…] [-- 游戏参数…]");
+    if (argc < 2) die("用法：raynex-host <模块目录> [模块名…] [-- 游戏参数…]");
     const char *dir = argv[1]; int n = 0, i = 2;
 #endif
     const char **names = calloc((size_t)argc + 12, sizeof *names);   // 命令行模块名（≤ argc 个）或缺省 main / subsdk0–9 / sdk 12 个

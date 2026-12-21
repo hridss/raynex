@@ -164,7 +164,7 @@ def main():
                        "--build-route-probe", str(Path(temporary) / "out"), "--data-root=" + str(Path(temporary) / "data")], env)
             if "✓ 出包页打开哪一款" not in out.stdout:
                 raise RuntimeError("build route probe did not report success")
-        # 控制口 /dismiss（s2armctl dismiss）关得掉新功能大窗 / 更新弹窗（UI.Snapshots/DismissProbe.cs）
+        # 控制口 /dismiss（raynexctl dismiss）关得掉新功能大窗 / 更新弹窗（UI.Snapshots/DismissProbe.cs）
         with tempfile.TemporaryDirectory(prefix="s2arm-dismiss-probe-") as temporary:
             out = run([dotnet, "run", "--project", str(probe), "--no-build", "--configuration", "Release", "--",
                        "--dismiss-probe", str(Path(temporary) / "out"), "--data-root=" + str(Path(temporary) / "data")], env)

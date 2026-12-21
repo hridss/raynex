@@ -164,7 +164,7 @@ typealias Request = ControlRequest
     // AI 开始编译时收起引导页（等同玩家点引导页的「开始编译」），否则引导页一直盖着、玩家看不到编译进度（10-23 AI 第二轮试用）
     private func closeOnboarding() { if store.showOnboarding { store.finishOnboarding(addGames: false) } }
 
-    // 自描述：AI 先 GET /help 就知道能做什么（s2armctl help 打的就是这张表）
+    // 自描述：AI 先 GET /help 就知道能做什么（raynexctl help 打的就是这张表）
     static let endpoints: [[String: String]] = [
         ["GET /state", "当前界面状态：环境检查、密钥、弹出层（overlays：引导页 / 输入映射页 / 提示框，开着时先处理）、游戏列表（id / 能否编译 / 缺什么）、任务（进度、里程碑、diagnostics：错误码 code、summary、suggestion、logPath）"],
         ["GET /targets", "打 iPhone 包的目标设备：当前目标、连着的设备、可选机型、可选系统大版本"],

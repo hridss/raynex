@@ -44,9 +44,9 @@ rt_dll="$rt/art/bin/Runtime.Tests/debug/Runtime.Tests.dll"
 # controllable asset fixture as Runtime.Tests.csproj, without a real APK.
 rt_bin=$(dirname "$rt_dll")
 if [ "$(uname -s)" = Darwin ]; then
-    "${CC:-cc}" -dynamiclib "$repo_dir/graphics/vulkan/runtime/tests/asset_fixture.c" -o "$rt_bin/libs2arm_android.dylib"
+    "${CC:-cc}" -dynamiclib "$repo_dir/graphics/vulkan/runtime/tests/asset_fixture.c" -o "$rt_bin/libraynex_android.dylib"
 else
-    "${CC:-cc}" -shared -fPIC "$repo_dir/graphics/vulkan/runtime/tests/asset_fixture.c" -o "$rt_bin/libs2arm_android.so"
+    "${CC:-cc}" -shared -fPIC "$repo_dir/graphics/vulkan/runtime/tests/asset_fixture.c" -o "$rt_bin/libraynex_android.so"
 fi
 "$dotnet_bin" "$rt_dll"
 

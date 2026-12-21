@@ -6,7 +6,7 @@ namespace S2A.Audio.AAudio
     // a separate C# library finds the already loaded host library by name.
     public static unsafe class AAudioSink
     {
-        private const string Lib = "s2arm_android";
+        private const string Lib = "raynex_android";
 
         public const int FormatI16 = 1;   // pcm_ring.h S2A_PCM_I16
         public const int FormatF32 = 2;   // S2A_PCM_F32

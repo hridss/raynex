@@ -145,7 +145,7 @@ var advisory = EnvironmentReport.Parse("""
 """, 0);
 Check(advisory.Ready && !advisory.Checks[0].Blocking, "signing tool is advisory and does not block");
 Check(report.Checks[1].Blocking, "reports without the field still block on anything not ok");
-// #2591：S2Arm.exe 旁边没有 Engine / Runtime（没完整解压）时，作业起步抛单独的类型，界面据此说「要先解压」；仍是 DirectoryNotFoundException（原有 IOException 捕获照接）。期望手写
+// #2591：Raynex.exe 旁边没有 Engine / Runtime（没完整解压）时，作业起步抛单独的类型，界面据此说「要先解压」；仍是 DirectoryNotFoundException（原有 IOException 捕获照接）。期望手写
 var unzipped = LauncherPaths.Defaults(Path.Combine(Path.GetTempPath(), "s2arm-no-bundle-" + Guid.NewGuid().ToString("N")));
 Exception? startError = null;
 try { EnvironmentProbe.StartInfo(unzipped, Path.Combine(Path.GetTempPath(), "s2arm-req.json")); } catch (Exception e) { startError = e; }

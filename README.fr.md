@@ -110,7 +110,7 @@ Si vous signez vous-même avec AltStore ou un outil semblable : connectez l’iP
 
 ## Une IA peut piloter
 
-Les lanceurs Mac et Windows proposent tous deux une interface de contrôle, `s2armctl` : un assistant IA peut importer des jeux, exporter, installer, suivre la progression et lire les erreurs, et chaque étape est visible dans la fenêtre du lanceur. La boîte à outils d'autodiagnostic, d'autoréparation et de retour qui l'accompagne permet à l'IA de localiser elle-même un problème, de le corriger selon la marche à suivre et, si elle n'y arrive pas, de préparer un paquet de diagnostic que vous n'aurez plus qu'à envoyer. Voyez le compte rendu complet d'une IA qui diagnostique et corrige un vrai problème : [Preuves](docs/validation/EVIDENCE.md#ai-at-the-wheel)
+Les lanceurs Mac et Windows proposent tous deux une interface de contrôle, `raynexctl` : un assistant IA peut importer des jeux, exporter, installer, suivre la progression et lire les erreurs, et chaque étape est visible dans la fenêtre du lanceur. La boîte à outils d'autodiagnostic, d'autoréparation et de retour qui l'accompagne permet à l'IA de localiser elle-même un problème, de le corriger selon la marche à suivre et, si elle n'y arrive pas, de préparer un paquet de diagnostic que vous n'aurez plus qu'à envoyer. Voyez le compte rendu complet d'une IA qui diagnostique et corrige un vrai problème : [Preuves](docs/validation/EVIDENCE.md#ai-at-the-wheel)
 
 ### Laisser une IA le faire pour vous
 
@@ -121,12 +121,12 @@ Envoyez ceci à votre assistant IA (il doit pouvoir exécuter des commandes sur 
 Il avancera pas à pas avec ces commandes, et vous verrez chaque étape dans la fenêtre du lanceur :
 
 ```bash
-/Applications/Raynex.app/Contents/Resources/s2armctl start        # ouvre le lanceur et s'y connecte
-/Applications/Raynex.app/Contents/Resources/s2armctl next         # quoi faire maintenant, qui le fait, et pourquoi
-/Applications/Raynex.app/Contents/Resources/s2armctl diag export ~/Desktop/Raynex-diagnostics.zip   # exporte un paquet de diagnostic s'il n'arrive pas à corriger
+/Applications/Raynex.app/Contents/Resources/raynexctl start        # ouvre le lanceur et s'y connecte
+/Applications/Raynex.app/Contents/Resources/raynexctl next         # quoi faire maintenant, qui le fait, et pourquoi
+/Applications/Raynex.app/Contents/Resources/raynexctl diag export ~/Desktop/Raynex-diagnostics.zip   # exporte un paquet de diagnostic s'il n'arrive pas à corriger
 ```
 
-Pour ce que vous seul pouvez faire (autorisations du système, connexion avec votre identifiant Apple, toucher « Se fier » sur le téléphone), l'IA s'arrête et vous le dit. Sous Windows, utilisez `s2armctl.cmd` dans le dossier du lanceur, avec les mêmes commandes. Windows ne produit que des paquets iPhone / iPad ; pour un problème en jeu, signalez-le depuis le téléphone : touchez le bouton de signalement à droite de la roue dentée, en haut à gauche en jeu, et indiquez quel jeu, ce que vous avez fait et ce que vous avez vu. Le diagnostic est envoyé avec le signalement.
+Pour ce que vous seul pouvez faire (autorisations du système, connexion avec votre identifiant Apple, toucher « Se fier » sur le téléphone), l'IA s'arrête et vous le dit. Sous Windows, utilisez `raynexctl.cmd` dans le dossier du lanceur, avec les mêmes commandes. Windows ne produit que des paquets iPhone / iPad ; pour un problème en jeu, signalez-le depuis le téléphone : touchez le bouton de signalement à droite de la roue dentée, en haut à gauche en jeu, et indiquez quel jeu, ce que vous avez fait et ce que vous avez vu. Le diagnostic est envoyé avec le signalement.
 
 **Un problème en jeu** (graphismes, fréquence d'images, saccades, plantages) ? Envoyez ceci à l'IA :
 

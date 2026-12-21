@@ -34,7 +34,7 @@ R=$T/repo; mkdir -p $R/runtime $R/tools $R/build $T/in; cp "$H/runtime/run_mac.s
 printf 'import sys\nsys.exit(0)\n' > $R/tools/mac_chain_check.py
 echo 'mac_save_prep() { :; }' > $R/tools/mac_save.sh
 printf 'host:\n\t@true\n' > $R/Makefile
-printf '#!/bin/bash\nexec %s %s "$FAKE_MODE" %s 6\n' "$PY" "$T/fake.py" "$T/big.bin" > $R/build/s2arm-host; chmod +x $R/build/s2arm-host
+printf '#!/bin/bash\nexec %s %s "$FAKE_MODE" %s 6\n' "$PY" "$T/fake.py" "$T/big.bin" > $R/build/raynex-host; chmod +x $R/build/raynex-host
 o=$(FAKE_MODE=map S2A_MAC_SLOTS=0 S2A_PY=$PY S2A_MEM_MB=150 S2A_IN=$T/in S2A_SAVE_DIR= bash $R/runtime/run_mac.sh fake $T/d1 20 2>&1); r=$?
 ck "③ 常驻页集超 150 MB 而足迹不超：不被杀、正常收局（rc=${r}）" '[ $r = 0 ] && ! grep -q "超上限" "$T/d1/host.log" && grep -q "收局 rc=0" <<< "$o"'
 o=$(FAKE_MODE=dirty S2A_MAC_SLOTS=0 S2A_PY=$PY S2A_MEM_MB=150 S2A_IN=$T/in S2A_SAVE_DIR= bash $R/runtime/run_mac.sh fake $T/d2 20 2>&1); r=$?

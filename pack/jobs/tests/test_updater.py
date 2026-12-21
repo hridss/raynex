@@ -39,7 +39,7 @@ class Base(unittest.TestCase):
         self.root = Path(self.tmp.name).resolve()
         self.install = self.root / "apps/S2Arm"
         (self.install / "Engine").mkdir(parents=True)
-        (self.install / "S2Arm.exe").write_text("old")
+        (self.install / "Raynex.exe").write_text("old")
         self.private = self.root / "data"
         for name, body in (("DefaultLibrary/games/a/cover.jpg", "game"), ("keys/prod.keys", "k"), ("saves/backup.zip", "save"), ("jobs/t.json", "{}"), ("cache/x", "c")):
             path = self.private / name
@@ -48,7 +48,7 @@ class Base(unittest.TestCase):
         (self.private / "updates").mkdir()
         self.staged = self.root / "staged"
         (self.staged / "Engine").mkdir(parents=True)
-        (self.staged / "S2Arm.exe").write_text("new")
+        (self.staged / "Raynex.exe").write_text("new")
         # 查版本缓存放进本用例的临时目录、缺省不用（各用例会改发布内容）；测缓存的用例自己打开
         for name, value in (("latest_cache", lambda platform, current: self.root / "latest-cache.json"), ("LATEST_TTL", 0)):
             p = patch.object(updater, name, value); p.start(); self.addCleanup(p.stop)
@@ -797,13 +797,13 @@ class LegacyCleanupTests(unittest.TestCase):
         """期望手写：Mac Raynex.app/Contents/Resources/Engine/pack/jobs/updater.py → Raynex.app；Windows <装>/Engine/pack/jobs/updater.py → <装>；源码树 → None"""
         with tempfile.TemporaryDirectory() as d:
             mac = Path(d) / "Applications/Raynex.app"; (mac / "Contents/Resources/Engine/pack/jobs").mkdir(parents=True); (mac / "Contents/Info.plist").write_text("x")
-            win = Path(d) / "Programs/S2Arm"; (win / "Engine/pack/jobs").mkdir(parents=True); (win / "S2Arm.exe").write_text("x")
+            win = Path(d) / "Programs/S2Arm"; (win / "Engine/pack/jobs").mkdir(parents=True); (win / "Raynex.exe").write_text("x")
             self.assertEqual(updater.install_dir(mac / "Contents/Resources/Engine/pack/jobs/updater.py"), mac.resolve())
             self.assertEqual(updater.install_dir(win / "Engine/pack/jobs/updater.py"), win.resolve())
             self.assertIsNone(updater.install_dir())   # 本文件在源码树 pack/jobs/ 下
 
     def _engine(self, d, ident, listed, extra, removed=None):
-        inst = Path(d) / "Programs/S2Arm"; eng = inst / "Engine"; eng.mkdir(parents=True); (inst / "S2Arm.exe").write_text("x")
+        inst = Path(d) / "Programs/S2Arm"; eng = inst / "Engine"; eng.mkdir(parents=True); (inst / "Raynex.exe").write_text("x")
         for rel in listed + extra:
             f = eng / rel.replace("\\", "/"); f.parent.mkdir(parents=True, exist_ok=True); f.write_text("x")
         manifest = {"schema": 1, "id": ident, "files": {k: [1, "0" * 64] for k in listed}}
@@ -869,10 +869,10 @@ class LegacyCleanupTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             inst = self._engine(d, "a" * 64, ["a.txt"], ["b.txt"])
             eng = inst / "Engine"; log = Path(d) / "logs/update.log"
-            (inst / "S2Arm.exe").unlink()
+            (inst / "Raynex.exe").unlink()
             self.assertEqual(updater.sweep_engine_strays(d, inst), [])
             self.assertFalse(log.exists())
-            (inst / "S2Arm.exe").write_text("x")
+            (inst / "Raynex.exe").write_text("x")
             (eng / "engine.json").unlink()
             ok = {"id": "a" * 64, "files": {"a.txt": [1, "0"]}}
             bad = [None, "{", json.dumps({"id": "a" * 64}), json.dumps(dict(ok, files={})), json.dumps({"files": ok["files"]}), "[]",
@@ -893,7 +893,7 @@ class LegacyCleanupTests(unittest.TestCase):
             self.assertEqual(updater.sweep_engine_strays(d), [])   # 源码树：认不出安装目录
 
     def _leftovers(self, d):
-        inst = Path(d) / "Programs/S2Arm"; (inst / "Engine").mkdir(parents=True); (inst / "S2Arm.exe").write_text("x")
+        inst = Path(d) / "Programs/S2Arm"; (inst / "Engine").mkdir(parents=True); (inst / "Raynex.exe").write_text("x")
         old = Path(d) / "Programs/S2Arm.s2arm-old"; (old / "Runtime/python").mkdir(parents=True); (old / "Runtime/python/python.exe").write_bytes(b"x" * 2 * 1048576)
         (Path(d) / "Programs/S2Arm.s2arm-bad").mkdir(); (Path(d) / "Programs/S2Arm.s2arm-new/Engine").mkdir(parents=True)
         for keep in ("S2Arm.backup", "Other.s2arm-old", "S2Arm.s2arm-old.txt"):
@@ -957,7 +957,7 @@ class LegacyCleanupTests(unittest.TestCase):
     def test_half_deleted_in_use_kept_and_resumed_one_logged(self):
         """期望手写：上次删到一半的 .deleting 有进程在用 → 不动；没人用 → 删掉并记一行「上次没删完」"""
         with tempfile.TemporaryDirectory() as d:
-            inst = Path(d) / "Programs/S2Arm"; (inst / "Engine").mkdir(parents=True); (inst / "S2Arm.exe").write_text("x")
+            inst = Path(d) / "Programs/S2Arm"; (inst / "Engine").mkdir(parents=True); (inst / "Raynex.exe").write_text("x")
             half = Path(d) / "Programs/S2Arm.s2arm-old.deleting"; (half / "Runtime").mkdir(parents=True)
             self.assertEqual(updater.sweep_install_leftovers(d, inst, in_use=lambda f: True), [])
             self.assertTrue(half.is_dir())
@@ -967,7 +967,7 @@ class LegacyCleanupTests(unittest.TestCase):
     def test_no_leftovers_does_not_read_process_table(self):
         """绝大多数启动没有残骸：期望手写，不起进程表（running_executables 一次都不调）"""
         with tempfile.TemporaryDirectory() as d:
-            inst = Path(d) / "Programs/S2Arm"; (inst / "Engine").mkdir(parents=True); (inst / "S2Arm.exe").write_text("x")
+            inst = Path(d) / "Programs/S2Arm"; (inst / "Engine").mkdir(parents=True); (inst / "Raynex.exe").write_text("x")
             with unittest.mock.patch.object(updater, "running_executables", side_effect=AssertionError("不该读进程表")):
                 self.assertEqual(updater.sweep_install_leftovers(d, inst), [])
 

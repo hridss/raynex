@@ -282,7 +282,7 @@ public static class PackCases
             check(slots.Contains("CloseWaitLimit = TimeSpan.FromSeconds(20)") && slots.Contains("closeAnyway = true"),
                 "close: waiting for jobs is capped well under the installer's 90 s, then the window closes anyway");
         }
-        // 更新装完拉起不靠当前目录（NetSparkle 脚本 cd 不带 /d，装在非系统盘时相对的 S2Arm.exe 找不到、静默不拉起）：可执行文件给绝对路径、前缀 cd /d
+        // 更新装完拉起不靠当前目录（NetSparkle 脚本 cd 不带 /d，装在非系统盘时相对的 Raynex.exe 找不到、静默不拉起）：可执行文件给绝对路径、前缀 cd /d
         {
             var upd = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "AppSource", "UpdateFlow.cs"));
             check(upd.Contains("RestartExecutableName = Path.Combine(InstallDir,") && upd.Contains("RelaunchAfterUpdateCommandPrefix = $\"cd /d"),

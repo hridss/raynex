@@ -4,14 +4,14 @@ using System.Text;
 
 namespace S2A.Android.Aot
 {
-    // Single-library build only (NativeLib=Static, linked into libs2arm_android.so):
+    // Single-library build only (NativeLib=Static, linked into libraynex_android.so):
     // the service layer's native imports bind with DirectPInvoke at link time, as on
     // iOS, instead of a main-program lookup that cannot see app libraries on Android.
     public static unsafe class AndroidSelfTest
     {
         // This composition owns the app DSO, not app_process. NativeAOT and the
         // function pointers it publishes have process lifetime; never Free it.
-        private static readonly Lazy<nint> _nativeOwner = new(() => NativeLibrary.Load("libs2arm_android.so"));
+        private static readonly Lazy<nint> _nativeOwner = new(() => NativeLibrary.Load("libraynex_android.so"));
 
         [UnmanagedCallersOnly(EntryPoint = "s2a_android_cs_selftest")]
         public static int Run(byte* buffer, int length)

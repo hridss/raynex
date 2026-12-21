@@ -152,7 +152,7 @@ class Sizes(JobCase):
 
     def test_overview(self):
         L, P, W = self.c.library, self.c.private, self.c.work_root
-        write(L / "hosts" / "mac" / "abc" / "S2ArmGame.app" / "h.bin", 2 * MIB)
+        write(L / "hosts" / "mac" / "abc" / "RaynexGame.app" / "h.bin", 2 * MIB)
         write(P / "engines" / "e1" / "x.bin", 1 * MIB)                 # 引擎副本旧位置也算进 hosts
         write(L / "Raynex.ipa", 3 * MIB)
         write(W / "cache" / "air" / "a.bin", 1 * MIB)

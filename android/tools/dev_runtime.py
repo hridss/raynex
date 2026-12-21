@@ -5,8 +5,8 @@ manifest generator and the pusher. A development run is no reading and no formal
   dev_runtime.py manifest --lib <stripped .so> --apk <app-debug.apk> --out <dir>
                           [--aot-host linux-arm64|linux-x64] [--ilc Release|Debug]
       Checks the library the way the app does (AArch64 ELF64, 16 KB LOAD segments, DT_SONAME
-      libs2arm_android.so) and that it carries this tree's JNI ABI (native/jni_abi.py), then writes
-      <out>/libs2arm_android.so and <out>/dev-runtime.json: libSha256, baseApkSha256 (the APK the
+      libraynex_android.so) and that it carries this tree's JNI ABI (native/jni_abi.py), then writes
+      <out>/libraynex_android.so and <out>/dev-runtime.json: libSha256, baseApkSha256 (the APK the
       library is bound to: install exactly that one), sourceCommit (HEAD, 40 hex), sourceTree /
       dirty / diffSha256 (the working tree as git sees it, untracked files included).
 
@@ -55,7 +55,7 @@ REPO = ANDROID.parents[0]
 ACTIVITY = "com.hrids.android.MainActivity"
 LIBRARY_ACTIVITY = "com.hrids.android.LibraryActivity"
 DEBUG_GATE = "debug.s2a.debug_env"
-SONAME = b"libs2arm_android.so"
+SONAME = b"libraynex_android.so"
 SHA = re.compile(r"[0-9a-f]{64}")
 EXTRA = re.compile(r"s2arm\.[a-z0-9_]+(=[A-Za-z0-9._-]+)?")
 
@@ -102,7 +102,7 @@ def elf_problem(path):
     for offset, address, filesz in loads:
         if 0 <= strtab - address < filesz:
             start = offset + strtab - address + soname
-            return None if data[start:start + len(SONAME) + 1] == SONAME + b"\0" else "DT_SONAME is not libs2arm_android.so"
+            return None if data[start:start + len(SONAME) + 1] == SONAME + b"\0" else "DT_SONAME is not libraynex_android.so"
     return "DT_SONAME is outside the LOAD segments"
 
 
@@ -142,8 +142,8 @@ def manifest(args):
     if abi.encode() not in lib.read_bytes():
         raise Refuse(f"{lib} does not carry this tree's JNI ABI {abi[:12]}… (built from other Java native declarations)")
     out.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(lib, out / "libs2arm_android.so")
-    doc = {"libSha256": sha256(out / "libs2arm_android.so"), "baseApkSha256": sha256(apk), **source_identity(),
+    shutil.copyfile(lib, out / "libraynex_android.so")
+    doc = {"libSha256": sha256(out / "libraynex_android.so"), "baseApkSha256": sha256(apk), **source_identity(),
            "ilcConfig": args.ilc, "aotHost": args.aot_host, "jniAbi": abi,
            "builtAt": datetime.datetime.now(datetime.timezone.utc).isoformat()}
     (out / "dev-runtime.json").write_text(json.dumps(doc, indent=1) + "\n")
@@ -181,9 +181,9 @@ class Device:
 
 def push(args):
     lib_dir = Path(args.lib_dir).resolve()
-    lib, manifest_path = lib_dir / "libs2arm_android.so", lib_dir / "dev-runtime.json"
+    lib, manifest_path = lib_dir / "libraynex_android.so", lib_dir / "dev-runtime.json"
     if not lib.is_file() or not manifest_path.is_file():
-        raise Refuse(f"{lib_dir} lacks libs2arm_android.so or dev-runtime.json (make them with: dev_runtime.py manifest)")
+        raise Refuse(f"{lib_dir} lacks libraynex_android.so or dev-runtime.json (make them with: dev_runtime.py manifest)")
     doc = json.loads(manifest_path.read_text())
     sha = sha256(lib)
     if sha != doc.get("libSha256"):
@@ -224,12 +224,12 @@ def push(args):
         clean = (f'for x in files/dev-runtime/*; do [ "$x" = {shlex.quote(target)} ] || '
                  '{ chmod -R u+w "$x"; rm -rf "$x"; }; done; ' if args.clean else "")
         d.run_as(pkg, clean + f"mkdir -p {target} && chmod u+w {target} && "
-                 f"rm -f {target}/libs2arm_android.so {target}/dev-runtime.json && "
-                 f"cp {tmp_lib} {target}/libs2arm_android.so.tmp && mv {target}/libs2arm_android.so.tmp {target}/libs2arm_android.so && "
-                 f"cp {tmp_json} {target}/dev-runtime.json && chmod 0444 {target}/libs2arm_android.so {target}/dev-runtime.json && "
+                 f"rm -f {target}/libraynex_android.so {target}/dev-runtime.json && "
+                 f"cp {tmp_lib} {target}/libraynex_android.so.tmp && mv {target}/libraynex_android.so.tmp {target}/libraynex_android.so && "
+                 f"cp {tmp_json} {target}/dev-runtime.json && chmod 0444 {target}/libraynex_android.so {target}/dev-runtime.json && "
                  f"chmod 0555 {target}")
         d.shell(f"rm -f {tmp_lib} {tmp_json}")
-        on_device = d.run_as(pkg, f"sha256sum {target}/libs2arm_android.so").split()[0]
+        on_device = d.run_as(pkg, f"sha256sum {target}/libraynex_android.so").split()[0]
         receipt["push_seconds"] = round(time.monotonic() - start, 2)
         if on_device != sha:
             raise Refuse(f"library on the device has SHA {on_device[:12]}, not {sha[:12]}")

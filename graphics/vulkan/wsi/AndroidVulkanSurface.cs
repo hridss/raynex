@@ -16,7 +16,7 @@ namespace S2Arm.Backends.Vulkan.Wsi;
 
 public sealed unsafe class AndroidVulkanSurface
 {
-    [DllImport("s2arm_android")]
+    [DllImport("raynex_android")]
     private static extern int s2a_android_qa_no_present_fence();
 
     private readonly nint _leaseApi;

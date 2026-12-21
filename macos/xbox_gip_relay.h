@@ -2,10 +2,10 @@
 // Copyright 2026 S2Arm contributors
 // Xbox 有线手柄 GIP 协议纯函数与启动器 → 游戏宿主本机中继协议。
 //   起因：macOS 下 Chromium 系浏览器（Chrome / 115Browser / Electron 应用等）自带的 XboxDataFetcherMac
-//   会对有线 Xbox USB 设备调用 USBDeviceOpen 拿走 UsbExclusiveOwner；若由每次开局起停的 s2arm-host
+//   会对有线 Xbox USB 设备调用 USBDeviceOpen 拿走 UsbExclusiveOwner；若由每次开局起停的 raynex-host
 //   持有设备，切换游戏释放 USB 的空档会被浏览器抢占导致下一局手柄完全无响应。
 //   由常驻的 Raynex.app 启动器独占持有 USB 设备并持续唤醒 / 读 GIP 报文，通过本机 Unix 域套接字把状态
-//   转给当前运行的 s2arm-host；切换游戏不释放 USB，浏览器无法插队。
+//   转给当前运行的 raynex-host；切换游戏不释放 USB，浏览器无法插队。
 #ifndef S2A_MAC_XBOX_GIP_RELAY_H
 #define S2A_MAC_XBOX_GIP_RELAY_H
 

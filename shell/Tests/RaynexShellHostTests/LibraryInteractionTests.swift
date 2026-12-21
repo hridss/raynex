@@ -13,7 +13,7 @@ import SwiftUI
     let suite = "s2a.test.order.\(UUID().uuidString)"
     let defaults = try #require(UserDefaults(suiteName: suite))
     defer { defaults.removePersistentDomain(forName: suite) }
-    let stores = S2ArmGameSettings.Stores(game: { _ in nil }, app: defaults)
+    let stores = RaynexGameSettings.Stores(game: { _ in nil }, app: defaults)
     let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     let tiles = (1...4).map { GameTile(id: String(format: "%016X", $0), title: "Game \($0)") }
     let ids = tiles.map(\.id)
@@ -62,7 +62,7 @@ import SwiftUI
     let defaults = try #require(UserDefaults(suiteName: suite))
     defer { defaults.removePersistentDomain(forName: suite) }
     let tiles = (1...5).map { GameTile(id: "\($0)", title: "Game \($0)") }
-    let stores = S2ArmGameSettings.Stores(game: { _ in nil }, app: defaults)
+    let stores = RaynexGameSettings.Stores(game: { _ in nil }, app: defaults)
     func model() -> RaynexShellHostModel {
         RaynexShellHostModel(catalogue: Catalogue(tiles: tiles, problems: []), stores: stores,
                            installState: { _ in 1 })

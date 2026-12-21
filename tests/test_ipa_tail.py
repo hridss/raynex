@@ -153,7 +153,7 @@ class Tail(unittest.TestCase):
 
     def test_plist_write(self):
         app = self.t / "Raynex.app"; app.mkdir(); (app / "S2Arm").write_bytes(b"x")
-        with open(app / "Info.plist", "wb") as f: plistlib.dump({"CFBundleExecutable": "S2Arm", "KeepBoolean": True, "S2APsoTarget": "old"}, f)
+        with open(app / "Info.plist", "wb") as f: plistlib.dump({"CFBundleExecutable": "Raynex", "KeepBoolean": True, "S2APsoTarget": "old"}, f)
         d = self.mk("pt2", {"shaders/gal_pso.applegpu_g18p.ios27.0.bin": b""})
         for k, v in (("S2ABuildID", "c1-abcdef12"), ("S2APsoTarget", ipa_tail.pso_target(d))):
             subprocess.run([sys.executable, str(ROOT / "pack/app_bundle.py"), "update_metadata", str(app), "--set", f"{k}={v}"], check=True)

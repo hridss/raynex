@@ -7,10 +7,10 @@ namespace S2A.Android.Aot
 {
     internal static unsafe class AndroidScreenshotEncoder
     {
-        [DllImport("s2arm_android", EntryPoint = "s2a_android_encode_jpeg")]
+        [DllImport("raynex_android", EntryPoint = "s2a_android_encode_jpeg")]
         private static extern int EncodeNative(byte* rgba, ulong bytes, int width, int height, int quality,
             out nint jpeg, out ulong length);
-        [DllImport("s2arm_android", EntryPoint = "s2a_android_free_jpeg")]
+        [DllImport("raynex_android", EntryPoint = "s2a_android_free_jpeg")]
         private static extern void FreeNative(nint jpeg);
 
         internal static byte[] Encode(ReadOnlySpan<byte> rgba, int width, int height, int quality)

@@ -33,7 +33,7 @@ def provider_elf(build_id=b"A" * 20):
 
 def write_provider_apk(path, provider):
     with zipfile.ZipFile(path, 'w') as z:
-        z.writestr('lib/arm64-v8a/libs2arm_android.so', provider)
+        z.writestr('lib/arm64-v8a/libraynex_android.so', provider)
 
 
 # 出包版本（12-03）：这些用例换了假仓库根、全局替身 subprocess.run，packed_by 去跑 git 拿不到结果；版本号算法由 pack/jobs 的单测管，这里给固定值
@@ -576,7 +576,7 @@ class AndroidDeliveryTest(unittest.TestCase):
     def test_provider_report_requires_current_game_link_and_matching_binary(self):
         repo = self.base / 'repo'; report = repo / 'android/app/.cxx/core-link-Debug.json'
         report.parent.mkdir(parents=True, exist_ok=True)
-        native = repo / 'android/app/build/libs2arm_android.so'
+        native = repo / 'android/app/build/libraynex_android.so'
         native.parent.mkdir(parents=True); native.write_bytes(provider_elf())
         write_provider_apk(self.apk, provider_elf())
         doc = dict(provider_role='game', provider_link_complete=True,
@@ -594,7 +594,7 @@ class AndroidDeliveryTest(unittest.TestCase):
     def test_host_provider_report_stays_inside_export_and_checks_hash(self):
         repo = self.base / 'repo'; report = repo / 'android/app/.cxx/core-link-Debug.json'
         report.parent.mkdir(parents=True, exist_ok=True)
-        native = repo / 'android/app/build/libs2arm_android.so'
+        native = repo / 'android/app/build/libraynex_android.so'
         native.parent.mkdir(parents=True); native.write_bytes(provider_elf())
         write_provider_apk(self.apk, provider_elf())
         doc = dict(provider_role='game', provider_link_complete=True,
@@ -610,7 +610,7 @@ class AndroidDeliveryTest(unittest.TestCase):
 
     def test_apk_provider_build_id_rejects_replacement_and_missing(self):
         repo = self.base / 'repo'
-        native = repo / 'android/app/build/libs2arm_android.so'
+        native = repo / 'android/app/build/libraynex_android.so'
         native.parent.mkdir(parents=True); native.write_bytes(provider_elf())
         report = repo / 'android/app/.cxx/core-link-Debug.json'
         report.parent.mkdir(parents=True, exist_ok=True)
@@ -653,20 +653,20 @@ class AndroidDeliveryTest(unittest.TestCase):
         tree = self.base / 'vtree'
         fresh = tree / 'android/app/.cxx/RelWithDebInfo/x/arm64-v8a/compile_commands.json'
         stale = tree / 'android/app/.cxx/Debug/old/arm64-v8a/compile_commands.json'
-        for path, cmd in ((fresh, 'clang -O2 -g -DNDEBUG -c bridge.cpp -o CMakeFiles/s2arm_android.dir/native/bridge.cpp.o'),
-                          (stale, 'clang -g -c memory.c -o CMakeFiles/s2arm_android_memory.dir/native/memory.c.o')):
+        for path, cmd in ((fresh, 'clang -O2 -g -DNDEBUG -c bridge.cpp -o CMakeFiles/raynex_android.dir/native/bridge.cpp.o'),
+                          (stale, 'clang -g -c memory.c -o CMakeFiles/raynex_android_memory.dir/native/memory.c.o')):
             path.parent.mkdir(parents=True)
             path.write_text(json.dumps([dict(file=str(tree / 'android/native/x.c'), command=cmd)]))
         os.utime(stale, ns=(1, 1))
         asm = tree / 'android/app/.cxx/RelWithDebInfo/y/arm64-v8a/compile_commands.json'
         asm.parent.mkdir(parents=True)   # 汇编源不吃 -O，不算未优化
         asm.write_text(json.dumps([dict(file=str(tree / 'android/native/selftest_gate.S'),
-            command='clang -g -c selftest_gate.S -o CMakeFiles/s2arm_android.dir/native/selftest_gate.S.o')]))
+            command='clang -g -c selftest_gate.S -o CMakeFiles/raynex_android.dir/native/selftest_gate.S.o')]))
         mod.verify_native_optimized(tree, 'release', start_ns=10)
         with self.assertRaisesRegex(ValueError, '未按优化编译'):
             mod.verify_native_optimized(tree, 'release')   # 不按时刻过滤就会扫到它：反证过滤真在起作用
         fresh.write_text(json.dumps([dict(file=str(tree / 'android/native/x.c'),
-            command='clang -O3 -c bridge.cpp -o CMakeFiles/s2arm_android.dir/native/bridge.cpp.o')]))
+            command='clang -O3 -c bridge.cpp -o CMakeFiles/raynex_android.dir/native/bridge.cpp.o')]))
         with self.assertRaisesRegex(ValueError, '没带 -DNDEBUG'):
             mod.verify_native_optimized(tree, 'release', start_ns=10)
 

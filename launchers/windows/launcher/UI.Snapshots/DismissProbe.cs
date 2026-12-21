@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 S2Arm contributors
-// 控制口 /dismiss（s2armctl dismiss「关掉提示框」）关得掉弹窗：全新窗口，经真实入口 HandleControl 发 POST /dismiss。期望手写：
+// 控制口 /dismiss（raynexctl dismiss「关掉提示框」）关得掉弹窗：全新窗口，经真实入口 HandleControl 发 POST /dismiss。期望手写：
 //   ① 新功能大窗开着 → 关掉（updatePopup 为空、不再是大窗）；② 更新弹窗开着 → 关掉；③ 只有导入报错 → 报错清空（原有行为）。
 // 负对照：/dismiss 只清报错、不碰弹窗（修前），① ② 不通。调用方核退出码 0 和末行「✓」。
 using System.Reflection;

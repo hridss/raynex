@@ -14,7 +14,7 @@ description: 在 Windows 主机上出 Android APK：诊断包（Windows 原生�
 | 启动器 / 诊断 / 无联机 | `diagnostic`（默认） | 可以，见第 6 节 | 可以 |
 | 玩游戏、在线联机（Nextendo / NEX / LDN） | `game` + `S2A_CS_SERVICES=static` | **不行**：CMake 在 `core-link/CoreLink.cmake` 报红，`cs/build.sh` 的平台分支也只认 `Linux-x86_64` / `Darwin-arm64` | 可以，见第 1–5 节 |
 
-判据：联机核心在 `services/S2A.Services/Online` 与 `compat/patches/20261208-2015-nextendo-online.patch`，随 NativeAOT 服务层（`libs2a_cs.a`）静态链接进 `libs2arm_android.so`。`S2ARM_ANDROID_CS_SERVICES=0`（默认）时服务层根本不进包，设置页 UI 在、游戏内联机不生效。
+判据：联机核心在 `services/S2A.Services/Online` 与 `compat/patches/20261208-2015-nextendo-online.patch`，随 NativeAOT 服务层（`libs2a_cs.a`）静态链接进 `libraynex_android.so`。`S2ARM_ANDROID_CS_SERVICES=0`（默认）时服务层根本不进包，设置页 UI 在、游戏内联机不生效。
 
 ## 1. WSL 环境（一次性）
 
@@ -204,10 +204,10 @@ game 包还要核对「确实是 game + 静态服务层」：
 grep -E "^S2A_ANDROID_NATIVE_MODE|^S2A_CS_SERVICES" \
   android/app/.cxx/Debug/*/arm64-v8a/CMakeCache.txt     # 期望 game / static
 unzip -l <apk> | grep -E "libssl.so|libcrypto.so"        # 服务层 crypto 运行时
-unzip -p <apk> lib/arm64-v8a/libs2arm_android.so | grep -a -c Nextendo   # 非 0
+unzip -p <apk> lib/arm64-v8a/libraynex_android.so | grep -a -c Nextendo   # 非 0
 ```
 
-参考读数（诊断包 → game 包）：`libs2arm_android.so` 从 4.7 MB 变为约 52.9 MB，APK 从 9.2 MB 变为约 63.5 MB。
+参考读数（诊断包 → game 包）：`libraynex_android.so` 从 4.7 MB 变为约 52.9 MB，APK 从 9.2 MB 变为约 63.5 MB。
 
 ## 6. Windows 原生诊断包（不带联机）
 

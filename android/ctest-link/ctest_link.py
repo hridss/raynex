@@ -22,7 +22,7 @@
 另做路由自检（--route-hook）：编译实际读到的仓库文件（ninja 依赖记录 + CMake 重跑依赖）都要被钩子文件头「# 门禁路由：」覆盖，
 漏了打【红】，免得新链进来的共用文件改了却不触发本核对。
 
---parts apk：安卓单库 libs2arm_android.so（APK 里那个库）同一套真编真链。起因 #1086：共享前端 hle_nvn.c 每帧调用
+--parts apk：安卓单库 libraynex_android.so（APK 里那个库）同一套真编真链。起因 #1086：共享前端 hle_nvn.c 每帧调用
 nvn_be_tex_tick，只有 Apple 后端有定义，单库缺符号；core-link/link_symbols.py 的 -z defs 真链只在合入后层，合入前没拦住。
   1. 用 NDK 自带的 build/cmake/android.toolchain.cmake（与 Gradle 同一工具链、arm64-v8a、android-34 = App 原生编译目标（ANDROID_PLATFORM）、Debug）按
      android/CMakeLists.txt 的 if(ANDROID) 分支配置，APK_CONFIGS 三种组合各配一次：诊断 / 游戏 × nvk 后端
@@ -30,7 +30,7 @@ nvn_be_tex_tick，只有 Apple 后端有定义，单库缺符号；core-link/lin
      （S2A_CS_SERVICES=0、不带探针，#557）；
   2. NativeAOT 静态服务层（libs2a_cs.a）不编：沿用 link_symbols.py 的 S2A_ANDROID_LINK_PROBE 探针——check_once 从真实
      C# 工程收出 DllImport 入口（探针引用它们）和 [UnmanagedCallersOnly] 导出（探针给空定义），write_probe 写探针；
-  3. 只编 s2arm_android 目标（-Werror、-z defs 都照目标原样，不剥），ld.lld 每个缺的符号打一行【红】，探针引用的缺口
+  3. 只编 raynex_android 目标（-Werror、-z defs 都照目标原样，不剥），ld.lld 每个缺的符号打一行【红】，探针引用的缺口
      改报 C# 引用位置；编译不过也报红。
 单库与真 APK 构建的差别：C# 一侧是探针不是真归档（探针只证明「C# 引用的原生入口有定义、原生引用的 C# 导出存在」，
 不链 NativeAOT 运行时 link.txt 里那些库）；s2a_avc_* 由 libavc 第三方归档提供，探针不引用（合入后层 link_symbols.py
@@ -76,7 +76,7 @@ APK_CONFIGS = (
     # 带探针的配置走静态源集合，没拦住）。game 模式要求 static（CoreLink.cmake），只有诊断有这条路。
     ("diagnostic", "ON", "nvk", "诊断 + nvk · Gradle 缺省（服务层不链入）", False),
 )
-APK_LIB = "libs2arm_android.so"
+APK_LIB = "libraynex_android.so"
 
 
 def die(msg):
@@ -336,7 +336,7 @@ def apk_part(root, project, work, ndk, jobs, cs_project):
             red += 1
             continue
         bdirs.append(bdir)
-        bld = subprocess.run(["ninja", "-C", str(bdir), "-k", "0", "-j", str(jobs), "s2arm_android"],
+        bld = subprocess.run(["ninja", "-C", str(bdir), "-k", "0", "-j", str(jobs), "raynex_android"],
                              capture_output=True, text=True)
         fails = parse_build(bld.stdout + bld.stderr)
         merged = {"undef": [], "compile": [], "other": [], "first": None}
@@ -396,7 +396,7 @@ def ctest_x86_part(root, project, work, base, api, ndk, jobs):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="安卓链接符号核对（NDK 交叉真链接：Linux CTest 目标 + 单库 libs2arm_android.so）")
+    ap = argparse.ArgumentParser(description="安卓链接符号核对（NDK 交叉真链接：Linux CTest 目标 + 单库 libraynex_android.so）")
     ap.add_argument("--root", default=str(HERE.parents[1]), help="仓库根（引用位置按它写相对路径）")
     ap.add_argument("--project", help="CMake 工程目录（缺省 <根>/android）")
     ap.add_argument("--route-hook", help="核编译读到的仓库文件都被这个钩子文件头「# 门禁路由：」覆盖")

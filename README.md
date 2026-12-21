@@ -110,7 +110,7 @@ If you sign the app yourself with AltStore or similar: connect the phone, click 
 
 ## Let an AI drive
 
-Both the Mac and Windows launchers expose a control interface, `s2armctl`. An AI assistant can import games, build, install, follow progress and read errors, and every step shows up in the launcher window. A companion self-check, self-fix and feedback toolkit lets the AI find a problem, apply the documented fix, and, when it cannot, package a diagnostic bundle for you to file. Watch an AI diagnose and fix a real problem end to end: [Evidence](docs/validation/EVIDENCE.md#ai-at-the-wheel)
+Both the Mac and Windows launchers expose a control interface, `raynexctl`. An AI assistant can import games, build, install, follow progress and read errors, and every step shows up in the launcher window. A companion self-check, self-fix and feedback toolkit lets the AI find a problem, apply the documented fix, and, when it cannot, package a diagnostic bundle for you to file. Watch an AI diagnose and fix a real problem end to end: [Evidence](docs/validation/EVIDENCE.md#ai-at-the-wheel)
 
 ### Have an AI do it for you
 
@@ -121,12 +121,12 @@ Send this to your AI assistant (it needs to be able to run commands on your comp
 It moves forward with a few commands, and you can watch every step in the launcher window:
 
 ```bash
-/Applications/Raynex.app/Contents/Resources/s2armctl start        # open and connect to the launcher
-/Applications/Raynex.app/Contents/Resources/s2armctl next         # what to do now, who does it, and why
-/Applications/Raynex.app/Contents/Resources/s2armctl diag export ~/Desktop/Raynex-diagnostics.zip   # export a diagnostic bundle if it cannot fix a problem
+/Applications/Raynex.app/Contents/Resources/raynexctl start        # open and connect to the launcher
+/Applications/Raynex.app/Contents/Resources/raynexctl next         # what to do now, who does it, and why
+/Applications/Raynex.app/Contents/Resources/raynexctl diag export ~/Desktop/Raynex-diagnostics.zip   # export a diagnostic bundle if it cannot fix a problem
 ```
 
-Anything only you can do (system permission prompts, signing in with your Apple ID, tapping Trust on your phone), the AI stops and asks you to do. On Windows, use `s2armctl.cmd` in the launcher folder with the same commands. Windows builds iPhone / iPad packages only, so report problems inside a game from the phone: tap the report button to the right of the gear at the top left in game and say which game, what you did and what you saw. The diagnostic bundle is uploaded with it.
+Anything only you can do (system permission prompts, signing in with your Apple ID, tapping Trust on your phone), the AI stops and asks you to do. On Windows, use `raynexctl.cmd` in the launcher folder with the same commands. Windows builds iPhone / iPad packages only, so report problems inside a game from the phone: tap the report button to the right of the gear at the top left in game and say which game, what you did and what you saw. The diagnostic bundle is uploaded with it.
 
 **Something wrong inside a game** (graphics, frame rate, stutter, crashes)? Send your AI:
 

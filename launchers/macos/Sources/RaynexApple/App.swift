@@ -118,7 +118,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // --control（S2ARM_CONTROL=1）= AI / 测试驱动的实例：照常是普通 App，只是不抢焦点（不调 activate）。
         //   原来按后台辅助应用（.accessory）起：这种 App 永远不算活跃，窗口背景的毛玻璃在屏幕上整片变成浅灰、按钮发暗，
         //   人看着像界面卡了一层蒙层（自签走查 11-19）；AI 起的窗口本来就是给人看的，要和玩家自己打开的一样。
-        //   S2ARM_CONTROL=1 写进本进程环境，作业层据此让测试起局的 s2arm-host 静默崩溃（pack/jobs/core.py env）
+        //   S2ARM_CONTROL=1 写进本进程环境，作业层据此让测试起局的 raynex-host 静默崩溃（pack/jobs/core.py env）
         let args = CommandLine.arguments
         if args.contains("--control") || ProcessInfo.processInfo.environment["S2ARM_CONTROL"] == "1" {
             setenv("S2ARM_CONTROL", "1", 1)

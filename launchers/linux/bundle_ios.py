@@ -54,7 +54,7 @@ def copy_into(source: Path, target: Path, skip: tuple[str, ...] = ()) -> None:
 
 def _launcher_icon(target: Path) -> None:
     """桌面 / 任务栏图标：AppImage 规范认根目录 .DirIcon，桌面菜单认 hicolor 里的 raynex.png；.desktop 的 Icon=raynex 与
-    StartupWMClass=S2Arm 对上窗口的 WM_CLASS（Avalonia 用程序集名）。原先只有根目录一张 Raynex.png，AppImageLauncher 报
+    StartupWMClass=Raynex 对上窗口的 WM_CLASS（Avalonia 用程序集名）。原先只有根目录一张 Raynex.png，AppImageLauncher 报
     「No icons found at usr/share/icons」、装进菜单后是通用图标（12-07 玩家反馈）。"""
     source = ROOT / "launchers/macos/Branding/AppIcon-macOS-1024.png"   # 透明圆角版：Linux 桌面不给图标套形状
     if not source.is_file():
@@ -82,8 +82,8 @@ def _launcher_icon(target: Path) -> None:
         if not made:   # 构建机没有缩放工具：放 1024 那份，桌面自己缩
             out.write_bytes(data)
     (target / "S2Arm.desktop").write_text(
-        "[Desktop Entry]\nType=Application\nName=S2Arm\nComment=S2Arm (Linux x86_64)\nExec=S2Arm\nIcon=raynex\nTerminal=false\n"
-        "Categories=Utility;\nStartupWMClass=S2Arm\n", encoding="utf-8")
+        "[Desktop Entry]\nType=Application\nName=S2Arm\nComment=S2Arm (Linux x86_64)\nExec=Raynex\nIcon=raynex\nTerminal=false\n"
+        "Categories=Utility;\nStartupWMClass=Raynex\n", encoding="utf-8")
 
 
 def shell_id(shell: Path) -> str:
@@ -167,7 +167,7 @@ def main(argv=None) -> int:
     (target / "version.txt").write_text(match[1] + "\n", encoding="ascii")
     for shared in target.glob("*.so"):
         shared.chmod(shared.stat().st_mode | 0o111)
-    for name in ("S2Arm",):
+    for name in ("Raynex",):
         if not (target / name).is_file():
             raise SystemExit(f"error: {target} has no {name} (dotnet publish output)")
 
@@ -282,7 +282,7 @@ def main(argv=None) -> int:
     # 界面进程不 source raynex_env.sh：那里的 LC_ALL=C.UTF-8 会让中文系统首启变英文界面，随包 python 的 PATH 也会漏给界面拉起的外部程序；
     #   作业照旧各自 source（EnvironmentProbe / 作业进程），界面只要知道 Runtime 在哪、能找到一键下载用的 ipsw / 7z
     apprun.write_text('#!/bin/sh\nHERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)\nexport S2A_APPIMAGE_DIR="$HERE"\nexport S2A_UI_RUNTIME="$HERE/Runtime"\n'
-                      'export PATH="$HERE/Runtime/tools:$PATH"\nexec "$HERE/S2Arm" "$@"\n', encoding="utf-8")
+                      'export PATH="$HERE/Runtime/tools:$PATH"\nexec "$HERE/Raynex" "$@"\n', encoding="utf-8")
     apprun.chmod(0o755)
 
     if args.appimage:

@@ -146,15 +146,15 @@ def input_interface(c, executable=None):
     if c.r.get("engineBundle"):
         from embedded import artifact
         try:
-            bundled = artifact(c, "S2ArmGame.app")
+            bundled = artifact(c, "RaynexGame.app")
         except (Failure, OSError):
             bundled = None
         if bundled:
-            candidates.append(Path(bundled) / "Contents/MacOS/s2arm-host")
+            candidates.append(Path(bundled) / "Contents/MacOS/raynex-host")
     cached = c.private / "tools/mac-host"
     if cached.is_dir():
-        candidates += sorted(cached.glob("*/S2ArmGame.app/Contents/MacOS/s2arm-host"), reverse=True)
-    candidates.append(c.engine / "build/s2arm-host")
+        candidates += sorted(cached.glob("*/RaynexGame.app/Contents/MacOS/raynex-host"), reverse=True)
+    candidates.append(c.engine / "build/raynex-host")
     unreadable = False
     for exe in candidates:
         if not exe.is_file():

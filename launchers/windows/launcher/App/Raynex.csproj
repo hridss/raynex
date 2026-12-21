@@ -6,9 +6,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <AssemblyName>S2Arm</AssemblyName>
+    <AssemblyName>Raynex</AssemblyName>
     <ApplicationIcon>Assets/Raynex.ico</ApplicationIcon>
-    <!-- NativeAOT 自包含（v0.5.0 Windows 去 .NET，同 Mac #1135）：玩家机不再带 Runtime\dotnet，S2Arm.exe 是原生可执行文件。
+    <!-- NativeAOT 自包含（v0.5.0 Windows 去 .NET，同 Mac #1135）：玩家机不再带 Runtime\dotnet，Raynex.exe 是原生可执行文件。
          Avalonia 的 Skia / HarfBuzz / ANGLE 原生库（libSkiaSharp.dll、libHarfBuzzSharp.dll、av_libglesv2.dll）在发布目录 exe 旁边，随 exe 一起收进安装目录。
          平台由发版命令给（dotnet publish -r win-x64）；这里不写死 RID，免得引用本工程的 Mac 端测试也去编 Windows 启动壳 -->
     <PublishAot>true</PublishAot>

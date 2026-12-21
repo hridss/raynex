@@ -5,7 +5,7 @@ using System.Text;
 using System.Text.Json;
 using S2Arm.Launcher.Protocol;
 
-// 控制口对 s2armctl 的约定：头 + Content-Length、令牌校验、control.json 的三个字段、/state 走缓存不经处理函数。
+// 控制口对 raynexctl 的约定：头 + Content-Length、令牌校验、control.json 的三个字段、/state 走缓存不经处理函数。
 public static class ControlPortCases
 {
     private static async Task<string> Ask(int port, string raw)
@@ -65,7 +65,7 @@ public static class ControlPortCases
         File.WriteAllText(Path.Combine(jobs, "b.json"), $"{{\"id\":\"b\",\"operation\":\"ipa\",\"state\":\"running\",\"started\":2,\"pid\":{Environment.ProcessId}}}");
         File.WriteAllText(Path.Combine(jobs, "c.json"), "{\"id\":\"c\",\"operation\":\"ipa\",\"state\":\"running\",\"started\":3,\"pid\":2147483646}");
         File.WriteAllText(Path.Combine(jobs, "c.request.json"), "{\"id\":\"x\",\"operation\":\"ipa\"}");
-        // s2armctl delete 等 delete 作业结束（wait_op）：delete 作业要看得见，否则删完了命令还等到超时（v0.5.1 实测）
+        // raynexctl delete 等 delete 作业结束（wait_op）：delete 作业要看得见，否则删完了命令还等到超时（v0.5.1 实测）
         File.WriteAllText(Path.Combine(jobs, "d.json"), "{\"id\":\"d\",\"operation\":\"delete\",\"state\":\"completed\",\"started\":4}");
         // 不再白名单：没登记过的新作业也给出去（以后加作业不用再来改这里）；只挡启动器自己每次刷新都起的只读小作业
         File.WriteAllText(Path.Combine(jobs, "e.json"), "{\"id\":\"e\",\"operation\":\"someFutureJob\",\"state\":\"completed\",\"started\":5}");
@@ -76,7 +76,7 @@ public static class ControlPortCases
         check(ControlJournal.SameStart(133000000000000001, null), "control journal: record without pidStart keeps the pid check");
         var tasks = ControlJournal.Tasks(root);
         check(tasks.Count == 4 && tasks[0].GetProperty("id").GetString() == "b" && tasks[0].GetProperty("state").GetString() == "running", "journal: live job stays running, hidden and request files skipped");
-        check(tasks[2].GetProperty("id").GetString() == "d" && tasks[2].GetProperty("state").GetString() == "completed", "journal: delete job is visible so s2armctl delete returns");
+        check(tasks[2].GetProperty("id").GetString() == "d" && tasks[2].GetProperty("state").GetString() == "completed", "journal: delete job is visible so raynexctl delete returns");
         check(tasks[3].GetProperty("id").GetString() == "e", "journal: an operation nobody listed is still visible (no allow-list to forget)");
         check(tasks.All(t => t.GetProperty("operation").GetString() is not ("catalog" or "storageOverview")), "journal: launcher refresh jobs stay out so real jobs keep the 60-record window");
         check(tasks[1].GetProperty("state").GetString() == "interrupted", "journal: running job with a dead process reads interrupted");

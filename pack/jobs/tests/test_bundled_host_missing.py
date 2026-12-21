@@ -46,7 +46,7 @@ class BundledHostMissing(unittest.TestCase):
     def test_intel_bundle_with_corrupt_host_still_fails(self):
         """Intel App 里真有宿主项却缺文件 = 包坏了，照旧报重装，不能一律吞掉。"""
         engine = self.release_app()
-        (engine / "engine.json").write_text(json.dumps({"files": {"Binaries/S2ArmGame.app/Contents/MacOS/s2arm-host": "00"}}))
+        (engine / "engine.json").write_text(json.dumps({"files": {"Binaries/RaynexGame.app/Contents/MacOS/raynex-host": "00"}}))
         self.c.r["engineBundle"] = str(engine)
         with um.patch.object(self.c, "engine", engine), um.patch.object(core.platform, "machine", return_value="x86_64"):
             with self.assertRaises(Failure):

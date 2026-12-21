@@ -11,7 +11,7 @@ import zipfile
 import xml.etree.ElementTree as ET
 
 ANDROID = pathlib.Path(__file__).resolve().parents[1]
-LIBRARY = 'lib/arm64-v8a/libs2arm_android.so'
+LIBRARY = 'lib/arm64-v8a/libraynex_android.so'
 # The packaged capprobe helper is a required APK entry (verify-apk.py fails
 # without it); every fixture writes a valid stub so the checks under test
 # run against the host library, not a missing-file rejection.

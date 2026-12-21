@@ -1,4 +1,4 @@
-/* managed_test.py 的 s2arm_android 替身：按 S2A_MC_FAKE_MODE 演出 AMediaCodec shim
+/* managed_test.py 的 raynex_android 替身：按 S2A_MC_FAKE_MODE 演出 AMediaCodec shim
  * 的各条路径。不是解码器——只验证 C# 后端的调用/回退行为。
  * 模式：ok（默认，出图写定值）/ noprobe / createfail / decodefail / latefail（第二帧起失败）
  *      / pending（decode 不出图、wait 出图）/ starve（decode 与 wait 都不出图）。 */

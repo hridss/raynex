@@ -61,10 +61,10 @@ for pkg in python3.12 git tar xz bzip2 patch which findutils diffutils ca-certif
 done
 dnf -q install -y ninja-build > /dev/null 2>&1 || dnf -q install -y ninja > /dev/null 2>&1 || true
 git config --global --add safe.directory "*"
-python3.12 launchers/linux/bundle_linux.py "$W/S2Arm" --tzdata "$W/in/tzdata" --fonts "$W/in/fonts" --python "$W/in/python" --zstd "$W/in/zstd-bin/zstd"
+python3.12 launchers/linux/bundle_linux.py "$W/Raynex" --tzdata "$W/in/tzdata" --fonts "$W/in/fonts" --python "$W/in/python" --zstd "$W/in/zstd-bin/zstd"
 ' < /dev/null
 give_back
-[ -x "$W/S2Arm/S2Arm" ] && [ -f "$W/S2Arm/Engine/engine.json" ] || { echo "【红】组装完没有 S2Arm/S2Arm 或 Engine/engine.json"; exit 1; }
+[ -x "$W/Raynex/Raynex" ] && [ -f "$W/S2Arm/Engine/engine.json" ] || { echo "【红】组装完没有 Raynex/Raynex 或 Engine/engine.json"; exit 1; }
 mkdir -p "$(dirname "$OUT_TAR")"; rm -f "$OUT_TAR"
 tar -C "$W" -cf - S2Arm | zstd -q -19 -T0 -o "$OUT_TAR"
 say "🟢 $(du -h "$OUT_TAR" | cut -f1) → $OUT_TAR"

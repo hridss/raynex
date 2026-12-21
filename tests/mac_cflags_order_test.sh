@@ -1,7 +1,7 @@
 #!/bin/bash
 # 顶层 Makefile 的 CFLAGS 次序（12-12）：路径修正用 override CFLAGS += 追加；override 之后普通的 CFLAGS += 一律被 make 忽略。
 #   原先写在 -include */build.mk 之前，launchers/macos/build.mk 的 -fobjc-arc / -DS2A_MAC_FRONTEND=1 / -Iruntime/ns2pro/include 全被吃掉，
-#   发版组包编 Mac 连接助手（S2ArmNS2Connection，MRC 下 __weak）报错、Mac 宿主少了前端开关。
+#   发版组包编 Mac 连接助手（RaynexNS2Connection，MRC 下 __weak）报错、Mac 宿主少了前端开关。
 # 期望（手写）：S2A_MAC_FRONTEND=1、S2A_UNAME=Darwin 时 make -pn 打出的 CFLAGS 同时含 -fobjc-arc、-DS2A_MAC_FRONTEND=1、-Iruntime/ns2pro/include 与 s2a_pathfix；
 #   负对照：把 override 那段挪回 include 之前，前三项必须消失（证明本测真能抓到这类回退）。不真编译、不碰设备。
 # 门禁覆盖：Makefile、tools/pathfix.mk、platform/build.mk、launchers/macos/build.mk

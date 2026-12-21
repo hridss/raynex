@@ -502,7 +502,7 @@ public class MainActivity extends Activity
     }
 
     /**
-     * Loads libs2arm_android.so before anything native runs (NativeBridge.load is the only entry).
+     * Loads libraynex_android.so before anything native runs (NativeBridge.load is the only entry).
      * A launch that names a development runtime gets exactly that one or none: null when loaded,
      * otherwise the reason, and the APK's library is not loaded in its place.
      */

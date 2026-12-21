@@ -35,8 +35,8 @@ def _host_abi():
 
 HOST_ABI = _host_abi()
 TRIAL_OK_SECONDS = 60
-APP = "S2ArmGame.app"
-EXE = APP + "/Contents/MacOS/s2arm-host"
+APP = "RaynexGame.app"
+EXE = APP + "/Contents/MacOS/raynex-host"
 # iPhone 容器（pack/ship_ext.py container）：s2a_catalogue.json 每款记 host_abi / chain，装机时壳变了但兼容的款原样带进新壳（ipa.assemble）。
 #   本字段之前的容器条目按 1 / LEGACY_CHAIN：v0.1.0 起 graphics/nvn/gfx/nvn/dmsh_chain.h 的 DMSH_CHAIN 一直是它（git log v0.1.0.. 该文件无改动）
 LEGACY_CHAIN = "0be3f28548fd"
@@ -477,13 +477,13 @@ def image_compat(image, manifest):
 
 
 LSREGISTER = "/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
-# 系统应用登记里所有 S2ArmGame.app 记录逐条注销（含早已删掉的路径：系统照样给它们出启动台图标）。$1 = lsregister
-FORGET_SCRIPT = ('"$1" -dump 2>/dev/null | grep "path:.*/S2ArmGame\\.app" | sed "s/.*path: *//; s/ (0x[0-9a-f]*)$//" | sort -u'
+# 系统应用登记里所有 RaynexGame.app 记录逐条注销（含早已删掉的路径：系统照样给它们出启动台图标）。$1 = lsregister
+FORGET_SCRIPT = ('"$1" -dump 2>/dev/null | grep "path:.*/RaynexGame\\.app" | sed "s/.*path: *//; s/ (0x[0-9a-f]*)$//" | sort -u'
                  ' | while IFS= read -r p; do "$1" -u "$p" 2>/dev/null; done')
 
 
 def forget_registrations(lsregister=None, wait=False, app=None):
-    """#1126：Mac 宿主是直接执行 Contents/MacOS/s2arm-host 起局的，系统每次起它都会把这个 .app 登记进应用登记库，
+    """#1126：Mac 宿主是直接执行 Contents/MacOS/raynex-host 起局的，系统每次起它都会把这个 .app 登记进应用登记库，
     启动台 / 应用程序里就多出一个灰色「RaynexGame」；引擎更新、换库后旧路径的登记还留着（玩家实测 43 条、34 条指向已删路径）。
     宿主不需要登记（启动器不经启动服务打开它）：每局结束后把全部 RaynexGame.app 登记注销。
     后台脱离进程做（导出整张登记表约 3 秒），不拖慢回游戏库；失败不影响游戏，只是图标还在。wait=True 给单测
@@ -522,7 +522,7 @@ def install_host(c, app, sha=None):
     """把一份 RaynexGame.app 放进 hosts/mac/<摘要>（已有就不动）→ 摘要。sha：调用方已知的摘要前 12 位（内置宿主取 engine.json 清单里的，
     起局不再每次现算 49 MB 的 SHA-256，11-19）；不给才现算"""
     from build import clone_tree
-    sha = sha or digest(Path(app) / "Contents/MacOS/s2arm-host")[:12]
+    sha = sha or digest(Path(app) / "Contents/MacOS/raynex-host")[:12]
     dest = layout.hosts_mac(c) / sha
     if not _same_files(Path(app), dest / APP):   # 已有的一份被外部改过（#304 同类：Info.plist 大小变了）也重放，不只看可执行文件在不在
         temporary = dest.with_name(sha + ".partial")

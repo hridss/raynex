@@ -228,13 +228,13 @@ nonisolated(unsafe) private var lastPlayed = ""
     s2a_shell_set_play_handler(nil, nil)
 }
 
-// 每款游戏的设置行（S2ArmGameSettings，11-07 维护者；11-13 画面 / 社区补丁 / 金手指改由宿主给）：临时偏好 + 宿主桩，期望值手算
+// 每款游戏的设置行（RaynexGameSettings，11-07 维护者；11-13 画面 / 社区补丁 / 金手指改由宿主给）：临时偏好 + 宿主桩，期望值手算
 @MainActor @Test func gameSettingsRows() throws {
     let tag = UUID().uuidString
     let app = try #require(UserDefaults(suiteName: "s2a.test.app." + tag))
     var games: [String: UserDefaults] = [:]
     // 宿主桩：G1 有一条社区补丁、两条金手指（一条写死地址）；G2 没有补丁和金手指、满屏改不动；G3 宿主读不到
-    typealias O = S2ArmGameSettings.Options
+    typealias O = RaynexGameSettings.Options
     var opts: [String: O] = [
         "G1": O(fps: .init(on: true, note: "fps note"), fullscreen: .init(on: false, note: "fs note"),
                 patches: [.init(id: "wsauto:1", title: "Adaptive", note: "Widescreen · verified", on: false)],
@@ -246,7 +246,7 @@ nonisolated(unsafe) private var lastPlayed = ""
         "G6": O(fps: .init(on: true, levels: [.init(value: "0", label: "Auto"), .init(value: "60", label: "60 fps")], pick: "90"), fullscreen: .init(on: false, hidden: true)),
     ]
     var sets: [String] = []
-    let stores = S2ArmGameSettings.Stores(game: { id in
+    let stores = RaynexGameSettings.Stores(game: { id in
         if let d = games[id] { return d }
         let d = UserDefaults(suiteName: "s2a.test.game.\(tag).\(id)"); games[id] = d; return d }, app: app,
         options: { opts[$0] },
@@ -254,66 +254,66 @@ nonisolated(unsafe) private var lastPlayed = ""
     defer { app.removePersistentDomain(forName: "s2a.test.app." + tag); for (id, _) in games { UserDefaults().removePersistentDomain(forName: "s2a.test.game.\(tag).\(id)") } }
     func row(_ s: [SettingSection], _ id: String) -> SettingRow? { s.flatMap(\.rows).first { $0.id == id } }
     // G1：分组顺序 显示 → 画面 → 社区补丁 → 金手指 → 虚拟手柄；值与说明照宿主给的
-    var s = S2ArmGameSettings.sections(for: "G1", stores: stores, state: .init(selected: "default", hasMine: false))
+    var s = RaynexGameSettings.sections(for: "G1", stores: stores, state: .init(selected: "default", hasMine: false))
     #expect(s.map(\.id) == ["s2a.identity", "s2a.picture", "s2a.patches", "s2a.cheats", "s2a.vpad"])
     #expect(row(s, "fps60")?.value == "on" && row(s, "fps60")?.note == "fps note" && row(s, "fullscreen")?.value == "off" && row(s, "fullscreen")?.enabled == true)
     #expect(row(s, "patch.wsauto:1")?.value == "off" && row(s, "cheat.a.txt/Coins")?.note == "fixed" && row(s, "cheat.a.txt/Jump")?.value == "on")
     #expect(row(s, "vpadOpacity")?.value == "100" && row(s, "vpadHoldLock")?.value == "on")
     #expect(row(s, "splitScreen")?.value == "auto" && row(s, "screenOrientation")?.value == "auto")
-    S2ArmGameSettings.apply(id: "G1", setting: "splitScreen", value: "on", stores: stores)
-    S2ArmGameSettings.apply(id: "G1", setting: "screenOrientation", value: "portrait", stores: stores)
-    let sharedScreen = S2ArmGameSettings.sections(for: "G2", stores: stores, state: .init(selected: "default", hasMine: false))
+    RaynexGameSettings.apply(id: "G1", setting: "splitScreen", value: "on", stores: stores)
+    RaynexGameSettings.apply(id: "G1", setting: "screenOrientation", value: "portrait", stores: stores)
+    let sharedScreen = RaynexGameSettings.sections(for: "G2", stores: stores, state: .init(selected: "default", hasMine: false))
     #expect(row(sharedScreen, "splitScreen")?.value == "on" && row(sharedScreen, "screenOrientation")?.value == "portrait")
-    S2ArmGameSettings.apply(id: "G1", setting: "splitScreen", value: "invalid", stores: stores)
+    RaynexGameSettings.apply(id: "G1", setting: "splitScreen", value: "invalid", stores: stores)
     #expect(app.string(forKey: "splitScreen") == "on")
-    #expect(row(S2ArmGameSettings.sections(for: "G1", stores: stores, state: .init(selected: "default", hasMine: false, holdLock: false)), "vpadHoldLock")?.value == "off")
+    #expect(row(RaynexGameSettings.sections(for: "G1", stores: stores, state: .init(selected: "default", hasMine: false, holdLock: false)), "vpadHoldLock")?.value == "off")
     if case .choice(let o) = row(s, "vpadLayout")?.kind { #expect(o.map(\.id) == ["default", "edit"]) } else { Issue.record("布局行应是多选") }
     // G2：没有补丁和金手指就不出那两组；满屏改不动 = 行置灰
-    let s2 = S2ArmGameSettings.sections(for: "G2", stores: stores, state: .init(selected: "default", hasMine: false))
+    let s2 = RaynexGameSettings.sections(for: "G2", stores: stores, state: .init(selected: "default", hasMine: false))
     #expect(s2.map(\.id) == ["s2a.identity", "s2a.picture", "s2a.vpad"] && row(s2, "fullscreen")?.enabled == false)
     // G3：宿主读不到 = 画面组只有所有游戏共用的分屏 / 朝向，不出 60 帧 / 满屏（不拿猜的缺省冒充实际状态）
-    let s3 = S2ArmGameSettings.sections(for: "G3", stores: stores, state: .init(selected: "default", hasMine: false))
+    let s3 = RaynexGameSettings.sections(for: "G3", stores: stores, state: .init(selected: "default", hasMine: false))
     #expect(s3.map(\.id) == ["s2a.identity", "s2a.picture", "s2a.vpad"] && row(s3, "fps60") == nil && row(s3, "fullscreen") == nil && row(s3, "splitScreen") != nil)
     // G4：宿主标了 hidden = 这款没有对应补丁，画面组只剩共用的分屏 / 朝向
-    let s4 = S2ArmGameSettings.sections(for: "G4", stores: stores, state: .init(selected: "default", hasMine: false))
+    let s4 = RaynexGameSettings.sections(for: "G4", stores: stores, state: .init(selected: "default", hasMine: false))
     #expect(row(s4, "fps60") == nil && row(s4, "fullscreen") == nil && row(s4, "splitScreen") != nil)
-    #expect(S2ArmGameSettings.Options.parse(#"{"fps":{"on":false,"hidden":true},"fullscreen":{"on":false}}"#)?.fps.hidden == true)
+    #expect(RaynexGameSettings.Options.parse(#"{"fps":{"on":false,"hidden":true},"fullscreen":{"on":false}}"#)?.fps.hidden == true)
     // G5：档位行在帧率开关后、值是宿主记的档、选项照宿主给的；G1（没给档位）不出这行；G6 两项（自动 + 一档）也出、记的档不在列表按自动
-    let s5 = S2ArmGameSettings.sections(for: "G5", stores: stores, state: .init(selected: "default", hasMine: false))
+    let s5 = RaynexGameSettings.sections(for: "G5", stores: stores, state: .init(selected: "default", hasMine: false))
     #expect(s5.first { $0.id == "s2a.picture" }?.rows.map(\.id).suffix(2) == ["fps60", "fpsPick"] && row(s5, "fpsPick")?.value == "120" && row(s5, "fpsPick")?.label == "Level")
     if case .choice(let o) = row(s5, "fpsPick")?.kind { #expect(o.map(\.id) == ["0", "60", "120"]) } else { Issue.record("档位行应是多选") }
-    #expect(row(S2ArmGameSettings.sections(for: "G1", stores: stores, state: .init(selected: "default", hasMine: false)), "fpsPick") == nil)
-    #expect(row(S2ArmGameSettings.sections(for: "G6", stores: stores, state: .init(selected: "default", hasMine: false)), "fpsPick")?.value == "0")
-    let pj = S2ArmGameSettings.Options.parse(#"{"fps":{"on":true,"levels":[{"value":"0","label":"A"},{"value":"120","label":"B"}],"pick":"120","levelsTitle":"T"},"fullscreen":{"on":false}}"#)?.fps
+    #expect(row(RaynexGameSettings.sections(for: "G1", stores: stores, state: .init(selected: "default", hasMine: false)), "fpsPick") == nil)
+    #expect(row(RaynexGameSettings.sections(for: "G6", stores: stores, state: .init(selected: "default", hasMine: false)), "fpsPick")?.value == "0")
+    let pj = RaynexGameSettings.Options.parse(#"{"fps":{"on":true,"levels":[{"value":"0","label":"A"},{"value":"120","label":"B"}],"pick":"120","levelsTitle":"T"},"fullscreen":{"on":false}}"#)?.fps
     #expect(pj?.levels.map(\.value) == ["0", "120"] && pj?.pick == "120" && pj?.levelsTitle == "T")
     // 改：四类都原样交宿主（种类、编号、开关），不返回「打开编辑页」
-    #expect(!S2ArmGameSettings.apply(id: "G1", setting: "fps60", value: "off", stores: stores))
-    S2ArmGameSettings.apply(id: "G1", setting: "fullscreen", value: "on", stores: stores)
-    S2ArmGameSettings.apply(id: "G1", setting: "patch.wsauto:1", value: "on", stores: stores)
-    S2ArmGameSettings.apply(id: "G1", setting: "cheat.a.txt/Coins", value: "on", stores: stores)
-    S2ArmGameSettings.apply(id: "G5", setting: "fpsPick", value: "60", stores: stores)
+    #expect(!RaynexGameSettings.apply(id: "G1", setting: "fps60", value: "off", stores: stores))
+    RaynexGameSettings.apply(id: "G1", setting: "fullscreen", value: "on", stores: stores)
+    RaynexGameSettings.apply(id: "G1", setting: "patch.wsauto:1", value: "on", stores: stores)
+    RaynexGameSettings.apply(id: "G1", setting: "cheat.a.txt/Coins", value: "on", stores: stores)
+    RaynexGameSettings.apply(id: "G5", setting: "fpsPick", value: "60", stores: stores)
     #expect(sets == ["G1 fps  false", "G1 fullscreen  true", "G1 patch wsauto:1 true", "G1 cheat a.txt/Coins true", "G5 fpspick 60 true"])
     // 透明度全局：40 → 0.4，钳在 10–100：给 5 存成 0.1
-    S2ArmGameSettings.apply(id: "G1", setting: "vpadOpacity", value: "40.0", stores: stores)
+    RaynexGameSettings.apply(id: "G1", setting: "vpadOpacity", value: "40.0", stores: stores)
     #expect(abs((app.object(forKey: "S2AVPadOpacity") as? Double ?? 0) - 0.4) < 1e-9)
-    s = S2ArmGameSettings.sections(for: "G2", stores: stores, state: .init(selected: "mine", hasMine: true))
+    s = RaynexGameSettings.sections(for: "G2", stores: stores, state: .init(selected: "mine", hasMine: true))
     #expect(row(s, "vpadOpacity")?.value == "40" && row(s, "vpadLayout")?.value == "mine")
-    S2ArmGameSettings.apply(id: "G1", setting: "vpadOpacity", value: "5", stores: stores)
+    RaynexGameSettings.apply(id: "G1", setting: "vpadOpacity", value: "5", stores: stores)
     #expect(abs((app.object(forKey: "S2AVPadOpacity") as? Double ?? 0) - 0.1) < 1e-9)
     // 宿主 JSON 解析：缺字段按关 / 可改 / 空说明
-    let parsed = S2ArmGameSettings.Options.parse(#"{"fps":{"on":true},"fullscreen":{"on":false,"enabled":false,"note":"x"},"patches":[{"id":"p","title":"T","on":true}],"cheats":[{"key":"f/n","name":"N","note":"fixed","on":false}]}"#)
+    let parsed = RaynexGameSettings.Options.parse(#"{"fps":{"on":true},"fullscreen":{"on":false,"enabled":false,"note":"x"},"patches":[{"id":"p","title":"T","on":true}],"cheats":[{"key":"f/n","name":"N","note":"fixed","on":false}]}"#)
     #expect(parsed == O(fps: .init(on: true), fullscreen: .init(on: false, enabled: false, note: "x"),
                         patches: [.init(id: "p", title: "T", on: true)], cheats: [.init(id: "f/n", title: "N", note: "fixed", on: false)]))
     // 选「调整位置…」= 打开编辑页，不存值
-    #expect(S2ArmGameSettings.apply(id: "G1", setting: "vpadLayout", value: "edit", stores: stores))
+    #expect(RaynexGameSettings.apply(id: "G1", setting: "vpadLayout", value: "edit", stores: stores))
     // S4「SDR 转 HDR」（#625 第二阶段 PR-B）：宿主按款给的 hdrSdrMap 开关在画面组出这一行（值 / 说明照宿主给的），
     //   改动经宿主 setOption（hdrsdrmap）；宿主没给（老宿主 / 这款读不到）不出——不拿猜的缺省冒充实际状态
     opts["G1"] = O(fps: .init(on: true, hidden: true), fullscreen: .init(on: false, hidden: true), hdrSdrMap: .init(on: true, note: "SDR note"))
     opts["G2"] = O(fps: .init(on: false, hidden: true), fullscreen: .init(on: false, hidden: true))   // 没给 hdrSdrMap：不出
-    let s7 = S2ArmGameSettings.sections(for: "G1", stores: stores, state: .init(selected: "default", hasMine: false))
+    let s7 = RaynexGameSettings.sections(for: "G1", stores: stores, state: .init(selected: "default", hasMine: false))
     #expect(row(s7, "hdrSdrMap")?.value == "on" && row(s7, "hdrSdrMap")?.label == "SDR to HDR" && row(s7, "hdrSdrMap")?.note == "SDR note" && (row(s7, "hdrSdrMap")?.enabled ?? false))
-    #expect(row(S2ArmGameSettings.sections(for: "G2", stores: stores, state: .init(selected: "default", hasMine: false)), "hdrSdrMap") == nil)
-    S2ArmGameSettings.apply(id: "G1", setting: "hdrSdrMap", value: "off", stores: stores)
+    #expect(row(RaynexGameSettings.sections(for: "G2", stores: stores, state: .init(selected: "default", hasMine: false)), "hdrSdrMap") == nil)
+    RaynexGameSettings.apply(id: "G1", setting: "hdrSdrMap", value: "off", stores: stores)
     #expect(sets.last == "G1 hdrsdrmap  false")
     _ = opts
 }
@@ -325,7 +325,7 @@ nonisolated(unsafe) private var lastPlayed = ""
     let tag = UUID().uuidString
     let app = try #require(UserDefaults(suiteName: "s2a.test.app." + tag))
     var games: [String: UserDefaults] = [:]
-    typealias O = S2ArmGameSettings.Options
+    typealias O = RaynexGameSettings.Options
     // 宿主桩：G1 没选设备类型（auto）、两个开关没拨过（按关显示、置灰）；G2 选了耳机、拨过耳机开关（开）、扬声器开关也拨过（开，置灰）；
     //   G3 选了内置扬声器、拨过扬声器开关（开）；G4 选了外接、两个开关虽拨过开也不可用；G5 宿主没给 audio 块（老宿主）→ 不出三行
     var opts: [String: O] = [
@@ -335,7 +335,7 @@ nonisolated(unsafe) private var lastPlayed = ""
         "G4": O(fps: .init(on: false), fullscreen: .init(on: false), audio: .init(device: "external", vsSpeakers: true, vsHeadphones: true)),
     ]
     var sets: [String] = []
-    let stores = S2ArmGameSettings.Stores(game: { id in
+    let stores = RaynexGameSettings.Stores(game: { id in
         if let d = games[id] { return d }
         let d = UserDefaults(suiteName: "s2a.test.game.\(tag).\(id)"); games[id] = d; return d }, app: app,
         options: { opts[$0] },
@@ -343,28 +343,28 @@ nonisolated(unsafe) private var lastPlayed = ""
     defer { app.removePersistentDomain(forName: "s2a.test.app." + tag); for (id, _) in games { UserDefaults().removePersistentDomain(forName: "s2a.test.game.\(tag).\(id)") } }
     func row(_ s: [SettingSection], _ id: String) -> SettingRow? { s.flatMap(\.rows).first { $0.id == id } }
     // G1：auto = 没选，两个开关置灰、按关显示；设备类型四选一，声音组三行照这个顺序
-    let s1 = S2ArmGameSettings.sections(for: "G1", stores: stores, state: .init(selected: "default", hasMine: false))
-    #expect(s1.first { $0.id == "s2a.sound" }?.rows.map(\.id) == [S2ArmGameSettings.audioDevice, S2ArmGameSettings.vsSpeakers, S2ArmGameSettings.vsHeadphones])
+    let s1 = RaynexGameSettings.sections(for: "G1", stores: stores, state: .init(selected: "default", hasMine: false))
+    #expect(s1.first { $0.id == "s2a.sound" }?.rows.map(\.id) == [RaynexGameSettings.audioDevice, RaynexGameSettings.vsSpeakers, RaynexGameSettings.vsHeadphones])
     #expect(row(s1, "audioDevice")?.value == "auto" && row(s1, "vsSpeakers")?.value == "off" && row(s1, "vsSpeakers")?.enabled == false && row(s1, "vsHeadphones")?.enabled == false)
     if case .choice(let o) = row(s1, "audioDevice")?.kind { #expect(o.map(\.id) == ["auto", "builtin", "headphones", "external"]) } else { Issue.record("设备类型行应是多选") }
     // G2：耳机开关可用（开）、扬声器开关置灰但拨过的值照显示（切换类型各自恢复）；G3 反过来
-    let s2 = S2ArmGameSettings.sections(for: "G2", stores: stores, state: .init(selected: "default", hasMine: false))
+    let s2 = RaynexGameSettings.sections(for: "G2", stores: stores, state: .init(selected: "default", hasMine: false))
     #expect(row(s2, "vsHeadphones")?.enabled == true && row(s2, "vsHeadphones")?.value == "on" && row(s2, "vsSpeakers")?.enabled == false && row(s2, "vsSpeakers")?.value == "on")
-    let s3 = S2ArmGameSettings.sections(for: "G3", stores: stores, state: .init(selected: "default", hasMine: false))
+    let s3 = RaynexGameSettings.sections(for: "G3", stores: stores, state: .init(selected: "default", hasMine: false))
     #expect(row(s3, "vsSpeakers")?.enabled == true && row(s3, "vsSpeakers")?.value == "on" && row(s3, "vsHeadphones")?.enabled == false && row(s3, "vsHeadphones")?.value == "off")
     // G4：external = 两个开关都置灰（≥6 声道直通、<6 普通下混、不用虚拟环绕），拨过的值照显示
-    let s4 = S2ArmGameSettings.sections(for: "G4", stores: stores, state: .init(selected: "default", hasMine: false))
+    let s4 = RaynexGameSettings.sections(for: "G4", stores: stores, state: .init(selected: "default", hasMine: false))
     #expect(row(s4, "vsSpeakers")?.enabled == false && row(s4, "vsHeadphones")?.enabled == false && row(s4, "vsSpeakers")?.value == "on")
     // G5：宿主没给 audio 块（老宿主）→ 三行都不出、不出声音组
-    let s5 = S2ArmGameSettings.sections(for: "G5", stores: stores, state: .init(selected: "default", hasMine: false))
+    let s5 = RaynexGameSettings.sections(for: "G5", stores: stores, state: .init(selected: "default", hasMine: false))
     #expect(row(s5, "audioDevice") == nil && row(s5, "vsSpeakers") == nil && row(s5, "vsHeadphones") == nil && !s5.map(\.id).contains("s2a.sound"))
     // 宿主 JSON 解析：device 不认识按 auto、开关缺字段按关
-    let parsed = S2ArmGameSettings.Options.parse(#"{"fps":{"on":false},"fullscreen":{"on":false},"audio":{"device":"bogus","vsSpeakers":true}}"#)
+    let parsed = RaynexGameSettings.Options.parse(#"{"fps":{"on":false},"fullscreen":{"on":false},"audio":{"device":"bogus","vsSpeakers":true}}"#)
     #expect(parsed?.audio == .init(device: "auto", vsSpeakers: true, vsHeadphones: false))
     // 改：设备类型与两个开关都原样交宿主（类型给值、开关给 speakers / headphones + 开关值）
-    S2ArmGameSettings.apply(id: "G3", setting: "audioDevice", value: "external", stores: stores)
-    S2ArmGameSettings.apply(id: "G3", setting: "vsSpeakers", value: "off", stores: stores)
-    S2ArmGameSettings.apply(id: "G2", setting: "vsHeadphones", value: "on", stores: stores)
+    RaynexGameSettings.apply(id: "G3", setting: "audioDevice", value: "external", stores: stores)
+    RaynexGameSettings.apply(id: "G3", setting: "vsSpeakers", value: "off", stores: stores)
+    RaynexGameSettings.apply(id: "G2", setting: "vsHeadphones", value: "on", stores: stores)
     #expect(sets == ["G3 audiodevice external true", "G3 audiovs speakers false", "G2 audiovs headphones true"])
 }
 
@@ -378,7 +378,7 @@ nonisolated(unsafe) private var lastPlayed = ""
     let model = RaynexShellHostModel(catalogue: catalogue, installState: { _ in 1 }, pickGameData: { _ in }, identityStore: store)
     let a = "0100000000000001", b = "0100000000000002"
     #expect(model.games.map(\.game.title) == ["原名一", "原名二"] && !model.hasCustomIdentity(a))
-    model.change(a, S2ArmGameSettings.identity, S2ArmGameSettings.editIdentity)
+    model.change(a, RaynexGameSettings.identity, RaynexGameSettings.editIdentity)
     #expect(model.editingIdentity == a)
     model.saveIdentity(a, name: "  我的游戏  ", cover: nil)
     #expect(model.editingIdentity == nil && model.games[0].game.title == "我的游戏" && model.games[1].game.title == "原名二")
@@ -419,7 +419,7 @@ nonisolated(unsafe) private var lastPlayed = ""
     try FileManager.default.removeItem(at: folder)
     try FileManager.default.createDirectory(at: folder.appendingPathComponent("identity.json/x", isDirectory: true), withIntermediateDirectories: true)
     let model = RaynexShellHostModel(catalogue: catalogue, installState: { _ in 1 }, pickGameData: { _ in }, identityStore: store)
-    model.change(a, S2ArmGameSettings.identity, S2ArmGameSettings.editIdentity)
+    model.change(a, RaynexGameSettings.identity, RaynexGameSettings.editIdentity)
     model.saveIdentity(a, name: "新名", cover: Data([9]))
     #expect(model.editingIdentity == a, "没存成：编辑页不关")
     #expect(model.identityError?.isEmpty == false, "给编辑页显示原因")
@@ -638,9 +638,9 @@ nonisolated(unsafe) private var lastPlayed = ""
     let suite = "s2a.test.play." + UUID().uuidString
     let app = try #require(UserDefaults(suiteName: suite))
     defer { app.removePersistentDomain(forName: suite) }
-    let stores = S2ArmGameSettings.Stores(game: { _ in nil }, app: app)
+    let stores = RaynexGameSettings.Stores(game: { _ in nil }, app: app)
     func value(_ key: String, game: String = "G1") -> String? {
-        S2ArmGameSettings.sections(for: game, stores: stores, state: .init(selected: "default", hasMine: false)).flatMap(\.rows).first { $0.id == key }?.value
+        RaynexGameSettings.sections(for: game, stores: stores, state: .init(selected: "default", hasMine: false)).flatMap(\.rows).first { $0.id == key }?.value
     }
     #expect(value("splitScreen") == "auto" && value("screenOrientation") == "auto")
     #expect((app.persistentDomain(forName: suite) ?? [:]).isEmpty)
@@ -660,10 +660,10 @@ nonisolated(unsafe) private var lastPlayed = ""
     #expect((app.persistentDomain(forName: suite) ?? [:]).isEmpty)
     for (key, values) in [("splitScreen", ["auto", "on", "off"]), ("screenOrientation", ["auto", "landscape", "portrait"])] {
         for selected in values {
-            S2ArmGameSettings.apply(id: "G1", setting: key, value: selected, stores: stores)
+            RaynexGameSettings.apply(id: "G1", setting: key, value: selected, stores: stores)
             #expect(app.string(forKey: key) == selected && value(key, game: "G2") == selected)
         }
-        S2ArmGameSettings.apply(id: "G1", setting: key, value: "invalid", stores: stores)
+        RaynexGameSettings.apply(id: "G1", setting: key, value: "invalid", stores: stores)
         #expect(app.string(forKey: key) == values.last)
     }
     #expect(app.object(forKey: "S2ASplitScreen") == nil && app.object(forKey: "S2AScreenOrientation") == nil)
@@ -688,23 +688,23 @@ nonisolated(unsafe) private var lastPlayed = ""
 
 // 游戏音量（#1186，同齿轮菜单「声音」）：宿主给了 volume 才出「声音」一组、五档里取最接近的；改值交宿主（种类 volume、键 = 百分比）。期望手算
 @MainActor @Test func gameSettingsVolume() throws {
-    typealias O = S2ArmGameSettings.Options
+    typealias O = RaynexGameSettings.Options
     var withVol = O(fps: .init(on: false, hidden: true), fullscreen: .init(on: false, hidden: true)); withVol.volume = 30
     let opts: [String: O] = ["G7": withVol, "G8": O(fps: .init(on: false, hidden: true), fullscreen: .init(on: false, hidden: true))]
     var sets: [String] = []
     let tag = UUID().uuidString
     let app = try #require(UserDefaults(suiteName: "s2a.test.app." + tag))
     defer { app.removePersistentDomain(forName: "s2a.test.app." + tag) }
-    let stores = S2ArmGameSettings.Stores(game: { _ in app }, app: app, options: { opts[$0] },
+    let stores = RaynexGameSettings.Stores(game: { _ in app }, app: app, options: { opts[$0] },
                                           setOption: { id, kind, key, on in sets.append("\(id) \(kind) \(key) \(on)"); return true })
-    let s = S2ArmGameSettings.sections(for: "G7", stores: stores, state: .init(selected: "default", hasMine: false))
+    let s = RaynexGameSettings.sections(for: "G7", stores: stores, state: .init(selected: "default", hasMine: false))
     #expect(s.map(\.id) == ["s2a.identity", "s2a.picture", "s2a.sound", "s2a.vpad"])
     let row = try #require(s.first { $0.id == "s2a.sound" }?.rows.first)
     #expect(row.id == "gameVolume" && row.value == "25", "30 取最接近的 25 档")
     if case .choice(let o) = row.kind { #expect(o.map(\.id) == ["0", "25", "50", "75", "100"] && o.first?.label == "Mute") } else { Issue.record("不是选项行") }
-    #expect(!S2ArmGameSettings.sections(for: "G8", stores: stores, state: .init(selected: "default", hasMine: false)).contains { $0.id == "s2a.sound" }, "宿主没给音量不出这一组")
-    S2ArmGameSettings.apply(id: "G7", setting: "gameVolume", value: "50", stores: stores)
-    S2ArmGameSettings.apply(id: "G7", setting: "gameVolume", value: "loud", stores: stores)
+    #expect(!RaynexGameSettings.sections(for: "G8", stores: stores, state: .init(selected: "default", hasMine: false)).contains { $0.id == "s2a.sound" }, "宿主没给音量不出这一组")
+    RaynexGameSettings.apply(id: "G7", setting: "gameVolume", value: "50", stores: stores)
+    RaynexGameSettings.apply(id: "G7", setting: "gameVolume", value: "loud", stores: stores)
     #expect(sets == ["G7 volume 50 true"], "非数字不交宿主")
     #expect(O.parse(#"{"fps":{"on":false},"fullscreen":{"on":false},"volume":75}"#)?.volume == 75)
     #expect(O.parse(#"{"fps":{"on":false},"fullscreen":{"on":false}}"#)?.volume == nil)
@@ -712,7 +712,7 @@ nonisolated(unsafe) private var lastPlayed = ""
 
 // 游戏语言（#1252，同游戏内设置页）：宿主给了 language 才出「语言」一组；当前值不在选项里按跟随系统；宿主那句「这款不支持 X」接在说明后；改值交宿主（种类 language、键 = 枚举名）。期望手算
 @MainActor @Test func gameSettingsLanguage() throws {
-    typealias O = S2ArmGameSettings.Options
+    typealias O = RaynexGameSettings.Options
     let json = #"{"fps":{"on":false,"hidden":true},"fullscreen":{"on":false,"hidden":true},"language":{"pick":"Japanese","levels":[{"value":"system","label":"Same as system"},{"value":"AmericanEnglish","label":"English (US)"},{"value":"Japanese","label":"日本語"}],"note":"NOTE"}}"#
     let withLang = try #require(O.parse(json))
     #expect(withLang.language == .init(pick: "Japanese", levels: [.init(value: "system", label: "Same as system"), .init(value: "AmericanEnglish", label: "English (US)"), .init(value: "Japanese", label: "日本語")], note: "NOTE"))
@@ -722,21 +722,21 @@ nonisolated(unsafe) private var lastPlayed = ""
     let tag = UUID().uuidString
     let app = try #require(UserDefaults(suiteName: "s2a.test.app." + tag))
     defer { app.removePersistentDomain(forName: "s2a.test.app." + tag) }
-    let stores = S2ArmGameSettings.Stores(game: { _ in app }, app: app, options: { opts[$0] },
+    let stores = RaynexGameSettings.Stores(game: { _ in app }, app: app, options: { opts[$0] },
                                           setOption: { id, kind, key, on in sets.append("\(id) \(kind) \(key) \(on)"); return true })
-    let st = S2ArmGameSettings.LayoutState(selected: "default", hasMine: false)
-    let s = S2ArmGameSettings.sections(for: "G1", stores: stores, state: st)
+    let st = RaynexGameSettings.LayoutState(selected: "default", hasMine: false)
+    let s = RaynexGameSettings.sections(for: "G1", stores: stores, state: st)
     #expect(s.map(\.id) == ["s2a.identity", "s2a.picture", "s2a.language", "s2a.vpad"])
     let row = try #require(s.first { $0.id == "s2a.language" }?.rows.first)
     #expect(row.id == "gameLanguage" && row.value == "Japanese")
     #expect(row.note.hasSuffix(" · NOTE"), "宿主的说明接在后面：\(row.note)")
     if case .choice(let o) = row.kind { #expect(o.map(\.id) == ["system", "AmericanEnglish", "Japanese"]) } else { Issue.record("不是选项行") }
-    let staleRow = try #require(S2ArmGameSettings.sections(for: "G2", stores: stores, state: st).first { $0.id == "s2a.language" }?.rows.first)
+    let staleRow = try #require(RaynexGameSettings.sections(for: "G2", stores: stores, state: st).first { $0.id == "s2a.language" }?.rows.first)
     #expect(staleRow.value == "system" && !staleRow.note.contains("·"), "选的不在选项里按跟随系统；没有宿主说明不加分隔")
-    #expect(!S2ArmGameSettings.sections(for: "G3", stores: stores, state: st).contains { $0.id == "s2a.language" }, "宿主没给语言不出这一组")
+    #expect(!RaynexGameSettings.sections(for: "G3", stores: stores, state: st).contains { $0.id == "s2a.language" }, "宿主没给语言不出这一组")
     #expect(O.parse(#"{"fps":{"on":false},"fullscreen":{"on":false},"language":{"pick":"system","levels":[]}}"#)?.language == nil, "空选项不出")
-    S2ArmGameSettings.apply(id: "G1", setting: "gameLanguage", value: "AmericanEnglish", stores: stores)
-    S2ArmGameSettings.apply(id: "G1", setting: "gameLanguage", value: "system", stores: stores)
+    RaynexGameSettings.apply(id: "G1", setting: "gameLanguage", value: "AmericanEnglish", stores: stores)
+    RaynexGameSettings.apply(id: "G1", setting: "gameLanguage", value: "system", stores: stores)
     #expect(sets == ["G1 language AmericanEnglish true", "G1 language system true"])
 }
 

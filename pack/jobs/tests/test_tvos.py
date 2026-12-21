@@ -442,8 +442,8 @@ class ExportTvTest(TvCase):
         seen = {}
         def assemble(c, gid, others, shell, sid):
             out = self.root / "asm"; app = out / "Raynex.app"; (app / f"Games/{gid}").mkdir(parents=True)
-            (app / "Info.plist").write_bytes(plistlib.dumps(dict(CFBundleIdentifier="io.s2arm.games", CFBundleExecutable="S2Arm")))
-            (app / "S2Arm").write_bytes(b"exe"); (app / f"Games/{gid}/main.npdm").write_bytes(npdm(switch2))
+            (app / "Info.plist").write_bytes(plistlib.dumps(dict(CFBundleIdentifier="io.s2arm.games", CFBundleExecutable="Raynex")))
+            (app / "Raynex").write_bytes(b"exe"); (app / f"Games/{gid}/main.npdm").write_bytes(npdm(switch2))
             (app / f"Games/{gid}/launch.ctx").write_text(f"version\t1\ngame_id\t{gid}\ngame_data\t@home/Library/Caches/Raynex/games/{gid}/资源包\ndocs\t@home/Library/Caches/Raynex/games/{gid}\n", encoding="utf-8")
             seen["assemble"] = (gid, tuple(others))
             return out, app, [gid]

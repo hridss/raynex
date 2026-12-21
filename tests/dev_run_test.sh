@@ -257,7 +257,7 @@ S2A_CONSOLE=1 ENVJSON='"S2A_LOG_CONSOLE":"0"' run; ck "局环境显式 S2A_LOG_C
 rm -f $DV/launched; FAKE_HANG_AFTER_LAUNCH=1 S2A_CONSOLE=1 S2A_END_PULL_T=2 run; ck "起局后文件服务挂死 → 照样 MARK、出帧、done；host.log 由控制台流顶上；第一次超时后余下跳过、记待拉" '[[ $RES == RESULT=done* ]] && grep -q "窗口起点" $OUT/run.log && grep -q "用控制台流顶上" $OUT/run.log && grep -q "Documents/host.log" $OUT/pending_pull.txt && grep -q "Documents/frames.tsv" $OUT/pending_pull.txt && [ "$(grep -c "超 2 秒（文件服务挂住）" $OUT/run.log)" = 1 ]'
 ck "局中一次文件都不拉：起局后只有收局那 1 次拉（挂住后余下跳过）" '[ "$(sed -n "/device process launch/=" $DV/calls.log | tail -1 | xargs -I{} sed -n "{},\$p" $DV/calls.log | grep -c "device copy from")" = 1 ]'
 rm -f $DV/launched; S2A_CONSOLE=1 FAKE_SCENE=crash MARK_AT=100 run; ck "控制台流局 App 崩溃退出 → 红「App 提前退出」带退出码 1" '[[ $RES == RESULT=red*App\ 提前退出*退出码\ 1* ]]'
-w=$T/ipa_con; mkdir -p $w/Payload/X.app; python3 -c 'import plistlib,sys; plistlib.dump({"CFBundleIdentifier": "com.s2arm.test"}, open(sys.argv[1], "wb"))' $w/Payload/X.app/Info.plist; printf 'xx S2A_LOG_CONSOLE yy' > $w/Payload/X.app/S2Arm
+w=$T/ipa_con; mkdir -p $w/Payload/X.app; python3 -c 'import plistlib,sys; plistlib.dump({"CFBundleIdentifier": "com.s2arm.test"}, open(sys.argv[1], "wb"))' $w/Payload/X.app/Info.plist; printf 'xx S2A_LOG_CONSOLE yy' > $w/Payload/X.app/Raynex
 rm -f $J/app.ipa; (cd $w && zip -qr $J/app.ipa Payload); run; ck "缺省 auto：App 二进制带 S2A_LOG_CONSOLE → 自动走控制台流" '[[ $RES == RESULT=done* ]] && [ -s $OUT/live/con.raw ] && grep -q "控制台流" $OUT/run.log'; }
 g_screen() { grp screen   # 整屏截图：正常局 MARK 时与收局前各一张 2868×1320；截屏失败不影响结论；开局挂死也截一张、结论写明
 pngwh() { python3 -c "import struct,sys;b=open(sys.argv[1],'rb').read(24);print('%dx%d' % struct.unpack('>II', b[16:24]))" "$1" 2>/dev/null; }

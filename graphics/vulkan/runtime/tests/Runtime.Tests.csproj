@@ -18,6 +18,6 @@
   </ItemGroup>
   <Target Name="BuildAssetBoundary" AfterTargets="Build">
     <PropertyGroup><NativeSuffix>.so</NativeSuffix><NativeSuffix Condition="$([MSBuild]::IsOSPlatform('OSX'))">.dylib</NativeSuffix></PropertyGroup>
-    <Exec Command="cc -shared -fPIC &quot;$(MSBuildThisFileDirectory)asset_fixture.c&quot; -o &quot;$(TargetDir)libs2arm_android$(NativeSuffix)&quot;" />
+    <Exec Command="cc -shared -fPIC &quot;$(MSBuildThisFileDirectory)asset_fixture.c&quot; -o &quot;$(TargetDir)libraynex_android$(NativeSuffix)&quot;" />
   </Target>
 </Project>

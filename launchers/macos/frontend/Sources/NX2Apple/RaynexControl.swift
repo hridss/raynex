@@ -1,5 +1,5 @@
 // S2Arm（不是上游文件）：新前端的本机控制口命令表（11-07 启动器线）。新前端 11-07 成了发版缺省，原先只有旧启动器有控制口，
-//   App 自带的 s2armctl / skill（launchers/macos/skill/raynex-operator，维护者 10-23：玩家用自己的 AI 完成移植）对缺省 App 全部连不上。
+//   App 自带的 raynexctl / skill（launchers/macos/skill/raynex-operator，维护者 10-23：玩家用自己的 AI 完成移植）对缺省 App 全部连不上。
 // 收发、令牌、control.json 用适配层 ControlPort（与旧启动器同一份）；协议同旧启动器（launchers/macos/raynexctl.py 不用改）。
 // 每个命令调界面按钮背后的同一个模型方法（RaynexLauncherModel），屏幕上的作业页照常显示；选文件的对话框改成直接给路径。
 // GET /state 的 tasks 读作业层自己写的作业记录（固定 <私有目录>/logs/jobs/<任务>.json，剃刀 H6；S2ArmPaths.jobsDir），新界面没有任务表也照样有据。
@@ -45,7 +45,7 @@ import RaynexAppleAdapter
             switch b {
             case .noPlatform: return .bad("没选平台")
             case .game(let why): return .bad(why)
-            case .keys: return .bad("还没放密钥：s2armctl keys <prod.keys>")
+            case .keys: return .bad("还没放密钥：raynexctl keys <prod.keys>")
             case .busy: return .bad("有作业在跑：等它结束或 cancel 再来", code: 409)
             case .alreadyQueued: return .bad("这款已在出包或排队，没有新建任务：等它结束再发", code: 409)
             }
@@ -121,7 +121,7 @@ import RaynexAppleAdapter
             model.openBatch(rows.compactMap { $0["gameId"] as? String })
             for i in model.batchDraft.indices { let ps = want[model.batchDraft[i].id] ?? []; model.batchDraft[i].iphone = ps.contains("iphone"); model.batchDraft[i].mac = ps.contains("mac") }
             let skipped = model.batchDraft.filter { $0.problem != nil }.map { ["gameId": $0.id, "reason": $0.problem ?? ""] }
-            // 一款都不能出 / 建批次失败：回 409、ok false（同 Windows），不先回成功让 s2armctl 空等或读上一批（审计 P1-166）
+            // 一款都不能出 / 建批次失败：回 409、ok false（同 Windows），不先回成功让 raynexctl 空等或读上一批（审计 P1-166）
             if let why = await model.createBatch() { return ControlReply(code: 409, body: ControlReply.json(["ok": false, "error": why, "skipped": skipped])) }
             return .object(["ok": true, "skipped": skipped])
         case ("POST", "/build"):
@@ -129,7 +129,7 @@ import RaynexAppleAdapter
             switch str("target") ?? "ios" {
             case "ios", "iphone", "ipad": return blocked(model.export(g, platforms: [.ios], spaceOverride: spaceOverride))
             case "mac", "macos": return blocked(model.export(g, platforms: [.mac], spaceOverride: spaceOverride))
-            case "android":   // 开关缺省开；只有作业层 androidDevices 明说关（S2A_ANDROID_EXPORT=0）才 409，探测失败不算关：serial = 出好装到哪台（s2armctl build <gid> android --serial）
+            case "android":   // 开关缺省开；只有作业层 androidDevices 明说关（S2A_ANDROID_EXPORT=0）才 409，探测失败不算关：serial = 出好装到哪台（raynexctl build <gid> android --serial）
                 if !model.androidEnabled { await model.refreshAndroidPhones() }
                 guard model.androidEnabled else { return ControlReply(code: 409, body: ControlReply.json(["error": "即将上线，敬请期待", "comingSoon": true])) }
                 return blocked(model.export(g, platforms: [.android], spaceOverride: spaceOverride, androidSerial: str("serial") ?? ""))   // 不给 serial = 只出 APK、不装（不沿用界面自动选的那台；同 Windows 控制口）
@@ -138,7 +138,7 @@ import RaynexAppleAdapter
             }
         case ("POST", "/installCheck"):
             guard let g = game() else { return .bad("没有这个 gameId") }
-            // device：查哪一台（s2armctl install-check --device），不给按界面上选中的那台；界面还没查过设备（控制口 target probe 查到的在 probe 里，
+            // device：查哪一台（raynexctl install-check --device），不给按界面上选中的那台；界面还没查过设备（控制口 target probe 查到的在 probe 里，
             //   界面的设备列表另算，#2333 玩家实测连着手机仍报「没说要装到哪台设备」）时同界面「没选过就是显示的那台」一个规则：有线的优先，否则第一台。只读清单，/install 照旧要明说
             let probed = RaynexLauncherModel.pickDevice(probe["connected"] as? [[String: Any]] ?? [], chosen: nil)
             let fallback = model.installDeviceID == nil ? ((probed?["udid"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? probed?["id"] as? String) : nil
@@ -146,7 +146,7 @@ import RaynexAppleAdapter
         case ("POST", "/install"):
             guard let g = game() else { return .bad("没有这个 gameId") }
             if let b = phoneBusy() { return b }
-            // 往设备上装东西一律要说明装到哪台（11-11：作业层不替玩家挑，控制口也不拿界面上选中的那台顶替）；s2armctl targets 列设备号。
+            // 往设备上装东西一律要说明装到哪台（11-11：作业层不替玩家挑，控制口也不拿界面上选中的那台顶替）；raynexctl targets 列设备号。
             //   mode = export（同游戏库「导出自签包」）：不连手机、出到文件夹，不要 device（同 Windows 控制口）
             let device = str("device"), export = str("mode") == "export"
             if device == nil, !export { return .bad(Self.deviceRequired) }
@@ -360,12 +360,12 @@ import RaynexAppleAdapter
         }
     }
 
-    /// 自描述：AI 先 GET /help 就知道能做什么（s2armctl help 打的就是这张表）。
+    /// 自描述：AI 先 GET /help 就知道能做什么（raynexctl help 打的就是这张表）。
     /// 往设备上装 / 删 / 装回不带 device：拒绝（作业层也拒），告诉怎么查设备号
     /// 请求里所有为真的 accept* 字段（玩家已同意的确认参数）原样交给作业层，不在控制口按名字挑（11-15：/install 原先只转两个，漏了 acceptLowSpace，
     ///   AI 收到 device_space_low 替玩家确认也续不上）。认不认这个确认由作业层的失败码决定
     static func acceptFlags(_ a: [String: Any]) -> Set<String> { Set(a.compactMap { k, v in k.hasPrefix("accept") && (v as? Bool) == true ? k : nil }) }
-    static let deviceRequired = "缺 device：说明装到哪台（s2armctl targets 列出连着的设备、设备名和设备号），不替你挑"
+    static let deviceRequired = "缺 device：说明装到哪台（raynexctl targets 列出连着的设备、设备名和设备号），不替你挑"
 
     static let endpoints: [[String: String]] = [
         ["GET /state", "当前界面状态：环境检查（checks）、密钥、游戏列表（id / 能否出包 / 缺什么）、作业页（session）、任务（tasks：作业记录，进度、里程碑、diagnostics 错误码 / 原因 / 建议 / 日志）"],
@@ -397,7 +397,7 @@ import RaynexAppleAdapter
         ["POST /dismiss", "关掉提示"], ["POST /select {gameId}", "选中一款"],
     ].map { ["call": $0[0], "what": $0[1]] }
 
-    // MARK: 状态快照（字段同旧启动器，s2armctl brief / next / wait / errors 读这些）
+    // MARK: 状态快照（字段同旧启动器，raynexctl brief / next / wait / errors 读这些）
 
     func state() -> [String: Any] {
         guard let m = model else { return [:] }
@@ -437,7 +437,7 @@ import RaynexAppleAdapter
             "playSession": playSession, "playBusy": m.playBusy,
             "phoneQueue": m.phoneQueue.map { $0.gameID ?? "" },
             "tasks": ControlJournal.tasks(privateRoot: privateRoot), "queue": [String](),
-            // 在跑的作业层任务号（同旧前端 Store.executionTask），s2armctl next 据此判「本游戏正在运行」：在玩报那一局，否则报主槽的作业
+            // 在跑的作业层任务号（同旧前端 Store.executionTask），raynexctl next 据此判「本游戏正在运行」：在玩报那一局，否则报主槽的作业
             "executionTask": (m.playBusy ? m.playSession : m.mainBusy ? m.session : nil)?.taskID.map { $0 as Any } ?? NSNull(),
             "notice": NSNull(),
             "error": (m.actionError ?? (m.libraryError == LibraryProvider.noLibraryMessage ? nil : m.libraryError) ?? m.environmentError ?? m.installError ?? m.aiControlError).map { $0 as Any } ?? NSNull(),
@@ -468,7 +468,7 @@ import RaynexAppleAdapter
 
     /// GET /state 的 phoneConsole：[{device, installed: {bundleId, by: s2arm | other | null}, actions: [...], needsChoice, candidates: [{bundleId, team, byThisLauncher, identityTeam}]}]，
     ///   actions 与界面同一个来源 consoleActions
-    /// /state 里的一款游戏。iphoneReady：iPhone 版已出好（s2armctl next / device 认它；共享 App 模式的 ipa 任务不记 ipaPath，#2333 缺这个字段时一律当「还没出包」）
+    /// /state 里的一款游戏。iphoneReady：iPhone 版已出好（raynexctl next / device 认它；共享 App 模式的 ipa 任务不记 ipaPath，#2333 缺这个字段时一律当「还没出包」）
     static func gameJSON(_ g: GameSummary) -> [String: Any] {
         ["id": g.id, "name": g.name, "customName": g.customName, "customCover": g.customCover, "cover": g.cover ?? "", "display": g.display, "compatibility": g.compatibility, "ready": g.playable, "iphoneReady": g.iphoneReady, "iphoneRestorable": g.iphoneRestorable,
          "androidReady": g.androidReady, "androidUpdate": g.androidUpdate,   // 0.7.2：同游戏页安卓角标 / 「更新这款」读的 catalog 字段

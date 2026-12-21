@@ -436,9 +436,9 @@ final class WorkerOutput: @unchecked Sendable {
     }
     /// 放游戏还缺哪一步（控制口报给调用方，顺序同 importPrerequisitesReady）
     var importBlocker: String {
-        if !environmentReady { return "环境检查没通过（s2armctl env 看缺什么）" }
+        if !environmentReady { return "环境检查没通过（raynexctl env 看缺什么）" }
         if preferences.library.isEmpty { return "还没选游戏库" }
-        return "还没导入 prod.keys（s2armctl keys <文件>）"
+        return "还没导入 prod.keys（raynexctl keys <文件>）"
     }
     func importPrerequisitesReady() -> Bool {
         guard environmentReady else { onboardingStep = 0; showOnboarding = true; checkEnvironment(); return false }
@@ -779,8 +779,8 @@ final class WorkerOutput: @unchecked Sendable {
     func enqueueBlocker(_ game: Game) -> String? {
         // 同 importPrerequisitesReady 的三条，但不弹引导页（这里只是问）
         if !environmentReady { return "环境缺东西：看 GET /state 的 checks，处理后 POST /environment 重查" }
-        if preferences.library.isEmpty { return "还没选游戏库：s2armctl library <目录>" }
-        if !hasImportedKeys || !FileManager.default.isReadableFile(atPath: privateRoot.appendingPathComponent("keys/prod.keys").path) { return "还没放密钥：s2armctl keys <prod.keys>" }
+        if preferences.library.isEmpty { return "还没选游戏库：raynexctl library <目录>" }
+        if !hasImportedKeys || !FileManager.default.isReadableFile(atPath: privateRoot.appendingPathComponent("keys/prod.keys").path) { return "还没放密钥：raynexctl keys <prod.keys>" }
         if !game.buildable { return "这款还不能编译：" + ((game.missing ?? []).isEmpty ? "兼容性不支持" : (game.missing ?? []).joined(separator: "、")) }
         if queue.contains(game.id) || tasks.contains(where: { $0.operation == "build" && $0.gameId == game.id && $0.active && !$0.id.hasPrefix("queued-") }) { return "这款已在编译或排队，没有新建任务" }
         return nil
@@ -1002,7 +1002,7 @@ final class WorkerOutput: @unchecked Sendable {
     // 给玩家复制给 AI 的提示词（11-02 维护者：不给某家 AI 单独开接入口，一段提示词粘给任何 AI 就能代人操作、解决出包各种问题）：
     //   操作手册（skill，内置在 App 里）路径 + 命令行工具路径 + 先问 / 停下 / 底线。跟着界面语言出中文或英文
     var aiHandoffText: String {
-        let ctl = resources.appendingPathComponent("s2armctl").path
+        let ctl = resources.appendingPathComponent("raynexctl").path
         let skill = resources.appendingPathComponent("skill/raynex-operator/SKILL.md").path
         // 数据目录不是缺省位置（--data-root 启动）时，每条命令都要带上它，否则连不到这个 S2Arm
         let def = S2ArmPaths.standardPrivateRoot.standardizedFileURL.path

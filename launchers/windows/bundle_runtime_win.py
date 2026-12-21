@@ -219,7 +219,7 @@ def licenses(rt):
     for name in ("COPYING", "COPYING.LIB"):   # MSYS2 / GNU 程序的 GPL 原文（Git for Windows 放在 usr/share/licenses 或根下，有就带）
         for p in list((GIT / "usr/share/licenses").glob(f"*/{name}"))[:1] if (GIT / "usr/share/licenses").is_dir() else []:
             shutil.copy2(p, L / f"git-{name}.txt")
-    (L / "S2Arm-runtime-source-offer.txt").write_text(GPL_OFFER, encoding="utf-8")   # numpy / Pillow 等轮子的许可在各自 *.dist-info 里，随包保留
+    (L / "Raynex-runtime-source-offer.txt").write_text(GPL_OFFER, encoding="utf-8")   # numpy / Pillow 等轮子的许可在各自 *.dist-info 里，随包保留
 
 
 def env_cmd(rt):

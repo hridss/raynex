@@ -79,9 +79,9 @@ public struct GameIdentityStore {
     }
 }
 
-#if canImport(UIKit) && !os(tvOS)   // tvOS 没有 PhotosPicker；电视上不出「名字和封面」这一行（S2ArmGameSettings）
+#if canImport(UIKit) && !os(tvOS)   // tvOS 没有 PhotosPicker；电视上不出「名字和封面」这一行（RaynexGameSettings）
 /// 改名字和封面的编辑页：盖在库界面上，只用触屏。
-struct S2ArmGameIdentityView: View {
+struct RaynexGameIdentityView: View {
     let title: String
     let initialName: String
     let hasCustom: Bool

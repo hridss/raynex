@@ -119,7 +119,7 @@ with tempfile.TemporaryDirectory() as t:
     (x / 'exefs').mkdir(); (x / 'exefs/main').write_bytes(b'NSO0'); exe.parent.mkdir(parents=True); exe.write_bytes(b'')
     os.environ['DM_OODLE_HOST'] = str(exe)
     chk('⑪ oodle_host_find：宿主是 gamedec 时模块目录认 exefs/main（不要 main.fixups.tsv）', ((str(exe), str(x)), ''), uepak.oodle_host_find(str(x / 'romfs')))
-    os.environ['DM_OODLE_HOST'] = str(Path(t, 'bin/s2arm-host')); Path(t, 'bin/s2arm-host').write_bytes(b'')
+    os.environ['DM_OODLE_HOST'] = str(Path(t, 'bin/raynex-host')); Path(t, 'bin/raynex-host').write_bytes(b'')
     chk('⑪ oodle_host_find：Mac 宿主照旧要 main.fixups.tsv', True, uepak.oodle_host_find(str(x / 'romfs'))[0] is None)
     del os.environ['DM_OODLE_HOST']
     # ⑭ 宿主先退（D-66PR 等：Windows 往已关的管道写 / 冲缓冲报 EINVAL [Errno 22]，POSIX 报 BrokenPipe）：收尾不抛、私有目录照删；
@@ -186,7 +186,7 @@ with tempfile.TemporaryDirectory() as t:
     chk('⑫ 门（负对照）：要但 gamedec 拿不到 → 退 75 点名缺 gamedec 与补齐办法、不设宿主、不降级成运行时现编、计时表停在「编游戏解码器」', (((75, True), None, None, 1), '编游戏解码器'), gate('subsdk1 带 glslcCompile，认出 5 支', out='g4', dec=False))
     print('【负对照结束】', flush=True)
     chk('⑫ 门：不要 → 照常往下、不设、不拿 gamedec', (('ok', None, None, 0), '判运行时 GLSLC'), gate(None, out='g2'))
-    chk('⑫ 门：设了 DM_GLSLC_HOST → 不判、照常往下（宿主原样留着）', (('ok', str(Path(t, 's2arm-host')), None, 0), ''), gate('要', host=str(Path(t, 's2arm-host')), out='g3'))
+    chk('⑫ 门：设了 DM_GLSLC_HOST → 不判、照常往下（宿主原样留着）', (('ok', str(Path(t, 'raynex-host')), None, 0), ''), gate('要', host=str(Path(t, 'raynex-host')), out='g3'))
     oneclick_win.glslc_need, oneclick_win.gamedec = real, real_dec
 
 # Mac 刷新与抽取共用的保守容器判据：Trinity 必须先等改写产物，不能只在 Windows 的精确判据里识别。

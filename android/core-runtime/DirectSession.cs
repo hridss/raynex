@@ -117,7 +117,7 @@ namespace S2A.Android.Aot
             catch (EntryPointNotFoundException) { return DirectAbi.Unsupported; }
         }
 
-        [DllImport("libs2arm_android.so", EntryPoint = "s2a_direct_bind_compiler_v1")]
+        [DllImport("libraynex_android.so", EntryPoint = "s2a_direct_bind_compiler_v1")]
         private static extern int BindCompilerNative(nint context, nint compile);
     }
 }

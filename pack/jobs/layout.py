@@ -829,7 +829,7 @@ def _move(src, dst):
 
 def _host_digest(app):
     from core import digest
-    exe = app / "Contents/MacOS/s2arm-host"
+    exe = app / "Contents/MacOS/raynex-host"
     return digest(exe)[:12] if exe.is_file() else None
 
 
@@ -845,11 +845,11 @@ def _split_release(c, gid, d):
         else:
             cur = resolve_path(link)
         if cur.parent == resolve_path(releases) and cur.is_dir():
-            app = cur / "S2ArmGame.app"
+            app = cur / "RaynexGame.app"
             if app.is_dir():
                 sha = _host_digest(app)
                 if sha:
-                    dest = hosts_mac(c) / sha / "S2ArmGame.app"
+                    dest = hosts_mac(c) / sha / "RaynexGame.app"
                     if dest.exists():
                         _rm(c, c.library, app)
                     else:
@@ -858,7 +858,7 @@ def _split_release(c, gid, d):
                     atomic(d / GAME_JSON, dict(info, hostMac=sha))
             m = read(cur / "manifest.json", {})
             if m.get("files"):
-                m["files"] = {k: v for k, v in m["files"].items() if not k.startswith("S2ArmGame.app/")}
+                m["files"] = {k: v for k, v in m["files"].items() if not k.startswith("RaynexGame.app/")}
                 atomic(cur / "manifest.json", m)
             _move(cur, image)
     if os.path.lexists(link):
@@ -1312,7 +1312,7 @@ def _default_dir(name):
 
 
 def standard_private():
-    """前端缺省的私有目录（s2armctl root() 同一规则）；用 --data-root 等自定义数据目录时不搬库（测试、多开不会写到玩家主目录）。
+    """前端缺省的私有目录（raynexctl root() 同一规则）；用 --data-root 等自定义数据目录时不搬库（测试、多开不会写到玩家主目录）。
     改名前的旧目录 S2Arm 还在、新目录 Raynex 还没有时先用旧目录（玩家数据不丢；启动时 migrate_standard_private 把旧的改名过去）"""
     old, new = _default_dir("S2Arm"), _default_dir("Raynex")
     return old if not os.path.lexists(new) and os.path.isdir(old) else new

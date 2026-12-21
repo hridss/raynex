@@ -59,7 +59,7 @@ def main():
         run(
             ["xcrun", "clang", "-std=c11", "-Wall", "-Wextra", "-Werror", "-dynamiclib",
              "-I" + str(root / "runtime/include"), *defines,
-             str(project.with_name("provider.c")), "-o", str(folder / "libs2arm_android.so")],
+             str(project.with_name("provider.c")), "-o", str(folder / "libraynex_android.so")],
             "compile-" + name,
         )
     run(
@@ -88,9 +88,9 @@ def main():
     }
     dll = artifacts / "bin/ProviderOwner.Tests/release/ProviderOwner.Tests.dll"
     for name, (owner, other) in cases.items():
-        command = ["dotnet", str(dll), name, str(output / owner / "libs2arm_android.so")]
+        command = ["dotnet", str(dll), name, str(output / owner / "libraynex_android.so")]
         if other:
-            command.append(str(output / other / "libs2arm_android.so"))
+            command.append(str(output / other / "libraynex_android.so"))
         # macOS resolves the product's bare DSO name in this isolated directory.
         # The test still uses real dlopen and NativeLibrary.Load, without a hook.
         run(command, name, cwd=output / owner)

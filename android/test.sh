@@ -386,8 +386,8 @@ s2a_gate_step "${CC:-cc}" -std=gnu11 -Wall -Wextra -Werror -I "$android_dir/nati
 s2a_gate_step "$out/report-ts-test"
 # 两件套导入的解开一步（runtime/src/pack_apply.c s2a_s2arm_stage，与 iOS 共用解压 / tar / IMG 目录表）：夹具现造，不依赖 zstd 命令行
 s2a_gate_step "${CC:-cc}" -std=gnu11 -D_GNU_SOURCE -Wall -Wextra -Werror -Wno-unused-parameter -DS2A_UNIT_TEST -I "$repo_dir/runtime/include" \
-    "$android_dir/tests/raynex_stage_test.c" "$repo_dir/runtime/src/pack_apply.c" -o "$out/s2arm-stage-test"
-s2a_gate_step "$out/s2arm-stage-test"
+    "$android_dir/tests/raynex_stage_test.c" "$repo_dir/runtime/src/pack_apply.c" -o "$out/raynex-stage-test"
+s2a_gate_step "$out/raynex-stage-test"
 # VM 夹具端点核对（宿主源码级，mac 也跑）：svc_*.c 新引用的 core 符号漏登记当场红，不等 Linux 真链
 s2a_gate_step "$PY" "$android_dir/core-link/runtime-tests/vm/check_endpoints.py" --out "$out/vm-endpoints"
 # 宽屏 screen_metrics 的宿主两步（screen-widen-test / widen-loader-test）11-01 挪进合入前层：tests/android_screen_host_test.sh

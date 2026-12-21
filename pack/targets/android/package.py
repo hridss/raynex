@@ -63,7 +63,7 @@ def elf_build_id(data):
 
 
 def apk_provider_build_id(apk):
-    name = 'lib/arm64-v8a/libs2arm_android.so'
+    name = 'lib/arm64-v8a/libraynex_android.so'
     try:
         with zipfile.ZipFile(apk) as archive:
             entries = [item for item in archive.infolist() if item.filename == name]
@@ -144,7 +144,7 @@ def apk_output(variant):
 
 
 def verify_native_optimized(build_source, variant, start_ns=0):
-    """游戏原生库按优化编译：本次 CMake 生成的编译命令里 s2arm_android 的源文件都带 -O2 / -O3，正式构建还要带 -DNDEBUG。
+    """游戏原生库按优化编译：本次 CMake 生成的编译命令里 raynex_android 的源文件都带 -O2 / -O3，正式构建还要带 -DNDEBUG。
     读构建目录里的 compile_commands.json（AGP 每个配置一份），不按配置名猜编译参数；只认本次游戏构建开始后写的
     （同 verify_game_provider：出游戏包前那次诊断用的默认调试构建也留了 .cxx/Debug，10-31 合入线误扫到它的 memory.c）。"""
     found = 0
@@ -154,7 +154,7 @@ def verify_native_optimized(build_source, variant, start_ns=0):
         for entry in json.loads(commands.read_text()):
             command = entry.get('command') or ' '.join(entry.get('arguments', []))
             source = entry.get('file', '')
-            if '/android/' not in source or 's2arm_android' not in command:
+            if '/android/' not in source or 'raynex_android' not in command:
                 continue
             if not source.endswith(('.c', '.cc', '.cpp', '.cxx')):
                 continue   # 汇编（.S）不吃 -O，游戏模式的 -O2 只加在 C / C++ 上（10-31 调试构建误拦 selftest_gate.S）

@@ -8,9 +8,9 @@ ROOT = Path(__file__).resolve().parents[3]
 
 
 def load():
-    spec = importlib.util.spec_from_file_location("s2armctl_under_test", ROOT / "launchers/macos/raynexctl.py")
+    spec = importlib.util.spec_from_file_location("raynexctl_under_test", ROOT / "launchers/macos/raynexctl.py")
     module = importlib.util.module_from_spec(spec)
-    with patch.object(sys, "argv", ["s2armctl"]):
+    with patch.object(sys, "argv", ["raynexctl"]):
         spec.loader.exec_module(module)
     return module
 

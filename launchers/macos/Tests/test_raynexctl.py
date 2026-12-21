@@ -16,7 +16,7 @@ from unittest import mock
 
 
 spec = importlib.util.spec_from_file_location(
-    "s2armctl", Path(__file__).resolve().parents[1] / "raynexctl.py")
+    "raynexctl", Path(__file__).resolve().parents[1] / "raynexctl.py")
 ctl = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(ctl)
 
@@ -92,7 +92,7 @@ class TaskLogTests(unittest.TestCase):
             output = io.StringIO()
             with mock.patch.object(ctl, "ROOT", root), \
                     mock.patch.object(ctl, "call", return_value=state(record)), \
-                    mock.patch.object(ctl.sys, "argv", ["s2armctl", "logs", "build-task", "--lines", "2"]), \
+                    mock.patch.object(ctl.sys, "argv", ["raynexctl", "logs", "build-task", "--lines", "2"]), \
                     contextlib.redirect_stdout(output):
                 ctl.main()
             self.assertIn(str(stage), output.getvalue())
@@ -178,7 +178,7 @@ class WaitTests(unittest.TestCase):
             # build 发出前先读一次任务列表（记下已有任务号给 wait 用），数据目录换成临时目录
             with tempfile.TemporaryDirectory() as root, mock.patch.object(ctl, "ROOT", root), \
                     mock.patch.object(ctl, "call", side_effect=lambda m, p, *a, **k: {"tasks": []} if (m, p) == ("GET", "/state") else {"ok": True}) as call, \
-                    mock.patch.object(ctl.sys, "argv", ["s2armctl", *argv]), mock.patch("builtins.print"):
+                    mock.patch.object(ctl.sys, "argv", ["raynexctl", *argv]), mock.patch("builtins.print"):
                 ctl.main()
             self.assertEqual([c for c in call.call_args_list if c.args[0] == "POST"], [mock.call("POST", path, body)])
 
@@ -190,21 +190,21 @@ class WaitTests(unittest.TestCase):
                            # 三个确认开关各自进请求体（--accept-stale 原先只在帮助里有、请求体漏了）
                            (["install", "G", "--accept-dropped", "--accept-no-backup", "--accept-stale", "--no-wait"],
                             {"gameId": "G", "acceptDropped": True, "acceptNoBackup": True, "acceptStale": True})]:
-            with mock.patch.object(ctl, "call", return_value={"ok": True}) as call, mock.patch.object(ctl.sys, "argv", ["s2armctl", *argv]), mock.patch("builtins.print"):
+            with mock.patch.object(ctl, "call", return_value={"ok": True}) as call, mock.patch.object(ctl.sys, "argv", ["raynexctl", *argv]), mock.patch("builtins.print"):
                 ctl.main()
             call.assert_called_once_with("POST", "/install", body)
 
     def test_any_accept_flag_is_forwarded_as_is(self):
         # 11-15：确认开关不在客户端按名字挑（--accept-low-space 原先被静默丢掉，AI 替玩家确认空间不足也续不上）
         with mock.patch.object(ctl, "call", return_value={"ok": True}) as call, \
-                mock.patch.object(ctl.sys, "argv", ["s2armctl", "install", "G", "--device", "D", "--accept-low-space", "--no-wait"]), mock.patch("builtins.print"):
+                mock.patch.object(ctl.sys, "argv", ["raynexctl", "install", "G", "--device", "D", "--accept-low-space", "--no-wait"]), mock.patch("builtins.print"):
             ctl.main()
         call.assert_called_once_with("POST", "/install", {"gameId": "G", "device": "D", "acceptLowSpace": True})
 
     def test_unknown_command_goes_to_app_not_refused_locally(self):
         # 11-15：客户端不拦不认识的命令，原样 POST /<命令>，由 App 回「不认识」
         with mock.patch.object(ctl, "call", return_value={"ok": True}) as call, \
-                mock.patch.object(ctl.sys, "argv", ["s2armctl", "brand-new-thing", "a", "b"]), mock.patch("builtins.print"):
+                mock.patch.object(ctl.sys, "argv", ["raynexctl", "brand-new-thing", "a", "b"]), mock.patch("builtins.print"):
             ctl.main()
         call.assert_called_once_with("POST", "/brand-new-thing", {"args": ["a", "b"]})
 
@@ -214,7 +214,7 @@ class WaitTests(unittest.TestCase):
                            (["update-phone", "--accept-stale", "--device", "测试 iPhone", "--accept-dropped", "--ask"],
                             {"acceptStale": True, "ask": True, "device": "测试 iPhone", "acceptDropped": True})]:
             with mock.patch.object(ctl, "call", side_effect=[{"tasks": []}, {"ok": True, "asked": True}]) as call, \
-                    mock.patch.object(ctl.sys, "argv", ["s2armctl", *argv]), mock.patch("builtins.print"):
+                    mock.patch.object(ctl.sys, "argv", ["raynexctl", *argv]), mock.patch("builtins.print"):
                 ctl.main()
             call.assert_called_with("POST", "/update-phone", body)
 
@@ -225,7 +225,7 @@ class WaitTests(unittest.TestCase):
         output = io.StringIO(); now = [0]
         with mock.patch.object(ctl, "call", side_effect=lambda *a, **k: states.pop(0) if states else {"tasks": [old] + after, "error": "", "cachedAt": 0}), \
                 mock.patch.object(ctl.time, "time", side_effect=lambda: now[0]), mock.patch.object(ctl.time, "sleep", side_effect=lambda x: now.__setitem__(0, now[0] + x)), \
-                mock.patch.object(ctl, "errors") as errors, mock.patch.object(ctl.sys, "argv", ["s2armctl", "install", "G", "--timeout", "30"]), \
+                mock.patch.object(ctl, "errors") as errors, mock.patch.object(ctl.sys, "argv", ["raynexctl", "install", "G", "--timeout", "30"]), \
                 contextlib.redirect_stdout(output), self.assertRaises(SystemExit) as result:
             ctl.main()
         return result.exception.code, errors.call_count, output.getvalue()
@@ -249,7 +249,7 @@ class WaitTests(unittest.TestCase):
         for argv, path, body in [(["cloud-folder", "/tmp/云盘"], "/cloudFolder", {"path": "/tmp/云盘"}),
                                  (["cloud-folder"], "/cloudFolder", {"path": ""}),
                                  (["cloud-sync", "G"], "/cloudSync", {"gameId": "G"})]:
-            with mock.patch.object(ctl, "call", return_value={"ok": True}) as call, mock.patch.object(ctl.sys, "argv", ["s2armctl", *argv]), mock.patch("builtins.print"):
+            with mock.patch.object(ctl, "call", return_value={"ok": True}) as call, mock.patch.object(ctl.sys, "argv", ["raynexctl", *argv]), mock.patch("builtins.print"):
                 ctl.main()
             call.assert_called_once_with("POST", path, body)
 
@@ -257,10 +257,10 @@ class WaitTests(unittest.TestCase):
         for argv, body in [(["customize", "G", "--name", "新名"], {"gameId": "G", "name": "新名"}),
                            (["customize", "G", "--reset-cover"], {"gameId": "G", "coverPath": ""}),
                            (["customize", "G", "--reset-name"], {"gameId": "G", "name": ""})]:
-            with mock.patch.object(ctl, "call", return_value={"ok": True}) as call, mock.patch.object(ctl.sys, "argv", ["s2armctl", *argv]), mock.patch("builtins.print"):
+            with mock.patch.object(ctl, "call", return_value={"ok": True}) as call, mock.patch.object(ctl.sys, "argv", ["raynexctl", *argv]), mock.patch("builtins.print"):
                 ctl.main()
             call.assert_called_once_with("POST", "/customize", body)
-        with mock.patch.object(ctl, "call") as call, mock.patch.object(ctl.sys, "argv", ["s2armctl", "customize", "G"]):
+        with mock.patch.object(ctl, "call") as call, mock.patch.object(ctl.sys, "argv", ["raynexctl", "customize", "G"]):
             with self.assertRaises(SystemExit):
                 ctl.main()
         call.assert_not_called()
@@ -270,14 +270,14 @@ class WaitTests(unittest.TestCase):
         old = {"id": "old", "gameId": "G", "operation": "ipa", "state": "completed", "started": 1, "ended": 2}
         with tempfile.TemporaryDirectory() as root, mock.patch.object(ctl, "ROOT", root):
             with mock.patch.object(ctl, "call", side_effect=lambda m, p, *a, **k: {"tasks": [old]} if (m, p) == ("GET", "/state") else {"ok": True}), \
-                    mock.patch.object(ctl.sys, "argv", ["s2armctl", "build", "G", "ios"]), mock.patch("builtins.print"):
+                    mock.patch.object(ctl.sys, "argv", ["raynexctl", "build", "G", "ios"]), mock.patch("builtins.print"):
                 ctl.main()
             marker = os.path.exists(os.path.join(root, "ctl-pending", "G.ipa.json"))
             states = [{"tasks": [old], "error": "", "cachedAt": 0}] * 3
             output = io.StringIO(); now = [0]
             with mock.patch.object(ctl, "call", side_effect=lambda *a, **k: states.pop(0) if states else {"tasks": [old] + after, "error": "", "cachedAt": 0}), \
                     mock.patch.object(ctl.time, "time", side_effect=lambda: now[0]), mock.patch.object(ctl.time, "sleep", side_effect=lambda x: now.__setitem__(0, now[0] + x)), \
-                    mock.patch.object(ctl.sys, "argv", ["s2armctl", "wait", "G", "--op", "ipa", "--timeout", str(limit)]), \
+                    mock.patch.object(ctl.sys, "argv", ["raynexctl", "wait", "G", "--op", "ipa", "--timeout", str(limit)]), \
                     contextlib.redirect_stdout(output), self.assertRaises(SystemExit) as result:
                 ctl.main()
             left = os.path.exists(os.path.join(root, "ctl-pending", "G.ipa.json"))
@@ -417,7 +417,7 @@ class SharedAppDeviceTests(unittest.TestCase):
         self.assertIn("iPhone 版已出好", out)
     def test_push_pack_points_to_install(self):
         code, _ = self.run_cmd(ctl.push_pack, self.st([]))
-        self.assertIn("共享 App 模式", str(code)); self.assertIn("s2armctl install " + self.GID, str(code))
+        self.assertIn("共享 App 模式", str(code)); self.assertIn("raynexctl install " + self.GID, str(code))
     def test_not_built_is_still_reported(self):
         st = self.st([]); st["games"][0]["iphoneReady"] = False
         code, _ = self.run_cmd(ctl.device, st)
@@ -463,14 +463,14 @@ class NextStepTests(unittest.TestCase):
         self.assertEqual((n["step"], n["who"]), ("导入", "ask"))
         n = ctl.next_step(full_state(hasImportedKeys=False, games=[game("g", "G", 1)]))
         self.assertEqual((n["step"], n["who"]), ("密钥", "ask"))
-        self.assertIn("s2armctl keys", n["do"])
+        self.assertIn("raynexctl keys", n["do"])
         n = ctl.next_step(full_state())
         self.assertEqual((n["step"], n["who"]), ("导入", "ask"))
         # 一包通用：没选目标设备也直接出包，不多问一步（11-02 beta.3 走查）
         for tgt in (None, {"model": "iPhone 17 Pro", "gpuArch": "applegpu_g18p", "os": 26}):
             n = ctl.next_step(full_state(games=[game("0100535012974000", "Hades", 6e9)], iphoneTarget=tgt))
             self.assertEqual((n["step"], n["who"], n["game"]), ("出包", "ai", "0100535012974000"))
-            self.assertIn("s2armctl build 0100535012974000 ios", n["do"])
+            self.assertIn("raynexctl build 0100535012974000 ios", n["do"])
 
     def test_multi_base_picks_largest_and_lists_tools(self):
         # 同一文件夹里的游戏 + 同系列小工具导入后是两款：认本体大的那款，另一款列在 others
@@ -486,7 +486,7 @@ class NextStepTests(unittest.TestCase):
                   "diagnostics": [{"code": "disk_full", "summary": "磁盘空间不足", "suggestion": "释放空间", "logPath": "/x.log"}]}
         n = ctl.next_step(full_state(games=[game("g", "G", 1e9)], tasks=[failed]))
         self.assertEqual((n["step"], n["who"], n["code"]), ("出包失败", "confirm", "disk_full"))
-        self.assertIn("s2armctl retry t1", n["do"])   # 任务号代进命令
+        self.assertIn("raynexctl retry t1", n["do"])   # 任务号代进命令
         failed["diagnostics"] = [{"code": "something_new"}]
         self.assertEqual(ctl.next_step(full_state(games=[game("g", "G", 1e9)], tasks=[failed]))["who"], "ai")   # 没登记的码按缺省：看日志、重试一次
 
@@ -498,7 +498,7 @@ class NextStepTests(unittest.TestCase):
         n = ctl.next_step(full_state(games=[game("g", "G", 1e9)], tasks=[done]))
         # 10-26 装机主路改 Xcode 直签：出完包 AI 自己 install（Xcode 没登录 / 没连设备由 install 报错码再交给玩家）
         self.assertEqual((n["step"], n["who"], n["ipa"]), ("装机", "ai", "/lib/iPhone/g/tg.ipa"))
-        self.assertIn("s2armctl install g", n["do"])
+        self.assertIn("raynexctl install g", n["do"])
         # 装机失败按错误码：Xcode 没登录 → 玩家本人登录；没连设备 → 问玩家连上
         for code, who in (("xcode_account_missing", "human"), ("device_not_connected", "ask"), ("free_app_limit", "human"), ("free_appid_limit", "human"), ("signing_failed", "ai")):
             inst = {"id": "t4", "gameId": "g", "operation": "install", "state": "failed", "started": 5, "diagnostics": [{"code": code, "summary": "x"}]}
@@ -524,7 +524,7 @@ class NextTargetTests(unittest.TestCase):
     def run_next(self, snapshot, *args):
         out = io.StringIO()
         with mock.patch.object(ctl, "WINDOWS", False), \
-             mock.patch.object(sys, "argv", ["s2armctl", "next", *args, "--json"]), \
+             mock.patch.object(sys, "argv", ["raynexctl", "next", *args, "--json"]), \
              mock.patch.object(ctl, "call", return_value=snapshot) as call, \
              contextlib.redirect_stdout(out):
             ctl.main()
@@ -535,13 +535,13 @@ class NextTargetTests(unittest.TestCase):
         s = full_state(games=[game("g", "G", 1, ready=True)],
                        tasks=[task("mac", "completed", 1, game="g")])
         n = self.run_next(s, "g", "--target", "mac")
-        self.assertEqual(n["do"], "s2armctl launch g")
+        self.assertEqual(n["do"], "raynexctl launch g")
 
     def test_ready_mac_uses_runtime_environment(self):
         s = full_state(games=[game("g", "G", 1, ready=True)],
                        environmentReady=False, runtimeReady=True, hasImportedKeys=False)
         n = self.run_next(s, "g", "--target", "mac")
-        self.assertEqual(n["do"], "s2armctl launch g")
+        self.assertEqual(n["do"], "raynexctl launch g")
 
     def test_ready_mac_reports_own_running_launch(self):
         launch = task("launch-g", "running", 1, game="g", operation="launch")
@@ -574,20 +574,20 @@ class NextTargetTests(unittest.TestCase):
                 s = full_state(games=[game("g", "G", 1, ready=True)], **busy)
                 n = self.run_next(s, "g", "--target", "mac")
                 self.assertEqual(n["step"], "等待")
-                self.assertIn("s2armctl next g --target mac", n["do"])
+                self.assertIn("raynexctl next g --target mac", n["do"])
 
     def test_mac_reprepares_stale_artifact(self):
         stale = dict(game("g", "G", 1, ready=True), needsPreparation=True)
         n = self.run_next(full_state(games=[stale]), "g", "--target", "mac")
-        self.assertIn("s2armctl build g mac", n["do"])
+        self.assertIn("raynexctl build g mac", n["do"])
 
     def test_mac_game_needs_preparation_even_with_ipa(self):
         ipa = dict(task("ipa", "completed", 1, game="g", operation="ipa"),
                    ipaPath="/lib/iPhone/g/g.ipa")
         s = full_state(games=[game("g", "G", 1)], tasks=[ipa])
         n = self.run_next(s, "--target", "mac", "g")
-        self.assertIn("s2armctl build g mac", n["do"])
-        self.assertIn("s2armctl wait g --op build", n["do"])
+        self.assertIn("raynexctl build g mac", n["do"])
+        self.assertIn("raynexctl wait g --op build", n["do"])
 
     def test_mac_waits_for_its_build_or_queue_entry(self):
         ipa = task("ipa", "running", 2, game="g", operation="ipa")
@@ -597,8 +597,8 @@ class NextTargetTests(unittest.TestCase):
                 s = full_state(games=[game("g", "G", 1)], tasks=tasks, queue=queue)
                 n = self.run_next(s, "g", "--target", "mac")
                 self.assertEqual(n["step"], "等待")
-                self.assertIn("s2armctl wait g --op build", n["do"])
-                self.assertIn("s2armctl next g --target mac", n["do"])
+                self.assertIn("raynexctl wait g --op build", n["do"])
+                self.assertIn("raynexctl next g --target mac", n["do"])
 
     def test_mac_reports_build_failure_with_diagnostics(self):
         failed = dict(task("mac", "failed", 1, game="g"),
@@ -606,18 +606,18 @@ class NextTargetTests(unittest.TestCase):
         s = full_state(games=[game("g", "G", 1)], tasks=[failed])
         n = self.run_next(s, "g", "--target", "mac")
         self.assertEqual((n["step"], n["who"], n["code"]), ("准备失败", "confirm", "disk_full"))
-        self.assertIn("s2armctl retry mac", n["do"])
+        self.assertIn("raynexctl retry mac", n["do"])
 
     def test_explicit_ios_matches_omitted_target(self):
         s = full_state(games=[game("g", "G", 1, ready=True)])
         default = self.run_next(s, "g")
-        self.assertIn("s2armctl build g ios", default["do"])
+        self.assertIn("raynexctl build g ios", default["do"])
         self.assertEqual(self.run_next(s, "g", "--target", "ios"), default)
 
     def test_windows_rejects_mac_before_contacting_launcher(self):
         err = io.StringIO()
         with mock.patch.object(ctl, "WINDOWS", True), \
-             mock.patch.object(sys, "argv", ["s2armctl", "next", "g", "--target", "mac"]), \
+             mock.patch.object(sys, "argv", ["raynexctl", "next", "g", "--target", "mac"]), \
              mock.patch.object(ctl, "call") as call, contextlib.redirect_stderr(err), \
              self.assertRaises(SystemExit) as caught:
             ctl.main()
@@ -629,7 +629,7 @@ class NextTargetTests(unittest.TestCase):
     def test_invalid_next_arguments_fail_before_contacting_launcher(self):
         for args in (["--target"], ["--target", "android"], ["g", "extra"], ["--unknown"]):
             with self.subTest(args=args), \
-                 mock.patch.object(sys, "argv", ["s2armctl", "next", *args]), \
+                 mock.patch.object(sys, "argv", ["raynexctl", "next", *args]), \
                  mock.patch.object(ctl, "call") as call, contextlib.redirect_stderr(io.StringIO()), \
                  self.assertRaises(SystemExit) as caught:
                 ctl.main()
@@ -645,7 +645,7 @@ class LaunchArgsTests(unittest.TestCase):
         self.assertTrue(all(a.startswith("-") for a in args[3:]))
         self.assertEqual(ctl.launch_args("/A/Raynex.app", root="/d", custom=False), ["open", "-g", "/A/Raynex.app", "--args", "--control"])
 
-    # 12-08 Linux 端到端：Linux 发版目录带 s2armctl，拉起同目录的 AppRun（不用 macOS 的 open），数据目录整体传
+    # 12-08 Linux 端到端：Linux 发版目录带 raynexctl，拉起同目录的 AppRun（不用 macOS 的 open），数据目录整体传
     def test_linux_launches_apprun_with_one_token_root(self):
         with mock.patch.object(ctl, "WINDOWS", False), mock.patch.object(ctl, "LINUX", True):
             self.assertEqual(ctl.launch_args("/opt/S2Arm/AppRun", root="/d/数据 目录", custom=True), ["/opt/S2Arm/AppRun", "--control", "--data-root=/d/数据 目录"])
@@ -653,12 +653,12 @@ class LaunchArgsTests(unittest.TestCase):
 
     # --data-root 两种写法等价（同三个前端）；开关后面没目录就报红退出，不悄悄落回缺省目录
     def test_data_root_both_forms_and_missing_value(self):
-        for argv in (["s2armctl", "--data-root", "/d/x", "state"], ["s2armctl", "--data-root=/d/x", "state"]):
+        for argv in (["raynexctl", "--data-root", "/d/x", "state"], ["raynexctl", "--data-root=/d/x", "state"]):
             with self.subTest(argv=argv):
                 rest = list(argv)
                 self.assertEqual(ctl.root(rest), ("/d/x", True))
-                self.assertEqual(rest, ["s2armctl", "state"])
-        for argv in (["s2armctl", "state", "--data-root"], ["s2armctl", "--data-root", "--json"], ["s2armctl", "--data-root=", "state"]):
+                self.assertEqual(rest, ["raynexctl", "state"])
+        for argv in (["raynexctl", "state", "--data-root"], ["raynexctl", "--data-root", "--json"], ["raynexctl", "--data-root=", "state"]):
             with self.subTest(argv=argv), contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as caught:
                 ctl.root(list(argv))
             self.assertIn("--data-root", str(caught.exception.code))
@@ -677,7 +677,7 @@ class LaunchArgsTests(unittest.TestCase):
             posted['method'] = method; posted['path'] = path; posted['body'] = body
             return {"ok": True}
         with mock.patch.object(ctl, "call", side_effect=fake_call), \
-             mock.patch.object(sys, "argv", ["s2armctl", "uninstall", "0100535012974000"]):
+             mock.patch.object(sys, "argv", ["raynexctl", "uninstall", "0100535012974000"]):
             ctl.main()
         self.assertEqual(posted, {"method": "POST", "path": "/uninstall", "body": {"gameId": "0100535012974000"}})
 
@@ -686,7 +686,7 @@ class LaunchArgsTests(unittest.TestCase):
         posted = []
         with mock.patch.object(ctl, "call", side_effect=lambda m, p, b=None, **kw: posted.append((p, b)) or {"ok": True}):
             for argv in (["install", "0100535012974000", "--no-wait"], ["install", "0100535012974000", "--accept-dropped", "--no-wait"], ["uninstall", "0100535012974000", "--accept-dropped"]):
-                with mock.patch.object(sys, "argv", ["s2armctl", *argv]):
+                with mock.patch.object(sys, "argv", ["raynexctl", *argv]):
                     ctl.main()
         self.assertEqual(posted, [("/install", {"gameId": "0100535012974000"}), ("/install", {"gameId": "0100535012974000", "acceptDropped": True}),
                                   ("/uninstall", {"gameId": "0100535012974000", "acceptDropped": True})])
@@ -788,7 +788,7 @@ class DeviceChoiceTests(unittest.TestCase):
             {"model": "iPhone 17 Pro Max", "productType": "iPhone18,2", "gpuArch": "g18p", "os": 27, "name": "甲", "udid": "U-1", "wired": True},
             {"model": "iPhone 17 Pro Max", "productType": "iPhone18,2", "gpuArch": "g18p", "os": 27, "name": "乙", "udid": "U-2", "wired": False}]}
         buf = io.StringIO()
-        with mock.patch.object(ctl, "call", return_value=t), mock.patch.object(sys, "argv", ["s2armctl", "targets"]), contextlib.redirect_stdout(buf):
+        with mock.patch.object(ctl, "call", return_value=t), mock.patch.object(sys, "argv", ["raynexctl", "targets"]), contextlib.redirect_stdout(buf):
             ctl.main()
         out = buf.getvalue()
         self.assertIn("设备名「甲」，设备号 U-1，数据线", out)
@@ -809,7 +809,7 @@ class SnapshotCommandTests(unittest.TestCase):
             target = os.path.join(d, "a.png")
             with mock.patch.object(ctl, "call", side_effect=call), \
                  mock.patch.object(ctl.subprocess, "run", side_effect=AssertionError("不许调系统截屏")) as run, \
-                 mock.patch.object(sys, "argv", ["s2armctl", "snapshot", target]), \
+                 mock.patch.object(sys, "argv", ["raynexctl", "snapshot", target]), \
                  contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
                 try:
                     ctl.main(); code = 0
@@ -830,7 +830,7 @@ class SnapshotCommandTests(unittest.TestCase):
 
 
 class DiagCommandTests(unittest.TestCase):
-    """#94：只敲 s2armctl diag 原先 IndexError；现在不给路径 = 导出到桌面，认不出的写法打用法退出 2"""
+    """#94：只敲 raynexctl diag 原先 IndexError；现在不给路径 = 导出到桌面，认不出的写法打用法退出 2"""
 
     def _main(self, *argv, state="completed", write=True):
         """假控制口：POST /diagnostics 之后 /state 出一个新任务（state），导出时按 write 决定作业是否真写出文件"""
@@ -847,7 +847,7 @@ class DiagCommandTests(unittest.TestCase):
             return {"tasks": list(tasks), "games": [], "busy": False}
         with mock.patch.object(ctl, "call", side_effect=call), mock.patch.object(ctl.time, "sleep", lambda s: None), \
              mock.patch.object(ctl, "brief", lambda s: ""), mock.patch.object(ctl, "errors", lambda *a, **k: print("错误：导出失败：磁盘写不进")), \
-             mock.patch.object(sys, "argv", ["s2armctl", "diag", *argv]), \
+             mock.patch.object(sys, "argv", ["raynexctl", "diag", *argv]), \
              contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
             try:
                 ctl.main(); code = 0
@@ -930,7 +930,7 @@ class ErrorsCommandTests(unittest.TestCase):
         self.assertNotIn("Failed stage", output)
 
 class BatchCommandTests(unittest.TestCase):
-    """s2armctl batch（批量出包，v0.2.4）：命令行组成 POST /batch 的请求；轮询 GET /state 的 batch，出完打印每款结果，有失败退 1。期望手写"""
+    """raynexctl batch（批量出包，v0.2.4）：命令行组成 POST /batch 的请求；轮询 GET /state 的 batch，出完打印每款结果，有失败退 1。期望手写"""
     def run_batch(self, argv, final_summary):
         calls = []
         done = {"running": False, "summary": final_summary, "paused": None,
@@ -968,9 +968,9 @@ class BatchCommandTests(unittest.TestCase):
 
 
 class UpdateGamesCommand(unittest.TestCase):
-    """#2875：s2armctl update <游戏号…> = 几款的「更新这款」（POST /update-game）；update restart / retry / 不带参数照旧是 S2Arm 本身的更新。期望手写"""
+    """#2875：raynexctl update <游戏号…> = 几款的「更新这款」（POST /update-game）；update restart / retry / 不带参数照旧是 S2Arm 本身的更新。期望手写"""
     def run_cmd(self, *args):
-        with mock.patch.object(ctl, "call", return_value={"ok": True}) as call, mock.patch.object(sys, "argv", ["s2armctl", "update", *args]), \
+        with mock.patch.object(ctl, "call", return_value={"ok": True}) as call, mock.patch.object(sys, "argv", ["raynexctl", "update", *args]), \
                 contextlib.redirect_stdout(io.StringIO()):
             ctl.main()
         return call.call_args_list
@@ -991,7 +991,7 @@ class ControlStuckTests(unittest.TestCase):
     """10-26 Spare-host：内存吃紧时启动器控制口不应答，wait 一次超时就判失败、整个出包作业跟着丢。
     控制口卡住时 wait 要按作业记录（库没建好时 <数据目录>/logs/jobs/<任务>.json，pack/jobs/core.py 写）判：作业进程活着就接着等。期望按场景手写。"""
     def setUp(self):
-        self.root = tempfile.mkdtemp(prefix="s2armctl-stuck-")
+        self.root = tempfile.mkdtemp(prefix="raynexctl-stuck-")
         os.makedirs(os.path.join(self.root, "logs", "jobs"))
         # 卡死的控制口：接连接、读请求、永远不回
         self.server = socket.socket(); self.server.bind(("127.0.0.1", 0)); self.server.listen(8)
@@ -1158,14 +1158,14 @@ class UsageGuardTests(unittest.TestCase):
     def run_main(self, argv):
         output = io.StringIO()
         with mock.patch.object(ctl, "call") as call, \
-                mock.patch.object(ctl.sys, "argv", ["s2armctl", *argv]), \
+                mock.patch.object(ctl.sys, "argv", ["raynexctl", *argv]), \
                 contextlib.redirect_stdout(output):
             ctl.main()
         return call, output.getvalue()
 
     def test_install_action_posts_game_and_item(self):
         with mock.patch.object(ctl, "call", return_value={"ok": True, "action": "appleLogin"}) as call, \
-                mock.patch.object(ctl.sys, "argv", ["s2armctl", "install-action", "0100ABCDEF000000", "appleId"]), \
+                mock.patch.object(ctl.sys, "argv", ["raynexctl", "install-action", "0100ABCDEF000000", "appleId"]), \
                 contextlib.redirect_stdout(io.StringIO()) as out:
             ctl.main()
         call.assert_called_once_with("POST", "/install-action", {"gameId": "0100ABCDEF000000", "id": "appleId"})
@@ -1176,7 +1176,7 @@ class UsageGuardTests(unittest.TestCase):
             with self.subTest(argv=argv):
                 call, output = self.run_main(argv)
                 call.assert_not_called()
-                self.assertIn("s2armctl", output)
+                self.assertIn("raynexctl", output)
 
     def test_missing_required_argument_exits_2_without_app_call(self):
         for argv in (["install"], ["wait"], ["build"], ["snapshot"], ["keys"],
@@ -1185,7 +1185,7 @@ class UsageGuardTests(unittest.TestCase):
                      ["install", "--team", "ABCDE12345"], ["install-action"], ["install-action", "0100ABCDEF000000"]):
             with self.subTest(argv=argv):
                 with mock.patch.object(ctl, "call") as call, \
-                        mock.patch.object(ctl.sys, "argv", ["s2armctl", *argv]), \
+                        mock.patch.object(ctl.sys, "argv", ["raynexctl", *argv]), \
                         contextlib.redirect_stdout(io.StringIO()), \
                         self.assertRaises(SystemExit) as caught:
                     ctl.main()

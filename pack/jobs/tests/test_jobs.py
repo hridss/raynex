@@ -95,7 +95,7 @@ class JobsTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory(prefix="s2arm job test ")
         self.root = Path(self.tmp.name)
         # 诊断导出收本机崩溃报告（library.MAC_CRASH_DIR）：指到空的临时目录，同 jobcase.JobCase。不隔离就读跑测试这台 Mac 真实的
-        #   ~/Library/Logs/DiagnosticReports——那里有近 7 天的 s2arm-host 崩溃报告时，整包预算先被它们占满，诊断包用例按机器忽红忽绿（11-16）
+        #   ~/Library/Logs/DiagnosticReports——那里有近 7 天的 raynex-host 崩溃报告时，整包预算先被它们占满，诊断包用例按机器忽红忽绿（11-16）
         crash_dir = patch.object(library, "MAC_CRASH_DIR", self.root / "no-crash-reports"); crash_dir.start(); self.addCleanup(crash_dir.stop)
         self.output = io.StringIO()
         self.redirect = contextlib.redirect_stdout(self.output)
@@ -1068,7 +1068,7 @@ class JobsTests(unittest.TestCase):
         self.assertEqual(ipa._sdk_requirement(), req)
 
     def test_host_crash_quiet_for_helpers_not_for_player_launch(self):
-        # 出包类作业起的 s2arm-host 是辅助运行：S2A_CRASH_QUIET=1（runtime/src/native.h，出错只写日志、不弹 macOS「意外退出」框）；
+        # 出包类作业起的 raynex-host 是辅助运行：S2A_CRASH_QUIET=1（runtime/src/native.h，出错只写日志、不弹 macOS「意外退出」框）；
         #   玩家起局（launch）不静默，只有启动器是 --control 测试实例（S2ARM_CONTROL=1）时也静默（期望按 core.env 注释手写）
         import unittest.mock as um
         for op, control, want in (("ipa", None, "1"), ("build", None, "1"), ("launch", None, None), ("launch", "1", "1")):
@@ -2090,7 +2090,7 @@ class JobsTests(unittest.TestCase):
 
     def fake_host(self, gid):
         """公共宿主夹具：hosts/mac/<摘要>/RaynexGame.app，game.json 记这款在用它（host_update.choose 开发模式下按 hostMac 取）"""
-        exe = layout.hosts_mac(self.c) / "aaaaaaaaaaaa" / "S2ArmGame.app/Contents/MacOS/s2arm-host"
+        exe = layout.hosts_mac(self.c) / "aaaaaaaaaaaa" / "RaynexGame.app/Contents/MacOS/raynex-host"
         exe.parent.mkdir(parents=True, exist_ok=True); exe.write_bytes(b"#!/bin/sh\n"); exe.chmod(0o755)
         layout.update_info(self.c, gid, hostMac="aaaaaaaaaaaa")
         return exe
@@ -2125,7 +2125,7 @@ class JobsTests(unittest.TestCase):
             self.assertFalse(stale.exists())
 
     def test_launch_forgets_host_registrations_after_normal_exit_and_crash(self):
-        # #1126：每局结束（正常退出、游戏崩溃都算）注销系统应用登记里的 S2ArmGame，启动台不再出灰色图标
+        # #1126：每局结束（正常退出、游戏崩溃都算）注销系统应用登记里的 RaynexGame，启动台不再出灰色图标
         import host_update
         game = self.game(); self.catalogue([game]); self.c.r["gameId"] = game["id"]
         host = self.fake_host(game["id"])
@@ -3206,24 +3206,24 @@ class JobsTests(unittest.TestCase):
 
     def test_diagnostics_collect_recent_mac_crash_reports(self):
         """诊断#43f7d3：宿主起局 1 秒内 SIGTRAP、没走到写日志，包里没现场。导出时收本机 ~/Library/Logs/DiagnosticReports 里我们进程的 .ips。
-        期望手写：收 s2arm-host / RaynexApple 近 7 天的两份（脱敏）；8 天前的、别的 App 的不收；超 4 MB 的跳过并写名字；manifest 计数对"""
+        期望手写：收 raynex-host / RaynexApple 近 7 天的两份（脱敏）；8 天前的、别的 App 的不收；超 4 MB 的跳过并写名字；manifest 计数对"""
         import unittest.mock as um, os, sys, time as t
         rep = self.root / "DiagnosticReports"; rep.mkdir()
-        (rep / "s2arm-host-2026-11-14-101500.ips").write_text('{"exception": "EXC_BREAKPOINT", "path": "/Users/Synthetic/x", "mail": "synth@example.invalid"}')
+        (rep / "raynex-host-2026-11-14-101500.ips").write_text('{"exception": "EXC_BREAKPOINT", "path": "/Users/Synthetic/x", "mail": "synth@example.invalid"}')
         (rep / "RaynexApple-2026-11-14-101600.ips").write_text('{"app": "launcher"}')
-        old = rep / "s2arm-host-2026-11-01-090000.ips"; old.write_text("old"); os.utime(old, (t.time() - 8 * 86400, t.time() - 8 * 86400))
+        old = rep / "raynex-host-2026-11-01-090000.ips"; old.write_text("old"); os.utime(old, (t.time() - 8 * 86400, t.time() - 8 * 86400))
         (rep / "Finder-2026-11-14-101700.ips").write_text("other app")
-        big = rep / "s2arm-host-2026-11-14-101800.ips"; big.write_bytes(b"x" * (library.MAC_CRASH_FILE_LIMIT + 1))
+        big = rep / "raynex-host-2026-11-14-101800.ips"; big.write_bytes(b"x" * (library.MAC_CRASH_FILE_LIMIT + 1))
         destination = self.root / "diagnostics.zip"; self.c.r["path"] = str(destination)
         with um.patch.object(library, "MAC_CRASH_DIR", rep), um.patch.object(sys, "platform", "darwin"):
             library.diagnostics(self.c)
         with zipfile.ZipFile(destination) as archive:
             crash = sorted(n for n in archive.namelist() if n.startswith("mac_crash/"))
-            self.assertEqual(crash, ["mac_crash/RaynexApple-2026-11-14-101600.ips", "mac_crash/s2arm-host-2026-11-14-101500.ips"])
-            text = archive.read("mac_crash/s2arm-host-2026-11-14-101500.ips").decode()
+            self.assertEqual(crash, ["mac_crash/RaynexApple-2026-11-14-101600.ips", "mac_crash/raynex-host-2026-11-14-101500.ips"])
+            text = archive.read("mac_crash/raynex-host-2026-11-14-101500.ips").decode()
             self.assertIn("EXC_BREAKPOINT", text); self.assertNotIn("synth@example.invalid", text); self.assertNotIn("/Users/Synthetic", text)
             m = json.loads(archive.read("manifest.json"))["mac_crash_reports"]
-            self.assertEqual((m["found"], m["files"], m["skipped"]), (3, 2, ["s2arm-host-2026-11-14-101800.ips"]))
+            self.assertEqual((m["found"], m["files"], m["skipped"]), (3, 2, ["raynex-host-2026-11-14-101800.ips"]))
 
     def test_diagnostic_manifest_and_every_member_are_redacted_without_truncation(self):
         import platform

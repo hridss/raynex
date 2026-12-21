@@ -697,7 +697,7 @@ def install_dir(here=None):
     app, win = up[5] if len(up) > 5 else None, up[3]
     if app is not None and app.name.endswith(".app") and (app / "Contents" / "Info.plist").is_file():
         return app
-    if (win / "S2Arm.exe").is_file() and (win / "Engine").is_dir():
+    if (win / "Raynex.exe").is_file() and (win / "Engine").is_dir():
         return win
     return None
 
@@ -791,7 +791,7 @@ def sweep_engine_strays(private_root, install=None):
     原地不动，只在 update.log 记一行。只在 Windows 安装目录做（Mac 的 Engine 在签了名的 .app 里，动了签名就坏）。
     同一引擎号做过就不再扫（标记在私有目录 updates/engine-swept.json）；有删不掉的不记标记、下次再清。清单读不到 / 不完整：一个不动，记日志。返回删掉的相对路径"""
     install = Path(install) if install else install_dir()
-    if install is None or not (install / "S2Arm.exe").is_file():
+    if install is None or not (install / "Raynex.exe").is_file():
         return []
     engine = install / "Engine"
     args = types.SimpleNamespace(private_root=str(private_root))

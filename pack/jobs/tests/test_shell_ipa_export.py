@@ -14,7 +14,7 @@ import ipa as packer  # noqa: E402
 import program_pack  # noqa: E402
 import tests.test_jobs as tj  # noqa: E402
 
-APP = "Payload/Raynex.app/S2Arm"
+APP = "Payload/Raynex.app/Raynex"
 WIDGET = "Payload/Raynex.app/PlugIns/Widget.appex/Widget"
 
 

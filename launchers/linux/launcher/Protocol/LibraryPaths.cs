@@ -34,7 +34,7 @@ public static class LibraryPaths
         return !Directory.Exists(now) && Directory.Exists(old) ? old : now;
     }
 
-    /// <summary>启动参数里的数据目录：认 `--data-root=<目录>` 和 `--data-root <目录>` 两种写法（同 Mac 两个前端 Store.dataRoot / App.swift、s2armctl）；
+    /// <summary>启动参数里的数据目录：认 `--data-root=<目录>` 和 `--data-root <目录>` 两种写法（同 Mac 两个前端 Store.dataRoot / App.swift、raynexctl）；
     /// 没给返回 null（用缺省目录）。给了开关没给目录直接抛错（崩溃日志里有原话），不悄悄落回缺省目录——12-08 Linux 端到端按空格写法起，
     /// 启动器只认等号写法，静默用了标准目录。</summary>
     public static string? PrivateRootFromArgs(IReadOnlyList<string> args)

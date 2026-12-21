@@ -292,7 +292,7 @@ static void run_probe(void) {
             setenv("PYTHONHOME", home.fileSystemRepresentation, 1); unsetenv("PYTHONPATH");
             setenv("PYTHONDONTWRITEBYTECODE", "1", 1); setenv("PYTHONUTF8", "1", 1); setenv("PYTHONUNBUFFERED", "1", 1); setenv("PYTHONNOUSERSITE", "1", 1);
             // argv[0] 给主程序绝对路径：sys.executable 落在 App 包根，标准库扩展模块的 .fwork 按它的目录找 Frameworks（importlib AppleFrameworkLoader）
-            char exe[1024]; uint32_t n = sizeof exe; if (_NSGetExecutablePath(exe, &n)) snprintf(exe, sizeof exe, "%s/S2Arm", bundle.fileSystemRepresentation);
+            char exe[1024]; uint32_t n = sizeof exe; if (_NSGetExecutablePath(exe, &n)) snprintf(exe, sizeof exe, "%s/Raynex", bundle.fileSystemRepresentation);
             NSArray<NSString *> *args = @[@(exe), @"-u", pm, @"--log", pylog, @"--", srcdir, @"--out", py_out, @"--shell", [g_dir stringByAppendingPathComponent:@"shell"],
                                          @"--nxu-lib", nxu_path, @"--rw-lib", rw_path, @"--keys", keys, @"--engine-json", [g_dir stringByAppendingPathComponent:@"engine.json"]];
             char **argv = calloc(args.count + 1, sizeof *argv);
@@ -393,7 +393,7 @@ int s2a_onphone_probe_run(void) {
         pthread_t th;
         if (spawn16(&th, sampler, NULL) == 0) pthread_detach(th);
         if (spawn16(&th, probe_main, NULL) == 0) pthread_detach(th); else plog("🔴 探针线程起不来");
-        char *argv[] = {"S2Arm", NULL};
+        char *argv[] = {"Raynex", NULL};
         UIApplicationMain(1, argv, nil, NSStringFromClass(S2AOnPhoneProbeApp.class));
     }
     return 1;

@@ -14,7 +14,7 @@ using S2Arm.Backends.Vulkan.Runtime;
 // Android asset stub. No Vulkan device, game execution, or APK is involved.
 static class ShaderPackFallbackChecks
 {
-    [System.Runtime.InteropServices.DllImport("s2arm_android")]
+    [System.Runtime.InteropServices.DllImport("raynex_android")]
     private static extern void s2a_test_asset_result(long result);
     static void Set(object target, string name, object value) => target.GetType()
         .GetField(name, BindingFlags.Instance | BindingFlags.NonPublic).SetValue(target, value);

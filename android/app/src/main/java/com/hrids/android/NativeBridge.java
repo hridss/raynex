@@ -12,7 +12,7 @@ final class NativeBridge {
     private NativeBridge() { }
 
     /**
-     * The only place libs2arm_android.so is loaded (TouchInputBridge and the rest bind to it): main
+     * The only place libraynex_android.so is loaded (TouchInputBridge and the rest bind to it): main
      * thread, before anything calls a native method. A process keeps the library it loaded first,
      * so a later launch that selects another one is refused (cold start needed). After the load the
      * library must be the selected file and carry the JNI ABI this Java side was compiled with.
@@ -27,7 +27,7 @@ final class NativeBridge {
         loadAttempted = true;
         long start = System.nanoTime();
         if (library.override()) System.load(library.file.getAbsolutePath());
-        else System.loadLibrary("s2arm_android");
+        else System.loadLibrary("raynex_android");
         long ms = (System.nanoTime() - start) / 1_000_000;   // carries the .NET runtime in the single-library build
         RuntimeLibrary.verifyLoaded(library, loadedPath(), apkPath, splitPaths, nativeLibraryDir);
         String java = RuntimeLibrary.jniAbi(NativeBridge.class, TouchInputBridge.class), lib = jniAbi();
@@ -36,7 +36,7 @@ final class NativeBridge {
                 + " (native declarations changed: rebuild both)");
         loaded = library;
         android.util.Log.println(library.override() ? android.util.Log.WARN : android.util.Log.INFO, "S2Arm",
-            library.line() + "; libs2arm_android.so loaded in " + ms + " ms");
+            library.line() + "; libraynex_android.so loaded in " + ms + " ms");
     }
 
     /** The verified selection; null before success, including a failed mapped library. */

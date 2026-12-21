@@ -110,7 +110,7 @@ AltStore などで自分で署名しているプレイヤーは、iPhone をつ�
 
 ## AI がそのまま操作できる
 
-Mac と Windows のランチャーはどちらも操作用インターフェース `s2armctl` を公開しています。AI アシスタントはゲームの読み込み、エクスポート、インストール、進行状況の確認、エラーの読み取りができ、どの手順もランチャーのウィンドウで見えます。付属の自己チェック・自己修復・フィードバック用ツールキットで、AI は自分で問題を突き止め、手順書どおりに修正し、直せなければ診断パッケージにまとめてあなたに提出を任せます。AI が実際の問題を診断して直すまでの全記録はこちら：[検証資料](docs/validation/EVIDENCE.md#ai-at-the-wheel)
+Mac と Windows のランチャーはどちらも操作用インターフェース `raynexctl` を公開しています。AI アシスタントはゲームの読み込み、エクスポート、インストール、進行状況の確認、エラーの読み取りができ、どの手順もランチャーのウィンドウで見えます。付属の自己チェック・自己修復・フィードバック用ツールキットで、AI は自分で問題を突き止め、手順書どおりに修正し、直せなければ診断パッケージにまとめてあなたに提出を任せます。AI が実際の問題を診断して直すまでの全記録はこちら：[検証資料](docs/validation/EVIDENCE.md#ai-at-the-wheel)
 
 ### AI に操作を任せる
 
@@ -121,12 +121,12 @@ Mac と Windows のランチャーはどちらも操作用インターフェー�
 AI は次のコマンドで一歩ずつ進めます。各手順はランチャーのウィンドウで見えます：
 
 ```bash
-/Applications/Raynex.app/Contents/Resources/s2armctl start        # ランチャーを開いて接続する
-/Applications/Raynex.app/Contents/Resources/s2armctl next         # いま何をするか、誰がするか、なぜか
-/Applications/Raynex.app/Contents/Resources/s2armctl diag export ~/Desktop/Raynex-diagnostics.zip   # 直せないときは診断パッケージを書き出す
+/Applications/Raynex.app/Contents/Resources/raynexctl start        # ランチャーを開いて接続する
+/Applications/Raynex.app/Contents/Resources/raynexctl next         # いま何をするか、誰がするか、なぜか
+/Applications/Raynex.app/Contents/Resources/raynexctl diag export ~/Desktop/Raynex-diagnostics.zip   # 直せないときは診断パッケージを書き出す
 ```
 
-あなた本人にしかできないこと（システムの許可、Apple ID へのサインイン、スマホで「信頼」をタップ）は、AI が止まって知らせます。Windows ではランチャーのフォルダにある `s2armctl.cmd` を使い、コマンドは同じです。Windows は iPhone / iPad 用のパッケージだけを作るので、ゲーム中の問題はスマホから報告してください。ゲーム画面左上の歯車の右にある報告ボタンをタップし、どのゲームで、何をして、何が起きたかを書きます。診断パッケージも一緒に送られます。
+あなた本人にしかできないこと（システムの許可、Apple ID へのサインイン、スマホで「信頼」をタップ）は、AI が止まって知らせます。Windows ではランチャーのフォルダにある `raynexctl.cmd` を使い、コマンドは同じです。Windows は iPhone / iPad 用のパッケージだけを作るので、ゲーム中の問題はスマホから報告してください。ゲーム画面左上の歯車の右にある報告ボタンをタップし、どのゲームで、何をして、何が起きたかを書きます。診断パッケージも一緒に送られます。
 
 **ゲーム中に問題が起きた**（画面、フレームレート、カクつき、強制終了）？次の文を AI に送ってください：
 

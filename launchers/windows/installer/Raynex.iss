@@ -30,9 +30,9 @@
 [Setup]
 ; AppId 定下就不能改：卸载信息、升级识别都靠它
 AppId={{E44C11E8-9CDE-42B0-BBF0-619FA69156F2}
-AppName=S2Arm
+AppName=Raynex
 AppVersion={#AppVersion}
-AppVerName=S2Arm {#AppVersion}
+AppVerName=Raynex {#AppVersion}
 AppPublisher=S2Arm contributors
 AppPublisherURL=https://s2arm.com
 AppSupportURL=https://github.com/jhaizhou-ops/S2Arm/issues
@@ -51,7 +51,7 @@ DisableReadyPage=yes
 DisableWelcomePage=yes
 UninstallFilesDir={localappdata}\S2Arm\Uninstall
 UninstallDisplayName=S2Arm
-UninstallDisplayIcon={app}\S2Arm.exe
+UninstallDisplayIcon={app}\Raynex.exe
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0
@@ -104,11 +104,11 @@ Type: filesandordirs; Name: "{app}\ThirdParty"
 Type: filesandordirs; Name: "{app}\skill"
 
 [Icons]
-Name: "{userprograms}\S2Arm"; Filename: "{app}\S2Arm.exe"; WorkingDir: "{app}"
-Name: "{userdesktop}\S2Arm"; Filename: "{app}\S2Arm.exe"; WorkingDir: "{app}"; Check: WantDesktopIcon
+Name: "{userprograms}\S2Arm"; Filename: "{app}\Raynex.exe"; WorkingDir: "{app}"
+Name: "{userdesktop}\S2Arm"; Filename: "{app}\Raynex.exe"; WorkingDir: "{app}"; Check: WantDesktopIcon
 
 [Run]
-Filename: "{app}\S2Arm.exe"; WorkingDir: "{app}"; Description: "现在打开 S2Arm / Launch S2Arm now"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\Raynex.exe"; WorkingDir: "{app}"; Description: "现在打开 S2Arm / Launch S2Arm now"; Flags: nowait postinstall skipifsilent
 
 [UninstallDelete]
 ; 只删程序：安装目录整删（换壳更新后新增的文件不在安装记录里），连同更新器换壳留下的 .s2arm-old / .s2arm-new

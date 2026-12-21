@@ -26,7 +26,7 @@ class ProgramsFollowGame(JobCase):
     def setUp(self):
         super().setUp()
         atomic(self.c.library / "catalog.json", dict(schema=1, games=[dict(id=A, name="Alpha")]))
-        self.disk = (self.root / "大盘" / "S2Arm").resolve()
+        self.disk = (self.root / "大盘" / "Raynex").resolve()
         self.gdir = layout.game_dir(self.c, A, location=self.disk)
         self.default = Path(self.c.library)
 
@@ -83,7 +83,7 @@ class ProgramsFollowGame(JobCase):
         c = self.job()
         store = layout.program_store(c, A, create=True)
         (store / "exefs.tar.zst").write_bytes(b"x")
-        third = (self.root / "第三块盘" / "S2Arm").resolve()
+        third = (self.root / "第三块盘" / "Raynex").resolve()
         third.mkdir(parents=True)
         layout.move_game(c, A, third)
         self.assertEqual((third / ".programs" / A / "exefs.tar.zst").read_bytes(), b"x")

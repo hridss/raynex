@@ -34,7 +34,7 @@ finish() {
 
 # ---- Mac：拷 App 到内置盘工作目录、新数据目录导入出包 ----
 ditto "$APP" "$W/Raynex.app" || { echo "🔴 拷 App 失败"; exit 2; }
-D=$W/data; ctl() { "$W/Raynex.app/Contents/Resources/s2armctl" --data-root "$D" "$@"; }
+D=$W/data; ctl() { "$W/Raynex.app/Contents/Resources/raynexctl" --data-root "$D" "$@"; }
 pkill -f "$W/Raynex.app/Contents/MacOS/" 2> /dev/null
 ctl start "$W/Raynex.app" > "$W/start.log" && ctl keys "$KEYS" > "$W/keys.log" && ctl games "$SRC" > "$W/games.log" && ctl build "$GID" mac > /dev/null \
   && ctl wait "$GID" --op build --timeout 3600 > "$W/build.log" 2>&1 || { tail -3 "$W/build.log" 2> /dev/null; row "Mac 出包" "出包成功" "失败（${W}）" 红; finish; }

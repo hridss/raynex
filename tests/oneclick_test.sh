@@ -78,7 +78,7 @@ ck "⑭b src_ids 跳过回收站 / 系统 / 隐藏目录：「${s7b}」（仍是
 # ⑥ 自签
 mkdir -p "$T/A.app/Frameworks"; printf 'int main(void){return 0;}\n' > "$T/m.c"; printf 'int f(void){return 1;}\n' > "$T/l.c"
 xcrun clang -o "$T/A.app/S2Arm" "$T/m.c" 2> /dev/null && xcrun clang -dynamiclib -o "$T/A.app/Frameworks/libx.dylib" "$T/l.c" 2> /dev/null
-printf '<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict><key>CFBundleExecutable</key><string>S2Arm</string><key>CFBundleIdentifier</key><string>t.x</string></dict></plist>\n' > "$T/A.app/Info.plist"
+printf '<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict><key>CFBundleExecutable</key><string>Raynex</string><key>CFBundleIdentifier</key><string>t.x</string></dict></plist>\n' > "$T/A.app/Info.plist"
 o=$(bash "$H/pack/oneclick/adhoc_sign.sh" "$T/A.app" "$H/pack/app.entitlements" 2>&1); r=$?
 keys=$(codesign -d --entitlements - --xml "$T/A.app" 2> /dev/null | plutil -convert json -o - - 2> /dev/null | python3 -c 'import json,sys; print(" ".join(sorted(json.load(sys.stdin))))' 2> /dev/null)
 ck "⑥ 自签 rc=${r}、权限恰好 1 项（${keys}）、内嵌库已签、严格校验过" '[ $r = 0 ] && [ "$keys" = com.apple.developer.kernel.increased-memory-limit ] && codesign -v "$T/A.app/Frameworks/libx.dylib" 2> /dev/null && codesign -v --strict "$T/A.app" 2> /dev/null'

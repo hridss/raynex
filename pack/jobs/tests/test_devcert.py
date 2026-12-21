@@ -760,7 +760,7 @@ class InstallWiring(unittest.TestCase):
         ipa = self.t / "Raynex.ipa"
         import zipfile
         with zipfile.ZipFile(ipa, "w") as z:
-            z.writestr("Payload/Raynex.app/Info.plist", plistlib.dumps({"CFBundleIdentifier": "t", "CFBundleExecutable": "S2Arm"}))
+            z.writestr("Payload/Raynex.app/Info.plist", plistlib.dumps({"CFBundleIdentifier": "t", "CFBundleExecutable": "Raynex"}))
         signed = []
         def fake_sign(c, app, log):
             signed.append(Path(app).name)
@@ -816,8 +816,8 @@ class RealTools(unittest.TestCase):
                         "-outform", "DER", "-out", t / "in.mobileprovision"], check=True, capture_output=True)
         app = t / "Payload/Raynex.app"
         (app / "Frameworks").mkdir(parents=True)
-        shutil.copy2(sys.executable if Path(sys.executable).read_bytes()[:4] in (b"\xcf\xfa\xed\xfe", b"\xca\xfe\xba\xbe") else "/bin/ls", app / "S2Arm")
-        (app / "Info.plist").write_bytes(plistlib.dumps({"CFBundleIdentifier": "io.s2arm.template", "CFBundleExecutable": "S2Arm", "CFBundlePackageType": "APPL"}))
+        shutil.copy2(sys.executable if Path(sys.executable).read_bytes()[:4] in (b"\xcf\xfa\xed\xfe", b"\xca\xfe\xba\xbe") else "/bin/ls", app / "Raynex")
+        (app / "Info.plist").write_bytes(plistlib.dumps({"CFBundleIdentifier": "io.s2arm.template", "CFBundleExecutable": "Raynex", "CFBundlePackageType": "APPL"}))
         sec = Secrets()
         log = t / "sign.log"
         # 签名不许依赖网络（#794：rcodesign 缺省向苹果时间戳服务器要时间戳，连不上就整次失败）：代理指到不通的端口，要网就会失败
@@ -832,7 +832,7 @@ class RealTools(unittest.TestCase):
         self.assertEqual((got["blocking"], got["bundleId"], got["missingEntitlements"]), ([], "io.s2arm.games.abcde12345", [EVA]))
         bid, _ = devcert.sign_app(c, app, log)
         self.assertEqual(bid, "io.s2arm.games.abcde12345")
-        info = subprocess.run([os.environ["S2A_RCODESIGN"], "print-signature-info", app / "S2Arm"], capture_output=True, text=True).stdout
+        info = subprocess.run([os.environ["S2A_RCODESIGN"], "print-signature-info", app / "Raynex"], capture_output=True, text=True).stdout
         self.assertIn(f"team_name: {TEAM}", info)
         self.assertIn(f"{TEAM}.io.s2arm.games.abcde12345", info)
         self.assertIn(IML, info)
@@ -859,8 +859,8 @@ class SignAppBgTaskIds(unittest.TestCase):
     期望手写；写完 Info.plist 后第一步 entitlements 处截停，读盘上的 Info.plist"""
     def test_bgtask_prefix_follows_bundle_id(self):
         with tempfile.TemporaryDirectory() as d:
-            app = Path(d) / "S2Arm.app"; app.mkdir()
-            (app / "Info.plist").write_bytes(plistlib.dumps({"CFBundleIdentifier": "dev.s2arm.shell", "CFBundleExecutable": "S2Arm",
+            app = Path(d) / "Raynex.app"; app.mkdir()
+            (app / "Info.plist").write_bytes(plistlib.dumps({"CFBundleIdentifier": "dev.s2arm.shell", "CFBundleExecutable": "Raynex",
                 "BGTaskSchedulerPermittedIdentifiers": ["dev.s2arm.shell.onphonepack.*", "other.vendor.task", "dev.s2arm.shellx.y"]}))
             c = types.SimpleNamespace(engine=Path(d) / "engine")
             class Stop(Exception): pass
@@ -873,7 +873,7 @@ class SignAppBgTaskIds(unittest.TestCase):
             self.assertEqual(got["CFBundleIdentifier"], "io.s2arm.games.abcde12345")
             self.assertEqual(got["BGTaskSchedulerPermittedIdentifiers"],
                              ["io.s2arm.games.abcde12345.onphonepack.*", "other.vendor.task", "dev.s2arm.shellx.y"])
-            self.assertEqual(got["CFBundleExecutable"], "S2Arm")
+            self.assertEqual(got["CFBundleExecutable"], "Raynex")
 
 
 if __name__ == "__main__":

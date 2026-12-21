@@ -51,9 +51,9 @@ dotnet run --project launchers/windows/launcher/App/Raynex.csproj
 dotnet publish launchers/windows/launcher/App/Raynex.csproj -c Release -r win-x64 --self-contained true -o <输出目录>
 ```
 
-客户端可执行程序为 `S2Arm.exe`，共享体验 JSON 从仓库原件嵌入，资源不需要源码路径。
+客户端可执行程序为 `Raynex.exe`，共享体验 JSON 从仓库原件嵌入，资源不需要源码路径。
 发布器同时可能产生调试符号，运行只需要该 exe；引擎和工具运行时仍按约定另行提供。
-生产目录按维护方 `fb11a5591` 的 `launchers/windows/bundle_win.py`：`S2Arm.exe` 同级 `Engine/`、`Runtime/raynex_env.cmd`、`Shell/`、`Fonts/`；预编件在 `Engine/Binaries/Prepare/`。
+生产目录按维护方 `fb11a5591` 的 `launchers/windows/bundle_win.py`：`Raynex.exe` 同级 `Engine/`、`Runtime/raynex_env.cmd`、`Shell/`、`Fonts/`；预编件在 `Engine/Binaries/Prepare/`。
 Engine、Runtime、Shell 可在路径设置里手工修改并应用，仅在本次客户端会话保持，不修改系统 PATH。
 预编工具始终跟随所选 Engine 的 `Binaries/Prepare/`，手工选择其它 Runtime 不会移动此位置。
 启动检查时设 `S2A_ENGINE` 供随包 Python 导入引擎模块、`S2A_FONTS` 指向 exe 同级 `Fonts/`；客户端只传发版路径，不判断组件是否就绪。

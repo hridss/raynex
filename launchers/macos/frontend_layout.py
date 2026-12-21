@@ -3,7 +3,7 @@
 build_app.py 照这里出 App；单测（Tests/test_frontend_layout.py）只测这里，不出壳。
 - 缺省 / apple：Raynex × NX2Apple 前端 RaynexApple：NX2Apple 派生界面（launchers/macos/frontend）+ Raynex 适配层。11-07 起是发版缺省
   （维护者上线冲刺方案 v2）。App 文件名仍是 Raynex.app：玩家 /Applications/Raynex.app 原地覆盖升级，签名公证（sign_release.sh）、
-  发版文档、s2armctl 都认这个名字；App 名（访达 / 程序坞）仍叫 Raynex（维护者 11-07「咱们的 app 还是叫 Raynex」），窗口顶栏品牌字「Raynex × NX2Apple」；包标识 com.hrids.macos.nx2apple 不变。
+  发版文档、raynexctl 都认这个名字；App 名（访达 / 程序坞）仍叫 Raynex（维护者 11-07「咱们的 app 还是叫 Raynex」），窗口顶栏品牌字「Raynex × NX2Apple」；包标识 com.hrids.macos.nx2apple 不变。
 - launcher：旧 SwiftUI 启动器 RaynexLauncher（同为 Raynex.app），留作回退：S2A_APP_FRONTEND=launcher 照样出。
   自带资源：界面文案 l10n/<语言>.json → Resources/l10n（NXCore LocalizationFiles 先找这里）；
   NX2Apple 的 LICENSE / NOTICE 与内嵌 Manrope 字体的 OFL 许可 → Resources/Licenses/NX2Apple/。

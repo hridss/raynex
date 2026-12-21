@@ -253,7 +253,7 @@ class LinkSymbolTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="s2a-q19-touch-avc-") as temp:
             fixture = Fixture(temp)
             declarations = "\n".join(
-                '[DllImport("s2arm_android")] static extern int %s();' % name for name in wanted
+                '[DllImport("raynex_android")] static extern int %s();' % name for name in wanted
             )
             fixture.shared("using System.Runtime.InteropServices; static class Bindings {\n" + declarations + "\n}")
             touch = fixture.native / "touch.c"
@@ -296,7 +296,7 @@ class LinkSymbolTests(unittest.TestCase):
     def test_avc_archive_shim_is_checked_and_missing_is_red(self):
         with tempfile.TemporaryDirectory(prefix="s2a-q19-avc-") as temp:
             fixture = Fixture(temp)
-            fixture.shared('using System.Runtime.InteropServices; static class Bindings { [DllImport("s2arm_android")] static extern int s2a_avc_create(); }')
+            fixture.shared('using System.Runtime.InteropServices; static class Bindings { [DllImport("raynex_android")] static extern int s2a_avc_create(); }')
             fixture.stub('int unrelated(void) { return 0; }')
             shim = fixture.root / 'android/codecs/s2a_avc.c'
             write(shim, 'int s2a_avc_create(void) { return 0; }')
@@ -366,7 +366,7 @@ class LinkSymbolTests(unittest.TestCase):
                 static partial class Bindings {
                     [DllImport("s2a_native", EntryPoint = "s2a_alt_phase")]
                     static extern int Phase();
-                    [LibraryImport("s2arm_android", EntryPoint = "s2a_android_copy_asset")]
+                    [LibraryImport("raynex_android", EntryPoint = "s2a_android_copy_asset")]
                     private static partial int CopyAsset(byte* name, byte* path);
                 }
             """)
@@ -561,7 +561,7 @@ class LinkSymbolTests(unittest.TestCase):
                 rc = LINK.main(["--root", temp, "--report", str(report)])
             self.assertEqual(rc, 1)
             self.assertIn("game", output.getvalue())
-            self.assertNotIn("真实链接：libs2arm_android.so", output.getvalue())
+            self.assertNotIn("真实链接：libraynex_android.so", output.getvalue())
             data = json.loads(report.read_text())
             self.assertNotEqual(data["scope"], "link-probe")
             self.assertEqual(data["link"]["game"]["result"], "fail")
@@ -587,7 +587,7 @@ class LinkSymbolTests(unittest.TestCase):
             data = json.loads(report.read_text())
             self.assertNotEqual(data["scope"], "link-probe")
             self.assertEqual(data["link"]["diagnostic"]["result"], "fail")
-            self.assertNotIn("真实链接：libs2arm_android.so", output.getvalue())
+            self.assertNotIn("真实链接：libraynex_android.so", output.getvalue())
 
     def test_all_requested_link_modes_pass_before_success_summary(self):
         def result(_root, mode, *_args):

@@ -268,7 +268,7 @@ from pathlib import Path
 
 out = Path(sys.argv[1])
 targets = {
-    "launcher/S2Arm": "启动器（AOT）",
+    "launcher/Raynex": "启动器（AOT）",
     "Prepare/Binaries/Prepare/nx_unpack/nx_unpack": "nx_unpack",
     "Prepare/Binaries/Prepare/dsh_batch/dsh_batch": "dsh_batch",
     "Prepare/Binaries/Prepare/rewriter/s2a-rewrite": "改写器",

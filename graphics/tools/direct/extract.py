@@ -130,7 +130,7 @@ def main(argv):
                 say(f'🔴 直连库失败：Unreal 着色器存档抽不出（{why(X + "/ue_pak.log")}；{X}/ue_pak.log）'); raise Exit(4)
             say(last_line(X + '/ue_pak.log'))
         tu = secs() - s; s = secs()
-        # 运行时 GLSLC 款：出包期用游戏自带的编译器离线编（要不要编由 glslc_offline.py 自己判；宿主 DM_GLSLC_HOST：Mac 是 s2arm-host 工具模式，
+        # 运行时 GLSLC 款：出包期用游戏自带的编译器离线编（要不要编由 glslc_offline.py 自己判；宿主 DM_GLSLC_HOST：Mac 是 raynex-host 工具模式，
         #   Windows / Linux 是 gamedec 的 GLSLC 模式，pack/orch/oneclick_win.py glslc_gate 设）
         prog(f'GLSLC 离线编（{JR} 路）')
         if run([PY, R + '/tools/nostall.py', '--watch', X, NS, '--', PY, NX + '/../../translator/glslc_offline.py', ROOT, X + '/glslc_capture'], X + '/glslc.log') != 0:

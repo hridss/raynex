@@ -106,9 +106,9 @@ class MigrateTests(JobCase):
         atomic(L / "catalog.json", dict(schema=1, games=[dict(id=A, name="Super Game: Deluxe"), dict(id=B, name="Other"), dict(id=C, name="中文游戏")]))
         rel = L / "games" / A / "releases"
         for name, host in (("k1-old", b"old host"), ("k2-cur", b"current host")):
-            exe = rel / name / "S2ArmGame.app/Contents/MacOS/s2arm-host"; exe.parent.mkdir(parents=True); exe.write_bytes(host)
+            exe = rel / name / "RaynexGame.app/Contents/MacOS/raynex-host"; exe.parent.mkdir(parents=True); exe.write_bytes(host)
             (rel / name / "romfs").mkdir(); (rel / name / "romfs/data.bin").write_bytes(name.encode())
-            atomic(rel / name / "manifest.json", dict(schema=1, files={"romfs/data.bin": [1, "x"], "S2ArmGame.app/Contents/MacOS/s2arm-host": [1, "y"]}))
+            atomic(rel / name / "manifest.json", dict(schema=1, files={"romfs/data.bin": [1, "x"], "RaynexGame.app/Contents/MacOS/raynex-host": [1, "y"]}))
         (L / "games" / A / "current").symlink_to("releases/k2-cur")
         (L / "games" / A / "cover.jpg").write_bytes(b"jpgA")
         (L / "games" / A / "custom.json").write_text('{"name":"我的"}')
@@ -130,9 +130,9 @@ class MigrateTests(JobCase):
         for d, gid in ((a, A), (b, B), (c, C)):
             self.assertEqual(json.loads((d / "game.json").read_text())["id"], gid)
         self.assertEqual((a / "image/mac/romfs/data.bin").read_bytes(), b"k2-cur")      # 现行那份变成镜像
-        self.assertFalse((a / "image/mac/S2ArmGame.app").exists())                     # 宿主拆出去了
+        self.assertFalse((a / "image/mac/RaynexGame.app").exists())                     # 宿主拆出去了
         sha = hashlib.sha256(b"current host").hexdigest()[:12]
-        self.assertEqual((L / "hosts/mac.noindex" / sha / "S2ArmGame.app/Contents/MacOS/s2arm-host").read_bytes(), b"current host")
+        self.assertEqual((L / "hosts/mac.noindex" / sha / "RaynexGame.app/Contents/MacOS/raynex-host").read_bytes(), b"current host")
         self.assertEqual(json.loads((a / "game.json").read_text())["hostMac"], sha)
         self.assertEqual(json.loads((a / "image/mac/manifest.json").read_text())["files"], {"romfs/data.bin": [1, "x"]})
         self.assertFalse((a / "releases").exists()); self.assertFalse((a / "current").exists())   # 上一版删掉
@@ -349,7 +349,7 @@ class LocationTests(JobCase):
     def setUp(self):
         super().setUp()
         atomic(self.c.library / "catalog.json", dict(schema=1, games=[dict(id=A, name="Alpha"), dict(id=B, name="Beta")]))
-        self.disk = self.root / "移动硬盘" / "S2Arm"
+        self.disk = self.root / "移动硬盘" / "Raynex"
 
     def fresh(self):
         self.c._layout_idx = None   # 新作业进程：索引从磁盘读
@@ -519,10 +519,10 @@ class HostPruneTests(JobCase):
     def test_hosts_used_in_other_locations_survive_and_offline_skips(self):
         import host_update
         atomic(self.c.library / "catalog.json", dict(schema=1, games=[dict(id=A, name="Alpha"), dict(id=B, name="Beta")]))
-        disk = self.root / "盘2" / "S2Arm"
+        disk = self.root / "盘2" / "Raynex"
         layout.game_dir(self.c, A); layout.game_dir(self.c, B, location=disk)
         for sha in ("aaaaaaaaaaaa", "bbbbbbbbbbbb", "cccccccccccc"):
-            (layout.hosts_mac(self.c) / sha / "S2ArmGame.app").mkdir(parents=True)
+            (layout.hosts_mac(self.c) / sha / "RaynexGame.app").mkdir(parents=True)
         layout.update_info(self.c, A, hostMac="aaaaaaaaaaaa"); layout.update_info(self.c, B, hostMac="bbbbbbbbbbbb")
         os.rename(disk, disk.with_name("拔掉"))
         host_update.prune(self.c)                                                   # 盘 2 没连上：一个都不删

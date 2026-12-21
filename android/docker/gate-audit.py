@@ -22,20 +22,20 @@ if args.ndk_bin is None:
     args.ndk_bin = pathlib.Path('/opt/android-sdk/ndk') / _packages['ndk'] / 'toolchains/llvm/prebuilt/linux-x86_64/bin'
 android = root / 'android'
 commands = list((android / 'app/.cxx').glob('Debug/*/arm64-v8a/compile_commands.json'))
-libraries = list((android / 'app/build/intermediates/cxx').glob('Debug/*/obj/arm64-v8a/libs2arm_android.so'))
+libraries = list((android / 'app/build/intermediates/cxx').glob('Debug/*/obj/arm64-v8a/libraynex_android.so'))
 if len(commands) != 1 or len(libraries) != 1:
     sys.exit(f'【红】找不到唯一的 CMake 编译清单/未剥离库: {len(commands)} / {len(libraries)}')
 entries = json.loads(commands[0].read_text())
 sources = []
 for entry in entries:
     command = entry.get('command', '')
-    if 'CMakeFiles/s2arm_android.dir/' in command:
+    if 'CMakeFiles/raynex_android.dir/' in command:
         path = pathlib.Path(entry['file'])
         if not path.is_absolute():
             path = pathlib.Path(entry['directory']) / path
         sources.append(str(path.resolve(strict=True)))
 if not sources:
-    sys.exit('【红】CMake 编译清单没有 s2arm_android 源文件')
+    sys.exit('【红】CMake 编译清单没有 raynex_android 源文件')
 source_list = root / 'build/android-cs/static/gate-sources.txt'
 source_list.write_text('\n'.join(sources) + '\n')
 ndk = args.ndk_bin

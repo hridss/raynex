@@ -9,7 +9,7 @@ import subprocess
 from pathlib import Path
 
 
-# Every NDK library s2arm_android links directly (android/CMakeLists.txt target_link_libraries).
+# Every NDK library raynex_android links directly (android/CMakeLists.txt target_link_libraries).
 SYSTEM_LIBRARIES = ("libc.so", "libm.so", "libdl.so", "liblog.so", "libvulkan.so",
                     "libandroid.so", "libaaudio.so", "libmediandk.so")
 

@@ -113,12 +113,12 @@ def nso_image(path):
 
 def oodle_host_find(near=None):
     """宿主工具模式的两样输入（S2Arm：runtime/src/oodle_tool.c，协议同上游 dm/host/hle_oodle.c）→ (宿主可执行文件, 模块目录)，找不到 → (None, 原因)。
-    DM_OODLE_HOST：Mac 宿主，缺省 = 本仓库 build/s2arm-host（存在才算）；或 Windows 出包机的 gamedec（pack/gamedec：ARMeilleure 执行同一段游戏解码代码，同一协议，
+    DM_OODLE_HOST：Mac 宿主，缺省 = 本仓库 build/raynex-host（存在才算）；或 Windows 出包机的 gamedec（pack/gamedec：ARMeilleure 执行同一段游戏解码代码，同一协议，
     文件名以 gamedec 开头）。DM_OODLE_MODULES：Mac 宿主要改写模块目录（main.fixups.tsv / main.patched.bin / main.npdm 所在处），gamedec 要游戏原样 main 所在的
     产物根（<根>/exefs/main）；缺省 = near（RomFS 或资源目录）的父目录——标准产物根就是这个布局（<根>/romfs 与 <根>/main.fixups.tsv、<根>/exefs 并排）"""
     host = os.environ.get('DM_OODLE_HOST')
     if not host:
-        cand = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'build', 's2arm-host')
+        cand = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'build', 'raynex-host')
         host = os.path.normpath(cand) if os.path.isfile(cand) else None
     need = os.path.join('exefs', 'main') if host and os.path.basename(host).lower().startswith('gamedec') else 'main.fixups.tsv'
     mods = os.environ.get('DM_OODLE_MODULES')
@@ -126,7 +126,7 @@ def oodle_host_find(near=None):
         parent = os.path.dirname(os.path.abspath(near))
         if os.path.isfile(os.path.join(parent, need)): mods = parent
     why = []
-    if not host: why.append('没有 Mac 宿主：设 DM_OODLE_HOST=<build/s2arm-host>（make host 编出）')
+    if not host: why.append('没有 Mac 宿主：设 DM_OODLE_HOST=<build/raynex-host>（make host 编出）')
     elif not os.path.isfile(host): why.append(f'DM_OODLE_HOST={host} 不存在')
     if not mods: why.append(f'没有{"产物根" if need != "main.fixups.tsv" else "改写模块目录"}：设 DM_OODLE_MODULES=<{need} 所在目录>' + (f'（{near} 的父目录里没有 {need}）' if near else ''))
     elif not os.path.isfile(os.path.join(mods, need)): why.append(f'DM_OODLE_MODULES={mods} 里没有 {need}')

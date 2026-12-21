@@ -17,7 +17,7 @@ Docker build. This check closes that specific gap without an Android SDK/NDK:
   4. Report one 【红】 line per missing symbol with its C# reference site.
 
 With an NDK (and CMake) the same answer is put through a real ld.lld link of
-libs2arm_android.so: a generated probe file references the collected C# entries
+libraynex_android.so: a generated probe file references the collected C# entries
 and the production native source lists are linked with -z defs. Without NDK the
 output says explicitly that only the source-level check ran.
 
@@ -41,7 +41,7 @@ from pathlib import Path
 
 SCHEMA = 1
 DEFAULT_CS_PROJECT = "android/cs/aot/S2A.Android.Aot.csproj"
-TARGET_LIBS = ("s2a_native", "s2arm_android")
+TARGET_LIBS = ("s2a_native", "raynex_android")
 CODEC_LIBS = ("s2a_opus", "s2a_vpx")
 GLOBAL_PROPERTIES = {
     "Configuration": "Release",
@@ -1053,14 +1053,14 @@ def link_probe(root, mode, symbols, exports, native_symbols, ndk, verbose=False,
             args.append("-DS2A_ANDROID_LINK_AVC_ARCHIVE=" + avc_probe_archive(root, ndk, cmake))
         result = subprocess.run(args, capture_output=True, text=True)
         if result.returncode:
-            raise CheckError("libs2arm_android.so 配置失败：%s" % (result.stderr or result.stdout)[-2000:])
-        result = subprocess.run([cmake, "--build", str(build), "--target", "s2arm_android", "--parallel", "2"],
+            raise CheckError("libraynex_android.so 配置失败：%s" % (result.stderr or result.stdout)[-2000:])
+        result = subprocess.run([cmake, "--build", str(build), "--target", "raynex_android", "--parallel", "2"],
                                 capture_output=True, text=True)
-        library = build / "libs2arm_android.so"
+        library = build / "libraynex_android.so"
         if result.returncode:
-            raise CheckError("libs2arm_android.so 链接失败：%s" % (result.stderr or result.stdout)[-3000:])
+            raise CheckError("libraynex_android.so 链接失败：%s" % (result.stderr or result.stdout)[-3000:])
         if not library.is_file():
-            raise CheckError("libs2arm_android.so 未产出")
+            raise CheckError("libraynex_android.so 未产出")
         return {
             "attempted": True,
             "result": "pass",
@@ -1134,12 +1134,12 @@ def main(argv=None):
     bad = print_findings(results, root, args.verbose)
     link = {"attempted": False, "reason": "未找到 NDK 29.0.14206865（仅符号核对）"}
     if ndk and not args.no_link and not bad:
-        # libavc supplies s2arm_android entries through a real pinned archive;
+        # libavc supplies raynex_android entries through a real pinned archive;
         # third-party Opus/VPX entry points remain covered by the formal build.
         targets = [r for r in results if r["mode"] in ("diagnostic", "game")]
         link = {}
         for result in targets:
-            # Core and libavc symbols share s2arm_android and must all link.
+            # Core and libavc symbols share raynex_android and must all link.
             symbols = [item["symbol"] for item in result["required"] if item["library"] in TARGET_LIBS]
             exports = [item["symbol"] for item in result["cs_exports"]]
             try:
@@ -1156,7 +1156,7 @@ def main(argv=None):
         if not link:
             link = {"attempted": False, "reason": "无结果"}
     elif not ndk:
-        print("仅符号核对：未找到 Android NDK 29.0.14206865，未链接 libs2arm_android.so")
+        print("仅符号核对：未找到 Android NDK 29.0.14206865，未链接 libraynex_android.so")
     elif bad:
         link = {"attempted": False, "reason": "符号核对已失败，未做真实链接"}
 
@@ -1180,7 +1180,7 @@ def main(argv=None):
             label, len(result["required"]), len(result["missing"]), len(result["duplicates"])))
     if link_passed:
         modes = "/".join(sorted(link.keys()))
-        print("真实链接：libs2arm_android.so（ld.lld -z defs，%s）通过；仅探针引用 C# 入口，未冒充 APK" % modes)
+        print("真实链接：libraynex_android.so（ld.lld -z defs，%s）通过；仅探针引用 C# 入口，未冒充 APK" % modes)
     if bad:
         return 1
     return 0

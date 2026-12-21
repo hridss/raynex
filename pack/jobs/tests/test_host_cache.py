@@ -26,17 +26,17 @@ class HostCacheTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(prefix="s2arm host cache ")
         root = Path(self.tmp.name)
-        self.app = root / "S2ArmGame.app"
+        self.app = root / "RaynexGame.app"
         mac = self.app / "Contents/MacOS"
         mac.mkdir(parents=True)
         src = root / "m.c"
         src.write_text("int main(void) { return 0; }\n")
-        subprocess.run(["clang", "-o", str(mac / "s2arm-host"), str(src)], check=True)
+        subprocess.run(["clang", "-o", str(mac / "raynex-host"), str(src)], check=True)
         lib = root / "g.c"
         lib.write_text("void s2a_vaguard_open(void) {}\n")
         subprocess.run(["clang", "-dynamiclib", "-o", str(mac / build.VAGUARD), str(lib)], check=True)
         (self.app / "Contents/Info.plist").write_text(
-            '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleExecutable</key><string>s2arm-host</string>'
+            '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleExecutable</key><string>raynex-host</string>'
             '<key>CFBundleIdentifier</key><string>com.hrids.test</string><key>CFBundlePackageType</key><string>APPL</string></dict></plist>')
         for lang in build.HOST_LANGS:   # 六张界面文字表（签名前放进去，签名封条才验得过）
             table = self.app / "Contents/Resources" / f"{lang}.lproj" / build.HOST_LPROJ
@@ -44,7 +44,7 @@ class HostCacheTests(unittest.TestCase):
             table.write_text(f'"cheats.title" = "{lang}";\n', encoding="utf-8")
         subprocess.run(["codesign", "--force", "--sign", "-", str(mac / build.VAGUARD)], check=True, capture_output=True)
         subprocess.run(["codesign", "--force", "--sign", "-", str(self.app)], check=True, capture_output=True)
-        self.stamp = dict(schema=2, sha256=digest(mac / "s2arm-host"), guard_sha256=digest(mac / build.VAGUARD),
+        self.stamp = dict(schema=2, sha256=digest(mac / "raynex-host"), guard_sha256=digest(mac / build.VAGUARD),
                           lproj_sha256=build.host_lproj_digest(self.app))
         self.guard = mac / build.VAGUARD
 
@@ -71,7 +71,7 @@ class HostCacheTests(unittest.TestCase):
                     self.assertNotIn(" ", env[key])
                     self.assertTrue(Path(env[key]).is_dir())
                 host_build.mkdir(parents=True, exist_ok=True)
-                for name in ("s2arm-host", build.VAGUARD):
+                for name in ("raynex-host", build.VAGUARD):
                     shutil.copy2(fixture / name, host_build / name)
             else:
                 subprocess.run([str(x) for x in args], check=True, capture_output=True)
@@ -89,7 +89,7 @@ class HostCacheTests(unittest.TestCase):
             app = build.compile_host(context, "fixture", env, self.app.parent)
         info = plistlib.loads((app / "Contents/Info.plist").read_bytes())
         self.assertEqual(info["LSMinimumSystemVersion"], "15.0")
-        self.assertEqual(info["CFBundleExecutable"], "s2arm-host")
+        self.assertEqual(info["CFBundleExecutable"], "raynex-host")
         # 本地联机·同一 Wi-Fi（Mac 宿主编进 ios/ldn_lan.m）：系统「本地网络」授权要说明文字，Bonjour 服务名与 iOS App 同一个
         self.assertEqual(info["NSBonjourServices"], ["_s2arm-ldn._tcp"])
         self.assertIn("same Wi-Fi", info["NSLocalNetworkUsageDescription"])
@@ -126,7 +126,7 @@ class HostCacheTests(unittest.TestCase):
             table = engine / "ios/l10n" / f"{lang}.lproj" / build.HOST_LPROJ
             table.parent.mkdir(parents=True, exist_ok=True)
             table.write_text(f'"cheats.title" = "{lang}";\n', encoding="utf-8")
-        app = Path(self.tmp.name) / "staged/S2ArmGame.app"
+        app = Path(self.tmp.name) / "staged/RaynexGame.app"
         context = SimpleNamespace(engine=engine, emit=lambda *a, **k: None)
         staged = build.stage_host_lproj(context, app)
         self.assertEqual(sorted(staged), sorted(build.HOST_LANGS))
@@ -138,7 +138,7 @@ class HostCacheTests(unittest.TestCase):
     def test_stage_host_lproj_keeps_going_without_tables(self):   # 引擎快照里没有表（老快照）：不挡起局，面板退回英文兜底
         engine = Path(self.tmp.name) / "empty-engine"
         engine.mkdir(parents=True, exist_ok=True)
-        app = Path(self.tmp.name) / "staged-empty/S2ArmGame.app"
+        app = Path(self.tmp.name) / "staged-empty/RaynexGame.app"
         context = SimpleNamespace(engine=engine, emit=lambda *a, **k: None)
         err = io.StringIO()
         with contextlib.redirect_stderr(err):

@@ -131,7 +131,7 @@ static const char *self_path() {
 static void *self_handle(int flags) {
     const char *path = self_path();
     bool override = path && !std::strstr(path, ".apk!/");
-    return dlopen(override ? path : "libs2arm_android.so", flags | RTLD_NOLOAD);
+    return dlopen(override ? path : "libraynex_android.so", flags | RTLD_NOLOAD);
 }
 #endif
 
@@ -1680,7 +1680,7 @@ static void s2a_log_exit(const char *why, int code) {
     if (len > 0) (void)!write(fd, buf, (size_t)len);
     for (int i = 0; i < u.n; i++) {
         // dladdr 只依赖动态符号表：即使 so 被 strip，也能看出这一帧属于哪个模块
-        // （我们的 libs2arm_android.so / libart.so / libc.so / 驱动），从而判断是谁调的 exit。
+        // （我们的 libraynex_android.so / libart.so / libc.so / 驱动），从而判断是谁调的 exit。
         Dl_info di;
         const char *mod = "?", *sym = "?";
         if (dladdr(u.p[i], &di) && di.dli_fname) {

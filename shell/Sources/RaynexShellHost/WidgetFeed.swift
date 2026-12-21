@@ -14,7 +14,7 @@ import UniformTypeIdentifiers
 public enum WidgetFeed {
     public static let groupBase = "group.s2arm.widget"
     /// 小组件种类名（WidgetCenter 按它刷新）
-    public static let kind = "S2ArmGames"
+    public static let kind = "RaynexGames"
     /// 点封面打开的链接：s2arm://play/<游戏号>（主程序 Info.plist 登记 s2arm，场景代理交给游戏库「开始」同一入口）
     public static let scheme = "s2arm"
     public static func playURL(_ id: String) -> URL? { URL(string: "\(scheme)://play/\(id)") }

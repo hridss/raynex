@@ -137,7 +137,7 @@ echo "NativeAOT probe: $out/jniLibs/arm64-v8a/libs2a_cs_probe.so"
 # Opt-in (about 2.5 min cold, about +37 MB APK): the service layer + Ryujinx HLE + Vulkan backend.
 #   S2ARM_ANDROID_CS_SERVICES=1       its own libs2a_cs.so; the preview starts that runtime
 #   S2ARM_ANDROID_CS_SERVICES=static  a static library + build/android-cs/static/link.txt that
-#                                     CMake links into libs2arm_android.so (one library, as on iOS)
+#                                     CMake links into libraynex_android.so (one library, as on iOS)
 # A process holds one NativeAOT runtime, so the static mode packages no other .NET library.
 publish_services() {
     local log="$out/services-publish.log"

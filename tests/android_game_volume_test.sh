@@ -27,7 +27,7 @@ lib() {   # $1 = 输出目录，其余 = 额外源文件
         -idirafter "$inc" -I "$root/android/tests/aaudio_stubs" -I "$root/android/native" -I "$root/runtime/src" -I "$root/runtime/include" \
         "$root/android/tests/game-volume-managed/fake_aaudio.c" \
         "$root/android/native/aaudio_sink.c" "$root/android/native/pcm_ring.c" "$@" \
-        -o "$dir/libs2arm_android.$suffix" -lm -pthread
+        -o "$dir/libraynex_android.$suffix" -lm -pthread
 }
 build() {   # $1 = 产物目录，其余 = dotnet build 额外参数
     local dir=$1; shift
@@ -40,7 +40,7 @@ run() {   # $1 = 产物目录，$2 = 库，$3 = 模式
 
 lib "$out/lib" "$root/runtime/src/game_volume.c"
 build "$out/managed"
-lib_path="$out/lib/libs2arm_android.$suffix"
+lib_path="$out/lib/libraynex_android.$suffix"
 (unset S2A_AUDIO_VOLUME; run "$out/managed" "$lib_path" unset)
 S2A_AUDIO_VOLUME=50 run "$out/managed" "$lib_path" half
 (unset S2A_AUDIO_VOLUME; run "$out/managed" "$lib_path" live)
@@ -63,7 +63,7 @@ else
 fi
 # 二：单库不链 game_volume.c：会话取不到 s2a_audio_volume 按 100
 lib "$out/lib-nogv"
-if S2A_AUDIO_VOLUME=50 run "$out/managed" "$out/lib-nogv/libs2arm_android.$suffix" half > "$out/neg2.log" 2>&1; then
+if S2A_AUDIO_VOLUME=50 run "$out/managed" "$out/lib-nogv/libraynex_android.$suffix" half > "$out/neg2.log" 2>&1; then
     echo "【红】负对照二（不链 game_volume.c）照样过了"; bad=1
 elif grep -q 'S2A_AUDIO_VOLUME=50: half' "$out/neg2.log"; then
     echo "负对照二（单库不链 game_volume.c）：红在「S2A_AUDIO_VOLUME=50: half」，符合期望"

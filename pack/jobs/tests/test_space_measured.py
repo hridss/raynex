@@ -316,14 +316,14 @@ class SpaceMeasured(JobCase):
         # 11-10 网友：存放位置设到外接盘，系统盘仍被写满；#2660：默认位置在系统盘、游戏在大盘的另一个库里，编库中间文件照样写系统盘。
         #   口径（12-06 定）：直连缓存在这款所在库的工具缓存下（c.tool_root(这款)），只这一条规则（期望手写）
         c = self.context("ipa")
-        lib2 = Path(self.root) / "大盘" / "S2Arm" / "tool-cache"
+        lib2 = Path(self.root) / "大盘" / "Raynex" / "tool-cache"
         with patch.object(c, "tool_root", side_effect=lambda gid=None: lib2 if gid == GID else c.work_root):
             self.assertEqual(library.direct_cache_dir(c, GID), lib2 / "run" / "raynex" / "cache" / "direct" / GID)
 
     def test_scratch_follows_game_library(self):
         # D-NDV5（Windows 0.6.1）：游戏库设在别的盘，「更新」几款时重编着色器库的临时活写到系统盘。临时目录 = 这款所在库的工具缓存 tmp/，当场建好（期望手写）
         c = self.context("installUpdate")
-        lib2 = Path(self.root) / "大盘" / "S2Arm" / "tool-cache"
+        lib2 = Path(self.root) / "大盘" / "Raynex" / "tool-cache"
         with patch.object(c, "tool_root", side_effect=lambda gid=None: lib2 if gid == GID else c.work_root):
             got = library.scratch_root(c, GID)
         self.assertEqual(got, lib2 / "tmp")
@@ -332,7 +332,7 @@ class SpaceMeasured(JobCase):
     def test_aoc_cache_follows_game_library(self):
         # #1725（诊断 D-K82N）：游戏库在外接盘，DLC 解到工具缓存（系统盘）写满。追加内容缓存 = 这款所在库的工具缓存下 run/raynex/cache/aoc（期望手写）
         c = self.context("ipa")
-        lib2 = Path(self.root) / "大盘" / "S2Arm" / "tool-cache"
+        lib2 = Path(self.root) / "大盘" / "Raynex" / "tool-cache"
         with patch.object(c, "tool_root", side_effect=lambda gid=None: lib2 if gid == GID else c.work_root):
             self.assertEqual(library.aoc_cache_dir(c, GID), lib2 / "run" / "raynex" / "cache" / "aoc")
         import sizes

@@ -28,7 +28,7 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
- * 本进程运行哪一份 libs2arm_android.so。缺省是 APK 里的。开发替换库只给可调试包，而且要本次起局显式带
+ * 本进程运行哪一份 libraynex_android.so。缺省是 APK 里的。开发替换库只给可调试包，而且要本次起局显式带
  * {@code --es s2arm.dev_runtime <sha256>}：推到 files/dev-runtime/&lt;sha256&gt;/ 的库加载前逐项核对，任何一项不符
  * 都拒绝起局，不退回 APK 里的库；没带 extra 时，私有目录里留着的替换库不生效。
  *
@@ -40,7 +40,7 @@ import java.util.regex.Pattern;
 final class RuntimeLibrary {
     static final String EXTRA = "s2arm.dev_runtime";
     static final String DIRECTORY = "dev-runtime";
-    static final String FILE = "libs2arm_android.so";
+    static final String FILE = "libraynex_android.so";
     static final String MANIFEST = "dev-runtime.json";
     /** Under the code cache: the copy actually loaded, written and hashed by this process. */
     static final String STAGE = "s2a-dev-runtime";
@@ -318,7 +318,7 @@ final class RuntimeLibrary {
 
     /**
      * verify-apk.py's ELF rule (little-endian AArch64 ELF64, every LOAD segment 16 KB aligned) plus
-     * DT_SONAME == libs2arm_android.so, so a lookup by that name (cs/aot/AndroidSelfTest.cs) finds this
+     * DT_SONAME == libraynex_android.so, so a lookup by that name (cs/aot/AndroidSelfTest.cs) finds this
      * library and never loads the APK's copy next to it. null = ok.
      */
     static String elf(File file) throws IOException {

@@ -20,7 +20,7 @@ dev_runtime = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(dev_runtime)
 
 
-def elf(align=16384, soname=b"libs2arm_android.so", payload=b""):
+def elf(align=16384, soname=b"libraynex_android.so", payload=b""):
     """AArch64 ELF64: one LOAD over the file, PT_DYNAMIC with DT_STRTAB / DT_SONAME, then payload."""
     dyn, = (64 + 2 * 56,)
     strtab = dyn + 3 * 16
@@ -66,7 +66,7 @@ FAKE_ADB = textwrap.dedent('''\
     elif argv[:4] == ["run-as", pkg, "sh", "-c"] and len(argv) == 5:
         cmd = argv[4]
         if cmd == "id -u": print("10000")
-        elif cmd == "sha256sum files/dev-runtime/" + state["lib"] + "/libs2arm_android.so":
+        elif cmd == "sha256sum files/dev-runtime/" + state["lib"] + "/libraynex_android.so":
             if not state.get("copied"): sys.exit(1)
             print(state["lib"] + "  f")
         elif "mkdir -p files/dev-runtime/" + state["lib"] in cmd:

@@ -58,7 +58,7 @@ static NSString *save_location(NSString *root) {
     NSString *base = rd ? @(rd) : documents, *full = rf ? @(rf) : folder; free(rd); free(rf);
     if (![full hasPrefix:[base stringByAppendingString:@"/"]]) return @"";
     NSString *path = [[[full substringFromIndex:base.length + 1] pathComponents] componentsJoinedByString:@" → "];
-    NSString *name = NSBundle.mainBundle.infoDictionary[@"CFBundleDisplayName"] ?: @"S2Arm";
+    NSString *name = NSBundle.mainBundle.infoDictionary[@"CFBundleDisplayName"] ?: @"Raynex";
     NSString *text = [NSString stringWithFormat:S2AL(@"save.location"), name, path, name];
     if (player) text = [[NSString stringWithFormat:S2AL(@"save.players"), player[@"name"].length ? player[@"name"] : S2AL(@"save.player.first")] stringByAppendingFormat:@"\n\n%@", text];
     NSString *problem = player && player[@"uid"].length ? [NSString stringWithFormat:@"savedata-problem-%@.txt", player[@"uid"]] : @"savedata-problem.txt";
@@ -279,7 +279,7 @@ S2A_VERTICAL_BAR_OFF
 // 恢复失败：说清楚数据在哪、怎么拷走，并给「仍要开始游戏」（单独确认）。事务记录原样保留，下次打开照常先试恢复（新版本可能恢复得了）
 - (void)blockRecovery:(enum s2a_save_event)event reason:(NSString *)reason {
     self.phase = s2a_save_next(self.phase, event); self.recoveryOverridden = NO; self.preview = nil;
-    [self showError:[NSString stringWithFormat:S2AL(@"save.blocked"), reason, NSBundle.mainBundle.infoDictionary[@"CFBundleDisplayName"] ?: @"S2Arm"]];
+    [self showError:[NSString stringWithFormat:S2AL(@"save.blocked"), reason, NSBundle.mainBundle.infoDictionary[@"CFBundleDisplayName"] ?: @"Raynex"]];
 }
 - (void)confirmOverride {
     // 读不到存档位置（审计 18:00 P2-14）与恢复失败共用这个确认，但不冒充「有没做完的事务」：各说各的

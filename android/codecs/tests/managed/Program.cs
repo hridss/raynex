@@ -432,7 +432,7 @@ static class Program
             string library=Environment.GetEnvironmentVariable("S2A_AVC_LIBRARY") ?? "";
             string mclibrary=Environment.GetEnvironmentVariable("S2A_MC_LIBRARY") ?? "";
             NativeLibrary.SetDllImportResolver(typeof(AvcH264Decoder).Assembly,(name,assembly,path)=>
-                name=="s2arm_android" ? (mclibrary.Length!=0 ? mclibrary : library).Length!=0 ? NativeLibrary.Load(mclibrary.Length!=0 ? mclibrary : library) : throw new DllNotFoundException("fixture: absent native backend") : 0);
+                name=="raynex_android" ? (mclibrary.Length!=0 ? mclibrary : library).Length!=0 ? NativeLibrary.Load(mclibrary.Length!=0 ? mclibrary : library) : throw new DllNotFoundException("fixture: absent native backend") : 0);
             if(args.Length>0 && args[0]=="baseline-ffmpeg")
             {
                 using var baseline=new Ryujinx.Graphics.Nvdec.FFmpeg.H264.Decoder();

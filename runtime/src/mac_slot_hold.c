@@ -10,7 +10,7 @@
 #include <limits.h>
 #include <sys/wait.h>
 extern char **environ;
-// 本机用显卡的活一本账（11-07 维护者：09:48 本机显卡驱动 panic 时有个 1.6 GB 的 s2arm-host 不经 Mac 局槽直接起，属主查不到）：
+// 本机用显卡的活一本账（11-07 维护者：09:48 本机显卡驱动 panic 时有个 1.6 GB 的 raynex-host 不经 Mac 局槽直接起，属主查不到）：
 //   起局 / 帧回放前宿主自己拿槽——调运行区仲裁副本的 hold 模式（维护方工具，规则只在那一份）替本进程排队；排满上限（S2A_MAC_SLOT_WAIT_S，
 //   缺省 1800 秒）记【红】退 75、不起局。只在我方机器生效（运行区 raynex/env/layout.env 在，判据同 tools/s2a_machine.sh；或显式 S2A_MAC_SLOT_BIN），
 //   玩家机 / 单机不碰。调用方已拿着槽（S2A_MAC_SLOT_HELD=1：维护方工具 run / prio、runtime/run_mac.sh）不重复拿。
@@ -33,7 +33,7 @@ void s2a_mac_slot_hold(const char *what) {
         char real[PATH_MAX], *e; if (realpath(le, real) && (e = strstr(real, "/env/layout.env")) && !e[15]) *e = 0; else snprintf(real, sizeof real, "%s/raynex", root);
         snprintf(bin, sizeof bin, "%s/bin/mac_slot-now.sh", real); }
     if (access(bin, R_OK)) die("【红】Mac 局槽：我方机器缺运行区仲裁副本 %s，不起局", bin);
-    snprintf(pid, sizeof pid, "%d", (int)getpid()); snprintf(nm, sizeof nm, "s2arm-host %s", what);
+    snprintf(pid, sizeof pid, "%d", (int)getpid()); snprintf(nm, sizeof nm, "raynex-host %s", what);
     if (pipe(fd)) die("【红】Mac 局槽：pipe 失败（errno %d）", errno);
     posix_spawn_file_actions_t fa; posix_spawn_file_actions_init(&fa);
     posix_spawn_file_actions_adddup2(&fa, fd[1], 1); posix_spawn_file_actions_addclose(&fa, fd[0]); posix_spawn_file_actions_addclose(&fa, fd[1]);

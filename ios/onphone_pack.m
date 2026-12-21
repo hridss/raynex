@@ -383,7 +383,7 @@ static int ensure_python(char *why, size_t wn) {   // 编排线程调，g_mu 外
     [fm removeItemAtPath:prev error:nil]; [fm moveItemAtPath:pylog toPath:prev error:nil];
     setenv("PYTHONHOME", home.fileSystemRepresentation, 1); unsetenv("PYTHONPATH");
     setenv("PYTHONDONTWRITEBYTECODE", "1", 1); setenv("PYTHONUTF8", "1", 1); setenv("PYTHONUNBUFFERED", "1", 1); setenv("PYTHONNOUSERSITE", "1", 1);
-    char exe[1024]; uint32_t n = sizeof exe; if (_NSGetExecutablePath(exe, &n)) snprintf(exe, sizeof exe, "%s/S2Arm", bundle.fileSystemRepresentation);   // 同探针：sys.executable 落在 App 包根
+    char exe[1024]; uint32_t n = sizeof exe; if (_NSGetExecutablePath(exe, &n)) snprintf(exe, sizeof exe, "%s/Raynex", bundle.fileSystemRepresentation);   // 同探针：sys.executable 落在 App 包根
     NSArray<NSString *> *args = @[@(exe), @"-u", pm, @"--log", pylog,
                                  @"--nxu-lib", [bundle stringByAppendingPathComponent:@"Frameworks/s2a_nx_unpack.framework/s2a_nx_unpack"],
                                  @"--rw-lib", [bundle stringByAppendingPathComponent:@"Frameworks/s2a_rewrite.framework/s2a_rewrite"]];

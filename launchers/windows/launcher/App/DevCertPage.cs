@@ -214,7 +214,7 @@ public sealed partial class EnvironmentWindow
     private Window NewDialog(string title, double width) => new()
     {
         Title = title, Width = width, SizeToContent = SizeToContent.Height, CanResize = false, WindowStartupLocation = WindowStartupLocation.CenterOwner,
-        Background = Canvas, Foreground = Ink, FontFamily = new FontFamily("avares://S2Arm/Assets/Fonts#Manrope")
+        Background = Canvas, Foreground = Ink, FontFamily = new FontFamily("avares://Raynex/Assets/Fonts#Manrope")
     };
 
     private Button DialogButton(string text, bool primary, Action handler)

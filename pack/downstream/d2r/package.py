@@ -94,7 +94,7 @@ def configure(app):
 def package(args):
     if args.output.exists():
         raise FileExistsError(args.output)
-    if not (args.app / "S2Arm").is_file() or b"S2AD2RTitleID\0" not in (args.app / "S2Arm").read_bytes():
+    if not (args.app / "Raynex").is_file() or b"S2AD2RTitleID\0" not in (args.app / "Raynex").read_bytes():
         raise ValueError("Build the iOS S2Arm app from this branch first")
     if (args.app / "embedded.mobileprovision").exists():
         raise ValueError("Use the local development app before provisioning")

@@ -1,6 +1,6 @@
 import Foundation
 
-/// Play：交 launch 作业（作业层校验运行文件、恢复存档、拼宿主环境、起 s2arm-host 并等它退出）。
+/// Play：交 launch 作业（作业层校验运行文件、恢复存档、拼宿主环境、起 raynex-host 并等它退出）。
 /// 界面不碰可执行路径和环境变量；同一时刻只许一局（同旧启动器「执行位」互斥）。
 public final class PlayService {
     private let client: JobClient

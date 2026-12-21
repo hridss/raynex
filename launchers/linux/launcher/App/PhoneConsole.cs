@@ -313,7 +313,7 @@ public sealed partial class EnvironmentWindow
         line.Children.Add(new Border { Width = 72, Height = 72, CornerRadius = new CornerRadius(12), Background = Brush.Parse("#202024"),
             Child = new TextBlock { Text = "📱 S2Arm", FontWeight = FontWeight.Bold, FontSize = 13, Foreground = Ink, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } });
         var detail = new StackPanel { Spacing = 5, VerticalAlignment = VerticalAlignment.Center };
-        detail.Children.Add(Label(ConsolePhone is { } p && p.Name.Length > 0 ? p.Name : "S2Arm", 18));
+        detail.Children.Add(Label(ConsolePhone is { } p && p.Name.Length > 0 ? p.Name : "Raynex", 18));
         detail.Children.Add(Muted(ConsoleStatusText(), 13));
         Grid.SetColumn(detail, 1); line.Children.Add(detail);
         // 按钮写「打开」（走查：原先和游戏共用「选择这款游戏」，这一行是手机不是游戏）

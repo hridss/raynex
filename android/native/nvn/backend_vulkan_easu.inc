@@ -9,7 +9,7 @@
 #include "nvn_vk_wsi_rotate_spv.h"
 #include "nvn_vk_wsi_single_pass_spv.h"
 
-// 打包校验用的标记：libs2arm_android.so 里带上这串字符串就要求 APK 带 assets/licenses/easu-fsr1-LICENSE.txt；
+// 打包校验用的标记：libraynex_android.so 里带上这串字符串就要求 APK 带 assets/licenses/easu-fsr1-LICENSE.txt；
 // 不带就不求（见 android/verify-apk.py 的 LICENSE_MARKERS）。
 __attribute__((used, retain)) static const char k_easu_license_marker[] = "S2ARM_EASU_ffx_fsr1_mit";
 

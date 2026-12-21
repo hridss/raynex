@@ -28,7 +28,7 @@ internal static class Program
             {
                 FontFallbacks = new[]
                 {
-                    new FontFallback { FontFamily = new FontFamily("avares://S2Arm/Assets/Fonts#Noto Sans SC") },
+                    new FontFallback { FontFamily = new FontFamily("avares://Raynex/Assets/Fonts#Noto Sans SC") },
                 },
             })
             .LogToTrace().StartWithClassicDesktopLifetime(args);

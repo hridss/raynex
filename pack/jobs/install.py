@@ -181,11 +181,11 @@ SIGNING_PBXPROJ = """// !$*UTF8*$!
 { archiveVersion = 1; classes = {}; objectVersion = 56; objects = {
 A1000000000000000000000A = {isa = PBXBuildFile; fileRef = A1000000000000000000000B; };
 A1000000000000000000000B = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App.swift; sourceTree = "<group>"; };
-A1000000000000000000000C = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = S2ArmSigning.app; sourceTree = BUILT_PRODUCTS_DIR; };
+A1000000000000000000000C = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = RaynexSigning.app; sourceTree = BUILT_PRODUCTS_DIR; };
 A1000000000000000000000D = {isa = PBXGroup; children = (A1000000000000000000000B, A1000000000000000000000E); sourceTree = "<group>"; };
 A1000000000000000000000E = {isa = PBXGroup; children = (A1000000000000000000000C); name = Products; sourceTree = "<group>"; };
 A1000000000000000000000F = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A1000000000000000000000A); runOnlyForDeploymentPostprocessing = 0; };
-A10000000000000000000010 = {isa = PBXNativeTarget; buildConfigurationList = A10000000000000000000013; buildPhases = (A1000000000000000000000F); buildRules = (); dependencies = (); name = S2ArmSigning; productName = S2ArmSigning; productReference = A1000000000000000000000C; productType = "com.apple.product-type.application"; };
+A10000000000000000000010 = {isa = PBXNativeTarget; buildConfigurationList = A10000000000000000000013; buildPhases = (A1000000000000000000000F); buildRules = (); dependencies = (); name = RaynexSigning; productName = RaynexSigning; productReference = A1000000000000000000000C; productType = "com.apple.product-type.application"; };
 A10000000000000000000011 = {isa = PBXProject; buildConfigurationList = A10000000000000000000012; compatibilityVersion = "Xcode 14.0"; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en, Base); mainGroup = A1000000000000000000000D; productRefGroup = A1000000000000000000000E; projectDirPath = ""; projectRoot = ""; targets = (A10000000000000000000010); };
 A10000000000000000000012 = {isa = XCConfigurationList; buildConfigurations = (A10000000000000000000014); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug; };
 A10000000000000000000013 = {isa = XCConfigurationList; buildConfigurations = (A10000000000000000000015); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug; };
@@ -195,7 +195,7 @@ A10000000000000000000015 = {isa = XCBuildConfiguration; buildSettings = {CODE_SI
 """
 SIGNING_APP = """import SwiftUI
 
-@main struct S2ArmSigningApp: App {
+@main struct RaynexSigningApp: App {
     var body: some Scene { WindowGroup { Text("Raynex 签名已就绪，可以回到电脑继续") } }
 }
 """  # 非玩家句（标记写在字符串外：写进去会原样进 App.swift，Xcode 编译失败）
@@ -204,7 +204,7 @@ SIGNING_APP = """import SwiftUI
 def signing_project(c):
     """没有团队的玩家用的引导项目：放在私有目录，玩家在 Xcode 选 Personal Team、连手机运行一次，Xcode 就会生成证书和描述文件。"""
     root = c.private / "signing-helper"
-    project = root / "S2ArmSigning.xcodeproj"
+    project = root / "RaynexSigning.xcodeproj"
     make_dirs(project)
     bundle = "io.s2arm.signing.h" + hashlib.sha256(str(c.private).encode()).hexdigest()[:10]   # 免费账号的包名要全局唯一：按这台机的数据目录算，重开不变
     (project / "project.pbxproj").write_text(SIGNING_PBXPROJ.replace("@BUNDLE@", bundle), encoding="utf-8")
@@ -703,7 +703,7 @@ def img_pack(pack):
 
 
 def push_pack(c, ident, bid, pack, udid=None, docs=None, ctx=None, pack_root=None, tv=False):
-    """资源包推进 App：调 Mac / Windows 共用的 tools/push_pack.py run（同 dev_run、Windows 一键装机、s2armctl push-pack，
+    """资源包推进 App：调 Mac / Windows 共用的 tools/push_pack.py run（同 dev_run、Windows 一键装机、raynexctl push-pack，
     #206 / PR #470、11-06 两端合一）——按 sha256 只推机上没有 / 变了的文件（免费账号 7 天到期重装、改一点重出一版时只推几个文件），
     残留推送包按完整性处理、推前抽查机上实况，一批 ≤1 GB 流式写进 <资源包根>/.incoming/；传完并核过即装好，不起 App——机上解开由 App 第一次打开时自己做。
     多款容器：docs = 本款设备侧文档根 Documents/games/<游戏号>、pack_root = 本款设备侧资源包根（pick_pack_root 选的那处）、
@@ -876,7 +876,7 @@ def app_running(c, ident, bid):
     if rc:
         return None
     exe = [p.get("executable") or "" for p in (procs.get("result") or {}).get("runningProcesses") or [] if isinstance(p, dict)]
-    # 只认主程序本身：<安装目录>/<CFBundleExecutable>。安装目录下还有系统常驻拉起的扩展进程（主屏小组件 PlugIns/S2ArmWidget.appex，11-16 进壳），
+    # 只认主程序本身：<安装目录>/<CFBundleExecutable>。安装目录下还有系统常驻拉起的扩展进程（主屏小组件 PlugIns/RaynexWidget.appex，11-16 进壳），
     #   和玩家在不在玩无关——原先「落在安装目录下」就算在跑，phone_kept_pull 一直回 running=true，自动补件 / 提示更新从不发起
     #   （11-16 真机实测：App 已退出，只剩小组件进程）。按主程序全路径比，以后再加扩展（Live Activity 等）也不会算进来
     main = main_executable(c)
@@ -903,7 +903,7 @@ def main_executable(c):
                 return exe
     except (OSError, StopIteration, ValueError, KeyError, zipfile.BadZipFile, plistlib.InvalidFileException):
         pass
-    return "S2Arm"
+    return "Raynex"
 
 
 def pull_kept_nros(c, ident, bid, gid, docs="Documents"):
@@ -1397,7 +1397,7 @@ def layout_set(c):
 
 
 # 0.5.x「导出，自己签名安装」留在游戏库根的旧文件夹名（0.6.0 起不再产生）：只用于空间页把老玩家盘上还在的旧导出算进公共件（sizes）
-EXPORT_DIRS = {"zh": "Raynex 自签导出", "en": "S2Arm Self-Sign Export"}  # 非玩家句
+EXPORT_DIRS = {"zh": "Raynex 自签导出", "en": "Raynex Self-Sign Export"}  # 非玩家句
 _BAD_NAME = re.compile(r'[\\/:*?"<>|\x00-\x1f]')
 NAME_MAX_BYTES = 120   # 游戏名做文件名的上限（UTF-8 字节）：系统单个文件名 255 字节，还要留给「 [号尾]」「.s2arm」和临时名「.<名>.<进程号>.partial」
 
@@ -1825,7 +1825,7 @@ def linked_sdk(exe):
 def check_shell_sdk(c, app, dev):
     """iPhone 的系统大版本比壳链接的 SDK 新 → 黄字 shell_sdk_old（照常装）：这一代系统新出的机型（如 iPhone Duo）会把 App 按旧尺寸缩小显示"""
     try:
-        exe = app / plistlib.loads((app / "Info.plist").read_bytes()).get("CFBundleExecutable", "S2Arm")
+        exe = app / plistlib.loads((app / "Info.plist").read_bytes()).get("CFBundleExecutable", "Raynex")
     except (OSError, plistlib.InvalidFileException):
         return
     sdk, os_major = linked_sdk(exe), str(dev.get("os") or "").split(".")[0]
@@ -1897,7 +1897,7 @@ def sign_and_install(c, ipa, team, dev, udid, bid, games, steps=True, standalone
             pl["CFBundleDisplayName"] = shown
         info.write_bytes(plistlib.dumps(pl))
         check_shell_sdk(c, app, dev)
-        # 主屏小组件扩展（PlugIns/S2ArmWidget.appex，11-16）：扩展包名跟着主包名（<主包名>.widget）。玩家在设置里关了（widget: false）→ 去掉；
+        # 主屏小组件扩展（PlugIns/RaynexWidget.appex，11-16）：扩展包名跟着主包名（<主包名>.widget）。玩家在设置里关了（widget: false）→ 去掉；
         #   玩家自己的证书只有主程序一份描述文件 → 去掉并提示；Apple ID 签名带上（sign_with_apple_id 申请两份描述文件，哪步不成就去掉重签，绝不因小组件装不上）
         widget = widget_prepare(c, app, bid, devcert=devcert.active(c))
         from diag import is_vision

@@ -328,7 +328,7 @@ def main():
         print(f"🔴 Mac 启动器出包壳只支持 arm64 / x86_64 的 macOS，本机是 {platform.system()} {platform.machine()}")
         return 1
     if platform.machine() == "x86_64":
-        print("ℹ️ Intel Mac：构建只出包壳与出包工具；s2arm-host 是 AArch64 原生执行体，不在本机起游戏。")
+        print("ℹ️ Intel Mac：构建只出包壳与出包工具；raynex-host 是 AArch64 原生执行体，不在本机起游戏。")
     dev = check_xcode()
     if dev:
         check_release_xcode(dev)

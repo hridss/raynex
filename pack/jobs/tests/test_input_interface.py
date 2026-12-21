@@ -143,8 +143,8 @@ class InputInterfaceTests(unittest.TestCase):
         self.tmp.cleanup()
 
     def install_host(self, source):
-        """按被测代码找宿主的路径放一个：c.private/tools/mac-host/<x>/RaynexGame.app/Contents/MacOS/s2arm-host。"""
-        path = self.c.private / "tools/mac-host" / "x" / "S2ArmGame.app/Contents/MacOS/s2arm-host"
+        """按被测代码找宿主的路径放一个：c.private/tools/mac-host/<x>/RaynexGame.app/Contents/MacOS/raynex-host。"""
+        path = self.c.private / "tools/mac-host" / "x" / "RaynexGame.app/Contents/MacOS/raynex-host"
         path.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source, path)
         return path

@@ -64,7 +64,7 @@ public sealed partial class EnvironmentWindow : Window
         MetalFolder.Load(privateRoot);   // 上次手动指定的 Metal 文件夹：设进本进程环境，环境检查 / 出包子进程继承
         Width = 1080; Height = 820; MinWidth = 760; MinHeight = 600;
         Background = Canvas; Foreground = Ink;
-        FontFamily = new FontFamily("avares://S2Arm/Assets/Fonts#Manrope");
+        FontFamily = new FontFamily("avares://Raynex/Assets/Fonts#Manrope");
         // 关窗每一步记进 update.log、记下走到哪（让位给安装程序时兜底按它报停在哪一步）
         Closed += (_, _) =>
         {

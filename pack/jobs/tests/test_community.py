@@ -241,7 +241,7 @@ class CommunityTests(unittest.TestCase):
 
     def test_audio_device_ios_same_as_table(self):
         # 输出设备类型（定义表 audioDevice）与 iOS 同一组值同序：ios/settings.m 起局只转 builtin / headphones / external
-        #   （"auto" = 没选过不设）、ios/game_options.m 选项块认同一组、shell S2ArmGameSettings 的多选四项同值同序、
+        #   （"auto" = 没选过不设）、ios/game_options.m 选项块认同一组、shell RaynexGameSettings 的多选四项同值同序、
         #   C# 选择器认得表里每个值；iOS 平台在表里声明了
         item = next(i for i in json.loads((REPO / community.SETTINGS_TABLE).read_text(encoding="utf-8"))["items"] if i["id"] == "audioDevice")
         values = [o["value"] for o in item["options"]]
@@ -250,7 +250,7 @@ class CommunityTests(unittest.TestCase):
         accept = '[@[@"builtin", @"headphones", @"external"] containsObject:'
         for path in ("ios/settings.m", "ios/game_options.m"):
             self.assertIn(accept, (REPO / path).read_text(encoding="utf-8"))   # 两处接受的显式类型同一组
-        shell = (REPO / "shell/Sources/RaynexShellHost/S2ArmGameSettings.swift").read_text(encoding="utf-8")
+        shell = (REPO / "shell/Sources/RaynexShellHost/RaynexGameSettings.swift").read_text(encoding="utf-8")
         self.assertIn('["auto", "builtin", "headphones", "external"]', shell)   # shell 多选与表同值同序
         csharp = (REPO / "compat/tree/src/Ryujinx.Audio.Backends.Apple/AppleAudioDeviceType.cs").read_text(encoding="utf-8")
         self.assertEqual([v for v in values if f'"{v}"' not in csharp], [])   # C# 选择器认得表里每个值

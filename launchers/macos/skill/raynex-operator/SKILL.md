@@ -5,9 +5,9 @@ description: 替玩家操作 S2Arm（把玩家自己的 Switch 游戏导出成 i
 
 # S2Arm 操作手册（给替玩家操作的 AI）
 
-S2Arm 把玩家**自己的** Switch 游戏导出成能在 iPhone / iPad（同一个包）或这台 Mac 上玩的版本，再装到手机上。你通过命令行工具 `s2armctl` 操作 S2Arm 的窗口：每条命令都等于玩家点了对应按钮，**玩家在屏幕上看得到你做的每一步**，不要在后台另起无界面的进程代替它。
+S2Arm 把玩家**自己的** Switch 游戏导出成能在 iPhone / iPad（同一个包）或这台 Mac 上玩的版本，再装到手机上。你通过命令行工具 `raynexctl` 操作 S2Arm 的窗口：每条命令都等于玩家点了对应按钮，**玩家在屏幕上看得到你做的每一步**，不要在后台另起无界面的进程代替它。
 
-工具位置：玩家复制给你的提示词里写着（缺省是 `/Applications/Raynex.app/Contents/Resources/s2armctl`）。提示词里的命令带 `--data-root` 时，每条命令都要带上。下文写作 `s2armctl`。
+工具位置：玩家复制给你的提示词里写着（缺省是 `/Applications/Raynex.app/Contents/Resources/raynexctl`）。提示词里的命令带 `--data-root` 时，每条命令都要带上。下文写作 `raynexctl`。
 
 ## 底线
 
@@ -21,7 +21,7 @@ S2Arm 把玩家**自己的** Switch 游戏导出成能在 iPhone / iPad（同一
 
 命令和主流程相同，差别只有这些：
 
-- 工具是启动器目录里的 `s2armctl.cmd`，用 `s2armctl.cmd start` 打开窗口并接上。也可以请玩家在「环境检查」页打开「允许 AI 操作 S2Arm」。
+- 工具是启动器目录里的 `raynexctl.cmd`，用 `raynexctl.cmd start` 打开窗口并接上。也可以请玩家在「环境检查」页打开「允许 AI 操作 S2Arm」。
 - Windows 只出 iPhone / iPad 包：`prepare`、`launch`、`build <游戏号> mac`、`target`、`targets` 会被拒绝，不要用。
 - 装到手机走 Impactor：Apple ID 只能玩家本人在 Impactor 里登录，`install-check` 里没打勾的项照它说的请玩家做。`install` 已包含拷资源包，不用 `device` 和 `push-pack`。
 - 还没有的功能：`delete`、`diag pull`。`diag export <输出.zip>` 可用。排查用 `errors` 和 `logs`。
@@ -29,21 +29,21 @@ S2Arm 把玩家**自己的** Switch 游戏导出成能在 iPhone / iPad（同一
 
 ## 更新
 
-启动器发现新版会在后台下载，玩家数据不受影响。`s2armctl update` 看状态，下好后（state = ready）先问玩家，同意了再 `s2armctl update restart`。出包、装机进行中不能重启。
+启动器发现新版会在后台下载，玩家数据不受影响。`raynexctl update` 看状态，下好后（state = ready）先问玩家，同意了再 `raynexctl update restart`。出包、装机进行中不能重启。
 
 ## 还没装 S2Arm：从 GitHub 开始
 
 1. 从 GitHub Releases 下最新版 `S2Arm-mac-arm64.dmg`：`gh release download --repo jhaizhou-ops/S2Arm --pattern S2Arm-mac-arm64.dmg`（没有 `gh` 就让玩家打开 https://github.com/jhaizhou-ops/S2Arm/releases/latest 下载）。Windows 玩家不走这份手册。
 2. 打开 dmg，把 `Raynex.app` 拖进「应用程序」（`/Applications`）。已经有旧版就先问玩家是否替换。已公证，不用手动放行。
-3. 运行 `/Applications/Raynex.app/Contents/Resources/s2armctl start`：它会**打开 S2Arm 窗口**并接上控制口，玩家能看到启动器启动。
+3. 运行 `/Applications/Raynex.app/Contents/Resources/raynexctl start`：它会**打开 S2Arm 窗口**并接上控制口，玩家能看到启动器启动。
 4. 接着按下面的主流程做。
 
 ## 主流程：反复问「下一步」，照做
 
 ```bash
-s2armctl start          # 连上 S2Arm（没开就打开窗口）
-s2armctl next           # 现在走到哪一步、下一步做什么、谁来做、为什么
-s2armctl next --json    # 同上，给程序读：{step, who, do, why, game, task, code, suggestion, log, ipa, others, note}
+raynexctl start          # 连上 S2Arm（没开就打开窗口）
+raynexctl next           # 现在走到哪一步、下一步做什么、谁来做、为什么
+raynexctl next --json    # 同上，给程序读：{step, who, do, why, game, task, code, suggestion, log, ipa, others, note}
 ```
 
 | who | 你怎么做 |
@@ -55,43 +55,43 @@ s2armctl next --json    # 同上，给程序读：{step, who, do, why, game, tas
 
 默认目标是 iOS，流程依次是检查环境、导入密钥和游戏、导出、装到 iPhone、请玩家打开游戏。每做完一步就再运行 `next`。库里有多款游戏时，`next` 按本体大小选主游戏，其余列在 `others`。可以用 `next <游戏号>` 指定另一款。
 
-如果玩家要在这台 Mac 上玩，每次运行 `s2armctl next <游戏号> --target mac`（也可加 `--json`）。未准备的游戏会提示 `s2armctl build <游戏号> mac`，用 `s2armctl wait <游戏号> --op build` 等待。准备好后，按提示运行 `s2armctl launch <游戏号>`。如果返回「运行中」，请玩家查看游戏窗口即可。Windows 只支持 `--target ios`。
+如果玩家要在这台 Mac 上玩，每次运行 `raynexctl next <游戏号> --target mac`（也可加 `--json`）。未准备的游戏会提示 `raynexctl build <游戏号> mac`，用 `raynexctl wait <游戏号> --op build` 等待。准备好后，按提示运行 `raynexctl launch <游戏号>`。如果返回「运行中」，请玩家查看游戏窗口即可。Windows 只支持 `--target ios`。
 
 `next` 收到无法识别的选项或多余的位置参数时，会打印用法并以状态码 `2` 退出。
 
 ## 各步命令
 
 ```bash
-s2armctl keys <prod.keys 路径>              # 放密钥，等导入完成才返回
-s2armctl games <游戏文件夹>                  # 放游戏：本体、更新、DLC 放同一个文件夹；等导入完成才返回
-s2armctl build <游戏号> ios                  # 导出 iPhone / iPad 版（同一个包）；mac = 这台 Mac；android / harmony 即将上线
-s2armctl batch <游戏号>[:mac,iphone] …      # 批量出包：几款一起、每款可同时出 Mac 和 iPhone（缺省 iphone），一款接一款，出完打印每款结果；Windows 暂不支持
-s2armctl customize <游戏号> --name 名字 --cover 图片  # 改游戏显示名 / 封面；--reset-name、--reset-cover 恢复默认；下次装到 iPhone 时带上
-s2armctl wait <游戏号> --op ipa --timeout 7200   # 等导出结束：逐段打进度，结尾打每段耗时；失败退出码 1
-s2armctl install-check <游戏号>              # 装机前清单：iPhone 版、Xcode 登录 Apple ID、数据线连上、信任、开发者模式
-s2armctl install <游戏号>                    # 装到 iPhone：签名 → 数据线安装 → 拷游戏资源、逐文件核对；等到装完，失败打错误码、退 1
-s2armctl device <游戏号>                     # iPhone 连没连、这款游戏装没装
-s2armctl push-pack <游戏号>                  # 只拷游戏资源（App 已装好、资源不全时）
-s2armctl state | errors [游戏号] | logs <任务号|游戏号> [--lines N]
+raynexctl keys <prod.keys 路径>              # 放密钥，等导入完成才返回
+raynexctl games <游戏文件夹>                  # 放游戏：本体、更新、DLC 放同一个文件夹；等导入完成才返回
+raynexctl build <游戏号> ios                  # 导出 iPhone / iPad 版（同一个包）；mac = 这台 Mac；android / harmony 即将上线
+raynexctl batch <游戏号>[:mac,iphone] …      # 批量出包：几款一起、每款可同时出 Mac 和 iPhone（缺省 iphone），一款接一款，出完打印每款结果；Windows 暂不支持
+raynexctl customize <游戏号> --name 名字 --cover 图片  # 改游戏显示名 / 封面；--reset-name、--reset-cover 恢复默认；下次装到 iPhone 时带上
+raynexctl wait <游戏号> --op ipa --timeout 7200   # 等导出结束：逐段打进度，结尾打每段耗时；失败退出码 1
+raynexctl install-check <游戏号>              # 装机前清单：iPhone 版、Xcode 登录 Apple ID、数据线连上、信任、开发者模式
+raynexctl install <游戏号>                    # 装到 iPhone：签名 → 数据线安装 → 拷游戏资源、逐文件核对；等到装完，失败打错误码、退 1
+raynexctl device <游戏号>                     # iPhone 连没连、这款游戏装没装
+raynexctl push-pack <游戏号>                  # 只拷游戏资源（App 已装好、资源不全时）
+raynexctl state | errors [游戏号] | logs <任务号|游戏号> [--lines N]
 ```
 
-`s2armctl help` 打出的是最新全表，以它为准。
+`raynexctl help` 打出的是最新全表，以它为准。
 
 ## 遇到问题怎么办
 
-先看 `s2armctl next`（出错时带 `code` 和处理办法）和 `s2armctl errors <游戏号>`（原因、建议、日志位置和日志末尾；每条诊断附 failureSummary：失败阶段、退出码、最后几行原文）。按下面对号处理。
+先看 `raynexctl next`（出错时带 `code` 和处理办法）和 `raynexctl errors <游戏号>`（原因、建议、日志位置和日志末尾；每条诊断附 failureSummary：失败阶段、退出码、最后几行原文）。按下面对号处理。
 
 ### 环境（这台 Mac）
 
 | 现象 / 错误码 | 谁 | 怎么办 |
 |---|---|---|
-| `xcode_unavailable` 没装 Xcode | human | 请玩家在 App Store 装 Xcode（免费，体积大，要一段时间），装好后打开一次、同意许可，然后 `s2armctl env` |
-| `xcode_setup_required` | human | 请玩家打开 Xcode 同意许可、等组件装完（可能要输开机密码），然后 `s2armctl env` |
-| `xcode_sdk_too_old` | human | 请玩家在 App Store 更新 Xcode，然后 `s2armctl env` |
-| `metal_unavailable` 缺 Metal 编译组件 | human | 请玩家在 S2Arm「设置 → 运行与构建环境」点「一键下载」，然后 `s2armctl env` |
-| `metal_download_unreachable` 下不了 Metal 编译组件 | human | 连不上苹果的组件服务器：请玩家检查网络 / 换代理后再点「一键下载」；不行就从苹果开发者网站下 Metal Toolchain 的 .dmg，终端运行 `xcodebuild -importComponent MetalToolchain -importPath <dmg>`，然后 `s2armctl env` |
-| `ios_platform_missing` 缺 Xcode 的 iOS 平台组件 | human | 请玩家在 S2Arm「设置 → 运行与构建环境」的「iOS 平台组件」点「一键下载」（约 8 GB），然后 `s2armctl env`；只在 Mac 上玩不需要 |
-| `dotnet_sdk_missing` | human | 请玩家在同一处点安装，然后 `s2armctl env` |
+| `xcode_unavailable` 没装 Xcode | human | 请玩家在 App Store 装 Xcode（免费，体积大，要一段时间），装好后打开一次、同意许可，然后 `raynexctl env` |
+| `xcode_setup_required` | human | 请玩家打开 Xcode 同意许可、等组件装完（可能要输开机密码），然后 `raynexctl env` |
+| `xcode_sdk_too_old` | human | 请玩家在 App Store 更新 Xcode，然后 `raynexctl env` |
+| `metal_unavailable` 缺 Metal 编译组件 | human | 请玩家在 S2Arm「设置 → 运行与构建环境」点「一键下载」，然后 `raynexctl env` |
+| `metal_download_unreachable` 下不了 Metal 编译组件 | human | 连不上苹果的组件服务器：请玩家检查网络 / 换代理后再点「一键下载」；不行就从苹果开发者网站下 Metal Toolchain 的 .dmg，终端运行 `xcodebuild -importComponent MetalToolchain -importPath <dmg>`，然后 `raynexctl env` |
+| `ios_platform_missing` 缺 Xcode 的 iOS 平台组件 | human | 请玩家在 S2Arm「设置 → 运行与构建环境」的「iOS 平台组件」点「一键下载」（约 8 GB），然后 `raynexctl env`；只在 Mac 上玩不需要 |
+| `dotnet_sdk_missing` | human | 请玩家在同一处点安装，然后 `raynexctl env` |
 | 等系统授权（`next` 说 S2Arm 要读某个文件夹） | human | 请玩家在屏幕上的系统框里点「允许」 |
 | `architecture_unsupported` / `os_unsupported` | human | 告诉玩家：需要 Apple 芯片的 Mac / 更新的 macOS，这台跑不了或要先升级 |
 
@@ -114,16 +114,16 @@ s2armctl state | errors [游戏号] | logs <任务号|游戏号> [--lines N]
 ### 导出（出包）
 
 - **要多久**：大游戏第一次导出几十分钟到一个多小时，中小游戏几分钟。请玩家插上电源、别让 Mac 睡眠。用 `wait` 看进度，**进度在动就别取消**。
-- **像是卡住了**：`wait` 超过 15 分钟没有任何变化时，`s2armctl logs <游戏号> --lines 60` 看日志末尾：末行还在更新 = 还在做（着色器编译阶段日志可能很久才写一行），继续等；日志停了很久 = 卡住，`s2armctl cancel <任务号>` 后 `retry` 一次。
+- **像是卡住了**：`wait` 超过 15 分钟没有任何变化时，`raynexctl logs <游戏号> --lines 60` 看日志末尾：末行还在更新 = 还在做（着色器编译阶段日志可能很久才写一行），继续等；日志停了很久 = 卡住，`raynexctl cancel <任务号>` 后 `retry` 一次。
 - 错误码：
 
 | 错误码 | 谁 | 怎么办 |
 |---|---|---|
-| `library_not_apfs` 游戏库所在磁盘格式不支持 | confirm | 游戏原件放哪块盘都行（S2Arm 原地只读、不复制）；导出时的工作数据（游戏库）要放在 APFS 或 exFAT 上（Mac 内置盘是 APFS）：问玩家同意后，请他在「设置 → 游戏库与玩家数据」改用默认位置或一块 APFS / exFAT 外接盘，然后 `s2armctl env`；游戏原件不用挪 |
+| `library_not_apfs` 游戏库所在磁盘格式不支持 | confirm | 游戏原件放哪块盘都行（S2Arm 原地只读、不复制）；导出时的工作数据（游戏库）要放在 APFS 或 exFAT 上（Mac 内置盘是 APFS）：问玩家同意后，请他在「设置 → 游戏库与玩家数据」改用默认位置或一块 APFS / exFAT 外接盘，然后 `raynexctl env`；游戏原件不用挪 |
 | `package_verify_mismatch` 资源包核对没通过 | ai | `retry <任务号>` 重试一次（对不上的文件会重算）；再红就请玩家检查磁盘、关掉对游戏库的杀毒实时扫描 / 云同步 |
 | `disk_full` | confirm | 磁盘不够：`state --json` 看各游戏 `bytes`，征得同意后 `delete <不要的游戏号>`，或请玩家清理磁盘；然后 `retry <任务号>`。磁盘预检偏保守时，玩家同意后可以 `build <游戏号> <平台> --space-override`（同界面「仍然继续」，真写满会停下报错） |
 | `stage_timeout` | ai | `logs` 看卡在哪；`retry <任务号>` 一次 |
-| `configuration_failed` / `shader_extract_failed` / `rewrite_failed` / `compilation_failed` | ai | 不是玩家的问题：`retry` 一次；还失败就 `s2armctl diag export ~/Desktop/Raynex-诊断.zip` 导出诊断包、帮玩家反馈（见「反馈问题」） |
+| `configuration_failed` / `shader_extract_failed` / `rewrite_failed` / `compilation_failed` | ai | 不是玩家的问题：`retry` 一次；还失败就 `raynexctl diag export ~/Desktop/Raynex-诊断.zip` 导出诊断包、帮玩家反馈（见「反馈问题」） |
 | `aoc_missing`（警告） | ai | 本体照常装；告诉玩家有追加内容没进包，生成诊断包反馈 |
 | `target_unsupported` | human | 手机芯片太老或系统太旧（要 A14 及以上、iOS 18 及以上）：告诉玩家 |
 | 其他 | ai | `logs <任务号>` 看原因；偶发的 `retry` 一次，再失败生成诊断包 |
@@ -139,7 +139,7 @@ s2armctl state | errors [游戏号] | logs <任务号|游戏号> [--lines N]
 | 现象 / 错误码 | 谁 | 怎么办 |
 |---|---|---|
 | 第一次装机卡在签名 | human | Mac 弹了钥匙串授权框：请玩家输入 Mac 登录密码，点「始终允许」（不点会 10 分钟超时）。开发证书和描述文件由 Xcode 自动建，不用手动建 |
-| `xcode_team_pending` | human | Apple ID 登录了但这台 Mac 没有签名团队：`s2armctl signing-project` 打开引导项目，请玩家在 Xcode 选 Personal Team，连手机点运行一次；已知 Team ID 时可用 `install <游戏号> --team <10 位>` |
+| `xcode_team_pending` | human | Apple ID 登录了但这台 Mac 没有签名团队：`raynexctl signing-project` 打开引导项目，请玩家在 Xcode 选 Personal Team，连手机点运行一次；已知 Team ID 时可用 `install <游戏号> --team <10 位>` |
 | `signing_certificate_missing` | human | 请玩家在 Apple Accounts 里选中账号 → Manage Certificates → + → Apple Development |
 | `xcode_account_missing` | human | 请玩家打开 Xcode →「设置」→「账户」，点「+」登录 Apple ID（要输密码，你不代做） |
 | `device_not_connected` / 连着不止一台 | ask | 请玩家用数据线只连要装的那台、解锁、在手机上点「信任」 |
@@ -175,7 +175,7 @@ s2armctl state | errors [游戏号] | logs <任务号|游戏号> [--lines N]
 | 「安装少了一项必要权限」/「这次安装丢了提高内存上限权限」 | 用 `install` 重新装（Xcode 签名会带上这项权限）；用 AltStore 的要 AltStore Classic 2.2 或更新，不要用 SideStore 0.7.0 |
 | 「这台手机暂时玩不了这款游戏」 | 机型内存不够，重装也没用：告诉玩家换内存更大的设备 |
 | 「签名快到期了」/ App 打不开（7 天到期） | 连上手机再 `install` 一次，存档和已拷的资源都还在 |
-| 「这款游戏最近几次都没能启动」/ 反复闪退 / 画面卡住 | `s2armctl diag pull` 拉回手机诊断、`s2armctl diag export ~/Desktop/Raynex-诊断.zip` 导出诊断包，帮玩家反馈（见「反馈问题」） |
+| 「这款游戏最近几次都没能启动」/ 反复闪退 / 画面卡住 | `raynexctl diag pull` 拉回手机诊断、`raynexctl diag export ~/Desktop/Raynex-诊断.zip` 导出诊断包，帮玩家反馈（见「反馈问题」） |
 
 ## 游戏里出的问题（画面 / 帧率 / 卡顿 / 闪退）
 
@@ -185,6 +185,6 @@ s2armctl state | errors [游戏号] | logs <任务号|游戏号> [--lines N]
 
 解决不了时帮玩家整理反馈：
 
-- `s2armctl diag export ~/Desktop/Raynex-诊断.zip`：导出 Mac 端诊断包（只写 `s2armctl diag` 也行，默认放桌面、文件名带时刻）；
-- `s2armctl diag pull`：手机用数据线连着时，拉回手机上的诊断；
+- `raynexctl diag export ~/Desktop/Raynex-诊断.zip`：导出 Mac 端诊断包（只写 `raynexctl diag` 也行，默认放桌面、文件名带时刻）；
+- `raynexctl diag pull`：手机用数据线连着时，拉回手机上的诊断；
 - 请玩家在 https://github.com/jhaizhou-ops/S2Arm/issues 选「问题回报（内测）」模板提交，附上错误码、包号（导出完成页可复制）和诊断包。诊断包里不含密钥、游戏文件和存档。

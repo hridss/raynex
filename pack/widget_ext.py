@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 S2Arm contributors
-"""主屏小组件扩展（PlugIns/S2ArmWidget.appex，11-16 维护者：4×2 小组件进 0.5.0）在出包 / 装机各处跟着主程序走。
+"""主屏小组件扩展（PlugIns/RaynexWidget.appex，11-16 维护者：4×2 小组件进 0.5.0）在出包 / 装机各处跟着主程序走。
 
 - 包名：苹果要求扩展包名 = 主包名 + 后缀。壳里编的是 <壳包名>.widget（runtime/build.mk ios-widget）；凡是改主包名的地方
   （出壳占位、组装 App、装机换包名）都调 retarget，扩展一并改成 <新主包名>.widget。

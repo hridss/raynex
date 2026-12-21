@@ -65,8 +65,8 @@ def verify(path):
         # cannot spawn and every fingerprint silently reports unsupported. The on-device packer's
         # bionic trampoline (libs2a_gldboot.so, same jniLibs route; the gldbootJniLibs task fails the
         # build when it is not produced) is declared here.
-        if {'lib/arm64-v8a/libs2arm_android.so', 'lib/arm64-v8a/libs2a_capprobe.so'} - names or names - {
-                'lib/arm64-v8a/' + n for n in ('libs2arm_android.so', 'libs2a_capprobe.so', 'libs2a_gldboot.so',
+        if {'lib/arm64-v8a/libraynex_android.so', 'lib/arm64-v8a/libs2a_capprobe.so'} - names or names - {
+                'lib/arm64-v8a/' + n for n in ('libraynex_android.so', 'libs2a_capprobe.so', 'libs2a_gldboot.so',
                                                'libs2a_cs_probe.so', 'libs2a_cs.so',
                                                'libssl.so', 'libcrypto.so',
                                                # 外挂 Vulkan 驱动：libadrenotools 与两个 hook 库（只在选择驱动时加载）
@@ -90,8 +90,8 @@ def verify(path):
         # The host library carries the JNI ABI of the Java it was built with (NativeBridge.jniAbi()): it must be
         # this tree's, or every launch of this APK would be refused after the load.
         abi = jni_abi().encode()
-        if abi not in apk.read('lib/arm64-v8a/libs2arm_android.so'):
-            raise ValueError('libs2arm_android.so does not carry the JNI ABI ' + abi.decode() + ' of this tree\'s Java sources')
+        if abi not in apk.read('lib/arm64-v8a/libraynex_android.so'):
+            raise ValueError('libraynex_android.so does not carry the JNI ABI ' + abi.decode() + ' of this tree\'s Java sources')
         for entry in libraries:
             data = apk.read(entry)
             if data[:6] != b'\x7fELF\x02\x01' or struct.unpack_from('<H', data, 18)[0] != 183:

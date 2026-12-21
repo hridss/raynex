@@ -17,7 +17,7 @@ public static class JsonOut
 
     public static string Serialize(object? value) => System.Text.Encoding.UTF8.GetString(Bytes(value, Strict));
 
-    /// <summary>中文等不转义（控制口回给 s2armctl 的文字，原样给人看）。</summary>
+    /// <summary>中文等不转义（控制口回给 raynexctl 的文字，原样给人看）。</summary>
     public static byte[] SerializeRelaxed(object? value) => Bytes(value, Relaxed);
 
     static byte[] Bytes(object? value, JsonWriterOptions options)

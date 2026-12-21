@@ -7,7 +7,7 @@ import ShellUI
 
 /// 我方宿主层的最小实现：清单 → 库界面条目；手柄 / 键盘语义输入（上游 ShellControllers 原样）；Play → C 出口 s2a_shell_play。
 /// 只借上游 ShellHostModel 的设计（@Observable 模型 + actions + startControllers），不带它的 EngineLaunchPlan / DM_* / framework 扫描。
-/// 设置行：每款游戏的「画面」「虚拟手柄」两组（S2ArmGameSettings，11-07 维护者）；数据目录、云存档等动作本刀不接（ShellActions 缺省空操作）。
+/// 设置行：每款游戏的「画面」「虚拟手柄」两组（RaynexGameSettings，11-07 维护者）；数据目录、云存档等动作本刀不接（ShellActions 缺省空操作）。
 /// 删除游戏（#227）：删本机这款的游戏数据（Documents/games/<游戏号>），勾了连存档才删存档；删完重判，库里随即不再显示（App 里的程序随下次从电脑装机摘掉）。
 @MainActor @Observable
 public final class RaynexShellHostModel {
@@ -68,8 +68,8 @@ public final class RaynexShellHostModel {
     @ObservationIgnored private let packGamesRoot: URL?
     /// 清单里写的状态（重判资源包时以它为底，不叠加）
     @ObservationIgnored private var listedStates: [String: GameState]
-    @ObservationIgnored private let stores: S2ArmGameSettings.Stores
-    @ObservationIgnored private let layoutState: (String) -> S2ArmGameSettings.LayoutState
+    @ObservationIgnored private let stores: RaynexGameSettings.Stores
+    @ObservationIgnored private let layoutState: (String) -> RaynexGameSettings.LayoutState
     /// 正在调整虚拟手柄布局的那款（非空时宿主视图盖上编辑页）
     public var editingLayout: String?
     /// 正在改名字和封面的那款（非空时宿主视图盖上编辑页）
@@ -97,8 +97,8 @@ public final class RaynexShellHostModel {
     public var featureIntroContent: FeatureIntro? { featureIntro }
 
     /// play 缺省走 C 出口；单测可换
-    public init(catalogue: Catalogue, play: ((String) -> Void)? = nil, stores: S2ArmGameSettings.Stores = .live,
-                layoutState: @escaping (String) -> S2ArmGameSettings.LayoutState = S2ArmGameSettings.layoutState,
+    public init(catalogue: Catalogue, play: ((String) -> Void)? = nil, stores: RaynexGameSettings.Stores = .live,
+                layoutState: @escaping (String) -> RaynexGameSettings.LayoutState = RaynexGameSettings.layoutState,
                 installState: ((String) -> Int32)? = nil, installGame: ((String) -> Bool)? = nil, installProgress: ((String) -> (Int, Int)?)? = nil,
                 installPhase: ((String) -> (Int, Double?)?)? = nil, installFailure: ((String) -> String?)? = nil, installWait: (() -> Int32)? = nil,
                 now: @escaping () -> Date = Date.init, pickGameData: ((String) -> Void)? = nil, identityStore: GameIdentityStore = .live,
@@ -118,7 +118,7 @@ public final class RaynexShellHostModel {
         let strays = Self.otherComputerGames(gamesRoot, packRoot: self.packGamesRoot, listed: Set(catalogue.tiles.map(\.id)))
         allGames = catalogue.tiles.map { tile in
             var state = layoutState(tile.id); state.customIdentity = identityStore.load(tile.id) != nil
-            return GameDetail(game: tile, sections: S2ArmGameSettings.sections(for: tile.id, stores: stores, state: state))
+            return GameDetail(game: tile, sections: RaynexGameSettings.sections(for: tile.id, stores: stores, state: state))
         } + strays.map { GameDetail(game: $0) }
         listedStates = Dictionary((catalogue.tiles + strays).map { ($0.id, $0.state) }, uniquingKeysWith: { a, _ in a })
         self.play = play ?? { id in _ = id.withCString { s2a_shell_play($0) } }
@@ -231,7 +231,7 @@ public final class RaynexShellHostModel {
                     var g = allGames[i]; g.game = tile; allGames[i] = g }
             } else {
                 var state = layoutState(tile.id); state.customIdentity = identityStore.load(tile.id) != nil
-                allGames.append(GameDetail(game: tile, sections: S2ArmGameSettings.sections(for: tile.id, stores: stores, state: state)))
+                allGames.append(GameDetail(game: tile, sections: RaynexGameSettings.sections(for: tile.id, stores: stores, state: state)))
                 added.append(tile.id)
             }
             applyIdentity(tile.id)
@@ -784,12 +784,12 @@ public final class RaynexShellHostModel {
 
     /// 设置行改了：存下、刷新这一款的设置行；选「调整位置…」打开编辑页
     public func change(_ id: String, _ setting: String, _ value: String) {
-        if setting == S2ArmGameSettings.identity {
-            if value == S2ArmGameSettings.editIdentity { editingIdentity = id; identityError = nil }
+        if setting == RaynexGameSettings.identity {
+            if value == RaynexGameSettings.editIdentity { editingIdentity = id; identityError = nil }
             refresh(id)
             return
         }
-        if S2ArmGameSettings.apply(id: id, setting: setting, value: value, stores: stores) { editingLayout = id }
+        if RaynexGameSettings.apply(id: id, setting: setting, value: value, stores: stores) { editingLayout = id }
         refresh(id)
     }
     /// 编辑页关了（存了 / 取消 / 恢复默认）：布局行跟着刷新
@@ -797,7 +797,7 @@ public final class RaynexShellHostModel {
     func refresh(_ id: String) {
         guard let i = allGames.firstIndex(where: { $0.id == id }) else { return }
         var state = layoutState(id); state.customIdentity = identityStore.load(id) != nil
-        allGames[i].sections = S2ArmGameSettings.sections(for: id, stores: stores, state: state)
+        allGames[i].sections = RaynexGameSettings.sections(for: id, stores: stores, state: state)
     }
 
     /// 改名字和封面的编辑页要用：当前显示的名字，以及有没有自定义

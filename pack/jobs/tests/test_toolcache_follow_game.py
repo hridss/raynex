@@ -23,7 +23,7 @@ class ToolCacheFollowsGame(JobCase):
     def setUp(self):
         super().setUp()
         atomic(self.c.library / "catalog.json", dict(schema=1, games=[dict(id=A, name="Alpha")]))
-        self.disk = (self.root / "大盘" / "S2Arm").resolve()
+        self.disk = (self.root / "大盘" / "Raynex").resolve()
         self.gdir = layout.game_dir(self.c, A, location=self.disk)
 
     def job(self, **extra):

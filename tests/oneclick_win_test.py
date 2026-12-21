@@ -831,7 +831,7 @@ class InstallWin(unittest.TestCase):
         def ns(d, exe):
             import zipfile
             with zipfile.ZipFile(Path(d, 'w.ipa'), 'w') as z:
-                z.writestr('Payload/Raynex.app/Info.plist', b'x'); z.writestr('Payload/Raynex.app/PlugIns/S2ArmWidget.appex/Info.plist', b'x')
+                z.writestr('Payload/Raynex.app/Info.plist', b'x'); z.writestr('Payload/Raynex.app/PlugIns/RaynexWidget.appex/Info.plist', b'x')
             return __import__("argparse").Namespace(**dict(vars(old_ns(d, exe)), ipa=str(Path(d, 'w.ipa')), bundle="io.s2arm.games.abcde12345"))
         self.ns = ns
         try:

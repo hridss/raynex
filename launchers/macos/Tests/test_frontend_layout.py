@@ -13,7 +13,7 @@ spec.loader.exec_module(layout)
 
 class PickTests(unittest.TestCase):
     def test_default_is_apple_frontend(self):
-        # 11-07 起发版缺省是 S2Arm × NX2Apple；文件名仍是 Raynex.app（玩家原地覆盖升级、sign_release.sh / s2armctl 认这个名字）
+        # 11-07 起发版缺省是 S2Arm × NX2Apple；文件名仍是 Raynex.app（玩家原地覆盖升级、sign_release.sh / raynexctl 认这个名字）
         for environ in ({}, {"S2A_APP_FRONTEND": ""}, {"S2A_APP_FRONTEND": "apple"}):
             front = layout.pick(environ)
             self.assertEqual((front["key"], front["executable"], front["app"]), ("apple", "RaynexApple", "Raynex.app"))

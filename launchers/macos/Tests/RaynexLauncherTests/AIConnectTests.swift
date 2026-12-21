@@ -114,7 +114,7 @@ import SwiftUI
         Localization.preference = .simplifiedChinese
         let zh = store.aiHandoffText
         XCTAssertTrue(zh.contains(store.resources.appendingPathComponent("skill/raynex-operator/SKILL.md").path))
-        XCTAssertTrue(zh.contains(store.resources.appendingPathComponent("s2armctl").path))
+        XCTAssertTrue(zh.contains(store.resources.appendingPathComponent("raynexctl").path))
         XCTAssertTrue(zh.contains("--data-root '" + root.appendingPathComponent("data").path + "'"))
         for need in ["start", "next", "停下来", "删除任何东西前先问我"] { XCTAssertTrue(zh.contains(need), need) }
         XCTAssertFalse(zh.contains("Claude Code 可直接"))
@@ -128,7 +128,7 @@ import SwiftUI
         XCTAssertFalse(text.contains("--compat"), "兼容模式重出已拆（11-07）：手册不再指它")
     }
 
-    // 数据目录两种写法都认；整体写法（s2armctl 拉起 App 用的）优先。11-02 走查：分开写在 --control 后面会让 App 不建窗口
+    // 数据目录两种写法都认；整体写法（raynexctl 拉起 App 用的）优先。11-02 走查：分开写在 --control 后面会让 App 不建窗口
     func testDataRootArgumentForms() {
         XCTAssertEqual(Store.dataRoot(from: ["S2Arm", "--control", "--data-root=/d/数据 目录"])?.path, "/d/数据 目录")
         XCTAssertEqual(Store.dataRoot(from: ["S2Arm", "--data-root", "/d/x", "--control"])?.path, "/d/x")

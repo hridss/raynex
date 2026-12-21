@@ -6,7 +6,7 @@
 import PackageDescription
 
 let package = Package(
-    name: "S2ArmShellUI",
+    name: "RaynexShellUI",
     platforms: [.iOS(.v18), .tvOS(.v17), .macOS(.v26)],
     products: [
         .library(name: "ShellUI", targets: ["ShellUI"]),

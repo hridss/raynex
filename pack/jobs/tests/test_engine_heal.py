@@ -13,8 +13,8 @@ from jobcase import JobCase
 import embedded
 from core import Context, Failure
 
-PLIST = "Binaries/S2ArmGame.app/Contents/Info.plist"
-EXE = "Binaries/S2ArmGame.app/Contents/MacOS/s2arm-host"
+PLIST = "Binaries/RaynexGame.app/Contents/Info.plist"
+EXE = "Binaries/RaynexGame.app/Contents/MacOS/raynex-host"
 
 
 class EngineHealTests(JobCase):
@@ -53,7 +53,7 @@ class EngineHealTests(JobCase):
             self.assertEqual(job.engine, c.engine)
         self.assertEqual((c.engine / PLIST).read_bytes(), b"<plist>rewritten by something else</plist>")   # 没用到宿主前不动副本
         self.assertEqual((c.engine / ".installed.json").stat().st_ino, stamp)   # 没重解
-        self.assertEqual(embedded.artifact(job, "S2ArmGame.app"), c.engine / "Binaries/S2ArmGame.app")
+        self.assertEqual(embedded.artifact(job, "RaynexGame.app"), c.engine / "Binaries/RaynexGame.app")
         self.assertEqual((c.engine / PLIST).read_bytes(), b"<plist>original</plist>")   # 用到时重解
         self.assertEqual(list(c.engine.parent.glob("*.broken")), [])   # 坏副本挪开后删掉
 
@@ -61,7 +61,7 @@ class EngineHealTests(JobCase):
         # v0.2.3 清理：用到产物时也只核大小（原先按摘要逐字节核，同大小改写现实里没出现过，#304 是大小变了）；大小变了照样从 App 包重解
         c = self.installed()
         (c.engine / PLIST).write_bytes(b"<plist>changed size</plist>")
-        self.assertEqual(embedded.artifact(c, "S2ArmGame.app"), c.engine / "Binaries/S2ArmGame.app")
+        self.assertEqual(embedded.artifact(c, "RaynexGame.app"), c.engine / "Binaries/RaynexGame.app")
         self.assertEqual((c.engine / PLIST).read_bytes(), b"<plist>original</plist>")
 
     def test_negative_control_copy_untouched_keeps_identity(self):
@@ -75,7 +75,7 @@ class EngineHealTests(JobCase):
         import concurrent.futures, sys
         script = (
             "import sys, json; sys.path.insert(0, sys.argv[1]); from core import Context; import embedded\n"
-            "c = Context(json.loads(sys.argv[2])); embedded.install(c); embedded.artifact(c, 'S2ArmGame.app'); print('OK', c.engine)\n")
+            "c = Context(json.loads(sys.argv[2])); embedded.install(c); embedded.artifact(c, 'RaynexGame.app'); print('OK', c.engine)\n")
         def job(n):
             self.sequence += 1
             request = dict(self.request, taskId=f"race-{n}", operation="preflight", engineBundle=str(self.bundle))
@@ -89,14 +89,14 @@ class EngineHealTests(JobCase):
         self.assertEqual(sorted(p.name for p in engine.parent.iterdir() if p.is_dir()), ["e" * 64])   # 没留 .partial / .broken
         stamp = (engine / ".installed.json").stat().st_ino
         for _ in range(2):   # 同一份副本连用两次（连出两次包的前半段）
-            c = self.installed(); embedded.artifact(c, "S2ArmGame.app")
+            c = self.installed(); embedded.artifact(c, "RaynexGame.app")
         self.assertEqual((engine / ".installed.json").stat().st_ino, stamp)
 
     def test_artifact_relocates_when_copy_vanished_mid_job(self):
         """本作业在用的副本被收走了（并发建库时发生过）：artifact 重新定位，不当成「没有内置产物」返回 None"""
         c = self.installed()
         os.rename(c.engine, c.engine.with_name("moved-away"))
-        got = embedded.artifact(c, "S2ArmGame.app")
+        got = embedded.artifact(c, "RaynexGame.app")
         self.assertIsNotNone(got)
         self.assertTrue((got / "Contents/Info.plist").is_file())
 
@@ -107,7 +107,7 @@ class EngineHealTests(JobCase):
         (c.engine / PLIST).write_bytes(b"x")
         (self.bundle / PLIST).write_bytes(b"also broken")   # App 包本身也坏了
         c2 = self.installed()
-        embedded.artifact(c2, "S2ArmGame.app")   # 用到宿主时发现副本被改过 → 重解；App 包也对不上 → 不抛、黄字
+        embedded.artifact(c2, "RaynexGame.app")   # 用到宿主时发现副本被改过 → 重解；App 包也对不上 → 不抛、黄字
         warned = [d for d in c2.job["diagnostics"] if d.get("code") == "engine_incomplete"]
         self.assertEqual(len(warned), 1)
         self.assertEqual(warned[0].get("severity"), "warning")
@@ -118,7 +118,7 @@ class EngineHealTests(JobCase):
         stamp = (c2.engine / ".installed.json").stat().st_ino
         c3 = self.installed()
         self.assertEqual((c3.engine / ".installed.json").stat().st_ino, stamp)   # 不反复重解
-        self.assertEqual(embedded.artifact(c3, "S2ArmGame.app"), c3.engine / "Binaries/S2ArmGame.app")
+        self.assertEqual(embedded.artifact(c3, "RaynexGame.app"), c3.engine / "Binaries/RaynexGame.app")
 
     def test_engine_install_never_recreates_a_vanished_library(self):
         """11-29 新候选「游戏库离线」验收：预检作业起时库还在，算出 <库>/hosts/engine.noindex；几秒后库被挪走，解引擎时 mkdir(parents=True)
@@ -160,15 +160,15 @@ class SharedHostHealTests(JobCase):
 
     def setUp(self):
         super().setUp()
-        self.app = self.root / "src/S2ArmGame.app"
-        for rel, body in (("Contents/Info.plist", b"<plist/>"), ("Contents/MacOS/s2arm-host", b"\x7fhost"), ("Contents/MacOS/libs2a_vaguard.dylib", b"guard")):
+        self.app = self.root / "src/RaynexGame.app"
+        for rel, body in (("Contents/Info.plist", b"<plist/>"), ("Contents/MacOS/raynex-host", b"\x7fhost"), ("Contents/MacOS/libs2a_vaguard.dylib", b"guard")):
             (self.app / rel).parent.mkdir(parents=True, exist_ok=True)
             (self.app / rel).write_bytes(body)
 
     def test_changed_copy_is_replaced_untouched_copy_kept(self):
         import host_update
         sha = host_update.install_host(self.c, self.app)
-        copy = host_update.layout.hosts_mac(self.c) / sha / "S2ArmGame.app"
+        copy = host_update.layout.hosts_mac(self.c) / sha / "RaynexGame.app"
         ino = (copy / "Contents/Info.plist").stat().st_ino
         self.assertEqual(host_update.install_host(self.c, self.app), sha)
         self.assertEqual((copy / "Contents/Info.plist").stat().st_ino, ino)   # 负对照：没变不重放

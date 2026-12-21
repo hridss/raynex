@@ -8,7 +8,7 @@ import ShellUI
 @MainActor @Test func guideShowsOnceAndTheControllerDrivesIt() throws {
     let name = "s2a.test.guide." + UUID().uuidString
     let d = try #require(UserDefaults(suiteName: name)); defer { d.removePersistentDomain(forName: name) }
-    let stores = S2ArmGameSettings.Stores(game: { _ in nil }, app: d)
+    let stores = RaynexGameSettings.Stores(game: { _ in nil }, app: d)
     let cat = Catalogue.parse(Data(#"{"schema":1,"games":[{"title_id":"0100000000010000","name":"A"}]}"#.utf8), baseDirectory: URL(fileURLWithPath: "/"))
     let model = RaynexShellHostModel(catalogue: cat, play: { _ in }, stores: stores, installState: { _ in 1 })
     #expect(model.guideOpen && model.guidePage == 0)
@@ -24,7 +24,7 @@ import ShellUI
 @MainActor @Test func guideClosesWithBOnAnyPage() throws {
     let name = "s2a.test.guide." + UUID().uuidString
     let d = try #require(UserDefaults(suiteName: name)); defer { d.removePersistentDomain(forName: name) }
-    let stores = S2ArmGameSettings.Stores(game: { _ in nil }, app: d)
+    let stores = RaynexGameSettings.Stores(game: { _ in nil }, app: d)
     let cat = Catalogue.parse(Data(#"{"schema":1,"games":[]}"#.utf8), baseDirectory: URL(fileURLWithPath: "/"))
     let model = RaynexShellHostModel(catalogue: cat, play: { _ in }, stores: stores, installState: { _ in 1 })
     model.guideInput(.right); model.guideInput(.back)

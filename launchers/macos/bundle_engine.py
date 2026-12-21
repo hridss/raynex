@@ -286,7 +286,7 @@ def bundle(destination, developer_dir):
     # 发布进 App 的 .NET 程序集不带出包机路径：MSBuild 把环境变量当属性读，PathMap 让编译器把仓库根（含 build/ 下的 obj）写成 /_/（C 侧同理见各 -ffile-prefix-map）
     os.environ["PathMap"] = "%s=/_/" % ROOT
     toolchain.prepare(c)
-    # Intel Mac 只做出包壳：s2arm-host 是 AArch64 原生执行体（entry.S + 改写后的 ARM64 代码），x86_64 编不出也跑不了游戏。
+    # Intel Mac 只做出包壳：raynex-host 是 AArch64 原生执行体（entry.S + 改写后的 ARM64 代码），x86_64 编不出也跑不了游戏。
     # 出包用的工具另在下面按本机 RID 预编；不塞一个跑不动的宿主进 App，免得玩家误以为能在 Mac 起局。
     if host_arch() == "arm64":
         host = compile_host(c, fingerprint, c.env(), c.logs)
@@ -413,7 +413,7 @@ def bundle(destination, developer_dir):
     # maintenance would otherwise invalidate the signed resource seal.
     subprocess.run(["git", "-C", str(destination), "-c", "gc.autoDetach=false", "gc", "--prune=now"], env=env, check=True)
     if host:
-        shutil.copytree(host, destination / "Binaries/S2ArmGame.app")
+        shutil.copytree(host, destination / "Binaries/RaynexGame.app")
     # 读取器：NativeAOT 单文件（同 toolchain.prepare 的配方），整个 Reader 目录只有这一个可执行文件
     (destination / "Binaries/Reader").mkdir(parents=True)
     shutil.copy2(toolchain.reader(c), destination / "Binaries/Reader/nx_unpack")

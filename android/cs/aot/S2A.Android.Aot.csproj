@@ -1,7 +1,7 @@
 <!-- Android NativeAOT feasibility (linux-bionic-arm64): the service layer plus Ryujinx's Vulkan
      backend, mirroring services/aot/S2A.Aot.csproj without the Apple renderer. The game
      composition uses the real service, Vulkan and AAudio consumers. Shared (default): its own .so. Static (cs/build.sh with
-     S2ARM_ANDROID_CS_SERVICES=static): a library CMake links into libs2arm_android.so, with
+     S2ARM_ANDROID_CS_SERVICES=static): a library CMake links into libraynex_android.so, with
      s2a_native bound at link time as on iOS. -->
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
@@ -43,7 +43,7 @@
   </ItemGroup>
   <ItemGroup Condition="'$(NativeLib)' == 'Static'">
     <DirectPInvoke Include="s2a_native" />
-    <DirectPInvoke Include="s2arm_android" />   <!-- the host's own functions (AAudio sink) -->
+    <DirectPInvoke Include="raynex_android" />   <!-- the host's own functions (AAudio sink) -->
     <!-- Opus (Horizon hwopus) and VP8 (Nvdec) decoding: the shims + libraries from codecs/build.sh,
          listed in link.txt by cs/build.sh, as services/aot links them on Apple -->
     <DirectPInvoke Include="s2a_opus" />

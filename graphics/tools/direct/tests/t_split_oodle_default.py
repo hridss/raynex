@@ -23,7 +23,7 @@ class T(unittest.TestCase):
         self.env = mock.patch.dict(os.environ, {k: v for k, v in os.environ.items() if k not in ('DM_OODLE_HOST', 'DM_OODLE_MODULES', 'S2A_OODLE_WHY')}, clear=True); self.env.start()
     def tearDown(self): self.env.stop(); self.d.cleanup()
     def test_1_default_found(self):
-        os.environ['DM_OODLE_HOST'] = str(self.host)   # 宿主由测试给（仓库 build/s2arm-host 是否存在与本测试无关）；模块目录走缺省
+        os.environ['DM_OODLE_HOST'] = str(self.host)   # 宿主由测试给（仓库 build/raynex-host 是否存在与本测试无关）；模块目录走缺省
         os.environ.pop('DM_OODLE_MODULES', None)
         ss.oodle_defaults(str(self.r / 'root/romfs'))
         self.assertEqual(os.environ.get('DM_OODLE_MODULES'), os.path.abspath(str(self.r / 'root')))

@@ -34,7 +34,7 @@ public static class GsOcclusionQuerySupport
         catch (EntryPointNotFoundException) { }
     };
 
-    [DllImport("s2arm_android")] private static extern void s2a_capprobe_runtime_lost();
+    [DllImport("raynex_android")] private static extern void s2a_capprobe_runtime_lost();
 
     /// <summary>Reads the published result file; false on any absence or doubt.</summary>
     public static bool Supported()

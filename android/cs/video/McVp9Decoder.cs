@@ -11,7 +11,7 @@ namespace Ryujinx.Graphics.Nvdec.Android
     // McVp9Backend 用 Wait 排空补齐，这一层只管「进 AU / 排空 / 拿诊断」。
     internal sealed unsafe partial class McVp9Decoder : IDisposable
     {
-        private const string Lib = "s2arm_android";
+        private const string Lib = "raynex_android";
         private const uint CodecVp9 = 1;
         [StructLayout(LayoutKind.Sequential)]
         internal struct Config { public uint Abi, Size, Codec, Width, Height, Reserved; }

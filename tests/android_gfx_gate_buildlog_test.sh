@@ -36,7 +36,7 @@ python3 - "$T/a.sh" "$T/r0/android/native/gfx_plat/gate.sh" <<'PY'
 import sys
 s = open(sys.argv[1], encoding='utf-8').read()
 i = s.index('rc=0; "$cm" --build'); j = s.index('\nfi\n', i) + 4
-old = ('"$cm" --build "$out" --target s2arm_android > "$out/build.log" 2>&1 \\\n'
+old = ('"$cm" --build "$out" --target raynex_android > "$out/build.log" 2>&1 \\\n'
        "  || { grep -E 'error|undefined symbol|FAILED' \"$out/build.log\" | head -20; echo \"【红】安卓门禁：新层取值编译或链接失败（未定义符号见上）\"; exit 1; }\n")
 open(sys.argv[2], 'w', encoding='utf-8').write(s[:i] + old + s[j:])
 PY

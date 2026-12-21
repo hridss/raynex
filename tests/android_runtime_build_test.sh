@@ -8,7 +8,7 @@
 #   编译参数与源文件清单一律取 CMake 导出的 compile_commands.json（全部目标、全部条目），不在这里另抄一份，
 #   先按 build.ninja 跑 CMake 的生成步（s2a_jni_abi.h、nvn_names_android.c 等），再逐个 -c 编一遍（不链接：静态服务层归档 / 编解码库不在合入前层）。
 #   覆盖核对（12-10）：原先只编 Runtime.cmake 的 s2a_android_game_sources（65 个），Vulkan 后端 backend_vulkan.c 等 131 个
-#   s2arm_android 自己的源不在里面——发版挑 Mali 诊断改 backend_vulkan.c 时这一步编不到它。现在编的集合必须等于
+#   raynex_android 自己的源不在里面——发版挑 Mali 诊断改 backend_vulkan.c 时这一步编不到它。现在编的集合必须等于
 #   compile_commands 的全部条目（链接探针占位除外），且 Runtime.cmake 列的每个源都在里面，少一个就红。
 #   静态服务层用 S2A_ANDROID_LINK_PROBE 代替（CMakeLists 里与 static 分支给 game 源同一组宏 S2A_CS_STATIC=1）。
 # 退出：0 全过；1 有文件编不过（打出报错）；75 环境未就绪（缺 NDK / CMake，已登记 tools/contrib_tools.tsv「Android NDK」）。

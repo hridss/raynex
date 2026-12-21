@@ -567,7 +567,7 @@ int s2a_metal_precomp_probe_run(void) {
         pthread_t th; pthread_attr_t at; pthread_attr_init(&at); pthread_attr_setstacksize(&at, 16u << 20);
         if (pthread_create(&th, &at, probe_main, NULL) == 0) pthread_detach(th); else plog("🔴 探针线程起不来");
         pthread_attr_destroy(&at);
-        char *argv[] = {"S2Arm", NULL};
+        char *argv[] = {"Raynex", NULL};
         UIApplicationMain(1, argv, nil, NSStringFromClass(S2AMetalPrecompApp.class));
     }
     return 1;

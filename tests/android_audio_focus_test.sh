@@ -22,8 +22,8 @@ if [ "$(uname -s)" = Darwin ]; then shared=(-dynamiclib); suffix=dylib; fi
     -idirafter "$inc" -I "$root/android/tests/aaudio_stubs" -I "$root/android/native" \
     "$root/android/tests/audio-focus-managed/fake_aaudio.c" \
     "$root/android/native/aaudio_sink.c" "$root/android/native/pcm_ring.c" \
-    -o "$out/libs2arm_android.$suffix" -lm -pthread
+    -o "$out/libraynex_android.$suffix" -lm -pthread
 dotnet build "$root/android/tests/audio-focus-managed/AudioFocusManaged.Tests.csproj" \
     -c Release -nologo -v q -p:ArtifactsPath="$out/managed"
-dotnet "$out/managed/bin/AudioFocusManaged.Tests/release/AudioFocusManaged.Tests.dll" "$out/libs2arm_android.$suffix"
+dotnet "$out/managed/bin/AudioFocusManaged.Tests/release/AudioFocusManaged.Tests.dll" "$out/libraynex_android.$suffix"
 bash "$root/android/core-runtime/tests/run_shutdown_thread.sh" "$out/runtime"

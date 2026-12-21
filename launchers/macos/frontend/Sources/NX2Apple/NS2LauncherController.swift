@@ -1,5 +1,5 @@
 // S2Arm（不是上游文件）：系统手柄与 Switch 2 Pro 连接状态。系统手柄由 GameController 枚举和通知更新，不接管游戏的输入回调；
-//   Switch 手柄启动并监看启动器旁的 S2ArmNS2Connection 进程（独占蓝牙连接，游戏经本机通道读输入），
+//   Switch 手柄启动并监看启动器旁的 RaynexNS2Connection 进程（独占蓝牙连接，游戏经本机通道读输入），
 //   持久化「开启 S2Arm 时自动连接」「关闭游戏后自动断开」「记住这台设备」三个开关（docs/mac-switch2-pro.md）。
 import AppKit
 import Combine
@@ -956,19 +956,19 @@ final class NS2LauncherController: ObservableObject {
     }
 
     private var helperURL: URL? {
-        let bundled = Bundle.main.executableURL?.deletingLastPathComponent().appendingPathComponent("S2ArmNS2Connection")
+        let bundled = Bundle.main.executableURL?.deletingLastPathComponent().appendingPathComponent("RaynexNS2Connection")
         if let bundled, FileManager.default.isExecutableFile(atPath: bundled.path) { return bundled }
 #if DEBUG
         var root = URL(fileURLWithPath: #filePath)
         for _ in 0..<6 { root.deleteLastPathComponent() }
-        let built = root.appendingPathComponent("build/S2ArmNS2Connection")
+        let built = root.appendingPathComponent("build/RaynexNS2Connection")
         if FileManager.default.isExecutableFile(atPath: built.path) { return built }
 #endif
         return nil
     }
 }
 
-/// 连接程序（S2ArmNS2Connection）输出里不是 JSON 状态的行：[NS2Transport] 扫到广播、BLE 链路超时、握手各步等。原先读完就丢，
+/// 连接程序（RaynexNS2Connection）输出里不是 JSON 状态的行：[NS2Transport] 扫到广播、BLE 链路超时、握手各步等。原先读完就丢，
 ///   玩家报 Joy-Con 2 连不上（#2318、D-6338）时没有任何可查的。逐行加时间戳和组号追加到 <私有目录>/logs/ns2-connection.log，
 ///   诊断导出收 logs/ 下的 .log（pack/jobs/library.py diagnostics）；超过 maxBytes 从头重写（同 Xbox GIP 中继日志）
 struct NS2HelperLog {

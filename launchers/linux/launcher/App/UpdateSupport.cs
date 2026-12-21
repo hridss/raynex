@@ -7,11 +7,11 @@ namespace S2Arm.Launcher;
 /// <summary>给 NetSparkle 的版本号：发版版本在 version.txt（bundle_win.py 写），程序集版本永远是 1.0.0.0</summary>
 internal sealed class VersionAccessor(string version) : NetSparkleUpdater.Interfaces.IAssemblyAccessor
 {
-    public string AssemblyCompany => "S2Arm";
+    public string AssemblyCompany => "Raynex";
     public string AssemblyCopyright => "";
     public string AssemblyDescription => "";
-    public string AssemblyTitle => "S2Arm";
-    public string AssemblyProduct => "S2Arm";
+    public string AssemblyTitle => "Raynex";
+    public string AssemblyProduct => "Raynex";
     public string AssemblyVersion => version;
 }
 

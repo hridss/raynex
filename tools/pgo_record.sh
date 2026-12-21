@@ -2,7 +2,7 @@
 # 重录直连图形层的剖析数据 graphics/nvn/pgo/nvn.prof.txt（PGO，graphics/nvn/pgo/README.md）：
 #   bash tools/pgo_record.sh <款> <录像目录> [<款> <录像目录> …]
 #   在 HEAD 的临时工作树里编插桩版宿主（S2A_PGO_GEN=1；回放时也要带，frame_replay.sh 会先 make host，不带就编回普通版），把每份帧录像回放 S2A_PGO_PASSES 遍（缺省 200），合并计数写回本树的 nvn.prof.txt（文本格式）。
-#   不在本树编插桩版：同树别的局 / 测速用的是本树 build/s2arm-host，插桩版会把它们的读数拖慢。录像与产物根同 tools/frame_replay.sh（S2A_ROOTS / S2A_ROOT_TAG）。
+#   不在本树编插桩版：同树别的局 / 测速用的是本树 build/raynex-host，插桩版会把它们的读数拖慢。录像与产物根同 tools/frame_replay.sh（S2A_ROOTS / S2A_ROOT_TAG）。
 #   什么时候重录：回放层热路径（每笔绘制走的那几个函数）改过以后。不重录也不出错，只是改过的函数按无剖析编（clang 按函数核对源码指纹）。
 set -u
 [ $# -ge 2 ] && [ $(($# % 2)) = 0 ] || { echo "用法：bash tools/pgo_record.sh <款> <录像目录> [<款> <录像目录> …]"; exit 2; }

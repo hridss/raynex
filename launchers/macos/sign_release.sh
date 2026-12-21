@@ -52,7 +52,7 @@ rm -f "$APP.bundles"
 # 预编 iOS 壳（Contents/Resources/Shell）不签（11-08 #1669 / beta.8 验收）：它是出 iPhone 包的组装模板，出包要求它未签名且字节与 Shell/manifest.json 一致
 #   （pack/app_bundle.py「组装模板须未签名」、启动器开工前核壳清单）；上一版（beta.7）把它也签了，签名改写 Mach-O、新增 _CodeSignature，启动器核壳清单 4 处不符，
 #   补重算清单后出包仍被「发现签名残留」挡住。公证不要求签 iOS 平台的二进制（本脚本不签壳的包 11-08 实测 notarytool status: Accepted、spctl Notarized Developer ID）
-# 引擎清单按签名后的最终字节重算（放在内嵌捆绑包都签完之后、签整包之前：签 S2ArmGame.app 会重写其主程序 s2arm-host；Engine/engine.json、Prepare/prepare.json 记逐文件大小 + sha256，启动器开工前校验；不重算报「准备产物缺失或大小不符」）
+# 引擎清单按签名后的最终字节重算（放在内嵌捆绑包都签完之后、签整包之前：签 RaynexGame.app 会重写其主程序 raynex-host；Engine/engine.json、Prepare/prepare.json 记逐文件大小 + sha256，启动器开工前校验；不重算报「准备产物缺失或大小不符」）
 "${S2A_PYTHON:-python3}" -I -c 'import json, sys; sys.path.insert(0, sys.argv[1]); from bundle_engine import write_manifest; e = sys.argv[2]; write_manifest(e, json.load(open(e + "/engine.json"))["source"])' "$HERE" "$APP/Contents/Resources/Engine"
 sign "$APP"
 codesign --verify --deep --strict "$APP"

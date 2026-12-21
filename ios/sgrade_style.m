@@ -10,7 +10,7 @@ UIColor *s2a_sgrade_gold(void) {   // 主金：深色界面亮金，浅色界面
 UIImage *s2a_sgrade_image(void) {
     static UIImage *img; static dispatch_once_t once;
     dispatch_once(&once, ^{
-        NSString *b = [NSBundle.mainBundle pathForResource:@"S2ArmShellUI_ShellUI" ofType:@"bundle"];
+        NSString *b = [NSBundle.mainBundle pathForResource:@"RaynexShellUI_ShellUI" ofType:@"bundle"];
         NSString *p = b ? [[NSBundle bundleWithPath:b] pathForResource:@"s-gold" ofType:@"png"] : nil;
         img = p ? [UIImage imageWithContentsOfFile:p] : nil;
         if (!img) img = [[UIImage systemImageNamed:@"sparkles"] imageWithTintColor:s2a_sgrade_gold() renderingMode:UIImageRenderingModeAlwaysOriginal];

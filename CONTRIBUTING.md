@@ -33,7 +33,7 @@ bash tools/doctor.sh
 
 ### 构建运行组件
 
-`make host` 生成 `build/s2arm-host`，默认用于原生层开发；需要完整系统服务与图形接入时加 `S2A_CS=1`。它构建运行组件，Mac 启动器应用另按下一节构建。
+`make host` 生成 `build/raynex-host`，默认用于原生层开发；需要完整系统服务与图形接入时加 `S2A_CS=1`。它构建运行组件，Mac 启动器应用另按下一节构建。
 
 ```sh
 make host

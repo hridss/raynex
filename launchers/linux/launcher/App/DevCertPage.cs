@@ -215,7 +215,7 @@ public sealed partial class EnvironmentWindow
     {
         Title = title, Width = width, SizeToContent = SizeToContent.Height, CanResize = false, WindowStartupLocation = WindowStartupLocation.CenterOwner,
         Icon = Icon,   // 子窗口沿用主窗口图标（Avalonia 不自动继承，Dock 会给弹窗配通用图标）
-        Background = Canvas, Foreground = Ink, FontFamily = new FontFamily("avares://S2Arm/Assets/Fonts#Manrope")
+        Background = Canvas, Foreground = Ink, FontFamily = new FontFamily("avares://Raynex/Assets/Fonts#Manrope")
     };
 
     private Button DialogButton(string text, bool primary, Action handler)

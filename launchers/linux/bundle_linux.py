@@ -13,7 +13,7 @@ S2A_ANDROID_ENGINE_DIR（android/tools/engine_template.py 出的目录，同 Win
   Fonts/                  开源共享字体 7 份 .bfttf
   CommunityPatches/       社区补丁与金手指本地库快照（同 Windows）
   AppRun                  从终端直接起启动器的入口：source Runtime/raynex_env.sh 后执行 Raynex
-  s2armctl、raynexctl.py   给玩家的 AI 用的命令行客户端（同 Windows 的 s2armctl.cmd）：用随包 Python 跑同一份 launchers/macos/raynexctl.py
+  raynexctl、raynexctl.py   给玩家的 AI 用的命令行客户端（同 Windows 的 raynexctl.cmd）：用随包 Python 跑同一份 launchers/macos/raynexctl.py
 不带 Shell/、Shell-tvOS/、ThirdParty/Impactor：Apple 的 Metal 编译工具只许在 Apple 电脑上用，Linux 不出 iPhone / iPad / Apple TV 包。
 启动器作业请求：resources=<目标>、engineDir=<目标>/Engine（同 Windows）。时区、字体两样作为输入给进来，这里只核对后收入。
 """
@@ -34,7 +34,7 @@ import bundle_runtime_linux   # noqa: E402
 import bundle_win   # noqa: E402  引擎快照（单提交 Git 库算 git 值）与 Windows 同一个函数
 
 LAUNCHER = ROOT / "launchers/windows/launcher/App/Raynex.csproj"   # Windows 与 Linux 共用的 Avalonia 工程，只此一份
-APPRUN = '#!/bin/sh\nHERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)\nexport S2A_UI_RUNTIME="$HERE/Runtime"\n. "$HERE/Runtime/raynex_env.sh"\nexec "$HERE/S2Arm" "$@"\n'
+APPRUN = '#!/bin/sh\nHERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)\nexport S2A_UI_RUNTIME="$HERE/Runtime"\n. "$HERE/Runtime/raynex_env.sh"\nexec "$HERE/Raynex" "$@"\n'
 S2ARMCTL = '#!/bin/sh\nHERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)\nexec "$HERE/Runtime/python/bin/python3" -X utf8 -B -I "$HERE/raynexctl.py" "$@"\n'
 
 
@@ -46,7 +46,7 @@ def launcher(target, dn):
     stage = ROOT / "build/linux/launcher"
     shutil.rmtree(stage, ignore_errors=True)
     bundle_prepare_linux.run([dn, "publish", LAUNCHER, "-c", "Release", "-nologo", "-r", "linux-x64", "-p:UseSharedCompilation=false", "-o", stage], "launcher.log")
-    if not (stage / "S2Arm").is_file():
+    if not (stage / "Raynex").is_file():
         raise SystemExit(f"【红】dotnet publish 没出 {stage / 'Raynex'}")
     for item in stage.iterdir():
         if item.suffix in (".dbg", ".pdb"):
@@ -85,7 +85,7 @@ def bundle(target, tzdata, fonts, python, zstd=None):
     say("[组装] 社区补丁快照：" + ("已放进 CommunityPatches" if not why else f"🟡 {why}，本版启动器不带本地补丁库"))
     (target / "AppRun").write_text(APPRUN, encoding="utf-8"); (target / "AppRun").chmod(0o755)
     shutil.copy2(ROOT / "launchers/macos/raynexctl.py", target / "raynexctl.py")   # 同 bundle_win.py：客户端只此一份
-    (target / "s2armctl").write_text(S2ARMCTL, encoding="utf-8"); (target / "s2armctl").chmod(0o755)
+    (target / "raynexctl").write_text(S2ARMCTL, encoding="utf-8"); (target / "raynexctl").chmod(0o755)
     size = sum(p.stat().st_size for p in target.rglob("*") if p.is_file() and not p.is_symlink())
     say(f"🟢 Linux 启动器目录 → {target}（{size / 2**30:.2f} GB）")
     return identity

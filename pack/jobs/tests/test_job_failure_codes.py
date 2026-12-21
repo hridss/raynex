@@ -402,7 +402,7 @@ class FreeAccountLimits(unittest.TestCase):
         loc = {i["source"]: i.get("en") for i in json.loads((ROOT / "launchers/macos/adapter/Sources/RaynexAppleAdapter/Resources/Localizable.json").read_text())}
         spec = {i["code"]: i for i in json.loads((ROOT / "launchers/shared/experience.v1.json").read_text())["errors"]["items"]}
         guide = {e["code"] for e in json.loads((JOBS / "impactor_guide.json").read_text())["errors"]}
-        ctl_spec = importlib.util.spec_from_file_location("s2armctl_fal", ROOT / "launchers/macos/raynexctl.py")
+        ctl_spec = importlib.util.spec_from_file_location("raynexctl_fal", ROOT / "launchers/macos/raynexctl.py")
         ctl = importlib.util.module_from_spec(ctl_spec); ctl_spec.loader.exec_module(ctl)
         for code in ("free_app_limit", "free_appid_limit"):
             with self.subTest(code=code):

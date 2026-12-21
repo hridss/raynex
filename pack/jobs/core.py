@@ -687,7 +687,7 @@ def default_home(private, library=None):
 def logs_root(private):
     """任务日志 + 任务记录（logs/jobs/）的目录：固定 <私有目录>/logs（剃刀 H6：原先「库建好了放 <库>/logs、没建好退回私有目录」，
     任务记录在三个目录间搬、后端和三个前端各算一遍，规则一漂控制口 / 崩溃日志就去错的地方找；并发作业同时收日志还出过事故）。
-    后端所有读写日志 / 任务记录的地方都调它；前端照同一条规则：Swift RaynexPaths.logsRoot、C# LibraryPaths.LogsRoot、s2armctl.logs_root"""
+    后端所有读写日志 / 任务记录的地方都调它；前端照同一条规则：Swift RaynexPaths.logsRoot、C# LibraryPaths.LogsRoot、raynexctl.logs_root"""
     return Path(private).expanduser().resolve() / "logs"
 
 
@@ -981,7 +981,7 @@ class Context:
                 # nothing, or finds it stuck at an old stage. Say so and fail the job instead (J10).
                 self.journal_broken = True
                 raise Failure(f"任务记录写不进磁盘（{error.strerror or error}）：这次的记录没有落盘，不当作完成。", code="journal_write_failed") from error
-            # 启动器（读本进程标准输出的那一端）没了：作业照跑，事件只写记录（jobs/<任务>.json + .events.jsonl），重开的启动器 / s2armctl wait 按记录接上。
+            # 启动器（读本进程标准输出的那一端）没了：作业照跑，事件只写记录（jobs/<任务>.json + .events.jsonl），重开的启动器 / raynexctl wait 按记录接上。
             #   10-26 Spare-host：内存吃紧启动器失联，作业不该跟着死。标准输出 / 错误改指 /dev/null：之后起的子进程不会因写断掉的管道被 SIGPIPE 杀掉
             if not self.frontend_gone:
                 try:
@@ -1247,7 +1247,7 @@ class Context:
         env.pop("DEVELOPER_DIR", None)
         # GUI 不接受继承的通用 J；抽取与直连分别由 cores.sh 的阶段预算决定。
         env.pop("J", None)
-        # 宿主静默崩溃（runtime/src/native.h s2a_crash_quiet）：出包类作业里起的 s2arm-host 都是辅助运行（游戏 GLSLC / Oodle 工具模式、管线归档），
+        # 宿主静默崩溃（runtime/src/native.h s2a_crash_quiet）：出包类作业里起的 raynex-host 都是辅助运行（游戏 GLSLC / Oodle 工具模式、管线归档），
         #   出错只写日志、按退出码交回，不按信号死、不弹 macOS「意外退出」框（玩家看到系统崩溃框、出包却成功）。起局（launch）是玩家真在玩：
         #   照旧交给系统；只有启动器按 --control 测试实例起（S2ARM_CONTROL=1）时也静默
         if getattr(self, "operation", None) != "launch" or os.environ.get("S2ARM_CONTROL") == "1":
@@ -1339,14 +1339,14 @@ class Context:
             # 只有源码树（没有 engine.json，artifact 回 None）才没有内置宿主、按需现编；发版清单里缺它或校验不符，artifact 抛「请重新安装完整应用」照常抛出
             #   （审计 P2-196：原先 except Exception 一律吞掉、改去现场编，红字指向「编译 Mac 宿主失败」，玩家按缺 SDK 去排查）
             # Intel 出包 App 按设计不带 Mac 宿主（游戏是 AArch64 原生执行）：清单没列这项是合法出包形态，optional 返回 None；列了但缺文件照旧报错。
-            bundled_host = artifact(self, "S2ArmGame.app", optional=platform.machine() == "x86_64")
+            bundled_host = artifact(self, "RaynexGame.app", optional=platform.machine() == "x86_64")
             if bundled_host:
-                if not ((bundled_host / "Contents/MacOS/s2arm-host").is_file() and (bundled_host / "Contents/MacOS/libs2a_vaguard.dylib").is_file()):
+                if not ((bundled_host / "Contents/MacOS/raynex-host").is_file() and (bundled_host / "Contents/MacOS/libs2a_vaguard.dylib").is_file()):
                     raise Failure("应用内置引擎产物缺失，请重新安装完整应用。")
-                env["S2A_BUNDLED_HOST"] = str(bundled_host / "Contents/MacOS/s2arm-host")
+                env["S2A_BUNDLED_HOST"] = str(bundled_host / "Contents/MacOS/raynex-host")
                 self.host_app = bundled_host   # 辅助运行会执行这个 .app、系统随即登记它（#2024）：作业结束时注销（main._run_request）
-                env["DM_GLSLC_HOST"] = str(bundled_host / "Contents/MacOS/s2arm-host")
-                env["DM_OODLE_HOST"] = str(bundled_host / "Contents/MacOS/s2arm-host")  # LZ5 / OodleLZ 解码器（uepak.oodle_host_find，缺省回退 build/s2arm-host 在发版包里不存在）
+                env["DM_GLSLC_HOST"] = str(bundled_host / "Contents/MacOS/raynex-host")
+                env["DM_OODLE_HOST"] = str(bundled_host / "Contents/MacOS/raynex-host")  # LZ5 / OodleLZ 解码器（uepak.oodle_host_find，缺省回退 build/raynex-host 在发版包里不存在）
         else:
             # 源码树 / 没有 versions.json 的运行环境：只有 Linux 发版走这条且引擎里随包了 Prepare。
             #   上面统一摘掉了所有 S2A_ 前缀的变量，不补回来的话子进程（改写器 / 解包工具）会把随包件当缺件、改去现场编
@@ -1451,7 +1451,7 @@ class Context:
         if getattr(self, "_batch_activity", None):
             self._batch_activity.clear()
         with self.last_log.open("a", encoding="utf-8") as out:
-            # #3081：s2armctl 等直调作业时请求没带 resources（安装目录），私有目录下也没有随包运行时 → 作业只能用系统环境，
+            # #3081：raynexctl 等直调作业时请求没带 resources（安装目录），私有目录下也没有随包运行时 → 作业只能用系统环境，
             #   后面的工具再报「找不到 python / nx_unpack」就看不出缘由。照常继续（不拦），每个作业在日志里点明一次
             if self._on_windows() and not self.r.get("resources") and not getattr(self, "_said_no_runtime", False) \
                     and not (Path(self.private) / "Runtime" / "raynex_env.cmd").is_file():
@@ -1795,7 +1795,7 @@ def _scan_job_record(path):
 #   - 总量上限 KEEP_TOTAL 条 + 时间上限 keep_days 天，取更严的：超出任一条就清。2000 条约是正常玩家半年的量、高频刷新下也够看最近一两天，
 #     记录每条几 KB，整目录几十 MB 以内，启动器读一遍在一秒内；
 #   - 每类操作（operation）至少留最近 KEEP_PER_OPERATION 条成功的、KEEP_FAILED_PER_OPERATION 条失败 / 取消的，不受上面两条限制：
-#     刷新类作业刷屏时，最近的出包 / 装机 / 存档记录不能被挤掉；失败的多留，「复制错误摘要」、s2armctl errors / report、反馈问题都要往回翻失败记录；
+#     刷新类作业刷屏时，最近的出包 / 装机 / 存档记录不能被挤掉；失败的多留，「复制错误摘要」、raynexctl errors / report、反馈问题都要往回翻失败记录；
 #   - 没写终态的（作业可能还在写）一律不动。
 #   - 各任务在日志根下的文件（<任务>.log、<任务>-install.log、<任务>.progress.tsv、<任务>/ 等）跟着任务记录一起清，任务记录已不在的孤儿日志同样清
 #     （11-13 维护者机器：任务记录轮转正常、留 703 条，日志根却攒了 12296 个 <任务>.log、144 MB 从没清过；诊断包整目录打包超过上传服务 1000 个文件上限）。

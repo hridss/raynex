@@ -17,9 +17,9 @@ import main
 
 class HostForgetAfterJobTests(JobCase):
     def fake_app(self):
-        app = self.root / "Engine" / "Binaries" / "S2ArmGame.app"
+        app = self.root / "Engine" / "Binaries" / "RaynexGame.app"
         (app / "Contents/MacOS").mkdir(parents=True)
-        (app / "Contents/MacOS/s2arm-host").write_bytes(b"x")
+        (app / "Contents/MacOS/raynex-host").write_bytes(b"x")
         (app / "Contents/MacOS/libs2a_vaguard.dylib").write_bytes(b"x")
         (app / "Contents/Info.plist").write_text("<plist/>")
         return app
@@ -45,7 +45,7 @@ class HostForgetAfterJobTests(JobCase):
             return {}
         calls = []
         self.assertEqual(self.run_op("build", op, lambda **kw: calls.append(kw), resources=str(resources)), 0)
-        self.assertEqual(seen, [(app, str(app / "Contents/MacOS/s2arm-host"))])
+        self.assertEqual(seen, [(app, str(app / "Contents/MacOS/raynex-host"))])
         self.assertEqual(calls, [{"app": app}], "作业结束注销一次，带这个宿主包")
 
     def test_failed_job_that_used_host_still_forgets(self):

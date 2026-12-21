@@ -29,7 +29,7 @@ elif [ -d "$IN/exefs" ]; then
 else echo "🔴 ${G}：S2A_IN=$IN 里既没有改写产物也没有 exefs/"; exit 1; fi
 # S2A_HOST_PREBUILT=1：调用方已在局时限外编好宿主（维护方 entry_check.sh），这里不再 make（10-29 本机：多棵工作树共用 NativeAOT 缓存，
 #   排局槽空档里别的工作树一编，这里的 make 就重新链接，几十秒算进局时，游戏正常收局却被 335 秒局槽杀、记成偶发崩溃）
-if [ "${S2A_HOST_PREBUILT:-}" = 1 ]; then [ -x "$ROOT/build/s2arm-host" ] || { echo "🔴 S2A_HOST_PREBUILT=1 但没有 $ROOT/build/s2arm-host"; exit 1; }
+if [ "${S2A_HOST_PREBUILT:-}" = 1 ]; then [ -x "$ROOT/build/raynex-host" ] || { echo "🔴 S2A_HOST_PREBUILT=1 但没有 $ROOT/build/raynex-host"; exit 1; }
 else bash "$ROOT/tools/host_build.sh" || { echo "🔴 构建失败"; exit 1; }; fi   # 11-04：同树一把锁、S2A_CS 只升不降（tools/host_build.sh）
 export S2A_RUN_S=$SEC S2A_FRAMES_TSV=$D/frames.tsv
 # 表外宏收集（帧率能耗线）：缺省写本局私有目录 <局目录>/macro（不碰共享语料——10-20 画幅线一局写进 run/raynex/macro/mk8d，gfx 门禁宏表核对全员红）；
@@ -45,7 +45,7 @@ export S2A_RYU_DATA=${S2A_RYU_DATA:-$D/ryu} NXGAL_SHADER_CACHE_DIR=${NXGAL_SHADE
 source "$ROOT/tools/mac_save.sh"; mac_save_prep "$G" "$IN" "$D" > "$D/save.txt" || exit 1
 mac_slot_acquire() { :; }; mac_slot_release() { :; }; [ -z "${S2A_PRIVATE_TOOLS:-}" ] || source "$S2A_PRIVATE_TOOLS/mac_slot_frozen.sh" || exit 1; [ -n "${S2A_MAC_SLOT_HELD:-}" ] || { mac_slot_acquire "$G $D" || exit 1; export S2A_MAC_SLOT_HELD=1; }; trap mac_slot_release EXIT   # Mac 局全机并发上限（维护方设施：设了 S2A_PRIVATE_TOOLS 才排队，没设单机直接起）
 # 宿主内存看门狗（graphics/nvn/gfx/nvn/mem_cap.h）：玩家包不设上限，开发 / 测试局在这里显式给 24 GB 防宿主失控拖垮整机（调用方已设的照用）
-DM_MEM_CAP_GB=${DM_MEM_CAP_GB:-24} "$ROOT/build/s2arm-host" "$MODS" > "$D/host.log" 2>&1 & PID=$!
+DM_MEM_CAP_GB=${DM_MEM_CAP_GB:-24} "$ROOT/build/raynex-host" "$MODS" > "$D/host.log" 2>&1 & PID=$!
 LIM=$(( ${S2A_MEM_MB:-16384} * 1024 )); T0=$SECONDS; why=
 # 测试成本账本（维护方设施 维护方工具，没设不记）：每局收局记一行，线 / 为什么来自调用方的 COST_LINE / COST_WHY；mac_health.sh 自己记，设 S2A_COST_BY_CALLER=1 免重记
 cost_log() { :; }; [ -z "${S2A_PRIVATE_TOOLS:-}" ] || source "$S2A_PRIVATE_TOOLS/cost_log.sh"; trap 'mac_slot_release; [ -n "${S2A_COST_BY_CALLER:-}" ] || cost_log mac "$G" $((SECONDS - T0)) "rc=${rc:-?}${why:+ $why}" "$D"' EXIT   # 退出时放 Mac 局槽

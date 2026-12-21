@@ -271,19 +271,19 @@ public final class RuntimeLibraryTest {
         Files.createDirectories(new File(tmp, "app/lib/arm64").toPath());
         Files.createSymbolicLink(new File(tmp, "app-link").toPath(), new File(tmp, "app").toPath());
         RuntimeLibrary.verifyLoaded(again, again.file.getAbsolutePath(), apkPath, null, libDir);
-        RuntimeLibrary.verifyLoaded(RuntimeLibrary.APK, apkPath + "!/lib/arm64-v8a/libs2arm_android.so", apkPath, null, libDir);
+        RuntimeLibrary.verifyLoaded(RuntimeLibrary.APK, apkPath + "!/lib/arm64-v8a/libraynex_android.so", apkPath, null, libDir);
         // sourceDir reached through a link; dladdr reports the real path
-        RuntimeLibrary.verifyLoaded(RuntimeLibrary.APK, new File(tmp, "app/base.apk").getCanonicalPath() + "!/lib/arm64-v8a/libs2arm_android.so",
+        RuntimeLibrary.verifyLoaded(RuntimeLibrary.APK, new File(tmp, "app/base.apk").getCanonicalPath() + "!/lib/arm64-v8a/libraynex_android.so",
             new File(tmp, "app-link/base.apk").getPath(), null, libDir);
         String split = new File(tmp, "app/split_config.arm64_v8a.apk").getPath();
-        RuntimeLibrary.verifyLoaded(RuntimeLibrary.APK, split + "!/lib/arm64-v8a/libs2arm_android.so", apkPath, new String[] {split}, libDir);
-        RuntimeLibrary.verifyLoaded(RuntimeLibrary.APK, libDir + "/libs2arm_android.so", apkPath, null, libDir);
+        RuntimeLibrary.verifyLoaded(RuntimeLibrary.APK, split + "!/lib/arm64-v8a/libraynex_android.so", apkPath, new String[] {split}, libDir);
+        RuntimeLibrary.verifyLoaded(RuntimeLibrary.APK, libDir + "/libraynex_android.so", apkPath, null, libDir);
         checks += 5;
-        rejected(() -> { RuntimeLibrary.verifyLoaded(again, apkPath + "!/lib/arm64-v8a/libs2arm_android.so", apkPath, null, libDir);
+        rejected(() -> { RuntimeLibrary.verifyLoaded(again, apkPath + "!/lib/arm64-v8a/libraynex_android.so", apkPath, null, libDir);
             return null; }, "not to the override", "override asked, APK copy bound");
         rejected(() -> { RuntimeLibrary.verifyLoaded(RuntimeLibrary.APK, pushed.getPath(), apkPath, null, libDir);
             return null; }, "not this APK's library", "APK asked, pushed file bound");
-        rejected(() -> { RuntimeLibrary.verifyLoaded(RuntimeLibrary.APK, split + "!/lib/arm64-v8a/libs2arm_android.so", apkPath, null, libDir);
+        rejected(() -> { RuntimeLibrary.verifyLoaded(RuntimeLibrary.APK, split + "!/lib/arm64-v8a/libraynex_android.so", apkPath, null, libDir);
             return null; }, "not this APK's library", "split not part of this install");
         rejected(() -> { RuntimeLibrary.verifyLoaded(RuntimeLibrary.APK, "", apkPath, null, libDir); return null; },
             "no path", "dladdr gave no path");

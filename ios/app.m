@@ -2045,7 +2045,7 @@ void s2a_front_run(void (*start_host)(void)) {
     // 预热路径已在主线程运行 UIKit；宿主工作线程的提示页 / 导入 / 正常收尾不能再次进入 UIApplicationMain。
     if (atomic_exchange(&g_front_running, 1)) return;
     if (start_host && s2a_host_boot_defer(start_host, 1) < 0) die("宿主启动续体冲突");
-    @autoreleasepool { char *argv[] = {"S2Arm", NULL}; UIApplicationMain(1, argv, nil, NSStringFromClass([S2AAppDelegate class])); }
+    @autoreleasepool { char *argv[] = {"Raynex", NULL}; UIApplicationMain(1, argv, nil, NSStringFromClass([S2AAppDelegate class])); }
 }
 
 // 直连图形层（graphics/nvn hle_nvn.c）读设备热状态 / 低电量模式的强定义：那边只有弱定义（热状态 -1、低电量 0，给 Mac 与单测用），

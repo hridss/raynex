@@ -36,7 +36,7 @@
 | `OpenDeviceSession`、`Supports*`、事件、会话表 | 相同 | — |
 | 构造 | 平台差异 | 鸿蒙必须传 `Action<Exception> fatal`，feeder 失败经它交给宿主；安卓无参 |
 | `Dispose` 幂等 | 安卓有、鸿蒙缺 | 安卓用 `_disposed` 防 `Host.DisposeAudioForShutdown` 后 `Switch.Dispose` 的二次调用。鸿蒙二次调用时 session 自身有 `_closing` 防护、`ManualResetEvent` 重复 Dispose 无害；但某个 session `Dispose` 抛错会中断循环，后面的 session 和 `_pauseEvent` 不再释放 |
-| `*Sink.cs` | 几乎相同 | 库名 `s2arm_android` / `s2a_native`；鸿蒙多 `s2a_ohaudio_last_error` |
+| `*Sink.cs` | 几乎相同 | 库名 `raynex_android` / `s2a_native`；鸿蒙多 `s2a_ohaudio_last_error` |
 
 ## 3. 原生层：只能平台各自实现的部分
 

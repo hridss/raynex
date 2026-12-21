@@ -536,7 +536,7 @@ def host_cache_ok(app, stamp):
     """缓存的 Mac 宿主能不能复用：可执行文件摘要对、地址窗口护栏库在且摘要对、两者签名都验得过（10-24 #100 作者：删掉副本里的护栏库仍判命中，
     返回缺库的 App，macOS 27 上起局即占不到窗口）。旧格式的 ready.json 没记护栏库摘要 → 不复用、重新构建；
     没记六张界面文字表的摘要（建时还没拷表的旧缓存）→ 也不复用、重新构建：面板的界面文字得是打包时那张表"""
-    executable = app / "Contents/MacOS/s2arm-host"
+    executable = app / "Contents/MacOS/raynex-host"
     guard = executable.parent / VAGUARD
     if not executable.is_file() or stamp.get("sha256") != digest(executable):
         return False
@@ -572,7 +572,7 @@ def compile_host(c, fingerprint, env, log_root):
         return bundled
     host_root = c.private / "tools/mac-host" / fingerprint
     app = host_root / "RaynexGame.app"
-    executable = app / "Contents/MacOS/s2arm-host"
+    executable = app / "Contents/MacOS/raynex-host"
     stamp = read(host_root / "ready.json", {})
     if host_cache_ok(app, stamp):
         c.emit("cache", "已校验并复用 Raynex Mac 宿主（含地址窗口护栏库）", cacheHit=True)
@@ -610,7 +610,7 @@ def compile_host(c, fingerprint, env, log_root):
         if v in ("0", "1"):
             args.append(k + "=" + v)
     c.run(args, log_root / "host.log", env)
-    binary = host_root / "build/s2arm-host"
+    binary = host_root / "build/raynex-host"
     if not binary.is_file():
         raise Failure("Raynex Mac 宿主未生成。")
     make_dirs(executable.parent)
@@ -628,7 +628,7 @@ def compile_host(c, fingerprint, env, log_root):
     #   保留游戏类别。系统记得认过游戏的包名，同一包名改成 false 仍开着游戏模式：包名换成 com.hrids.macos.host，老玩家机器也从头算（第一次起会再问一次蓝牙权限）；
     #   手柄重连记忆的存储名 com.hrids.macos.game（NS2LauncherController 的 UserDefaults 套件）与包名无关，不改
     plist = dict(CFBundleIdentifier="com.hrids.macos.host", CFBundleName="S2Arm Game",
-                 CFBundleExecutable="s2arm-host", CFBundlePackageType="APPL", LSMinimumSystemVersion="15.0",
+                 CFBundleExecutable="raynex-host", CFBundlePackageType="APPL", LSMinimumSystemVersion="15.0",
                  CFBundleDevelopmentRegion="en",   # 宿主包带六张界面文字表（stage_host_lproj）；系统语言不在其中时按英文出
                  NSBluetoothAlwaysUsageDescription="连接 Switch 2 Pro 手柄，接收按键与体感并发送游戏震动。",  # 非玩家句
                  # 游戏开输入流（麦克风，#2151）时收音；没有这键系统拒绝收音。授权记在宿主还是启动器上没实测，两处都写（launchers/macos/build_app.py）

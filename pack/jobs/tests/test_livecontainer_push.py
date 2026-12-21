@@ -39,7 +39,7 @@ class Files:
 
     def plist(self, path):
         if path.endswith("/Info.plist"):
-            return {"CFBundleIdentifier": "io.s2arm.games", "CFBundleExecutable": "S2Arm"}
+            return {"CFBundleIdentifier": "io.s2arm.games", "CFBundleExecutable": "Raynex"}
         return {"LCDataUUID": CONTAINER, "LCContainers": [{"folderName": CONTAINER, "name": "Default"}]}
 
     def json(self, path):

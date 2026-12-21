@@ -93,7 +93,7 @@ final class BootSpec {
     String sessionId;
     BootContract.Game game;
     String gameRoot, userRoot, saveRoot, cacheRoot, logDir;
-    /** RuntimeLibrary.json() of this process (diagnostics.runtimeLibrary, a JSON object): which libs2arm_android.so runs. */
+    /** RuntimeLibrary.json() of this process (diagnostics.runtimeLibrary, a JSON object): which libraynex_android.so runs. */
     String runtimeLibrary;
     User user = new User();
     Screen screen = new Screen();

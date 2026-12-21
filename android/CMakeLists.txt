@@ -1,11 +1,11 @@
 cmake_minimum_required(VERSION 3.16)
-project(s2arm_android LANGUAGES C CXX)
+project(raynex_android LANGUAGES C CXX)
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 # 出库可复现：源码树 / 构建目录的绝对路径不进产物（Debug 留着断言，assert 的 __FILE__ 会把路径编进 .so，Build ID 随之变）。
-#   12-08 实测：同一提交在两个目录出库，libs2arm_android.so 只差 backend_vulkan_dirty_dispatch.inc 的绝对路径与随之变的 Build ID。
-#   判据：同一提交在两个不同目录各从零出 w2 包，libs2arm_android.so 逐字节相同。改写器依赖目录在 core-link/Runtime.cmake 另映射。
+#   12-08 实测：同一提交在两个目录出库，libraynex_android.so 只差 backend_vulkan_dirty_dispatch.inc 的绝对路径与随之变的 Build ID。
+#   判据：同一提交在两个不同目录各从零出 w2 包，libraynex_android.so 逐字节相同。改写器依赖目录在 core-link/Runtime.cmake 另映射。
 get_filename_component(S2A_REPRO_SRC_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/.." ABSOLUTE)
 add_compile_options("-ffile-prefix-map=${S2A_REPRO_SRC_ROOT}/=" "-ffile-prefix-map=${CMAKE_BINARY_DIR}/=build/")
 option(S2A_ANDROID_EXPERIMENTAL_TOUCH "Build opt-in touch transport and HID consumer" OFF)
@@ -47,11 +47,11 @@ set(S2A_CS_STATIC_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../build/android-cs/static" C
 # Linux 宿主上建；其他宿主不建这个库、也不建依赖它的宿主测试（memory_test / plat_test
 # 在 else() 段同步按 CMAKE_SYSTEM_NAME 门掉），跳过由 test.sh 显式报「未测」不静默当绿。
 if(ANDROID OR CMAKE_SYSTEM_NAME STREQUAL "Linux")
-add_library(s2arm_android_memory STATIC native/memory.c)
-set_target_properties(s2arm_android_memory PROPERTIES POSITION_INDEPENDENT_CODE ON)
-target_include_directories(s2arm_android_memory PUBLIC native)
-target_compile_definitions(s2arm_android_memory PRIVATE _GNU_SOURCE)
-target_compile_options(s2arm_android_memory PRIVATE -Wall -Wextra -Werror)
+add_library(raynex_android_memory STATIC native/memory.c)
+set_target_properties(raynex_android_memory PROPERTIES POSITION_INDEPENDENT_CODE ON)
+target_include_directories(raynex_android_memory PUBLIC native)
+target_compile_definitions(raynex_android_memory PRIVATE _GNU_SOURCE)
+target_compile_options(raynex_android_memory PRIVATE -Wall -Wextra -Werror)
 endif()
 
 if(ANDROID)
@@ -63,13 +63,13 @@ if(ANDROID)
     # One source list for the build and the symbol gate (core-link/LinkSources.cmake).
     include(core-link/LinkSources.cmake)
     s2a_android_host_sources(host_sources)
-    add_library(s2arm_android SHARED ${host_sources})
+    add_library(raynex_android SHARED ${host_sources})
     # Independent native boundary: never enabled in Release/RelWithDebInfo/MinSizeRel.
-    target_compile_definitions(s2arm_android PRIVATE $<$<CONFIG:Debug>:S2A_ANDROID_DEBUG_ENV=1>)
+    target_compile_definitions(raynex_android PRIVATE $<$<CONFIG:Debug>:S2A_ANDROID_DEBUG_ENV=1>)
     # 窗口/呈现始终用 Android Vulkan surface；direct 后端只是额外的消费者。
-    target_compile_definitions(s2arm_android PRIVATE VK_USE_PLATFORM_ANDROID_KHR)
+    target_compile_definitions(raynex_android PRIVATE VK_USE_PLATFORM_ANDROID_KHR)
     include(core-link/NvnDirect.cmake)
-    s2a_android_direct_core(s2arm_android)
+    s2a_android_direct_core(raynex_android)
     if(S2A_ANDROID_VK_ENGINE)
         # NVN 名字表从 names.txt 生成（与 nvn_count.h 的 NVN_NFUNC 同源），不手抄。
         set(s2a_nvn_names "${CMAKE_CURRENT_SOURCE_DIR}/../graphics/nvn/gfx/nvn/names.txt")
@@ -94,13 +94,13 @@ if(ANDROID)
         # 共享前端同样不跟本仓 -Werror（格式化串/聚合初始化在 Android 上按 64 位 long 处理）。
         set_source_files_properties(${s2a_frontend_c} PROPERTIES COMPILE_OPTIONS "-Wno-error")
         # 新回放层直接实现 nvn_be_*：没有名字转接头，没有 shim。回放核心与后端源在 LinkSources.cmake 的 nvk 清单里。
-        target_sources(s2arm_android PRIVATE ${s2a_frontend_c}
+        target_sources(raynex_android PRIVATE ${s2a_frontend_c}
             native/gfx_plat/provider_nvk.c native/direct/profile_compose.c
             native/nvn/guest_window_crop.c native/nvn/guest_window_crop.S
             native/nvn/nvgr_import_guard.c)
-        target_compile_definitions(s2arm_android PRIVATE S2A_ANDROID_VK_BACKEND_NVK=1)
+        target_compile_definitions(raynex_android PRIVATE S2A_ANDROID_VK_BACKEND_NVK=1)
         # S2A_ANDROID_VK_BACKEND_NVN_VK 是历史名，代码里的含义是「不是已删除的 d2r 旧引擎」（vk_device.c 的必需特性表），照旧定义。
-        target_compile_definitions(s2arm_android PRIVATE S2A_ANDROID_VK_ENGINE=1 S2A_ANDROID_VK_BACKEND_NVN_VK=1)
+        target_compile_definitions(raynex_android PRIVATE S2A_ANDROID_VK_ENGINE=1 S2A_ANDROID_VK_BACKEND_NVN_VK=1)
     endif()
     # The JNI ABI this library is built against (native/jni_abi.py over the Java native declarations), a
     # build-time output: a change of either Java source regenerates it before bridge.cpp compiles.
@@ -117,8 +117,8 @@ if(ANDROID)
     # A build step of its own, not a target source (the core-link audit reads the target's source list);
     # bridge.cpp's compiler depfile makes it recompile whenever the header's bytes change.
     add_custom_target(s2a_jni_abi DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/s2a_jni_abi.h")
-    add_dependencies(s2arm_android s2a_jni_abi)
-    target_include_directories(s2arm_android PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
+    add_dependencies(raynex_android s2a_jni_abi)
+    target_include_directories(raynex_android PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
     if(S2A_ANDROID_NATIVE_MODE STREQUAL "game")
         # 编解码静态库（libs2a_avc.a / libs2a_opus.a / libs2a_vpx.a / libs2a_dav1d.a）由
         # android/codecs/build.sh 产出；此前 Android 侧没有任何地方链接它们，
@@ -141,24 +141,24 @@ if(ANDROID)
             endif()
         endforeach()
         s2a_android_game_sources(game_sources)
-        target_sources(s2arm_android PRIVATE ${game_sources})
-        s2a_android_link_rewriter(s2arm_android)
+        target_sources(raynex_android PRIVATE ${game_sources})
+        s2a_android_link_rewriter(raynex_android)
         if(S2A_ANDROID_PGO STREQUAL "GEN")
-            target_sources(s2arm_android PRIVATE native/runtime/platform/pgo_android.c)
+            target_sources(raynex_android PRIVATE native/runtime/platform/pgo_android.c)
             set_property(SOURCE "${S2A_ANDROID_RUNTIME_ROOT}/runtime/src/lifecycle.c" APPEND PROPERTY
                 COMPILE_DEFINITIONS S2A_ANDROID_PGO_GEN=1)
         endif()
         # 游戏 sdk 里的 SDK 主版本 / 自带驱动报的 NVN API 版本（与苹果宿主共用 nvn_drvinfo.inc）：
         # 要装载器的模块表（game 模式才有）和共用前端（VK 引擎才编）都在，所以放在这里而不是前端源列表。
         if(S2A_ANDROID_VK_ENGINE)
-            target_sources(s2arm_android PRIVATE native/nvn/nvn_drvinfo_android.c)
+            target_sources(raynex_android PRIVATE native/nvn/nvn_drvinfo_android.c)
             # Switch 2：宿主触发的 SystemEvent 与 nn::vi::GetDisplayVsyncEvent 的宿主实现（构造函数登记进 nvn2.c 的接管表；不链则游戏走 sdk 原路径要 nn::gs，
             #   起局后崩，D-3XCK）。要装载器的 guest_sym（game 模式才有），所以同 nvn_drvinfo_android.c 放这里，不进共用前端源列表
-            target_sources(s2arm_android PRIVATE ../graphics/nvn/gfx/nvn/nvn2_vi.c)
+            target_sources(raynex_android PRIVATE ../graphics/nvn/gfx/nvn/nvn2_vi.c)
             # Switch 2：nn::codec 视频解码 / nn::syncpt / nn::gs / NVN2 原生图像的宿主实现（s2a_codec_entry，direct_session.c ns2_sdk_entry 最后问）。
             #   不链则游戏进视频走 sdk 原路径要 gsv 会话、锁空指针崩（D-EVGS、D-MY45）。VP9 / VP8 用上面 S2A_ANDROID_CODEC_LIBS 的 libs2a_vpx.a，
             #   H.264 用其中的 libs2a_avc.a（libavc）；没有对应后端的部分（AV1 没链 dav1d、H.264 编码）在文件里按 CV_VT 关掉。要 guest_sym（game 模式才有），同 nvn2_vi.c 放这里
-            target_sources(s2arm_android PRIVATE ../graphics/nvn/gfx/nvn/nvn2_codec.c)
+            target_sources(raynex_android PRIVATE ../graphics/nvn/gfx/nvn/nvn2_codec.c)
             set_source_files_properties(native/nvn/nvn_drvinfo_android.c PROPERTIES COMPILE_OPTIONS "-Wno-error")
         endif()
         # Bionic exposes process_vm_readv (used by crash.c's safe frame read)
@@ -166,30 +166,30 @@ if(ANDROID)
         set_property(SOURCE "${S2A_ANDROID_RUNTIME_ROOT}/runtime/src/crash.c" APPEND PROPERTY COMPILE_DEFINITIONS _GNU_SOURCE)
         # thread.c 用到 pthread_getname_np（bionic 在 _GNU_SOURCE 下才声明），与 crash.c 同一处理。
         set_property(SOURCE "${S2A_ANDROID_RUNTIME_ROOT}/runtime/src/thread.c" APPEND PROPERTY COMPILE_DEFINITIONS _GNU_SOURCE)
-        target_include_directories(s2arm_android PRIVATE .. ../runtime/src native ../graphics/track)
-        target_compile_definitions(s2arm_android PRIVATE S2A_ANDROID_GAME_RUNTIME=1)
+        target_include_directories(raynex_android PRIVATE .. ../runtime/src native ../graphics/track)
+        target_compile_definitions(raynex_android PRIVATE S2A_ANDROID_GAME_RUNTIME=1)
         # Reuse the shared layout policy. Balanced trades alias capacity for a larger heap;
         # keep the existing alias-first default for games requiring the large alias range.
-        target_compile_definitions(s2arm_android PRIVATE
+        target_compile_definitions(raynex_android PRIVATE
             S2A_VAMM_BALANCED=$<STREQUAL:${S2A_ANDROID_VAMM_LAYOUT},balanced>)
     else()
         s2a_android_diagnostic_sources(diagnostic_sources)
-        target_sources(s2arm_android PRIVATE ${diagnostic_sources})
-        target_include_directories(s2arm_android PRIVATE .. ../graphics/track native/runtime/tracking)
+        target_sources(raynex_android PRIVATE ${diagnostic_sources})
+        target_include_directories(raynex_android PRIVATE .. ../graphics/track native/runtime/tracking)
     endif()
-    target_include_directories(s2arm_android PRIVATE ../runtime/include)
-    target_compile_options(s2arm_android PRIVATE -Wall -Wextra -Werror)
+    target_include_directories(raynex_android PRIVATE ../runtime/include)
+    target_compile_options(raynex_android PRIVATE -Wall -Wextra -Werror)
     # main 的 NVN 记录 helper 用指定初始化器且省略零字段（Apple 构建没开这条 -Werror）。
     # 必须在 -Wall -Wextra 之后再关：-Wextra 会把组里的告警重新打开。语义不变。
-    target_compile_options(s2arm_android PRIVATE
+    target_compile_options(raynex_android PRIVATE
         "$<$<COMPILE_LANGUAGE:C,CXX>:-Wno-missing-designated-field-initializers>")
-    target_link_libraries(s2arm_android PRIVATE s2arm_android_memory android log vulkan aaudio mediandk)
+    target_link_libraries(raynex_android PRIVATE raynex_android_memory android log vulkan aaudio mediandk)
     if(S2A_ANDROID_NATIVE_MODE STREQUAL "game")
-        target_link_libraries(s2arm_android PRIVATE ${S2A_ANDROID_CODEC_LIBS})
-        s2a_android_codec_force_shims(s2arm_android "${S2A_ANDROID_CODEC_LIBS}")
+        target_link_libraries(raynex_android PRIVATE ${S2A_ANDROID_CODEC_LIBS})
+        s2a_android_codec_force_shims(raynex_android "${S2A_ANDROID_CODEC_LIBS}")
         # 窄 shim：选驱动时把实例创建入口路由到 adrenotools 的私有 loader；其余 Vulkan 命令不变。
-        target_compile_definitions(s2arm_android PRIVATE S2A_ANDROID_VK_LOADER_SHIM=1)
-        target_link_options(s2arm_android PRIVATE
+        target_compile_definitions(raynex_android PRIVATE S2A_ANDROID_VK_LOADER_SHIM=1)
+        target_link_options(raynex_android PRIVATE
             -Wl,--wrap=vkEnumerateInstanceVersion
             -Wl,--wrap=vkEnumerateInstanceExtensionProperties
             -Wl,--wrap=vkEnumerateInstanceLayerProperties
@@ -197,28 +197,28 @@ if(ANDROID)
             -Wl,--wrap=vkGetInstanceProcAddr)
     endif()
     if(S2A_ANDROID_EXPERIMENTAL_TOUCH)
-        target_compile_definitions(s2arm_android PRIVATE S2A_ANDROID_EXPERIMENTAL_TOUCH=1)
+        target_compile_definitions(raynex_android PRIVATE S2A_ANDROID_EXPERIMENTAL_TOUCH=1)
     endif()
     # NDK 29 defaults to 16 KB ELF alignment; keep it explicit for this library.
-    target_link_options(s2arm_android PRIVATE -Wl,-z,max-page-size=16384 -Wl,-z,defs)
+    target_link_options(raynex_android PRIVATE -Wl,-z,max-page-size=16384 -Wl,-z,defs)
     # Bind in-library strong function calls locally while preserving weak interposition and exports.
-    target_link_options(s2arm_android PRIVATE -Wl,-Bsymbolic-non-weak-functions)
+    target_link_options(raynex_android PRIVATE -Wl,-Bsymbolic-non-weak-functions)
     set(s2a_symbolic_check "${CMAKE_CURRENT_SOURCE_DIR}/core-link/check_symbolic.py")
     set(s2a_ndk_api "${CMAKE_SYSTEM_VERSION}")
     if(DEFINED ANDROID_PLATFORM_LEVEL)
         set(s2a_ndk_api "${ANDROID_PLATFORM_LEVEL}")
     endif()
-    set_property(TARGET s2arm_android APPEND PROPERTY LINK_DEPENDS "${s2a_symbolic_check}")
-    add_custom_command(TARGET s2arm_android POST_BUILD
+    set_property(TARGET raynex_android APPEND PROPERTY LINK_DEPENDS "${s2a_symbolic_check}")
+    add_custom_command(TARGET raynex_android POST_BUILD
         COMMAND "${Python3_EXECUTABLE}" "${s2a_symbolic_check}"
             --nm "${CMAKE_NM}" --readelf "${CMAKE_READELF}"
             --sysroot-libs "${CMAKE_SYSROOT}/usr/lib/aarch64-linux-android/${s2a_ndk_api}"
-            "$<TARGET_FILE:s2arm_android>"
+            "$<TARGET_FILE:raynex_android>"
         VERBATIM COMMENT "Audit Android symbol binding and NDK export collisions")
-    target_compile_definitions(s2arm_android PRIVATE $<$<CONFIG:Debug>:S2A_CAPACITY_WRAP=1>)
-    target_link_options(s2arm_android PRIVATE $<$<CONFIG:Debug>:-Wl,--wrap=pthread_create>)
+    target_compile_definitions(raynex_android PRIVATE $<$<CONFIG:Debug>:S2A_CAPACITY_WRAP=1>)
+    target_link_options(raynex_android PRIVATE $<$<CONFIG:Debug>:-Wl,--wrap=pthread_create>)
     # 外挂 Vulkan 驱动：libadrenotools（BSD-2-Clause）与它的 hook 库。刻意做成三个独立的
-    # 共享库、不链进 s2arm_android——没有选择驱动时谁也不会加载它们（linkernsbypass 的
+    # 共享库、不链进 raynex_android——没有选择驱动时谁也不会加载它们（linkernsbypass 的
     # 构造器会改 dlopen 所在页的保护），系统驱动路径与改前完全相同。
     set(S2A_ADRENOTOOLS_DIR "${CMAKE_CURRENT_SOURCE_DIR}/third_party/libadrenotools")
     add_library(s2a_linkernsbypass STATIC
@@ -253,12 +253,12 @@ if(ANDROID)
     # ld.lld -z defs checks the provider set without a NativeAOT archive or an APK.
     if(S2A_ANDROID_LINK_PROBE)
         s2a_android_static_sources(static_sources "${S2A_ANDROID_NATIVE_MODE}")
-        target_sources(s2arm_android PRIVATE ${static_sources} "${S2A_ANDROID_LINK_PROBE}")
+        target_sources(raynex_android PRIVATE ${static_sources} "${S2A_ANDROID_LINK_PROBE}")
         if(S2A_ANDROID_LINK_AVC_ARCHIVE)
-            target_link_libraries(s2arm_android PRIVATE "${S2A_ANDROID_LINK_AVC_ARCHIVE}")
+            target_link_libraries(raynex_android PRIVATE "${S2A_ANDROID_LINK_AVC_ARCHIVE}")
         endif()
-        target_include_directories(s2arm_android PRIVATE ../runtime/include)
-        target_compile_definitions(s2arm_android PRIVATE S2A_CS_STATIC=1)
+        target_include_directories(raynex_android PRIVATE ../runtime/include)
+        target_compile_definitions(raynex_android PRIVATE S2A_CS_STATIC=1)
     elseif(S2A_CS_SERVICES STREQUAL "static")
         set(cs_static "${S2A_CS_STATIC_DIR}")
         if(NOT EXISTS "${cs_static}/link.txt" OR NOT EXISTS "${cs_static}/libs2a_cs.a")
@@ -271,20 +271,20 @@ if(ANDROID)
         if(static_sources)
             # 只读 guest 复制依赖 s2a_mem_*，与静态服务的诊断 provider 一起编入。
             # 普通 / 动态服务诊断不运行 guest；game 由 Runtime.cmake 提供真实 VM 和复制实现。
-            target_sources(s2arm_android PRIVATE ${static_sources})
+            target_sources(raynex_android PRIVATE ${static_sources})
         endif()
-        target_include_directories(s2arm_android PRIVATE ../runtime/include)
-        target_compile_definitions(s2arm_android PRIVATE S2A_CS_STATIC=1)
+        target_include_directories(raynex_android PRIVATE ../runtime/include)
+        target_compile_definitions(raynex_android PRIVATE S2A_CS_STATIC=1)
         # Archive symbols (managed code, runtime) stay inside this library.
-        target_link_libraries(s2arm_android PRIVATE "${cs_static}/libs2a_cs.a" ${cs_link_inputs} -Wl,--exclude-libs,ALL)
+        target_link_libraries(raynex_android PRIVATE "${cs_static}/libs2a_cs.a" ${cs_link_inputs} -Wl,--exclude-libs,ALL)
         if(S2A_ANDROID_NATIVE_MODE STREQUAL "game")
             # 托管阻塞等待登记安全等待（thread_android.inc __wrap_SystemNative_LowLevelMonitor_*）：
             # 客体线程在宿主回调里卡在 WaitHandle.WaitOne 上时，停世界不必等它。
-            target_link_options(s2arm_android PRIVATE
+            target_link_options(raynex_android PRIVATE
                 -Wl,--wrap=SystemNative_LowLevelMonitor_Wait
                 -Wl,--wrap=SystemNative_LowLevelMonitor_TimedWait)
             # link.txt 里 codecs/build.sh 追加的 libs2a_dav1d.a：直连视频解码按弱符号用它，强制取入（core-link/CodecArchives.cmake）
-            s2a_android_codec_force_shims(s2arm_android "${cs_link_inputs}")
+            s2a_android_codec_force_shims(raynex_android "${cs_link_inputs}")
         endif()
         # NativeAOT 的模块注册段用 __start_/__stop___modules 这种封装符号。较新的 lld（NDK r29）
         # 默认按 start-stop-gc 语义把这类符号连同段一起丢掉，链接就报 undefined symbol __stop___modules；
@@ -292,9 +292,9 @@ if(ANDROID)
         include(CheckLinkerFlag)
         check_linker_flag(C "-Wl,-z,nostart-stop-gc" S2A_LINKER_HAS_NOSTART_STOP_GC)
         if(S2A_LINKER_HAS_NOSTART_STOP_GC)
-            target_link_options(s2arm_android PRIVATE -Wl,-z,nostart-stop-gc)
+            target_link_options(raynex_android PRIVATE -Wl,-z,nostart-stop-gc)
         endif()
-        s2a_audit_diagnostic_core_link(s2arm_android "${cs_static}/libs2a_cs.a"
+        s2a_audit_diagnostic_core_link(raynex_android "${cs_static}/libs2a_cs.a"
             "${CMAKE_CURRENT_SOURCE_DIR}/../services/S2A.Services" "${cs_static}/link.txt" "${S2A_ANDROID_NATIVE_MODE}")
     endif()
 else()
@@ -403,7 +403,7 @@ else()
         add_executable(memory_test tests/memory_test.c)
         target_compile_definitions(memory_test PRIVATE _GNU_SOURCE)
         target_compile_options(memory_test PRIVATE -Wall -Wextra -Werror)
-        target_link_libraries(memory_test PRIVATE s2arm_android_memory)
+        target_link_libraries(memory_test PRIVATE raynex_android_memory)
         add_test(NAME android_memory COMMAND memory_test)
     endif()
     add_executable(input_test tests/input_test.c native/input.c)
@@ -428,7 +428,7 @@ else()
         add_test(NAME android_module COMMAND module_test)
     endif()
     # guest_signal.c / guest_signal_test.c 用 Linux 专属的 SIGRTMIN / asm/sigcontext.h /
-    # ucontext 语义：与 s2arm_android_memory 同一门，非 Linux 宿主不建不静默当绿。
+    # ucontext 语义：与 raynex_android_memory 同一门，非 Linux 宿主不建不静默当绿。
     if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
         add_executable(guest_signal_test tests/guest_signal_test.c native/guest_signal.c native/redlog.c)
         target_include_directories(guest_signal_test PRIVATE native ../runtime/include)
@@ -507,7 +507,7 @@ else()
         add_test(NAME android_host_android COMMAND host_android_test)
     endif()
     # 宿主 plat_test 不跑 JNI/WSI 探针（JNI 探针随诊断 Activity 一起移除）。
-    # 源里含 native/memory.c（mremap 是 Linux 专属）：与 s2arm_android_memory 同一门，
+    # 源里含 native/memory.c（mremap 是 Linux 专属）：与 raynex_android_memory 同一门，
     # 非 Linux 宿主不建——跳过由 test.sh 报「未测」，不静默当绿。
     if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
         add_executable(plat_test tests/plat_test.c native/plat_android.c native/guest_signal.c native/redlog.c native/memory.c

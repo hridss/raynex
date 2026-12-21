@@ -6,7 +6,7 @@ directory it only imports locally supplied tarballs and never falls back to the
 network. Normal `build.sh` and `--avc-only` builds are offline and fail when a
 source archive is missing or fails its pinned identity check. They build arm64-v8a/API34 static
 archives with NDK 29.0.14206865. Its stdout contains archive paths only. The
-NativeAOT static build links all three into `libs2arm_android.so`.
+NativeAOT static build links all three into `libraynex_android.so`.
 
 libavc is AOSP `android-16.0.0_r4`, commit
 `d380d04a78c6c08702e36aca86d0fd4baee390f9`. Its canonical content SHA is pinned in `build.sh`.
@@ -41,7 +41,7 @@ bare `libavcdec.a`. LICENSE, NOTICE and provenance are copied to APK assets.
 `AndroidVideo.Register()` before `Exports.Initialize` (#1069); Apple keeps
 VideoToolbox/libvpx via its own registration. Unregistered factories use a
 decoder that reports `【红】` and returns false. There is no FFmpeg or
-MediaCodec fallback. NativeAOT imports bind directly to `s2arm_android`; the C
+MediaCodec fallback. NativeAOT imports bind directly to `raynex_android`; the C
 provenance function retains the marker used by the APK license audit even
 after ELF stripping.
 
@@ -92,7 +92,7 @@ fetches source):
 python3 android/codecs/tests/run.py --archive <pinned.tar.gz> --out <new-output>
 python3 android/codecs/tests/run.py --archive <pinned.tar.gz> --out <new-output> --sanitize
 python3 android/codecs/tests/run.py --archive <pinned.tar.gz> --out <new-output> --sanitize-shim
-python3 android/codecs/tests/managed_test.py --library <output/libs2arm_android.so> --out <new-output>
+python3 android/codecs/tests/managed_test.py --library <output/libraynex_android.so> --out <new-output>
 ```
 
 The real-library suite requires ARM64, CMake and Clang. Run it on Linux ARM64
@@ -172,7 +172,7 @@ registered by `AndroidVideo` ahead of the libvpx backend and gated by
 `debug.s2a.video_hw` (`v[0]=='1'`; read inside `s2a_mc_probe`/`s2a_mc_create`,
 matching the `debug.s2a.buffer_geometry` convention). It carries no pinned
 third-party source — pure NDK `libmediandk`, compiled directly into
-`libs2arm_android.so` (`s2a_android_host_sources`), so `build.sh` source
+`libraynex_android.so` (`s2a_android_host_sources`), so `build.sh` source
 preparation does not cover it.
 
 The decode contract differs from `s2a_avc`: output is written into caller-owned

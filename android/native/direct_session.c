@@ -269,7 +269,7 @@ static int driver_selection(char *out, size_t cap, const char **how) {
     return 0;
 }
 
-// hook 库（libhook_impl.so / libmain_hook.so）与 libs2arm_android.so 同目录；extractNativeLibs=false
+// hook 库（libhook_impl.so / libmain_hook.so）与 libraynex_android.so 同目录；extractNativeLibs=false
 // 时这个目录是 "<base.apk>!/lib/arm64-v8a"，linker 认 zip 路径（与 BananaNative 默认一致）。
 // 开发运行库从 files/ 装载时 dladdr 给的目录里没有 hook：退到 capprobe 的包内装载 spec
 // （bridge.cpp 设的 <sourceDir>!/lib/arm64-v8a/libs2a_capprobe.so）。
@@ -372,7 +372,7 @@ static void *custom_driver_open(const char *state_dir) {
         return NULL;
     }
     if (hook_dir_from_self(hooks, sizeof hooks) != 0) {
-        fprintf(stderr, "[vk-direct] 自定义驱动：无法定位 libs2arm_android.so 所在目录（hook 库）\n");
+        fprintf(stderr, "[vk-direct] 自定义驱动：无法定位 libraynex_android.so 所在目录（hook 库）\n");
         driver_log_red("驱动加载失败：无法定位 hook 库目录（来源 %s）；回落系统驱动", how);
         return NULL;
     }

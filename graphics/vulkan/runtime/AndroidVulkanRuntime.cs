@@ -39,15 +39,15 @@ public sealed unsafe class AndroidVulkanRuntime
     // 拆线程 GAL 卡住判据的生命周期钟：外壳 onResume / onPause 写进租约生产方的前后台与转换次数，任意线程可读，
     // 不靠渲染线程自己 Poll（渲染线程卡在长命令里时它不会 Poll）。≥ 0 = 前台（值 = 转换次数，变了 = 中间切过后台），< 0 = 后台 / 没有租约。
     private readonly Func<long> _lifecycle;
-    [DllImport("s2arm_android")] private static extern int s2a_android_host_lifecycle(out ulong changes);
-    [DllImport("s2arm_android")] private static extern void s2a_capacity_enter(int role);
-    [DllImport("s2arm_android")] private static extern void s2a_capacity_leave(int role);
-    [DllImport("s2arm_android")] private static extern void s2a_capacity_check();
-    [DllImport("s2arm_android")] private static extern ulong s2a_android_host_backing_progress(ulong owner, int advance);
-    [DllImport("s2arm_android")] private static extern void s2a_android_host_set_threaded(int on);
+    [DllImport("raynex_android")] private static extern int s2a_android_host_lifecycle(out ulong changes);
+    [DllImport("raynex_android")] private static extern void s2a_capacity_enter(int role);
+    [DllImport("raynex_android")] private static extern void s2a_capacity_leave(int role);
+    [DllImport("raynex_android")] private static extern void s2a_capacity_check();
+    [DllImport("raynex_android")] private static extern ulong s2a_android_host_backing_progress(ulong owner, int advance);
+    [DllImport("raynex_android")] private static extern void s2a_android_host_set_threaded(int on);
 
     // Native owns all backing deadlines; managed code reports work and obeys decisions.
-    [DllImport("s2arm_android")] private static extern int s2a_android_host_backing_decision(ulong owner);
+    [DllImport("raynex_android")] private static extern int s2a_android_host_backing_decision(ulong owner);
     internal Func<ulong, int> BackingDecision = s2a_android_host_backing_decision;
     internal Func<ulong, int, ulong> BackingProgress = s2a_android_host_backing_progress;
     internal Action<int> HostThreaded = s2a_android_host_set_threaded;
@@ -172,7 +172,7 @@ public sealed unsafe class AndroidVulkanRuntime
         }
     }
 
-    [DllImport("s2arm_android", EntryPoint = "s2a_android_copy_asset")]
+    [DllImport("raynex_android", EntryPoint = "s2a_android_copy_asset")]
     private static extern long s2a_android_copy_asset(string name, string path);
 
     [DllImport("s2a_native")] private static extern int s2a_track_runtime_prepared();

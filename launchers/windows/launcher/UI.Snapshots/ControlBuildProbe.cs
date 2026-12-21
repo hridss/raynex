@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 S2Arm contributors
-// 控制口 /build 与自动更新退避（#3081：s2armctl build 回 {"ok":true} 却没建作业；phoneKeptPull 连败照每 2 分钟发，一夜 182 次）。期望手写：
+// 控制口 /build 与自动更新退避（#3081：raynexctl build 回 {"ok":true} 却没建作业；phoneKeptPull 连败照每 2 分钟发，一夜 182 次）。期望手写：
 //   ① 游戏库连着、这款能出，但出包作业起不来（探针环境没有引擎，编排作业一条事件都发不出就结束）→ /build 回 409、ok=false、error 非空，作业登记清空；
 //   ② 连败第 1–6 次后的间隔：2、4、8、16、30、30 分钟（按每 2 分钟一轮、跳过轮数 + 1 算）。
 // 负对照：把 ControlExport 换回「StartPack 后直接 Ok()」，① 回 200 不通。调用方核退出码 0 和末行「✓」。

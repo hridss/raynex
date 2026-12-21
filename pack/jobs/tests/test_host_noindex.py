@@ -12,7 +12,7 @@ import host_update
 import layout
 from core import Context, atomic
 
-APP_EXE = "S2ArmGame.app/Contents/MacOS/s2arm-host"
+APP_EXE = "RaynexGame.app/Contents/MacOS/raynex-host"
 
 
 def touch(path, text="x", mtime=None):

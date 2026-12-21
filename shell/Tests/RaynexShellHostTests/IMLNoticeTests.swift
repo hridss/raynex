@@ -10,7 +10,7 @@ import ShellUI
 @MainActor @Test func imlNoticeShowsOnEveryOpenUntilFixed() throws {
     let name = "s2a.test.iml." + UUID().uuidString
     let d = try #require(UserDefaults(suiteName: name)); defer { d.removePersistentDomain(forName: name) }
-    let stores = S2ArmGameSettings.Stores(game: { _ in nil }, app: d)
+    let stores = RaynexGameSettings.Stores(game: { _ in nil }, app: d)
     let cat = Catalogue.parse(Data(#"{"schema":1,"games":[{"title_id":"0100000000010000","name":"A"}]}"#.utf8), baseDirectory: URL(fileURLWithPath: "/"))
     let lost = #"{"title":"T","body":"B"}"#
     func model(_ json: String?) -> RaynexShellHostModel {

@@ -121,7 +121,7 @@ def _reinstall(c, source, manifest, root, destination, identity):
 # 原来每版一份放 <私有目录>/engines/<引擎号>/、从不清（约 4 GB / 版）。现在放默认位置的 hosts/engine.noindex/<引擎号>/，只留在用的一份和上一份
 # （上一份给升级当口还在跑的旧版作业、以及回退旧版 App 时直接用，不用重解）。库还没建好（setup 之前）退回私有目录 engines.noindex/；
 # 建库后由 install 从 App 包解进新位置，旧位置的副本没人用了就删（_drop_old_copies）。
-# 目录名带 .noindex：副本里的 Binaries/S2ArmGame.app 不被聚焦收录，菜单 / 启动台不再出一排「S2Arm Game」（#1126 / #2024，宿主同理 layout.HOSTS_MAC）
+# 目录名带 .noindex：副本里的 Binaries/RaynexGame.app 不被聚焦收录，菜单 / 启动台不再出一排「S2Arm Game」（#1126 / #2024，宿主同理 layout.HOSTS_MAC）
 
 def engines_root(c):
     from core import default_home

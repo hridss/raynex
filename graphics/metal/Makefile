@@ -95,7 +95,7 @@ $(OUT)/ios/libnxgal.a: $(SRCS) $(HDRS) $(GENH)
 	  && (cd "$$d" && for f in $(addprefix $(ROOT)/graphics/metal/,$(SRCS)); do clang $(PFX) -O2 -fobjc-arc -fvisibility=hidden $(IOS_FLAGS) -I$(SPVC_DIR) -I$(OUT)/gen -Wno-unguarded-availability-new -c $$f || exit 1; done) \
 	  && libtool -static -o $@.$$$$ "$$d"/*.o && { $(LIBCHK); } && mv -f $@.$$$$ $@
 
-# Mac 宿主静态库（S2A_CS=1 make host 链进 build/s2arm-host，graphics/build.mk 用）：全部 gal_*.m 目标文件（libdsx 由 graphics/build.mk 另链）
+# Mac 宿主静态库（S2A_CS=1 make host 链进 build/raynex-host，graphics/build.mk 用）：全部 gal_*.m 目标文件（libdsx 由 graphics/build.mk 另链）
 mac: $(OUT)/mac/libnxgal.a
 $(OUT)/mac/libnxgal.a: $(SRCS) $(HDRS) $(GENH)
 	@mkdir -p $(OUT)/mac

@@ -98,7 +98,7 @@ struct JobSession: Equatable {
     /// 作业层给的失败码与下一步（JobFailure 的第一条诊断）：启动页按码显示一句人话 + 下一步，原文只进「复制错误摘要」
     var failureCode: String?
     var suggestion = ""
-    /// 正在跑的那个作业层任务号（最近一个事件的 taskId；出包一个平台一个任务）。控制口 GET /state 的 executionTask 报它（原先恒为空，s2armctl next 判不出「本游戏正在运行」）
+    /// 正在跑的那个作业层任务号（最近一个事件的 taskId；出包一个平台一个任务）。控制口 GET /state 的 executionTask 报它（原先恒为空，raynexctl next 判不出「本游戏正在运行」）
     var taskID: String?
     /// 开工 / 结束的时刻：手机作业结局页的「用时」
     var started = Date()
@@ -461,7 +461,7 @@ public final class RaynexLauncherModel: ObservableObject {
     @Published private(set) var customizeError: String?
     @Published private(set) var installChecking = false
     /// 当前这份装机前清单是给哪台设备查的（控制口 GET /state 的 installReadiness.checkedDevice）：换了设备先清掉旧清单，
-    ///   s2armctl install-check --device 等到这台的结果才读（11-11 真机验收：连查两台，第二台读到了第一台的清单）
+    ///   raynexctl install-check --device 等到这台的结果才读（11-11 真机验收：连查两台，第二台读到了第一台的清单）
     @Published private(set) var installReadinessDevice: String?
     /// 正在查时又来了另一台（或另一款）的请求：记下，这次查完接着查它（原先直接丢掉）
     private var pendingInstallCheck: (game: String, device: String?)?
@@ -1427,7 +1427,7 @@ public final class RaynexLauncherModel: ObservableObject {
         }
         let teamId = teamId ?? Self.enteredTeam
         failAction(nil, game: nil)
-        // 装到玩家选的那台（控制口明说了 device 的照它；s2armctl 不带就是空，作业层拒绝）。界面发起的一律带上，不靠作业层挑
+        // 装到玩家选的那台（控制口明说了 device 的照它；raynexctl 不带就是空，作业层拒绝）。界面发起的一律带上，不靠作业层挑
         let device = export ? nil : device ?? installDeviceID
         installedTo = ""
         phoneOutcome = nil

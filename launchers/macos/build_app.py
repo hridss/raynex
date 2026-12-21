@@ -133,7 +133,7 @@ def bundle_shell(engine_json, dest, env, apple_os="ios", sid=None):
     #   壳编号不含编译器（跨平台要算得出），缓存里旧 SDK 出的同号壳当没命中、重出；出完再核一遍，不符报红不出 App
     from install import linked_sdk
     want = release_shell_sdk(env, sdk_name, label)
-    if (cache / "manifest.json").is_file() and linked_sdk(cache / "root/S2Arm") != want:
+    if (cache / "manifest.json").is_file() and linked_sdk(cache / "root/Raynex") != want:
         print(f"壳缓存 {cache} 是 {label} SDK {linked_sdk(cache / 'root/Raynex')} 出的，发版要 {want}：挪开重出")
         cache.rename(cache.parent / f".tmp.stale.{sid}.{os.getpid()}")   # 同 pack/ipa.sh：挪开不删（别的出包单可能正读它），.tmp.* 由维护方内部清扫器清
     if not (cache / "manifest.json").is_file():
@@ -143,7 +143,7 @@ def bundle_shell(engine_json, dest, env, apple_os="ios", sid=None):
     doc = manifest.verify(cache / "root", cache / "manifest.json")   # 逐文件核壳清单
     if doc["details"]["shellId"] != sid:
         raise SystemExit(f"【红】壳缓存 {cache} 的壳编号 {doc['details']['shellId']} 与引擎 {sid} 不符")
-    if linked_sdk(cache / "root/S2Arm") != want:
+    if linked_sdk(cache / "root/Raynex") != want:
         raise SystemExit(f"【红】发版壳 {cache} 链接的 {label} SDK 是 {linked_sdk(cache / 'root/Raynex')}，不是本机最新 Xcode 的 {want}")
     print(f"发版{label}壳：{sid}，{label} SDK {'.'.join(map(str, want))}（{env['DEVELOPER_DIR']}）")
     if dest is None:   # 只备缓存（--shells-only）
@@ -229,8 +229,8 @@ def main():
         (app / "Contents/Frameworks").mkdir(parents=True)
         shutil.copytree(sparkle, app / "Contents/Frameworks/Sparkle.framework", symlinks=True)
     # Switch 2 Pro 蓝牙连接由启动器旁的独立进程持有，游戏经本机通道读输入（docs/mac-switch2-pro.md）
-    subprocess.run(["make", "-C", str(ROOT), "S2A_MAC_FRONTEND=1", "build/S2ArmNS2Connection"], env=env, check=True)
-    shutil.copy2(ROOT / "build/S2ArmNS2Connection", macos / "S2ArmNS2Connection")
+    subprocess.run(["make", "-C", str(ROOT), "S2A_MAC_FRONTEND=1", "build/RaynexNS2Connection"], env=env, check=True)
+    shutil.copy2(ROOT / "build/RaynexNS2Connection", macos / "RaynexNS2Connection")
     copy_launcher_resources(Path(bindir), resources)
     if front["nx2apple_resources"]:
         print("前端资源：" + " ".join(frontend_layout.stage_apple_resources(ROOT, resources)))
@@ -251,13 +251,13 @@ def main():
     print("社区补丁快照：" + ("已放进 Resources/CommunityPatches" if not why else f"🟡 {why}，本版启动器不带本地补丁库"))
     shutil.copytree(ROOT / "launchers/macos/gui_jobs", resources / "GUIJobs", ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "tests"))
     shutil.copy2(ROOT / "launchers/macos/README.md", resources / "README.md")
-    # 给玩家的 AI 用（维护者 10-23）：控制客户端 + 说明；s2armctl 用 App 自带 Python 跑，玩家不用另装 Python
+    # 给玩家的 AI 用（维护者 10-23）：控制客户端 + 说明；raynexctl 用 App 自带 Python 跑，玩家不用另装 Python
     shutil.copy2(ROOT / "launchers/macos/raynexctl.py", resources / "raynexctl.py")
     shutil.copytree(ROOT / "launchers/macos/skill", resources / "skill", dirs_exist_ok=True)   # 玩家自己的 AI 用的 skill（raynex-operator，10-26）
-    (resources / "s2armctl").write_text('#!/bin/sh\nR="$(cd "$(dirname "$0")" && pwd)"\nexec "$R/Runtime/python/bin/python3" -B -I "$R/raynexctl.py" "$@"\n')
-    (resources / "s2armctl").chmod(0o755)
+    (resources / "raynexctl").write_text('#!/bin/sh\nR="$(cd "$(dirname "$0")" && pwd)"\nexec "$R/Runtime/python/bin/python3" -B -I "$R/raynexctl.py" "$@"\n')
+    (resources / "raynexctl").chmod(0o755)
     # 内置 Python 一律带 -B：-I 会忽略 PYTHONDONTWRITEBYTECODE，不带 -B 就往 App 包里写 __pycache__，签名封存被破坏（11-02 beta.4 走查：
-    #   AI 用 s2armctl 后 codesign 报「a sealed resource is missing or invalid」，系统按新身份看待 App，文件访问授权可能失效）
+    #   AI 用 raynexctl 后 codesign 报「a sealed resource is missing or invalid」，系统按新身份看待 App，文件访问授权可能失效）
     shutil.copy2(ROOT / "launchers/macos/Branding/wordmark-transparent.png", resources / "wordmark-transparent.png")   # 没封面时的字标
     shutil.copy2(ROOT / "launchers/macos/Branding/s-gold.png", resources / "s-gold.png")   # 出包页 S 级优化卡片的金色 S（make_s_gold.py 由应用图标生成）
     # App 图标（#882 定稿 D「交错双柄」）
@@ -334,7 +334,7 @@ def main():
         (Path(os.environ["S2A_SYMBOLS_OUT"]) / "MacOS").mkdir(parents=True, exist_ok=True)
         shutil.copy2(exe, Path(os.environ["S2A_SYMBOLS_OUT"]) / "MacOS" / exe.name)
     subprocess.run(["xcrun", "strip", "-S", "-x", str(exe)], env=env, check=True)
-    subprocess.run(["codesign", "--force", "--sign", "-", str(macos / "S2ArmNS2Connection")], env=env, check=True)
+    subprocess.run(["codesign", "--force", "--sign", "-", str(macos / "RaynexNS2Connection")], env=env, check=True)
     # Sparkle 里面的程序由里往外签（发版签名 sign_release.sh 同样由里往外）：XPC 服务 / Updater.app / Autoupdate → 框架本身
     fw = app / "Contents/Frameworks/Sparkle.framework"
     if fw.is_dir():

@@ -565,7 +565,7 @@ class WinInstall(unittest.TestCase):
         def fake_assemble(c, *, dest=None):
             self.assembled = self.t / "lib" / ".container-t" / "Raynex.ipa"; self.assembled.parent.mkdir(exist_ok=True)
             with __import__("zipfile").ZipFile(self.assembled, "w") as z:
-                z.writestr("Payload/Raynex.app/Info.plist", __import__("plistlib").dumps({"CFBundleIdentifier": "dev.s2arm.games", "CFBundleExecutable": "S2Arm"}))
+                z.writestr("Payload/Raynex.app/Info.plist", __import__("plistlib").dumps({"CFBundleIdentifier": "dev.s2arm.games", "CFBundleExecutable": "Raynex"}))
             return self.assembled, [], "SID1"
         import rewrite_refresh   # 改写产物核对另有单测（test_rewrite_refresh）；这里只测 Windows 装机
         with patch.object(self.m, "win_install_mod", return_value=w), \

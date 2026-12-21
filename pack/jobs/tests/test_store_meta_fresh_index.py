@@ -19,7 +19,7 @@ A = "0100AAAA00000000"
 class StoreMetaFreshIndex(JobCase):
     def test_banner_goes_to_folder_created_meanwhile(self):
         atomic(self.c.library / "catalog.json", dict(schema=1, games=[dict(id=A, name="Alpha", englishName="Alpha")]))
-        disk = (self.root / "大盘" / "S2Arm").resolve()
+        disk = (self.root / "大盘" / "Raynex").resolve()
         meta = Context(dict(self.request, taskId="store-meta", operation="storeMeta"))
         self.assertIsNone(layout.find_game(meta, A))   # 作业开头读进索引：这款还没有文件夹
 

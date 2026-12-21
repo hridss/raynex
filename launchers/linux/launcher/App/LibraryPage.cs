@@ -196,7 +196,7 @@ public sealed partial class EnvironmentWindow
     private Bitmap LoadWordmark()
     {
         if (wordmarkBitmap is not null) return wordmarkBitmap;
-        using var stream = Avalonia.Platform.AssetLoader.Open(new Uri("avares://S2Arm/Assets/Wordmark.png"));
+        using var stream = Avalonia.Platform.AssetLoader.Open(new Uri("avares://Raynex/Assets/Wordmark.png"));
         return wordmarkBitmap = Bitmap.DecodeToWidth(stream, 480);
     }
 
@@ -559,7 +559,7 @@ public sealed partial class EnvironmentWindow
                 Title = T("game.delete.title").Replace("{0}", game.Name), Width = 460, SizeToContent = SizeToContent.Height,
                 CanResize = false, WindowStartupLocation = WindowStartupLocation.CenterOwner,
                 Background = Canvas, Foreground = Ink,
-                FontFamily = new FontFamily("avares://S2Arm/Assets/Fonts#Manrope")
+                FontFamily = new FontFamily("avares://Raynex/Assets/Fonts#Manrope")
             };
             var body = new StackPanel { Spacing = 16, Margin = new Thickness(28) };
             body.Children.Add(Label(T("game.delete.title").Replace("{0}", game.Name), 20));
@@ -598,7 +598,7 @@ public sealed partial class EnvironmentWindow
                 Title = T("library.missing.title").Replace("{0}", game.Name), Width = 460, SizeToContent = SizeToContent.Height,
                 CanResize = false, WindowStartupLocation = WindowStartupLocation.CenterOwner,
                 Background = Canvas, Foreground = Ink,
-                FontFamily = new FontFamily("avares://S2Arm/Assets/Fonts#Manrope")
+                FontFamily = new FontFamily("avares://Raynex/Assets/Fonts#Manrope")
             };
             var body = new StackPanel { Spacing = 16, Margin = new Thickness(28) };
             body.Children.Add(Label(T("library.missing.title").Replace("{0}", game.Name), 20));
@@ -697,14 +697,14 @@ public sealed partial class EnvironmentWindow
     // 旧默认库（私有目录下的 DefaultLibrary）被作业层同盘改名到 %USERPROFILE%\Raynex 后，设置里的旧路径按搬库标记换成新位置（游戏库结构 P3）
     private string SavedLibrary() => LibraryPaths.SavedLibrary(privateRoot);
 
-    /// <summary>游戏库所在路径往上，最近的一个 S2Arm 程序文件夹（有 S2Arm.exe 和 Engine\）；没有为 null</summary>
+    /// <summary>游戏库所在路径往上，最近的一个 S2Arm 程序文件夹（有 Raynex.exe 和 Engine\）；没有为 null</summary>
     internal static string? ProgramFolderAround(string? library)
     {
         if (string.IsNullOrEmpty(library)) return null;
         try
         {
             for (var d = new DirectoryInfo(Path.GetFullPath(library)); d is not null; d = d.Parent)
-                if (File.Exists(Path.Combine(d.FullName, "S2Arm.exe")) && Directory.Exists(Path.Combine(d.FullName, "Engine")))
+                if (File.Exists(Path.Combine(d.FullName, "Raynex.exe")) && Directory.Exists(Path.Combine(d.FullName, "Engine")))
                     return Path.TrimEndingDirectorySeparator(d.FullName);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException) { }
@@ -735,7 +735,7 @@ public sealed partial class EnvironmentWindow
             Title = T("library.move_title"), Width = 460, SizeToContent = SizeToContent.Height,
             CanResize = false, WindowStartupLocation = WindowStartupLocation.CenterOwner,
             Background = Canvas, Foreground = Ink,
-            FontFamily = new FontFamily("avares://S2Arm/Assets/Fonts#Manrope")
+            FontFamily = new FontFamily("avares://Raynex/Assets/Fonts#Manrope")
         };
         bool? answer = null;
         var body = new StackPanel { Spacing = 16, Margin = new Thickness(28) };

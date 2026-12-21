@@ -11,7 +11,7 @@ import ShellUI
 ///   这里不自己读偏好、不自己判缺省（60 帧没选过按包里清单、满屏没选过按已验证名单，都在宿主）
 /// - 按键透明度：App 级 `S2AVPadOpacity`（0.1–1，缺省 1），全部游戏共用；宿主 ios/vpad.m 进游戏时读
 /// - 虚拟手柄布局：按游戏，走 C 接口 s2a_shell_vpad_*（宿主 ios/vpad_shell.m），与游戏内拖动编辑同一份文件
-public enum S2ArmGameSettings {
+public enum RaynexGameSettings {
     public static let fps60 = "fps60", fpsPick = "fpsPick", volume = "gameVolume", gameLanguage = "gameLanguage", fullscreen = "fullscreen", opacity = "vpadOpacity", layout = "vpadLayout", holdLock = "vpadHoldLock", identity = "gameIdentity", editIdentity = "edit"
     /// 社区补丁 / 金手指的行号前缀（后接补丁编号 / 「文件名/条目名」）
     public static let patchPrefix = "patch.", cheatPrefix = "cheat."

@@ -31,16 +31,16 @@ HOST_LIBS += -lcompression   # 即时存档压缩页内容（runtime/src/snapsho
 endif
 
 # 依赖（全部 HOST_SRCS、头文件、构建配置戳）由顶层 Makefile 在读完所有 build.mk 之后统一写，这里只写配方（配方延迟展开，链的是完整 HOST_SRCS）
-# 先链到同目录临时文件再 rename 原子替换：原地写 build/s2arm-host 时，同树正在 exec 的局读到半个二进制被 SIGKILL（10-21 帧率能耗线九款回归暗黑3 rc=137、host.log 空）；
+# 先链到同目录临时文件再 rename 原子替换：原地写 build/raynex-host 时，同树正在 exec 的局读到半个二进制被 SIGKILL（10-21 帧率能耗线九款回归暗黑3 rc=137、host.log 空）；
 # rename 后在跑 / 正起的进程拿到的是旧或新的完整文件。链接失败删掉临时文件、不动原宿主
 # 地址窗口护栏（macos/vaguard.c）：Mac 宿主弱链接，放在可执行文件同目录（缺了照常起，只是 macOS 27 上窗口会被 malloc 占走）
 VAGUARD := $(BUILD)/libs2a_vaguard.dylib
 $(VAGUARD): macos/vaguard.c
 	@mkdir -p $(BUILD)
 # 先链到本进程独有的临时名再 mv（12-12）：只编预检几组并行各起一个 make、同时链这个共享库，ld 撞上对方刚建的输出文件报
-#   「open() failed, errno=17 (File exists)」，随机挂一组。mv 同盘原子替换，谁后到谁覆盖，内容相同；带 -g 时的 .dSYM 照 s2arm-host 一样跟着挪
+#   「open() failed, errno=17 (File exists)」，随机挂一组。mv 同盘原子替换，谁后到谁覆盖，内容相同；带 -g 时的 .dSYM 照 raynex-host 一样跟着挪
 	$(CC) $(CFLAGS) -dynamiclib -install_name @executable_path/libs2a_vaguard.dylib -o $@.tmp.$$$$ $< && mv -f $@.tmp.$$$$ $@ && { [ ! -d $@.tmp.$$$$.dSYM ] || { rm -rf $@.dSYM && mv $@.tmp.$$$$.dSYM $@.dSYM; }; } || { rm -rf $@.tmp.$$$$ $@.tmp.$$$$.dSYM; exit 1; }
-$(BUILD)/s2arm-host: platform/plat.h platform/plat_asm.h $(VAGUARD)
+$(BUILD)/raynex-host: platform/plat.h platform/plat_asm.h $(VAGUARD)
 	@mkdir -p $(BUILD)
 	$(CC) $(CFLAGS) $(NATIVE_INC) -o $@.tmp.$$$$ $(HOST_SRCS) $(HOST_LIBS) -Wl,-weak_library,$(VAGUARD) $(S2A_HOST_WEAK) && mv -f $@.tmp.$$$$ $@ && { [ ! -d $@.tmp.$$$$.dSYM ] || { rm -rf $@.dSYM && mv $@.tmp.$$$$.dSYM $@.dSYM; }; } || { rm -rf $@.tmp.$$$$ $@.tmp.$$$$.dSYM; exit 1; }   # 弱引用：链了就取，没链为空指针
 
@@ -101,7 +101,7 @@ TVOS_EXCLUDE := ios/vpad.m ios/vpad_settings.m ios/vpad_mods.m ios/vpad_cheats.m
 IOS_SRCS   += $(HOST_SRCS) $(filter-out $(if $(filter tvos,$(S2A_APPLE_OS)),$(TVOS_EXCLUDE),ios/tv_host.m),$(sort $(wildcard ios/*.m)))
 IOS_LIBS   += $(if $(filter tvos,$(S2A_APPLE_OS)),,-framework WebKit)   # 离线网页小程序的网页视图（ios/web_page.m；tvOS 没有 WebKit，不编、离线网页照旧应答）
 # 桌面显示名（pack/ipa.sh 传「<游戏自带名> S2Arm[ 后缀]」，取名见 pack/display_name.py；注释单独成行：make 会把值后到 # 前的空格算进值）
-IOS_DISPLAY ?= S2Arm
+IOS_DISPLAY ?= Raynex
 ifneq ($(origin IOS_VAMM_LAYOUT),undefined)
 $(error IOS_VAMM_LAYOUT 已停用；请使用自动地址需求表重新出包)
 endif
@@ -186,17 +186,17 @@ endif
 ios: ios-shellui
 endif
 # 主屏小组件（中号 4×2，11-16 维护者进 0.5.0）：ios/widget/RaynexWidget.swift + 与游戏库共用的数据格式 shell/Sources/RaynexShellHost/WidgetFeed.swift，
-#   swiftc 直接编成 PlugIns/S2ArmWidget.appex（同 Xcode 的扩展编法：-application-extension、入口 _NSExtensionMain；Swift 运行时取系统 /usr/lib/swift，不随包）。
+#   swiftc 直接编成 PlugIns/RaynexWidget.appex（同 Xcode 的扩展编法：-application-extension、入口 _NSExtensionMain；Swift 运行时取系统 /usr/lib/swift，不随包）。
 #   包名 = 主包名 + .widget：出包 / 装机改主包名时由 pack/widget_ext.py 一并改（或整个去掉：证书模式、签不上、额度满）。只在带游戏库界面的壳里编（S2A_SHELLUI=1）
-IOS_WIDGET = $(IOS_APP)/PlugIns/S2ArmWidget.appex
+IOS_WIDGET = $(IOS_APP)/PlugIns/RaynexWidget.appex
 IOS_WIDGET_SRCS = ios/widget/RaynexWidget.swift shell/Sources/RaynexShellHost/WidgetFeed.swift
 .PHONY: ios-widget
 ios-widget:
 	@mkdir -p $(IOS_WIDGET) $(BUILD)/ios/widget
 	DEVELOPER_DIR=$(DEVELOPER_DIR) xcrun --sdk iphoneos swiftc -target arm64-apple-ios$(IPHONEOS_DEPLOYMENT_TARGET) -sdk $(IOS_SDK) -O -wmo -parse-as-library \
-	  -application-extension -module-name S2ArmWidget -module-cache-path $(abspath $(BUILD))/ios/widget/mc $(IOS_WIDGET_SRCS) \
-	  -Xlinker -e -Xlinker _NSExtensionMain -Xlinker -S -o $(IOS_WIDGET)/S2ArmWidget
-	@/usr/bin/plutil -create xml1 $(IOS_WIDGET)/Info.plist && for kv in CFBundleIdentifier=$(IOS_BUNDLE).widget CFBundleExecutable=S2ArmWidget CFBundleName=S2ArmWidget \
+	  -application-extension -module-name RaynexWidget -module-cache-path $(abspath $(BUILD))/ios/widget/mc $(IOS_WIDGET_SRCS) \
+	  -Xlinker -e -Xlinker _NSExtensionMain -Xlinker -S -o $(IOS_WIDGET)/RaynexWidget
+	@/usr/bin/plutil -create xml1 $(IOS_WIDGET)/Info.plist && for kv in CFBundleIdentifier=$(IOS_BUNDLE).widget CFBundleExecutable=RaynexWidget CFBundleName=RaynexWidget \
 	  CFBundleDisplayName=S2Arm CFBundlePackageType=XPC! CFBundleShortVersionString=0.1 CFBundleVersion=1 MinimumOSVersion=$(IPHONEOS_DEPLOYMENT_TARGET) CFBundleDevelopmentRegion=en; do \
 	  /usr/bin/plutil -insert $${kv%%=*} -string "$${kv#*=}" $(IOS_WIDGET)/Info.plist; done; \
 	  /usr/bin/plutil -insert CFBundleSupportedPlatforms -xml '<array><string>iPhoneOS</string></array>' $(IOS_WIDGET)/Info.plist; \
@@ -229,14 +229,14 @@ ios: ios-ns2pro
 	@cp -R ios/l10n/*.lproj $(IOS_APP)/   # 宿主界面字符串表（ios/s2a_l10n.h S2AL）：<语言>.lproj/RaynexHost.strings 放主 bundle；同目录 InfoPlist.strings 是权限说明的译文（#316）
 	@for l in zh-Hans zh-Hant en ja es fr; do python3 launchers/shared/experience_strings.py --lang $$l > $(BUILD)/ios/error_$$l.strings || { echo "🔴 装机 / 导入失败文案生成失败（launchers/shared/experience_strings.py --lang $$l）"; exit 1; }; cat $(BUILD)/ios/error_$$l.strings >> $(IOS_APP)/$$l.lproj/RaynexHost.strings; done   # 失败按码说人话（app.m install_error_text）：码表单一来源 experience.v1.json，生成的键只进包、不进仓库表
 	@$(call ios_objs_cached,$(BUILD)/ios/obj_app,-fobjc-arc $(NATIVE_INC) -Iruntime/src -Iruntime/ns2pro/include,$(IOS_SRCS))
-	$(IOS_LD_REPRO) $(IOS_CC) -fobjc-arc $(IOS_LD_DET) -Wl,-oso_prefix,$(IOS_BUILD_ABS)/ -o $(IOS_APP)/S2Arm $(call ios_objlist,$(BUILD)/ios/obj_app,$(IOS_SRCS)) $(IOS_LIBS) \
+	$(IOS_LD_REPRO) $(IOS_CC) -fobjc-arc $(IOS_LD_DET) -Wl,-oso_prefix,$(IOS_BUILD_ABS)/ -o $(IOS_APP)/Raynex $(call ios_objlist,$(BUILD)/ios/obj_app,$(IOS_SRCS)) $(IOS_LIBS) \
 	  -framework UIKit -framework Foundation -framework CoreGraphics $(IOS_SHELLUI_LINK) $(call S2A_WEAK_U,ios) $(IOS_ONPHONE_LD) -Wl,-S
-	@rm -rf $(BUILD)/ios/S2Arm.dSYM $(IOS_APP)/S2Arm.dSYM   # 主程序链接带 -Wl,-S（不留调试映射），没有调试符号包可出；函数符号表照留，atos / 宿主 dladdr 照常符号化
-	@[ "$(S2A_SHELLUI)" != 1 ] || cp -R $(SHELLUI_PRODUCTS)/S2ArmShellUI_ShellUI.bundle $(IOS_APP)/   # 游戏库界面资源包（本地化 + 字体）
+	@rm -rf $(BUILD)/ios/Raynex.dSYM $(IOS_APP)/Raynex.dSYM   # 主程序链接带 -Wl,-S（不留调试映射），没有调试符号包可出；函数符号表照留，atos / 宿主 dladdr 照常符号化
+	@[ "$(S2A_SHELLUI)" != 1 ] || cp -R $(SHELLUI_PRODUCTS)/RaynexShellUI_ShellUI.bundle $(IOS_APP)/   # 游戏库界面资源包（本地化 + 字体）
 	@[ "$(S2A_SHELLUI)" != 1 ] || python3 pack/feature_bundle.py docs/site $(IOS_APP)/Feature   # 新功能介绍（iPhone 两页，和电脑共用 docs/site/feature.json 与图）
 # CADisableMinimumFrameDurationOnPhone（11-13）：iPhone 默认把显示链压在 60 Hz；社区帧率补丁目标高于 60 时出图链要 60–120 Hz（runtime/src/cpatch.c fps_link），
 #   没这一项系统不给。实际帧率仍由出图链按请求定（缺省 60），别的款不受影响
-	@/usr/bin/plutil -create xml1 $(IOS_APP)/Info.plist && for kv in CFBundleIdentifier=$(IOS_BUNDLE) CFBundleExecutable=S2Arm CFBundleName=S2Arm CFBundlePackageType=APPL \
+	@/usr/bin/plutil -create xml1 $(IOS_APP)/Info.plist && for kv in CFBundleIdentifier=$(IOS_BUNDLE) CFBundleExecutable=Raynex CFBundleName=Raynex CFBundlePackageType=APPL \
 	  CFBundleShortVersionString=0.1 CFBundleVersion=1 MinimumOSVersion=$(APPLE_MIN) UILaunchStoryboardName=; do /usr/bin/plutil -insert $${kv%%=*} -string "$${kv#*=}" $(IOS_APP)/Info.plist; done; \
 	  /usr/bin/plutil -insert UIRequiredDeviceCapabilities -xml '<array><string>arm64</string></array>' $(IOS_APP)/Info.plist; \
 	  /usr/bin/plutil -insert CFBundleDisplayName -string "$(IOS_DISPLAY)" $(IOS_APP)/Info.plist; \

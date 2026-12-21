@@ -59,7 +59,7 @@ public static class EnvironmentProbe
             ? "/d /v:off /s /c \"\"%S2A_UI_RUNTIME%\\raynex_env.cmd\" && cd /d \"%S2A_UI_ENGINE%\" && " + windowsBody + "\""
             : "-c \". \\\"$S2A_UI_RUNTIME/raynex_env.sh\\\" && cd \\\"$S2A_UI_ENGINE\\\" && " + linuxBody + "\"";
 
-    /// <summary>引擎或运行时不在：通常是在压缩包里直接打开了 S2Arm.exe，系统只解出了这一个文件。</summary>
+    /// <summary>引擎或运行时不在：通常是在压缩包里直接打开了 Raynex.exe，系统只解出了这一个文件。</summary>
     public static bool BundleIncomplete(LauncherPaths paths) =>
         !Directory.Exists(Path.GetFullPath(paths.Engine)) || !File.Exists(Path.Combine(Path.GetFullPath(paths.Runtime), OperatingSystem.IsWindows() ? "raynex_env.cmd" : "raynex_env.sh"));
 

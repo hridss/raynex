@@ -1014,7 +1014,7 @@ public static partial class NxshExtract
     // ---------- Oodle：手机上没有宿主工具模式（Python 版在没有宿主时同样抛 RuntimeError，由各处按「读不了」计） ----------
     static byte[] PkzOodle(byte[] data, long size)
     {
-        throw new PyRuntimeError("没有 Mac 宿主：设 DM_OODLE_HOST=<build/s2arm-host>（make host 编出）");
+        throw new PyRuntimeError("没有 Mac 宿主：设 DM_OODLE_HOST=<build/raynex-host>（make host 编出）");
     }
     internal static byte[] Oodle(byte[] data, long size) => PkzOodle(data, size);
     internal static bool CodeOkPub(ReadOnlySpan<byte> code, ReadOnlySpan<byte> ctl) => CodeOk(code, ctl);

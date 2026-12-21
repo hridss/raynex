@@ -120,7 +120,7 @@ class EmbedExtTest(unittest.TestCase):
 class ShipExtTest(unittest.TestCase):
     def shell(self, d, commit_ok=True):
         r = Path(d) / "shell/root"; r.mkdir(parents=True)
-        info = {"CFBundleExecutable": "S2Arm", "CFBundleIdentifier": "dev.s2arm.shell", "CFBundleDisplayName": "S2Arm",
+        info = {"CFBundleExecutable": "Raynex", "CFBundleIdentifier": "dev.s2arm.shell", "CFBundleDisplayName": "S2Arm",
                 "CFBundlePackageType": "APPL", "CFBundleName": "S2Arm"}
         (r / "Info.plist").write_bytes(plistlib.dumps(info))
         (r / "S2Arm").write_bytes(b"\xcf\xfa\xed\xfe" + bytes(60))
@@ -515,7 +515,7 @@ class ShellBgTaskIds(unittest.TestCase):
         from pack import ship_ext
         with tempfile.TemporaryDirectory() as d:
             app = Path(d) / "S2Arm.app"; app.mkdir()
-            (app / "Info.plist").write_bytes(plistlib.dumps({"CFBundleExecutable": "S2Arm", "CFBundleIdentifier": "local.s2arm.app",
+            (app / "Info.plist").write_bytes(plistlib.dumps({"CFBundleExecutable": "Raynex", "CFBundleIdentifier": "local.s2arm.app",
                 "BGTaskSchedulerPermittedIdentifiers": ["local.s2arm.app.onphonepack.*", "other.vendor.task", "local.s2arm.appx.y"]}))
             (app / "S2Arm").write_bytes(b"\xcf\xfa\xed\xfe" + bytes(60))
             seen = {}

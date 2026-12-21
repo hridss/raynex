@@ -113,7 +113,7 @@ Uygulamayı AltStore veya benzeri bir araçla kendiniz imzalıyorsanız: telefon
 
 ## Yapay zekâ yönetsin
 
-Hem Mac hem de Windows başlatıcıları `s2armctl` adlı bir denetim arayüzü sunar. Bir yapay zekâ asistanı oyunları içe aktarabilir, derleyebilir, kurabilir, ilerlemeyi takip edebilir ve hataları okuyabilir; her adım başlatıcı penceresinde görünür. Eşlik eden kendi kendini kontrol, onarım ve geri bildirim araç seti, yapay zekânın bir sorunu bulmasını, belgelenmiş düzeltmeyi uygulamasını ve çözemediği durumlarda bildirim açmanız için bir tanılama paketi hazırlamasını sağlar. Bir yapay zekânın gerçek bir sorunu uçtan uca teşhis edip çözmesini izleyin: [Doğrulama verileri](docs/validation/EVIDENCE.md#ai-at-the-wheel)
+Hem Mac hem de Windows başlatıcıları `raynexctl` adlı bir denetim arayüzü sunar. Bir yapay zekâ asistanı oyunları içe aktarabilir, derleyebilir, kurabilir, ilerlemeyi takip edebilir ve hataları okuyabilir; her adım başlatıcı penceresinde görünür. Eşlik eden kendi kendini kontrol, onarım ve geri bildirim araç seti, yapay zekânın bir sorunu bulmasını, belgelenmiş düzeltmeyi uygulamasını ve çözemediği durumlarda bildirim açmanız için bir tanılama paketi hazırlamasını sağlar. Bir yapay zekânın gerçek bir sorunu uçtan uca teşhis edip çözmesini izleyin: [Doğrulama verileri](docs/validation/EVIDENCE.md#ai-at-the-wheel)
 
 ### İşi yapay zekânıza devredin
 
@@ -124,12 +124,12 @@ Bunu yapay zekâ asistanınıza gönderin (bilgisayarınızda komut çalıştır
 Asistan birkaç komutla ilerler ve her adımı başlatıcı penceresinden izleyebilirsiniz:
 
 ```bash
-/Applications/Raynex.app/Contents/Resources/s2armctl start        # başlatıcıyı aç ve bağlan
-/Applications/Raynex.app/Contents/Resources/s2armctl next         # şimdi ne yapılmalı, kim yapmalı ve neden
-/Applications/Raynex.app/Contents/Resources/s2armctl diag export ~/Desktop/Raynex-diagnostics.zip   # sorunu çözemezse tanılama paketi dışa aktar
+/Applications/Raynex.app/Contents/Resources/raynexctl start        # başlatıcıyı aç ve bağlan
+/Applications/Raynex.app/Contents/Resources/raynexctl next         # şimdi ne yapılmalı, kim yapmalı ve neden
+/Applications/Raynex.app/Contents/Resources/raynexctl diag export ~/Desktop/Raynex-diagnostics.zip   # sorunu çözemezse tanılama paketi dışa aktar
 ```
 
-Yalnızca sizin yapabileceğiniz işlemlerde (sistem izin istemleri, Apple ID ile oturum açma, telefonunuzda Güven seçeneğine dokunma) yapay zekâ durur ve sizden yapmanızı ister. Windows'ta başlatıcı klasöründeki `s2armctl.cmd` dosyasını aynı komutlarla kullanın. Windows yalnızca iPhone / iPad paketleri oluşturur; bu nedenle oyun içi sorunları telefondan bildirin: oyun içindeyken sol üstteki dişli simgesinin sağındaki bildirim düğmesine dokunun ve hangi oyun olduğunu, ne yaptığınızı ve ne gördüğünüzü yazın. Tanılama paketi bildirimle birlikte yüklenir.
+Yalnızca sizin yapabileceğiniz işlemlerde (sistem izin istemleri, Apple ID ile oturum açma, telefonunuzda Güven seçeneğine dokunma) yapay zekâ durur ve sizden yapmanızı ister. Windows'ta başlatıcı klasöründeki `raynexctl.cmd` dosyasını aynı komutlarla kullanın. Windows yalnızca iPhone / iPad paketleri oluşturur; bu nedenle oyun içi sorunları telefondan bildirin: oyun içindeyken sol üstteki dişli simgesinin sağındaki bildirim düğmesine dokunun ve hangi oyun olduğunu, ne yaptığınızı ve ne gördüğünüzü yazın. Tanılama paketi bildirimle birlikte yüklenir.
 
 **Oyun içinde bir sorun mu var** (grafikler, kare hızı, takılma, çökme)? Yapay zekânıza şunu gönderin:
 

@@ -437,7 +437,7 @@ for f in sorted((H / SHELL_DIR).glob('*.swift')):
         hit = [p for p in SHELL_IDENT.get(f.name, {}) if lit.startswith(p)]
         if hit: seen_sh |= {(f.name, p) for p in hit}; continue
         shbad.append(f'{f.name}:{line} "{lit[:24]}"')
-gs = (H / SHELL_DIR / 'S2ArmGameSettings.swift').read_text(encoding='utf-8')
+gs = (H / SHELL_DIR / 'RaynexGameSettings.swift').read_text(encoding='utf-8')
 setting_keys = set(re.findall(r'\b(?:title|label|note): "([^"\\]+)"', gs)) | set(re.findall(r'SettingOption\([^,()]+, "([^"\\]+)"\)', gs))
 for pair in re.findall(r'SettingOption\("[^"]+", [^()"]*\? "([^"\\]+)" : "([^"\\]+)"\)', gs): setting_keys |= set(pair)   # SettingOption("current", 已自定义 ? "…" : "…")
 ck(f'⑫ 游戏库 Swift（{len(list((H / SHELL_DIR).glob("*.swift")))} 个文件）没有显示用中文字面量', not shbad, '；'.join(shbad[:8]))

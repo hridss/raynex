@@ -39,8 +39,8 @@
     <DirectPInvoke Include="s2a_opus" />
     <DirectPInvoke Include="s2a_vpx" />
     <!-- 直连托管侧按安卓库名导入 s2a_direct_bind_compiler_v1；鸿蒙里它静态链在同一个引擎，必须直接解析。 -->
-    <DirectPInvoke Include="libs2arm_android.so" />
-    <DirectPInvoke Include="s2arm_android" />
+    <DirectPInvoke Include="libraynex_android.so" />
+    <DirectPInvoke Include="raynex_android" />
     <UnmanagedEntryPointsAssembly Include="S2A.Services" />
     <TrimmerRootAssembly Include="S2A.Ohos" />
     <TrimmerRootAssembly Include="Ryujinx.HLE" />

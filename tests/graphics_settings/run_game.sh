@@ -17,8 +17,8 @@ export S2A_FRAMES_TSV=$OUT/frames.tsv S2A_AUTOPLAY_OUT=$OUT
 export S2A_GALREC=$OUT/galrec S2A_GALREC_FRAMES=60-62
 export NXGAL_FRAME_CAP=60-62 NXGAL_FRAME_CAP_OUT=$OUT/framecap.bin
 export S2A_RUN_S=${S2A_SETTINGS_RUN_SECONDS:-20}
-shasum -a 256 "$R/build/s2arm-host" > "$OUT/host.sha256"
-timeout "$((S2A_RUN_S + 30))" "$R/build/s2arm-host" "$MODS" > "$OUT/host.log" 2>&1
+shasum -a 256 "$R/build/raynex-host" > "$OUT/host.sha256"
+timeout "$((S2A_RUN_S + 30))" "$R/build/raynex-host" "$MODS" > "$OUT/host.log" 2>&1
 test -s "$OUT/framecap.bin"
 python3 - "$OUT" <<'PY'
 import pathlib

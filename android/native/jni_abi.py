@@ -2,7 +2,7 @@
 """JNI ABI identity of the Java side: SHA-256 over "Class.method(Param,...)Return" of every
 native method declared in the given Java sources, sorted, one per line, simple type names, varargs
 as arrays: what RuntimeLibrary.jniAbi computes by reflection at run time. The build bakes it into
-libs2arm_android.so (s2a_jni_abi.h -> NativeBridge.jniAbi()), and verify-apk.py checks the APK's
+libraynex_android.so (s2a_jni_abi.h -> NativeBridge.jniAbi()), and verify-apk.py checks the APK's
 library carries the value of these sources, so a library built against other native declarations
 than the installed Java is refused before any other native call.
 

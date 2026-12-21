@@ -1,5 +1,5 @@
 // 单款画面补丁与金手指选项（11-13 维护者：游戏库按住游戏的设置里也要有帧率 / 满屏 / 金手指，并记住选择）。
-//   游戏库（shell S2ArmGameSettings.swift）经 s2a_shell_game_options_json / s2a_shell_game_option_set 读写；与游戏内设置页（app_settings.m）、
+//   游戏库（shell RaynexGameSettings.swift）经 s2a_shell_game_options_json / s2a_shell_game_option_set 读写；与游戏内设置页（app_settings.m）、
 //   社区补丁页（cpatch_settings.m）、金手指面板（vpad_cheats.m）是同一份存储、同一口径，任一处改了另一处看到的就是改后的：
 //     60 帧 / 满屏：按游戏的偏好 S2AGame.<游戏号>（settings.m s2a_ios_fps60_on_for / s2a_ios_fullscreen_state）
 //     社区补丁：同上的 S2ACommunityPatches（cpatch_model.m），表取这款随行目录 Games/<游戏号>/cpatch.tsv

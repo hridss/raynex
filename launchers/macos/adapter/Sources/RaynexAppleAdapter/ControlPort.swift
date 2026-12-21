@@ -1,7 +1,7 @@
 // 本机控制口的传输层（两个 Mac 前端共用一份：旧启动器 RaynexLauncher/ControlServer.swift、新前端 NX2Apple/S2ArmControl.swift）。
 // 用户体验线 10-23（维护者：玩家用自己的 AI 完成移植）：只听 127.0.0.1；每次启动随机令牌；端口与令牌写 <私有目录>/control.json（0600），
 //   客户端 launchers/macos/raynexctl.py 读它连进来。命令怎么做由各前端的处理函数定（调界面按钮背后的同一个模型方法），这里只管收发。
-// 11-07 启动器线：新前端成了发版缺省却没有控制口，App 自带的 s2armctl / skill 全部连不上——传输层从旧启动器抽到这里，两个前端同一份。
+// 11-07 启动器线：新前端成了发版缺省却没有控制口，App 自带的 raynexctl / skill 全部连不上——传输层从旧启动器抽到这里，两个前端同一份。
 import Foundation
 import Network
 import Security
@@ -53,7 +53,7 @@ final class ControlStateCache: @unchecked Sendable {
 }
 
 @MainActor public final class ControlPort {
-    /// 带 --control 启动或 S2ARM_CONTROL=1：强制开，不看也不写玩家的开关（测试 / s2armctl start 用）。
+    /// 带 --control 启动或 S2ARM_CONTROL=1：强制开，不看也不写玩家的开关（测试 / raynexctl start 用）。
     public static var forced: Bool { CommandLine.arguments.contains("--control") || ProcessInfo.processInfo.environment["S2ARM_CONTROL"] == "1" }
 
     /// 令牌（审计 18:00 P2-35）：系统随机数失败时不能退成 32 个 0，抛错由调用方报出。
@@ -70,7 +70,7 @@ final class ControlStateCache: @unchecked Sendable {
     public private(set) var port: UInt16 = 0
     public var controlFile: URL { privateRoot.appendingPathComponent("control.json") }
 
-    /// 控制口起不来时也就没有 /state：把原因写进数据目录，s2armctl start 读它报给用户。写不上不影响启动器本身。
+    /// 控制口起不来时也就没有 /state：把原因写进数据目录，raynexctl start 读它报给用户。写不上不影响启动器本身。
     public nonisolated static func reportStartFailure(privateRoot: URL, why: String) {
         try? FileManager.default.createDirectory(at: privateRoot, withIntermediateDirectories: true)
         try? Data(why.utf8).write(to: errorFile(privateRoot))
@@ -82,7 +82,7 @@ final class ControlStateCache: @unchecked Sendable {
     private let handle: @MainActor (ControlRequest) async -> ControlReply
     private let failed: @MainActor (String) -> Void
     private let readied: @MainActor (UInt16) -> Void
-    // 监听与连接都在独立队列（10-26 Spare-host：内存吃紧主线程卡住，控制口跟着不应答，s2armctl wait 判失败、出包作业跟着丢）；
+    // 监听与连接都在独立队列（10-26 Spare-host：内存吃紧主线程卡住，控制口跟着不应答，raynexctl wait 判失败、出包作业跟着丢）；
     //   GET /state 在这个队列上回缓存快照，要动界面的命令切回主线程
     nonisolated private let queue = DispatchQueue(label: "s2arm.control")
     nonisolated private let cache = ControlStateCache()
@@ -178,7 +178,7 @@ final class ControlStateCache: @unchecked Sendable {
 
 /// 作业层自己写的作业记录（pack/jobs/core.py：<私有目录>/logs/jobs/<任务>.json，库没建好时 <私有目录>/logs/jobs，见 S2ArmPaths.jobsDir，字段 id / operation / gameId / state / stage / milestone / milestones /
 ///   done / total / unit / message / started / ended / diagnostics / ipaPath / outputPath / pid / pidStart）当 GET /state 的 tasks：
-///   作业是独立进程，界面没有任务表也照样有据（s2armctl wait / errors / logs 读的就是这些字段；控制口不应答时 s2armctl 本来就读同一份文件）。
+///   作业是独立进程，界面没有任务表也照样有据（raynexctl wait / errors / logs 读的就是这些字段；控制口不应答时 raynexctl 本来就读同一份文件）。
 public enum ControlJournal {
     /// 玩家看得见的作业（同旧启动器 Store.visibleOperations）；查环境、读游戏库这类后台小作业不进。
     public static let visibleOperations: Set<String> = ["install", "installRemove", "installRestore", "installUpdate", "build", "moveGame", "import", "keys", "downloadMetal", "downloadIosPlatform", "launch", "clean",

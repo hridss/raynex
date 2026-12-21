@@ -179,7 +179,7 @@
           "minLength": 1
         },
         "runtimeLibrary": {
-          "description": "Which libs2arm_android.so this process runs (RuntimeLibrary.json()); dev-override is a development run: no readings, no formal receipt",
+          "description": "Which libraynex_android.so this process runs (RuntimeLibrary.json()); dev-override is a development run: no readings, no formal receipt",
           "oneOf": [
             {
               "type": "object",

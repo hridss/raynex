@@ -120,7 +120,7 @@ def targets(c, device):
             root = "Documents/Applications/" + guest
             try:
                 info = files.plist(root + "/Info.plist")
-                if info.get("CFBundleExecutable") != "S2Arm":
+                if info.get("CFBundleExecutable") != "Raynex":
                     continue
                 lc = files.plist(root + "/LCAppInfo.plist")
             except Failure as error:

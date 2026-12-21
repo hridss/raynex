@@ -93,7 +93,7 @@ if MODE != "--runtime":
         source = engine / "ios/l10n" / f"{lang}.lproj" / TABLE
         source.parent.mkdir(parents=True, exist_ok=True)
         source.write_text((H / f"ios/l10n/{lang}.lproj/{TABLE}").read_text(encoding='utf-8'), encoding='utf-8')
-    app = tmp / "S2ArmGame.app"
+    app = tmp / "RaynexGame.app"
 
     class _Ctx:
         engine = engine

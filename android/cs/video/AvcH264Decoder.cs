@@ -12,7 +12,7 @@ namespace Ryujinx.Graphics.Nvdec.Android
     // I420 view synchronously in SurfaceWriter before the next Decode/Dispose.
     public sealed unsafe partial class AvcH264Decoder : IH264Decoder
     {
-        private const string Lib = "s2arm_android";
+        private const string Lib = "raynex_android";
         [StructLayout(LayoutKind.Sequential)]
         internal struct Config { public uint Abi, Size, Width, Height; }
         [StructLayout(LayoutKind.Sequential)]

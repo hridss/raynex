@@ -31,7 +31,7 @@
    | `Sources/ShellUI/ShellSettingsView.swift` | App 设置里整组「Touch controls」（大小、摇杆、自定义位置）去掉 | 上游存进自己的 ShellSettingsStore，我方游戏内虚拟手柄只读按游戏的 VPadLayouts，这组改了不生效、玩家以为存上了（#372）；按游戏的按键位置页在游戏设置里 | — |
    | `Sources/ShellUI/ShellStyle.swift` | `enum ShellStrings` 前加 `public func shellText(_:)` | 宿主层调整位置编辑页（`RaynexShellHost/S2ArmTouchEditorView.swift`）取同一份文字表，不另起一份本地化资源（11-07 维护者 编辑页改版） | — |
    | `Sources/ShellUI/Resources/Localizable.xcstrings` | 加 5 条（en / zh-Hans）：Drag a button to move it (this game only)、Reset to default、Button opacity、Applies to all games; drag to preview here、Turn your phone sideways to adjust button positions | 同上 | — |
-   | `Sources/ShellUI/Resources/Localizable.xcstrings` | #316 再加 54 条（只有 en / zh-Hans，键 = 英文原文，zh-Hans 是原中文句）：iCloud 同步页（`RaynexShellHost/CloudSaves.swift`，含 SaveSync 三种失败原因）、名字和封面页、调整位置页、每款游戏设置行（`S2ArmGameSettings` 的标签经 `ShellStrings.setting` 查表）、清单 technical 两句。de / fr / it / ja / sv 不补：没有可核对的译文，缺了回退英文 | 英文 App 下游戏库不再出中文；我方代码一律经 `shellText(_:)` 取同一份表，键与占位符由 `tests/ios_l10n_test.sh` ⑫ 核 | — |
+   | `Sources/ShellUI/Resources/Localizable.xcstrings` | #316 再加 54 条（只有 en / zh-Hans，键 = 英文原文，zh-Hans 是原中文句）：iCloud 同步页（`RaynexShellHost/CloudSaves.swift`，含 SaveSync 三种失败原因）、名字和封面页、调整位置页、每款游戏设置行（`RaynexGameSettings` 的标签经 `ShellStrings.setting` 查表）、清单 technical 两句。de / fr / it / ja / sv 不补：没有可核对的译文，缺了回退英文 | 英文 App 下游戏库不再出中文；我方代码一律经 `shellText(_:)` 取同一份表，键与占位符由 `tests/ios_l10n_test.sh` ⑫ 核 | — |
    | `Sources/ShellUI/ShellInputs.swift`、`ShellStyle.swift`、`GameStateView.swift`、`LibraryView.swift` | `GameState` 加 `installing(InstallStage)`（传输中 / 安装中 / 传输中断 / 安装没完成）及各处 `switch`；`CoverView` 加 `InstallMask` 灰色蒙版（`RemainingPie` / `DonePie`）；传着 / 解着时主按钮 `disabled` | v0.2.3 装机进度：App 装好就显示正在从电脑传的那款，蒙版随进度顺时针消掉，能玩了才给开始（宿主层 `RaynexShellHostModel` 按 `s2a_shell_game_install_state` 出状态） | — |
    | `Sources/ShellUI/Resources/Localizable.xcstrings` | 装机进度加 10 条（en / zh-Hans）：Transferring – keep connected…、Installing…、Transfer stopped 等 | 同上 | — |
    | `Sources/ShellUI/ShellInputs.swift`、`ShellStyle.swift`、`Resources/Localizable.xcstrings` | `InstallStage.step` 加 4（等另一款装完）、5（正在整理游戏目录）与两条文案（七种语言） | 库起解包被拒时说清在等什么（iOS 装机剃刀 #46 / #47） | — |
@@ -76,7 +76,7 @@
 
 ```sh
 cd shell
-# iOS 18 真机目标（产物：4 个 .o + S2ArmShellUI_ShellUI.bundle 资源包）
+# iOS 18 真机目标（产物：4 个 .o + RaynexShellUI_ShellUI.bundle 资源包）
 DEVELOPER_DIR=<Xcode>/Contents/Developer bash ../tools/mem_admit.sh iosbuild shellui --cores 6 -- \
   xcodebuild -scheme RaynexShellHost -destination 'generic/platform=iOS' -configuration Release \
   -derivedDataPath <产物目录> IPHONEOS_DEPLOYMENT_TARGET=18.0 build
@@ -89,13 +89,13 @@ DEVELOPER_DIR=<Xcode>/Contents/Developer swift test --scratch-path <产物目录
 - 开关：`make ios S2A_SHELLUI=1`（`runtime/build.mk`）。缺省 0 = 主程序不带库界面、整个 make 不读本目录。
 - 构建：`ios-shellui` 目标跑上面的 xcodebuild（产物 `$(BUILD)/ios/shellui`），`ios` 依赖它；`RaynexShellHost.o RaynexShellBridge.o ShellUI.o ShellControllers.o` 进主程序链接行，另加 `-L<工具链>/usr/lib/swift/iphoneos -L$(IOS_SDK)/usr/lib/swift -framework SwiftUI`。
 - Swift 运行时：下限 18 时全部来自系统 `/usr/lib/swift`，不随包（`otool -L` 实测无 `@rpath`、无 LC_RPATH）。
-- 资源：`S2ArmShellUI_ShellUI.bundle`（本地化 + 字体）拷到 `$(IOS_APP)/` 根（SwiftPM 的 `Bundle.module` 按主 bundle 根找）。
+- 资源：`RaynexShellUI_ShellUI.bundle`（本地化 + 字体）拷到 `$(IOS_APP)/` 根（SwiftPM 的 `Bundle.module` 按主 bundle 根找）。
 - app.m：弱链接 `s2a_shell_library_vc` / `s2a_shell_set_play_handler`（本地声明，不 include 本目录的头，缺省出壳不读本目录）。多款容器（App 包根有 `s2a_catalogue.json` 与 `Games/`）时场景先挂库界面；Play → `s2a_launch_ctx_select(gid)` → 起局前检查 → 换游戏界面 → 现行起宿主；同进程第二次 Play 拒绝（一进程一款）。容器包配了不带库界面的壳 = 提示页、不起游戏。
 - 壳编号：出壳（`pack/shell_build.sh`）不收外部开关，按 `pack/stage_inputs/shell.tsv` 有没有「入	shell」行定 `S2A_SHELLUI`。表与表里的目录都进壳编号：开关、本目录源码一变壳编号必变，同一编号不会对应带 / 不带库界面两种壳；11-07 起壳输入表带这一行（多款容器真机门验过），本目录任何改动都改壳编号（壳与游戏无关：只要重出壳、各款重组装，不冷任何按款阶段）。`make ios` 本身缺省仍是 0（门禁 `tools/gate_ios.sh` 不编本目录）。
 
 ## tvOS（Apple TV）
 
-- 编译：`xcodebuild -scheme S2ArmShellUI-Package -destination 'generic/platform=tvOS'`，要装了 tvOS 平台的 Xcode（本机 Xcode 27.1 / 27.0 有 tvOS 27.0 SDK；缺省的 Xcode 26.6 没装 tvOS 平台组件，报「tvOS 26.5 is not installed」）。
+- 编译：`xcodebuild -scheme RaynexShellUI-Package -destination 'generic/platform=tvOS'`，要装了 tvOS 平台的 Xcode（本机 Xcode 27.1 / 27.0 有 tvOS 27.0 SDK；缺省的 Xcode 26.6 没装 tvOS 平台组件，报「tvOS 26.5 is not installed」）。
 - 库界面：`RaynexShellHostView` 在 tvOS 上挂 `TVLibraryView`；焦点由系统焦点引擎移动，`ShellFocusTarget` 只画焦点框、按 iOS 同一套焦点 id 接「把焦点交给我」的请求。
 - 文档根：tvOS 不让写 Documents，容器文档根是 `<家>/Library/Caches/Raynex`（`RaynexShellHost/S2ArmContainer.swift`，与宿主 `runtime/include/s2a_docs.h` 的 `S2A_CONTAINER_DOCS_REL` 同值），资源包在 `<文档根>/games/<程序号>/资源包`。
 - 存档持久化：Caches 会被系统清、免费 Apple ID 没有 iCloud；云存档的「云端」在 tvOS 上换成本机偏好存储（`launchers/shared/SaveSync` 的 `DeviceSaveStore`，LZFSE 压缩、合计 900 KB 以内进偏好、超了落 `Library/Preferences/tv-saves/`；做法借 TVPort，MIT）。触发点同 iOS：起局前 `s2a_shell_cloud_sync_vc`、切后台 `s2a_shell_cloud_upload_background`。

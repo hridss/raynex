@@ -31,7 +31,7 @@ class CacheSummaryTest(unittest.TestCase):
             frame_window([row(1, 0), row(2, 100000)], 0, 60)
 
     def test_missing_library_is_not_zero(self):
-        line = 'malloc 采样 [第 1 分钟]：估在用 9.1 MB（表满丢 2 / 3）；按调用镜像： s2arm-host 8.1 MB； Metal 1.0 MB；'
+        line = 'malloc 采样 [第 1 分钟]：估在用 9.1 MB（表满丢 2 / 3）；按调用镜像： raynex-host 8.1 MB； Metal 1.0 MB；'
         sample = cache_samples(line)[0]
         self.assertIsNone(sample['corefscache_live_mib_estimate'])
         self.assertEqual(sample['table_drops'], [2, 3])

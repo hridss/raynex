@@ -200,9 +200,9 @@ class PutApp(unittest.TestCase):
             self.calls["assemble"].append(k.get("standalone"))   # 独立 App：主屏名 / 图标按这款组（ship_ext container --standalone）
             ipa = Path(dest) / "Raynex.ipa"
             with zipfile.ZipFile(ipa, "w") as z:
-                z.writestr("Payload/Raynex.app/S2Arm", b"x")
+                z.writestr("Payload/Raynex.app/Raynex", b"x")
                 z.writestr(f"Payload/Raynex.app/Frameworks/S2AImages-{g}.dylib", b"img")
-                z.writestr("Payload/Raynex.app/PlugIns/S2ArmWidget.appex/S2ArmWidget", b"w")
+                z.writestr("Payload/Raynex.app/PlugIns/RaynexWidget.appex/RaynexWidget", b"w")
             return ipa, [g], sid
         with patch.object(install, "ios_pack", lambda c, g: self.pack), patch.object(packer, "assemble", assemble), \
                 patch.object(packer, "program_locks", lambda c, g: contextlib.nullcontext()), patch.object(rewrite_refresh, "refresh_ios", lambda c, g: None), \
@@ -725,7 +725,7 @@ class WindowsInstall(unittest.TestCase):
         (self.t / "lib").mkdir(); (self.t / "logs").mkdir()
         self.ipa = self.t / "Raynex.ipa"
         with zipfile.ZipFile(self.ipa, "w") as z:
-            z.writestr("Payload/Raynex.app/Info.plist", plistlib.dumps({"CFBundleIdentifier": "t", "CFBundleExecutable": "S2Arm"}))
+            z.writestr("Payload/Raynex.app/Info.plist", plistlib.dumps({"CFBundleIdentifier": "t", "CFBundleExecutable": "Raynex"}))
 
     def phone(self):
         from test_win_jobs import FakeW

@@ -49,7 +49,7 @@ def write_apk(path, package='com.hrids.android', extra=()):
         z.writestr(zipfile.ZipInfo('AndroidManifest.xml'), manifest(package), zipfile.ZIP_DEFLATED)
         z.writestr(zipfile.ZipInfo('classes.dex'), b'dex\n035\0' + b'\1' * 3000, zipfile.ZIP_DEFLATED)
         z.writestr(zipfile.ZipInfo('resources.arsc'), b'\2\0\x0c\0' + b'\0' * 101)   # STORED，要 4 字节对齐
-        z.writestr(zipfile.ZipInfo('lib/arm64-v8a/libs2arm_android.so'), b'\x7fELF' + b'\0' * 5001)   # STORED，要 16 KB 对齐
+        z.writestr(zipfile.ZipInfo('lib/arm64-v8a/libraynex_android.so'), b'\x7fELF' + b'\0' * 5001)   # STORED，要 16 KB 对齐
         for name, data in extra:
             z.writestr(zipfile.ZipInfo(name), data)
 
@@ -83,12 +83,12 @@ class UniversalApkTest(unittest.TestCase):
         self.assertNotEqual(data[cd_off - 16:cd_off], b'APK Sig Block 42')
         with zipfile.ZipFile(out) as z:
             infos = {i.filename: i for i in z.infolist()}
-            self.assertEqual(sorted(infos), ['AndroidManifest.xml', 'classes.dex', 'lib/arm64-v8a/libs2arm_android.so', 'resources.arsc'])
+            self.assertEqual(sorted(infos), ['AndroidManifest.xml', 'classes.dex', 'lib/arm64-v8a/libraynex_android.so', 'resources.arsc'])
             self.assertIsNone(z.testzip())
             with zipfile.ZipFile(self.built) as src:
                 for name in infos:
                     self.assertEqual(z.read(name), src.read(name), name)
-        self.assertEqual(payload_offset(data, infos['lib/arm64-v8a/libs2arm_android.so']) % 16384, 0)
+        self.assertEqual(payload_offset(data, infos['lib/arm64-v8a/libraynex_android.so']) % 16384, 0)
         self.assertEqual(payload_offset(data, infos['resources.arsc']) % 4, 0)
         apk_sign.sign_file(out, self.key, self.cert)   # 发版钥签名：只在中央目录前插签名块，原样接受
         with zipfile.ZipFile(out) as z:
@@ -121,7 +121,7 @@ class UniversalApkTest(unittest.TestCase):
         write_apk(plain)
         data = plain.read_bytes()
         with zipfile.ZipFile(plain) as z:
-            self.assertNotEqual(payload_offset(data, z.getinfo('lib/arm64-v8a/libs2arm_android.so')) % 16384, 0)
+            self.assertNotEqual(payload_offset(data, z.getinfo('lib/arm64-v8a/libraynex_android.so')) % 16384, 0)
 
     def test_universal_build_gives_gradle_no_game_dir(self):
         """通用 App 不带游戏：构建环境不给 S2ARM_ANDROID_GAME_DIR，build.gradle 没游戏目录时包名就是 com.hrids.android"""

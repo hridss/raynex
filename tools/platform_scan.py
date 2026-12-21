@@ -2,7 +2,7 @@
 # 平台耦合全量盘点（10-30 平台 adapter 边界设计 P0，维护者 要求按全部模块机械盘点、从数据推边界）：只读，不改任何文件。
 #   扫 compat/tree/src 每个项目（Ryujinx.HLE 按 HOS/Services/<服务> 细分，Ryujinx.Horizon 按顶层目录细分）和 services/ 下每个项目，逐行归类：
 #     苹果 / 安卓平台行：OperatingSystem.IsIOS|IsMacOS|IsMacCatalyst|IsTvOS / IsAndroid、RuntimeInformation.IsOSPlatform(OSX / iOS / Android)、
-#       指向平台库的 DllImport / LibraryImport（libSystem、/System/Library/Frameworks、CoreFoundation、AudioToolbox、VideoToolbox、objc / android、aaudio、liblog、s2arm_android），
+#       指向平台库的 DllImport / LibraryImport（libSystem、/System/Library/Frameworks、CoreFoundation、AudioToolbox、VideoToolbox、objc / android、aaudio、liblog、raynex_android），
 #       以及路径里有 Apple / Android / Darwin 目录的整个文件（例：Ryujinx.Audio.Backends.Apple、Nvdec/Apple）
 #     上游其他平台行：IsWindows / IsLinux / IsFreeBSD（上游自带，不归我方迁）
 #     共享代码直接引用某平台实现的类型 / 命名空间（例：Exports.cs 缺省 new AppleHardwareDeviceDriver）也算该平台行
@@ -25,7 +25,7 @@ ANDROID_OS = re.compile(r'OperatingSystem\.IsAndroid\b|OSPlatform\.Create\("ANDR
 OTHER_OS = re.compile(r'OperatingSystem\.Is(Windows|Linux|FreeBSD)\b|IsOSPlatform\(OSPlatform\.(Windows|Linux|FreeBSD)\)')
 IMPORT = re.compile(r'\[(?:DllImport|LibraryImport)\(\s*("?)([^",)]+)\1')
 APPLE_LIB = re.compile(r'libSystem|/System/Library/Frameworks|CoreFoundation|AudioToolbox|VideoToolbox|CoreMedia|CoreVideo|libobjc|ObjC|Foundation|Metal\b|mach', re.I)
-ANDROID_LIB = re.compile(r'\bandroid\b|aaudio|liblog|s2arm_android|libandroid', re.I)
+ANDROID_LIB = re.compile(r'\bandroid\b|aaudio|liblog|raynex_android|libandroid', re.I)
 APPLE_REF = re.compile(r'Backends\.Apple|AppleHardware|VideoToolbox|\bNvdec\.Apple\b')   # 共享代码直接引用苹果实现的类型 / 命名空间
 ANDROID_REF = re.compile(r'Backends\.Android|\bAAudio|\bNvdec\.Android\b|AvcH264Decoder|AndroidVp8Decoder')
 EXPORT = re.compile(r'NativeLibrary\.(?:Try)?GetExport\(')

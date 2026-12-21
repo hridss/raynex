@@ -1,6 +1,6 @@
 # Mac Switch 2 Pro input
 
-The `S2ArmNS2Connection` helper bundled next to the S2Arm launcher owns the
+The `RaynexNS2Connection` helper bundled next to the S2Arm launcher owns the
 CoreBluetooth connection. The game receives input over a private Unix-domain socket, so the
 launcher and game never compete for the same physical controller link. This
 does not create a virtual device or synthesize keyboard events. The shared
@@ -83,10 +83,10 @@ controller helper's Bluetooth request to the launcher. Omitting the launcher's
 key terminates the helper instead of showing the consent prompt.
 
 `launchers/macos/build_app.py` builds the helper with
-`make S2A_MAC_FRONTEND=1 build/S2ArmNS2Connection`, copies it into
+`make S2A_MAC_FRONTEND=1 build/RaynexNS2Connection`, copies it into
 `Contents/MacOS`, and adds `NSBluetoothAlwaysUsageDescription` to the launcher.
 Prepared games get the same key from `pack/jobs/build.py`. During launcher
-development, the helper is also found at `build/S2ArmNS2Connection`.
+development, the helper is also found at `build/RaynexNS2Connection`.
 
 ## Verification
 

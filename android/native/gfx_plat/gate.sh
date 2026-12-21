@@ -2,7 +2,7 @@
 # 门禁路由：android/ graphics/nvn/replay/ graphics/nvn/gfx/nvn/nvn_backend.h graphics/nvn/gfx/nvn/nvn_obj.h graphics/nvn/gfx/nvn/nvn2_cmd.h docs/直连_Vulkan回放接线表.tsv
 # 门禁本机：* 交叉链接要 CMake + ninja + NDK 29.0.14206865；门禁机没有 CMake
 # 安卓新图形层（docs/设计_Vulkan回放层重搭.md）的门禁钩子。两步：先核资源文件没有重复的键（见下），再是
-#   新层取值（S2ARM_ANDROID_VK_BACKEND=nvk）用 NDK 交叉编译并链接出 libs2arm_android.so（诊断模式：不要 C# 服务层与编解码库；
+#   新层取值（S2ARM_ANDROID_VK_BACKEND=nvk）用 NDK 交叉编译并链接出 libraynex_android.so（诊断模式：不要 C# 服务层与编解码库；
 #   链接不许有未定义符号），再核构建清单里旧回放与绘制源 0 个。证明：新层的源在安卓上能编能链，旧层没被带回来。
 # 11-11 本机实测 2 秒（111 个目标文件，不走编译缓存）。
 # 不在这里的（都已经有自己的入口，不重复）：
@@ -49,7 +49,7 @@ trap 'rm -rf "$out"' EXIT
   || { tail -20 "$out/configure.log"; echo "【红】安卓门禁：新层取值的 CMake 配置失败"; exit 1; }
 # 失败时先原样打构建日志末尾 40 行：编译器被信号杀掉、或报错里不带下面这几个词时，只看过滤结果什么原因都看不到
 #   （12-02 门禁 004ba77dd0924086：platform.c 编译失败，日志里只有「FAILED」和 clang 命令行）；再打过滤出的报错行与退出码。
-rc=0; "$cm" --build "$out" --target s2arm_android > "$out/build.log" 2>&1 || rc=$?
+rc=0; "$cm" --build "$out" --target raynex_android > "$out/build.log" 2>&1 || rc=$?
 if [ "$rc" -ne 0 ]; then
   echo "----- build.log 末尾 40 行 -----"; tail -40 "$out/build.log"
   echo "----- 其中的报错行（error / undefined symbol / FAILED，前 20 行）-----"; grep -E 'error|undefined symbol|FAILED' "$out/build.log" | head -20 || true
@@ -58,7 +58,7 @@ if [ "$rc" -ne 0 ]; then
   dmesg 2> /dev/null | tail -5 | sed 's/^/[dmesg] /' || true
   echo "【红】安卓门禁：新层取值编译或链接失败（构建退出码 ${rc}；原因见上面的日志末尾与报错行）"; exit 1
 fi
-[ -s "$out/libs2arm_android.so" ] || { echo "【红】安卓门禁：构建报成功但没有 libs2arm_android.so"; exit 1; }
+[ -s "$out/libraynex_android.so" ] || { echo "【红】安卓门禁：构建报成功但没有 libraynex_android.so"; exit 1; }
 objs=$(ninja -C "$out" -t targets all | grep -c '\.o: ' || true)
 old=$(ninja -C "$out" -t targets all | grep '\.o: ' | grep -E "$OLD_SOURCES" || true)
 [ "$objs" -ge 50 ] || { echo "【红】安卓门禁：构建清单只有 ${objs} 个目标文件，清单没读对（期望 ≥50）"; exit 1; }

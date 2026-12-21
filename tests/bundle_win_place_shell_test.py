@@ -16,7 +16,7 @@ def shell(d, sid):
 
 class Place(unittest.TestCase):
     def setUp(self):
-        self.t = Path(tempfile.mkdtemp()); self.target = self.t / "S2Arm"; (self.target / "Engine").mkdir(parents=True)
+        self.t = Path(tempfile.mkdtemp()); self.target = self.t / "Raynex"; (self.target / "Engine").mkdir(parents=True)
         (self.target / "Engine/engine.json").write_text("{}")
 
     def test_place(self):

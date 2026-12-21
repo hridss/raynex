@@ -40,11 +40,11 @@ class BuildTests(JobCase):
             "tools/mac_chain_check.py": "raise SystemExit(0)\n",
             "tools/mac_save.sh": "mac_save_prep() { :; }\n",
             "tools/phys_footprint.py": "print('0 0')\n",
-            "build/s2arm-host": "#!/bin/sh\nprintf '%s\\n' \"${S2A_IPHONE_VA-unset}\"\n",
+            "build/raynex-host": "#!/bin/sh\nprintf '%s\\n' \"${S2A_IPHONE_VA-unset}\"\n",
         }
         for name, content in fixtures.items():
             (repo / name).write_text(content)
-        (repo / "build/s2arm-host").chmod(0o755)
+        (repo / "build/raynex-host").chmod(0o755)
         for override in (None, "0", "1"):
             with self.subTest(override=override):
                 env = dict(PATH=os.defpath, HOME=str(repo / "home"),
@@ -185,7 +185,7 @@ class BuildTests(JobCase):
         # #994：宿主包编进默认图标（与启动器 App 同一原图、同一配方 launchers/macos/make_icns.sh），
         #   没有游戏封面时 Dock / Cmd+Tab 回退到它；更早的引擎快照没有配方 / 原图 → 不写、返回 False，照旧不挡编宿主
         import build
-        app = self.root / "S2ArmGame.app"
+        app = self.root / "RaynexGame.app"
         env = {}
         if sys.platform != "darwin":
             # 配方只用 macOS 自带的 sips / iconutil（宿主包只在 Mac 上编）；别的系统上换成桩，测的是作业层接线（调配方、写进 Resources、旧快照不写），

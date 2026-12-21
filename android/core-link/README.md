@@ -2,7 +2,7 @@
 
 > 合流说明（2026-10-28）：本页合并双方已有说明与原验证记录；相关源码冲突尚待解决，原记录不代表本次候选重新通过。进度见 合并分析 §13。
 
-当前 Android `s2arm_android` 是诊断宿主。`S2A_CS_SERVICES=static` 把 NativeAOT
+当前 Android `raynex_android` 是诊断宿主。`S2A_CS_SERVICES=static` 把 NativeAOT
 服务组成链接进同一库；基础服务导入仍由 `native/s2a_native_stub.c` 接住，
 纹理数组复用诊断所需的 `s2a_alt_phase` 则来自共享 `runtime/src/alt.c` 的真实实现。
 模块映射检查、C# 运行时自测、存在 `S2A_Init` 导出均不表示 `S2A_Init` 执行成功，
@@ -34,9 +34,9 @@ python3 android/core-link/link_symbols.py [--mode diagnostic|game|all] \
   链接输入里有它时由 `CodecArchives.cmake` 的 `s2a_android_codec_force_shims` 加 `-u s2a_av1_open` 强制取入。
   `NativeLibrary.GetExport/TryGetExport` 是运行时查找，不是静态链接判据，报告里只计数。
 - 有 NDK 29 + CMake 时，再生成一个只含引用（和 C# 导出占位）的探针 C 文件，把
-  生产原生源清单链成 `libs2arm_android.so`，用 `ld.lld -z defs` 的 undefined symbol
+  生产原生源清单链成 `libraynex_android.so`，用 `ld.lld -z defs` 的 undefined symbol
   作为最终判据；无 NDK 时明确打印“仅符号核对：未找到 Android NDK…”，不冒充已经
-  链过或出过 APK。对于 `s2arm_android` 的 libavc 入口，探针同时链接
+  链过或出过 APK。对于 `raynex_android` 的 libavc 入口，探针同时链接
   `codecs/build.sh --avc-only` 从固定离线源码生成的真实归档；可设
   `S2A_Q19_AVC_ARCHIVE` 指定已有归档，否则按 `S2A_BUILD_CACHE` / `S2A_AVC_ARCHIVE`
   寻找本地固定源码并离线构建；缓存默认为 `$HOME/.cache/raynex-build`，显式
@@ -94,7 +94,7 @@ Static NativeAOT 构建在最终库链接后自动执行 `audit.py`，生成构�
 ```sh
 python3 android/core-link/audit.py \
   --archive build/android-cs/static/libs2a_cs.a \
-  --library <CMake构建目录>/libs2arm_android.so \
+  --library <CMake构建目录>/libraynex_android.so \
   --source-list <CMake构建目录>/core-link-Release.sources \
   --source-root android \
   --consumer-root services/S2A.Services \

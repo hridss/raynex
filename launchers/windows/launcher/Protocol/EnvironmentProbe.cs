@@ -22,7 +22,7 @@ public sealed record LauncherPaths(string Engine, string Runtime, string Shell)
 
 public sealed record ProbeOutput(int ExitCode, string StandardOutput, string StandardError);
 
-/// <summary>S2Arm.exe 旁边没有 Engine / Runtime\raynex_env.cmd（没完整解压、或被杀毒软件删了）：所有作业都起不来。
+/// <summary>Raynex.exe 旁边没有 Engine / Runtime\raynex_env.cmd（没完整解压、或被杀毒软件删了）：所有作业都起不来。
 /// 单独一个类型，界面据此给「要先解压」那句，不把英文原文甩给玩家（#2591：添加游戏页红字是这句英文，诊断包也传不了）</summary>
 public sealed class BundleIncompleteException() : DirectoryNotFoundException("Configured engine/runtime or raynex_env.cmd is missing.");
 
@@ -40,7 +40,7 @@ public static class EnvironmentProbe
             : "/bin/sh")
         {
             WorkingDirectory = paths.Engine, UseShellExecute = false, CreateNoWindow = true,
-            // stdin is a pipe the launcher closes at once (EOF), never inherited: S2Arm.exe is a GUI process whose own stdin handle
+            // stdin is a pipe the launcher closes at once (EOF), never inherited: Raynex.exe is a GUI process whose own stdin handle
             // is invalid, and Python in the job hands that to every child it spawns → subprocess fails "[WinError 6] invalid handle"
             // (Windows build machine 11-07: merge_extract.py cp, step 4 of the iPhone export). Callers start the process with StartProcess.
             RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true,
@@ -70,7 +70,7 @@ public static class EnvironmentProbe
             ? "/d /v:off /s /c \"\"%S2A_UI_RUNTIME%\\raynex_env.cmd\" && cd /d \"%S2A_UI_ENGINE%\" && " + windowsBody + "\""
             : "-c \". \\\"$S2A_UI_RUNTIME/raynex_env.sh\\\" && cd \\\"$S2A_UI_ENGINE\\\" && " + linuxBody + "\"";
 
-    /// <summary>引擎或运行时不在：通常是在压缩包里直接打开了 S2Arm.exe，系统只解出了这一个文件。</summary>
+    /// <summary>引擎或运行时不在：通常是在压缩包里直接打开了 Raynex.exe，系统只解出了这一个文件。</summary>
     public static bool BundleIncomplete(LauncherPaths paths) =>
         !Directory.Exists(Path.GetFullPath(paths.Engine)) || !File.Exists(Path.Combine(Path.GetFullPath(paths.Runtime), EnvScript));
 

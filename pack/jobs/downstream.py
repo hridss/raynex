@@ -225,7 +225,7 @@ def chosen(c, gid):
 
 def requested(c, game):
     """这一单走不走下游：请求带 scheme 键就按它（"" = 原版）；不带就按玩家在确认页记下的选择（这款文件夹 downstream.json）。
-    这样各个前端（两版 Mac 启动器、出包编排的子作业、s2armctl）只管弹确认页记选择，出包 / 装机请求不用各自加字段。→ 方案或 None（原版）"""
+    这样各个前端（两版 Mac 启动器、出包编排的子作业、raynexctl）只管弹确认页记选择，出包 / 装机请求不用各自加字段。→ 方案或 None（原版）"""
     if "scheme" in c.r:
         want = c.r.get("scheme") or ""
     else:

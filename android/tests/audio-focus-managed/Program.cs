@@ -7,13 +7,13 @@ using S2A.Audio.AAudio;
 
 static class Program
 {
-    [DllImport("s2arm_android")] private static extern void s2a_aaudio_set_output_allowed(int allowed);
-    [DllImport("s2arm_android")] private static extern int test_emit_frame();
+    [DllImport("raynex_android")] private static extern void s2a_aaudio_set_output_allowed(int allowed);
+    [DllImport("raynex_android")] private static extern int test_emit_frame();
     static int Main(string[] args)
     {
         string path = args[0];
         IntPtr Resolve(string name, Assembly _, DllImportSearchPath? __) =>
-            name == "s2arm_android" ? NativeLibrary.Load(path) : IntPtr.Zero;
+            name == "raynex_android" ? NativeLibrary.Load(path) : IntPtr.Zero;
         NativeLibrary.SetDllImportResolver(typeof(AAudioSink).Assembly, Resolve);
         NativeLibrary.SetDllImportResolver(typeof(Program).Assembly, Resolve);
         using var driver = new AAudioHardwareDeviceDriver();

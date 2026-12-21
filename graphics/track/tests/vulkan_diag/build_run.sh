@@ -17,6 +17,6 @@ RUNTIME="$ROOT/graphics/vulkan/runtime/tests/Runtime.Tests.csproj"
 dotnet restore "$RUNTIME" --configfile "$OUT/NuGet.Config" --artifacts-path "$OUT/runtime-art" -p:NuGetAudit=false >> "$OUT/build.log" 2>&1
 dotnet build "$RUNTIME" -c Release --no-restore --artifacts-path "$OUT/runtime-art" >> "$OUT/build.log" 2>&1
 RUNTIME_BIN="$OUT/runtime-art/bin/Runtime.Tests/release"
-# APK 资产边界的替身 libs2arm_android 由 Runtime.Tests.csproj 构建时从 asset_fixture.c 生成（缺省 -2 = 资产不存在，带 s2a_test_asset_result）；
+# APK 资产边界的替身 libraynex_android 由 Runtime.Tests.csproj 构建时从 asset_fixture.c 生成（缺省 -2 = 资产不存在，带 s2a_test_asset_result）；
 #   这里不再另编一份覆盖它（10-30：旧替身 missing_asset.c 没有 s2a_test_asset_result，覆盖后 ShaderPackFallbackChecks 抛 EntryPointNotFound → SIGABRT 134）
 dotnet "$RUNTIME_BIN/Runtime.Tests.dll"

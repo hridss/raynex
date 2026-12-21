@@ -1,7 +1,7 @@
 # S2Arm 顶层构建入口。各目录在自己的 <目录>/build.mk 里往下列变量追加，顶层不写任何目录的细节：
 #   HOST_SRCS   进 Mac 宿主 / iOS App 的源文件        HOST_LIBS  链接参数
 #   TEST_TARGETS  `make test` 要跑的目标（每个目标自己编、自己跑、失败即非 0）
-# 常用：make host（Mac 宿主 build/s2arm-host）、make test（全部单测）
+# 常用：make host（Mac 宿主 build/raynex-host）、make test（全部单测）
 # 统一工具链（tools/toolchain.env）：配方里的 clang / xcrun 都跟它走；$(shell xcrun …) 处显式带 DEVELOPER_DIR=$(DEVELOPER_DIR)（make 3.81 的 $(shell) 不继承 export）
 # Xcode 按用户机器（10-25，不写死版本）：指定 S2A_DEVELOPER_DIR > 环境里的 DEVELOPER_DIR（tools/toolchain.sh 解析后导出）> tools/toolchain.sh 当场解析（缺省装着的最新 Xcode，11-07 Duo 定因）> xcode-select；
 #   先在 include 之前记下环境值——toolchain.env 里那行不当缺省（make 里文件内赋值会盖过环境变量）。赋值行不带行尾注释：注释前的空格会进值
@@ -82,10 +82,10 @@ endif
 HOST_CFG     := S2A_CS=$(S2A_CS) S2A_PGO_GEN=$(S2A_PGO_GEN) S2A_DAV1D=$(S2A_DAV1D_EFF) S2A_VPX=$(S2A_VPX_EFF) S2A_MAC_FRONTEND=$(S2A_MAC_FRONTEND) CC=$(CC) CFLAGS=$(CFLAGS)
 HOST_CFG_STAMP := $(BUILD)/.host_cfg
 $(shell mkdir -p "$(BUILD)"; [ "$$(cat "$(HOST_CFG_STAMP)" 2>/dev/null)" = '$(HOST_CFG)' ] || printf '%s' '$(HOST_CFG)' > "$(HOST_CFG_STAMP)")
-$(BUILD)/s2arm-host: $(HOST_SRCS) $(wildcard $(addsuffix *.h,$(sort $(dir $(HOST_SRCS)))) runtime/include/*.h) $(HOST_CFG_STAMP) Makefile $(wildcard */build.mk)
+$(BUILD)/raynex-host: $(HOST_SRCS) $(wildcard $(addsuffix *.h,$(sort $(dir $(HOST_SRCS)))) runtime/include/*.h) $(HOST_CFG_STAMP) Makefile $(wildcard */build.mk)
 
 .PHONY: host test clean
-host: $(BUILD)/s2arm-host
+host: $(BUILD)/raynex-host
 test: $(TEST_TARGETS)
 	@echo "全部单测通过（$(words $(TEST_TARGETS)) 组）"
 clean:

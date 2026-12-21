@@ -7,7 +7,7 @@ using S2Arm.Launcher.Protocol;
 
 namespace S2Arm.Launcher;
 
-// 给玩家的 AI 用的本机控制口命令表（协议同 Mac S2ArmControl.swift，客户端同一份 s2armctl）：每个命令调界面按钮背后的同一个方法，屏幕上照常显示；
+// 给玩家的 AI 用的本机控制口命令表（协议同 Mac S2ArmControl.swift，客户端同一份 raynexctl）：每个命令调界面按钮背后的同一个方法，屏幕上照常显示；
 // 选文件的对话框改成直接给路径。Windows 只出 iPhone / iPad 包，Mac 专属命令（prepare、launch、选机型）明确回 409。
 public sealed partial class EnvironmentWindow
 {
@@ -131,7 +131,7 @@ public sealed partial class EnvironmentWindow
         if (ExportStops(game)) return ControlReply.Bad(ExportBlocker(game) ?? "这款现在出不了（出包页看原因）", 409);   // 原先拦下却没原因时照回 ok、什么也没起（#3081）
         var started = exportStartSignal = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         StartPack(game, spaceOverride);
-        // 等出包作业真起来再回（#3081：原先调完 StartPack 就回 ok，作业在后台起不来——游戏库没连上、请求被拒——只记在出包页，s2armctl 拿到 ok 却什么都没出；
+        // 等出包作业真起来再回（#3081：原先调完 StartPack 就回 ok，作业在后台起不来——游戏库没连上、请求被拒——只记在出包页，raynexctl 拿到 ok 却什么都没出；
         //   同 /batch 等批次建成，审计 P1-166）。排在别的出包后面：回 queued；作业发出第一条事件 = 起来了；第一步前就结束 = 没起来，回 409 带原因
         if (exportQueue.Any(q => q.Game.Id == game.Id)) { exportStartSignal = null; return ControlReply.Json(new Dictionary<string, object?> { ["ok"] = true, ["queued"] = true }); }
         if (await Task.WhenAny(started.Task, Task.Delay(TimeSpan.FromSeconds(30))) != started.Task)
@@ -194,7 +194,7 @@ public sealed partial class EnvironmentWindow
             case ("POST", "/ipa"):
                 if (!await ControlConnected()) return ControlReply.Bad(LibraryNotReady(), 409);
                 return ControlGame(r) is { } ipaGame ? await ControlExport(ipaGame, r.Flag("spaceOverride")) : NoGame;
-            case ("POST", "/update-game"):   // #2875：同游戏库详情区「更新这款」，可一次给几款（s2armctl update <游戏号…>）；只在电脑上做、不要设备。
+            case ("POST", "/update-game"):   // #2875：同游戏库详情区「更新这款」，可一次给几款（raynexctl update <游戏号…>）；只在电脑上做、不要设备。
             {                                 //   各款按按钮同一判据：没出过 iPhone 包 / 无需更新 / 已在更新 / 按钮置灰的跳过并写原因；作业层同库一单一单做（后点的排队）
                 if (r.Strings("gameIds") is not { Length: > 0 } ids) return ControlReply.Bad("缺 gameIds：要更新的游戏号列表");
                 var started = new List<string>(); var skipped = new Dictionary<string, object?>();
@@ -243,7 +243,7 @@ public sealed partial class EnvironmentWindow
                 var skipped = batchDraft.Where(row => row.Problem is not null)
                     .Select(row => new Dictionary<string, object?> { ["gameId"] = row.Id, ["reason"] = row.Problem }).ToList();
                 if (batchDraft.All(row => row.Problem is not null)) { batchControlPlatforms = null; return ControlReply.Json(new Dictionary<string, object?> { ["ok"] = false, ["skipped"] = skipped }, 409); }
-                // 等批次真建成、编排作业起了再回 ok（审计 P1-166：原先先回 ok、后台才建，建失败时 s2armctl batch 空等或按上一批退出；同 Mac createBatch）
+                // 等批次真建成、编排作业起了再回 ok（审计 P1-166：原先先回 ok、后台才建，建失败时 raynexctl batch 空等或按上一批退出；同 Mac createBatch）
                 if (!await StartBatchAsync())
                     return ControlReply.Json(new Dictionary<string, object?> { ["ok"] = false, ["error"] = batchError.Length > 0 ? batchError : "批次没建成", ["skipped"] = skipped }, 409);
                 return ControlReply.Json(new Dictionary<string, object?> { ["ok"] = true, ["skipped"] = skipped });
@@ -255,7 +255,7 @@ public sealed partial class EnvironmentWindow
                     case "ios" or "iphone" or "ipad" when OperatingSystem.IsLinux(): return MacOnly("iPhone / iPad 出包");
                     case "ios" or "iphone" or "ipad": return ControlGame(r) is { } buildGame ? await ControlExport(buildGame, r.Flag("spaceOverride")) : NoGame;
                     case "mac" or "macos": return MacOnly("Mac 版导出");
-                    case "android":   // 开关缺省开；只有作业层 androidDevices 明说关（S2A_ANDROID_EXPORT=0）才 409，探测失败不算关：serial = 出好装到哪台（s2armctl build <gid> android --serial）
+                    case "android":   // 开关缺省开；只有作业层 androidDevices 明说关（S2A_ANDROID_EXPORT=0）才 409，探测失败不算关：serial = 出好装到哪台（raynexctl build <gid> android --serial）
                         if (!androidEnabled) await LoadAndroidPhonesAsync();
                         if (!androidEnabled) return ControlReply.Json(new Dictionary<string, object?> { ["error"] = "即将上线，敬请期待", ["comingSoon"] = true }, 409);
                         if (ControlGame(r) is not { } androidGame) return NoGame;
@@ -306,7 +306,7 @@ public sealed partial class EnvironmentWindow
             }
             case ("POST", "/diagnostics"):
             {
-                if (r.Text("action") == "pull") return ControlReply.Bad($"{HostName} 版不能拉回 iPhone 诊断：装机日志用 s2armctl logs 读", 409);
+                if (r.Text("action") == "pull") return ControlReply.Bad($"{HostName} 版不能拉回 iPhone 诊断：装机日志用 raynexctl logs 读", 409);
                 if (r.Text("action") != "export" || r.Text("path") is not { Length: > 0 } output) return ControlReply.Bad("action 要 export，并带 path");
                 if (ControlBusy) return Busy();
                 if (!await ControlConnected()) return ControlReply.Bad(LibraryNotReady(), 409);
@@ -352,7 +352,7 @@ public sealed partial class EnvironmentWindow
             }
             case ("POST", "/update-phone"):   // 更新 iPhone 上的 S2Arm（v0.3.0，同 Mac 控制口 / 游戏库顶栏按钮，InstallModePage.cs）
                 return ControlUpdatePhone(r);
-            case ("POST", "/restore-iphone"):   // s2armctl restore-iphone：装回上一版手机 S2Arm（同 Mac 控制口）
+            case ("POST", "/restore-iphone"):   // raynexctl restore-iphone：装回上一版手机 S2Arm（同 Mac 控制口）
             {
                 if (ControlGame(r) is not { } game) return NoGame;
                 if (ControlBusy) return Busy();

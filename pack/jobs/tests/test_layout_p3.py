@@ -222,10 +222,10 @@ class RelocateDefaultTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         base = Path(self.tmp.name).resolve()
-        self.private = base / "Application Support" / "S2Arm"
+        self.private = base / "Application Support" / "Raynex"
         self.old = self.private / "游戏库"
-        self.target = base / "home" / "S2Arm"
-        self.ext = base / "external-drive" / "S2Arm"   # 第二个存放位置（没连上）：路径原样不动
+        self.target = base / "home" / "Raynex"
+        self.ext = base / "external-drive" / "Raynex"   # 第二个存放位置（没连上）：路径原样不动
         self.target.parent.mkdir(parents=True)
         touch(self.old / ".s2arm-library.json", json.dumps(dict(schema=1, id="lib")))
         touch(self.old / "games" / "G" / "saves" / "s.dat", "save")

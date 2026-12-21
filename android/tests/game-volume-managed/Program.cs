@@ -13,8 +13,8 @@ using S2A.Audio.AAudio;
 
 static unsafe class Program
 {
-    [DllImport("s2arm_android")] private static extern int test_pull(void* audio, int frames);
-    [DllImport("s2arm_android")] private static extern void S2A_AudioSetVolume(int percent);
+    [DllImport("raynex_android")] private static extern int test_pull(void* audio, int frames);
+    [DllImport("raynex_android")] private static extern void S2A_AudioSetVolume(int percent);
 
     static readonly short[] I16 = { 1000, -1000, 2000, -2000, 32767, -32768, 7, -7 };
     static readonly float[] F32 = { 0.5f, -0.5f, 1f, -1f, 0.25f, -0.25f, 0.1f, -0.1f };
@@ -57,7 +57,7 @@ static unsafe class Program
     static int Main(string[] args)
     {
         string path = args[0], mode = args[1];
-        IntPtr Resolve(string name, Assembly _, DllImportSearchPath? __) => name == "s2arm_android" ? NativeLibrary.Load(path) : IntPtr.Zero;
+        IntPtr Resolve(string name, Assembly _, DllImportSearchPath? __) => name == "raynex_android" ? NativeLibrary.Load(path) : IntPtr.Zero;
         NativeLibrary.SetDllImportResolver(typeof(AAudioSink).Assembly, Resolve);
         NativeLibrary.SetDllImportResolver(typeof(Program).Assembly, Resolve);
         foreach (SampleFormat format in new[] { SampleFormat.PcmInt16, SampleFormat.PcmFloat })

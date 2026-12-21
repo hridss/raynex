@@ -14,14 +14,14 @@ import host_update
 DUMP = """\
 --------------------------------------------------------------------------------
 bundle id:                  Contents/Info.plist (0x1a20)
-path:                       /srv/Game Disk/S2Arm/hosts/mac/cff558f9c04b/S2ArmGame.app (0x1a20)
+path:                       /srv/Game Disk/S2Arm/hosts/mac/cff558f9c04b/RaynexGame.app (0x1a20)
 name:                       S2Arm Game
 --------------------------------------------------------------------------------
-path:                       /srv/Game Disk/Application Support/Raynex/游戏库/games/0100AAAA00000000/releases/ab12/S2ArmGame.app (0x1a2c)
+path:                       /srv/Game Disk/Application Support/Raynex/游戏库/games/0100AAAA00000000/releases/ab12/RaynexGame.app (0x1a2c)
 --------------------------------------------------------------------------------
 path:                       /Applications/Raynex.app (0x0100)
 --------------------------------------------------------------------------------
-path:                       /srv/Game Disk/S2Arm/hosts/mac/cff558f9c04b/S2ArmGame.app (0x1b00)
+path:                       /srv/Game Disk/S2Arm/hosts/mac/cff558f9c04b/RaynexGame.app (0x1b00)
 --------------------------------------------------------------------------------
 path:                       /Applications/Other Game.app (0x0200)
 """
@@ -40,7 +40,7 @@ class ForgetRegistrations(unittest.TestCase):
             host_update.forget_registrations(str(fake), wait=True)
             calls = sorted((d / "calls.txt").read_text(encoding="utf-8").splitlines())
         self.assertEqual(calls, sorted([
-            "-u /srv/Game Disk/S2Arm/hosts/mac/cff558f9c04b/S2ArmGame.app",
+            "-u /srv/Game Disk/S2Arm/hosts/mac/cff558f9c04b/RaynexGame.app",
             "-u /srv/Game Disk/Application Support/Raynex/游戏库/games/0100AAAA00000000/releases/ab12/RaynexGame.app",
         ]))
 
@@ -55,7 +55,7 @@ class ForgetRegistrations(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             mark = Path(d) / "called"
             fake = self.fake_lsregister(d, f'touch "{mark}"\n')
-            app = Path(d) / "S2ArmGame.app"; (app / "Contents/MacOS").mkdir(parents=True)
+            app = Path(d) / "RaynexGame.app"; (app / "Contents/MacOS").mkdir(parents=True)
             self.assertIsNone(host_update.forget_registrations(fake, wait=True, app=app))
             self.assertFalse(mark.exists())
             (app / "Contents/Info.plist").write_text("<plist/>")

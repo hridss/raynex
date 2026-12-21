@@ -120,7 +120,7 @@ static void preflight_decode_span(void) {
 }
 
 int main(int argc, char **argv) {
-    if (argc < 2) die("用法：s2arm-host <模块目录> [模块名…] [-- 游戏参数…]");
+    if (argc < 2) die("用法：raynex-host <模块目录> [模块名…] [-- 游戏参数…]");
     const char *dir = argv[1];
     int n = 0, i = 2;
     const char **names = calloc((size_t)argc + 12, sizeof *names);

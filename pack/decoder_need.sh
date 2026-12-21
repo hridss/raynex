@@ -1,4 +1,4 @@
-# 抽取要不要游戏自带的解码器（Oodle / LZ5：在 Mac 宿主的工具模式里跑游戏自己的解压代码，要 build/s2arm-host 与改写后的模块 main.fixups.tsv，
+# 抽取要不要游戏自带的解码器（Oodle / LZ5：在 Mac 宿主的工具模式里跑游戏自己的解压代码，要 build/raynex-host 与改写后的模块 main.fixups.tsv，
 #   见 translator/uepak.py oodle_host_find）。RomFS 里有下面任一种容器就要：
 #   Unreal 包 .pak / .pkz / .utoc；id Tech 资源包 .resources（DOOM Eternal 的 gameresources*.resources 条目 Oodle 压缩，graphics/tools/shbake/idtech_idcl.py）。
 #   Game Freak Trinity 包 .trpfs（0100F43008C44000 的 arc/data.trpfs：Oodle Mermaid，translator/shader_split.py trinity_shaders）。

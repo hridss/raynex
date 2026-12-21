@@ -1032,7 +1032,7 @@ The preview pulled from the device passes the schema check.
 ## Development runtime library (debuggable builds only)
 
 For a C/C++ or C# change the inner loop does not need a new APK: a debuggable
-package can run a replacement `libs2arm_android.so` pushed into its private
+package can run a replacement `libraynex_android.so` pushed into its private
 files, **for one launch that names it**. The APK and its SHA-256 stay as they
 are; the replacement is bound to that exact installed APK.
 
@@ -1041,7 +1041,7 @@ are; the replacement is bound to that exact installed APK.
   (one Info line says unused replacements are present). A cold home-screen launch never
   uses a replacement. Tapping the icon while a development session is still running
   only brings that task to the front (no new intent), so that session keeps running.
-- **Layout**: `files/dev-runtime/<sha256>/libs2arm_android.so` and
+- **Layout**: `files/dev-runtime/<sha256>/libraynex_android.so` and
   `files/dev-runtime/<sha256>/dev-runtime.json` (both 0444, the directory 0555):
   `libSha256`, `baseApkSha256`, `sourceCommit` (40 hex), `dirty` (boolean),
   `diffSha256`, `ilcConfig` (`Release`/`Debug`), `aotHost` (`linux-arm64`/`linux-x64`).
@@ -1064,7 +1064,7 @@ are; the replacement is bound to that exact installed APK.
     both be alive. If procfs is unavailable or its status cannot be checked, copies are kept.
     Re-entering `onCreate` with the same selection reuses the verified library;
   - every ELF LOAD segment is 16 KB aligned (`verify-apk.py`'s rule) and `DT_SONAME` is
-    `libs2arm_android.so`, so a lookup by name (the diagnostic self-test,
+    `libraynex_android.so`, so a lookup by name (the diagnostic self-test,
     `cs/aot/AndroidSelfTest.cs`) finds this library and never loads the APK's copy too.
   Any failure refuses the start: the red "Startup failed: runtime library rejected: …"
   panel, logcat `E S2Arm Runtime library load failed`. The APK's library is **not** loaded
@@ -1100,7 +1100,7 @@ are; the replacement is bound to that exact installed APK.
     `s2arm.release_stall_ms`, `s2arm.stop_stall_ms`, `s2arm.request_stop`). It steers the
     running session whatever library it runs.
 - **Own handle**: the APK's library keeps its soname lookup
-  (`dlopen("libs2arm_android.so", RTLD_NOLOAD)`) for the providers' `native_owner` and the
+  (`dlopen("libraynex_android.so", RTLD_NOLOAD)`) for the providers' `native_owner` and the
   diagnostic RTLD_GLOBAL promotion. A replacement, loaded from another file, takes the handle
   by its `dladdr` path (`RTLD_NOLOAD`), so a second copy is never loaded.
 - **Labelled everywhere**:
@@ -1168,7 +1168,7 @@ Microsoft's release metadata. It then publishes NativeAOT shared libraries for
     that runtime instead of the probe's.
   - `S2ARM_ANDROID_CS_SERVICES=static`: the **single-library build**, as on iOS.
     A NativeAOT static library plus the runtime pieces the SDK lists (written to
-    `build/android-cs/static/link.txt`) link into `libs2arm_android.so`, with
+    `build/android-cs/static/link.txt`) link into `libraynex_android.so`, with
     `s2a_native` bound at link time (`DirectPInvoke`). Until the native core runs
     on Android, `native/s2a_native_stub.c` provides the 20 imported functions,
     with signatures from `runtime/include/s2a_native.h`.
@@ -1205,7 +1205,7 @@ Measured on the Redmi K50 Ultra (Android 15), 2026-10-22:
 | .NET crypto | `RandomNumberGenerator`, SHA-256 and AES go through .NET's OpenSSL shim. Without a bundled OpenSSL the shim calls `abort()` (process killed, not an exception). With `openssl/build.sh`'s OpenSSL 3.5.9, all three return the known answers |
 | Main-program symbol lookup | `NativeLibrary.GetMainProgramHandle()` does not see exports of app libraries, even after `RTLD_GLOBAL` |
 | `SIGRTMIN` | With `s2a_android_runtime_signals_prepare` first, .NET's GC hijack signal inherits `SA_ONSTACK` |
-| Single library (APK size) | 39.8 MB APK; one `libs2arm_android.so` of 36.9 MB |
+| Single library (APK size) | 39.8 MB APK; one `libraynex_android.so` of 36.9 MB |
 | Single library (linking) | Depends only on public NDK libraries; exports only the host's own 63 symbols |
 | Single library (startup) | Loads in 2–3 ms; runtime start plus first call 11 ms (+14 MiB) |
 | Single library (calls) | C# → C calls through `DirectPInvoke` return values and pass strings |
@@ -1252,15 +1252,15 @@ Packaged in the APK, in the same form as the root README's
 | Dependency | Version | License | Use |
 |---|---|---|---|
 | [OpenSSL](https://www.openssl.org) | 3.5.9 (`openssl-3.5.9.tar.gz`, sha256 `603f5602e2eef00d77fbd429d34dcd5822bb301757a1bc9cdb24c670f1eb859a`; the GitHub release and openssl.org agree) | Apache-2.0 | `libssl.so` / `libcrypto.so` for .NET's crypto on Android, which aborts the process without a loadable libssl. Built by `openssl/build.sh` with the NDK (`android-arm64`, API 34) from the pinned source, not stored in the repository |
-| [.NET runtime](https://github.com/dotnet/runtime) (NativeAOT runtime pack `linux-bionic-arm64`) | 10.0.14 (SDK 10.0.403, `compat/tree/global.json`) | MIT (third-party components such as LLVM libunwind under the notices in that package) | The C# service layer's runtime, linked from nuget.org's runtime pack by `cs/build.sh`, either into its own `.so` or into `libs2arm_android.so` (single-library build) |
-| [libopus](https://opus-codec.org) | 1.6.1 (pin and options from `services/opus/build.sh`) | BSD-3-Clause (with patent license notices) | Horizon's hardware Opus decoder (hwopus), linked into `libs2arm_android.so` by the single-library build. Built by `codecs/build.sh` with the NDK, not stored in the repository |
-| [libvpx](https://chromium.googlesource.com/webm/libvpx) | 1.17.0 (pin and options from `services/vpx/build.sh`; VP8 and VP9 decoders, with S2Arm's NVDEC hook patch `services/vpx/patches/`) | BSD-3-Clause plus patent grant (`PATENTS`) | Nvdec's VP8 video, and Nvdec's VP9 video by default (NVDEC jobs through the hook; the managed decoder takes any job libvpx cannot represent exactly; `S2A_NVDEC_VP9=managed` in debuggable builds turns it off), linked into `libs2arm_android.so` by the single-library build. Built by `codecs/build.sh` with the NDK, not stored in the repository |
-| [dav1d](https://code.videolan.org/videolan/dav1d) | 1.5.4 (pin and options from `services/dav1d/build.sh`; 8 / 16-bit, arm64 assembly) | BSD-2-Clause (`assets/licenses/dav1d-COPYING.txt`) | AV1 software decoding for the direct-mode video decoder (`graphics/nvn/gfx/nvn/nvn2_codec.c`, shim `services/dav1d/s2a_av1.c`), linked into `libs2arm_android.so` by the single-library build; CMake forces the weakly referenced shim in with `-u s2a_av1_open` (`core-link/CodecArchives.cmake`). Built by `codecs/build.sh` (`codecs/dav1d-build.sh`, meson + ninja) with the NDK, not stored in the repository |
+| [.NET runtime](https://github.com/dotnet/runtime) (NativeAOT runtime pack `linux-bionic-arm64`) | 10.0.14 (SDK 10.0.403, `compat/tree/global.json`) | MIT (third-party components such as LLVM libunwind under the notices in that package) | The C# service layer's runtime, linked from nuget.org's runtime pack by `cs/build.sh`, either into its own `.so` or into `libraynex_android.so` (single-library build) |
+| [libopus](https://opus-codec.org) | 1.6.1 (pin and options from `services/opus/build.sh`) | BSD-3-Clause (with patent license notices) | Horizon's hardware Opus decoder (hwopus), linked into `libraynex_android.so` by the single-library build. Built by `codecs/build.sh` with the NDK, not stored in the repository |
+| [libvpx](https://chromium.googlesource.com/webm/libvpx) | 1.17.0 (pin and options from `services/vpx/build.sh`; VP8 and VP9 decoders, with S2Arm's NVDEC hook patch `services/vpx/patches/`) | BSD-3-Clause plus patent grant (`PATENTS`) | Nvdec's VP8 video, and Nvdec's VP9 video by default (NVDEC jobs through the hook; the managed decoder takes any job libvpx cannot represent exactly; `S2A_NVDEC_VP9=managed` in debuggable builds turns it off), linked into `libraynex_android.so` by the single-library build. Built by `codecs/build.sh` with the NDK, not stored in the repository |
+| [dav1d](https://code.videolan.org/videolan/dav1d) | 1.5.4 (pin and options from `services/dav1d/build.sh`; 8 / 16-bit, arm64 assembly) | BSD-2-Clause (`assets/licenses/dav1d-COPYING.txt`) | AV1 software decoding for the direct-mode video decoder (`graphics/nvn/gfx/nvn/nvn2_codec.c`, shim `services/dav1d/s2a_av1.c`), linked into `libraynex_android.so` by the single-library build; CMake forces the weakly referenced shim in with `-u s2a_av1_open` (`core-link/CodecArchives.cmake`). Built by `codecs/build.sh` (`codecs/dav1d-build.sh`, meson + ninja) with the NDK, not stored in the repository |
 
 `verify-apk.py` requires each component's license files in `assets/licenses/`
 when its marker string appears in a packaged library. Matching by content rather
 than by file name also covers what the single-library build links into
-`libs2arm_android.so`.
+`libraynex_android.so`.
 
 The Docker toolchain recipe adapted from `xbl-android` keeps its MIT terms in
 [REFERENCE-LICENSE](REFERENCE-LICENSE).
@@ -1376,7 +1376,7 @@ game compatibility.
 
 ### 运行时现场改写 NRO
 
-游戏库（`libs2arm_android.so`，game 模式）静态链入共享 C 改写器（`runtime/rewriter`，钉版 Capstone / LZ4；
+游戏库（`libraynex_android.so`，game 模式）静态链入共享 C 改写器（`runtime/rewriter`，钉版 Capstone / LZ4；
 `core-link/Runtime.cmake` 的 `s2a_android_link_rewriter`，依赖目录按 `pack/rewriter.py` 同一顺序找，构建不下载）。
 nn::ro `LoadNro` 遇到包里没有的 NRO（游戏把它藏在自有加密归档里，出包时认不出）时，ro 服务把游戏已解开、
 已核过 NRR 登记哈希的字节交 `s2a_nro_keep`，`android/native/nro_rewrite.c` 当场转 NSO（`nro_nso.c`）、改写、

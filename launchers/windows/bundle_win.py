@@ -200,7 +200,7 @@ def bundle(target, shell, tzdata, fonts, tv_shell=None):
     (target / "version.txt").write_text(match[1] + "\n", encoding="ascii")
     # 给玩家的 AI 用：控制客户端、手册（同 Mac build_app）；用随包 Python 跑，玩家不用另装
     shutil.copy2(ROOT / "launchers/macos/raynexctl.py", target / "raynexctl.py")
-    (target / "s2armctl.cmd").write_text('@"%~dp0Runtime\\python\\python.exe" -X utf8 -B -I "%~dp0raynexctl.py" %*\r\n', encoding="ascii", newline="")
+    (target / "raynexctl.cmd").write_text('@"%~dp0Runtime\\python\\python.exe" -X utf8 -B -I "%~dp0raynexctl.py" %*\r\n', encoding="ascii", newline="")
     (target / "skill/raynex-operator").mkdir(parents=True)
     shutil.copy2(ROOT / "launchers/macos/skill/raynex-operator/SKILL.md", target / "skill/raynex-operator/SKILL.md")
     size = sum(p.stat().st_size for p in target.rglob("*") if p.is_file())

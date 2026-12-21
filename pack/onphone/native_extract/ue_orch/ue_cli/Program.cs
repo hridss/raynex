@@ -158,7 +158,7 @@ sealed class MacOodleHost(string repo) : IOodleHostFactory
         string? host = env.TryGetValue("DM_OODLE_HOST", out var hv) ? hv : null;
         if (string.IsNullOrEmpty(host))
         {
-            string cand = Path.Combine(repo, "build", "s2arm-host");
+            string cand = Path.Combine(repo, "build", "raynex-host");
             host = File.Exists(cand) ? Path.GetFullPath(cand) : null;
         }
         string need = host is not null && Path.GetFileName(host).ToLowerInvariant().StartsWith("gamedec") ? Path.Combine("exefs", "main") : "main.fixups.tsv";
@@ -169,7 +169,7 @@ sealed class MacOodleHost(string repo) : IOodleHostFactory
             if (File.Exists(Path.Combine(parent, need))) mods = parent;
         }
         var why = new List<string>();
-        if (host is null) why.Add("没有 Mac 宿主：设 DM_OODLE_HOST=<build/s2arm-host>（make host 编出）");
+        if (host is null) why.Add("没有 Mac 宿主：设 DM_OODLE_HOST=<build/raynex-host>（make host 编出）");
         else if (!File.Exists(host)) why.Add($"DM_OODLE_HOST={host} 不存在");
         if (string.IsNullOrEmpty(mods)) why.Add($"没有{(need != "main.fixups.tsv" ? "产物根" : "改写模块目录")}：设 DM_OODLE_MODULES=<{need} 所在目录>" + (near.Length > 0 ? $"（{near} 的父目录里没有 {need}）" : ""));
         else if (!File.Exists(Path.Combine(mods, need))) why.Add($"DM_OODLE_MODULES={mods} 里没有 {need}");

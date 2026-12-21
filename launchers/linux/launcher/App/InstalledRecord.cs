@@ -23,7 +23,7 @@ public partial class EnvironmentWindow
             var version = AppVersion.TrimStart('v');
             if (key.GetValue("DisplayVersion") as string == version) return;
             key.SetValue("DisplayVersion", version);
-            key.SetValue("DisplayName", "S2Arm");
+            key.SetValue("DisplayName", "Raynex");
         }
         catch (Exception error) when (error is UnauthorizedAccessException or IOException or System.Security.SecurityException) { }   // 写不进只影响「已安装的应用」里显示的版本，不挡启动
     }

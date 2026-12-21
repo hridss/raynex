@@ -80,7 +80,7 @@ class CodecArchiveTests(unittest.TestCase):
                 '  file(APPEND "${OUTPUT}" "${target} ${scope} ${ARGN}\\n")\n'
                 'endfunction()\n'
                 'include("${HELPER}")\n'
-                's2a_android_codec_force_shims(s2arm_android "${INPUTS}")\n', encoding="utf-8")
+                's2a_android_codec_force_shims(raynex_android "${INPUTS}")\n', encoding="utf-8")
             result = subprocess.run([CMAKE, f"-DHELPER={HELPER}", f"-DOUTPUT={output}", f"-DINPUTS={';'.join(inputs)}",
                                      "-P", str(script)], text=True, capture_output=True)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -88,7 +88,7 @@ class CodecArchiveTests(unittest.TestCase):
 
     def test_dav1d_input_forces_shim_object(self):
         inputs = ["/c/libs2a_cs.a", "-lm", "/cache/" + GENERATIONS["vpx"][0], "/cache/" + GENERATIONS["dav1d"][0]]
-        self.assertEqual(self.force(inputs), ["s2arm_android PRIVATE LINKER:-u,s2a_av1_open"])
+        self.assertEqual(self.force(inputs), ["raynex_android PRIVATE LINKER:-u,s2a_av1_open"])
 
     def test_no_dav1d_input_adds_nothing(self):
         self.assertEqual(self.force(["/c/libs2a_cs.a", "/cache/" + GENERATIONS["vpx"][0]]), [])

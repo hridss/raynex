@@ -118,17 +118,17 @@ class MoveTests(unittest.TestCase):
             self.assertIn("独立的游戏库文件夹", str(e.exception))
 
     def test_free_default_moves_next_to_occupied_default(self):
-        lib = self.root / "S2Arm"; (lib / "Engine").mkdir(parents=True); (lib / "S2Arm.exe").write_text("x")   # 玩家把启动器解压到了缺省库同名文件夹
+        lib = self.root / "Raynex"; (lib / "Engine").mkdir(parents=True); (lib / "Raynex.exe").write_text("x")   # 玩家把启动器解压到了缺省库同名文件夹
         r = self.run_setup(lib, freeDefault=True)
         self.assertEqual((r["library"], r["outcome"]), (str(self.root / "S2Arm Library"), "created"))
         self.assertTrue((self.root / "S2Arm Library" / ".s2arm-library.json").is_file())
-        self.assertEqual(sorted(p.name for p in lib.iterdir()), ["Engine", "S2Arm.exe"])   # 原文件夹一个字节没动
+        self.assertEqual(sorted(p.name for p in lib.iterdir()), ["Engine", "Raynex.exe"])   # 原文件夹一个字节没动
         nxt = self.root / "S2Arm Library"; (nxt / ".s2arm-library.json").unlink(); (nxt / "catalog.json").unlink(); (nxt / ".s2arm-layout.json").unlink()
         (nxt / "note.txt").write_text("x")
         self.assertEqual(self.run_setup(lib, freeDefault=True)["library"], str(self.root / "S2Arm Library 2"))
 
     def test_free_default_keeps_usable_default(self):
-        empty = self.root / "S2Arm"; empty.mkdir(); (empty / "desktop.ini").write_text(""); (empty / "._x").write_text("")
+        empty = self.root / "Raynex"; empty.mkdir(); (empty / "desktop.ini").write_text(""); (empty / "._x").write_text("")
         self.assertEqual(self.run_setup(empty, freeDefault=True)["library"], str(empty))   # 只有系统文件 = 空
         lib = self.old("S2ArmOld")
         r = self.run_setup(lib, freeDefault=True)
@@ -136,15 +136,15 @@ class MoveTests(unittest.TestCase):
 
     def test_occupied_folder_asks_then_uses_it_and_leaves_files_alone(self):
         # v0.3.1：玩家自己选的位置有别的文件 → 不替他换、先问（library_folder_not_empty）；确认后照建游戏库，原有文件不动
-        lib = self.root / "S2Arm"; lib.mkdir(); (lib / "S2Arm.exe").write_text("x")
+        lib = self.root / "Raynex"; lib.mkdir(); (lib / "Raynex.exe").write_text("x")
         with self.assertRaises(Failure) as e:
             self.run_setup(lib)
         self.assertEqual(e.exception.code, "library_folder_not_empty")
         self.assertIn("已有别的文件", str(e.exception))
-        self.assertEqual(sorted(p.name for p in lib.iterdir()), ["S2Arm.exe"])   # 问之前什么都没写
+        self.assertEqual(sorted(p.name for p in lib.iterdir()), ["Raynex.exe"])   # 问之前什么都没写
         r = self.run_setup(lib, acceptForeign=True)
         self.assertEqual((r["library"], r["outcome"]), (str(lib), "created"))
-        self.assertEqual((lib / "S2Arm.exe").read_text(), "x")
+        self.assertEqual((lib / "Raynex.exe").read_text(), "x")
         self.assertEqual(self.run_setup(lib)["outcome"], "opened")   # 建好以后再打开不再问
 
     def test_occupied_folder_move_stops_on_same_name_without_touching_anything(self):

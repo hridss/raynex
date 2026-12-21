@@ -38,8 +38,8 @@ INFO = dict(host_abi=7, chain="abcdef012345", rewriter_id="rw01")
 
 def make_shell(d):
     r = Path(d) / "shell/root"; r.mkdir(parents=True)
-    (r / "Info.plist").write_bytes(plistlib.dumps({"CFBundleExecutable": "S2Arm", "CFBundleIdentifier": "dev.s2arm.shell", "CFBundlePackageType": "APPL", "CFBundleName": "S2Arm"}))
-    (r / "S2Arm").write_bytes(b"\xcf\xfa\xed\xfe" + bytes(60))
+    (r / "Info.plist").write_bytes(plistlib.dumps({"CFBundleExecutable": "Raynex", "CFBundleIdentifier": "dev.s2arm.shell", "CFBundlePackageType": "APPL", "CFBundleName": "Raynex"}))
+    (r / "Raynex").write_bytes(b"\xcf\xfa\xed\xfe" + bytes(60))
     (r / "Frameworks").mkdir(); (r / "PlugIns/W.appex").mkdir(parents=True); (r / "PlugIns/W.appex/W").write_bytes(b"x")
     (r / "S2AShell.tables").write_text("addr_need.tsv\n")
     shell_manifest.seal(r, Path(d) / "shell/manifest.json", *shell_manifest._defaults())

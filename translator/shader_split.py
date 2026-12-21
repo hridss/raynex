@@ -970,7 +970,7 @@ def trpfs_jobs(files, parts=64):
     return jobs, taken
 
 # The game's decoder defaults (11-07 DRAGON QUEST XI S, packq on a private root: extract.py sets neither variable, so the LZ5 paks went red here while pack/ue_pak.py and
-#   nxsh_extract found the same host): uepak.oodle_host_find, the one lookup the three readers share (DM_OODLE_HOST else this tree's build/s2arm-host; DM_OODLE_MODULES else the
+#   nxsh_extract found the same host): uepak.oodle_host_find, the one lookup the three readers share (DM_OODLE_HOST else this tree's build/raynex-host; DM_OODLE_MODULES else the
 #   RomFS's parent, the product root holding main.fixups.tsv). Set in the environment so the worker processes (spawned) see them; the reason is kept for the red line when not found
 def oodle_defaults(romfs):
     if os.environ.get('DM_OODLE_HOST') and os.environ.get('DM_OODLE_MODULES'): return
@@ -1720,7 +1720,7 @@ def main():
     bd_jobs, bdts = bdt_jobs(files)   # Dark Souls Remastered's dvdbnd archives: the entries of each .bdt by its .bhd5 index, in ranges
     big += pak_jobs + tr_jobs + ue_jobs + bd_jobs
     if (tr_jobs or ue_jobs) and not (os.environ.get('DM_OODLE_HOST') and os.environ.get('DM_OODLE_MODULES')):   # the game's decoder (oodle): unset, take the defaults pack/ue_pak.py
-        found, _ = uepak.oodle_host_find(romfs_v[0])                                                        # uses on the same tree (build/s2arm-host, main.fixups.tsv beside the RomFS)
+        found, _ = uepak.oodle_host_find(romfs_v[0])                                                        # uses on the same tree (build/raynex-host, main.fixups.tsv beside the RomFS)
         if found: os.environ['DM_OODLE_HOST'], os.environ['DM_OODLE_MODULES'] = map(str, found)            # workers inherit it; none found → oodle() reds when a file needs it
     files = [(p, r) for p, r in files if not linkdata_jobs(p, r) and p not in paks and p not in trp and p not in uep and p not in bdts]
     with cf.ProcessPoolExecutor(J, initializer=_pool_init, initargs=(common, {}, zdicts)) as ex:

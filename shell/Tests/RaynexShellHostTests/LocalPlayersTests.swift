@@ -72,7 +72,7 @@ private func freshDefaults() throws -> (UserDefaults, String) {
 // 「退出重开 App」：玩家表与当前玩家在偏好里，新建一个模型（= 重开后的库界面）读到的一样；切换页开着时手柄监听停着
 @MainActor @Test func modelSwitchesPlayersAndASecondLaunchSeesTheSame() throws {
     let (d, name) = try freshDefaults(); defer { d.removePersistentDomain(forName: name) }
-    let stores = S2ArmGameSettings.Stores(game: { _ in nil }, app: d)
+    let stores = RaynexGameSettings.Stores(game: { _ in nil }, app: d)
     let cat = Catalogue.parse(Data(#"{"schema":1,"games":[{"title_id":"0100000000010000","name":"A"}]}"#.utf8), baseDirectory: URL(fileURLWithPath: "/"))
     let model = RaynexShellHostModel(catalogue: cat, play: { _ in }, stores: stores, installState: { _ in 1 })
     #expect(model.currentPlayer.displayName == "Player 1")

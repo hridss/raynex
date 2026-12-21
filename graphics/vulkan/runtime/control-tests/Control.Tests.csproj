@@ -29,6 +29,6 @@
   <Target Name="BuildHostAuthority" AfterTargets="Build">
     <PropertyGroup><NativeSuffix>.so</NativeSuffix><NativeSuffix Condition="$([MSBuild]::IsOSPlatform('OSX'))">.dylib</NativeSuffix></PropertyGroup>
     <Exec Command="cc -shared -fPIC -pthread -std=gnu11 -I&quot;$(MSBuildThisFileDirectory)../../../../android/native&quot; &quot;$(MSBuildThisFileDirectory)backing_test.c&quot; -o &quot;$(TargetDir)libs2a_backing_test$(NativeSuffix)&quot;" />
-    <Exec Command="cc -shared -fPIC &quot;$(MSBuildThisFileDirectory)capacity_stub.c&quot; -o &quot;$(TargetDir)libs2arm_android$(NativeSuffix)&quot;" />
+    <Exec Command="cc -shared -fPIC &quot;$(MSBuildThisFileDirectory)capacity_stub.c&quot; -o &quot;$(TargetDir)libraynex_android$(NativeSuffix)&quot;" />
   </Target>
 </Project>

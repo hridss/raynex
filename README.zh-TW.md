@@ -110,7 +110,7 @@ Android 版首次開放，標 Beta，歡迎開發者一起測試、一起完善�
 
 ## AI 可以直接駕駛
 
-Mac 和 Windows 啟動器都開放了控制介面 `s2armctl`：AI 助手可以匯入遊戲、出包、裝機、查進度、讀錯誤，每一步都在啟動器視窗裡看得見。配套的自查、自修與回饋工具包讓 AI 自己定位問題、按處方修復，修不好就整理出診斷包交給你提交。看 AI 診斷並修好一個真實問題的完整實錄：[證據](docs/validation/证据.md#ai-驾驶)
+Mac 和 Windows 啟動器都開放了控制介面 `raynexctl`：AI 助手可以匯入遊戲、出包、裝機、查進度、讀錯誤，每一步都在啟動器視窗裡看得見。配套的自查、自修與回饋工具包讓 AI 自己定位問題、按處方修復，修不好就整理出診斷包交給你提交。看 AI 診斷並修好一個真實問題的完整實錄：[證據](docs/validation/证据.md#ai-驾驶)
 
 ### 讓 AI 幫你操作
 
@@ -121,12 +121,12 @@ Mac 和 Windows 啟動器都開放了控制介面 `s2armctl`：AI 助手可以�
 它會用這幾條指令一步步推進，你在啟動器視窗裡看得到每一步：
 
 ```bash
-/Applications/Raynex.app/Contents/Resources/s2armctl start        # 打開並連上啟動器
-/Applications/Raynex.app/Contents/Resources/s2armctl next         # 現在該做什麼、誰來做、為什麼
-/Applications/Raynex.app/Contents/Resources/s2armctl diag export ~/Desktop/Raynex-诊断.zip   # 修不好時匯出診斷包
+/Applications/Raynex.app/Contents/Resources/raynexctl start        # 打開並連上啟動器
+/Applications/Raynex.app/Contents/Resources/raynexctl next         # 現在該做什麼、誰來做、為什麼
+/Applications/Raynex.app/Contents/Resources/raynexctl diag export ~/Desktop/Raynex-诊断.zip   # 修不好時匯出診斷包
 ```
 
-需要你本人做的事（系統授權、登入 Apple ID、在手機上點「信任」），AI 會停下來告訴你。Windows 上用啟動器資料夾裡的 `s2armctl.cmd`，指令相同。Windows 只出 iPhone / iPad 包，遊戲裡的問題請在手機上回報：點遊戲裡左上角齒輪右邊的回報按鈕，寫清楚哪款遊戲、做了什麼、看到了什麼，診斷包會一起上傳。
+需要你本人做的事（系統授權、登入 Apple ID、在手機上點「信任」），AI 會停下來告訴你。Windows 上用啟動器資料夾裡的 `raynexctl.cmd`，指令相同。Windows 只出 iPhone / iPad 包，遊戲裡的問題請在手機上回報：點遊戲裡左上角齒輪右邊的回報按鈕，寫清楚哪款遊戲、做了什麼、看到了什麼，診斷包會一起上傳。
 
 **遊戲裡出了問題**（畫面、幀率、卡頓、閃退）？把這句話發給 AI：
 

@@ -14,7 +14,7 @@
 #   着色器代码存档（版本 2）：着色器图哈希、着色器哈希（各 20 字节）、着色器图条目 {u32 首、数、首预载、预载数}、着色器条目 {u64 偏移、u32 存储长、u32 原长、u8 阶段}（17 字节紧排）、
 #     预载条目（16 字节）、着色器下标（u32）：每个数组 u32 个数 + 元素；之后是代码区，偏移相对代码区起点。存储长 ≠ 原长 = 压缩
 # 解压：zlib（Python 自带）、LZ4 块（UE 4.26 起着色器缺省压缩；venv 的 lz4）。Oodle（块头 8C 0A 等）与 LZ5（旧版标志 3）只有游戏自带解码器能解：
-#   走 Mac 宿主的工具模式（runtime/src/oodle_tool.c，DM_OODLE_SERVE 协议；OodleDecoder，宿主 / 改写模块目录按 DM_OODLE_HOST / DM_OODLE_MODULES，缺省 build/s2arm-host 与 RomFS 父目录），
+#   走 Mac 宿主的工具模式（runtime/src/oodle_tool.c，DM_OODLE_SERVE 协议；OodleDecoder，宿主 / 改写模块目录按 DM_OODLE_HOST / DM_OODLE_MODULES，缺省 build/raynex-host 与 RomFS 父目录），
 #   没有宿主时碰到才照实报出、整款判红（写明缺什么），不猜、不静默跳过。双人成行 1.0.2：pak 级 Oodle 块 70,438 个 / 10.35 GB 30 秒解完，内嵌布局 32,260 支（10-28）。
 # IoStore 容器（#247：UE 4.27 / 5 把着色器代码库搬进 .utoc + .ucas，包里一支存档都没有）：不另写读取器，复用 translator/uepak.py 的
 #   Toc / io_library_name / io_archive 枚举着色器代码库 chunk、解出记录，产物与 pak 同一格式（ue_shaders/*.ushaderbytecode，每支存原长）。
@@ -59,7 +59,7 @@ def decompress(method, data, raw, oodle=None):
 
 class OodleDecoder:
     """游戏自带的解码器（Mac 宿主工具模式 DM_OODLE_SERVE，runtime/src/oodle_tool.c）：decode(压缩字节, 原长) → 原文，长度不符即抛 Unsupported。
-    宿主与改写模块目录按 translator/uepak.py oodle_host_find（DM_OODLE_HOST / DM_OODLE_MODULES，缺省 build/s2arm-host 与 RomFS 的父目录）；
+    宿主与改写模块目录按 translator/uepak.py oodle_host_find（DM_OODLE_HOST / DM_OODLE_MODULES，缺省 build/raynex-host 与 RomFS 的父目录）；
     没有宿主时不预先报错——用不到就无所谓，真碰到 Oodle 块才抛 Unsupported 并写明缺什么（不静默跳过）"""
     def __init__(self, romfs):
         self.romfs = romfs; self.U = None; self.found = None; self.why = ''; self.p = None; self.n = 0; self.nbytes = 0

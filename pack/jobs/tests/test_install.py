@@ -149,7 +149,7 @@ class PickTests(unittest.TestCase):
             swift = subprocess.run(["xcrun", "--sdk", "iphoneos", "swiftc", "-parse-as-library", "-typecheck",
                                     "-target", "arm64-apple-ios16.0", str(root / "App.swift")], capture_output=True, text=True, timeout=300)
             self.assertEqual(swift.returncode, 0, swift.stderr[-2000:])
-            lint = subprocess.run(["plutil", "-lint", str(root / "S2ArmSigning.xcodeproj/project.pbxproj")], capture_output=True, text=True, timeout=60)
+            lint = subprocess.run(["plutil", "-lint", str(root / "RaynexSigning.xcodeproj/project.pbxproj")], capture_output=True, text=True, timeout=60)
             self.assertEqual(lint.returncode, 0, lint.stdout + lint.stderr)
 
     @unittest.skipUnless(sys.platform == "darwin", "引导项目只在 Mac 上生成、用 Xcode 打开")
@@ -163,7 +163,7 @@ class PickTests(unittest.TestCase):
             self.skipTest("Xcode 或 iOS SDK 不可用")
         with tempfile.TemporaryDirectory() as d:
             project = install.signing_project(types.SimpleNamespace(private=Path(d)))["path"]
-            build = subprocess.run([xcodebuild, "-quiet", "-project", project, "-scheme", "S2ArmSigning",
+            build = subprocess.run([xcodebuild, "-quiet", "-project", project, "-scheme", "RaynexSigning",
                                     "-destination", "generic/platform=iOS", "-derivedDataPath", str(Path(d) / "DerivedData"),
                                     "CODE_SIGNING_ALLOWED=NO", "build"], capture_output=True, text=True, timeout=300)
             self.assertEqual(build.returncode, 0, (build.stdout + build.stderr)[-4000:])
@@ -188,17 +188,17 @@ class ShellSdkTests(unittest.TestCase):
     def _app(self, sdk):
         import struct
         d = Path(tempfile.mkdtemp()) / "Raynex.app"; d.mkdir()
-        (d / "Info.plist").write_bytes(plistlib.dumps({"CFBundleExecutable": "S2Arm"}))
+        (d / "Info.plist").write_bytes(plistlib.dumps({"CFBundleExecutable": "Raynex"}))
         seg = struct.pack("<II", 0x19, 72) + bytes(64)                                   # 先放一条无关的 LC_SEGMENT_64，确认按 cmdsize 往后走
         bv = struct.pack("<IIIIII", 0x32, 24, 2, 0x00120000, sdk, 0) if sdk is not None else b""   # LC_BUILD_VERSION：platform 2（iOS）、minos 18.0
         cmds = seg + bv
         hdr = struct.pack("<IiiIIIII", 0xFEEDFACF, 0x0100000C, 0, 2, 2 if bv else 1, len(cmds), 0, 0)
-        (d / "S2Arm").write_bytes(hdr + cmds); return d
+        (d / "Raynex").write_bytes(hdr + cmds); return d
 
     def test_linked_sdk_decodes_nibbles(self):
-        self.assertEqual(install.linked_sdk(self._app(0x001A0500) / "S2Arm"), (26, 5, 0))   # 0x1A=26、0x05=5
-        self.assertEqual(install.linked_sdk(self._app(0x001B0100) / "S2Arm"), (27, 1, 0))
-        self.assertIsNone(install.linked_sdk(self._app(None) / "S2Arm"))                  # 没有 LC_BUILD_VERSION
+        self.assertEqual(install.linked_sdk(self._app(0x001A0500) / "Raynex"), (26, 5, 0))   # 0x1A=26、0x05=5
+        self.assertEqual(install.linked_sdk(self._app(0x001B0100) / "Raynex"), (27, 1, 0))
+        self.assertIsNone(install.linked_sdk(self._app(None) / "Raynex"))                  # 没有 LC_BUILD_VERSION
         bad = Path(tempfile.mkdtemp()) / "x"; bad.write_bytes(b"#!/bin/sh\n"); self.assertIsNone(install.linked_sdk(bad))
 
     def test_warns_only_when_phone_newer_than_sdk(self):
@@ -235,8 +235,8 @@ class FlowTests(unittest.TestCase):
     def _real_ipa(self, path):
         """写真 zip ipa（sign_and_install 用 ditto 真解，要 PKZip 签名）"""
         with zipfile.ZipFile(path, "w") as z:
-            z.writestr("Payload/Raynex.app/Info.plist", plistlib.dumps({"CFBundleIdentifier": "io.s2arm.games", "CFBundleExecutable": "S2Arm"}))
-            z.writestr("Payload/Raynex.app/S2Arm", b"bin")
+            z.writestr("Payload/Raynex.app/Info.plist", plistlib.dumps({"CFBundleIdentifier": "io.s2arm.games", "CFBundleExecutable": "Raynex"}))
+            z.writestr("Payload/Raynex.app/Raynex", b"bin")
 
     def _install(self, gid, pushed, applied_before, mbps=0, unpack_ok=True, existing=(), cant_open=False, locked=False, install_errs=()):
         """跑 install.install（容器流程）：替身 assemble 出容器（含已有各款 + 本款）、签名装机、只推 fresh 的款。
@@ -1466,7 +1466,7 @@ class AssembleTests(unittest.TestCase):
         """手机侧装机产物（真 zip，ipa_games 读 Payload/*.app/s2a_catalogue.json）"""
         path.parent.mkdir(parents=True, exist_ok=True)
         with zipfile.ZipFile(path, "w") as z:
-            z.writestr("Payload/Raynex.app/Info.plist", plistlib.dumps({"CFBundleIdentifier": "io.s2arm.games", "CFBundleExecutable": "S2Arm"}))
+            z.writestr("Payload/Raynex.app/Info.plist", plistlib.dumps({"CFBundleIdentifier": "io.s2arm.games", "CFBundleExecutable": "Raynex"}))
             z.writestr("Payload/Raynex.app/s2a_catalogue.json", json.dumps({"schema": 1, "shell_id": sid, "games": [{"title_id": g} for g in games]}))
         return path
 
@@ -1865,16 +1865,16 @@ class AssembleTests(unittest.TestCase):
                 return ps_rc, {"result": {"runningProcesses": [{"executable": e} for e in procs]}}, ""
             return devicectl
         import diag
-        cases = [(fake([url + "S2Arm"]), True), (fake(["file:///System/Library/CoreServices/SpringBoard.app/SpringBoard"]), False),
-                 (fake([url + "S2Arm"], installed=False), False), (fake([], apps_rc=1), None), (fake([], ps_rc=1), None),
+        cases = [(fake([url + "Raynex"]), True), (fake(["file:///System/Library/CoreServices/SpringBoard.app/SpringBoard"]), False),
+                 (fake([url + "Raynex"], installed=False), False), (fake([], apps_rc=1), None), (fake([], ps_rc=1), None),
                  (fake(["file:///private/var/containers/Bundle/Application/X/Raynex.app2/S2Arm"]), False),
                  # 只有主屏小组件扩展进程在（App 已退出）：不算在玩（11-16 实测原先判 True，自动补件从不发起）
                  # 11-16 真机：App 已退出、只剩主屏小组件扩展进程 → 不算在玩；只有主程序 / 两个都在 → 在玩；安装目录下别的可执行文件也不算
-                 (fake([url + "PlugIns/S2ArmWidget.appex/S2ArmWidget"]), False),
-                 (fake([url + "S2Arm"]), True),
-                 (fake([url + "PlugIns/S2ArmWidget.appex/S2ArmWidget", url + "S2Arm"]), True),
+                 (fake([url + "PlugIns/RaynexWidget.appex/RaynexWidget"]), False),
+                 (fake([url + "Raynex"]), True),
+                 (fake([url + "PlugIns/RaynexWidget.appex/RaynexWidget", url + "Raynex"]), True),
                  (fake([url + "Frameworks/Helper.framework/Helper"]), False),
-                 (fake([url + "S2ArmHelper"]), False)]
+                 (fake([url + "RaynexHelper"]), False)]
         for f, want in cases:
             with um.patch.object(diag, "devicectl", f):
                 self.assertEqual(install.app_running(self.c, "dev", "b"), want)
@@ -2101,9 +2101,9 @@ class SignInstallBgTaskIds(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             d = Path(d); ipa = d / "in.ipa"
             with zipfile.ZipFile(ipa, "w") as z:
-                z.writestr("Payload/S2Arm.app/Info.plist", plistlib.dumps({"CFBundleIdentifier": "dev.s2arm.shell", "CFBundleExecutable": "S2Arm",
+                z.writestr("Payload/Raynex.app/Info.plist", plistlib.dumps({"CFBundleIdentifier": "dev.s2arm.shell", "CFBundleExecutable": "Raynex",
                     "BGTaskSchedulerPermittedIdentifiers": ["dev.s2arm.shell.onphonepack.*", "other.vendor.task", "dev.s2arm.shellx.y"]}))
-                z.writestr("Payload/S2Arm.app/S2Arm", b"bin")
+                z.writestr("Payload/Raynex.app/Raynex", b"bin")
             for n in ("private", "logs"): (d / n).mkdir()
             c = types.SimpleNamespace(engine=d / "engine", private=d / "private", logs=d / "logs", task="t")
             seen = {}
@@ -2117,7 +2117,7 @@ class SignInstallBgTaskIds(unittest.TestCase):
             self.assertEqual(got["CFBundleIdentifier"], "io.s2arm.games.abcde12345.c0ffee")
             self.assertEqual(got["BGTaskSchedulerPermittedIdentifiers"],
                              ["io.s2arm.games.abcde12345.c0ffee.onphonepack.*", "other.vendor.task", "dev.s2arm.shellx.y"])
-            self.assertEqual(got["CFBundleExecutable"], "S2Arm")
+            self.assertEqual(got["CFBundleExecutable"], "Raynex")
 
 
 if __name__ == "__main__":
@@ -2168,9 +2168,9 @@ class WidgetSignTests(unittest.TestCase):
         self.tmp = Path(tempfile.mkdtemp(prefix="s2a-widget-"))
         self.addCleanup(shutil.rmtree, self.tmp, True)
         self.app = self.tmp / "Raynex.app"
-        x = self.app / "PlugIns/S2ArmWidget.appex"; x.mkdir(parents=True)
-        (x / "Info.plist").write_bytes(plistlib.dumps({"CFBundleIdentifier": "io.s2arm.shell.widget", "CFBundleExecutable": "S2ArmWidget"}))
-        (x / "S2ArmWidget").write_bytes(b"bin")
+        x = self.app / "PlugIns/RaynexWidget.appex"; x.mkdir(parents=True)
+        (x / "Info.plist").write_bytes(plistlib.dumps({"CFBundleIdentifier": "io.s2arm.shell.widget", "CFBundleExecutable": "RaynexWidget"}))
+        (x / "RaynexWidget").write_bytes(b"bin")
         self.ents = self.tmp / "app.entitlements"
         self.ents.write_bytes(plistlib.dumps({"com.apple.developer.kernel.increased-memory-limit": True}))
         self.log = self.tmp / "install.log"
@@ -2196,7 +2196,7 @@ class WidgetSignTests(unittest.TestCase):
 
     def test_apple_id_signs_extension_first_with_shared_group(self):
         self.assertTrue(install.widget_prepare(self.c, self.app, "io.s2arm.games.abc"))
-        self.assertEqual(plistlib.loads((self.app / "PlugIns/S2ArmWidget.appex/Info.plist").read_bytes())["CFBundleIdentifier"], "io.s2arm.games.abc.widget")
+        self.assertEqual(plistlib.loads((self.app / "PlugIns/RaynexWidget.appex/Info.plist").read_bytes())["CFBundleIdentifier"], "io.s2arm.games.abc.widget")
         install.sign_with_apple_id(self.c, self.app, {"id": "TEAM1"}, "io.s2arm.games.abc", self.ents, "UDID", self.log, False, widget=True)
         # 本机还没有两个包名的描述文件：每个都是「先签 → 退出码 3 → 申请 → 再签」，扩展先、主程序后
         self.assertEqual(self.plain(), [("dev_sign.py", "io.s2arm.games.abc.widget"), ("ensure_profile.sh", "io.s2arm.games.abc.widget"), ("dev_sign.py", "io.s2arm.games.abc.widget"),
@@ -2251,9 +2251,9 @@ class WinWidgetInstallTests(unittest.TestCase):
         self.tmp = Path(tempfile.mkdtemp(prefix="s2a-wwidget-")); self.addCleanup(shutil.rmtree, self.tmp, True)
         self.ipa = self.tmp / "Raynex.ipa"
         with zipfile.ZipFile(self.ipa, "w") as z:
-            i = zipfile.ZipInfo("Payload/Raynex.app/S2Arm"); i.external_attr = 0o755 << 16; z.writestr(i, b"bin")
-            z.writestr("Payload/Raynex.app/PlugIns/S2ArmWidget.appex/Info.plist", b"plist")
-            z.writestr("Payload/Raynex.app/PlugIns/S2ArmWidget.appex/S2ArmWidget", b"ext")
+            i = zipfile.ZipInfo("Payload/Raynex.app/Raynex"); i.external_attr = 0o755 << 16; z.writestr(i, b"bin")
+            z.writestr("Payload/Raynex.app/PlugIns/RaynexWidget.appex/Info.plist", b"plist")
+            z.writestr("Payload/Raynex.app/PlugIns/RaynexWidget.appex/RaynexWidget", b"ext")
         (self.tmp / "logs").mkdir()
 
     def run_install(self, fails=(), widget=None, expiry=None, info=None, elsewhere=None):
@@ -2293,8 +2293,8 @@ class WinWidgetInstallTests(unittest.TestCase):
     def test_quota_retry_without_widget(self):
         given, diag = self.run_install(fails=("free_appid_limit",))
         self.assertEqual(len(given), 2)
-        self.assertIn("Payload/Raynex.app/PlugIns/S2ArmWidget.appex/S2ArmWidget", given[0], "第一次带着扩展交")
-        self.assertEqual(given[1], ["Payload/Raynex.app/S2Arm"], "重来那次去掉扩展")
+        self.assertIn("Payload/Raynex.app/PlugIns/RaynexWidget.appex/RaynexWidget", given[0], "第一次带着扩展交")
+        self.assertEqual(given[1], ["Payload/Raynex.app/Raynex"], "重来那次去掉扩展")
         self.assertEqual(diag.call_args.kwargs, dict(code="widget_skipped", severity="warning"))
         self.assertIn("10 个", diag.call_args.args[0])
 
@@ -2304,7 +2304,7 @@ class WinWidgetInstallTests(unittest.TestCase):
 
     def test_player_off_and_plain_success(self):
         given, diag = self.run_install(widget=False)
-        self.assertEqual(given, [["Payload/Raynex.app/S2Arm"]]); diag.assert_not_called()
+        self.assertEqual(given, [["Payload/Raynex.app/Raynex"]]); diag.assert_not_called()
         given, diag = self.run_install()
         self.assertEqual(len(given), 1); self.assertEqual(len(given[0]), 3); diag.assert_not_called()
 
@@ -2371,7 +2371,7 @@ class WinWidgetInstallTests(unittest.TestCase):
     def test_strip_keeps_exec_bit(self):
         out = self.tmp / "o.ipa"
         self.assertTrue(install.ipa_strip_widget(self.ipa, out))
-        with zipfile.ZipFile(out) as z: self.assertEqual(z.getinfo("Payload/Raynex.app/S2Arm").external_attr >> 16, 0o755)
+        with zipfile.ZipFile(out) as z: self.assertEqual(z.getinfo("Payload/Raynex.app/Raynex").external_attr >> 16, 0o755)
         plain = self.tmp / "plain.ipa"; shutil.copy(out, plain)
         self.assertFalse(install.ipa_strip_widget(plain, self.tmp / "x.ipa")); self.assertFalse((self.tmp / "x.ipa").exists())
 

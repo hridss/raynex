@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 S2Arm contributors
-// 启动器常驻独占 Xbox 有线手柄（USB GIP）并通过本机 Unix 域套接字转发给 s2arm-host。
+// 启动器常驻独占 Xbox 有线手柄（USB GIP）并通过本机 Unix 域套接字转发给 raynex-host。
 // 切换游戏时只断开 / 重连本机套接字，不释放 USB 独占权，防止后台 Chromium 系浏览器
 // （Chrome / 115Browser / Electron 等）的 XboxDataFetcherMac 在切游戏空档抢占设备。
 #import "LauncherPadBridge.h"

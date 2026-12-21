@@ -53,11 +53,11 @@ class BundleTests(unittest.TestCase):
         self.root = Path(self.temp.name)
         self.app = self.root / 'template'
         self.app.mkdir()
-        self.info = {'CFBundleExecutable': 'S2Arm', 'CFBundleIdentifier': 'local.s2arm.app',
-                     'CFBundleDisplayName': 'S2Arm', 'UIDeviceFamily': [1, 2],
+        self.info = {'CFBundleExecutable': 'Raynex', 'CFBundleIdentifier': 'local.s2arm.app',
+                     'CFBundleDisplayName': 'Raynex', 'UIDeviceFamily': [1, 2],
                      'UIFileSharingEnabled': True, 'Unknown': {'data': b'original', 'number': 7}}
         (self.app / 'Info.plist').write_bytes(plistlib.dumps(self.info))
-        (self.app / 'S2Arm').write_bytes(b'original non-executable synthetic host')
+        (self.app / 'Raynex').write_bytes(b'original non-executable synthetic host')
         (self.app / 'main.npdm').write_bytes(b'original synthetic metadata')
         (self.app / 'main.npdm').chmod(0o640)
         (self.app / '空 目录').mkdir()
@@ -175,7 +175,7 @@ class BundleTests(unittest.TestCase):
         from PIL import Image
         before = inventory(self.app)
         for name, bid, color in [('Original <Game> & Test', 'com.hrids.original', (255, 0, 0)),
-                                 ('S2Arm', 'com.hrids.library', (0, 0, 255))]:
+                                 ('Raynex', 'com.hrids.library', (0, 0, 255))]:
             with self.subTest(name=name):
                 self.out = self.root / bid / 'Raynex.app'
                 self.icon.write_bytes(png(color))
@@ -195,15 +195,15 @@ class BundleTests(unittest.TestCase):
     def test_widget_extension_follows_main_bundle_id_and_stays_executable(self):
         # 主屏小组件扩展（11-16）：组装换主包名时扩展包名跟着成 <主包名>.widget，扩展程序保留可执行位（打 IPA 同一张表）
         from pack import widget_ext
-        x = self.app / 'PlugIns/S2ArmWidget.appex'
+        x = self.app / 'PlugIns/RaynexWidget.appex'
         x.mkdir(parents=True)
-        (x / 'S2ArmWidget').write_bytes(b'original synthetic widget')
-        (x / 'Info.plist').write_bytes(plistlib.dumps({'CFBundleExecutable': 'S2ArmWidget', 'CFBundleIdentifier': 'local.s2arm.app.widget'}))
+        (x / 'RaynexWidget').write_bytes(b'original synthetic widget')
+        (x / 'Info.plist').write_bytes(plistlib.dumps({'CFBundleExecutable': 'RaynexWidget', 'CFBundleIdentifier': 'local.s2arm.app.widget'}))
         out = self.assemble(bundle_id='com.hrids.library')
-        got = plistlib.loads((out / 'PlugIns/S2ArmWidget.appex/Info.plist').read_bytes())
+        got = plistlib.loads((out / 'PlugIns/RaynexWidget.appex/Info.plist').read_bytes())
         self.assertEqual(got['CFBundleIdentifier'], 'com.hrids.library.widget')
-        self.assertTrue(os.access(out / 'PlugIns/S2ArmWidget.appex/S2ArmWidget', os.X_OK))
-        self.assertEqual(widget_ext.executables(out), ['PlugIns/S2ArmWidget.appex/S2ArmWidget'])
+        self.assertTrue(os.access(out / 'PlugIns/RaynexWidget.appex/RaynexWidget', os.X_OK))
+        self.assertEqual(widget_ext.executables(out), ['PlugIns/RaynexWidget.appex/RaynexWidget'])
         self.assertTrue(widget_ext.strip(out))
         self.assertFalse((out / 'PlugIns').exists())
         self.assertFalse(widget_ext.strip(out))
@@ -218,9 +218,9 @@ class BundleTests(unittest.TestCase):
 
     def test_set_bundle_id_rules(self):
         # 改主包名唯一入口的规则（期望手写）：旧包名 + '.' 开头的换前缀；形似前缀（旧包名后不是点）、别家条目不动；没有该键不新增；包名不变不动
-        got = bundle.set_bundle_id({'CFBundleIdentifier': 'local.s2arm.app', 'CFBundleName': 'S2Arm', 'BGTaskSchedulerPermittedIdentifiers':
+        got = bundle.set_bundle_id({'CFBundleIdentifier': 'local.s2arm.app', 'CFBundleName': 'Raynex', 'BGTaskSchedulerPermittedIdentifiers':
                                     ['local.s2arm.app.onphonepack.*', 'local.s2arm.appx.y', 'other.vendor.task']}, 'io.s2arm.games.abcde12345.c0ffee')
-        self.assertEqual(got, {'CFBundleIdentifier': 'io.s2arm.games.abcde12345.c0ffee', 'CFBundleName': 'S2Arm', 'BGTaskSchedulerPermittedIdentifiers':
+        self.assertEqual(got, {'CFBundleIdentifier': 'io.s2arm.games.abcde12345.c0ffee', 'CFBundleName': 'Raynex', 'BGTaskSchedulerPermittedIdentifiers':
                                ['io.s2arm.games.abcde12345.c0ffee.onphonepack.*', 'local.s2arm.appx.y', 'other.vendor.task']})
         self.assertEqual(bundle.set_bundle_id({'CFBundleIdentifier': 'a.b'}, 'c.d'), {'CFBundleIdentifier': 'c.d'})
         same = {'CFBundleIdentifier': 'a.b', 'BGTaskSchedulerPermittedIdentifiers': ['a.b.t']}
@@ -233,9 +233,9 @@ class BundleTests(unittest.TestCase):
         tool = importlib.util.module_from_spec(spec); spec.loader.exec_module(tool)
         src = self.root / 'in.ipa'
         with zipfile.ZipFile(src, 'w') as z:
-            z.writestr('Payload/S2Arm.app/Info.plist', plistlib.dumps({'CFBundleIdentifier': 'io.s2arm.demo', 'CFBundleExecutable': 'S2Arm', 'CFBundleDisplayName': 'Demo',
+            z.writestr('Payload/Raynex.app/Info.plist', plistlib.dumps({'CFBundleIdentifier': 'io.s2arm.demo', 'CFBundleExecutable': 'Raynex', 'CFBundleDisplayName': 'Demo',
                 'BGTaskSchedulerPermittedIdentifiers': ['io.s2arm.demo.onphonepack.*', 'other.vendor.task', 'io.s2arm.demox.y']}))
-            z.writestr('Payload/S2Arm.app/S2Arm', b'bin')
+            z.writestr('Payload/Raynex.app/Raynex', b'bin')
         seen = {}
         class Stop(Exception): pass
         def run(args, *a, **k):
@@ -248,7 +248,7 @@ class BundleTests(unittest.TestCase):
         got = seen['info']
         self.assertEqual(got['CFBundleIdentifier'], 'io.s2arm-exp.demo')
         self.assertEqual(got['BGTaskSchedulerPermittedIdentifiers'], ['io.s2arm-exp.demo.onphonepack.*', 'other.vendor.task', 'io.s2arm.demox.y'])
-        self.assertEqual((got['CFBundleExecutable'], got['CFBundleDisplayName']), ('S2Arm', 'Demo Exp'))
+        self.assertEqual((got['CFBundleExecutable'], got['CFBundleDisplayName']), ('Raynex', 'Demo Exp'))
 
     def test_identity_cannot_be_overridden_by_optional_metadata(self):
         self.assemble(metadata={'CFBundleIdentifier': 'org.wrong.id', 'CFBundleDisplayName': 'wrong'})
@@ -352,7 +352,7 @@ class BundleTests(unittest.TestCase):
     def test_symlinks_are_rejected_by_assembly_and_archive(self):
         link = self.app / 'alias'
         try:
-            link.symlink_to(self.app / 'S2Arm')
+            link.symlink_to(self.app / 'Raynex')
         except OSError as error:
             self.skipTest(f'symlink creation unavailable: {error}')
         with self.assertRaises(ValueError):
@@ -446,7 +446,7 @@ class BundleTests(unittest.TestCase):
         modes_before = {p.relative_to(self.app).as_posix(): p.stat().st_mode for p in self.app.rglob('*')}
         output = self.root / '原创 包.ipa'
         bundle.write_ipa(self.app, output)
-        expected_exec = {'S2Arm', 'Frameworks/Probe.framework/Probe', 'Frameworks/extra.dylib'}
+        expected_exec = {'Raynex', 'Frameworks/Probe.framework/Probe', 'Frameworks/extra.dylib'}
         prefix = 'Payload/Raynex.app/'
         with zipfile.ZipFile(output) as archive:
             names = set(archive.namelist())

@@ -83,7 +83,7 @@ run([os.environ.get('CC', 'cc'), '-shared', '-fPIC', '-pthread', '-std=gnu11',
      '-I' + str(native), Path(__file__).with_name('backing_test.c'),
      '-o', libdir / ('libs2a_backing_test' + suffix)], 'native-build.log')
 run([os.environ.get('CC', 'cc'), '-shared', '-fPIC', Path(__file__).with_name('capacity_stub.c'),
-     '-o', libdir / ('libs2arm_android' + suffix)], 'capacity-stub-build.log')
+     '-o', libdir / ('libraynex_android' + suffix)], 'capacity-stub-build.log')
 test_inputs = list(Path(__file__).parent.glob('*.cs')) + [Path(__file__).with_name('backing_test.c'), Path(__file__).with_name('capacity_stub.c'),
     native/'wsi_lease.c', native/'wsi_lease.h', native/'backing_wait.h',
     native.parent/'core-link/runtime-tests/writers-gate/backing_test.h']

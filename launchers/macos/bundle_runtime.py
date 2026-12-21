@@ -222,7 +222,7 @@ def build(out):
         (tool_sources["spirv-tools"] / "LICENSE", "SPIRV-Tools-LICENSE.txt"),
         (tool_sources["zstd"] / "LICENSE", "Zstandard-LICENSE.txt"),
         (tool_sources["bash"] / "COPYING", "bash-COPYING.txt"),
-        (ROOT / "launchers/macos/runtime_source_offer.txt", "S2Arm-runtime-source-offer.txt"),
+        (ROOT / "launchers/macos/runtime_source_offer.txt", "Raynex-runtime-source-offer.txt"),
         (tool_sources["spirv-cross"] / "LICENSE", "SPIRV-Cross-LICENSE.txt"),
         (tool_sources["glslang"] / "LICENSE.txt", "glslang-LICENSE.txt"),
         (tool_sources["shaderc"] / "LICENSE", "shaderc-LICENSE.txt"),

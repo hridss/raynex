@@ -82,7 +82,7 @@ for f in "$BUILDER_CACHE/payload-arm64.tar.gz" "$BUILDER_CACHE/dotnet-sdk-10.0.4
          "$PREBUILT_VKLIB/.src_digest" "$PREBUILT_VKLIB/.vkfpv" "$PREBUILT_VKLIB/libdsx.so" \
          "$PREBUILT_SHM/libshmredirect.so" "$PREBUILT_SHM/.src_digest" \
          "$PREBUILT_EXECLD/libs2a_execld.so" "$PREBUILT_EXECLD/.src_digest" \
-         "$PREBUILT_HOST/s2arm-host" "$PREBUILT_HOST/.src_digest" \
+         "$PREBUILT_HOST/raynex-host" "$PREBUILT_HOST/.src_digest" \
          "$PREBUILT_PREPARE/Tzdata/output/binaryList.txt" "$PREBUILT_PREPARE/romfs/romfs_index"; do
     [[ -e $f ]] || { echo "missing input: $f" >&2; exit 1; }
 done
@@ -694,21 +694,21 @@ echo "   内置 dsh_vklib.dll 宿主 dotnet --fp -> $VK_FP"
 #   二进制真跑在 guest（真机读数见 on-device-offline-shaders change）。
 HOST_DIR=$work/tool/s2a/Binaries/Prepare/host
 mkdir -p "$HOST_DIR"
-cp "$PREBUILT_HOST/s2arm-host" "$PREBUILT_HOST/.src_digest" "$HOST_DIR/"
-chmod 755 "$HOST_DIR/s2arm-host"
-file "$HOST_DIR/s2arm-host" | grep -q "ELF 64-bit LSB.*ARM aarch64" \
-    || { echo "s2arm-host 不是 aarch64 ELF: $(file "$HOST_DIR/s2arm-host")" >&2; exit 1; }
-python3 - "$HOST_DIR/s2arm-host" <<'PY'
+cp "$PREBUILT_HOST/raynex-host" "$PREBUILT_HOST/.src_digest" "$HOST_DIR/"
+chmod 755 "$HOST_DIR/raynex-host"
+file "$HOST_DIR/raynex-host" | grep -q "ELF 64-bit LSB.*ARM aarch64" \
+    || { echo "raynex-host 不是 aarch64 ELF: $(file "$HOST_DIR/raynex-host")" >&2; exit 1; }
+python3 - "$HOST_DIR/raynex-host" <<'PY'
 import struct, sys
 b = open(sys.argv[1], 'rb').read(64)
 assert b[:4] == b'\x7fELF' and b[4] == 2 and b[5] == 1, 'ELF 头不对（要 64 位小端）'
 assert struct.unpack_from('<H', b, 18)[0] == 183, 'EM_AARCH64 才对'
-print('   s2arm-host 就位（aarch64 ELF executable，PT_INTERP 待设备端 patch_interp 改写）')
+print('   raynex-host 就位（aarch64 ELF executable，PT_INTERP 待设备端 patch_interp 改写）')
 PY
 HG_DIGEST=$(cat "$ROOT/android/builder/hostguest/plat_linux.c" "$ROOT/android/builder/hostguest/tool_main.c" "$ROOT/android/builder/hostguest/stubs_linux.c" | shasum -a 256 | awk '{print $1}')
 [[ $HG_DIGEST == "$(cat "$HOST_DIR/.src_digest")" ]] \
-    || { echo "s2arm-host 预编件与 hostguest 源码不符（预编 $(cat "$HOST_DIR/.src_digest") vs 现算 ${HG_DIGEST}）：重跑 android/builder/prebuilt_host.sh" >&2; exit 1; }
-echo "   s2arm-host .src_digest 对拍一致: ${HG_DIGEST:0:16}…"
+    || { echo "raynex-host 预编件与 hostguest 源码不符（预编 $(cat "$HOST_DIR/.src_digest") vs 现算 ${HG_DIGEST}）：重跑 android/builder/prebuilt_host.sh" >&2; exit 1; }
+echo "   raynex-host .src_digest 对拍一致: ${HG_DIGEST:0:16}…"
 # ...and it must STILL hit after the device's guest_fix pass: guest_fix rewrites shebangs in the tool
 # tree (skipping runtime/rewriter by contract) — simulate that pass on a copy of the staged tree and
 # re-prove bundled(). A regression here strands the rewriter on the device, not in this build.
@@ -749,10 +749,10 @@ assert m.fp() == want, "guest_fix 后 dsh_vklib fp() != .vkfpv"
 print("   guest_fix 后 dsh_vklib prebuilt()/fp() 仍命中 ✓")
 PY
 # 工具宿主预编件过 guest_fix 不动（ELF 无 shebang，fix_shebangs 不碰）：二进制与执行位必须原样
-[[ -x $SIM/tool/s2a/Binaries/Prepare/host/s2arm-host ]] \
-    && cmp -s "$SIM/tool/s2a/Binaries/Prepare/host/s2arm-host" "$HOST_DIR/s2arm-host" \
-    || { echo "guest_fix 后 s2arm-host 被改动（不该发生：ELF 无 shebang）" >&2; exit 1; }
-echo "   guest_fix 后 s2arm-host 原样 ✓"
+[[ -x $SIM/tool/s2a/Binaries/Prepare/host/raynex-host ]] \
+    && cmp -s "$SIM/tool/s2a/Binaries/Prepare/host/raynex-host" "$HOST_DIR/raynex-host" \
+    || { echo "guest_fix 后 raynex-host 被改动（不该发生：ELF 无 shebang）" >&2; exit 1; }
+echo "   guest_fix 后 raynex-host 原样 ✓"
 rm -rf "$SIM"
 # engine.json for engine_snap(): the git-object keys, computed here with the Mac's git (the payload has no .git)
 STAGE_KEYS=$(

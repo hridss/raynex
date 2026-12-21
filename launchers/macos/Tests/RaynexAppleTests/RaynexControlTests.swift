@@ -3,7 +3,7 @@ import AppKit
 @testable import NX2AppleUI
 @testable import RaynexAppleAdapter
 
-// 新前端（S2Arm × NX2Apple，11-07 起发版缺省）的控制口命令表：协议同旧启动器，s2armctl 不改就能连。期望按旧启动器 / s2armctl 的约定手写；
+// 新前端（S2Arm × NX2Apple，11-07 起发版缺省）的控制口命令表：协议同旧启动器，raynexctl 不改就能连。期望按旧启动器 / raynexctl 的约定手写；
 //   这里只测不起作业的分支（参数不对、即将上线、不支持、状态字段），起作业的命令走的是界面按钮背后的同一个模型方法（RaynexLauncherModel）
 @MainActor final class S2ArmControlTests: XCTestCase {
     private var root: URL!
@@ -105,7 +105,7 @@ import AppKit
         return ["device": device, "name": device, "games": games, "stale": games]
     }
 
-    /// s2armctl dismiss（「关掉提示框」）要关得掉新功能大窗和更新弹窗，同玩家点关闭；修前只清报错、弹窗原样开着
+    /// raynexctl dismiss（「关掉提示框」）要关得掉新功能大窗和更新弹窗，同玩家点关闭；修前只清报错、弹窗原样开着
     func testDismissClosesFeatureSpotlightAndUpdatePopup() async {
         for popup: [String: Any] in [["kind": "feature", "id": "v0.0.0-probe"], ["kind": "update", "version": "99.0.0"]] {
             model.updatePopup = popup
@@ -172,7 +172,7 @@ import AppKit
         }
     }
 
-    // #2333：共享 App 模式下出 iPhone 包的任务不记 ipaPath，s2armctl next / device 只能靠每款的 iphoneReady 认「已出好」；缺这个字段时一律误报「还没出 iPhone 版」
+    // #2333：共享 App 模式下出 iPhone 包的任务不记 ipaPath，raynexctl next / device 只能靠每款的 iphoneReady 认「已出好」；缺这个字段时一律误报「还没出 iPhone 版」
     func testGameStateCarriesIphoneReady() {
         XCTAssertEqual(S2ArmControl.gameJSON(GameSummary(id: "g", name: "G", iphoneReady: true))["iphoneReady"] as? Bool, true)
         XCTAssertEqual(S2ArmControl.gameJSON(GameSummary(id: "h", name: "H"))["iphoneReady"] as? Bool, false)

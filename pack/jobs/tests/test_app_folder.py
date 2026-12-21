@@ -97,7 +97,7 @@ class ExportApp(unittest.TestCase):
         def assemble(c, g, dest=None, **k):
             p = Path(dest) / "Raynex.ipa"
             with zipfile.ZipFile(p, "w") as z:
-                z.writestr("Payload/Raynex.app/S2Arm", b"x")
+                z.writestr("Payload/Raynex.app/Raynex", b"x")
             return p, [g], "SID"
         def s2arm(c, g, *, folder=None, sign=True, step=0, total=3):
             self.s2arm_args = (folder, sign)
@@ -111,7 +111,7 @@ class ExportApp(unittest.TestCase):
             return install.export_app(self.c, G1)
 
     def test_devcert_export_on_linux_unzips_without_ditto(self):
-        """Linux 证书签名导出：不调 /usr/bin/ditto（只有 Mac 有），按 zipfile 解开再签。期望手写：签名拿到的是解出的 Payload/S2Arm.app"""
+        """Linux 证书签名导出：不调 /usr/bin/ditto（只有 Mac 有），按 zipfile 解开再签。期望手写：签名拿到的是解出的 Payload/Raynex.app"""
         import devcert
         seen, real_run = [], subprocess.run
         def sign_app(c, app, log, bid=None):
@@ -126,9 +126,9 @@ class ExportApp(unittest.TestCase):
                 patch.object(devcert, "export_ipa", lambda c, payload, bid=None: shutil.copy(self.t / "keep.ipa", self.t / "signed.ipa") or self.t / "signed.ipa"), \
                 patch.object(devcert, "team", lambda c: {"id": "T", "name": "n"}):
             with zipfile.ZipFile(self.t / "keep.ipa", "w") as z:
-                z.writestr("Payload/S2Arm.app/S2Arm", b"x")
+                z.writestr("Payload/Raynex.app/Raynex", b"x")
             out = self.run_export("devCert")
-        self.assertEqual(seen, ["Payload/S2Arm.app"])
+        self.assertEqual(seen, ["Payload/Raynex.app"])
         self.assertEqual(out["signedWith"]["mode"], "devCert")
 
     def test_unsigned_export_lands_in_game_folder(self):

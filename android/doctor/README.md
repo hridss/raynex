@@ -355,7 +355,7 @@ Server 的实际只读报告复现部分环境缺项；JDK 21 下现有 Android 
 |---|---|---|
 | 正式 Linux x64 镜像经 Rosetta 执行整链 | AOT 回执134.0秒、APK 回执90.1秒；Gradle 带 lint、47/47任务全执行 | 这是限定来源的构建分段回执，不是本 Server 或所有 Apple Silicon 主机已通过，也不补齐本次 APK 校验／签名／安装和 #107 验收④ |
 | 开发路线：Linux arm64 容器执行 AOT | 官方 Ubuntu 24.04 与 .NET SDK 10.0.301 linux-arm64；记录了冷 publish 与三次单行增量 publish | 证明所述 AOT 阶段可行，不等于原 x64 SDK／NDK 整链可直接在 arm64 容器使用；不能仅换基础镜像或把 doctor 的 unsupported 改绿 |
-| 开发路线：x64 镜像后处理和后续工具 | arm64 ILC 原始 `.o` 按原命令在 x64 镜像用 `ar -crs` 与 NDK `llvm-objcopy` 处理后，作者报告 `libs2a_cs.a` 与正式构建相同；剥离后 `libs2arm_android.so` 也相同。objcopy、ninja、Gradle 仍在 x64 镜像执行 | 不是随便换宿主／归档／剥离工具都字节相同；原 `.o`、归档 `.a`、剥离 `.so` 是不同阶段。本文没有取得并独立校验这些二进制或完整哈希 |
+| 开发路线：x64 镜像后处理和后续工具 | arm64 ILC 原始 `.o` 按原命令在 x64 镜像用 `ar -crs` 与 NDK `llvm-objcopy` 处理后，作者报告 `libs2a_cs.a` 与正式构建相同；剥离后 `libraynex_android.so` 也相同。objcopy、ninja、Gradle 仍在 x64 镜像执行 | 不是随便换宿主／归档／剥离工具都字节相同；原 `.o`、归档 `.a`、剥离 `.so` 是不同阶段。本文没有取得并独立校验这些二进制或完整哈希 |
 
 归档差异的来源解释是：两边 ILC 原始 `.o` 相同，但 PATH 选择的 binutils `objcopy` 与 NDK `llvm-objcopy` 处理归档不同；LinkNative 跳过时还可能复用先前 StripSymbols 属性的旧 `.a`。源文档用 `cb25b7d7…`、`3003d04f…` 等短哈希记结果，不能把这些前缀当作本次完整字节校验。Rosetta 增量 publish 卡住的根因仍未确认，源文档只记录关闭共享编译后的有限结果；这些记录不是安装工具、起常驻容器或清理缓存的执行授权。
 

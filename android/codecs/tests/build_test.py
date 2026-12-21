@@ -446,7 +446,7 @@ build_opus
                 data+=marker+module.jni_abi().encode()
                 path=root/name
                 with zipfile.ZipFile(path,'w') as archive:
-                    info=zipfile.ZipInfo('lib/arm64-v8a/libs2arm_android.so')
+                    info=zipfile.ZipInfo('lib/arm64-v8a/libraynex_android.so')
                     pad=(-30-len(info.filename.encode()))%16384
                     info.extra=struct.pack('<HH',0xcafe,pad-4)+bytes(pad-4)
                     archive.writestr(info,data)

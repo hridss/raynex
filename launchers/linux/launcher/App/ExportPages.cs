@@ -614,7 +614,7 @@ public sealed partial class EnvironmentWindow
     private Bitmap SGoldImage()
     {
         if (sGoldBitmap is not null) return sGoldBitmap;
-        using var stream = Avalonia.Platform.AssetLoader.Open(new Uri("avares://S2Arm/Assets/SGold.png"));
+        using var stream = Avalonia.Platform.AssetLoader.Open(new Uri("avares://Raynex/Assets/SGold.png"));
         return sGoldBitmap = Bitmap.DecodeToWidth(stream, 192);
     }
     private static Color A(Color c, double alpha) => Color.FromArgb((byte)Math.Round(alpha * 255), c.R, c.G, c.B);
@@ -2139,7 +2139,7 @@ public sealed partial class EnvironmentWindow
             Title = T("custom.name.title"), Width = 420, SizeToContent = SizeToContent.Height,
             CanResize = false, WindowStartupLocation = WindowStartupLocation.CenterOwner,
             Background = Canvas, Foreground = Ink,
-            FontFamily = new FontFamily("avares://S2Arm/Assets/Fonts#Manrope")
+            FontFamily = new FontFamily("avares://Raynex/Assets/Fonts#Manrope")
         };
         string? result = null;
         var body = new StackPanel { Spacing = 16, Margin = new Thickness(28) };
@@ -2220,7 +2220,7 @@ public sealed partial class EnvironmentWindow
             Title = titleText ?? T(prefix + "_title"), Width = 420, SizeToContent = SizeToContent.Height,
             CanResize = false, WindowStartupLocation = WindowStartupLocation.CenterOwner,
             Background = Canvas, Foreground = Ink,
-            FontFamily = new FontFamily("avares://S2Arm/Assets/Fonts#Manrope")
+            FontFamily = new FontFamily("avares://Raynex/Assets/Fonts#Manrope")
         };
         var confirmed = false;
         var body = new StackPanel { Spacing = 16, Margin = new Thickness(28) };

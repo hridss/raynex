@@ -622,7 +622,7 @@ class Devicectl:
 
 
 def system_devicectl(env):
-    """S2A_DEVICECTL 是系统那份 devicectl（没设 = xcrun devicectl；装机作业 / s2armctl 填 CoreDevice 框架里的）→ 真手机；
+    """S2A_DEVICECTL 是系统那份 devicectl（没设 = xcrun devicectl；装机作业 / raynexctl 填 CoreDevice 框架里的）→ 真手机；
     换成脚本（单测的 fake_devicectl）→ 不碰手机。11-28：原先「设了 S2A_DEVICECTL 就当假的」，装机作业总会设，测试链与启动器那条路从不现编"""
     cmd = shlex.split(env.get("S2A_DEVICECTL") or "xcrun devicectl")
     return cmd == ["xcrun", "devicectl"] or (len(cmd) == 1 and "CoreDevice.framework" in Path(cmd[0]).parts)
@@ -1301,7 +1301,7 @@ def main(argv=None):
     ap.add_argument("--work"); ap.add_argument("--full", action="store_true"); ap.add_argument("--udid"); ap.add_argument("--devpush")
     ap.add_argument("--via", choices=("devpush", "devicectl")); ap.add_argument("--apply", action="store_true")
     ap.add_argument("--progress-lines", action="store_true")   # 推送进度另打机器读的行「PROGRESS_PREFIX 已传 总量 批 总批」（Mac 装机作业 pack/jobs/install.py 解析成作业计数）
-    ap.add_argument("--docs", default=DOCS); ap.add_argument("--pack-root"); ap.add_argument("--launch-ctx")   # 多款容器：本款设备侧文档根 Documents/games/<游戏号>、推完正常拉起 App 到游戏库由它解开   # run 推完等机上解开（s2armctl push-pack / Windows 装机）
+    ap.add_argument("--docs", default=DOCS); ap.add_argument("--pack-root"); ap.add_argument("--launch-ctx")   # 多款容器：本款设备侧文档根 Documents/games/<游戏号>、推完正常拉起 App 到游戏库由它解开   # run 推完等机上解开（raynexctl push-pack / Windows 装机）
     a = ap.parse_args(argv)
     pack = Path(a.pack)
     if not (pack / "index.tsv").is_file():

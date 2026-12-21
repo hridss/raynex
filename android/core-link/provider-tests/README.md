@@ -15,7 +15,7 @@ provider 当成支持的产品能力。`commands.json` 和逐步日志保存在�
 及其接口。C 文件是作者编写的 loader fixture，只实现测试调用的 ScreenW/BootMark
 和可选导出，不实现原生 core。macOS 的真实 `dlopen(RTLD_LOCAL)` 形成主程序看不到
 符号的条件；另一个真实 GLOBAL 库形成主程序能看到错误 sentinel 的条件。fixture
-工作目录让 `NativeLibrary.Load("libs2arm_android.so")` 能找到同一个库，不拦截
+工作目录让 `NativeLibrary.Load("libraynex_android.so")` 能找到同一个库，不拦截
 `NativeLibrary.Load` / `TryGetExport`。仅 JIT 的 `s2a_native` P/Invoke resolver 指向
 该库，代替产品 NativeAOT 的静态 DirectPInvoke 链接。
 

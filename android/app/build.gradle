@@ -269,7 +269,7 @@ android {
             if (pgoMode != null) arguments "-DS2A_ANDROID_PGO=${pgoMode}"
             if (pgoProfile != null) arguments "-DS2A_ANDROID_PGO_PROFILE=${file(pgoProfile).absolutePath}"
             arguments "-DS2A_ANDROID_VAMM_LAYOUT=${vammLayout}"
-            targets 's2arm_android', 'adrenotools', 'hook_impl', 'main_hook'
+            targets 'raynex_android', 'adrenotools', 'hook_impl', 'main_hook'
             // 游戏库链改写器（运行时现场改写 NRO）的固定依赖：给了 S2A_REWRITER_DEPS 就交 CMake，没给由 CMake 按 pack/rewriter.py 同一顺序找（core-link/Runtime.cmake）
             def rewriterDeps = project.findProperty('s2arm.rewriterDeps') ?: System.getenv('S2A_REWRITER_DEPS')
             if (rewriterDeps) arguments "-DS2A_REWRITER_DEPS=${file(rewriterDeps).canonicalPath}"

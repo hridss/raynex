@@ -48,7 +48,7 @@ if sanitized: config+=['-DSANITIZE='+('address,undefined' if args.sanitize else 
 run('configure',config)
 run('build',['cmake','--build',str(args.out/'build'),'--target','libavcdec','--parallel','2'])
 # The real production shim is compiled, never copied into the fixture.
-lib=args.out/('libs2arm_android.dylib' if system=='Darwin' else 'libs2arm_android.so')
+lib=args.out/('libraynex_android.dylib' if system=='Darwin' else 'libraynex_android.so')
 compile=[args.cc,'-std=c11','-Wall','-Wextra','-Werror','-fPIC','-shared','-DS2A_AVC_TESTING',
          '-I'+str(source/'common'),'-I'+str(source/'decoder'),str(here.parent/'s2a_avc.c'),str(args.out/'build/libavcdec.a'),'-lpthread','-lm','-o',str(lib)]
 if sanitized: compile+=['-fsanitize=address,undefined','-fno-sanitize-recover=all']

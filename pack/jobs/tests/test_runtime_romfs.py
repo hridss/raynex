@@ -130,7 +130,7 @@ class RuntimeRomfs(unittest.TestCase):
                     build.clone_tree(self.c, self.source, destination, materialize_romfs=True)
 
     def test_library_listing_skips_per_file_checks_but_launch_does_not(self):
-        host = self.dest / "S2ArmGame.app/Contents/MacOS/s2arm-host"
+        host = self.dest / "RaynexGame.app/Contents/MacOS/raynex-host"
         host.parent.mkdir(parents=True); host.write_bytes(b"synthetic"); host.chmod(0o755)
         (self.dest / "romfs").mkdir(); (self.dest / "romfs/a.bin").write_bytes(b"data")
         manifest = dict(schema=1, engine="S2Arm", target="macos-arm64", files=build.snapshot(self.c, self.dest))
@@ -146,7 +146,7 @@ class RuntimeRomfs(unittest.TestCase):
     def test_launch_records_failed_checks_instead_of_rejecting(self):
         # 11-17 维护者：校验不过不再拒起局。期望手写：清单 schema 写 2、主程序大小比清单少 1 字节 →
         #   起局（传 doubts）照常返回清单、记两条，次序同校验次序；游戏库判就绪（不传 doubts）照旧抛 runtime_invalid
-        host = self.dest / "S2ArmGame.app/Contents/MacOS/s2arm-host"
+        host = self.dest / "RaynexGame.app/Contents/MacOS/raynex-host"
         host.parent.mkdir(parents=True); host.write_bytes(b"synthetic"); host.chmod(0o755)
         (self.dest / "romfs").mkdir(); (self.dest / "main").write_bytes(b"12345")
         manifest = dict(schema=2, engine="S2Arm", target="macos-arm64", files={"main": [6, ""]})
@@ -160,7 +160,7 @@ class RuntimeRomfs(unittest.TestCase):
 
     def test_memory_table_mismatch_or_missing_still_launches(self):
         # v0.3.1（认不出的直接做）：宿主读 addr_need.tsv 只认几行、程序号不符按 0，表坏了 / 没了最多布局提示不生效，不挡起局
-        host = self.dest / "S2ArmGame.app/Contents/MacOS/s2arm-host"
+        host = self.dest / "RaynexGame.app/Contents/MacOS/raynex-host"
         host.parent.mkdir(parents=True); host.write_bytes(b"synthetic"); host.chmod(0o755)
         (self.dest / "romfs").mkdir(); (self.dest / "addr_need.tsv").write_text("程序号\t0100000000000001\n")
         manifest = dict(schema=1, engine="S2Arm", target="macos-arm64", files=build.snapshot(self.c, self.dest),
@@ -172,7 +172,7 @@ class RuntimeRomfs(unittest.TestCase):
             build.validate_runtime(self.c, self.dest)
 
     def test_runtime_rejects_missing_romfs_even_with_matching_manifest(self):
-        host = self.dest / "S2ArmGame.app/Contents/MacOS/s2arm-host"
+        host = self.dest / "RaynexGame.app/Contents/MacOS/raynex-host"
         host.parent.mkdir(parents=True); host.write_bytes(b"synthetic"); host.chmod(0o755)
         manifest = dict(schema=1, engine="S2Arm", target="macos-arm64", files=build.snapshot(self.c, self.dest))
         (self.dest / "manifest.json").write_text(json.dumps(manifest))
@@ -195,7 +195,7 @@ class RuntimeRomfs(unittest.TestCase):
         self.assertFalse((self.dest / "romfs").exists())
         self.assertEqual((self.dest / "romfs.std").read_bytes(), b"standard romfs image\x00")
         self.assertIn("romfs.std", build.snapshot(self.c, self.dest))
-        host = self.dest / "S2ArmGame.app/Contents/MacOS/s2arm-host"
+        host = self.dest / "RaynexGame.app/Contents/MacOS/raynex-host"
         host.parent.mkdir(parents=True); host.write_bytes(b"synthetic"); host.chmod(0o755)
         manifest = dict(schema=1, engine="S2Arm", target="macos-arm64", files=build.snapshot(self.c, self.dest))
         (self.dest / "manifest.json").write_text(json.dumps(manifest))

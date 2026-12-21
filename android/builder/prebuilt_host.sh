@@ -7,7 +7,7 @@
 # Output (staged, payload-ready; build_payload.sh copies it into
 # tool/s2a/Binaries/Prepare/host/):
 #   /tmp/s2a-vklib-prebuilt/host/
-#     s2arm-host     the extraction tool host (DM_OODLE_SERVE / DM_OODLE_JOB; glibc)
+#     raynex-host     the extraction tool host (DM_OODLE_SERVE / DM_OODLE_JOB; glibc)
 #     .src_digest    sha256 over android/builder/hostguest/*.c (the guest-side sources)
 #
 # Why a guest-only prebuilt (not the Mac `make host` artifact): the Mac host is a
@@ -197,27 +197,27 @@ for f in $SRCS; do
   o=$OBJ/$(basename "$f" | sed 's/\.[^.]*$//').o
   "$CLANG" $CFLAGS $INC -c "$f" -o "$o" 2>> "$LOG" || { grep -m6 "error" "$LOG" >&2; echo "编译失败：${f}（全文 ${LOG}）" >&2; exit 1; }
 done
-"$CLANG" $CFLAGS -o "$BIN/s2arm-host" "$OBJ"/*.o -lm -lpthread 2>> "$LOG" \
+"$CLANG" $CFLAGS -o "$BIN/raynex-host" "$OBJ"/*.o -lm -lpthread 2>> "$LOG" \
     || { grep -m10 "error\|undefined" "$LOG" >&2; echo "链接失败（全文 ${LOG}）" >&2; exit 1; }
-"$BINDIR/llvm-strip" --strip-debug "$BIN/s2arm-host"   # 载荷不带调试段（engine 二进制同口径）
+"$BINDIR/llvm-strip" --strip-debug "$BIN/raynex-host"   # 载荷不带调试段（engine 二进制同口径）
 
 # ---- verify (all red here = stop, nothing ships) ---------------------------------------------
 echo ">> verify"
-file "$BIN/s2arm-host" | grep -q "ELF 64-bit LSB.*ARM aarch64" \
-    || { echo "s2arm-host 不是 aarch64 ELF: $(file "$BIN/s2arm-host")" >&2; exit 1; }
-NEED=$("$BINDIR/llvm-readelf" -d "$BIN/s2arm-host" | grep -c "NEEDED.*lib[cm]\.so\.6")
-[[ $NEED == 2 ]] || { echo "s2arm-host 动态依赖不对（只要 libc + libm，都要在载荷保留面）: $("$BINDIR/llvm-readelf" -d "$BIN/s2arm-host" | grep NEEDED)" >&2; exit 1; }
-INTERPS=$("$BINDIR/llvm-readelf" -l "$BIN/s2arm-host" | grep -c "INTERP")
-[[ $INTERPS -ge 1 ]] || { echo "s2arm-host 没有 PT_INTERP（patch_interp 改写不了它）" >&2; exit 1; }
+file "$BIN/raynex-host" | grep -q "ELF 64-bit LSB.*ARM aarch64" \
+    || { echo "raynex-host 不是 aarch64 ELF: $(file "$BIN/raynex-host")" >&2; exit 1; }
+NEED=$("$BINDIR/llvm-readelf" -d "$BIN/raynex-host" | grep -c "NEEDED.*lib[cm]\.so\.6")
+[[ $NEED == 2 ]] || { echo "raynex-host 动态依赖不对（只要 libc + libm，都要在载荷保留面）: $("$BINDIR/llvm-readelf" -d "$BIN/raynex-host" | grep NEEDED)" >&2; exit 1; }
+INTERPS=$("$BINDIR/llvm-readelf" -l "$BIN/raynex-host" | grep -c "INTERP")
+[[ $INTERPS -ge 1 ]] || { echo "raynex-host 没有 PT_INTERP（patch_interp 改写不了它）" >&2; exit 1; }
 # 关键符号：主入口与工具协议面（可执行文件不导出 .dynsym，查全符号表）
-SYMS=$("$BINDIR/llvm-nm" --defined-only "$BIN/s2arm-host")
+SYMS=$("$BINDIR/llvm-nm" --defined-only "$BIN/raynex-host")
 for sym in main s2a_oodle_tool_on s2a_oodle_tool_needs_sdk s2a_oodle_tool_maybe s2a_glslc_tool_on; do
-    grep -q " $sym\$" <<< "$SYMS" || { echo "s2arm-host 缺符号: $sym" >&2; exit 1; }
+    grep -q " $sym\$" <<< "$SYMS" || { echo "raynex-host 缺符号: $sym" >&2; exit 1; }
 done
 # 源码↔二进制一致性旁注（vklib .src_digest 模式）：digest = guest 侧 C 源；build_payload.sh
 # 组装期对拍仓库现值——hostguest 源改了没重编，红在组装不上手机。
 D=$(cat "$HG/plat_linux.c" "$HG/tool_main.c" "$HG/stubs_linux.c" | shasum -a 256 | awk '{print $1}')
 printf '%s\n' "$D" > "$BIN/.src_digest"
-chmod 755 "$BIN/s2arm-host"
+chmod 755 "$BIN/raynex-host"
 du -sh "$BIN" | awk '{print "   " $1 "  -> " $2}'
 echo ">> staged: $BIN （digest ${D:0:16}…）"
