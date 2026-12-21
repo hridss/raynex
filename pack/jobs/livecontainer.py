@@ -143,7 +143,7 @@ def targets(c, device):
                 found.append(dict(id="lc:" + hashlib.sha256(identity.encode()).hexdigest()[:24],
                                   hostBundleId=bid, hostName=name, scheme=name.lower(), guest=guest,
                                   container=folder, home=home,
-                                  displayName=name + " / " + (info.get("CFBundleDisplayName") or "S2Arm") + " / " + (item.get("name") or folder)))
+                                  displayName=name + " / " + (info.get("CFBundleDisplayName") or "Raynex") + " / " + (item.get("name") or folder)))
     if not found and failures:
         raise failures[0]
     return found

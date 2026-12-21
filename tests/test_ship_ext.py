@@ -317,7 +317,7 @@ class ContainerTest(unittest.TestCase):
                          f"version\t1\ngame_id\t{self.A}\nimages\t@bundle/Frameworks/S2AImages-{self.A}.dylib\nmodule_dir\t@bundle/Games/{self.A}\n"
                          f"game_data\t@home/Library/Application Support/Raynex/games/{self.A}/资源包\ndocs\t@home/Documents/games/{self.A}\n")   # 资源包挪出 Documents（11-11）
         info = plistlib.loads((app / "Info.plist").read_bytes())
-        self.assertEqual((info["CFBundleIdentifier"], info["CFBundleDisplayName"]), ("dev.example.games", "S2Arm"))
+        self.assertEqual((info["CFBundleIdentifier"], info["CFBundleDisplayName"]), ("dev.example.games", "Raynex"))
 
     def test_standalone_name_and_icon(self):
         # 独立 App（--standalone，一 App 一游戏）：主屏名 = 游戏自带标题、不带「S2Arm」；Info.plist 本体取英文标题（ASCII）；图标 = 这款 icon.jpg 缩成 120 / 180。
@@ -339,11 +339,11 @@ class ContainerTest(unittest.TestCase):
             self.assertEqual(im.size, (180, 180))
             px = im.convert("RGB").getpixel((90, 90))
         self.assertTrue(all(abs(x - y) <= 6 for x, y in zip(px, (200, 10, 10))), px)
-        # 不带 --standalone：同一款照旧 S2Arm 名、S2Arm 图标
+        # 不带 --standalone：同一款照旧 Raynex 名、Raynex 图标
         r = self.run_c(self.d, self.shell, self.d / "s2/Raynex.app", [self.a])
         self.assertEqual(r.returncode, 0, r.stderr)
         app = self.d / "s2/Raynex.app"
-        self.assertEqual(plistlib.loads((app / "Info.plist").read_bytes())["CFBundleDisplayName"], "S2Arm")
+        self.assertEqual(plistlib.loads((app / "Info.plist").read_bytes())["CFBundleDisplayName"], "Raynex")
         self.assertEqual(plistlib.loads((app / "Info.plist").read_bytes())["S2AKind"], "container")
         self.assertFalse((app / "zh-Hans.lproj/InfoPlist.strings").exists() and "甲游戏" in (app / "zh-Hans.lproj/InfoPlist.strings").read_text(encoding="utf-8"))
         with Image.open(app / f"AppIcon60x60@{3}x.png") as im:
@@ -528,7 +528,7 @@ class ShellBgTaskIds(unittest.TestCase):
             self.assertEqual(got["CFBundleIdentifier"], "dev.hrids.shell")
             self.assertEqual(got["BGTaskSchedulerPermittedIdentifiers"],
                              ["dev.hrids.shell.onphonepack.*", "other.vendor.task", "local.s2arm.appx.y"])
-            self.assertEqual((got["CFBundleExecutable"], got["CFBundleDisplayName"]), ("Raynex", "S2Arm"))
+            self.assertEqual((got["CFBundleExecutable"], got["CFBundleDisplayName"]), ("Raynex", "Raynex"))
 
 
 if __name__ == "__main__":

@@ -197,7 +197,7 @@ ios-widget:
 	  -application-extension -module-name RaynexWidget -module-cache-path $(abspath $(BUILD))/ios/widget/mc $(IOS_WIDGET_SRCS) \
 	  -Xlinker -e -Xlinker _NSExtensionMain -Xlinker -S -o $(IOS_WIDGET)/RaynexWidget
 	@/usr/bin/plutil -create xml1 $(IOS_WIDGET)/Info.plist && for kv in CFBundleIdentifier=$(IOS_BUNDLE).widget CFBundleExecutable=RaynexWidget CFBundleName=RaynexWidget \
-	  CFBundleDisplayName=S2Arm CFBundlePackageType=XPC! CFBundleShortVersionString=0.1 CFBundleVersion=1 MinimumOSVersion=$(IPHONEOS_DEPLOYMENT_TARGET) CFBundleDevelopmentRegion=en; do \
+	  CFBundleDisplayName=Raynex CFBundlePackageType=XPC! CFBundleShortVersionString=0.1 CFBundleVersion=1 MinimumOSVersion=$(IPHONEOS_DEPLOYMENT_TARGET) CFBundleDevelopmentRegion=en; do \
 	  /usr/bin/plutil -insert $${kv%%=*} -string "$${kv#*=}" $(IOS_WIDGET)/Info.plist; done; \
 	  /usr/bin/plutil -insert CFBundleSupportedPlatforms -xml '<array><string>iPhoneOS</string></array>' $(IOS_WIDGET)/Info.plist; \
 	  /usr/bin/plutil -insert UIDeviceFamily -xml '<array><integer>1</integer><integer>2</integer></array>' $(IOS_WIDGET)/Info.plist; \
