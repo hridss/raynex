@@ -1,0 +1,17 @@
+<!-- DMA launch 语义单测（上游 3ab1e5 合入后的 DmaClass 行为）：用法见 Program.cs 头 -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>S2A.GpuDmaLaunchTest</AssemblyName>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
+    <RyuTree Condition="'$(RyuTree)' == ''">$(MSBuildThisFileDirectory)../../compat/tree</RyuTree>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(RyuTree)/src/Ryujinx.Memory/Ryujinx.Memory.csproj" />
+    <ProjectReference Include="$(RyuTree)/src/Ryujinx.Cpu/Ryujinx.Cpu.csproj" />
+    <ProjectReference Include="$(RyuTree)/src/Ryujinx.Graphics.Gpu/Ryujinx.Graphics.Gpu.csproj" />
+  </ItemGroup>
+</Project>
