@@ -7,7 +7,7 @@ with the rewritten modules inside the APK.
       against the package's index.tsv (index.tsv against manifest.json), reads the title id,
       name and display version from ctl/control.nacp, and writes <out>/game.properties for
       Gradle (versionCode too, default 1), <out>/res/values/game_name.xml (the launcher label:
-      "<game's own NACP title> S2Arm", pack/display_name.py — same function as the iPhone display name),
+      "<game's own NACP title> Raynex", pack/display_name.py — same function as the iPhone display name),
       and <out>/assets/game/{game.properties,modules/}. When available, launcher PNGs are
       rendered deterministically from the package's icon.jpg; missing, empty or unreadable icons
       warn and leave the APK on its default launcher icon. With --shader-pack <make_pack shader bake

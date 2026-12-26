@@ -176,7 +176,7 @@ def main():
     #   不建 App。发版脚本开局先单独跑它，Windows 拿到壳就能往下走，不必等整个 build_app；之后 build_app 照常跑、壳缓存命中
     parser.add_argument("--shells-only", action="store_true")
     args = parser.parse_args()
-    # 出哪个前端（S2A_APP_FRONTEND，缺省 apple = S2Arm × NX2Apple；launcher = 旧启动器，留作回退）：见 frontend_layout.py
+    # 出哪个前端（S2A_APP_FRONTEND，缺省 apple = Raynex × NX2Apple；launcher = 旧启动器，留作回退）：见 frontend_layout.py
     front = frontend_layout.pick()
     print(f"前端：{front['key']}（{front['product']} → {front['app']}）")
     print(f"子脚本 Python（S2A_PY）：{os.environ['S2A_PY']}")
@@ -318,7 +318,7 @@ def main():
                 **release_identity(resources / "Engine/engine.json"))
     # Sparkle：appcast 地址、验签公钥（Ed25519，私钥只在发版机 ~/.raynex/.secrets/sparkle_ed25519）；不开定时检查（查新版走启动时的公告 / 消息）
     info.update(SUFeedURL=SPARKLE_FEED, SUPublicEDKey=SPARKLE_PUBLIC_KEY, SUEnableAutomaticChecks=False, SUAutomaticallyUpdate=False)
-    info["UTExportedTypeDeclarations"] = [dict(UTTypeIdentifier="com.hrids.save-backup", UTTypeDescription="S2Arm Save Backup",
+    info["UTExportedTypeDeclarations"] = [dict(UTTypeIdentifier="com.hrids.save-backup", UTTypeDescription="Raynex Save Backup",
         UTTypeConformsTo=["public.zip-archive"], UTTypeTagSpecification={"public.filename-extension": ["s2asave"]})]
     (app / "Contents/Info.plist").write_bytes(plistlib.dumps(info))
     # 蓝牙授权框的说明文字：每种界面语言一份 <lproj>/InfoPlist.strings（文字取 frontend/l10n 的 bluetooth.usage）。

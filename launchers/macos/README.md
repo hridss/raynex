@@ -173,7 +173,7 @@ python3 launchers/macos/build_dmg.py --preview build/macos/dmg-preview
 python3 -m venv build/dmg-venv
 build/dmg-venv/bin/python -m pip install -r launchers/macos/requirements-dmg.txt
 build/dmg-venv/bin/python launchers/macos/build_dmg.py \
-  --app build/macos/Raynex.app --output build/macos/S2Arm-mac-arm64.dmg
+  --app build/macos/Raynex.app --output build/macos/Raynex-mac-arm64.dmg
 ```
 
 打包不调用 Finder 或 AppleScript，不需要桌面自动化权限；严格校验输入和复制后

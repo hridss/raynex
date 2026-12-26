@@ -5,7 +5,7 @@ import java.util.Locale;
 
 /**
  * 游戏库界面看「放这里导入」文件夹（TwoFileImport.DROP）用的几件事：给玩家看的位置、文件名里的游戏名、
- * 「用 S2Arm 打开」落进去的文件名。没有安卓类型，宿主 JDK 单测直接跑（ImportFolderTest）。
+ * 「用 Raynex 打开」落进去的文件名。没有安卓类型，宿主 JDK 单测直接跑（ImportFolderTest）。
  */
 final class ImportFolder {
     private ImportFolder() { }
@@ -25,7 +25,7 @@ final class ImportFolder {
         return file;
     }
 
-    /** 用 S2Arm 打开时落进导入文件夹的文件名：与 TwoFileImport.receive 同一条规则（ImportFolderTest 拿 receive 的真结果比对）。 */
+    /** 用 Raynex 打开时落进导入文件夹的文件名：与 TwoFileImport.receive 同一条规则（ImportFolderTest 拿 receive 的真结果比对）。 */
     static String openedFile(String displayName) {
         String name = displayName == null ? "" : new File(displayName).getName().replace('\u0000', '_');
         if (name.isEmpty() || name.startsWith(".")) name = "opened" + name;

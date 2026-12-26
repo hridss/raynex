@@ -1430,16 +1430,17 @@ S2ARM_SUFFIX = ".s2arm"
 S2ARM_FORMAT = "s2arm"   # .s2arm 第一个条目 s2arm.json 的 format 字段（手机导入按它认文件）
 # 游戏库根的固定文件夹（11-17 维护者定，单独一个、不放进 0.5.x 的「S2Arm 自签导出」：那里几 GB 的整包 0.6.0 起该删，放一起玩家分不清）。
 #   只按第一次建的时候的界面语言选名字；库根已有其中一个就一直用它，换界面语言也不建第二个
-S2ARM_DIRS = {"zh": "Raynex 游戏包", "en": "S2Arm Game Packs"}  # 非玩家句
+S2ARM_DIRS = {"zh": "Raynex 游戏包", "en": "Raynex Game Packs"}  # 非玩家句
+S2ARM_DIRS_LEGACY = ("S2Arm Game Packs",)   # 改名前的英文文件夹名：库根已有就继续用，不再新建（换名不把老玩家的导出文件夹丢下）
 
 
 S2ARM_READMES = {"zh": "怎么导入.txt", "en": "How to import.txt"}  # 非玩家句
-# 「S2Arm 游戏包」文件夹自己的说明（11-17 维护者定稿，只这三件事；「放这里导入」英文同 iOS 端 img.importFolder「Import Here」）
+# 「Raynex 游戏包」文件夹自己的说明（11-17 维护者定稿，只这三件事；「放这里导入」英文同 iOS 端 img.importFolder「Import Here」）
 S2ARM_README_TEXT = {
     "zh": "点开 .s2arm 文件，在 Raynex 里导入这款游戏。第一次导入这款时，还要把游戏库里的 game.img 放进 iPhone 上 Raynex 的「放这里导入」文件夹"  # 非玩家句（说明文件按界面语言直接写，英文见下一项）
           "（启动器里「显示资源文件」能找到它）。.s2arm 删了，在启动器里再导出一次就有。\n",
-    "en": "Open the .s2arm file to import the game into S2Arm. The first time you import a game, also put its game.img from the library into the "
-          "“Import Here” folder of S2Arm on your iPhone (“Show resource file” in the launcher finds it). If you delete a .s2arm file, just export it again from the launcher.\n",
+    "en": "Open the .s2arm file to import the game into Raynex. The first time you import a game, also put its game.img from the library into the "
+          "“Import Here” folder of Raynex on your iPhone (“Show resource file” in the launcher finds it). If you delete a .s2arm file, just export it again from the launcher.\n",
 }
 
 
@@ -1447,8 +1448,8 @@ S2ARM_README_TEXT = {
 S2ARM_README_IPA = {
     "zh": "Raynex.ipa：Raynex App 本体（不带游戏、未签名），给自签工具用：在 LiveContainer 里直接导入它，或用 SideStore、AltStore 等签好装到手机。"
           "只装一次，Raynex 升级时再装一次（每次导出都会放上本版）。\n",  # 非玩家句（说明文件按界面语言直接写，英文见下一项）
-    "en": "Raynex.ipa: the S2Arm app itself (no games, unsigned), for self-signing tools: import it directly in LiveContainer, or sign it with SideStore, AltStore, etc. "
-          "and install it on your iPhone. You only need to do this once, and again when S2Arm updates (every export puts the current version here).\n",
+    "en": "Raynex.ipa: the Raynex app itself (no games, unsigned), for self-signing tools: import it directly in LiveContainer, or sign it with SideStore, AltStore, etc. "
+          "and install it on your iPhone. You only need to do this once, and again when Raynex updates (every export puts the current version here).\n",
 }
 
 
@@ -1461,7 +1462,7 @@ def write_s2arm_readme(folder, lang):
 
 
 def s2arm_dir(c):
-    for name in S2ARM_DIRS.values():
+    for name in (*S2ARM_DIRS.values(), *S2ARM_DIRS_LEGACY):
         if (c.library / name).is_dir():
             return c.library / name
     return c.library / S2ARM_DIRS[ui_lang(c)]
@@ -2111,7 +2112,7 @@ def win_udid(c, W):
         try:
             links = W.mux_devices()
         except OSError as e:
-            hint = ("随包 usbmuxd 没起来：重启 S2Arm 再试；仍不行把日志 logs/usbmuxd.log 发给我们"
+            hint = ("随包 usbmuxd 没起来：重启 Raynex 再试；仍不行把日志 logs/usbmuxd.log 发给我们"
                     if sys.platform.startswith("linux") else "从 Microsoft Store 装「Apple 设备」后重试")
             raise Failure(f"连不上本机苹果设备服务（{e}）：{hint}。", code="device_pairing_required") from e
         udids = list(dict.fromkeys(u for u, _, _ in links if u))
@@ -2170,7 +2171,7 @@ def readiness_windows(c, gid, cli_linux=False):
             item("appleId", st["verdict"] != "ok" or (W.impactor.logged_in() and not many),
                  "已登录 Apple ID（只需一次）",
                  "存档里有几个 Apple ID 但没选中要用的那个：点「登录 Apple ID」重新登一次，登的就是这次要用的。"
-                 if many else "点「登录 Apple ID」，在 S2Arm 里输入你的 Apple ID、密码和手机上的验证码（免费的就行），回来这里自动打勾。",
+                 if many else "点「登录 Apple ID」，在 Raynex 里输入你的 Apple ID、密码和手机上的验证码（免费的就行），回来这里自动打勾。",
                  action="appleLogin")
         else:
             item("impactor_login", st["verdict"] != "ok" or (W.impactor.logged_in() and not many), "已在 Impactor 里登录 Apple ID（只需一次）",
@@ -2179,7 +2180,7 @@ def readiness_windows(c, gid, cli_linux=False):
                  action="openImpactor")
     else:
         if cli_linux:   # Linux 的签名器随包带，缺 = 安装包不完整（不指向 Impactor 的下载页）
-            item("impactor", bool(W.plumesign_path()), "签名工具已就绪（随 S2Arm 附带）", recovery("impactor_missing", packaged=True))
+            item("impactor", bool(W.plumesign_path()), "签名工具已就绪（随 Raynex 附带）", recovery("impactor_missing", packaged=True))
         else:
             item("impactor", st["verdict"] == "ok" and bool(W.plumesign_path()), "Impactor 已装好并登录过 Apple ID",
                  recovery(st["code"] or "impactor_missing", packaged=False), url=st["download"])
@@ -4934,6 +4935,9 @@ def restore_previous(c):
 def _restore_previous(c):
     import ipa as packer
     current, previous = layout.phone_ipa(c), layout.phone_ipa(c, previous=True)
+    if not previous.is_file():   # 改名前的旧文件名：老库根里还有就先改成新名字，后面照常对调
+        legacy = c.library / layout.PHONE_PREVIOUS_LEGACY
+        if legacy.is_file(): os.replace(legacy, previous)
     games, old_sid = packer.ipa_games(previous)
     _, dropped = packer.ipa_games(current)
     if not games:

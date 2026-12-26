@@ -140,7 +140,7 @@ def for_catalog(c, gid, games):
 # ---- 存储总览（storageOverview 作业）----
 # 公共件的位置（P3 把引擎副本、日志、工具缓存挪进默认位置之前的旧位置照样算进来；挪完旧位置不存在，不会重复算）：
 #   hosts     <默认位置>/hosts（Mac 宿主、iPhone 壳、引擎副本）+ <私有目录>/engines（引擎副本旧位置）
-#   ipa       <默认位置>/Raynex.ipa、S2Arm.previous.ipa
+#   ipa       <默认位置>/Raynex.ipa、Raynex.previous.ipa
 #   toolCache 各存放位置的 tool-cache（#2660 起工具缓存跟着游戏所在库走）+ 工作目录 cache/、run/（跨游戏工具缓存、按程序号的翻译 / 直连缓存）
 #   temp      各存放位置的 temp/
 #   logs      <默认位置>/logs + <私有目录>/logs、jobs（任务日志与记录）

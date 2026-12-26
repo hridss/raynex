@@ -550,7 +550,7 @@ def _build_downstream(c, scheme):
         raise Failure("游戏库里没有这款游戏。")
     serial = c.r.get("installSerial") or None
     if downstream.HOST not in downstream.hosts(scheme, "android"):
-        raise Failure(f"{scheme['name']} 的安卓包只能在 Mac 上出：用 Mac 版 S2Arm 才能选它。", code="downstream_ineligible")
+        raise Failure(f"{scheme['name']} 的安卓包只能在 Mac 上出：用 Mac 版 Raynex 才能选它。", code="downstream_ineligible")
     size_gb = _size_gb(c, gid)
     result = downstream.build_android(c, game, scheme, keep_input=bool(serial))
     try:

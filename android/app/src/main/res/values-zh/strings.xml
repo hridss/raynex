@@ -170,7 +170,7 @@
     <string name="console_mode_saved">运行模式已保存，下次启动游戏时生效。</string>
 
     <!-- 私有目录（PrivateFilesProvider）：系统文件管理器侧边栏里这个根的标题 -->
-    <string name="private_files_root_title">S2Arm 文件</string>
+    <string name="private_files_root_title">Raynex 文件</string>
     <!-- #528 第 15 项：上一局死在前台（LastSession），库页状态区提示一次 -->
     <string name="last_session_abnormal">上一局异常结束。</string>
     <string name="last_session_abnormal_reason">上一局异常结束（%1$s）。</string>

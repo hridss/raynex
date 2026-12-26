@@ -540,12 +540,13 @@ def build_dir(c, gid, create=True):
 # ---- iPhone 一侧（游戏库结构 v3 P2）----
 # 每款 image/ios/：kit/（组容器要读的文件：随行表、main.npdm、模块镜像、随包表，ship_ext.place_game 的输入）+ pack/（资源包，推进手机 Documents）。
 #   game.json 的 ios 记 {shellId 出它的壳, hostAbi, dmshChain（host_update 判兼容）, pack 资源包 index_sha256}。不再保留单款 ipa。
-# 出包工作目录 build/ios（一键出包 --out）；默认位置根：Raynex.ipa（最近一次装的）、S2Arm.previous.ipa（换壳前那一版，回滚用）；
+# 出包工作目录 build/ios（一键出包 --out）；默认位置根：Raynex.ipa（最近一次装的）、Raynex.previous.ipa（换壳前那一版，回滚用）；
 # devices/<设备>.json：这台手机装了哪些款（各款资源包号）、壳号、包名（Windows 由 plumesign 定）、装回过上一版的壳号 failedShells。
 # 资源包目录叫 .pack 且隐藏（D-9ZF9，v0.3.10 后）：里面的 game.img 不带着色器库、不能单独导入手机，玩家翻游戏库时不该看见一个「看起来能导」的 .img；
 #   自签玩家要的是「S2Arm 自签导出」文件夹里以游戏名命名的 .img。旧库的 pack/ 第一次用到时改名过来（ios_pack）
 IOS_KIT, IOS_PACK, LEGACY_IOS_PACK = "kit", ".pack", "pack"
-PHONE_IPA, PHONE_PREVIOUS = "Raynex.ipa", "S2Arm.previous.ipa"
+PHONE_IPA, PHONE_PREVIOUS = "Raynex.ipa", "Raynex.previous.ipa"
+PHONE_PREVIOUS_LEGACY = "S2Arm.previous.ipa"   # 改名前的上一版文件名：老库根里还有就接着用（装回上一版时改成新名字）
 DEVICES = "devices"
 LEGACY_DEVICE = "legacy"   # 迁移来的旧容器记录：还不知道是哪台手机，第一台装机的设备认领它
 

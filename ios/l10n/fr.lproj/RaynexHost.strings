@@ -412,7 +412,7 @@
 "iml.lost.short" = "Les jeux volumineux peuvent manquer de mémoire et se fermer. Touchez « En savoir plus » pour savoir comment signer à nouveau Raynex avec ce droit.";
 "iml.lost.short.thirdParty" = "Vous avez re-signé Raynex avec un outil de signature tiers ou un certificat acheté (profil générique ou d’une autre personne). Cette signature ne peut pas donner la « Limite de mémoire accrue » : les jeux volumineux peuvent manquer de mémoire et se fermer. Touchez « En savoir plus » pour voir quelle méthode d’installation utiliser.";
 "iml.lost.title" = "Cette installation a perdu la permission « Limite de mémoire accrue »";
-"iml.lost.title.thirdParty" = "S2Arm re-signé avec un outil tiers / un certificat acheté n’a pas la « Limite de mémoire accrue »";
+"iml.lost.title.thirdParty" = "Raynex re-signé avec un outil tiers / un certificat acheté n’a pas la « Limite de mémoire accrue »";
 "lan.denied.later" = "Pas maintenant";
 "lan.denied.message" = "Le système n'a pas autorisé « %@ » à trouver des appareils sur votre réseau local, donc le multijoueur ne peut pas trouver d'autres joueurs.\n\nAllez dans Réglages › Confidentialité et sécurité › Réseau local, activez « %@ », puis revenez et rejoignez à nouveau le multijoueur.";
 "lan.denied.settings" = "Aller aux réglages";

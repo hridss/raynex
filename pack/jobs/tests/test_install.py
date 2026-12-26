@@ -1946,7 +1946,7 @@ class AssembleTests(unittest.TestCase):
     def test_commit_phone_ipa_keeps_previous_only_when_shell_changes(self):
         """③ 同壳覆盖 Raynex.ipa（不动上一版）；换壳时原来的 Raynex.ipa 留作 Raynex.previous.ipa；组装用的临时目录删掉"""
         import ipa as packer
-        cur, prev = self.c.library / "Raynex.ipa", self.c.library / "S2Arm.previous.ipa"
+        cur, prev = self.c.library / "Raynex.ipa", self.c.library / "Raynex.previous.ipa"
         def staged(sid, games):
             return self._ipa(self.c.library / (".container-" + sid + "-" + "-".join(games)) / "Raynex.ipa", sid, games)
         t1 = staged("SID1", [self.A])
@@ -1962,14 +1962,14 @@ class AssembleTests(unittest.TestCase):
     def test_restore_previous_swaps_and_records_failed_shell(self):
         """④ 装回上一版：装的是 Raynex.previous.ipa；装上后现行与上一版对调；被换下的壳 SID2 记进 failedShells；设备记录壳号改回 SID1、只留上一版里有的款（资源包号保留）"""
         A, B = self.A, self.B
-        self._ipa(self.c.library / "Raynex.ipa", "SID2", [A, B]); self._ipa(self.c.library / "S2Arm.previous.ipa", "SID1", [A])
+        self._ipa(self.c.library / "Raynex.ipa", "SID2", [A, B]); self._ipa(self.c.library / "Raynex.previous.ipa", "SID1", [A])
         layout.save_device(self.c, "dev1", dict(games={A: dict(pack="pa"), B: dict(pack="pb")}, shellId="SID2", bundleId="io.hrids.games.team1", failedShells=["SID0"]))
         ph, _, signed = self._phone()
         with um.patch.object(install, "phone_for", return_value=ph):
             r = install.restore_previous(self.c)
         self.assertEqual(signed, [([A], ([A], "SID1"))])
         self.assertEqual(install_ipa_games(self.c.library / "Raynex.ipa"), ([A], "SID1"))
-        self.assertEqual(install_ipa_games(self.c.library / "S2Arm.previous.ipa"), ([A, B], "SID2"))
+        self.assertEqual(install_ipa_games(self.c.library / "Raynex.previous.ipa"), ([A, B], "SID2"))
         rec = layout.load_device(self.c, "dev1")
         self.assertEqual((rec["shellId"], rec["failedShells"], rec["games"]), ("SID1", ["SID0", "SID2"], {A: dict(pack="pa")}))
         self.assertEqual((r["restoredShell"], r["games"]), ("SID1", [A]))
@@ -1980,10 +1980,23 @@ class AssembleTests(unittest.TestCase):
         self.assertEqual((rec["shellId"], rec["failedShells"]), ("SID2", ["SID0", "SID1"]))
         self.assertEqual(install_ipa_games(self.c.library / "Raynex.ipa"), ([A, B], "SID2"))
         # 没有上一版：不找设备、不装
-        (self.c.library / "S2Arm.previous.ipa").unlink()
+        (self.c.library / "Raynex.previous.ipa").unlink()
         with um.patch.object(install, "phone_for", side_effect=AssertionError("不该找设备")):
             with self.assertRaises(Failure) as e: install.restore_previous(self.c)
         self.assertEqual(e.exception.code, "job_failed")
+
+    def test_restore_previous_accepts_legacy_name(self):
+        """④b 改名前留下的 S2Arm.previous.ipa：老库根里还有就照常装回，对调后落到新名字"""
+        A = self.A
+        self._ipa(self.c.library / "Raynex.ipa", "SID2", [A]); self._ipa(self.c.library / "S2Arm.previous.ipa", "SID1", [A])
+        layout.save_device(self.c, "dev1", dict(games={A: dict(pack="pa")}, shellId="SID2", bundleId="io.hrids.games.team1", failedShells=[]))
+        ph, _, signed = self._phone()
+        with um.patch.object(install, "phone_for", return_value=ph):
+            install.restore_previous(self.c)
+        self.assertEqual(signed, [([A], ([A], "SID1"))])
+        self.assertEqual(install_ipa_games(self.c.library / "Raynex.ipa"), ([A], "SID1"))
+        self.assertTrue((self.c.library / "Raynex.previous.ipa").is_file())
+        self.assertFalse((self.c.library / "S2Arm.previous.ipa").exists())
 
     def test_remove_from_phone_not_in_container(self):
         """预检清单 #35（11-13）：本机记录里没有这款，问手机——手机上也没有 → 不用删、照成功返回（alreadyAbsent），不装；

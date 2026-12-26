@@ -620,7 +620,7 @@ class MirrorTests(Base):
         self.pkg = updater.ASSETS["windows"]
 
     def site(self, version, secret=TEST_SECRET):
-        raw, sig = signed(version, {self.pkg: {"sha256": "a" * 64, "size": 7}, "S2Arm-windows-x64-delta-0.1.1.zip": {"sha256": "b" * 64, "size": 3}}, secret)
+        raw, sig = signed(version, {self.pkg: {"sha256": "a" * 64, "size": 7}, "Raynex-windows-x64-delta-0.1.1.zip": {"sha256": "b" * 64, "size": 3}}, secret)
         ScriptedHandler.scripts["/update/latest.json"] = [(200, {}, raw)]
         ScriptedHandler.scripts["/update/latest.json.sig"] = [(200, {}, sig)]
 
@@ -635,8 +635,17 @@ class MirrorTests(Base):
         info = updater.query_latest("windows", "0.1.1")
         self.assertEqual((info["available"], info["version"], info["sha256"], info["size"]), (True, "0.3.0", "a" * 64, 7))
         self.assertEqual(info["asset"], self.base + "/dl/0.3.0/" + self.pkg)   # 安装包仍从 Release 下载地址取
-        self.assertEqual((info["deltaName"], info["deltaSha256"]), ("S2Arm-windows-x64-delta-0.1.1.zip", "b" * 64))
+        self.assertEqual((info["deltaName"], info["deltaSha256"]), ("Raynex-windows-x64-delta-0.1.1.zip", "b" * 64))
         self.assertNotIn("/latest", ScriptedHandler.hits)
+
+    def test_legacy_asset_name_is_still_offered(self):
+        """改名过渡：清单里只有改名前的 S2Arm-windows-x64.zip（官网 / 旧发版机）时照旧给更新，安装包名与地址跟着清单走"""
+        raw, sig = signed("0.3.0", {"S2Arm-windows-x64.zip": {"sha256": "a" * 64, "size": 7}})
+        ScriptedHandler.scripts["/update/latest.json"] = [(200, {}, raw)]
+        ScriptedHandler.scripts["/update/latest.json.sig"] = [(200, {}, sig)]
+        info = updater.query_latest("windows", "0.1.1")
+        self.assertEqual((info["available"], info["assetName"]), (True, "S2Arm-windows-x64.zip"))
+        self.assertEqual(info["asset"], self.base + "/dl/0.3.0/S2Arm-windows-x64.zip")
 
     def test_site_not_newer_means_no_update_and_github_is_not_asked(self):
         for version in ("0.1.1", "0.1.0"):

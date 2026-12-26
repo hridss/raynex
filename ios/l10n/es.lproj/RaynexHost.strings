@@ -412,7 +412,7 @@
 "iml.lost.short" = "Los juegos grandes pueden quedarse sin memoria y cerrarse. Toca «Más información» para ver cómo volver a firmar Raynex con este permiso.";
 "iml.lost.short.thirdParty" = "Volviste a firmar Raynex con una herramienta de terceros o un certificado comprado (perfil comodín o de otra persona). Esa firma no puede dar «Límite de memoria ampliado» y los juegos grandes pueden cerrarse por falta de memoria. Toca «Más información» para ver qué método de instalación usar.";
 "iml.lost.title" = "Esta instalación perdió el permiso «Límite de memoria ampliado»";
-"iml.lost.title.thirdParty" = "S2Arm firmado con una herramienta de terceros / certificado comprado no tiene «Límite de memoria ampliado»";
+"iml.lost.title.thirdParty" = "Raynex firmado con una herramienta de terceros / certificado comprado no tiene «Límite de memoria ampliado»";
 "lan.denied.later" = "Ahora no";
 "lan.denied.message" = "El sistema no ha permitido que «%@» detecte dispositivos en tu red local, por lo que el modo multijugador no puede encontrar a otros jugadores.\n\nVe a Ajustes › Privacidad y seguridad › Red local, activa «%@» y vuelve a unirte al multijugador.";
 "lan.denied.settings" = "Ir a Ajustes";

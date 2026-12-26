@@ -1,4 +1,4 @@
-// S2Arm × NX2Apple 的 Mac 入口：只做装配——定数据目录 / 资源 / 引擎位置，建 S2Arm 作业客户端，交给 NX2Apple 派生界面。
+// Raynex × NX2Apple 的 Mac 入口：只做装配——定数据目录 / 资源 / 引擎位置，建 Raynex 作业客户端，交给 NX2Apple 派生界面。
 // 界面在 launchers/macos/frontend（NX2Apple 快照，见其 UPSTREAM.md），与作业层的接缝在 launchers/macos/adapter。
 // 11-07 起是发版缺省（build_app.py）；旧 RaynexLauncher 留作回退（S2A_APP_FRONTEND=launcher）。
 import AppKit
@@ -7,9 +7,9 @@ import NX2AppleUI
 import RaynexAppleAdapter
 
 enum Brand {
-    static let name = "S2Arm"   // 界面上的产品名（窗口、菜单、关于面板）；NX2Apple 的署名留在 credits 与顶栏「UI by」
+    static let name = "Raynex"   // 界面上的产品名（窗口、菜单、关于面板）；NX2Apple 的署名留在 credits 与顶栏「UI by」
     static let credits = """
-    S2Arm — Switch 2 games on Apple silicon.
+    Raynex — Switch 2 games on Apple silicon.
     Interface derived from NX2Apple (MIT, LNPANDY and NX2Apple contributors; the reference port, seedds; d2r-mobile, jhaizhou).
     Manrope typeface: SIL Open Font License 1.1.
     """

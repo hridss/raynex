@@ -417,7 +417,7 @@
 "iml.lost.short" = "Large games may run out of memory and close. Tap “Learn more” to see how to sign Raynex again with this permission.";
 "iml.lost.short.thirdParty" = "You re-signed Raynex with a third-party signing tool or a purchased certificate (wildcard / someone else’s profile). That signing can’t give “Increased Memory Limit”, so large games may run out of memory and close. Tap “Learn more” to see which install method to use.";
 "iml.lost.title" = "This install lost the “Increased Memory Limit” permission";
-"iml.lost.title.thirdParty" = "S2Arm re-signed with a third-party tool / purchased certificate has no “Increased Memory Limit”";
+"iml.lost.title.thirdParty" = "Raynex re-signed with a third-party tool / purchased certificate has no “Increased Memory Limit”";
 "lan.denied.later" = "Not now";
 "lan.denied.message" = "The system hasn’t allowed “%@” to find devices on your local network, so multiplayer can’t find other players.\n\nGo to Settings › Privacy & Security › Local Network, turn on “%@”, then come back and join multiplayer again.";
 "lan.denied.settings" = "Go to Settings";

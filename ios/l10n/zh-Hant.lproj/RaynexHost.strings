@@ -385,9 +385,9 @@
 "iml.lost.body" = "大型遊戲可能會記憶體不足而閃退或變慢。依你安裝 Raynex 的方式補上：\n· 電腦上的 Raynex（免費或付費 Apple ID）：點遊戲庫第一格「Raynex」裡的「續簽 Raynex」重裝一次；重裝後還看到這則提示，就用下面的 GetMoreRam 補上，再點一次「續簽 Raynex」。\n· 自己的開發者憑證（.p12 + 描述檔）：在蘋果開發者網站替 Raynex 的 App ID（蘋果替每個 App 登記的身分）開啟「Increased Memory Limit」，重新產生描述檔，用新描述檔重簽再裝。\n· AltStore：用 AltStore Classic 2.2 或更新版重新安裝（不是重新整理）。\n· SideStore 0.7.0：簽署會遺失這項權限，用下面的 GetMoreRam 補上後，在 SideStore 裡重新安裝。\n· Sideloadly：暫不支援，它沒說免費帳號會保留這項權限，自訂權限要付費開發者帳號。\n· 第三方簽署工具 / 買的憑證（全能簽、輕鬆簽、ESign 之類）：給不了這項權限（描述檔是賣家的，沒辦法為 Raynex 開啟），改用上面電腦上的 Raynex 或 AltStore，用你自己的 Apple ID 安裝。\n· GetMoreRam：用安裝 Raynex 的同一個 Apple ID 把它自簽裝到手機（佔免費帳號一個 App 名額，用完可刪），登入後開啟 App IDs、點重新整理、選 Raynex、點「Add Increased Memory Limit」，再用原來的方式重裝 Raynex。";
 "iml.lost.body.thirdParty" = "你用第三方簽署工具或買的憑證（全能簽、輕鬆簽、ESign 之類，用的是萬用或別人的描述檔）重簽了 Raynex。這類簽署給不了「提高記憶體上限」權限：描述檔是賣家的，沒辦法為 Raynex 單獨開啟這一項，大型遊戲會記憶體不足而閃退或變慢。改用下面任一種安裝方式：\n· 電腦上的 Raynex（免費或付費 Apple ID 都行）：電腦上裝 Raynex、登入你自己的 Apple ID，點遊戲庫第一格「Raynex」裡的「續簽 Raynex」裝到手機，會自動帶上這項權限。\n· AltStore Classic 2.2 或更新版：用你自己的 Apple ID 安裝。\n· 你自己的付費開發者帳號：在蘋果開發者網站為 Raynex 的 App ID 開啟「Increased Memory Limit」，產生描述檔後用它簽署。\n換安裝方式前先在存檔頁把存檔匯出備份。";
 "iml.lost.short" = "大型遊戲可能會記憶體不足而閃退。點「了解詳情」看怎麼重新簽署帶上這項權限。";
-"iml.lost.short.thirdParty" = "你用第三方簽署工具或買的憑證（萬用 / 別人的描述檔）重簽了 S2Arm，這類簽署給不了「提高記憶體上限」，大型遊戲會記憶體不足而閃退。點「了解詳情」看換哪種安裝方式。";
+"iml.lost.short.thirdParty" = "你用第三方簽署工具或買的憑證（萬用 / 別人的描述檔）重簽了 Raynex，這類簽署給不了「提高記憶體上限」，大型遊戲會記憶體不足而閃退。點「了解詳情」看換哪種安裝方式。";
 "iml.lost.title" = "這次安裝遺失了「提高記憶體上限」權限";
-"iml.lost.title.thirdParty" = "用第三方簽署工具 / 買的憑證重簽的 S2Arm 沒有「提高記憶體上限」權限";
+"iml.lost.title.thirdParty" = "用第三方簽署工具 / 買的憑證重簽的 Raynex 沒有「提高記憶體上限」權限";
 "lan.denied.later" = "以後再說";
 "lan.denied.message" = "系統沒有允許「%@」尋找區域網路中的裝置，連線遊玩時找不到其他玩家。\n\n請到「設定 › 隱私權與安全性 › 區域網路」，開啟「%@」，再回來重新進入連線遊玩。";
 "lan.denied.settings" = "前往設定";

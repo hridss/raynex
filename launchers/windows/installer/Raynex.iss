@@ -1,10 +1,10 @@
 ; SPDX-License-Identifier: Apache-2.0
 ; Copyright 2026 S2Arm contributors
 ;
-; S2Arm Windows 安装程序（v0.3.0 起；Inno Setup 6.7，钉版见 installer.json）。
-; 编译（Windows 出包机，发版脚本调）：ISCC.exe /DSourceDir=<解开的 S2Arm 目录> /DAppVersion=<0.3.0> /O<输出目录> Raynex.iss
+; Raynex Windows 安装程序（v0.3.0 起；Inno Setup 6.7，钉版见 installer.json）。
+; 编译（Windows 出包机，发版脚本调）：ISCC.exe /DSourceDir=<解开的发布目录> /DAppVersion=<0.3.0> /O<输出目录> Raynex.iss
 ; 要解决的问题（不是为了好看）：
-;   ① 解压位置太深撞长路径（#205、#461）→ 固定装到 %LOCALAPPDATA%\Programs\S2Arm（只装给当前用户、免管理员）。
+;   ① 解压位置太深撞长路径（#205、#461）→ 固定装到 %LOCALAPPDATA%\Programs\Raynex（只装给当前用户、免管理员）。
 ;      包内最深相对路径 139 字符，加上这个位置（20 字符用户名约 60）约 200，低于作业层长路径处理阈值 240（pack/orch/winlong.py）。
 ;   ② 玩家在压缩包里直接双击 exe → 只有一个安装程序文件。
 ;   ③ 系统解压上万个小文件慢、下载标记传给每个文件 → 固实压缩整包一次解开，下载标记只在安装程序这一个文件上。
@@ -15,7 +15,7 @@
 ;   - 数据都不在程序目录：私有目录 %LOCALAPPDATA%\Raynex\WindowsLauncher、游戏库在玩家选的位置。卸载不碰它们。
 
 #ifndef SourceDir
-  #error 用 /DSourceDir=<解开的 S2Arm 目录> 指定要装的文件
+  #error 用 /DSourceDir=<解开的发布目录> 指定要装的文件
 #endif
 #ifndef AppVersion
   #error 用 /DAppVersion=<版本号，如 0.3.0> 指定版本
@@ -38,10 +38,11 @@ AppPublisherURL=https://s2arm.com
 AppSupportURL=https://github.com/jhaizhou-ops/S2Arm/issues
 AppUpdatesURL=https://s2arm.com
 VersionInfoVersion={#VerNum}
-DefaultDirName={localappdata}\Programs\S2Arm
+DefaultDirName={localappdata}\Programs\Raynex
+; 老安装原地升级：Inno 默认沿用上次记录的安装目录（UsePreviousAppDir），升级不动已有安装的位置；新装才落到 Raynex
 PrivilegesRequired=lowest
 ; Inno Setup 6.7 起缺省给 Setup 自己开 Windows 的 RedirectionGuard（不让穿过普通用户建的目录联接 / 符号链接），
-;   PrivilegesRequired=lowest 时会被 [Run] postinstall 拉起的进程继承（官方 whatsnew 写明，Inno 7 才修）：从完成页「现在打开 S2Arm」打开的
+;   PrivilegesRequired=lowest 时会被 [Run] postinstall 拉起的进程继承（官方 whatsnew 写明，Inno 7 才修）：从完成页「现在打开 Raynex」打开的
 ;   启动器和它起的出包作业都带着它，出包走的短路径入口（%LOCALAPPDATA%\S2A\j 下的目录联接）一碰就 WinError 448，每次出 iPhone 包必红。
 ;   我们按用户安装、不提权，这个防护防的提权攻击与我们无关；Setup 本来也不给装出来的应用开它，这里只关掉继承的副作用
 RedirectionGuard=no
@@ -49,8 +50,8 @@ DisableDirPage=yes
 DisableProgramGroupPage=yes
 DisableReadyPage=yes
 DisableWelcomePage=yes
-UninstallFilesDir={localappdata}\S2Arm\Uninstall
-UninstallDisplayName=S2Arm
+UninstallFilesDir={localappdata}\Raynex\Uninstall
+UninstallDisplayName=Raynex
 UninstallDisplayIcon={app}\Raynex.exe
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
@@ -66,7 +67,8 @@ LZMADictionarySize=262144
 LZMAUseSeparateProcess=yes
 SolidCompression=yes
 #endif
-OutputBaseFilename=S2Arm-windows-x64-setup
+OutputBaseFilename=Raynex-windows-x64-setup
+; 老客户端的更新器仍按 S2Arm-windows-x64.zip / -setup.exe 取包：改名后的过渡版 Release 要同时传一份旧名副本（tools/sign_update_manifest.py 两种名字都认）
 SetupIconFile=..\launcher\App\Assets\Raynex.ico
 WizardStyle=modern dark hidebevels includetitlebar
 WizardSmallImageFile=
@@ -104,11 +106,11 @@ Type: filesandordirs; Name: "{app}\ThirdParty"
 Type: filesandordirs; Name: "{app}\skill"
 
 [Icons]
-Name: "{userprograms}\S2Arm"; Filename: "{app}\Raynex.exe"; WorkingDir: "{app}"
-Name: "{userdesktop}\S2Arm"; Filename: "{app}\Raynex.exe"; WorkingDir: "{app}"; Check: WantDesktopIcon
+Name: "{userprograms}\Raynex"; Filename: "{app}\Raynex.exe"; WorkingDir: "{app}"
+Name: "{userdesktop}\Raynex"; Filename: "{app}\Raynex.exe"; WorkingDir: "{app}"; Check: WantDesktopIcon
 
 [Run]
-Filename: "{app}\Raynex.exe"; WorkingDir: "{app}"; Description: "现在打开 S2Arm / Launch S2Arm now"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\Raynex.exe"; WorkingDir: "{app}"; Description: "现在打开 Raynex / Launch Raynex now"; Flags: nowait postinstall skipifsilent
 
 [UninstallDelete]
 ; 只删程序：安装目录整删（换壳更新后新增的文件不在安装记录里），连同更新器换壳留下的 .s2arm-old / .s2arm-new
@@ -117,7 +119,7 @@ Type: filesandordirs; Name: "{app}.s2arm-old"
 Type: filesandordirs; Name: "{app}.s2arm-new"
 
 [Code]
-{ 界面照 DMG 新窗口与已通过的示意图：深黑底、S2ARM 字标、奶油色进度 / 主按钮 / 勾选、圆角卡片、中英两句。素材由 make_header.py 生成（底色 #111113） }
+{ 界面照 DMG 新窗口与已通过的示意图：深黑底、Raynex 字标、奶油色进度 / 主按钮 / 勾选、圆角卡片、中英两句。素材由 make_header.py 生成（底色 #111113） }
 const
   Ink = $EBF0F2;        { #F2F0EB }
   Muted = $9E9696;      { #96969E }
@@ -226,7 +228,7 @@ begin
   Log('自画主按钮被点：页 ' + IntToStr(WizardForm.CurPageID) + '，原按钮可用 ' + IntToStr(Ord(WizardForm.NextButton.Enabled)));
   if WizardForm.CurPageID = wpFinished then   { 嵌套判断：Pascal Script 的 and 不短路，别在别的页去读完成页的列表 }
     if WizardForm.RunList.Items.Count > 0 then
-      WizardForm.RunList.Checked[0] := LaunchOn;   { 完成页「现在打开 S2Arm」：勾选状态来自自画复选框，照旧由 [Run] postinstall 执行 }
+      WizardForm.RunList.Checked[0] := LaunchOn;   { 完成页「现在打开 Raynex」：勾选状态来自自画复选框，照旧由 [Run] postinstall 执行 }
   SendMessage(WizardForm.NextButton.Handle, BM_CLICK, 0, 0);
   UnlockRedraw;   { 兜底：没翻页（被校验拦下）时也要放开重画；翻了页 CurPageChanged 已放开，这里空转 }
 end;
@@ -332,7 +334,7 @@ begin
   AddSlide('让 AI 帮你出包、装到手机，每一步都在启动器里看得见', 'Let an AI build and install for you, with every step visible in the launcher');
   AddSlide('存档在 iPhone 和 Mac 之间互通，也可用存档备份（.s2asave）在设备间搬', 'Saves move freely between iPhone and Mac, and an .s2asave backup carries them between devices');
   AddSlide('每款游戏单独记住自己的画面设置', 'Each game remembers its own graphics settings');
-  AddSlide('升级 S2Arm 不用重新出包，出好的游戏原样带进新版', 'Updating S2Arm keeps the games you built; no rebuild needed');
+  AddSlide('升级 Raynex 不用重新出包，出好的游戏原样带进新版', 'Updating Raynex keeps the games you built; no rebuild needed');
   AddSlide('以前用的是压缩包版？游戏库、设置、出好的包都照用', 'Used the zip version before? Your library and settings carry over');
 end;
 
@@ -368,7 +370,7 @@ var
   Mark: TBitmapImage;
   Pill: TNewStaticText;
 begin
-  { 顶栏：左边 S2ARM 字标，右边平台标签；不要 Inno 默认的页标题 / 小图 }
+  { 顶栏：左边 Raynex 字标，右边平台标签；不要 Inno 默认的页标题 / 小图 }
   WizardForm.PageNameLabel.Visible := False;
   WizardForm.PageDescriptionLabel.Visible := False;
   WizardForm.WizardSmallBitmapImage.Visible := False;
@@ -399,15 +401,15 @@ begin
   Page := CreateCustomPage(wpWelcome, '', '');
   WelcomePageID := Page.ID;
   W := Page.Surface.ClientWidth;
-  NewText(Page.Surface, 0, 0, W, 22, Ink, True, '安装 S2Arm');
-  NewText(Page.Surface, 0, 50, W, 10, Ink, False, '把启动器装到这台电脑上，开始菜单和桌面会有 S2Arm 图标。');
-  NewText(Page.Surface, 0, 74, W, 9, Muted, False, 'Installs the S2Arm launcher with Start menu and desktop shortcuts.');
+  NewText(Page.Surface, 0, 0, W, 22, Ink, True, '安装 Raynex');
+  NewText(Page.Surface, 0, 50, W, 10, Ink, False, '把启动器装到这台电脑上，开始菜单和桌面会有 Raynex 图标。');
+  NewText(Page.Surface, 0, 74, W, 9, Muted, False, 'Installs the Raynex launcher with Start menu and desktop shortcuts.');
   NewImage(Page.Surface, 'card.bmp', 0, ScaleY(110), W, ScaleY(96));
   NewText(Page.Surface, 18, 122, W - ScaleX(36), 9, Muted, False, '安装位置 / Install location');
   PathText := NewText(Page.Surface, 18, 144, W - ScaleX(36), 10, Ink, False, '');   { 安装目录到页面显示时才定下来（CurPageChanged 填） }
   NewText(Page.Surface, 18, 170, W - ScaleX(36), 9, Muted, False, '路径短、不要管理员权限；游戏库和存档不放这里，卸载也不会动它们。');
   DesktopOn := True;
-  DesktopImg := NewCheck(Page.Surface, 0, 226, '在桌面创建 S2Arm 图标 / Create a desktop shortcut', @ToggleDesktop);
+  DesktopImg := NewCheck(Page.Surface, 0, 226, '在桌面创建 Raynex 图标 / Create a desktop shortcut', @ToggleDesktop);
 end;
 
 procedure BuildInstalling;
@@ -423,7 +425,7 @@ begin
   WizardForm.FilenameLabel.Visible := False;
   WizardForm.ProgressGauge.Visible := False;
   NewText(P, 0, 0, W, 20, Ink, True, '正在安装…');
-  NewText(P, 0, 46, W, 9, Muted, False, 'Installing S2Arm');
+  NewText(P, 0, 46, W, 9, Muted, False, 'Installing Raynex');
   NewImage(P, 'track.bmp', 0, ScaleY(84), W, ScaleY(8));
   BarWidth := W;
   Bar := NewImage(P, 'bar.bmp', 0, ScaleY(84), 0, ScaleY(8));
@@ -461,11 +463,11 @@ begin
     Mark := NewImage(P, 'header.bmp', ScaleX(24), ScaleY(18), 0, 0);
     Mark.Width := ScaleX(Mark.Bitmap.Width);
     Mark.Height := ScaleY(Mark.Bitmap.Height);
-    NewText(P, 24, 112, W, 10, Ink, False, '以后从开始菜单或桌面打开 S2Arm；新版本在启动器里自动更新。');
-    NewText(P, 24, 136, W, 9, Muted, False, 'Open S2Arm from the Start menu or desktop. Updates install themselves.');
+    NewText(P, 24, 112, W, 10, Ink, False, '以后从开始菜单或桌面打开 Raynex；新版本在启动器里自动更新。');
+    NewText(P, 24, 136, W, 9, Muted, False, 'Open Raynex from the Start menu or desktop. Updates install themselves.');
     NewImage(P, 'card.bmp', ScaleX(24), ScaleY(176), W, ScaleY(96));
     NewText(P, 42, 188, W - ScaleX(36), 9, Muted, False, '卸载 / Uninstall');
-    NewText(P, 42, 210, W - ScaleX(36), 10, Ink, False, '设置 → 应用 → 已安装的应用 → S2Arm → 卸载');
+    NewText(P, 42, 210, W - ScaleX(36), 10, Ink, False, '设置 → 应用 → 已安装的应用 → Raynex → 卸载');
     NewText(P, 42, 236, W - ScaleX(36), 9, Muted, False, '只删程序本身；游戏库、存档、出好的 iPhone / 安卓包都保留。');
     with NewText(P, 0, 0, 0, 9, Muted, False, 'Windows · x64') do begin   { 顶栏右边的平台标签：三步统一 }
       AutoSize := True; WordWrap := False;
@@ -473,7 +475,7 @@ begin
       Top := Mark.Top + (Mark.Height - Height) div 2;
     end;
     LaunchOn := True;
-    LaunchImg := NewCheck(P, 24, 296, '现在打开 S2Arm / Launch S2Arm now', @ToggleLaunch);
+    LaunchImg := NewCheck(P, 24, 296, '现在打开 Raynex / Launch Raynex now', @ToggleLaunch);
   end;
   WizardForm.RunList.Left := -2000;   { 原「现在打开」列表挪出可见区：勾选状态由自画复选框决定（PressPrimary 写回） }
   WizardForm.FinishedHeadingLabel.Caption := '装好了';
@@ -524,8 +526,8 @@ begin
   if CurPageID <> wpPreparing then UnlockRedraw;
 end;
 
-{ ---- 开装前关掉在跑的 S2Arm（11-11 维护者覆盖安装：Impactor 一直在跑、文件被占，装到一半弹英文「DeleteFile failed; code 5」；
-  CloseApplications=yes 的重启管理器没把它关掉，删旧 Engine 时 refs 空目录跟着丢了）。可执行文件在安装目录下的进程（S2Arm、Impactor、plumesign……）
+{ ---- 开装前关掉在跑的 Raynex（11-11 维护者覆盖安装：Impactor 一直在跑、文件被占，装到一半弹英文「DeleteFile failed; code 5」；
+  CloseApplications=yes 的重启管理器没把它关掉，删旧 Engine 时 refs 空目录跟着丢了）。可执行文件在安装目录下的进程（Raynex、Impactor、plumesign……）
   在真正开始装（含 InstallDelete 删旧目录）之前找出来：问一句、一键关掉（连子进程一起），关不掉就点名、让玩家手动关，不在复制文件时才报错 ---- }
 { 占着安装目录的进程：调 dir_holders.ps1（只在安装时解到临时目录用，不装进安装目录）。
   Pids 返回进程号，函数值是给玩家看的名单（每行一个，空 = 没有）。KillPids 非空时先结束这些进程、再查一遍。
@@ -578,10 +580,10 @@ begin
   Result := '';
   Names := DirHolders('', Pids);
   if Names = '' then exit;
-  if SuppressibleMsgBox('S2Arm 还在运行，要先关掉才能安装：' + #13#10#13#10 + Names + #13#10 +
+  if SuppressibleMsgBox('Raynex 还在运行，要先关掉才能安装：' + #13#10#13#10 + Names + #13#10 +
        '点「确定」帮你关掉它们（正在进行的出包、装到手机会中断），点「取消」退出安装。',
        mbConfirmation, MB_OKCANCEL, IDOK) <> IDOK then begin
-    Result := '安装已取消：S2Arm 还在运行。关掉 S2Arm（以及 Impactor）后再运行安装程序。';
+    Result := '安装已取消：Raynex 还在运行。关掉 Raynex（以及 Impactor）后再运行安装程序。';
     exit;
   end;
   Names := DirHolders(JoinPids(Pids), Pids);

@@ -160,9 +160,9 @@ final class TwoFileImport {
                 new File(stage.getPath() + ".tar").delete();
             }
         }
-        for (File img : images)   // 只有 .img：留着等 .s2arm（放进来或用 S2Arm 打开）；还在拷的不报；玩家目录里已导入过的只剩 .img，不报
+        for (File img : images)   // 只有 .img：留着等 .s2arm（放进来或用 Raynex 打开）；还在拷的不报；玩家目录里已导入过的只剩 .img，不报
             if (!keepFiles && !claimed.contains(img) && !copying(img) && !unchangedFailure(img, ""))
-                fail(listener, img, "", Code.MISSING_S2ARM, imageTitle(img), "把同名的 .s2arm 也放进" + where + "，或用 S2Arm 打开它");
+                fail(listener, img, "", Code.MISSING_S2ARM, imageTitle(img), "把同名的 .s2arm 也放进" + where + "，或用 Raynex 打开它");
     }
 
     private static void install(File imageHome, File privateFiles, File pack, File img, String with, File stage, String titleId,
@@ -369,7 +369,7 @@ final class TwoFileImport {
         return new String(h, 16, 16, StandardCharsets.US_ASCII).toUpperCase(Locale.ROOT);
     }
 
-    /** 用 S2Arm 打开的 .s2arm（ACTION_VIEW / ACTION_SEND）：先写成导入文件夹里的隐藏 .part，写完改名，扫描不会读到半个。→ 落下的文件 */
+    /** 用 Raynex 打开的 .s2arm（ACTION_VIEW / ACTION_SEND）：先写成导入文件夹里的隐藏 .part，写完改名，扫描不会读到半个。→ 落下的文件 */
     static File receive(File media, String displayName, InputStream in) throws IOException {
         File drop = dropDir(media);
         if (!drop.isDirectory() && !drop.mkdirs()) throw new IOException("cannot create " + drop);

@@ -762,7 +762,7 @@ final class BootContract {
             for (int got = 0, n; got < h.length; got += n)
                 if ((n = in.read(h, got, h.length - got)) <= 0) throw new BadGame("game.img is shorter than its header");
         }
-        if (!new String(h, 0, 8, StandardCharsets.US_ASCII).equals("S2AIMG01")) throw new BadGame("game.img is not an S2Arm IMG");
+        if (!new String(h, 0, 8, StandardCharsets.US_ASCII).equals("S2AIMG01")) throw new BadGame("game.img is not a Raynex IMG");
         long total = 0;
         for (int i = 7; i >= 0; i--) total = (total << 8) | (h[128 + i] & 0xff);
         if (total != img.length() || total != size)

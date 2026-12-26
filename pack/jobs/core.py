@@ -1456,12 +1456,12 @@ class Context:
             if self._on_windows() and not self.r.get("resources") and not getattr(self, "_said_no_runtime", False) \
                     and not (Path(self.private) / "Runtime" / "raynex_env.cmd").is_file():
                 self._said_no_runtime = True
-                out.write("[s2a] 【黄】作业请求没有 resources（S2Arm 安装目录），私有目录下也没有随包运行时 Runtime\\raynex_env.cmd："
+                out.write("[s2a] 【黄】作业请求没有 resources（Raynex 安装目录），私有目录下也没有随包运行时 Runtime\\raynex_env.cmd："
                           "本作业用系统环境，随包的 python / 工具都不在；直调作业时请带 resources=<安装目录>\n")  # 非玩家句
                 out.flush()
             if run_env.get("S2A_DEVELOPER_DIR"):
                 # [s2a] 开头：作业层自己记的，不是工具输出——工具一行没打就退（被信号结束）时，tool_reason 原先把这行当失败原因（#2295）
-                out.write("[s2a] S2Arm frontend toolchain: DEVELOPER_DIR=" + run_env["DEVELOPER_DIR"] + "\n")
+                out.write("[s2a] Raynex frontend toolchain: DEVELOPER_DIR=" + run_env["DEVELOPER_DIR"] + "\n")
                 out.flush()
             # 进度文件的起读位置在起子进程之前量：起了再量，机器忙时子进程可能已经写完退出，起读位置落在它写的行之后，
             #   这一步的进度一行都发不出（11-15 满载跑作业层全量：失败工具的最后进度读成 None）

@@ -37,8 +37,11 @@ RELEASE_MANIFEST = "https://github.com/jhaizhou-ops/S2Arm/releases/latest/downlo
 # 安装包仍从 GitHub Release 下载（下载链接不是 API，没有 60 次限制）；版本号取自签过名的清单
 RELEASE_DOWNLOAD = "https://github.com/jhaizhou-ops/S2Arm/releases/download/v{version}/{name}"
 R2_DOWNLOAD = "https://dl.s2arm.com/v{version}/{name}"   # 官网清单命中时安装包先从这里下（发版先传 R2、核过 sha256 才发官网清单），不通再退回 GitHub
-ASSETS = {"mac": "S2Arm-mac-arm64.dmg", "windows": "S2Arm-windows-x64.zip"}
-DELTAS = {"mac": "S2Arm-mac-arm64-delta-{}.zip", "windows": "S2Arm-windows-x64-delta-{}.zip"}
+ASSETS = {"mac": "Raynex-mac-arm64.dmg", "windows": "Raynex-windows-x64.zip"}
+DELTAS = {"mac": "Raynex-mac-arm64-delta-{}.zip", "windows": "Raynex-windows-x64-delta-{}.zip"}
+# 改名前的发版名：过渡期的官网清单 / 旧发版机可能只有旧名，照旧认，老玩家不停在旧版（sign_update_manifest.py 两种名字都签进清单）
+LEGACY_ASSETS = {"mac": "S2Arm-mac-arm64.dmg", "windows": "S2Arm-windows-x64.zip"}
+LEGACY_DELTAS = {"mac": "S2Arm-mac-arm64-delta-{}.zip", "windows": "S2Arm-windows-x64-delta-{}.zip"}
 MANIFEST = "update-manifest.json"
 SIGNATURE = "update-manifest.json.sig"
 # 发版清单的 Ed25519 公钥。私钥只在发版机上（tools/sign_update_manifest.py）：Release 或发布账号被改，也改不了这份清单。
@@ -256,7 +259,7 @@ def offer(platform, version, mine, files, url_of, notes=None):
     清单里没有本平台的安装包 = 这一版没给本平台出包（如只发了 Mac），按「没有新版」安静返回、标准错误记一行，不报错
     （11-11 维护者：原先按签名不对报 update_bad_signature，只发一个平台时另一平台的老用户每次启动都看到错误）。
     清单本身验签不过、清单与发布版本对不上、下载下来的包与清单校验值不符，仍各自报错（signed_manifest / prepare）"""
-    name = ASSETS[platform]
+    name = next((n for n in (ASSETS[platform], LEGACY_ASSETS[platform]) if isinstance(files.get(n), dict)), ASSETS[platform])
     version = version.removeprefix("v") if isinstance(version, str) else ".".join(map(str, version))   # 版本号字串（可带预发布段）或旧的数字三元组
     wanted = files.get(name)
     if not isinstance(wanted, dict):
@@ -266,7 +269,8 @@ def offer(platform, version, mine, files, url_of, notes=None):
             "asset": url_of(name), "assetName": name}
     if notes_valid(notes):   # 这版给玩家看的更新说明（签过名的清单里带的，见 notes_from_markdown）
         info["notes"] = notes_valid(notes)
-    delta = DELTAS[platform].format(mine if isinstance(mine, str) else ".".join(map(str, mine)))   # mine：本机版本（字串原样，测试版 0.6.0-test.1 没有差分包、走整包）
+    mine_v = mine if isinstance(mine, str) else ".".join(map(str, mine))   # mine：本机版本（字串原样，测试版 0.6.0-test.1 没有差分包、走整包）
+    delta = next((d for d in (DELTAS[platform].format(mine_v), LEGACY_DELTAS[platform].format(mine_v)) if isinstance(files.get(d), dict)), DELTAS[platform].format(mine_v))
     entry = files.get(delta)
     if isinstance(entry, dict) and url_of(delta):   # 差分包同样要在清单里，不在就只走整包
         info.update(delta=url_of(delta), deltaName=delta, deltaSize=entry["size"], deltaSha256=entry["sha256"])
@@ -300,7 +304,7 @@ def query_latest(platform, current):
     release = json.loads(fetch(os.environ.get("S2A_UPDATE_API") or API, 15, 8 << 20))
     version = str(release.get("tag_name") or "").strip().removeprefix("v")
     assets = {a.get("name"): a for a in release.get("assets") or [] if isinstance(a, dict)}
-    package = assets.get(ASSETS[platform])
+    package = next((assets[n] for n in (ASSETS[platform], LEGACY_ASSETS[platform]) if n in assets), None)
     if not newer(version, current) or not package or MANIFEST not in assets or SIGNATURE not in assets:
         return {"available": False}
     manifest = signed_manifest(assets, version)

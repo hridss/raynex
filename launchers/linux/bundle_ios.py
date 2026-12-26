@@ -81,8 +81,8 @@ def _launcher_icon(target: Path) -> None:
                 break
         if not made:   # 构建机没有缩放工具：放 1024 那份，桌面自己缩
             out.write_bytes(data)
-    (target / "S2Arm.desktop").write_text(
-        "[Desktop Entry]\nType=Application\nName=S2Arm\nComment=S2Arm (Linux x86_64)\nExec=Raynex\nIcon=raynex\nTerminal=false\n"
+    (target / "Raynex.desktop").write_text(
+        "[Desktop Entry]\nType=Application\nName=Raynex\nComment=Raynex (Linux x86_64)\nExec=Raynex\nIcon=raynex\nTerminal=false\n"
         "Categories=Utility;\nStartupWMClass=Raynex\n", encoding="utf-8")
 
 

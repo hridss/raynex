@@ -22,7 +22,7 @@ final class SGradeStateTextTests: XCTestCase {
         eq(line("widescreen", ["state": "on", "source": "own", "active": "own"]), "在用：Raynex 通用满屏（这款没有社区满屏补丁，Raynex 验过能铺满）")
         eq(line("fps", ["state": "on", "active": ["levels": [60, 120], "pick": "0"]]), "在用：最高 120 帧")
         eq(line("fps", ["state": "on", "active": ["levels": [60, 120], "pick": "60"]]), "在用：最高 60 帧")
-        eq(line("widescreen", ["state": "on", "source": "own"], lang: "en"), "In use: S2Arm full screen (no community patch for this game; checked by S2Arm)")
+        eq(line("widescreen", ["state": "on", "source": "own"], lang: "en"), "In use: Raynex full screen (no community patch for this game; checked by Raynex)")
     }
 
     func testIneffectiveShowsLastRunAsIs() {

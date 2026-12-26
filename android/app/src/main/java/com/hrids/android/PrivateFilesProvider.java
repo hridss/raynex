@@ -19,7 +19,7 @@ import java.nio.file.Path;
 import java.util.List;
 
 /**
- * Exposes the app's private files/ directory to the system file manager: a "S2Arm" entry in the
+ * Exposes the app's private files/ directory to the system file manager: a "Raynex" entry in the
  * documents sidebar, so players can browse, copy out, add, rename and delete their own data
  * (games, touch layouts, imports) on the phone.
  *

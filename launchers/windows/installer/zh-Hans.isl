@@ -1,4 +1,4 @@
-﻿; S2Arm 安装程序界面里会出现的系统文字（中文），叠在 Inno Setup 自带的 Default.isl 之上：这里没写的照英文原文。
+﻿; Raynex 安装程序界面里会出现的系统文字（中文），叠在 Inno Setup 自带的 Default.isl 之上：这里没写的照英文原文。
 ; 只译本安装 / 卸载流程里真会出现的条目；改动时对照 Inno Setup 同版本的 Default.isl 的键名。
 
 [LangOptions]
@@ -19,11 +19,11 @@ InformationTitle=提示
 ConfirmTitle=确认
 ErrorTitle=出错了
 SetupAlreadyRunning=安装程序已经在运行了。
-WindowsVersionNotSupported=S2Arm 需要 64 位的 Windows 10 或 Windows 11。
-SetupAppRunningError=S2Arm 正在运行。%n%n请先关掉 S2Arm，再点「确定」继续；点「取消」退出安装。
-UninstallAppRunningError=S2Arm 正在运行。%n%n请先关掉 S2Arm，再点「确定」继续；点「取消」退出卸载。
+WindowsVersionNotSupported=Raynex 需要 64 位的 Windows 10 或 Windows 11。
+SetupAppRunningError=Raynex 正在运行。%n%n请先关掉 Raynex，再点「确定」继续；点「取消」退出安装。
+UninstallAppRunningError=Raynex 正在运行。%n%n请先关掉 Raynex，再点「确定」继续；点「取消」退出卸载。
 ExitSetupTitle=退出安装
-ExitSetupMessage=还没装完。现在退出的话 S2Arm 不会装上，以后可以再运行安装程序。%n%n确定退出吗？
+ExitSetupMessage=还没装完。现在退出的话 Raynex 不会装上，以后可以再运行安装程序。%n%n确定退出吗？
 ButtonBack=< 上一步
 ButtonNext=下一步 >
 ButtonInstall=安装
@@ -73,12 +73,12 @@ ApplicationsFound=下面这些程序正在用要更新的文件，建议让安�
 ApplicationsFound2=下面这些程序正在用要更新的文件，建议让安装程序自动关掉它们。装完后安装程序会试着重新打开它们。
 CloseApplications=自动关掉这些程序(&A)
 DontCloseApplications=不关(&D)
-ErrorCloseApplications=没能自动关掉所有程序。请先手动关掉 S2Arm（以及 Impactor），再继续安装。
+ErrorCloseApplications=没能自动关掉所有程序。请先手动关掉 Raynex（以及 Impactor），再继续安装。
 StatusClosingApplications=正在关掉占用文件的程序……
 StatusRestartingApplications=正在重新打开程序……
 SetupAborted=安装没有完成。%n%n把问题处理好后再运行一次安装程序。
 ErrorFunctionFailedNoCode=%1 没成功
-ErrorFunctionFailed=%1 没成功（代码 %2）。多半是这个文件正被别的程序占着：先关掉 S2Arm 和 Impactor，再点「再试一次」。
+ErrorFunctionFailed=%1 没成功（代码 %2）。多半是这个文件正被别的程序占着：先关掉 Raynex 和 Impactor，再点「再试一次」。
 ErrorFunctionFailedWithMessage=%1 没成功（代码 %2）。%n%3
 FileAbortRetryIgnoreSkipNotRecommended=跳过这个文件（不建议）(&S)
 FileAbortRetryIgnoreIgnoreNotRecommended=忽略这个错误继续（不建议）(&I)

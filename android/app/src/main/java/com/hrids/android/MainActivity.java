@@ -1311,7 +1311,7 @@ public class MainActivity extends Activity
         String readable = PlayerError.stopText(this, detail);   // 认得出的原因（如 GPU 只支持 Vulkan 1.0）给玩家一句看得懂的话
         if (readable != null) showFailure(readable, null);
         status.setText(readable != null ? readable : "Session ended: " + why);
-        android.widget.Toast.makeText(this, readable != null ? readable : "S2Arm session ended: " + why,
+        android.widget.Toast.makeText(this, readable != null ? readable : "Raynex session ended: " + why,
             android.widget.Toast.LENGTH_LONG).show();
         if (gameMode) stopGame(why, true, LastSession.cleanStop(reason));
         else finish();

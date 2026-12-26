@@ -627,7 +627,7 @@ def compile_host(c, fingerprint, env, log_root):
     #   游戏模式下约 160 秒后 618 → 338 MHz、9.5 → 18 ms 一帧；关掉 924 MHz、约 7 ms；一款大型开放世界游戏 10.5 → 19.7 ms 落到 30 帧）。LSSupportsGameMode false 是苹果给的关法，
     #   保留游戏类别。系统记得认过游戏的包名，同一包名改成 false 仍开着游戏模式：包名换成 com.hrids.macos.host，老玩家机器也从头算（第一次起会再问一次蓝牙权限）；
     #   手柄重连记忆的存储名 com.hrids.macos.game（NS2LauncherController 的 UserDefaults 套件）与包名无关，不改
-    plist = dict(CFBundleIdentifier="com.hrids.macos.host", CFBundleName="S2Arm Game",
+    plist = dict(CFBundleIdentifier="com.hrids.macos.host", CFBundleName="Raynex Game",
                  CFBundleExecutable="raynex-host", CFBundlePackageType="APPL", LSMinimumSystemVersion="15.0",
                  CFBundleDevelopmentRegion="en",   # 宿主包带六张界面文字表（stage_host_lproj）；系统语言不在其中时按英文出
                  NSBluetoothAlwaysUsageDescription="连接 Switch 2 Pro 手柄，接收按键与体感并发送游戏震动。",  # 非玩家句

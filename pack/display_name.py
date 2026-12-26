@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""装机 App 显示名的唯一来源（11-04 维护者：「装到手机上的 app 都命名成 游戏名 S2Arm 的格式」「应该在游戏自带信息里找」）。
+"""装机 App 显示名的唯一来源（11-04 维护者：「装到手机上的 app 都命名成 游戏名 + 品牌的格式」「应该在游戏自带信息里找」）。
 
   display_name.py <control.nacp | 解包目录 | 产物根> [--suffix 后缀] [--title]
-      打印「<游戏名> S2Arm[ <后缀>]」（--title 只打印游戏名）。取不到游戏名 → stderr 打【红】原因、退出 1：
+      打印「<游戏名> Raynex[ <后缀>]」（--title 只打印游戏名）。取不到游戏名 → stderr 打【红】原因、退出 1：
       不退回对照表、不退回程序号 / 款名。
 
 游戏名 = control.nacp 的 ApplicationTitle 名字（每项 0x300：名字 0x200 + 发行商 0x100，UTF-8，\\0 结尾）。
@@ -89,7 +89,7 @@ def title(path):
 
 
 def compose(game, suffix='', brand=True):
-    """「<游戏名> S2Arm[ <后缀>]」：游戏名必须在最前面，后缀只用来区分实验 / 满屏等包。brand=False（独立 App，一 App 一游戏，11-20 维护者：主屏名就是游戏名）不带「 S2Arm」"""
+    """「<游戏名> Raynex[ <后缀>]」：游戏名必须在最前面，后缀只用来区分实验 / 满屏等包。brand=False（独立 App，一 App 一游戏，11-20 维护者：主屏名就是游戏名）不带「 Raynex」"""
     game, suffix = (game or '').strip(), (suffix or '').strip()
     if not game:
         raise NoTitle('游戏名是空的')
@@ -130,7 +130,7 @@ LPROJ = {0: 'en', 1: 'en-GB', 2: 'ja', 3: 'fr', 4: 'de', 5: 'es-419', 6: 'es', 7
 
 
 def localized_names(path, suffix='', brand=True):
-    """各系统语言的桌面名（11-05 维护者「手机上 App 都叫游戏名 S2Arm」）：nacp 每个有标题的语言槽 → {<lproj>: 「<该语言标题> S2Arm[ 后缀]」}；
+    """各系统语言的桌面名（11-05 维护者「手机上 App 都叫游戏名 S2Arm」）：nacp 每个有标题的语言槽 → {<lproj>: 「<该语言标题> Raynex[ 后缀]」}；
     简 / 繁中文槽和开发区域 en 是空的时用 title() 选出的名字（中文系统、以及没有对应标题的系统语言都能看到游戏名）。Info.plist 本体的 CFBundleDisplayName 另走 ascii_display_name"""
     p = nacp_path(path)
     with open(p, 'rb') as f:
@@ -145,16 +145,16 @@ def localized_names(path, suffix='', brand=True):
 
 
 def ascii_display_name(path, suffix='', brand=True):
-    """Info.plist 的 CFBundleDisplayName（侧载工具拿它建 App ID）：「<英文游戏名> S2Arm[ <后缀>]」全 ASCII；中文名另放 zh-Hans / zh-Hant 本地化，
-    中文系统的手机桌面照样显示中文（pack/ship_ext.py build）。英文名取不到 → 「S2Arm」"""
+    """Info.plist 的 CFBundleDisplayName（侧载工具拿它建 App ID）：「<英文游戏名> Raynex[ <后缀>]」全 ASCII；中文名另放 zh-Hans / zh-Hant 本地化，
+    中文系统的手机桌面照样显示中文（pack/ship_ext.py build）。英文名取不到 → 「Raynex」"""
     game, suf = ascii_title(path), _ascii(suffix or '')
-    return ' '.join(x for x in (game, BRAND if brand or not game else '', suf) if x)   # 不带品牌（独立 App）时英文名取不到也退回「S2Arm」
+    return ' '.join(x for x in (game, BRAND if brand or not game else '', suf) if x)   # 不带品牌（独立 App）时英文名取不到也退回「Raynex」
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description='装机 App 显示名（游戏自带 control.nacp 标题 + S2Arm）')
+    ap = argparse.ArgumentParser(description='装机 App 显示名（游戏自带 control.nacp 标题 + Raynex）')
     ap.add_argument('path', help='control.nacp 文件，或含 ctl/control.nacp 的解包目录 / 产物根')
-    ap.add_argument('--suffix', default='', help='附在「S2Arm」后面的区分字样（如「实验」）')
+    ap.add_argument('--suffix', default='', help='附在「Raynex」后面的区分字样（如「实验」）')
     ap.add_argument('--title', action='store_true', help='只打印游戏名')
     a = ap.parse_args(argv)
     try:

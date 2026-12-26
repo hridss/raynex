@@ -102,13 +102,13 @@ class MoveTests(unittest.TestCase):
 
     # ---- 库路径规则只在 setup（剃刀 W19）：期望按规则手写，临时目录里真建文件夹 ----
     def test_library_inside_or_containing_install_dir_refused(self):
-        install = self.root / "work" / "S2Arm-windows-x64"; install.mkdir(parents=True)
+        install = self.root / "work" / "Raynex-windows-x64"; install.mkdir(parents=True)
         for target, what in ((install / "1", "库在启动器目录里"), (install, "库就是启动器目录"), (self.root / "work", "库包含启动器目录")):
             with self.subTest(what), self.assertRaises(Failure) as e:
                 self.run_setup(target, installDir=str(install))
             self.assertIn("启动器自己的文件夹", str(e.exception))
         self.assertFalse((install / "1" / ".s2arm-library.json").exists())
-        r = self.run_setup(self.root / "work" / "S2Arm-windows-x64-lib", installDir=str(install))   # 前缀相同的兄弟目录不算
+        r = self.run_setup(self.root / "work" / "Raynex-windows-x64-lib", installDir=str(install))   # 前缀相同的兄弟目录不算
         self.assertEqual(r["outcome"], "created")
 
     def test_drive_root_and_home_refused(self):

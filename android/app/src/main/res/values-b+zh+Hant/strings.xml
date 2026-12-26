@@ -103,7 +103,7 @@
         <item>右下</item>
     </string-array>
     <!-- 私有目录（PrivateFilesProvider）：系统文件管理器侧边栏里这个根的标题 -->
-    <string name="private_files_root_title">S2Arm 檔案</string>
+    <string name="private_files_root_title">Raynex 檔案</string>
     <string name="last_session_abnormal">上一局異常結束。</string>
     <string name="last_session_abnormal_reason">上一局異常結束（%1$s）。</string>
     <string name="last_session_crash">App 當機</string>

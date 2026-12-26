@@ -52,7 +52,7 @@ static NSString *cert_ou(SecCertificateRef c) {
     CFRelease(d); return ou.length ? ou : nil;
 }
 // LiveContainer 的签名身份（见 ios/sign_state.m s2a_lc_cert）：1 = 取到（key / leaf 调用方 CFRelease，sha / team 带回）；0 = 不在 LiveContainer 里；-1 = 在里面但它没导入证书；
-//   -2 = 它导入了证书、S2Arm 解不开（why 写原因；LiveContainer 自己用 OpenSSL 读，有的 p12 它认、系统的 SecPKCS12Import 不认，如 #502 / D-D8F4 的 -26275）
+//   -2 = 它导入了证书、Raynex 解不开（why 写原因；LiveContainer 自己用 OpenSSL 读，有的 p12 它认、系统的 SecPKCS12Import 不认，如 #502 / D-D8F4 的 -26275）
 static int lc_identity(SecKeyRef *key, SecCertificateRef *leaf, NSString **sha, NSString **team, NSString **why) {
     NSData *p12 = nil; NSString *pw = nil; int r = s2a_lc_cert(&p12, &pw);
     if (r <= 0) { if (r < 0) *why = @"在 LiveContainer 里运行，但 LiveContainer 还没导入签名证书：在 LiveContainer 的设置里导入证书（用 SideStore 装的会自动带上）后再开"; return r; }
@@ -96,12 +96,12 @@ static int program_resign(const char *home, const char *game_data, const char *g
         int in_lc = lc_identity(&key, &leaf, &cur_sha, &cur_team, &lc_why), lc_fb = 0;
 #define RELEASE_ID() do { if (key) CFRelease(key); if (leaf) CFRelease(leaf); key = NULL; leaf = NULL; } while (0)
         if (in_lc == -2) {
-            // LiveContainer 的证书解不开：改用玩家导入进 S2Arm 的那张（齿轮 →「签名证书」→「导入 .p12…」，同一张或同团队的都行——库校验看团队），
+            // LiveContainer 的证书解不开：改用玩家导入进 Raynex 的那张（齿轮 →「签名证书」→「导入 .p12…」，同一张或同团队的都行——库校验看团队），
             //   没有就照实说怎么导（11-21 #502：原先直接拒，玩家在 LiveContainer 里每款都起不来、也不知道能怎么办）
             s2a_cert_settle(home);
             NSDictionary *cur = read_json([@(home) stringByAppendingPathComponent:@"Library/Application Support/Raynex/identity/current.json"]);
             if (str(cur[@"cert_sha1"])) { in_lc = 0; lc_fb = 1; }
-            else { in_lc = -1; lc_why = [lc_why stringByAppendingString:@"：在 S2Arm 齿轮 →「签名证书」→「导入 .p12…」导入同一张证书（SideStore / AltStore 的设置里能导出），S2Arm 会改用它签"]; }
+            else { in_lc = -1; lc_why = [lc_why stringByAppendingString:@"：在 Raynex 齿轮 →「签名证书」→「导入 .p12…」导入同一张证书（SideStore / AltStore 的设置里能导出），Raynex 会改用它签"]; }
         }
         if (!in_lc) {
             s2a_cert_settle(home);   // 手机上有几张证书时用与 App 同团队、还能用的那张（导入别的团队的证书不顶掉它）
@@ -117,11 +117,11 @@ static int program_resign(const char *home, const char *game_data, const char *g
         if (in_lc >= 0 && !force && (was_sha ? [was_sha isEqualToString:cur_sha] : (!in_lc && team && cur_team && [team isEqualToString:cur_team]))) {
             // 判「不用签」也记一行（D-RG9V：LiveContainer 里外置镜像被拒、日志里一行重签都没有，分不清是证书没取到还是程序库本来就是这张签的）
             RLOG("起局重签：游戏 %s 不用重签：程序库签名 %s 团队 %s，当前%s %s 团队 %s", gid, was_sha.UTF8String ?: "无", team.UTF8String ?: "无",
-                 in_lc ? "LiveContainer 的证书" : lc_fb ? "导入进 S2Arm 的证书" : "手机上的签名身份", cur_sha.UTF8String ?: "无", cur_team.UTF8String ?: "无");
+                 in_lc ? "LiveContainer 的证书" : lc_fb ? "导入进 Raynex 的证书" : "手机上的签名身份", cur_sha.UTF8String ?: "无", cur_team.UTF8String ?: "无");
             RELEASE_ID(); return 0;
         }
         NSString *why_sign = force ? @"程序库签名本机注册不了" : in_lc ? @"在 LiveContainer 里、程序库不是它的证书签的" : was_sha ? @"程序库是另一张证书签的" : team ? @"程序库是别的团队签的" : @"程序库还没签名";
-        const char *src = in_lc ? "LiveContainer 的证书" : lc_fb ? "导入进 S2Arm 的证书（LiveContainer 存的那张解不开）" : "手机上的签名身份";
+        const char *src = in_lc ? "LiveContainer 的证书" : lc_fb ? "导入进 Raynex 的证书（LiveContainer 存的那张解不开）" : "手机上的签名身份";
         uint64_t t0 = clock_gettime_nsec_np(CLOCK_UPTIME_RAW);
 #define FAIL(...) do { RELEASE_ID(); if (why && why_n) snprintf(why, why_n, __VA_ARGS__); RLOG("【黄】起局重签：游戏 %s %s，要用%s重签，没签成：%s；照旧用原来的程序库", gid, why_sign.UTF8String, src, why); return -1; } while (0)
         if (in_lc < 0) FAIL("%s", lc_why.UTF8String);
@@ -171,7 +171,7 @@ static int program_resign(const char *home, const char *game_data, const char *g
 // 程序在 App 包里的款（独立 App：导出包 / 装到 iPhone 的独立 App，镜像包在 <App>/Frameworks/S2AImages-<游戏号>.dylib）在 LiveContainer 里起局（D-HF6H / D-RG9V）：
 //   进程的签名身份是 LiveContainer 的，系统只许映射同团队签的代码页；LiveContainer 装 App 时只重签「签名无效」的 Mach-O，导出包里 ad-hoc 签的镜像包它照原样留着，
 //   映射代码段就被拒（EPERM，image_exec_lc）。程序包款早由 program_resign 用 LiveContainer 的证书重签（#63639b，真机已验），包内款原先不走这一步。
-//   做法同程序包款：用 LiveContainer 的证书（解不开就用导入进 S2Arm 的那张）签一份副本，放 <资源包上一级>/program-lc/v-<签后 sha256 前 16 位>-lc/，images 改指它；
+//   做法同程序包款：用 LiveContainer 的证书（解不开就用导入进 Raynex 的那张）签一份副本，放 <资源包上一级>/program-lc/v-<签后 sha256 前 16 位>-lc/，images 改指它；
 //   App 包里那份不动（LiveContainer 管的目录）。副本按「包里那份的路径 + 大小 + 修改时间 + 证书」记在 program-lc/lc.json，没变就直接用、不重签；变了重签并清掉旧副本。
 //   不在 LiveContainer 里 → 0（App 包是装它的工具整包签的，照原样用）。1 = images 改指副本；-1 = 要签没签成（why 写原因，照旧用包里那份，系统真不认时由装载器报 image_exec_lc）
 int s2a_bundle_image_resign_lc(const char *home, const char *game_data, const char *gid, char *images, size_t n, char *why, size_t why_n) {
@@ -184,12 +184,12 @@ int s2a_bundle_image_resign_lc(const char *home, const char *game_data, const ch
 #define RELEASE_ID() do { if (key) CFRelease(key); if (leaf) CFRelease(leaf); key = NULL; leaf = NULL; } while (0)
 #define FAIL(...) do { RELEASE_ID(); if (why && why_n) snprintf(why, why_n, __VA_ARGS__); RLOG("【黄】起局重签：游戏 %s 的程序在 App 包里、在 LiveContainer 里，要用%s签一份副本，没签成：%s；照旧用包里那份", gid, src, why); return -1; } while (0)
         const char *src = "LiveContainer 的证书";
-        if (in_lc == -2) {   // 同程序包款：LiveContainer 的证书解不开 → 用导入进 S2Arm 的那张（同团队就行）
+        if (in_lc == -2) {   // 同程序包款：LiveContainer 的证书解不开 → 用导入进 Raynex 的那张（同团队就行）
             s2a_cert_settle(home);
             NSDictionary *cur = read_json([@(home) stringByAppendingPathComponent:@"Library/Application Support/Raynex/identity/current.json"]);
             cur_sha = str(cur[@"cert_sha1"]).lowercaseString; cur_team = str(cur[@"team"]);
-            if (cur_sha) { lc_fb = 1; src = "导入进 S2Arm 的证书（LiveContainer 存的那张解不开）"; }
-            else lc_why = [lc_why stringByAppendingString:@"：在 S2Arm 齿轮 →「签名证书」→「导入 .p12…」导入同一张证书（SideStore / AltStore 的设置里能导出），S2Arm 会改用它签"];
+            if (cur_sha) { lc_fb = 1; src = "导入进 Raynex 的证书（LiveContainer 存的那张解不开）"; }
+            else lc_why = [lc_why stringByAppendingString:@"：在 Raynex 齿轮 →「签名证书」→「导入 .p12…」导入同一张证书（SideStore / AltStore 的设置里能导出），Raynex 会改用它签"];
         }
         if (in_lc < 0 && !lc_fb) FAIL("%s", lc_why.UTF8String);
         if (lc_fb && (g_get_identity(cur_sha.UTF8String, &key, &leaf) || !key || !leaf)) FAIL("钥匙串里没有证书 %s 的签名身份", cur_sha.UTF8String);

@@ -1678,7 +1678,7 @@ public sealed partial class EnvironmentWindow
                 : Primary(T("library.hero.export"), () => { if (packGame is { } g) OpenExport(g); });
             AutomationId(install, "progress.install");
             install.Margin = new Thickness(0, 0, 12, 0); buttons.Children.Add(install);
-            // IPA 是装机时组装、整个游戏库共用一份（默认位置根 S2Arm.ipa）：出包这步没有 IPA，只给「打开游戏文件夹」（按索引找这款实际所在的位置）
+            // IPA 是装机时组装、整个游戏库共用一份（默认位置根 Raynex.ipa）：出包这步没有 IPA，只给「打开游戏文件夹」（按索引找这款实际所在的位置）
             if (!string.IsNullOrEmpty(packIpa))
             {
                 var reveal = Action("progress.reveal_ipa", () => Reveal(packIpa));
@@ -1926,7 +1926,7 @@ public sealed partial class EnvironmentWindow
             BusyHint(restore);
             buttons.Children.Add(restore);
         }
-        if (readiness is { IpaPath.Length: > 0 } located)   // 装机时组装的那份（默认位置根 S2Arm.ipa），还没装过就没有
+        if (readiness is { IpaPath.Length: > 0 } located)   // 装机时组装的那份（默认位置根 Raynex.ipa），还没装过就没有
         {
             var reveal = Action("progress.reveal_ipa", () => Reveal(located.IpaPath));
             reveal.Margin = new Thickness(12, 0, 0, 0);

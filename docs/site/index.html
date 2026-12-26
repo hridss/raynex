@@ -172,11 +172,11 @@ footer p { margin: 6px 0; }
       <span class="zh">Apple 芯片（M1 及更新），macOS 15 或更新。经过苹果公证。</span>
       <span class="en">Apple silicon (M1 or later), macOS 15 or later. Notarized by Apple.</span>
     </p>
-    <a class="btn" id="dl-mac" href="https://github.com/hridss/raynex/releases/latest/download/S2Arm-mac-arm64.dmg">
+    <a class="btn" id="dl-mac" href="https://github.com/hridss/raynex/releases/latest/download/Raynex-mac-arm64.dmg">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
       <span class="zh">下载 Mac 版</span><span class="en">Download for Mac</span>
     </a>
-    <div class="meta" id="meta-mac">S2Arm-mac-arm64.dmg</div>
+    <div class="meta" id="meta-mac">Raynex-mac-arm64.dmg</div>
     <ol>
       <li><span class="zh">打开下载的 dmg，把 Raynex 拖进「应用程序」。</span><span class="en">Open the dmg and drag Raynex into Applications.</span></li>
       <li><span class="zh">已装旧版直接替换，游戏库、密钥、存档不受影响。</span><span class="en">Replacing an older version keeps your library, keys and saves.</span></li>
@@ -194,11 +194,11 @@ footer p { margin: 6px 0; }
       <span class="zh">64 位 Windows。用来为 iPhone / iPad 出包并装机。</span>
       <span class="en">64-bit Windows. Builds and installs packages for iPhone / iPad.</span>
     </p>
-    <a class="btn" id="dl-win" href="https://github.com/hridss/raynex/releases/latest/download/S2Arm-windows-x64.zip">
+    <a class="btn" id="dl-win" href="https://github.com/hridss/raynex/releases/latest/download/Raynex-windows-x64.zip">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
       <span class="zh">下载 Windows 版</span><span class="en">Download for Windows</span>
     </a>
-    <div class="meta" id="meta-win">S2Arm-windows-x64.zip</div>
+    <div class="meta" id="meta-win">Raynex-windows-x64.zip</div>
     <ol id="win-steps-zip">
       <li><span class="zh">解压到任意文件夹（路径别太深），整个文件夹都要留着。</span><span class="en">Unzip to any folder (keep the path short) and keep the whole folder.</span></li>
       <li><span class="zh">双击 <code>Raynex.exe</code> 启动。</span><span class="en">Double-click <code>Raynex.exe</code>.</span></li>
@@ -209,7 +209,7 @@ footer p { margin: 6px 0; }
     </ol>
     <p class="note" id="win-portable" hidden>
       <span class="zh">不想安装？下载便携版：</span><span class="en">Prefer no installer? Get the portable version:</span>
-      <a id="dl-win-zip" href="https://github.com/hridss/raynex/releases/latest/download/S2Arm-windows-x64.zip">S2Arm-windows-x64.zip</a>
+      <a id="dl-win-zip" href="https://github.com/hridss/raynex/releases/latest/download/Raynex-windows-x64.zip">Raynex-windows-x64.zip</a>
     </p>
     <p class="note">
       <span class="zh">程序暂未代码签名，首次打开若弹出「Windows 已保护你的电脑」，点「更多信息 → 仍要运行」。</span>
@@ -277,9 +277,9 @@ footer p { margin: 6px 0; }
 (function () {
   'use strict';
   var REPO = 'hridss/raynex';
-  var ASSETS = { mac: 'S2Arm-mac-arm64.dmg', win: 'S2Arm-windows-x64.zip' };
+  var ASSETS = { mac: 'Raynex-mac-arm64.dmg', win: 'Raynex-windows-x64.zip' };
   // Windows 安装程序（v0.3.0 起）：最新正式版里有它就把主按钮换成它、压缩包降为「便携版」链接；没有（老版本）就照旧给压缩包，按钮不会指向不存在的文件
-  var WIN_SETUP = 'S2Arm-windows-x64-setup.exe';
+  var WIN_SETUP = 'Raynex-windows-x64-setup.exe';
   var body = document.body;
 
   // 语言：?lang= 优先，其次记住的选择，再看浏览器语言。

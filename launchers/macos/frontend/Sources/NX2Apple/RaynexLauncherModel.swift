@@ -1,4 +1,4 @@
-// S2Arm（不是上游文件）：S2Arm × NX2Apple 界面的状态，接 RaynexAppleAdapter 的 S2ArmEngineProvider（设计稿 2.13 EngineProvider）。
+// Raynex（不是上游文件）：Raynex × NX2Apple 界面的状态，接 RaynexAppleAdapter 的 S2ArmEngineProvider（设计稿 2.13 EngineProvider）。
 // 只持有界面要画的状态、把动作转给适配层；作业怎么起、请求长什么样都在适配层。
 import AppKit
 import Foundation

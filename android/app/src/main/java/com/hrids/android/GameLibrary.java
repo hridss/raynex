@@ -351,7 +351,7 @@ final class GameLibrary {
         return NativeBridge.libraryState(revision.getAbsolutePath()) == NativeBridge.LIBRARY_STALE;
     }
 
-    /** 用 S2Arm 打开的 .s2arm（ACTION_VIEW / ACTION_SEND）：拷进「放这里导入」再扫；缺 .img 时扫描报 missing_img。 */
+    /** 用 Raynex 打开的 .s2arm（ACTION_VIEW / ACTION_SEND）：拷进「放这里导入」再扫；缺 .img 时扫描报 missing_img。 */
     void receiveOpened(Uri uri) {
         worker.execute(() -> {
             File[] media = context.getExternalMediaDirs();

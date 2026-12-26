@@ -173,7 +173,7 @@ public sealed partial class EnvironmentWindow
             case ("GET", "/help"):
                 return ControlReply.Json(new Dictionary<string, object?>
                 {
-                    ["version"] = AppVersion, ["frontend"] = "S2Arm " + HostName,
+                    ["version"] = AppVersion, ["frontend"] = "Raynex " + HostName,
                     ["endpoints"] = Endpoints.Select(e => new Dictionary<string, string> { ["call"] = e.Call, ["what"] = e.What }).ToList()
                 });
             case ("GET", "/targets"): case ("POST", "/target"):
@@ -218,7 +218,7 @@ public sealed partial class EnvironmentWindow
                 if (ControlBusy || batchRunning) return Busy();
                 if (ControlShaderGate(r.Flag("withoutShaders")) is { } shaderGate) return shaderGate;
                 if (batchState is { Summary.Done: false })   // 上一批暂停着 / 没出完：不盖掉（审计 P2-270，同 Mac）
-                    return ControlReply.Json(new Dictionary<string, object?> { ["ok"] = false, ["error"] = "上一批还没出完：在 S2Arm 的批量出包页「重试」/「继续」，或点「完成」清掉再建" }, 409);
+                    return ControlReply.Json(new Dictionary<string, object?> { ["ok"] = false, ["error"] = "上一批还没出完：在 Raynex 的批量出包页「重试」/「继续」，或点「完成」清掉再建" }, 409);
                 var (want, why) = BatchClient.ControlGames(r.Body);
                 if (why is not null) return ControlReply.Bad(why);
                 foreach (var (gid, _) in want)
@@ -439,9 +439,9 @@ public sealed partial class EnvironmentWindow
         ("POST /install-action {gameId, id}", "同点装机前清单那一项的按钮（项的 action：openExport / openImpactor / devCertSettings）；做成后 GET /state 的 presented 是这个 action，已好 / 没按钮回 409"),
         ("POST /install {gameId, acceptDropped?, acceptNoBackup?, acceptStale?}", "用 Impactor 装到 iPhone（不用先 installCheck，缺什么作业报真实原因；Apple ID 由玩家本人在 Impactor 里登录）；可确认的失败码先问玩家、同意了带对应参数再发：container_would_drop → acceptDropped（手机上有别的电脑装的游戏这次带不上）、save_backup_failed → acceptNoBackup（覆盖前没能备份存档）、container_stale → acceptStale（旧资源包要重出）"),
         ("POST /show {page: environment|library|export|install, gameId?}", "打开环境检查 / 回游戏库 / 打开这款的出包页 / 装机页（同点对应按钮）"),
-        ("POST /update-phone {ask?, acceptStale?, repack?, acceptDropped?, acceptNoBackup?}", "更新 iPhone 上的 S2Arm（同游戏库右上角按钮；GET /state 的 phoneUpdates 不空才有）：本版壳 + 手机上已有的程序模块，只装 App；有要按新版重新出包的款时没带 acceptStale 回 409 并列出 stale，repack = true 时更新完把它们排进批量出包、出完自动装；作业报可确认的失败码时（同 /install）玩家同意后带对应参数再发"),
-        ("POST /console-action {device, action, gameIds?, bundleId?}", "同点总控台这台手机上的按钮：action 只认 GET /state 的 phoneConsole 里这台此刻显示的（installShell / updateShell / renewShell / exportShellIpa / handOverIdentity / updateSelected / pushS2arm / exportS2arm / chooseApp）；gameIds = 推 / 导出哪几款（不给 = 总控台勾选的）；chooseApp 带 bundleId = 选用 phoneConsole 里这台 candidates 的哪一个（同一台手机装着不止一个 S2Arm 时）；没有这个按钮回 409"),
-        ("POST /uninstall {gameId, acceptDropped?}", "从 iPhone 上的 S2Arm 删一款；acceptDropped 同 /install"),
+        ("POST /update-phone {ask?, acceptStale?, repack?, acceptDropped?, acceptNoBackup?}", "更新 iPhone 上的 Raynex（同游戏库右上角按钮；GET /state 的 phoneUpdates 不空才有）：本版壳 + 手机上已有的程序模块，只装 App；有要按新版重新出包的款时没带 acceptStale 回 409 并列出 stale，repack = true 时更新完把它们排进批量出包、出完自动装；作业报可确认的失败码时（同 /install）玩家同意后带对应参数再发"),
+        ("POST /console-action {device, action, gameIds?, bundleId?}", "同点总控台这台手机上的按钮：action 只认 GET /state 的 phoneConsole 里这台此刻显示的（installShell / updateShell / renewShell / exportShellIpa / handOverIdentity / updateSelected / pushS2arm / exportS2arm / chooseApp）；gameIds = 推 / 导出哪几款（不给 = 总控台勾选的）；chooseApp 带 bundleId = 选用 phoneConsole 里这台 candidates 的哪一个（同一台手机装着不止一个 Raynex 时）；没有这个按钮回 409"),
+        ("POST /uninstall {gameId, acceptDropped?}", "从 iPhone 上的 Raynex 删一款；acceptDropped 同 /install"),
         ("POST /cancel {taskId} | /retry {taskId}", "停掉在跑的作业 / 重试出包、装机任务"),
         ("POST /diagnostics {action:export, path}", "导出诊断包（已脱敏的 zip）"),
         ("POST /environment", "重新检查环境"), ("POST /refresh", "刷新游戏库"),
@@ -477,7 +477,7 @@ public sealed partial class EnvironmentWindow
         }).ToList();
         object? session = null;
         if (packRunning) session = new Dictionary<string, object?> { ["kind"] = "ipa", ["gameId"] = packGame?.Id, ["name"] = packGame?.Name, ["phase"] = "running" };
-        else if (phoneUpdating) session = new Dictionary<string, object?> { ["kind"] = "installUpdate", ["gameId"] = null, ["name"] = "正在更新 iPhone 上的 S2Arm", ["phase"] = "running",
+        else if (phoneUpdating) session = new Dictionary<string, object?> { ["kind"] = "installUpdate", ["gameId"] = null, ["name"] = "正在更新 iPhone 上的 Raynex", ["phase"] = "running",
             ["done"] = updateDone, ["total"] = updateTotal };
         else if (importBusy) session = new Dictionary<string, object?> { ["kind"] = "import", ["gameId"] = null, ["name"] = importJobName, ["phase"] = "running" };
         else if (installBusy) session = new Dictionary<string, object?> { ["kind"] = "install", ["gameId"] = installGameId, ["name"] = installGameName, ["phase"] = "running",   // 装的那款，不是当前选中的（#308）
@@ -493,7 +493,7 @@ public sealed partial class EnvironmentWindow
             };
         return new()
         {
-            ["frontend"] = "S2Arm " + HostName, ["platform"] = HostPlatform,
+            ["frontend"] = "Raynex " + HostName, ["platform"] = HostPlatform,
             ["selection"] = page, ["selectedGame"] = selectedGame, ["showOnboarding"] = false, ["onboardingStep"] = 0,
             ["keyStatus"] = keysReady == true ? "已导入" : keysReady == false ? "没有密钥" : "还没读到", ["hasImportedKeys"] = keysReady == true,
             ["waitingForAccess"] = null, ["environmentReady"] = report?.Ready == true, ["runtimeReady"] = report?.Ready == true,

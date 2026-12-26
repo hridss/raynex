@@ -66,7 +66,7 @@ class ShellIpaExport(unittest.TestCase):
         self.assertNotIn("Raynex.ipa", (folder / "怎么导入.txt").read_text(encoding="utf-8"))
         self.export()
         ins.write_s2arm_readme(folder, "en")
-        self.assertTrue((folder / "How to import.txt").read_text(encoding="utf-8").startswith("Raynex.ipa: the S2Arm app itself (no games, unsigned), for self-signing tools: import it directly in LiveContainer"))
+        self.assertTrue((folder / "How to import.txt").read_text(encoding="utf-8").startswith("Raynex.ipa: the Raynex app itself (no games, unsigned), for self-signing tools: import it directly in LiveContainer"))
 
     def test_widget_off_strips_extension(self):
         self.c.r["widget"] = False

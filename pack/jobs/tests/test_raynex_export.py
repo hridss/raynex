@@ -329,7 +329,7 @@ class S2armExport(unittest.TestCase):
     def test_english_ui_first_time_uses_english_name(self):
         self.fixture()
         self.c.r["uiLanguage"] = "ja"
-        self.assertEqual(Path(self.export()["s2armPath"]).parent.name, "S2Arm Game Packs")
+        self.assertEqual(Path(self.export()["s2armPath"]).parent.name, "Raynex Game Packs")
 
     def test_path_too_long_for_ustar_is_reported(self):
         # 只用 ustar（手机只认它）：放不下的路径不改用 pax 长名，报错

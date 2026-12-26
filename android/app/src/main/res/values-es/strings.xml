@@ -103,7 +103,7 @@
         <item>Abajo a la derecha</item>
     </string-array>
     <!-- 私有目录（PrivateFilesProvider）：系统文件管理器侧边栏里这个根的标题 -->
-    <string name="private_files_root_title">Archivos de S2Arm</string>
+    <string name="private_files_root_title">Archivos de Raynex</string>
     <string name="last_session_abnormal">La última sesión de juego terminó de forma anómala.</string>
     <string name="last_session_abnormal_reason">La última sesión de juego terminó de forma anómala (%1$s).</string>
     <string name="last_session_crash">cierre inesperado de la app</string>

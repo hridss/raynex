@@ -18,9 +18,9 @@ import shutil
 
 FRONTENDS = {
     "launcher": dict(product="RaynexLauncher", app="Raynex.app", bundle_id="com.hrids.macos.launcher",
-                     name="S2Arm", display="S2Arm", nx2apple_resources=False),
+                     name="Raynex", display="Raynex", nx2apple_resources=False),
     "apple": dict(product="RaynexApple", app="Raynex.app", bundle_id="com.hrids.macos.nx2apple",
-                  name="S2Arm", display="S2Arm", nx2apple_resources=True),
+                  name="Raynex", display="Raynex", nx2apple_resources=True),
 }
 
 APPLE_FRONTEND = Path("launchers/macos/frontend")

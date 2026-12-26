@@ -430,7 +430,7 @@ def prune_unless_follow_up(c, gid):
 #   程序锁（.program-<游戏号>.lock）：护住这款的程序件（kit）、资源包（.pack）与 game.json 的 ios 记录——出包只在交付换件那几秒拿；
 #     装机 / 导出在 refresh_ios（可能原地改别款的 kit）+ 组壳（读各款 kit）那段拿它要带的全部款；推资源包期间不拿。
 #   手机锁（.phone.lock）：装机类作业（装到 iPhone / 更新 / 装回上一版 / 从手机删 / 推导出包 / 出包早装）一次一个——默认位置根的 Raynex.ipa、
-#     S2Arm.previous.ipa 全库一份、不分设备，两台手机并行会互相换掉
+#     Raynex.previous.ipa 全库一份、不分设备，两台手机并行会互相换掉
 PROGRAM_LOCK_WAIT_S, PHONE_LOCK_WAIT_S = 1800, 7200
 
 

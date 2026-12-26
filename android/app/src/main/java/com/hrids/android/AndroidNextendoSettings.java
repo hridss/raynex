@@ -284,8 +284,8 @@ final class AndroidNextendoSettings {
 
             boolean ok = stateOk && error == null && code != null;
             byte[] body = (ok
-                ? "<!doctype html><meta charset=utf-8><title>Nextendo</title><p>登录成功，可以回到 S2Arm 了。"
-                : "<!doctype html><meta charset=utf-8><title>Nextendo</title><p>登录没有完成，请回到 S2Arm 重试。")
+                ? "<!doctype html><meta charset=utf-8><title>Nextendo</title><p>登录成功，可以回到 Raynex 了。"
+                : "<!doctype html><meta charset=utf-8><title>Nextendo</title><p>登录没有完成，请回到 Raynex 重试。")
                 .getBytes(StandardCharsets.UTF_8);
 
             String head = "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\n"

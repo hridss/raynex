@@ -4002,7 +4002,7 @@ class JobsTests(unittest.TestCase):
         log = self.root / "toolchain.log"
         self.c.run([sys.executable, "-c", "import os; print('child:' + os.environ['DEVELOPER_DIR'])"], log)
         text = log.read_text()
-        self.assertIn("S2Arm frontend toolchain: DEVELOPER_DIR=" + chosen, text)
+        self.assertIn("Raynex frontend toolchain: DEVELOPER_DIR=" + chosen, text)
         self.assertIn("child:" + chosen, text)
         self.assertEqual(os.environ.get("S2A_DEVELOPER_DIR"), previous)
 

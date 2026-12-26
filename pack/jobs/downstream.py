@@ -165,7 +165,7 @@ def eligibility(scheme, game, lang="zh", host=None, plat="ios"):
     """
     if (host or HOST) not in hosts(scheme, plat):
         if lang == "en":
-            return False, f"{scheme['name']} can be built on a Mac only for now; use S2Arm on a Mac to choose it"
+            return False, f"{scheme['name']} can be built on a Mac only for now; use Raynex on a Mac to choose it"
         return False, f"{scheme['name']} 目前只能在 Mac 上出包：用 Mac 版 Raynex 才能选它"  # 非玩家句
     vs = versions(scheme)
     if not vs:
@@ -779,7 +779,7 @@ EXPORT_TEXT = {
         s4="4. Go back to “{app}”; it starts the game once it finds the data.",
         h_need="REQUIREMENTS",
         need="iOS 26 or later; the game supports update {upd} only; a free Apple ID can have at most 3 self-signed apps at a time; the data is about {size}, so leave that much free space on the phone.",
-        alt="Don’t want to sign it yourself: connect the phone with a cable, open Export… in S2Arm and tick this device; signing, installing and copying the data happen in one go.",
+        alt="Don’t want to sign it yourself: connect the phone with a cable, open Export… in Raynex and tick this device; signing, installing and copying the data happen in one go.",
     ),
     "ja": dict(
         title="{app} — 自分で署名してインストール（{scheme} の独立アプリ）",  # 非玩家句（README / 下一步按界面语言直接写，各语种同一处）
@@ -801,7 +801,7 @@ EXPORT_TEXT = {
         s4="4. Vuelve a «{app}»; empieza el juego cuando encuentra los datos.",
         h_need="REQUISITOS",
         need="iOS 26 o posterior; el juego solo admite la actualización {upd}; un Apple ID gratuito permite como máximo 3 apps firmadas por ti a la vez; los datos ocupan unos {size}, deja ese espacio libre en el teléfono.",
-        alt="Si no quieres firmarla tú: conecta el teléfono con un cable, abre Exportar… en S2Arm y marca este dispositivo; la firma, la instalación y la copia de datos se hacen de una vez.",
+        alt="Si no quieres firmarla tú: conecta el teléfono con un cable, abre Exportar… en Raynex y marca este dispositivo; la firma, la instalación y la copia de datos se hacen de una vez.",
     ),
     "fr": dict(
         title="{app} — installation signée par vous (app distincte de {scheme})",
@@ -812,7 +812,7 @@ EXPORT_TEXT = {
         s4="4. Revenez dans « {app} » : le jeu démarre dès qu’il trouve les données.",
         h_need="CONFIGURATION REQUISE",
         need="iOS 26 ou ultérieur ; le jeu ne prend en charge que la mise à jour {upd} ; un identifiant Apple gratuit permet au plus 3 apps signées par vous à la fois ; les données font environ {size}, gardez cet espace libre sur le téléphone.",
-        alt="Pour ne pas signer vous-même : branchez le téléphone avec un câble, ouvrez Exporter… dans S2Arm et cochez cet appareil ; signature, installation et copie des données se font en une fois.",
+        alt="Pour ne pas signer vous-même : branchez le téléphone avec un câble, ouvrez Exporter… dans Raynex et cochez cet appareil ; signature, installation et copie des données se font en une fois.",
     ),
 }
 

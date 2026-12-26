@@ -6,7 +6,7 @@ let package = Package(
     defaultLocalization: "en",
     platforms: [.macOS("15.0")],
     products: [.executable(name: "RaynexLauncher", targets: ["RaynexLauncher"]),
-               // S2Arm × NX2Apple：NX2Apple 派生前端（launchers/macos/frontend）+ S2Arm 适配层（launchers/macos/adapter）。
+               // Raynex × NX2Apple：NX2Apple 派生前端（launchers/macos/frontend）+ Raynex 适配层（launchers/macos/adapter）。
                // 11-07 起是发版缺省（build_app.py / frontend_layout.py）；旧 RaynexLauncher 留作回退（S2A_APP_FRONTEND=launcher）。
                .executable(name: "RaynexApple", targets: ["RaynexApple"])],
     dependencies: [.package(path: "frontend"), .package(path: "adapter")],

@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 S2Arm contributors
-// S2Arm 主屏小组件（中号 4×2，11-16 维护者：认可的演示版定稿进 0.5.0）。
+// Raynex 主屏小组件（中号 4×2，11-16 维护者：认可的演示版定稿进 0.5.0）。
 //   外观 = 掌机样子：左右手柄贴着小组件边缘、中间深灰蓝机身里一块屏幕；屏幕左边大封面 = 最近玩的那款，
 //   右边 = 其余游戏里游玩时间最长的三款（WidgetFeed.pick）。点封面打开主程序并直接开这款（s2arm://play/<游戏号>）。
 //   数据：游戏库写进共享组的 widget/games.json + covers/（shell/Sources/RaynexShellHost/WidgetFeed.swift，本文件与它一起编进扩展）；
-//   没有共享组 / 没写过 = 显示「打开 S2Arm」。编法：runtime/build.mk 的 ios-widget（swiftc，-application-extension，入口 _NSExtensionMain）。
+//   没有共享组 / 没写过 = 显示「打开 Raynex」。编法：runtime/build.mk 的 ios-widget（swiftc，-application-extension，入口 _NSExtensionMain）。
 import SwiftUI
 import UIKit
 import WidgetKit
@@ -50,8 +50,8 @@ enum Words {
         "yesterday": ["zh-Hans": "昨天", "zh-Hant": "昨天", "en": "yesterday", "ja": "昨日", "es": "ayer", "fr": "hier"],
         "days": ["zh-Hans": "%@ 天前", "zh-Hant": "%@ 天前", "en": "%@ days ago", "ja": "%@ 日前", "es": "hace %@ días", "fr": "il y a %@ jours"],
         "notPlayed": ["zh-Hans": "还没玩过", "zh-Hant": "還沒玩過", "en": "Not played yet", "ja": "未プレイ", "es": "Sin jugar", "fr": "Pas encore joué"],
-        "empty": ["zh-Hans": "打开 S2Arm，游戏会显示在这里", "zh-Hant": "打開 S2Arm，遊戲會顯示在這裡", "en": "Open S2Arm to see your games here",
-                  "ja": "S2Arm を開くとここにゲームが表示されます", "es": "Abre S2Arm para ver aquí tus juegos", "fr": "Ouvrez S2Arm pour voir vos jeux ici"],
+        "empty": ["zh-Hans": "打开 Raynex，游戏会显示在这里", "zh-Hant": "打開 Raynex，遊戲會顯示在這裡", "en": "Open Raynex to see your games here",
+                  "ja": "Raynex を開くとここにゲームが表示されます", "es": "Abre Raynex para ver aquí tus juegos", "fr": "Ouvrez Raynex pour voir vos jeux ici"],
         "name": ["zh-Hans": "Raynex 游戏库", "zh-Hant": "Raynex 遊戲庫", "en": "Raynex Library", "ja": "Raynex ライブラリ", "es": "Biblioteca de Raynex", "fr": "Bibliothèque Raynex"],
         "desc": ["zh-Hans": "最近玩的游戏和玩得最多的游戏，点封面直接开", "zh-Hant": "最近玩的遊戲和玩得最多的遊戲，點封面直接開",
                  "en": "Your latest and most-played games. Tap a cover to play.", "ja": "最近遊んだゲームとよく遊ぶゲーム。カバーをタップして起動",

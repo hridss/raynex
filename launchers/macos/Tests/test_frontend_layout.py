@@ -13,14 +13,14 @@ spec.loader.exec_module(layout)
 
 class PickTests(unittest.TestCase):
     def test_default_is_apple_frontend(self):
-        # 11-07 起发版缺省是 S2Arm × NX2Apple；文件名仍是 Raynex.app（玩家原地覆盖升级、sign_release.sh / raynexctl 认这个名字）
+        # 11-07 起发版缺省是 Raynex × NX2Apple；文件名仍是 Raynex.app（玩家原地覆盖升级、sign_release.sh / raynexctl 认这个名字）
         for environ in ({}, {"S2A_APP_FRONTEND": ""}, {"S2A_APP_FRONTEND": "apple"}):
             front = layout.pick(environ)
             self.assertEqual((front["key"], front["executable"], front["app"]), ("apple", "RaynexApple", "Raynex.app"))
             self.assertTrue(front["nx2apple_resources"])
             self.assertEqual(layout.info_identity(front), dict(
                 CFBundleIdentifier="com.hrids.macos.nx2apple", CFBundleExecutable="RaynexApple",
-                CFBundleName="S2Arm", CFBundleDisplayName="S2Arm"))   # App 名仍叫 S2Arm（维护者 11-07）；顶栏品牌字另由前端画
+                CFBundleName="Raynex", CFBundleDisplayName="Raynex"))
 
     def test_old_launcher_stays_as_fallback(self):
         front = layout.pick({"S2A_APP_FRONTEND": "launcher"})
@@ -28,7 +28,7 @@ class PickTests(unittest.TestCase):
         self.assertFalse(front["nx2apple_resources"])
         self.assertEqual(layout.info_identity(front), dict(
             CFBundleIdentifier="com.hrids.macos.launcher", CFBundleExecutable="RaynexLauncher",
-            CFBundleName="S2Arm", CFBundleDisplayName="S2Arm"))
+            CFBundleName="Raynex", CFBundleDisplayName="Raynex"))
 
     def test_unknown_value_stops(self):
         with self.assertRaises(SystemExit):

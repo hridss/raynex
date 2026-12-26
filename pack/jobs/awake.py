@@ -18,7 +18,7 @@ import sys
 
 POWER_REQUEST_SYSTEM_REQUIRED, POWER_REQUEST_EXECUTION_REQUIRED = 1, 3   # POWER_REQUEST_TYPE
 POWER_REQUEST_CONTEXT_VERSION, POWER_REQUEST_CONTEXT_SIMPLE_STRING = 0, 0x1
-REASON = "S2Arm is building or sending a game"   # powercfg /requests 里显示的理由（系统界面，不是玩家句）
+REASON = "Raynex is building or sending a game"   # powercfg /requests 里显示的理由（系统界面，不是玩家句）
 CAFFEINATE = "/usr/bin/caffeinate"
 
 

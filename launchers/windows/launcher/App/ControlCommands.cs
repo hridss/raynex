@@ -159,7 +159,7 @@ public sealed partial class EnvironmentWindow
             case ("GET", "/help"):
                 return ControlReply.Json(new Dictionary<string, object?>
                 {
-                    ["version"] = AppVersion, ["frontend"] = "S2Arm " + HostName,
+                    ["version"] = AppVersion, ["frontend"] = "Raynex " + HostName,
                     ["endpoints"] = Endpoints.Select(e => new Dictionary<string, string> { ["call"] = e.Call, ["what"] = e.What }).ToList()
                 });
             case ("GET", "/targets"): case ("POST", "/target"):
@@ -511,7 +511,7 @@ public sealed partial class EnvironmentWindow
             };
         return new()
         {
-            ["frontend"] = "S2Arm " + HostName, ["platform"] = HostPlatform,
+            ["frontend"] = "Raynex " + HostName, ["platform"] = HostPlatform,
             ["selection"] = page, ["selectedGame"] = selectedGame, ["showOnboarding"] = false, ["onboardingStep"] = 0,
             ["keyStatus"] = keysReady == true ? "已导入" : keysReady == false ? "没有密钥" : "还没读到", ["hasImportedKeys"] = keysReady == true,
             ["waitingForAccess"] = null, ["environmentReady"] = report?.Ready == true, ["runtimeReady"] = report?.Ready == true,

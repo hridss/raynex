@@ -226,7 +226,7 @@ typealias Request = ControlRequest
     }
     func snapshot() -> Data? {
         let vis = NSApp.windows.filter { $0.isVisible && $0.contentView != nil }
-        guard let main = vis.first(where: { $0.title == "S2Arm" && $0.sheetParent == nil }) ?? vis.first(where: { $0.sheetParent == nil }) else { return nil }
+        guard let main = vis.first(where: { $0.title == "Raynex" && $0.sheetParent == nil }) ?? vis.first(where: { $0.sheetParent == nil }) else { return nil }
         // 逐窗口画视图层级，弹出层（引导页等）按屏幕位置叠到主窗口上；毛玻璃画不出（显示成纯色）
         func draw(_ w: NSWindow) -> NSBitmapImageRep? {
             guard let v = w.contentView?.superview ?? w.contentView, let rep = v.bitmapImageRepForCachingDisplay(in: v.bounds) else { return nil }

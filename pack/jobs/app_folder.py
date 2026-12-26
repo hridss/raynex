@@ -88,10 +88,10 @@ TEXT = {
     ),
     "en": dict(
         bullet="- ", join=" and ",
-        title="{app} — standalone app (one app, one game, made by S2Arm)",
+        title="{app} — standalone app (one app, one game, made by Raynex)",
         h_what="WHAT THIS IS",
         what="{ipa} is this game’s own iPhone app: it shows up as “{app}” on the Home Screen with the game’s icon and opens straight into the game. "
-             "It doesn’t affect the S2Arm app; you can have both.",
+             "It doesn’t affect the Raynex app; you can have both.",
         h_how="HOW TO INSTALL (read the part for how you sign)",
         appleId="Apple ID (signed in to the launcher): connect the iPhone and click “Push to iPhone” for this game in the launcher. Signing, installing and copying the game data happen in one go. "
                 "A free Apple ID is limited by Apple to 3 self-signed apps at a time (AltStore / SideStore count too) and 10 new App IDs every 7 days; each standalone app uses one.",
@@ -104,7 +104,7 @@ TEXT = {
         h_expiry="EXPIRY AND RENEWING",
         expiry="Apps signed with a free Apple ID expire after 7 days, with a paid developer account after 1 year, and with a certificate on the profile’s expiry date. "
                "An expired app won’t open; the saves on the phone are kept.",
-        renew="To renew: connect the device, click “S2Arm” at the top of the launcher’s game library, and click “Renew” for this game in the “Standalone apps” section. If you installed it with AltStore / SideStore, refresh it there.",
+        renew="To renew: connect the device, click “Raynex” at the top of the launcher’s game library, and click “Renew” for this game in the “Standalone apps” section. If you installed it with AltStore / SideStore, refresh it there.",
         h_saves="WHERE THE SAVES ARE",
         saves="Saves live in this app on the phone. Each time the launcher installs, updates or renews this game, it copies the phone’s saves to save_backup/ in this folder.",
         h_remove="HOW TO REMOVE EVERYTHING",
@@ -142,10 +142,10 @@ TEXT = {
     ),
     "es": dict(
         bullet="- ", join=" y ",
-        title="{app} — app independiente (una app, un juego, hecha con S2Arm)",
+        title="{app} — app independiente (una app, un juego, hecha con Raynex)",
         h_what="QUÉ ES ESTO",
         what="{ipa} es la app de iPhone propia de este juego: aparece como «{app}» en la pantalla de inicio con el icono del juego y abre directamente el juego. "
-             "No afecta a la app S2Arm; puedes tener las dos.",
+             "No afecta a la app Raynex; puedes tener las dos.",
         h_how="CÓMO INSTALARLA (lee la parte de tu forma de firmar)",
         appleId="Apple ID (con sesión iniciada en el lanzador): conecta el iPhone y haz clic en «Enviar al iPhone» para este juego en el lanzador. La firma, la instalación y la copia de los datos del juego se hacen de una vez. "
                 "Un Apple ID gratuito tiene límites de Apple: como máximo 3 apps autofirmadas a la vez (AltStore / SideStore también cuentan) y 10 App ID nuevos cada 7 días; cada app independiente usa uno.",
@@ -158,7 +158,7 @@ TEXT = {
         h_expiry="CADUCIDAD Y RENOVACIÓN",
         expiry="Las apps firmadas con un Apple ID gratuito caducan a los 7 días; con una cuenta de desarrollador de pago, al año; y con un certificado, en la fecha de caducidad del perfil. "
                "Una app caducada no se abre; las partidas guardadas en el teléfono se conservan.",
-        renew="Para renovar: conecta el dispositivo, haz clic en «S2Arm» al principio de la biblioteca de juegos del lanzador y luego en «Renovar» para este juego en la sección «Apps independientes». Si la instalaste con AltStore / SideStore, renuévala allí.",
+        renew="Para renovar: conecta el dispositivo, haz clic en «Raynex» al principio de la biblioteca de juegos del lanzador y luego en «Renovar» para este juego en la sección «Apps independientes». Si la instalaste con AltStore / SideStore, renuévala allí.",
         h_saves="DÓNDE ESTÁN LAS PARTIDAS GUARDADAS",
         saves="Las partidas guardadas están dentro de esta app en el teléfono. Cada vez que el lanzador instala, actualiza o renueva este juego, copia las partidas del teléfono en save_backup/ de esta carpeta.",
         h_remove="CÓMO QUITARLO TODO",
@@ -170,10 +170,10 @@ TEXT = {
     ),
     "fr": dict(
         bullet="- ", join=" et ",
-        title="{app} — app autonome (une app, un jeu, créée avec S2Arm)",
+        title="{app} — app autonome (une app, un jeu, créée avec Raynex)",
         h_what="DE QUOI S’AGIT-IL",
         what="{ipa} est l’app iPhone propre à ce jeu : elle apparaît sous le nom « {app} » sur l’écran d’accueil avec l’icône du jeu et ouvre directement le jeu. "
-             "Elle n’a aucun effet sur l’app S2Arm ; vous pouvez avoir les deux.",
+             "Elle n’a aucun effet sur l’app Raynex ; vous pouvez avoir les deux.",
         h_how="COMMENT L’INSTALLER (lisez la partie correspondant à votre façon de signer)",
         appleId="Apple ID (connecté dans le lanceur) : branchez l’iPhone et cliquez sur « Envoyer sur l’iPhone » pour ce jeu dans le lanceur. La signature, l’installation et la copie des données du jeu se font en une fois. "
                 "Un Apple ID gratuit est limité par Apple à 3 apps autosignées à la fois (AltStore / SideStore comptent aussi) et 10 nouveaux App ID tous les 7 jours ; chaque app autonome en utilise un.",
@@ -186,7 +186,7 @@ TEXT = {
         h_expiry="EXPIRATION ET RENOUVELLEMENT",
         expiry="Les apps signées avec un Apple ID gratuit expirent au bout de 7 jours, avec un compte développeur payant au bout d’un an, et avec un certificat à la date d’expiration du profil. "
                "Une app expirée ne s’ouvre plus ; les sauvegardes sur le téléphone sont conservées.",
-        renew="Pour renouveler : branchez l’appareil, cliquez sur « S2Arm » en tête de la bibliothèque de jeux du lanceur, puis sur « Renouveler » pour ce jeu dans la section « Apps autonomes ». Si vous l’avez installée avec AltStore / SideStore, renouvelez-la depuis ces apps.",
+        renew="Pour renouveler : branchez l’appareil, cliquez sur « Raynex » en tête de la bibliothèque de jeux du lanceur, puis sur « Renouveler » pour ce jeu dans la section « Apps autonomes ». Si vous l’avez installée avec AltStore / SideStore, renouvelez-la depuis ces apps.",
         h_saves="OÙ SONT LES SAUVEGARDES",
         saves="Les sauvegardes sont dans cette app sur le téléphone. À chaque installation, mise à jour ou renouvellement de ce jeu, le lanceur copie les sauvegardes du téléphone dans save_backup/ de ce dossier.",
         h_remove="COMMENT TOUT SUPPRIMER",
@@ -198,7 +198,7 @@ TEXT = {
     ),
 }
 SUMMARY = ("—— English summary ——",
-           "{ipa} is this game’s own iPhone app (“{app}” on the Home Screen). Install it by clicking “Push to iPhone” in the S2Arm launcher, or open it with AltStore / SideStore.",
+           "{ipa} is this game’s own iPhone app (“{app}” on the Home Screen). Install it by clicking “Push to iPhone” in the Raynex launcher, or open it with AltStore / SideStore.",
            "If you only exported it, after installing put {files_en} into Files → On My iPhone → {app} → Import Here.",
            "Free Apple ID signatures expire after 7 days; renew from the launcher. Saves live in the app on the phone; deleting the app deletes them.",
            "To remove everything: delete the app on the phone, then use “Delete game” in the launcher (or delete this folder).")

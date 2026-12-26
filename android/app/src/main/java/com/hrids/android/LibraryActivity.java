@@ -15,9 +15,9 @@ import java.util.Set;
 /** The library never loads the native runtime. Each explicit launch is admitted again in :game. */
 public final class LibraryActivity extends Activity {
     private GameLibrary library;
-    private Intent openedHandled;   // 已收过的「用 S2Arm 打开」intent（onResume 每次都会再看到它）
+    private Intent openedHandled;   // 已收过的「用 Raynex 打开」intent（onResume 每次都会再看到它）
     // 两件套导入（「放这里导入」）在界面上：这一轮每个文件的玩家句（文件名 → 句子，回到页面 / 刷新时清空）、正在导入的那一对、
-    //   用 S2Arm 打开的过场（等的是哪个文件）、导入成功后要转到的那款
+    //   用 Raynex 打开的过场（等的是哪个文件）、导入成功后要转到的那款
     private final java.util.Map<String, String> importLines = new java.util.LinkedHashMap<>();
     private String importing;
     private LinearLayout opening;
@@ -200,7 +200,7 @@ public final class LibraryActivity extends Activity {
         status = new TextView(this); status.setVisibility(android.view.View.GONE);
         status.setTextColor(0xFFFFFFFF); status.setPadding(pad, pad / 2, pad, pad / 2); status.setBackgroundColor(0xB3000000);
         stage.addView(status, new android.widget.FrameLayout.LayoutParams(-1, -2, android.view.Gravity.BOTTOM));
-        // 用 S2Arm 打开 .s2arm 的过场：盖在游戏库正中，「正在导入 X…」→ 成功收起并转到这款 / 没成说玩家句（缺 .img 时旁边给「怎么拷进来」）。
+        // 用 Raynex 打开 .s2arm 的过场：盖在游戏库正中，「正在导入 X…」→ 成功收起并转到这款 / 没成说玩家句（缺 .img 时旁边给「怎么拷进来」）。
         //   「知道了」随时能关：关了导入照常在后台做完，结论照样上状态行
         opening = new LinearLayout(this); opening.setOrientation(LinearLayout.VERTICAL); opening.setVisibility(android.view.View.GONE);
         opening.setPadding(pad, pad, pad, pad); opening.setBackgroundColor(0xF01A1A1C);
@@ -640,7 +640,7 @@ public final class LibraryActivity extends Activity {
         openingHelp.setVisibility(ImportNotice.missingHalf(result.code) ? android.view.View.VISIBLE : android.view.View.GONE);
     }
 
-    /** 用 S2Arm 打开：先盖上「正在导入 X…」，等这个文件的结论（落进导入文件夹的名字同 TwoFileImport.receive）。 */
+    /** 用 Raynex 打开：先盖上「正在导入 X…」，等这个文件的结论（落进导入文件夹的名字同 TwoFileImport.receive）。 */
     private void showOpening(String displayName) {
         openingFile = ImportFolder.openedFile(displayName);
         openingText.setText(getString(R.string.import_opening, ImportFolder.gameName(openingFile)));
@@ -1052,7 +1052,7 @@ public final class LibraryActivity extends Activity {
             .setView(scroll)
             .setPositiveButton(R.string.gpu_readiness_copy, (dialog, which) -> {
                 android.content.ClipboardManager clip = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-                clip.setPrimaryClip(android.content.ClipData.newPlainText("S2Arm GPU", text));
+                clip.setPrimaryClip(android.content.ClipData.newPlainText("Raynex GPU", text));
                 android.widget.Toast.makeText(this, R.string.gpu_readiness_copied, android.widget.Toast.LENGTH_SHORT).show();
             })
             .setNegativeButton(R.string.panel_close, null)
@@ -1334,7 +1334,7 @@ public final class LibraryActivity extends Activity {
             String staging = getIntent().getStringExtra(EXTRA_IMPORT_STAGING);
             getIntent().removeExtra(EXTRA_IMPORT_STAGING); // do not repeat on later resumes
             if (receive) receiveImport(); else library.scanImports(staging);
-            // 用 S2Arm 打开的 .s2arm（清单里 ACTION_VIEW / ACTION_SEND 认 .s2arm）：拷进「放这里导入」再扫；同一个 intent 只收一次
+            // 用 Raynex 打开的 .s2arm（清单里 ACTION_VIEW / ACTION_SEND 认 .s2arm）：拷进「放这里导入」再扫；同一个 intent 只收一次
             Intent in = getIntent();
             if (in != openedHandled && (Intent.ACTION_VIEW.equals(in.getAction()) || Intent.ACTION_SEND.equals(in.getAction()))) {
                 openedHandled = in;

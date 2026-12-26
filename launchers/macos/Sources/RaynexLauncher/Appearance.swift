@@ -3,8 +3,8 @@ import SwiftUI
 import AppKit
 
 enum Brand {
-    static var name: String { L("S2Arm") }
-    static let latinName = "S2Arm"
+    static var name: String { L("Raynex") }
+    static let latinName = "Raynex"
     static let accent = Color(red:0.02,green:0.53,blue:0.57)
 }
 

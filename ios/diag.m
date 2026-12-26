@@ -147,7 +147,7 @@ static NSURL *build_zip(NSUInteger cap, BOOL slim, NSString **err) {
     //   不往文件名里塞（11-11 维护者：长名不专业）；同一分钟再导出加 -2、-3
     NSDateFormatter *df = [NSDateFormatter new]; df.dateFormat = @"MMdd-HHmm"; df.locale = [NSLocale localeWithLocaleIdentifier:@"en_US_POSIX"];
     NSString *outDir = [D stringByAppendingPathComponent:@"diag"]; [fm createDirectoryAtPath:outDir withIntermediateDirectories:YES attributes:nil error:nil];
-    NSString *base = [NSString stringWithFormat:@"S2Arm-%@-%@", S2AL(@"diag.fileWord"), [df stringFromDate:NSDate.date]], *name = base;
+    NSString *base = [NSString stringWithFormat:@"Raynex-%@-%@", S2AL(@"diag.fileWord"), [df stringFromDate:NSDate.date]], *name = base;
     for (int k = 2; [fm fileExistsAtPath:[[outDir stringByAppendingPathComponent:name] stringByAppendingPathExtension:@"zip"]]; k++) name = [NSString stringWithFormat:@"%@-%d", base, k];
     NSString *W = [NSTemporaryDirectory() stringByAppendingPathComponent:name];
     [fm removeItemAtPath:W error:nil];

@@ -23,7 +23,7 @@ import ed25519  # noqa: E402
 import updater  # noqa: E402
 
 REPO = "jhaizhou-ops/S2Arm"
-PACKAGE = re.compile(r"S2Arm-(mac-arm64\.dmg|windows-x64\.zip|(mac-arm64|windows-x64)-delta-\d+\.\d+\.\d+\.zip)")
+PACKAGE = re.compile(r"(?:Raynex|S2Arm)-(mac-arm64\.dmg|windows-x64\.zip|(mac-arm64|windows-x64)-delta-\d+\.\d+\.\d+\.zip)")   # S2Arm-*：过渡版里的旧名副本，给老客户端的更新器
 
 
 def sha256(path):
@@ -41,7 +41,7 @@ def build(folder, version, notes=None):
     for path in sorted(Path(folder).iterdir()):
         if PACKAGE.fullmatch(path.name):
             files[path.name] = {"sha256": sha256(path), "size": path.stat().st_size}
-    if not any(n in files for n in updater.ASSETS.values()):
+    if not any(n in files for n in (*updater.ASSETS.values(), *updater.LEGACY_ASSETS.values())):   # 过渡版可能只有旧名副本
         raise SystemExit("目录里没有整包，不能签名")
     body = {"schema": 1, "version": version, "files": files}
     if notes:

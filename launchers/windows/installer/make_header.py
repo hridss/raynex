@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 S2Arm contributors
-"""安装程序界面素材（24 位 BMP，Inno 的 TBitmapImage 直接读；视觉同 DMG 新窗口：深色底、S2ARM 字标、奶油色强调、圆角卡片）。
+"""安装程序界面素材（24 位 BMP，Inno 的 TBitmapImage 直接读；视觉同 DMG 新窗口：深色底、Raynex 字标、奶油色强调、圆角卡片）。
 底色 #111113（同 DMG 新窗口与已通过的示意图；安装脚本用 WizardBackColor 把窗口底色设成它），素材都铺在这个底色上，不露方框。
 用法：python3 make_header.py；改了字标、配色或卡片尺寸就重跑、把产物一起提交。产物：
-  header.bmp   顶栏 S2ARM 字标
+  header.bmp   顶栏 Raynex 字标
   card.bmp     卡片底（圆角、比底色亮一档、细描边），安装中的轮播与第一步的安装位置用
   bar.bmp      进度条（奶油色）；track.bmp 进度条底槽
   btn_install.bmp / btn_finish.bmp / btn_cancel.bmp   主按钮（奶油色圆角、深色字）/ 次按钮（描边圆角、浅色字）：文字画进图里——
