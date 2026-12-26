@@ -161,8 +161,8 @@ namespace Ryujinx.HLE.Debugger
         {
             try
             {
-                _debugger.DebugProcess.CpuMemory.Write(address, data);
-                _debugger.DebugProcess.InvalidateCacheRegion(address, (ulong)data.Length);
+                _debugger.DebugProcess?.CpuMemory.Write(address, data);
+                _debugger.DebugProcess?.InvalidateCacheRegion(address, (ulong)data.Length);
                 return true;
             }
             catch (InvalidMemoryRegionException)

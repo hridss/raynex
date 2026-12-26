@@ -1,0 +1,212 @@
+diff --git a/src/ARMeilleure/Translation/Cache/CacheEntry.cs b/src/ARMeilleure/Translation/Cache/CacheEntry.cs
+index dc356cb7269cd83d77edbbd000af60a8f2440514..6b2d371b4bd5d264433c9c8f81dd301f952558dd 100644
+--- a/src/ARMeilleure/Translation/Cache/CacheEntry.cs
++++ b/src/ARMeilleure/Translation/Cache/CacheEntry.cs
+@@ -6,12 +6,12 @@ namespace ARMeilleure.Translation.Cache
+ {
+     public readonly struct CacheEntry : IComparable<CacheEntry>
+     {
+-        public int Offset { get; }
++        public long Offset { get; }
+         public int Size { get; }
+ 
+         public UnwindInfo UnwindInfo { get; }
+ 
+-        public CacheEntry(int offset, int size, UnwindInfo unwindInfo)
++        public CacheEntry(long offset, int size, UnwindInfo unwindInfo)
+         {
+             Offset = offset;
+             Size = size;
+diff --git a/src/ARMeilleure/Translation/Cache/CacheMemoryAllocator.cs b/src/ARMeilleure/Translation/Cache/CacheMemoryAllocator.cs
+index 162859179dbf0a1b93e1884923c6ec095698a201..f1183ba76f1ca01db76a42b14eea922814f0c7b1 100644
+--- a/src/ARMeilleure/Translation/Cache/CacheMemoryAllocator.cs
++++ b/src/ARMeilleure/Translation/Cache/CacheMemoryAllocator.cs
+@@ -8,10 +8,10 @@ namespace ARMeilleure.Translation.Cache
+     {
+         private readonly struct MemoryBlock : IComparable<MemoryBlock>
+         {
+-            public int Offset { get; }
+-            public int Size { get; }
++            public long Offset { get; }
++            public long Size { get; }
+ 
+-            public MemoryBlock(int offset, int size)
++            public MemoryBlock(long offset, long size)
+             {
+                 Offset = offset;
+                 Size = size;
+@@ -23,12 +23,12 @@ namespace ARMeilleure.Translation.Cache
+             }
+         }
+         
+-        private readonly int _regionSize;
++        private readonly long _regionSize;
+         private int _regionCount;
+ 
+         private readonly List<MemoryBlock> _blocks = [];
+ 
+-        public CacheMemoryAllocator(int regionSize, int initialRegionCount = 1)
++        public CacheMemoryAllocator(long regionSize, int initialRegionCount = 1)
+         {
+             _regionCount = 0;
+             _regionSize = regionSize;
+@@ -49,7 +49,7 @@ namespace ARMeilleure.Translation.Cache
+             }
+         }
+ 
+-        public int Allocate(int size)
++        public long Allocate(long size)
+         {
+             for (int i = 0; i < _blocks.Count; i++)
+             {
+@@ -71,7 +71,7 @@ namespace ARMeilleure.Translation.Cache
+             return -1;
+         }
+ 
+-        public void Free(int offset, int size)
++        public void Free(long offset, long size)
+         {
+             Insert(new MemoryBlock(offset, size));
+         }
+@@ -85,7 +85,7 @@ namespace ARMeilleure.Translation.Cache
+                 index = ~index;
+             }
+             
+-            int endOffs = block.Offset + block.Size;
++            long endOffs = block.Offset + block.Size;
+ 
+             // Don't merge blocks from different allocations
+             if (index < _blocks.Count && endOffs % _regionSize != 0)
+diff --git a/src/ARMeilleure/Translation/Cache/JitCache.cs b/src/ARMeilleure/Translation/Cache/JitCache.cs
+index 4ab8b37ee838724a83f18be29ec64382a149f919..ff629deed930e77af8edcb04c36629ea54b38b0e 100644
+--- a/src/ARMeilleure/Translation/Cache/JitCache.cs
++++ b/src/ARMeilleure/Translation/Cache/JitCache.cs
+@@ -52,7 +52,7 @@ namespace ARMeilleure.Translation.Cache
+                 if (OperatingSystem.IsWindows())
+                 {
+                     JitUnwindWindows.InstallFunctionTableHandler(
+-                        this, _jitRegions[0].Pointer, CacheSize, _jitRegions[0].Pointer + Allocate(_pageSize)
++                        this, _jitRegions[0].Pointer, CacheSize, (nint)(_jitRegions[0].Pointer + Allocate(_pageSize))
+                     );
+                 }
+             }
+@@ -64,7 +64,7 @@ namespace ARMeilleure.Translation.Cache
+ 
+             lock (_lock)
+             {
+-                int funcOffset = Allocate(code.Length);
++                long funcOffset = Allocate(code.Length);
+                 nint funcPtr = GetFunctionPtr(funcOffset);
+ 
+                 if (OperatingSystem.IsMacOS() && RuntimeInformation.ProcessArchitecture == Architecture.Arm64)
+@@ -125,33 +125,33 @@ namespace ARMeilleure.Translation.Cache
+             }
+         }
+ 
+-        private void ReprotectAsWritable(int offset, int size)
++        private void ReprotectAsWritable(long offset, int size)
+         {
+-            int endOffs = offset + size;
+-            int regionStart = (offset % (int)CacheSize) & ~_pageMask;
+-            int regionEnd = endOffs % (int)CacheSize == 0
++            long endOffs = offset + size;
++            int regionStart = (int)(offset % CacheSize) & ~_pageMask;
++            int regionEnd = (endOffs % CacheSize) == 0
+                 ? (((int)CacheSize) + _pageMask) & ~_pageMask
+-                : ((endOffs % (int)CacheSize) + _pageMask) & ~_pageMask;
++                : ((int)(endOffs % CacheSize) + _pageMask) & ~_pageMask;
+             
+             GetRegion(offset).Block.MapAsRwx((ulong)regionStart, (ulong)(regionEnd - regionStart));
+         }
+ 
+-        private void ReprotectAsExecutable(int offset, int size)
++        private void ReprotectAsExecutable(long offset, int size)
+         {
+-            int endOffs = offset + size;
+-            int regionStart = (offset % (int)CacheSize) & ~_pageMask;
+-            int regionEnd = endOffs % (int)CacheSize == 0
++            long endOffs = offset + size;
++            int regionStart = (int)(offset % CacheSize) & ~_pageMask;
++            int regionEnd = endOffs % CacheSize == 0
+                 ? (((int)CacheSize) + _pageMask) & ~_pageMask
+-                : ((endOffs % (int)CacheSize) + _pageMask) & ~_pageMask;
++                : ((int)(endOffs % CacheSize) + _pageMask) & ~_pageMask;
+ 
+             GetRegion(offset).Block.MapAsRx((ulong)regionStart, (ulong)(regionEnd - regionStart));
+         }
+ 
+-        private int Allocate(int codeSize)
++        private long Allocate(int codeSize)
+         {
+             codeSize = AlignCodeSize(codeSize);
+ 
+-            int allocOffset = _cacheAllocator.Allocate(codeSize);
++            long allocOffset = _cacheAllocator.Allocate(codeSize);
+ 
+             if (allocOffset >= 0)
+             {
+@@ -176,14 +176,14 @@ namespace ARMeilleure.Translation.Cache
+             return allocOffset;
+         }
+ 
+-        private nint GetFunctionPtr(int offset)
++        private nint GetFunctionPtr(long offset)
+         {
+-            return GetRegion(offset).Pointer + (offset % (int)CacheSize);
++            return GetRegion(offset).Pointer + (int)(offset % CacheSize);
+         }
+ 
+-        private ReservedRegion GetRegion(int offset)
++        private ReservedRegion GetRegion(long offset)
+         {
+-            int index = offset / (int)CacheSize;
++            int index = (int)(offset / CacheSize);
+ 
+             return _jitRegions[index];
+         }
+@@ -193,7 +193,7 @@ namespace ARMeilleure.Translation.Cache
+             return checked(codeSize + (CodeAlignment - 1)) & ~(CodeAlignment - 1);
+         }
+ 
+-        private void Add(int offset, int size, UnwindInfo unwindInfo)
++        private void Add(long offset, int size, UnwindInfo unwindInfo)
+         {
+             CacheEntry entry = new(offset, size, unwindInfo);
+ 
+diff --git a/src/Ryujinx.HLE/Debugger/BreakpointManager.cs b/src/Ryujinx.HLE/Debugger/BreakpointManager.cs
+index 616f959d2663de6e4e7d71fa0f080cf1f79fb27f..a20aba9dfa2a9b85edc6791b44adcb5a7ab23761 100644
+--- a/src/Ryujinx.HLE/Debugger/BreakpointManager.cs
++++ b/src/Ryujinx.HLE/Debugger/BreakpointManager.cs
+@@ -161,8 +161,8 @@ namespace Ryujinx.HLE.Debugger
+         {
+             try
+             {
+-                _debugger.DebugProcess.CpuMemory.Write(address, data);
+-                _debugger.DebugProcess.InvalidateCacheRegion(address, (ulong)data.Length);
++                _debugger.DebugProcess?.CpuMemory.Write(address, data);
++                _debugger.DebugProcess?.InvalidateCacheRegion(address, (ulong)data.Length);
+                 return true;
+             }
+             catch (InvalidMemoryRegionException)
+diff --git a/src/Ryujinx.HLE/HOS/Kernel/Process/HleProcessDebugger.cs b/src/Ryujinx.HLE/HOS/Kernel/Process/HleProcessDebugger.cs
+index 8146538f9603c70827f9234a466b31756be260a2..c5bf6611c9803b8b36813d47e00c4d641ef23b41 100644
+--- a/src/Ryujinx.HLE/HOS/Kernel/Process/HleProcessDebugger.cs
++++ b/src/Ryujinx.HLE/HOS/Kernel/Process/HleProcessDebugger.cs
+@@ -93,7 +93,7 @@ namespace Ryujinx.HLE.HOS.Kernel.Process
+                         break;
+                     }
+ 
+-                    AppendTrace(_owner.CpuMemory.Read<uint>(framePointer + 4));
++                    AppendTrace(_owner.CpuMemory.Read<uint>(framePointer + 4) - 4);
+ 
+                     framePointer = _owner.CpuMemory.Read<uint>(framePointer);
+                 }
+@@ -111,7 +111,7 @@ namespace Ryujinx.HLE.HOS.Kernel.Process
+                         break;
+                     }
+ 
+-                    AppendTrace(_owner.CpuMemory.Read<ulong>(framePointer + 8));
++                    AppendTrace(_owner.CpuMemory.Read<ulong>(framePointer + 8) - 4);
+ 
+                     framePointer = _owner.CpuMemory.Read<ulong>(framePointer);
+                 }

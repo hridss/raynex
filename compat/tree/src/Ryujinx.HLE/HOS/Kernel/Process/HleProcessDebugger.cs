@@ -93,7 +93,7 @@ namespace Ryujinx.HLE.HOS.Kernel.Process
                         break;
                     }
 
-                    AppendTrace(_owner.CpuMemory.Read<uint>(framePointer + 4));
+                    AppendTrace(_owner.CpuMemory.Read<uint>(framePointer + 4) - 4);
 
                     framePointer = _owner.CpuMemory.Read<uint>(framePointer);
                 }
@@ -111,7 +111,7 @@ namespace Ryujinx.HLE.HOS.Kernel.Process
                         break;
                     }
 
-                    AppendTrace(_owner.CpuMemory.Read<ulong>(framePointer + 8));
+                    AppendTrace(_owner.CpuMemory.Read<ulong>(framePointer + 8) - 4);
 
                     framePointer = _owner.CpuMemory.Read<ulong>(framePointer);
                 }

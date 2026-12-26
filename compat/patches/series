@@ -751,3 +751,4 @@
 20261226-1245-armeilleure-fpcompare-lt.patch
 20261226-1250-upstream-dma-launch-fixes.patch
 20261226-1324-gpu-dma-launch-test-visible.patch
+20261226-1353-armeilleure-jitcache-64bit.patch
