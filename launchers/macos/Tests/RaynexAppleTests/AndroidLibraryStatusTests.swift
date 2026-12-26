@@ -169,7 +169,8 @@ import TestPixels
         XCTAssertEqual(plan["androidSerial"] as? String, "R5CT00PROBE", "同按钮：连着唯一一台就推过去")
     }
 
-    /// 卡片角标：出过安卓包的款左下角有就绪绿的「安卓（Beta）」胶囊；没出过 / 旧作业层没有。按像素数就绪绿（首页其余地方这组夹具下没有这个绿）
+    /// 卡片角标：出过安卓包的款左下角有就绪绿的「安卓（Beta）」胶囊；没出过 / 旧作业层没有。
+    ///   就绪绿也用在同一排卡片的状态点上（两组都有），所以按「有角标那组比没有那组多出的绿像素」判
     func testCardBadge() async throws {
         let with = try await launch([Self.packed(Self.a, "Alpha", update: []), AndroidEntryShotTests.game(Self.c, "Gamma")])
         with.selectedID = Self.c
@@ -177,8 +178,8 @@ import TestPixels
         let without = try await launch([Self.neverPacked(Self.a, "Alpha"), AndroidEntryShotTests.game(Self.c, "Gamma")])
         without.selectedID = Self.c
         let off = try greenPixels(render(without))
-        XCTAssertGreaterThan(on, 40, "androidReady：卡片上有角标")
-        XCTAssertLessThan(off, 5, "没出过 / 旧作业层：没有角标")
+        XCTAssertGreaterThan(on, off + 40, "androidReady：卡片上有角标（on \(on) / off \(off)）")
+        XCTAssertLessThan(off, 200, "没出过 / 旧作业层：没有角标，只剩状态点（on \(on) / off \(off)）")
     }
 
     /// 改后图：库卡片带角标 + 详情区安卓「更新这款」三项原因齐 / 各一项 / 无需更新；中英各一份
@@ -232,11 +233,11 @@ import TestPixels
         return rep
     }
 
-    /// 就绪绿（LauncherPalette.ready ≈ 0.25 / 0.84 / 0.47）的像素数
+    /// 就绪绿（LauncherPalette.ready = 0.35 / 0.82 / 0.55，原型配色）的像素数
     private func greenPixels(_ rep: NSBitmapImageRep) throws -> Int {
         var n = 0; let px = try XCTUnwrap(TestPixels(rep))
         for y in 0..<px.height { for x in 0..<px.width {
-            if let c = px[x, y], abs(c.red - 0.25) < 0.08, abs(c.green - 0.84) < 0.08, abs(c.blue - 0.47) < 0.08 { n += 1 } } }
+            if let c = px[x, y], abs(c.red - 0.35) < 0.08, abs(c.green - 0.82) < 0.08, abs(c.blue - 0.55) < 0.08 { n += 1 } } }
         return n
     }
 

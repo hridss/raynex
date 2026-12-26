@@ -121,7 +121,7 @@ import LauncherPadBridge
         let firstCard = try XCTUnwrap(cards.min { $0.frame.minX < $1.frame.minX })
         let play = try XCTUnwrap(targets.first { $0.id == "hero.play" })
         XCTAssertLessThan(play.frame.maxY, cards.map(\.frame.minY).min()!, "游戏操作必须放在顶部封面排下方")
-        XCTAssertLessThan(cards.map(\.frame.maxY).max()! - cards.map(\.frame.maxY).min()!, 2, "全部封面必须在同一横排顶对齐")
+        XCTAssertLessThan(cards.map(\.frame.minY).max()! - cards.map(\.frame.minY).min()!, 8, "全部封面必须在同一横排顶对齐（选中的封面放大 / 焦点外框会差几像素；换行是几十像素）")
         let secondCard = try XCTUnwrap(cards.first { $0.id == "card." + String(format: "%016X", 1) })
         XCTAssertGreaterThan(firstCard.frame.width, secondCard.frame.width * 1.2, "选中封面必须明显放大")
         XCTAssertFalse(targets.contains { $0.id == "top.library" }, "回库由各页返回和欢迎页入口提供，标题栏不重复放置")
@@ -131,8 +131,10 @@ import LauncherPadBridge
             XCTAssertGreaterThanOrEqual(target.frame.height, 32)
         }
         let firstID = String(format: "%016X", 0)
-        let firstPixel = try await waitPixel(host, x: 0.88, y: 0.5) { $0.redComponent > $0.blueComponent + 0.15 }
-        XCTAssertGreaterThan(firstPixel.redComponent, firstPixel.blueComponent + 0.15, "第一款红色 banner 必须铺到窗口右半侧（没自定义过封面时用横幅）")
+        let firstPixel = try await waitPixel(host, x: 0.88, y: 0.5) { $0.redComponent > $0.blueComponent + 0.03 }
+        // 新首页壁纸是磨砂层（HomeBackdrop frosted：blur 42 / opacity 0.5 + 背景 0.58）：实测红−蓝 0.07、蓝−红 0.13，
+        //   判据只要求颜色偏向正确一侧（留 0.03 余量），不再用旧版未磨砂时的 0.15
+        XCTAssertGreaterThan(firstPixel.redComponent, firstPixel.blueComponent + 0.03, "第一款红色 banner 必须铺到窗口右半侧（没自定义过封面时用横幅）")
         model.gamepad.focus("card." + firstID)
         model.gamepad.handle(.left)
         XCTAssertEqual(model.selectedID, firstID, "第一款向左不能越界或跳进其他操作")
@@ -140,8 +142,8 @@ import LauncherPadBridge
         let secondID = String(format: "%016X", 1)
         for _ in 0..<300 where model.selectedID != secondID { try await Task.sleep(for: .milliseconds(10)) }   // 先等选中真的换到第二款
         XCTAssertEqual(model.selectedID, secondID, "右键选择下一款游戏")
-        let secondPixel = try await waitPixel(host, x: 0.88, y: 0.5) { $0.blueComponent > $0.redComponent + 0.15 }   // 再等背景换图的动画走完
-        XCTAssertGreaterThan(secondPixel.blueComponent, secondPixel.redComponent + 0.15, "选择第二款后全屏背景必须换成蓝色 banner")
+        let secondPixel = try await waitPixel(host, x: 0.88, y: 0.5) { $0.blueComponent > $0.redComponent + 0.03 }   // 再等背景换图的动画走完
+        XCTAssertGreaterThan(secondPixel.blueComponent, secondPixel.redComponent + 0.03, "选择第二款后全屏背景必须换成蓝色 banner")
         model.gamepad.handle(.down)
         XCTAssertEqual(model.gamepad.focusedID, "hero.play", "封面向下进入游戏操作")
         model.gamepad.handle(.up)
@@ -231,8 +233,8 @@ import LauncherPadBridge
             let window = NSWindow(contentRect: NSRect(x: 50, y: 50, width: 1000, height: 720), styleMask: [.borderless], backing: .buffered, defer: false)
             window.isReleasedWhenClosed = false; window.contentView = host; UIStage.show(window)
             host.layoutSubtreeIfNeeded()
-            let color = try await waitPixel(host, x: 0.88, y: 0.5) { $0.greenComponent > $0.redComponent + 0.15 }
-            XCTAssertGreaterThan(color.greenComponent, color.redComponent + 0.15, "banner 缺失或无法解码时仍显示有效封面")
+            let color = try await waitPixel(host, x: 0.88, y: 0.5) { $0.greenComponent > $0.redComponent + 0.03 }
+            XCTAssertGreaterThan(color.greenComponent, color.redComponent + 0.03, "banner 缺失或无法解码时仍显示有效封面")
             window.close()
         }
         // 玩家自己换过封面：大图用玩家的封面（绿），不用自带横幅（红）——11-15 维护者「玩家自行选择优先级更高」
@@ -242,8 +244,8 @@ import LauncherPadBridge
         let window = NSWindow(contentRect: NSRect(x: 50, y: 50, width: 1000, height: 720), styleMask: [.borderless], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false; window.contentView = host; UIStage.show(window)
         host.layoutSubtreeIfNeeded()
-        let color = try await waitPixel(host, x: 0.88, y: 0.5) { $0.greenComponent > $0.redComponent + 0.15 }
-        XCTAssertGreaterThan(color.greenComponent, color.redComponent + 0.15, "自定义封面优先于自带横幅")
+        let color = try await waitPixel(host, x: 0.88, y: 0.5) { $0.greenComponent > $0.redComponent + 0.03 }
+        XCTAssertGreaterThan(color.greenComponent, color.redComponent + 0.03, "自定义封面优先于自带横幅")
         window.close()
     }
 
