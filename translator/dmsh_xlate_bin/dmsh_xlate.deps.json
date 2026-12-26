@@ -8,9 +8,9 @@
     ".NETCoreApp,Version=v10.0": {
       "dmsh_xlate/1.0.0": {
         "dependencies": {
+          "Raynex.Gfx.Widen.Shader": "1.0.0",
           "Ryujinx.Common": "1.0.0",
-          "Ryujinx.Graphics.Shader": "1.0.0",
-          "S2Arm.Gfx.Widen.Shader": "1.0.0"
+          "Ryujinx.Graphics.Shader": "1.0.0"
         },
         "runtime": {
           "dmsh_xlate.dll": {}
@@ -624,6 +624,14 @@
           }
         }
       },
+      "Raynex.Gfx.Widen.Shader/1.0.0": {
+        "runtime": {
+          "Raynex.Gfx.Widen.Shader.dll": {
+            "assemblyVersion": "1.0.0.0",
+            "fileVersion": "1.0.0.0"
+          }
+        }
+      },
       "Ryujinx.Common/1.0.0": {
         "dependencies": {
           "Gommon": "2.8.1.2",
@@ -645,14 +653,6 @@
         },
         "runtime": {
           "Ryujinx.Graphics.Shader.dll": {
-            "assemblyVersion": "1.0.0.0",
-            "fileVersion": "1.0.0.0"
-          }
-        }
-      },
-      "S2Arm.Gfx.Widen.Shader/1.0.0": {
-        "runtime": {
-          "Raynex.Gfx.Widen.Shader.dll": {
             "assemblyVersion": "1.0.0.0",
             "fileVersion": "1.0.0.0"
           }
@@ -1073,17 +1073,17 @@
       "path": "system.codedom/4.4.0",
       "hashPath": "system.codedom.4.4.0.nupkg.sha512"
     },
+    "Raynex.Gfx.Widen.Shader/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
     "Ryujinx.Common/1.0.0": {
       "type": "project",
       "serviceable": false,
       "sha512": ""
     },
     "Ryujinx.Graphics.Shader/1.0.0": {
-      "type": "project",
-      "serviceable": false,
-      "sha512": ""
-    },
-    "S2Arm.Gfx.Widen.Shader/1.0.0": {
       "type": "project",
       "serviceable": false,
       "sha512": ""
