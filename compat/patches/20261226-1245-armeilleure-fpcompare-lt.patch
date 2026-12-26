@@ -1,0 +1,26 @@
+diff --git a/src/ARMeilleure/Instructions/SoftFloat/SoftFloat32.cs b/src/ARMeilleure/Instructions/SoftFloat/SoftFloat32.cs
+index a7ab054be94f1023f98d272ba746634d50dc522d..805e33af4c19b8a0871ac1a3de99cdbe01db0c02 100644
+--- a/src/ARMeilleure/Instructions/SoftFloat/SoftFloat32.cs
++++ b/src/ARMeilleure/Instructions/SoftFloat/SoftFloat32.cs
+@@ -240,7 +240,7 @@ static class SoftFloat32
+         [UnmanagedCallersOnly]
+         public static float FPCompareLTFpscr(float value1, float value2, byte standardFpscr)
+         {
+-            return FPCompareGEFpscrImpl(value2, value1, standardFpscr == 1);
++            return FPCompareGTFpscrImpl(value2, value1, standardFpscr == 1);
+         }
+ 
+         [UnmanagedCallersOnly]
+diff --git a/src/ARMeilleure/Translation/PTC/Ptc.cs b/src/ARMeilleure/Translation/PTC/Ptc.cs
+index 32aab305485391d3e9a6decbe0cdb81f9c237de6..4102a4f5154e875185e3e69760868673854f8689 100644
+--- a/src/ARMeilleure/Translation/PTC/Ptc.cs
++++ b/src/ARMeilleure/Translation/PTC/Ptc.cs
+@@ -34,7 +34,7 @@ namespace ARMeilleure.Translation.PTC
+         private const string OuterHeaderMagicString = "PTCohd\0\0";
+         private const string InnerHeaderMagicString = "PTCihd\0\0";
+ 
+-        private const uint InternalVersion = 7031; //! To be incremented manually for each change to the ARMeilleure project.
++        private const uint InternalVersion = 7032; //! To be incremented manually for each change to the ARMeilleure project.
+ 
+         private const string ActualDir = "0";
+         private const string BackupDir = "1";
