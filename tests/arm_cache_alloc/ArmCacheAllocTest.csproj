@@ -1,0 +1,15 @@
+<!-- ARMeilleure JIT 缓存分配器的 64 位偏移单测（上游 0eb081f）：用法见 Program.cs 头 -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>S2A.ArmCacheAllocTest</AssemblyName>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
+    <RyuTree Condition="'$(RyuTree)' == ''">$(MSBuildThisFileDirectory)../../compat/tree</RyuTree>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(RyuTree)/src/ARMeilleure/ARMeilleure.csproj" />
+  </ItemGroup>
+</Project>

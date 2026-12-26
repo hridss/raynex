@@ -1,0 +1,15 @@
+diff --git a/src/ARMeilleure/ARMeilleure.csproj b/src/ARMeilleure/ARMeilleure.csproj
+index c3a82d4cd89c85716e2eeb32543e14656043899b..d164c830cc73e181b96d5527feb08122101055e0 100644
+--- a/src/ARMeilleure/ARMeilleure.csproj
++++ b/src/ARMeilleure/ARMeilleure.csproj
+@@ -21,6 +21,10 @@
+     <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+       <_Parameter1>Ryujinx.Tests</_Parameter1>
+     </AssemblyAttribute>
++    <!-- S2A：JIT 缓存分配器 64 位偏移单测（tests/arm_cache_alloc，上游 0eb081f） -->
++    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
++      <_Parameter1>S2A.ArmCacheAllocTest</_Parameter1>
++    </AssemblyAttribute>
+   </ItemGroup>
+ 
+ </Project>

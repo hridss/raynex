@@ -21,6 +21,10 @@
     <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
       <_Parameter1>Ryujinx.Tests</_Parameter1>
     </AssemblyAttribute>
+    <!-- S2A：JIT 缓存分配器 64 位偏移单测（tests/arm_cache_alloc，上游 0eb081f） -->
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>S2A.ArmCacheAllocTest</_Parameter1>
+    </AssemblyAttribute>
   </ItemGroup>
 
 </Project>
