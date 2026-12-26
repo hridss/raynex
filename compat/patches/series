@@ -749,3 +749,4 @@
 20261209-1522-hmma-ordered-inner-loop.patch
 20261209-1714-hmma-vector-row-loads.patch
 20261226-1245-armeilleure-fpcompare-lt.patch
+20261226-1250-upstream-dma-launch-fixes.patch
