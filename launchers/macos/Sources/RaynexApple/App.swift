@@ -18,10 +18,22 @@ enum Brand {
 enum AppSetup {
     static let windowTitle = "raynex - 游戏库"
 
-    static func defaultWindowSize(displaySize: CGSize, visibleSize: CGSize) -> CGSize {
-        // Use the whole screen's height; only shrink further when a narrow display cannot fit 16:9.
-        let height = min(displaySize.height * 0.6, min(visibleSize.height, visibleSize.width * 9 / 16))
-        return CGSize(width: height * 16 / 9, height: height)
+    /// 内容区（标题栏下方）画得下的最小 16:9 尺寸：首页两栏布局 + 底栏按键提示都在里面。窄于这个宽度会转成上下排布、
+    /// 反而更高，16:9 的窗口塞不下——12-26 实测 1080（内容 607 高）底栏被裁掉，1100（618）刚好，1120（630）留有余量。
+    static let minimumContentSize = CGSize(width: 1120, height: 630)
+
+    /// 标准带标题栏窗口的标题栏高度（本机 32）：本进程没有窗口时也算得出来，给缺省尺寸用。
+    static var titlebarHeight: CGFloat {
+        NSWindow.frameRect(forContentRect: NSRect(x: 0, y: 0, width: 100, height: 100),
+                           styleMask: [.titled, .closable, .miniaturizable, .resizable]).height - 100
+    }
+
+    /// 缺省窗口尺寸（窗口 frame，含标题栏）：内容区 16:9，高度取可见高度六成，但不低于首页画得下的最小高度、不超过屏幕。
+    static func defaultWindowSize(visibleSize: CGSize, titlebar: CGFloat) -> CGSize {
+        let fits = min(visibleSize.height - titlebar, visibleSize.width * 9 / 16)
+        let height = min(max(visibleSize.height * 0.6, minimumContentSize.height), fits)
+        let width = (height * 16 / 9).rounded()
+        return CGSize(width: width, height: height + titlebar)
     }
 
     /// 源码树根（由本文件位置推出）只编进调试版：发布版不带出包机的源码绝对路径（同旧启动器 Store.sourceTree）。
@@ -91,7 +103,10 @@ private final class AspectWindowView: NSView {
             window.standardWindowButton(kind)?.isHidden = false
             window.standardWindowButton(kind)?.isEnabled = true
         }
-        window.aspectRatio = ratio
+        // 锁定的是标题栏下方可见内容区的比例（contentAspectRatio），标题栏不算在 16:9 里。整窗比例（aspectRatio）
+        //   会和窗口最小尺寸打架：12-26 1280×800 屏默认窗口 854 宽，整窗 16:9 高只有 480，而最小内容高 450 + 标题栏 32 = 482，
+        //   AppKit 每帧把窗口弹回 482、clamp 再压回 480，互推到 NSWindow 抛「more Update Constraints in Window passes…」直接 abort
+        window.contentAspectRatio = ratio
         let enforce: () -> Void = { [weak self] in self?.clamp() }
         observer = NotificationCenter.default.addObserver(forName: NSWindow.didResizeNotification, object: window, queue: .main) { _ in enforce() }
         DispatchQueue.main.async(execute: enforce)
@@ -101,14 +116,39 @@ private final class AspectWindowView: NSView {
 
     private func clamp() {
         guard let window = lockedWindow, window.frame.width > 0 else { return }
-        let height = (window.frame.width * ratio.height / ratio.width).rounded()
-        guard height > 0, abs(window.frame.height - height) > 1.5 else { return }
         let frame = window.frame
-        var target = frame
-        target.size.height = height
-        target.origin.x = frame.minX
-        target.origin.y = frame.maxY - target.height
-        window.setFrame(target, display: true)
+        let content = window.contentLayoutRect   // 标题栏下方的可见内容区
+        guard content.width > 0, content.height > 0 else { return }
+        let chrome = NSSize(width: frame.width - content.width, height: frame.height - content.height)
+        let target = WindowAspectMath.frameSize(content: content.size, chrome: chrome,
+                                                minimumContent: minimumContent(chrome: chrome), ratio: ratio)
+        guard abs(frame.width - target.width) > 1.5 || abs(frame.height - target.height) > 1.5 else { return }
+        var resized = frame
+        resized.size = target
+        resized.origin.y = frame.maxY - target.height
+        window.setFrame(resized, display: true)
+    }
+
+    /// 窗口能缩到的最小内容尺寸：首页画得下的 1120×630；屏幕比它还小时按屏幕放得下的最大 16:9 收（宁可小，也不超出屏幕）。
+    private func minimumContent(chrome: NSSize) -> NSSize {
+        let design = NSSize(width: AppSetup.minimumContentSize.width, height: AppSetup.minimumContentSize.height)
+        let screen = lockedWindow?.screen ?? NSScreen.main
+        guard let visible = screen?.visibleFrame.size else { return design }
+        let fits = min(visible.height - chrome.height, visible.width * ratio.height / ratio.width)
+        guard fits > 1, fits < design.height else { return design }   // 屏幕放得下就用首页下限；小到连下限都放不下也照下限，不缩成一条
+        let height = max(fits.rounded(.down), 1)
+        return NSSize(width: (height * ratio.width / ratio.height).rounded(), height: height)
+    }
+}
+
+/// clamp() 的目标窗口尺寸：内容尺寸按比例定高，再补上标题栏；不低于最小内容尺寸（内容与窗口都按 16:9 口径）。
+enum WindowAspectMath {
+    static func frameSize(content: NSSize, chrome: NSSize, minimumContent: NSSize, ratio: NSSize) -> NSSize {
+        guard content.width > 0, ratio.width > 0, ratio.height > 0 else { return NSSize(width: content.width + chrome.width, height: content.height + chrome.height) }
+        // 最小内容尺寸未必正好在比例上，取它反推出的更高那条（相等时就是它自己）
+        let floor = max(minimumContent.height, minimumContent.width * ratio.height / ratio.width)
+        let height = max((content.width * ratio.height / ratio.width).rounded(), floor.rounded())
+        return NSSize(width: (height * ratio.width / ratio.height).rounded() + chrome.width, height: height + chrome.height)
     }
 }
 
@@ -161,8 +201,8 @@ struct RaynexAppleApp: App {
         .restorationBehavior(.disabled)
         .defaultLaunchBehavior(.presented)
         .defaultWindowPlacement { _, context in
-            WindowPlacement(size: AppSetup.defaultWindowSize(displaySize: context.defaultDisplay.bounds.size,
-                                                             visibleSize: context.defaultDisplay.visibleRect.size))
+            WindowPlacement(size: AppSetup.defaultWindowSize(visibleSize: context.defaultDisplay.visibleRect.size,
+                                                             titlebar: AppSetup.titlebarHeight))
         }
         .commands {
             CommandGroup(replacing: .appInfo) {
