@@ -25,24 +25,30 @@ uint64_t s2a_pad_plus_press(void);
 void s2a_pad_stick(float x, float y, int32_t axes[2]);
 // 单轴死区线性重缩放：死区内 0、过阈从 0 线性爬到满幅 (|v|−dz)/(1−dz)，符号随 v（iOS 物理手柄的径向版 s2a_pad_stick 本就重缩放，两端同口径；Mac map_pad_inputs 用）
 float s2a_pad_axis_deadzone(float v, float dz);
-// 系统手柄的 ABXY：多数手柄按物理方位上报（buttonA 在南侧，MFi / Xbox 那颗键上印的也是 A），任天堂手柄（Pro、Joy-Con）按键帽字母上报（印 A 的右键 = buttonA）。
-//   所以系统的 buttonA 在每种手柄上都是印着 A（PS 是 ×）的那颗键。
+// 系统手柄的 ABXY：系统把「印 A 的那颗 / 南侧那颗」都接到 buttonA 上，但各家排法不同 —— 苹果文档里任天堂手柄按键帽字母上报
+//   （印 A 的右键 = buttonA），Xbox / MFi / PS 按物理方位上报（南侧 / × = buttonA）。真机上有第三方壳、改造手柄、Boot Camp
+//   中间层把名字接反的情况，所以 v3 以启动器现场量到的方位为准（s2a_pad_face_order_set）；量不到才退回下面这套按类型的规则。
 // iOS 与 Mac 共用这一套（#40、审计 P2-213）：category 取 GCController.productCategory（可为 NULL），is_xbox / is_playstation 由宿主按手柄类型判
 enum { S2A_PAD_KIND_OTHER = 0, S2A_PAD_KIND_NINTENDO, S2A_PAD_KIND_XBOX, S2A_PAD_KIND_PLAYSTATION };
 int s2a_pad_kind(const char *category, int is_xbox, int is_playstation);
 // NS2 手柄（Joy-Con 2 / NS2 Pro）由 S2Arm 自己的蓝牙连接读；系统手柄列表里也出现同一只时不再当另一位玩家（Mac sample_input 去重）。
 //   category 同上（GCController.productCategory，可为 NULL）
 int s2a_pad_is_ns2(const char *category);
-// 手柄按键布局（定义表 padFace，所有游戏共用；11-11 维护者「可切换 Xbox / Switch 布局，能识别型号就自动适配」）：
-//   自动（缺省）= 按键帽上印的字母：任天堂手柄即 Switch 布局、Xbox / MFi 即 Xbox 布局、PlayStation × = A；
-//   Switch 布局 = 按 Switch 的物理位置（右键确认）；Xbox 布局 = 按 Xbox 的物理位置（下键确认）。
-//   起局读 S2A_PAD_FACE（auto / switch / xbox；旧值 letter = auto、position = switch），s2a_pad_layout_set 即时改
-enum { S2A_PAD_LAYOUT_AUTO = 0, S2A_PAD_LAYOUT_SWITCH, S2A_PAD_LAYOUT_XBOX };
+// 手柄按键布局（定义表 padFace，所有游戏共用）：
+//   v3（现口径）：启动器接手柄时现场量四颗键的绝对方位（按圆盘方向按一下，加一次正对照），把「任天堂位序 A B X Y 各该读系统的哪颗键」直接交给宿主
+//     （s2a_pad_face_order_set）。量过就不再看手柄类型 —— 第三方 / 改造 / Boot Camp 中间层把系统键名接错时也能按它们实际报的方位对上。
+//   v2 口径（没收到量到的排列时）：按类型 + 布局猜。系统 buttonA/B/X/Y 在任天堂手柄上（按苹果文档）是 东/南/北/西、其余是 南/东/西/北；
+//     自动 = 照字母；Switch 布局 = 东/南/北/西；Xbox 布局 = 南/东/西/北；LETTER（旧值 letter）= 一律照字母
+//   起局读 S2A_PAD_FACE（auto / switch / xbox / letter），s2a_pad_layout_set 即时改
+enum { S2A_PAD_LAYOUT_AUTO = 0, S2A_PAD_LAYOUT_SWITCH, S2A_PAD_LAYOUT_XBOX, S2A_PAD_LAYOUT_LETTER };
 int s2a_pad_layout(void);
 void s2a_pad_layout_set(int layout);
 int s2a_pad_layout_parse(const char *value);   // 定义表 / 环境变量的值 → S2A_PAD_LAYOUT_*；空 / 认不出 = 自动
 // 把系统的 buttonA/B/X/Y（下标 0/1/2/3）排成 Nintendo 位序 A、B、X、Y：out[i] = 第 i 位该读系统的哪个键
 void s2a_pad_abxy_order(int kind, int layout, int out[4]);
+// v3：启动器量到的四颗键绝对方位（同上写法：out 放不进去时传调用方数组，内部存成 1 字节）。非法排列（不是 0..3 的一个排列）视为没量到
+void s2a_pad_face_order_set(const int order[4]);
+int s2a_pad_face_order(int out[4]);            // 1 = 有量到的排列，0 = 没有（退回 v2 规则）
 
 // 本地多手柄槽位（Mac 与 iOS 共用一份规则）：prev 上一轮各槽的手柄身份（max 项，NULL = 空槽），live 本次在线的手柄（连接顺序）。
 //   slot_of[j] 写第 j 只占的槽（-1 = 超过 max 只，丢弃）；返回占到的最高槽位 + 1（至少 1：槽 0 留给键盘 / 鼠标 / 触屏）。

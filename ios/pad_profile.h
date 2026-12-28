@@ -67,6 +67,16 @@ static inline void s2a_pad_profile_sample(GCPhysicalInputProfile *p, NSString *c
     if (rs) s2a_pad_stick(rs.xAxis.value, rs.yAxis.value, axes + 2);
     *out_buttons = buttons;
 }
+// 首连用的四颗键绝对方位量规（v3）：判 needle_start_edge 这颗键是不是在圆盘 needle_start_edge 指定的那一侧。
+//   量法（启动器）：先请玩家按 start_edge 那颗（正对照），再按正上 / 正右 / 正下 / 正左，各记一次是哪个系统键名。
+//   苹果对 MFi 手柄的标准描述里，系统键名不等于物理方位（任天堂按字母、Xbox 按方位、第三方壳还可能接反），所以只认玩家手上这只实际报的
+//   返回值：1 = 在 start_edge 这一侧，0 = 明确不在，-1 = 量不了（键不存在 / 不过正对照）
+static inline int s2a_pad_needle_edge(GCPhysicalInputProfile *p, NSString *start_key, int start_edge, NSString *needle_key, int needle_edge) {    if (!p || !start_key || !needle_key || start_edge < 0 || start_edge > 3 || needle_edge < 0 || needle_edge > 3) return -1;
+    if (![p.buttons[start_key] isPressed]) return -1;
+    GCControllerButtonInput *b = p.buttons[needle_key];
+    if (!b) return -1;
+    return b.isPressed ? (needle_edge == start_edge) : (needle_edge != start_edge);
+}
 
 // 首连诊断：描述里全部键名 / 方向键名 / 轴名（单只没有实物核过，靠这一行核真实键名）
 static inline NSString *s2a_pad_profile_names(GCPhysicalInputProfile *p) {

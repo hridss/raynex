@@ -12,7 +12,7 @@ source "$R/tools/toolchain.sh" > /dev/null
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 export CLANG_MODULE_CACHE_PATH="$T/clang-cache"
 xcrun clang -fobjc-arc -O2 -Wall -Wextra -Wno-unused-parameter -Iruntime/include -Iios \
-  launchers/macos/Tests/input_test.m runtime/src/input_config.c runtime/src/pad.c ios/input_config.m -o "$T/input" \
+  launchers/macos/Tests/input_test.m runtime/src/input_config.c runtime/src/pad.c runtime/src/s2a_pad_probe.c ios/input_config.m -o "$T/input" \
   macos/ns2_controller.c macos/joycon_imu.m macos/hid_pad.m runtime/ns2pro/*.c runtime/ns2pro/NS2Transport.m -Iruntime/ns2pro/include \
   macos/textinput_mac.m runtime/src/text_input.c macos/perf_brief.m macos/cheat_panel.m ios/cheats_parse.m \
   -framework AppKit -framework CoreGraphics -framework GameController -framework CoreHaptics -framework QuartzCore -framework CoreBluetooth -framework IOKit

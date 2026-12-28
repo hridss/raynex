@@ -127,10 +127,26 @@ static void face_buttons(void) {
     ORDER(S2A_PAD_KIND_OTHER, S2A_PAD_LAYOUT_XBOX, 0, 1, 2, 3);
 #undef ORDER
     assert(s2a_pad_layout_parse(NULL) == S2A_PAD_LAYOUT_AUTO && s2a_pad_layout_parse("auto") == S2A_PAD_LAYOUT_AUTO);
-    assert(s2a_pad_layout_parse("letter") == S2A_PAD_LAYOUT_AUTO && s2a_pad_layout_parse("bogus") == S2A_PAD_LAYOUT_AUTO);   // 旧值「按字母」= 自动
+    assert(s2a_pad_layout_parse("letter") == S2A_PAD_LAYOUT_LETTER && s2a_pad_layout_parse("bogus") == S2A_PAD_LAYOUT_AUTO);   // 旧值「按字母」= 一律照字母（v2 的自动按类型看排法，两者不再相同）
     assert(s2a_pad_layout_parse("switch") == S2A_PAD_LAYOUT_SWITCH && s2a_pad_layout_parse("position") == S2A_PAD_LAYOUT_SWITCH);   // 旧值「按位置」= Switch 布局
     assert(s2a_pad_layout_parse("xbox") == S2A_PAD_LAYOUT_XBOX);
+    // LETTER 不管手柄类型都照字母：Nintendo 在它下面也不换
+    int lo[4]; s2a_pad_face_order_set(NULL);
+    s2a_pad_abxy_order(S2A_PAD_KIND_NINTENDO, S2A_PAD_LAYOUT_LETTER, lo);
+    assert(lo[0] == 0 && lo[1] == 1 && lo[2] == 2 && lo[3] == 3);
+    // v3：量到的排列优先于类型（Nintendo + Xbox 布局原本会换，量到的照量到的）
+    int miss[4] = {1, 0, 3, 2};
+    s2a_pad_face_order_set(miss);
+    int got[4] = {-1, -1, -1, -1};
+    assert(s2a_pad_face_order(got) && got[0] == 1 && got[3] == 2);
+    s2a_pad_abxy_order(S2A_PAD_KIND_XBOX, S2A_PAD_LAYOUT_XBOX, lo);
+    assert(lo[0] == 1 && lo[1] == 0 && lo[2] == 3 && lo[3] == 2);
+    s2a_pad_face_order_set(NULL);
+    int bad[4] = {0, 0, 1, 2};
+    s2a_pad_face_order_set(bad);
+    assert(!s2a_pad_face_order(got));   // 不是排列 = 没量到
     unsetenv("S2A_PAD_FACE"); assert(s2a_pad_layout() == S2A_PAD_LAYOUT_AUTO);   // 缺省自动
+    s2a_pad_layout_set(S2A_PAD_LAYOUT_LETTER); assert(s2a_pad_layout() == S2A_PAD_LAYOUT_LETTER);
     s2a_pad_layout_set(S2A_PAD_LAYOUT_XBOX); assert(s2a_pad_layout() == S2A_PAD_LAYOUT_XBOX);
     s2a_pad_layout_set(S2A_PAD_LAYOUT_SWITCH); assert(s2a_pad_layout() == S2A_PAD_LAYOUT_SWITCH);
     s2a_pad_layout_set(99); assert(s2a_pad_layout() == S2A_PAD_LAYOUT_AUTO);

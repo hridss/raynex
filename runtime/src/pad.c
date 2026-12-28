@@ -230,10 +230,14 @@ int s2a_pad_is_ns2(const char *category) {
 }
 // 按键布局（s2a_pad.h）。宿主起局按 S2A_PAD_FACE，游戏内菜单改了经 s2a_pad_layout_set 即时生效
 static _Atomic int g_layout = -1;
+// 四键排列的来源（v3）：direct = 启动器按这款手柄现场量过按键方位给的四元排列（s2a_pad_face_order_set）；
+//   没量过就走 v2 的「类型 + 布局」规则（下面 s2a_pad_abxy_order）。启动器改设置 / 换手柄时重发；-1 = 没收到过
+static _Atomic int g_face_direct = -1;
 int s2a_pad_layout_parse(const char *v) {
     if (v && (!strcmp(v, "switch") || !strcmp(v, "position"))) return S2A_PAD_LAYOUT_SWITCH;   // position：11-09 起的旧值「按位置」
     if (v && !strcmp(v, "xbox")) return S2A_PAD_LAYOUT_XBOX;
-    return S2A_PAD_LAYOUT_AUTO;   // auto、旧值 letter（按字母）、空
+    if (v && (!strcmp(v, "letter") || !strcmp(v, "label"))) return S2A_PAD_LAYOUT_LETTER;   // 旧值「按字母」：v2 的自动
+    return S2A_PAD_LAYOUT_AUTO;   // auto、空
 }
 int s2a_pad_layout(void) {
     int v = atomic_load(&g_layout);
@@ -241,13 +245,31 @@ int s2a_pad_layout(void) {
     return v;
 }
 void s2a_pad_layout_set(int layout) {
-    atomic_store(&g_layout, layout == S2A_PAD_LAYOUT_SWITCH || layout == S2A_PAD_LAYOUT_XBOX ? layout : S2A_PAD_LAYOUT_AUTO);
+    if (layout != S2A_PAD_LAYOUT_AUTO && layout != S2A_PAD_LAYOUT_SWITCH && layout != S2A_PAD_LAYOUT_XBOX &&
+        layout != S2A_PAD_LAYOUT_LETTER)
+        layout = S2A_PAD_LAYOUT_AUTO;
+    atomic_store(&g_layout, layout);
+}
+static int face_order_valid(const int o[4]) {
+    if (!o) return 0;
+    unsigned seen = 0;
+    for (int i = 0; i < 4; i++) { if (o[i] < 0 || o[i] > 3) return 0; seen |= 1u << o[i]; }
+    return seen == 15;
+}
+void s2a_pad_face_order_set(const int o[4]) { atomic_store(&g_face_direct, face_order_valid(o) ? (o[0] | o[1] << 2 | o[2] << 4 | o[3] << 6) : -1); }
+int s2a_pad_face_order(int out[4]) {
+    int v = atomic_load(&g_face_direct);
+    if (v < 0) return 0;
+    for (int i = 0; i < 4; i++) out[i] = (v >> (i * 2)) & 3;
+    return 1;
 }
 void s2a_pad_abxy_order(int kind, int layout, int out[4]) {
-    // 系统 buttonA/B/X/Y = 印 A/B/X/Y 的键：任天堂手柄在 东/南/北/西，其余（Xbox、MFi、PS 的 ×○□△、认不出的）在 南/东/西/北。
-    //   自动 = 照字母（同 10-11「按键帽上印的字母」）；手动按物理位置：Switch 布局 A/B/X/Y = 东/南/北/西，Xbox 布局 = 南/东/西/北。
-    //   所以「同字母」与「换一对」只看手柄是不是任天堂的那种排法：任天堂手柄选 Xbox 布局、其余手柄选 Switch 布局才换
+    // v2 口径（只在启动器没量到绝对方位时用）：系统 buttonA/B/X/Y 在任天堂手柄上是 东/南/北/西，其余手柄是 南/东/西/北。
+    //   自动 = 照字母；Switch 布局 A/B/X/Y = 东/南/北/西、Xbox 布局 = 南/东/西/北；LETTER = 不管类型一律照字母。
+    // v3 的真实方位由启动器现场量（s2a_pad_face_order_set），量过就直接用它，这里不再猜手柄类型。
     static const int swapped[4] = {1, 0, 3, 2}, letter[4] = {0, 1, 2, 3};
+    if (s2a_pad_face_order(out)) return;
+    if (layout == S2A_PAD_LAYOUT_LETTER) { memcpy(out, letter, sizeof letter); return; }
     int nintendo = kind == S2A_PAD_KIND_NINTENDO;
     int swap = layout == S2A_PAD_LAYOUT_SWITCH ? !nintendo : layout == S2A_PAD_LAYOUT_XBOX ? nintendo : 0;
     memcpy(out, swap ? swapped : letter, sizeof letter);

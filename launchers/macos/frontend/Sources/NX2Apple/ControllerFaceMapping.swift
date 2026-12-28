@@ -18,9 +18,10 @@ enum ControllerFaceFamily: String, CaseIterable {
         }
     }
     static func of(_ controller: GCController) -> Self {
+        // 认不出（没有类别、也没有前三种特征）就落到「其他」；原先兜底成 .nintendoPro，把不认识的手柄的四键按 Switch 排法处理
         Self(SystemControllers.family(category: controller.productCategory, vendor: controller.vendorName,
             xbox: controller.extendedGamepad is GCXboxGamepad,
-            playstation: controller.extendedGamepad is GCDualSenseGamepad || controller.extendedGamepad is GCDualShockGamepad) ?? .nintendoPro)
+            playstation: controller.extendedGamepad is GCDualSenseGamepad || controller.extendedGamepad is GCDualShockGamepad) ?? .other)
     }
     func symbol(source: Int) -> String {
         self == .playstation ? ["xmark.circle", "circle.circle", "square.circle", "triangle.circle"][source]

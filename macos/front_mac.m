@@ -33,6 +33,7 @@ __attribute__((constructor)) static void cheats_register_host(void) { void (*f)(
 #include <math.h>
 #include "../runtime/include/s2a_input_config.h"
 #include "../runtime/include/s2a_pad_face.h"
+#include "../runtime/include/s2a_pad_probe.h"
 #include "../graphics/metal/gal_abi.h"
 #include "../graphics/nvn/gfx/nvn/nvn_present_fit.h"   // pf_viewport / pf_out_aspect：直连上屏摆放（鼠标当触屏的画面矩形）
 #include <pthread.h>
@@ -1065,7 +1066,40 @@ static s2a_face_overlay_hold g_face_overlay_hold;
 static uint64_t g_face_check_at;
 static struct timespec g_face_stamp;
 static BOOL g_face_had_file;
+static int g_face_probe_last_step = -1;   // 主线程：面键定位的步数（只为日志去重）
 static void pad_face_refresh(BOOL force) {
+    // v3：启动器正在请玩家定位面键（face-probe.json 的 on = true）时读回那一步；读完把宿主这边的定位接过去，之后玩家每按一颗就推进
+    //   定位期间不动 pad-order.face.json 那张旧表：量出来的必须是不经旧表的原始键名
+    {
+        static struct timespec probe_stamp;
+        static int probe_had;
+        const char *pf = getenv("S2A_PAD_PROBE_FILE");
+        NSString *probe_path = pf ? @(pf) : [s2a_app_support_dir() stringByAppendingPathComponent:@"face-probe.json"];
+        struct stat pi;
+        BOOL pexists = stat(probe_path.fileSystemRepresentation, &pi) == 0;
+        if (force || pexists != probe_had || (pexists && (pi.st_mtimespec.tv_sec != probe_stamp.tv_sec ||
+                                                         pi.st_mtimespec.tv_nsec != probe_stamp.tv_nsec))) {
+            probe_had = pexists; if (pexists) probe_stamp = pi.st_mtimespec;
+            if (!pexists) s2a_face_probe_cancel();
+            else {
+                NSError *perr = nil;
+                NSString *text = [NSString stringWithContentsOfFile:probe_path encoding:NSUTF8StringEncoding error:&perr];
+                if (!text || !s2a_face_probe_load(clock_gettime_nsec_np(CLOCK_UPTIME_RAW) / 1000000ull, text.UTF8String))
+                    s2a_face_probe_cancel();
+            }
+        }
+        int step = -1, edges[4];
+        int probing = s2a_face_probe_state(&step, edges);
+        if (probing && g_face_probe_last_step != step) {
+            g_face_probe_last_step = step;
+            LOG("面键定位：第 %d 步（上 右 下 左 依次按），已读 %d / 4", step + 1, step);
+        } else if (!probing && g_face_probe_last_step >= 0) {
+            g_face_probe_last_step = -1;
+            int o[4];
+            if (s2a_pad_face_order(o)) LOG("面键定位：完成，A/B/X/Y 读系统键 %d %d %d %d", o[0], o[1], o[2], o[3]);
+        }
+        if (probing) return;
+    }
     uint64_t now = clock_gettime_nsec_np(CLOCK_UPTIME_RAW);
     if (!force && now < g_face_check_at) return;
     g_face_check_at = now + 250000000;
@@ -1131,6 +1165,14 @@ static uint32_t controller_face_bits(GCController *controller) {
 }
 static uint32_t mapped_face_buttons(GCController *controller, uint32_t raw, uint32_t sampled) {
     return sampled | ((uint32_t)s2a_face_apply(raw, controller_face_map(controller)) & 15u);
+}
+// v3 面键定位（启动器「按键定位」）：量的时候按原始键名判断，不经 pad-order.face.json 那张旧表 —— 否则玩家按「上」那颗，
+//   旧表先把它换成别的位，量出来的方位就是错的。采到一次原始键态就交给 s2a_face_probe_step 推进。
+static void face_probe_sample(int slot, uint32_t raw) {
+    if (slot != 0) return;
+    int names[4] = {-1, -1, -1, -1}, n = 0;
+    for (int i = 0; i < 4; i++) if (raw & (1u << i)) names[n++] = i;
+    s2a_face_probe_step(now_ns(), names, n);
 }
 // 四颗实体键只经统一映射；其余手柄键的游戏配置、键鼠及背键仍可产生原有动作。
 static NSDictionary *face_mapping_cfg(NSDictionary *cfg) {
@@ -1272,8 +1314,8 @@ static void sample_sticks(GCController *controller, GCControllerDirectionPad *le
     if (count == 4) { *rx = axes[2] / 32767.0f; *ry = axes[3] / 32767.0f; }
 }
 static void sample_pad_state(GCExtendedGamepad *pad, NSDictionary *cfg, uint32_t *out_buttons, int32_t sticks[4]) {
-    // GameController 通常按物理方位上报（buttonA 在南侧）；Switch Pro 手柄在 macOS 上按键面字母上报（A 在东侧、X 在北侧）
-    //   位序调共用的 s2a_pad_abxy_order（同 iOS controller.m publishSystem；审计 P2-213：两端各写一套，以后只改一处就会一端错）。order 按任天堂 A / B / X / Y = 东 / 南 / 北 / 西
+    // 位序调共用的 s2a_pad_abxy_order（同 iOS controller.m sample_extended；审计 P2-213：两端各写一套，以后只改一处就会一端错）。
+    //   v3：启动器量到的方位优先；没量到才按「类型 + 布局」的 v2 规则
     GCControllerButtonInput *face[4] = {pad.buttonA, pad.buttonB, pad.buttonX, pad.buttonY};
     int order[4]; s2a_pad_abxy_order(s2a_pad_kind(pad.controller.productCategory.UTF8String, [pad isKindOfClass:GCXboxGamepad.class],
         [pad isKindOfClass:GCDualShockGamepad.class] || [pad isKindOfClass:GCDualSenseGamepad.class]), s2a_pad_layout(), order);   // 按键布局（pad.c，同 iOS）
@@ -1291,12 +1333,18 @@ static void sample_pad_state(GCExtendedGamepad *pad, NSDictionary *cfg, uint32_t
     sample_sticks(pad.controller, pad.leftThumbstick, pad.rightThumbstick, &lx, &ly, &rx, &ry);
     map_pad_inputs(cfg, all, @{@"leftX": @(lx), @"leftY": @(ly), @"rightX": @(rx), @"rightY": @(ry)}, out_buttons, sticks);
 }
-// 只有通用物理描述的手柄：按标准键名读，位序与扩展手柄同一套（s2a_pad_abxy_order，类型按 productCategory 判）
+// 只有通用物理描述的手柄：按标准键名读，位序与扩展手柄同一套（s2a_pad_abxy_order）。类型判得全：这条路径原先不传 Xbox，
+//   接不上扩展档的 Xbox / 第三方 Xbox 壳会被当成「认不出的」走别的排法，和扩展档那条路按键对不上
+static int profile_is_xbox(GCController *c) {
+    if ([c.extendedGamepad isKindOfClass:GCXboxGamepad.class]) return 1;
+    NSString *name = [[NSString stringWithFormat:@"%@ %@", c.productCategory ?: @"", c.vendorName ?: @""] lowercaseString];
+    return [name containsString:@"xbox"];
+}
 static void sample_profile_state(GCController *c, NSDictionary *cfg, uint32_t *out_buttons, int32_t sticks[4]) {
     GCPhysicalInputProfile *p = c.physicalInputProfile;
     GCControllerButtonInput *(^btn)(NSString *) = ^GCControllerButtonInput *(NSString *name) { return p.buttons[name]; };
     GCControllerButtonInput *face[4] = {btn(GCInputButtonA), btn(GCInputButtonB), btn(GCInputButtonX), btn(GCInputButtonY)};
-    int order[4]; s2a_pad_abxy_order(s2a_pad_kind(c.productCategory.UTF8String, NO, NO), s2a_pad_layout(), order);
+    int order[4]; s2a_pad_abxy_order(s2a_pad_kind(c.productCategory.UTF8String, profile_is_xbox(c), 0), s2a_pad_layout(), order);
     NSMutableDictionary *all = [NSMutableDictionary new];
     NSString *faces[4] = {@"east", @"south", @"north", @"west"};
     for (int i = 0; i < 4; i++) all[faces[i]] = @(face[order[i]].isPressed);
@@ -1783,6 +1831,7 @@ static void sample_input(void) {
                 : live_hid[j] ? live_hid[j]->buttons
                 : live_ble[j] >= 0 ? ble[live_ble[j]].buttons : gen1_state[gen1_of(live_ids[j]) - g_gen1].buttons;
             slot_buttons[s] = mapped_face_buttons(live_ctrls[j], raw, slot_buttons[s]);
+            if (live_ctrls[j]) face_probe_sample(s, controller_face_bits(live_ctrls[j]));
             sheet_buttons |= slot_buttons[s];
             if (slot_sticks[s][1] > 18000) sheet_buttons |= 1u << 13;
             if (slot_sticks[s][1] < -18000) sheet_buttons |= 1u << 15;
@@ -1907,6 +1956,7 @@ static void pad_event_fast(GCController *controller) {
     if (controller.extendedGamepad) sample_pad_state(controller.extendedGamepad, pad_cfg, &buttons, sticks);
     else sample_profile_state(controller, pad_cfg, &buttons, sticks);
     buttons = mapped_face_buttons(controller, controller_face_bits(controller), buttons);
+    face_probe_sample(slot, controller_face_bits(controller));
     if (atomic_load(&input_muted)) {
         buttons = 0; memset(sticks, 0, sizeof sticks);
     } else if (slot == 0) {
