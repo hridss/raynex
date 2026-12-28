@@ -16,6 +16,14 @@ public struct GameSettingItem: Equatable, Identifiable {
     public let label: [String: String]
     public let note: [String: String]
     public let options: [Option]
+    /// 只在特定游戏的启动设置里出现（定义表 zeldaOnly：例如「联机模式 → 塞尔达专用」只给《旷野之息》）
+    public var zeldaOnly = false
+
+    /// 可选值的文字（下拉展示）
+    public func optionLabel(_ value: String, _ language: String) -> String {
+        guard let o = options.first(where: { $0.value == value }) else { return value }
+        return o.label[language] ?? o.label["zh-Hans"] ?? value
+    }
 
     public func text(_ language: String) -> String { label[language] ?? label["zh-Hans"] ?? id }
     public func detail(_ language: String) -> String { note[language] ?? note["zh-Hans"] ?? "" }
@@ -42,8 +50,10 @@ public enum GameSettingsSpec {
                 guard let v = o["value"] as? String, let l = o["label"] as? [String: String] else { throw BackendText.ResourceError(message: "Game settings option is invalid") }
                 return .init(value: v, label: l, note: o["note"] as? [String: String] ?? [:])
             }
-            return GameSettingItem(id: id, type: type, group: item["group"] as? String ?? "other", label: label,
-                                   note: item["note"] as? [String: String] ?? [:], options: options)
+            var out = GameSettingItem(id: id, type: type, group: item["group"] as? String ?? "other", label: label,
+                                      note: item["note"] as? [String: String] ?? [:], options: options)
+            out.zeldaOnly = item["zeldaOnly"] as? Bool ?? false
+            return out
         }
     }
 }

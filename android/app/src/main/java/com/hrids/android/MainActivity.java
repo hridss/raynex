@@ -464,6 +464,7 @@ public class MainActivity extends Activity
                 Log.i("S2Arm", "Quality: " + (highQuality ? "high" : "saver"));
                 // 玩家在游戏库「社区补丁…」里的选择（库页起局时放进 intent）：选过才设 S2A_CPATCH_ON，没选过交运行时按表缺省
                 CommunityPatchSettings.apply(getIntent());
+                CoopSettings.apply(getIntent());   // 合作联机：库页开着且对端非空才带，:game 起宿主前设 S2A_COOP_*
                 // 游戏库给这款选的游戏语言（库页起局时放进 intent）：选了才设 S2A_SYSTEM_LANGUAGE、记下语言标签，一个进程只设一次。
                 // 这一局的 BootSpec 由 onResume 里游戏库的 scanImports 起头去建（GameLibrary 里 applyTo 换标签），在这之后
                 GameLanguageSettings.apply(getIntent());

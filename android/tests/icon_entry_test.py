@@ -98,6 +98,7 @@ public class IconEntryProbe {
 # the superclass are stubbed (stub dir precedes app sources on -sourcepath).
 EDGE_STUBS = {
 'com/hrids/android/AndroidLdnSettings.java': '''package com.hrids.android; final class AndroidLdnSettings { static void copyToLaunch(android.content.Context c, android.content.Intent i) {} }''',
+'com/hrids/android/CoopSettings.java': '''package com.hrids.android; final class CoopSettings { static void copyToLaunch(android.content.Context c, android.content.Intent i, String t) {} }''',
 'com/hrids/android/CommunityPatchSettings.java': '''package com.hrids.android; final class CommunityPatchSettings { static void copyToLaunch(android.content.Context c, android.content.Intent i, String t) {} }''',
 'com/hrids/android/GameLanguageSettings.java': '''package com.hrids.android; final class GameLanguageSettings { static void copyToLaunch(android.content.Context c, android.content.Intent i, String t) {} }''',
 'android/os/Bundle.java': '''package android.os; public class Bundle {}''',

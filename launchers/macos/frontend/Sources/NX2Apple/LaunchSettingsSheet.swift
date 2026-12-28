@@ -39,6 +39,81 @@ struct LaunchOption {
     }
 }
 
+/// 按款联机插件描述符（pack/jobs/coop_plugin.py 输出，docs/旷野之息联机/16）：通用页面只渲染描述符。
+struct LaunchPlugin: Identifiable, Equatable {
+    let pluginID: String
+    let nameKey: String
+    let available: Bool
+    let reason: String
+    let actions: [String]
+    let configVersion: Int
+    let apply: String
+    let buildRequired: String
+    let buildActual: String
+    let buildMatch: Bool
+    var remembered: Bool
+    var peer: String
+    var name: String
+    var armed: Bool
+    var armedMode: String
+    var role: String
+    var configured: Bool
+    var disabledText = ""
+    var remote = false
+    var buildUnknown = false
+    var entranceID = ""      // 入口补丁（VFR→跳板）的 id / 名字 / 是否已开：存成字符串与布尔，LaunchPlugin 才能 Equatable
+    var entranceName = ""
+    var entranceOn = false
+    var hasCode: Bool
+    var legacyAvailable: Bool
+    var legacyHandled: Bool
+    var legacyPeerMasked: String
+    var legacyNameMasked: String
+
+    var id: String { pluginID }
+
+    init?(_ raw: [String: Any]) {
+        guard let pid = raw["pluginID"] as? String, !pid.isEmpty else { return nil }
+        pluginID = pid
+        nameKey = raw["nameKey"] as? String ?? "settings.coop"
+        available = raw["available"] as? Bool ?? false
+        reason = raw["reason"] as? String ?? ""
+        disabledText = raw["disabledText"] as? String ?? ""   // 作业层给的「为什么现在不能用」，界面照原句显示
+        remote = raw["remote"] as? Bool ?? false                // 这台 Mac 上真能联机（宿主有 SW129 129 版）
+        buildUnknown = raw["buildUnknown"] as? Bool ?? false
+        let ent = raw["entrance"] as? [String: Any] ?? [:]   // 入口补丁（VFR→跳板）：作业层按这款的补丁选择报 id / name / enabled
+        entranceID = ent["id"] as? String ?? ""
+        entranceName = ent["name"] as? String ?? ""
+        entranceOn = ent["enabled"] as? Bool ?? false
+        actions = raw["actions"] as? [String] ?? []
+        configVersion = raw["configVersion"] as? Int ?? 1
+        apply = raw["apply"] as? String ?? "restart"
+        let build = raw["build"] as? [String: Any] ?? [:]
+        buildRequired = build["required"] as? String ?? ""
+        buildActual = build["actual"] as? String ?? ""
+        buildMatch = build["match"] as? Bool ?? false
+        let cfg = raw["config"] as? [String: Any] ?? [:]
+        remembered = cfg["remembered"] as? Bool ?? false
+        peer = cfg["peer"] as? String ?? ""
+        name = cfg["name"] as? String ?? ""
+        armed = cfg["armed"] as? Bool ?? false
+        armedMode = cfg["armedMode"] as? String ?? ""
+        role = cfg["role"] as? String ?? ""
+        configured = cfg["configured"] as? Bool ?? false
+        hasCode = cfg["hasCode"] as? Bool ?? false
+        let legacy = cfg["legacy"] as? [String: Any] ?? [:]
+        legacyAvailable = legacy["available"] as? Bool ?? false
+        legacyHandled = legacy["handled"] as? Bool ?? false
+        legacyPeerMasked = legacy["peerMasked"] as? String ?? ""
+        legacyNameMasked = legacy["nameMasked"] as? String ?? ""
+    }
+
+    static func list(_ raw: Any?) -> [LaunchPlugin] {
+        guard let rows = raw as? [[String: Any]] else { return [] }
+        return rows.compactMap(LaunchPlugin.init)
+    }
+}
+
 /// 画面补丁一项（community 结果的 graphics；玩家包一般没有）。
 struct LaunchPatch: Identifiable {
     let id: String
@@ -108,7 +183,8 @@ extension RaynexLauncherModel {
     /// 同上，另带 S 级每类状态（作业层 sgradeState：widescreen / fps / gfx，作业层；没出这个字段 = 空，界面不画状态句）
     func launchSettingsFull(_ gameID: String, change: [String: Any]? = nil, patches: [String: Bool]? = nil, cheats: [String: Bool]? = nil,
                             cheatsImport: [String]? = nil, cheatsShare: Bool? = nil,
-                            modsImport: [String]? = nil, modsRemove: [String]? = nil, modsEnable: [String: Bool]? = nil) async throws -> ([String: LaunchOption], [LaunchPatch], [LaunchCheat], String, [String: SGradeCategoryState], LaunchMods) {
+                            modsImport: [String]? = nil, modsRemove: [String]? = nil, modsEnable: [String: Bool]? = nil,
+                            coop: [String: Any]? = nil, entrance: ((Any) -> Void)? = nil) async throws -> ([String: LaunchOption], [LaunchPatch], [LaunchCheat], String, [String: SGradeCategoryState], LaunchMods, [LaunchPlugin]) {
         var extra: [String: Any] = [:]
         if let change { extra["settings"] = change }
         if let patches { extra["graphics"] = patches }
@@ -118,6 +194,7 @@ extension RaynexLauncherModel {
         if let modsImport { extra["modsImport"] = modsImport }
         if let modsRemove { extra["modsRemove"] = modsRemove }
         if let modsEnable { extra["modsEnable"] = modsEnable }
+        if let coop { extra["coop"] = coop }
         let result = try await saveJob(extra.isEmpty ? "community" : "communitySave", gameID: gameID, extra: extra)
         let mac = (result["mac"] as? [String: Any] ?? [:]).mapValues(LaunchOption.init)
         let gfx = (result["graphics"] as? [[String: Any]] ?? []).compactMap { g -> LaunchPatch? in
@@ -129,7 +206,9 @@ extension RaynexLauncherModel {
         let done = result["modsImported"] as? [String: Any] ?? [:]
         let mods = LaunchMods(items: (result["mods"] as? [[String: Any]] ?? []).compactMap(LaunchMod.init),
                               imported: done["imported"] as? [String] ?? [], notes: done["notes"] as? [String] ?? [])
-        return (mac, gfx, (ch["items"] as? [[String: Any]] ?? []).compactMap(LaunchCheat.init), ch["reason"] as? String ?? "", sg, mods)
+        entrance?(result["entrance"] as Any)   // 入口补丁（VFR→跳板）状态：界面单独一行，不用等点开联机配置
+        return (mac, gfx, (ch["items"] as? [[String: Any]] ?? []).compactMap(LaunchCheat.init), ch["reason"] as? String ?? "", sg, mods,
+                LaunchPlugin.list(result["plugins"]))
     }
 
     /// 一键重开（作业 sgradeReenable）：key = fullscreen / fps / 补丁编号 / 金手指键；清掉自动关记录、开关设回开
@@ -151,6 +230,7 @@ struct LaunchCheatFiles: Equatable {
 
 struct LaunchSettingsSheet: View {
     @EnvironmentObject private var loc: Localizer
+    @Environment(\.padControls) private var padControls
     @Environment(\.dismiss) private var dismiss
     @ObservedObject var model: RaynexLauncherModel
     let gameID: String
@@ -174,9 +254,36 @@ struct LaunchSettingsSheet: View {
     @State private var settingsWrites = 0
     /// 待确认的玩家分享金手指 id（改走 SwiftUI .alert 挂在当前 sheet 上，避免在 Toggle 回调里同步 NSAlert.runModal() 导致 macOS 26/27 Liquid Glass 按钮文字空白）
     @State private var pendingSharedCheat: String?
+    /// 按款联机插件（community 结果的 plugins）：没有适用插件时整组消失。
+    @State private var plugins: [LaunchPlugin] = []
+    @State private var coopArmed = false
+    @State private var coopPeer = ""
+    @State private var coopCode = ""
+    @State private var coopName = ""
+    @State private var coopRemember = false
+    @State private var coopNote = ""
+    @State private var coopTouched = false
+    @State private var coopRole = "join"
+    @State private var entranceHas = false          // 入口补丁在不在包里（community 结果的 entrance 字段）
+    @State private var entranceEnabled = false      // 入口补丁开没开（这款的补丁选择）
+    @State private var entranceID = ""
+    @State private var entranceName = ""
+    @State private var entranceTouched = false
 
     private var lang: String { loc.lang.sharedCode }
     private func t(_ id: String) -> String { BackendText.launcherText(id, language: lang) }
+    /// 「联机模式 → 塞尔达专用」这一档合进来的联机配置（只有这款有合作联机插件时才有）
+    private var coopPlugin: LaunchPlugin? { plugins.first }
+
+    /// 带兜底的取文案：共享表里还没登的键（「联机模式 → 塞尔达专用」下面这组按款插件文案由适配层自带）显示兜底句，不显示 [键名]。
+    ///   英文界面从 Localizable 表按 string-id 取英文（缺了才用兜底），中 / 日 / 繁等有 l10n 文件的语言取 l10n 译文（两边都没有用中文兜底）。
+    private func t(_ id: String, fallback: String) -> String {
+        let text = BackendText.launcherText(id, language: lang)
+        if text != "[\(id)]" { return text }
+        if lang == "en", let en = BackendText.launcherString(id) { return en }
+        let own = loc.t(id)
+        return own == "[\(id)]" ? fallback : own
+    }
     private var gameName: String { model.games.first { $0.id == gameID }?.name ?? gameID }
     private var cheatsDirectory: URL? { model.games.first { $0.id == gameID }?.location.file("cheats") }
     /// 这款的文件正被别的作业占着（RaynexLauncherModel.gameFilesHeld）：设置项、金手指、mod 先不让改；别的款在出包时照常能改（#2191）
@@ -195,28 +302,30 @@ struct LaunchSettingsSheet: View {
             if !loaded && failure == nil {
                 ProgressView().controlSize(.small).frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if loaded {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: LauncherTheme.Space.section) {
-                        // 分组顺序：画面 → S 级优化（社区补丁 + 金手指，金色卡）→ 手柄 → 其他（定义表 launchers/shared/game_settings.v1.json 的 group）
-                        ForEach(["display", "sgrade", "controls", "other"], id: \.self) { group in
-                            let rows = items.filter { groupOf($0) == group && visible($0) }
-                            if !rows.isEmpty {
-                                if group == "sgrade" {
-                                    SGradeGroupCard(t("display.group.sgrade"), note: t("export.sgrade.hit.note")) { sgradeRows(rows) }
-                                } else {
-                                    CardGroup(t("display.group." + group)) { groupRows(rows) }
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: LauncherTheme.Space.section) {
+                            // 分组顺序：画面 → S 级优化（社区补丁 + 金手指，金色卡）→ 联机（按款插件，无插件消失）→ 手柄 → 其他（定义表 launchers/shared/game_settings.v1.json 的 group）
+                            ForEach(["display", "sgrade", "controls", "other"], id: \.self) { group in
+                                let rows = items.filter { groupOf($0) == group && visible($0) }
+                                if !rows.isEmpty {
+                                    if group == "sgrade" {
+                                        SGradeGroupCard(t("display.group.sgrade"), note: t("export.sgrade.hit.note")) { sgradeRows(rows) }
+                                    } else {
+                                        CardGroup(t("display.group." + group)) { groupRows(rows) }
+                                    }
                                 }
                             }
+                            PreviousSaveRow(model: model, gameID: gameID, t: t)   // 回到上一份存档（有上一份才显示）
                         }
-                        PreviousSaveRow(model: model, gameID: gameID, t: t)   // 回到上一份存档（有上一份才显示）
+                        .padding(.horizontal, LauncherTheme.Space.page).padding(.bottom, LauncherTheme.Space.section)
                     }
-                    .padding(.horizontal, LauncherTheme.Space.page).padding(.bottom, LauncherTheme.Space.section)
                 }
             }
             Spacer(minLength: 0)
             LauncherSheetFooter {
                 Spacer()
-                Button(t("display.done")) { dismiss() }.controllerButtonStyle(LauncherPrimaryButtonStyle()).keyboardShortcut(.defaultAction).controllerShortcut(.rightTrigger, .back)
+                Button(t("display.done")) { done() }.controllerButtonStyle(LauncherPrimaryButtonStyle()).keyboardShortcut(.defaultAction).controllerShortcut(.rightTrigger, .back)
                     .controllerID("launch.done")
             }
         }
@@ -291,11 +400,26 @@ struct LaunchSettingsSheet: View {
         ForEach(Array(rows.enumerated()), id: \.element.id) { i, item in
             if i > 0 { CardDivider() }
             row(item)
+            // 「联机模式 → 塞尔达专用」选中时：入口补丁（VFR→跳板）单独一行、带开关；联机的地址 / 房间码 / 昵称写在下面（不再另开「联机」分组）
+            if item.id == "ldnMode" && (value("ldnMode") as? String) == "zelda" {
+                if entranceHas {
+                    CardDivider()
+                    entranceRow
+                }
+                if let plugin = coopPlugin {
+                    CardDivider()
+                    coopInline(plugin)
+                }
+            }
         }
     }
 
     /// 补丁一栏只在这款列得出补丁时出现；开关 / 选项要作业层给了状态才画
     private func visible(_ item: GameSettingItem) -> Bool {
+        // 「联机模式」选了塞尔达专用：中继由合作联机插件接管，旧的「由本机托管中继」「中继 IPv4 地址」两行跟着藏起来（改回别的档立刻回来）
+        if item.id == "ldnHost" || item.id == "ldnAddress" {
+            if (value("ldnMode") as? String) == "zelda" { return false }
+        }
         // 主玩家四键改在顶栏手柄弹窗设置；共享定义和旧布局值仍供其他平台读取。
         //   玩家以前在这里明确选过 Switch / Xbox 布局（不是缺省「自动」）的照样起作用（community.py → S2A_PAD_FACE），这一行就留着让他看得到、改得回（11-15「玩家自行选择优先」）
         if item.id == "padFace" { return (options[item.id]?.value as? String ?? "auto") != "auto" }
@@ -372,11 +496,14 @@ struct LaunchSettingsSheet: View {
             }
         case "choice":
             let option = options[item.id]
+            // 只在特定游戏出现的选项（zeldaOnly：如「联机模式 → 塞尔达专用」只给《旷野之息》）：别的游戏下拉里不列，这里判断「是不是这款」
             let current = value(item.id) as? String, picked = item.options.first { $0.value == current }
             let said = !(option?.reason ?? "").isEmpty ? loc.backend(option?.reason ?? "") : option?.note[lang] ?? picked?.detail(lang) ?? item.detail(lang)
             CardRow(title, detail: option?.recommended == true ? t("display.recommended") + (said.isEmpty ? "" : " · " + said) : said) {
                 LauncherDropdown(options: item.options.filter { o in
-                    option?.choices.map { $0.contains(o.value) || o.value == current } ?? true
+                    // 塞尔达专用选项只在这款《旷野之息》里出现（插件描述符在 = 有这款的合作联机插件）；其他游戏不列，已选过的照旧显示
+                    if o.value == "zelda" && plugins.isEmpty && o.value != current { return false }
+                    return option?.choices.map { $0.contains(o.value) || o.value == current } ?? true
                 }.map { ($0.value, $0.label[lang] ?? $0.value) },
                                  selection: current ?? "", label: title,
                                  disabledOptions: Set(option?.blocked ?? [])) { v in submit(["opt." + item.id: v]) { await load([item.id: v]) } }
@@ -489,6 +616,245 @@ struct LaunchSettingsSheet: View {
         submit { await load(nil, cheatsImport: paths, cheatsShare: share) }
     }
 
+    // MARK: - 按款联机插件（U1/U2）
+
+    private func syncCoop(_ p: LaunchPlugin, force: Bool = false) {
+        coopArmed = p.configured   // 「启用联机配置」= 这款已经有常驻配置（不打勾也能先填，点完成时一并存下）
+        coopRemember = p.remembered
+        // 没填过角色就按有没有对端地址猜：有 = 加入房间，没有 = 创建房间
+        let savedRole = p.role == "host" || p.role == "join" ? p.role : (p.peer.isEmpty ? "host" : "join")
+        if coopRole != savedRole && !coopTouched { coopRole = savedRole }
+        if force || !coopTouched {
+            coopPeer = p.peer
+            coopName = p.name
+            coopTouched = false
+        }
+    }
+
+    /// 塞尔达专用下面的说明：不能用时先说为什么（作业层的原句），再写配置存到哪里
+    private func coopDetail(_ p: LaunchPlugin) -> String {
+        if !p.disabledText.isEmpty { return loc.backend(p.disabledText) }
+        if !p.available { return unavailableDetail(p) }
+        if p.buildUnknown { return t("settings.coop.buildUnknown", fallback: "库里没有这款的包版本：按 1.9.0 的联机约定配置，起局时按实际构建校验") }
+        if !p.entranceID.isEmpty {   // 入口补丁开着 = 起局时 VFR 会跳到联机代码；没开就明说联机不会开始
+            let name = p.entranceName.isEmpty ? "coop.pchtxt" : p.entranceName
+            return p.entranceOn ? t("settings.coop.entrance.on", fallback: "联机入口补丁已打开（{0}）").replacingOccurrences(of: "{0}", with: name)
+                                : t("settings.coop.entrance.off", fallback: "联机入口补丁没打开（{0}）").replacingOccurrences(of: "{0}", with: name)
+        }
+        return t("settings.coop.footnote", fallback: "地址、房间码、昵称存在这款游戏文件夹里，之后每次启动都按它联机；点「完成」保存")
+    }
+
+    /// 入口补丁（VFR→跳板）一行：开关直接写这款的补丁选择（communitySave 的 patches），开着才能把游戏入口接到联机代码
+    private func applyEntrance(_ raw: Any?) {
+        let e = raw as? [String: Any] ?? [:]
+        entranceHas = !(e["id"] as? String ?? "").isEmpty
+        entranceID = e["id"] as? String ?? ""
+        entranceName = e["name"] as? String ?? "coop.pchtxt"
+        if !entranceTouched { entranceEnabled = e["enabled"] as? Bool ?? false }
+        entranceTouched = false
+    }
+
+    @ViewBuilder private var entranceRow: some View {
+        let on = entranceEnabled
+        let name = entranceName
+        CardRow(t("settings.coop.entrance", fallback: "联机入口补丁"), detail: on
+                ? t("settings.coop.entrance.on", fallback: "已打开（{0}）：起局时把游戏入口接到联机代码").replacingOccurrences(of: "{0}", with: name)
+                : t("settings.coop.entrance.off", fallback: "没打开（{0}）：打开后起局才会联机").replacingOccurrences(of: "{0}", with: name)) {
+            Toggle("", isOn: Binding(get: { on }, set: { v in
+                entranceTouched = true
+                entranceEnabled = v
+                // 走联机配置自己的保存（coopConfigure 的 entrance）：communitySave 的 graphics 只认已经打进包的补丁，
+                // 入口补丁还没进包时会被它判「这款游戏没有这个补丁」。
+                submit {
+                    do {
+                        let result = try await model.saveJob("coopConfigure", gameID: gameID, extra: ["entrance": v])
+                        if let e = result["entrance"] { applyEntrance(e) }
+                        coopNote = ""
+                    } catch {
+                        coopNote = (error as? JobClientError)?.message ?? error.localizedDescription
+                        entranceEnabled = !v
+                    }
+                }
+            }))
+            .toggleStyle(LauncherSwitchStyle()).labelsHidden().accessibilityLabel(t("settings.coop.entrance", fallback: "联机入口补丁"))
+            .accessibilityIdentifier("launch.coop.entrance")
+            .disabled(held)
+        }
+    }
+
+    private func unavailableDetail(_ p: LaunchPlugin) -> String {
+        if p.reason == "build_mismatch" {
+            return t("settings.coop.mismatch", fallback: "需要匹配版本：需要 {0}，当前 {1}").replacingOccurrences(of: "{0}", with: p.buildRequired)
+                .replacingOccurrences(of: "{1}", with: p.buildActual)
+        }
+        return t("settings.coop.unavailable", fallback: "联机插件当前不可用")
+    }
+
+    private func legacyDetail(_ p: LaunchPlugin) -> String {
+        t("settings.coop.legacy", fallback: "发现旧联机配置：{0} / {1}；只导入地址和昵称，不导入房间码。").replacingOccurrences(of: "{0}", with: p.legacyPeerMasked.isEmpty ? "-" : p.legacyPeerMasked)
+            .replacingOccurrences(of: "{1}", with: p.legacyNameMasked.isEmpty ? "-" : p.legacyNameMasked)
+    }
+
+    /// 二选一按钮（选中那枚用主按钮样式）：两种样式类型不同，不能用 ?: 选，包一层
+    @ViewBuilder private func roleButton(_ role: String, id: String, disabled: Bool, action: @escaping () -> Void) -> some View {
+        let title = role == "host" ? t("settings.coop.host", fallback: "创建房间") : t("settings.coop.join", fallback: "加入房间")
+        if coopRole == role {
+            Button(title, action: action).controllerButtonStyle(LauncherPrimaryButtonStyle(fill: true)).controllerID(id)
+                .accessibilityIdentifier(id).disabled(disabled)
+        } else {
+            Button(title, action: action).controllerButtonStyle(LauncherSecondaryButtonStyle()).controllerID(id)
+                .accessibilityIdentifier(id).disabled(disabled)
+        }
+    }
+
+    /// 切「创建房间 / 加入房间」：立刻记住角色（不打勾也记），已预约的照旧预约
+    private func pickRole(_ role: String) {
+        guard coopRole != role else { return }
+        coopRole = role
+        coopTouched = true
+        var payload: [String: Any] = ["role": role, "remember": coopRemember,
+                                      "peer": coopPeer.trimmingCharacters(in: .whitespacesAndNewlines),
+                                      "name": coopName.trimmingCharacters(in: .whitespacesAndNewlines)]
+        if role == "host" { payload["peer"] = "" }
+        if coopArmed, !coopCode.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { payload["arm"] = true; payload["code"] = coopCode.trimmingCharacters(in: .whitespacesAndNewlines) }
+        submit {
+            do {
+                let updated = try await model.launchSettingsFull(gameID, coop: payload).6
+                plugins = updated
+                if let p = updated.first { syncCoop(p, force: true) }
+            } catch {
+                coopNote = (error as? JobClientError)?.message ?? error.localizedDescription
+            }
+        }
+    }
+
+    private func coopPayload(enabled: Bool? = nil) -> [String: Any] {
+        var payload: [String: Any] = ["role": coopRole, "peer": coopPeer.trimmingCharacters(in: .whitespacesAndNewlines),
+                                      "code": coopCode, "name": coopName.trimmingCharacters(in: .whitespacesAndNewlines)]
+        if coopRole == "host" { payload["peer"] = "" }
+        payload["enabled"] = enabled ?? coopArmed
+        return payload
+    }
+
+    /// 常驻保存（作业 coopConfigure → coop-mac.json）：不用先打勾，也不消费即删；失败时把作业层原句显示在开关下面
+    private func persistCoop(enabled: Bool? = nil, then: (() -> Void)? = nil) {
+        let payload = coopPayload(enabled: enabled)
+        guard coopPlugin != nil else { return }
+        submit {
+            do {
+                let result = try await model.saveJob("coopConfigure", gameID: gameID, extra: ["coop": payload])
+                if let rows = result["plugins"] {
+                    plugins = LaunchPlugin.list(rows)
+                    if let p = plugins.first { syncCoop(p, force: true) }
+                }
+                if let e = result["entrance"] { applyEntrance(e) }
+                coopNote = ""
+                coopCode = ""
+            } catch {
+                coopNote = (error as? JobClientError)?.message ?? error.localizedDescription
+                if let p = plugins.first { coopArmed = p.armed }
+            }
+            then?()
+        }
+    }
+
+    /// 点「完成」：塞尔达专用时先把联机配置存好再关页（失败就留在页面上，不静默吞掉）
+    private func done() {
+        if (value("ldnMode") as? String) == "zelda", coopPlugin != nil {
+            persistCoop(then: { dismiss() })
+        } else {
+            dismiss()
+        }
+    }
+
+    /// 旧联机配置的导入 / 跳过（legacy）：导入把地址、昵称带进常驻配置
+    private func saveCoop(arm: Bool, payloadExtra: [String: Any]? = nil) {
+        guard let extra = payloadExtra else { return }
+        submit {
+            do {
+                let updated = try await model.launchSettingsFull(gameID, coop: extra).6
+                plugins = updated
+                if let p = updated.first { syncCoop(p, force: true) }
+            } catch {
+                coopNote = (error as? JobClientError)?.message ?? error.localizedDescription
+            }
+        }
+    }
+
+    @ViewBuilder private func coopInline(_ plugin: LaunchPlugin) -> some View {
+        // 创建房间 / 加入房间：开房由本机当房主（不需要对端地址），加入要填房主地址；角色按款记着，下次打开照旧
+        CardRow(t("settings.coop.role", fallback: "房间方式"), detail: coopRole == "host"
+                ? t("settings.coop.role.host.detail", fallback: "由本机开房，队友填这台电脑的地址加入")
+                : t("settings.coop.role.join.detail", fallback: "加入队友开的房间，填写房主地址")) {
+            HStack(spacing: 8) {
+                roleButton("host", id: "launch.coop." + plugin.pluginID + ".host", disabled: held || !plugin.available) { pickRole("host") }
+                roleButton("join", id: "launch.coop." + plugin.pluginID + ".join", disabled: held || !plugin.available) { pickRole("join") }
+            }
+        }
+        CardDivider()
+        CardRow(t("settings.coop.arm", fallback: "启用联机配置"), detail: coopDetail(plugin)) {
+            Toggle("", isOn: Binding(get: { coopArmed }, set: { on in
+                coopTouched = true
+                coopArmed = on
+                // 改开关不等「完成」：开 = 立刻按当前填写保存；关 = 保存成关闭（配置还在，下次可再开）
+                persistCoop(enabled: on)
+            }))
+            .toggleStyle(LauncherSwitchStyle()).labelsHidden().accessibilityLabel(t("settings.coop.arm", fallback: "下次启动时加入"))
+            .accessibilityIdentifier("launch.coop." + plugin.pluginID + ".arm")
+            .disabled(!plugin.available || held)
+        }
+        if coopRole == "join" {
+        CardDivider()
+        CardRow(t("settings.coop.peer", fallback: "房主地址"), stacked: true) {
+            TextField("192.168.1.20:47000", text: Binding(get: { coopPeer }, set: { coopPeer = $0; coopTouched = true }))
+                .textFieldStyle(.roundedBorder).frame(width: 220)
+                .accessibilityLabel(t("settings.coop.peer", fallback: "房主地址")).accessibilityIdentifier("launch.coop." + plugin.pluginID + ".peer")
+                .onSubmit { saveCoop(arm: coopArmed) }
+                .disabled(held || !plugin.available)
+        }
+        }
+        CardDivider()
+        CardRow(t("settings.coop.code", fallback: "房间码"), stacked: true) {
+            SecureField(t("settings.coop.code", fallback: "房间码"), text: Binding(get: { coopCode }, set: { coopCode = $0; coopTouched = true }))
+                .textFieldStyle(.roundedBorder).frame(width: 220)
+                .accessibilityLabel(t("settings.coop.code", fallback: "房间码")).accessibilityIdentifier("launch.coop." + plugin.pluginID + ".code")
+                .onSubmit {
+                    if !coopArmed { coopArmed = true }
+                    saveCoop(arm: true)
+                }
+                .disabled(held || !plugin.available)
+        }
+        CardDivider()
+        CardRow(t("settings.coop.name", fallback: "昵称"), stacked: true) {
+            HStack(spacing: 12) {
+                TextField(t("settings.coop.name", fallback: "昵称"), text: Binding(get: { coopName }, set: { coopName = $0; coopTouched = true }))
+                    .textFieldStyle(.roundedBorder).frame(width: 220)
+                    .accessibilityLabel(t("settings.coop.name", fallback: "昵称")).accessibilityIdentifier("launch.coop." + plugin.pluginID + ".name")
+                    .onSubmit { saveCoop(arm: coopArmed) }
+                    .disabled(held || !plugin.available)
+                Toggle(t("settings.coop.remember", fallback: "记住地址和昵称"), isOn: Binding(get: { coopRemember }, set: { coopRemember = $0; coopTouched = true }))
+                    .toggleStyle(LauncherSwitchStyle())
+                    .accessibilityIdentifier("launch.coop." + plugin.pluginID + ".remember")
+                    .disabled(held || !plugin.available)
+            }
+        }
+        if plugin.legacyAvailable {
+            CardDivider()
+            CardRow(t("settings.coop.legacy", fallback: "发现旧联机配置：{0} / {1}；只导入地址和昵称，不导入房间码。"), detail: legacyDetail(plugin), stacked: true) {
+                HStack(spacing: 10) {
+                    Button(t("settings.coop.import", fallback: "导入")) { saveCoop(arm: false, payloadExtra: ["migrate": "import"]) }
+                        .controllerButtonStyle(LauncherSecondaryButtonStyle()).controllerID("launch.coop." + plugin.pluginID + ".import")
+                    Button(t("settings.coop.skip", fallback: "跳过")) { saveCoop(arm: false, payloadExtra: ["migrate": "skip"]) }
+                        .controllerButtonStyle(LauncherSecondaryButtonStyle()).controllerID("launch.coop." + plugin.pluginID + ".skip")
+                }
+            }
+        }
+        if !coopNote.isEmpty {
+            CardDivider()
+            CardRow("", detail: coopNote) { EmptyView() }
+        }
+    }
+
     private func watchCheats(in directory: URL?) async {
         var seen = LaunchCheatFiles(in: directory)
         if !loaded { await load(nil) }
@@ -512,8 +878,10 @@ struct LaunchSettingsSheet: View {
                       modsImport: [String]? = nil, modsRemove: [String]? = nil, modsEnable: [String: Bool]? = nil) async {
         do {
             if items.isEmpty { items = try GameSettingsSpec.macItems() }
-            (options, patches, cheats, cheatsReason, sgrade, mods) = try await model.launchSettingsFull(gameID, change: change, patches: change2, cheats: change3, cheatsImport: cheatsImport, cheatsShare: cheatsShare,
-                                                                                                       modsImport: modsImport, modsRemove: modsRemove, modsEnable: modsEnable)
+            (options, patches, cheats, cheatsReason, sgrade, mods, plugins) = try await model.launchSettingsFull(gameID, change: change, patches: change2, cheats: change3, cheatsImport: cheatsImport, cheatsShare: cheatsShare,
+                                                                                                       modsImport: modsImport, modsRemove: modsRemove, modsEnable: modsEnable,
+                                                                                                       entrance: { index in applyEntrance(index) })
+            if let p = plugins.first { syncCoop(p) }   // 每次重读都把「配置里有没有、角色」对齐（开关状态也要跟着配置走）
             failure = nil; loaded = true
         } catch {
             failure = (error as? JobClientError)?.message ?? error.localizedDescription

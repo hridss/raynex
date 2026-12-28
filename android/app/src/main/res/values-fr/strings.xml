@@ -567,4 +567,22 @@
     <string name="nextendo_error_timeout">le navigateur n’a pas terminé la connexion. Si « Autoriser » ne fait rien, ouvre nextendo.network dans le navigateur, reconnecte-toi là-bas, puis réessaie.</string>
     <string name="nextendo_sign_in_channel">Connexion Nextendo</string>
     <string name="nextendo_sign_in_waiting">En attente de la fin de la connexion dans le navigateur…</string>
+    <string name="coop_group">Coopération</string>
+    <string name="coop_open">Coopération…</string>
+    <string name="coop_title">Coopération</string>
+    <string name="coop_enabled">Coopération</string>
+    <string name="coop_enabled_note">Activez pour rejoindre la salle. L’autre machine doit faire tourner Savage Wind Co-op 0.7.7 (protocole 129).</string>
+    <string name="coop_peer">Adresse de l’autre joueur</string>
+    <string name="coop_peer_hint">p. ex. 192.168.1.20:47000</string>
+    <string name="coop_code">Code de salle</string>
+    <string name="coop_code_hint">Code de salle</string>
+    <string name="coop_name">Pseudo</string>
+    <string name="coop_name_hint">Nom affiché à l’autre joueur</string>
+    <string name="coop_join">Rejoindre le salon</string>
+    <string name="coop_host">Créer un salon</string>
+    <string name="coop_duel">Duel</string>
+    <string name="coop_waiting">En attente du partenaire</string>
+    <string name="coop_reconnect">Se reconnecter</string>
+    <string name="coop_copy">Copie multijoueur</string>
+    <string name="coop_leave">Quitter le salon</string>
 </resources>

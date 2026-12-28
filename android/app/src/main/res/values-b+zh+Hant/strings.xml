@@ -567,4 +567,22 @@
     <string name="nextendo_error_timeout">瀏覽器裡沒有完成授權。如果點「授權」沒反應，請在瀏覽器開啟 nextendo.network 重新登入後再試。</string>
     <string name="nextendo_sign_in_channel">Nextendo 登入</string>
     <string name="nextendo_sign_in_waiting">等待瀏覽器完成登入…</string>
+    <string name="coop_group">連線</string>
+    <string name="coop_open">合作連線…</string>
+    <string name="coop_title">合作連線</string>
+    <string name="coop_enabled">合作連線</string>
+    <string name="coop_enabled_note">開啟後加入房間；對端要跑 Savage Wind Co-op 0.7.7（協定 129）。</string>
+    <string name="coop_peer">對端位址</string>
+    <string name="coop_peer_hint">如 192.168.1.20:47000</string>
+    <string name="coop_code">房間碼</string>
+    <string name="coop_code_hint">房間碼</string>
+    <string name="coop_name">暱稱</string>
+    <string name="coop_name_hint">對方看到的暱稱</string>
+    <string name="coop_join">加入房間</string>
+    <string name="coop_host">建立房間</string>
+    <string name="coop_duel">雙人決鬥</string>
+    <string name="coop_waiting">等待隊友</string>
+    <string name="coop_reconnect">重新連線</string>
+    <string name="coop_copy">連線副本</string>
+    <string name="coop_leave">離開房間</string>
 </resources>

@@ -587,4 +587,22 @@
     <string name="gpu_readiness_system">System driver</string>
     <string name="gpu_readiness_empty">No device profile yet. Start a game once, then open this again.</string>
     <string name="gpu_driver_known_bad">Note: %1$s is a known problematic build (striped picture or broken menus on some Adreno phones). Imported anyway; pick another driver if the game draws wrong.</string>
+    <string name="coop_group">Co-op</string>
+    <string name="coop_open">Co-op…</string>
+    <string name="coop_title">Co-op</string>
+    <string name="coop_enabled">Co-op</string>
+    <string name="coop_enabled_note">Turn on to join the room. The other machine must run Savage Wind Co-op 0.7.7 (protocol 129).</string>
+    <string name="coop_peer">Peer address</string>
+    <string name="coop_peer_hint">e.g. 192.168.1.20:47000</string>
+    <string name="coop_code">Room code</string>
+    <string name="coop_code_hint">Room code</string>
+    <string name="coop_name">Nickname</string>
+    <string name="coop_name_hint">Name the other player sees</string>
+    <string name="coop_join">Join room</string>
+    <string name="coop_host">Host room</string>
+    <string name="coop_duel">Duel</string>
+    <string name="coop_waiting">Waiting for partner</string>
+    <string name="coop_reconnect">Reconnect</string>
+    <string name="coop_copy">Multiplayer copy</string>
+    <string name="coop_leave">Leave room</string>
 </resources>

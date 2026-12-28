@@ -281,6 +281,19 @@ def mac_settings(c, gid):
             out[key]["recommended"] = True   # 界面写「本款推荐」：值来自逐款缺省表，不是全局缺省
         if key == "language":
             out[key].update(language_state(c, gid, item, out[key]["value"]))
+        if key == "ldnMode":
+            # 下拉候选按这款收：定义表选项里标了 note 的同款也保留（界面上跟着写进说明）
+            import coop_plugin
+            if not coop_plugin.applicable({"id": gid}) and out[key]["value"] != "zelda":
+                out[key]["choices"] = [o["value"] for o in item.get("options", []) if o.get("value") != "zelda"]
+                out[key]["choiceNotes"] = {o["value"]: o["note"] for o in item.get("options", []) if o.get("note")}
+        if item.get("zeldaOnly"):
+            # 定义表标了 zeldaOnly 的选项（「联机模式 → 塞尔达专用」）：只有这款有合作联机插件时才列；别的游戏界面上不列（choices 过滤），选过的值照旧回报
+            import coop_plugin
+            if out[key]["value"] != "zelda" and not coop_plugin.applicable({"id": gid}):
+                choices = [o["value"] for o in item.get("options", []) if o.get("value") != "zelda"]
+                if choices != [o["value"] for o in item.get("options", [])]:
+                    out[key]["choices"] = choices
     # 画质提升：标准 / 2D 游戏专用哪款都能用；锐利放大（MetalFX）要走直连。清单明说没走直连的，锐利放大置灰（blocked）、写一句为什么（这一行照样能选另两档）
     if caps and caps.get("direct") != "1" and "quality" in out:
         out["quality"]["blocked"] = ["MetalFX", "Fsr"]   # Fsr（FSR 1）同样只直连上屏有
@@ -570,14 +583,53 @@ def describe_game(c, game):
     import cheats   # 金手指（11-12）：同一页「游戏设置 → 金手指」列出与开关
     import sgrade   # S 级按类状态（满屏来源 / 是否生效 / 自动关 / 版本，pack/jobs/sgrade.py state）
     import mods     # 资源替换类 mod（11-15）：同一页「游戏设置 → Mod」列出、导入、删除
+    import coop_plugin   # U 线：按款合作联机插件描述符（docs/旷野之息联机/16）
+    import coop_plugin   # 入口补丁（VFR→跳板）的状态：界面上单独一行「联机入口补丁」+ 开关，不藏在配置说明里
+    ent = coop_plugin.entrance_patch(c, game)
+    if ent:
+        ent = dict(ent, enabled=(load_launch(c, game["id"]).get("patches") or {}).get(ent["id"]) is True)
     return dict(gameId=game["id"], version=_version(game), mac=mac_settings(c, game["id"]), cheats=cheats.listing(c, game),
-                mods=mods.listing(c, game), crashed=cheats.crashed(c, game), sgradeState=sgrade.state(c, game), **a)
+                entrance=ent,
+                mods=mods.listing(c, game), crashed=cheats.crashed(c, game), sgradeState=sgrade.state(c, game),
+                plugins=coop_plugin.plugins_for(c, game), **a)
 
 
 def listing(c):
     game = game_of(c, c.r.get("gameId") or "")
     c.begin("读取社区资源")
     return describe_game(c, game)
+
+
+def coop_configure(c):
+    """启动设置「联机模式 → 塞尔达专用」下面那组配置的常驻保存（pack/jobs/coop_plugin.configure）。
+
+    与 communitySave 的 coop 段不同：这里不要求「下次启动时加入」开关打勾才落盘，也不消费即删——地址 / 房间码 / 昵称 / 角色
+    存进这款游戏文件夹的 coop.json（0600），之后每次起局都按它联机；配置里没有开关就是「一直联机」。"""
+    game = game_of(c, c.r.get("gameId") or "")
+    import coop_plugin
+    if not coop_plugin.supports(game):
+        raise Failure("这款游戏没有合作联机配置。", code="job_failed")
+    from saves import requested_player
+    player = c.r.get("player")
+    user = requested_player(c.r)["user"] if player is not None else "default"
+    # 只切入口补丁（界面那一行开关发 {"entrance": 真/假}）：不动常驻配置
+    st = coop_plugin.configure(c, game, user, c.r.get("coop")) if c.r.get("coop") is not None else \
+        coop_plugin.status(c, game["id"], user, game)
+    # 塞尔达专用（启用）时顺带把入口补丁（VFR→跳板）打开：它是联机能开始的唯一入口，和「塞尔达专用」是一件事，不另给一个开关。
+    #   存进这款的社区补丁选择（launch.json 的 patches / community.json），出包时按它打。
+    ent = coop_plugin.entrance_patch(c, game)
+    if ent and str(game.get("id", "")).upper() == coop_plugin.PROGRAM_ID:
+        want = c.r.get("entrance")
+        on = (st.get("mac") or {}).get("enabled", True) if want is None else bool(want)
+        if want is not None or on:
+            data = load_launch(c, game["id"])
+            data.setdefault("patches", {})[ent["id"]] = bool(on)
+            atomic(launch_path(c, game["id"]), data)
+    ent = coop_plugin.entrance_patch(c, game)
+    if ent:
+        sel = (load_launch(c, game["id"]).get("patches") or {}).get(ent["id"]) is True
+        ent = dict(ent, enabled=sel)
+    return {"plugins": coop_plugin.plugins_for(c, game), "config": st, "entrance": ent}
 
 
 def save(c):
@@ -656,6 +708,9 @@ def save(c):
         atomic(launch_path(c, game["id"]), data)
     if any(table[k]["scope"] == "app" for k in want):
         atomic(app_path(c), shared)
+    if c.r.get("coop") is not None:
+        import coop_plugin
+        coop_plugin.handle_save(c, game, c.r["coop"])
     out = describe_game(c, game)
     if c.r.get("cheatsImported") is not None:
         out = dict(out, cheatsImported=c.r["cheatsImported"])   # 每份导入的分享结果（shared / duplicate / no_build / failed / off），界面据此说一句
@@ -664,8 +719,16 @@ def save(c):
     return out
 
 
-def ldn_env(settings, existing=None):
-    """三种联机模式互斥落成环境：自动探测 Switch / 指定中继地址 / 强制 ldn_mitm。"""
+def ldn_env(settings, existing=None, coop_enabled=False):
+    """互斥落成环境：自动探测 Switch / 指定中继地址 / 强制 ldn_mitm / 塞尔达专用（合作联机插件）。
+    塞尔达专用只在这款本次要进合作联机（启动设置「联机」里预约了下次启动加入）时交出 LDN；没预约时按「自动」，不拦玩家单机。"""
+    if settings.get("ldnMode") == "zelda":
+        if coop_enabled:
+            return {"S2A_LDN_AUTO": "0", "S2A_LDN_MITM": "0"}
+        if isinstance(coop_enabled, str) and coop_enabled in ("host", "guest"):
+            # 塞尔达专用 + 一款常驻配置（mac）：起局按配置联机（由 build.coop_launch_session 写会话配置），LDN 不另起
+            return {"S2A_LDN_AUTO": "0", "S2A_LDN_MITM": "0"}
+        settings = dict(settings, ldnMode="auto")
     if settings.get("ldnMode") == "switch":
         return {"S2A_LDN_AUTO": "0", "S2A_LDN_MITM": "1"}
     if settings.get("ldnMode") == "manual":
@@ -690,11 +753,28 @@ def ldn_env(settings, existing=None):
     return env
 
 
+def coop_armed(c, gid):
+    """这款起局要不要进联机：常驻配置（coop.json）在 → 返回它的角色 "host" / "guest"；只有一次性预约（旧路径）→ True；都没有 → False。
+    读不了当没有（不挡起局）。"""
+    try:
+        import coop_plugin
+        user = coop_plugin.current_user(c)
+        st = coop_plugin.status(c, gid, user)
+        if st.get("armed"):
+            return True
+        cfg = coop_plugin.mac_config(c, gid, user)
+        if cfg and cfg.get("enabled", True):
+            return "host" if cfg.get("mode") == "host" else "guest"
+        return False
+    except Exception:   # noqa: BLE001  插件没装 / 测试替身没有库路径 / 状态文件坏了：当作没配置，不挡起局
+        return False
+
+
 def launch_env(c, gid, existing=None):
     """Mac 启动时的宿主开关：只把玩家选过、且和宿主缺省不同的转成环境变量（与 iPhone 同口径）"""
     env, caps, table = {}, runtime_caps(c, gid), settings_table(c)
     s = chosen(c, gid, table)
-    env.update(ldn_env(s, existing))
+    env.update(ldn_env(s, existing, coop_enabled=coop_armed(c, gid)))
     # 60 帧（11-11 维护者：缺省原帧率、玩家手动开，速度已验证正确的款保留默认 60）：只转玩家明确的选择——开 1、关 0；
     #   没选过不写，由宿主按清单原因自己定（runtime/src/caps.c：验证过的款开、其余原帧率）。没选也写 0 会把验证过的款一起关掉
     if s.get("fps60") is True:
@@ -729,7 +809,10 @@ def launch_env(c, gid, existing=None):
     if packed or fams:
         chosen_p = load_launch(c, gid)["patches"]
         # 玩家选过的照选的；没选过按 patch_on 缺省（other 与降负载画面补丁关，其余开）
-        on = sorted([it["id"] for it in packed if patch_on(chosen_p, it)] + (fams if full else []))
+        # 旧版固定地址入口不再交给静态补丁。新版入口由本局 Mod 在 main 封为只读前安装。
+        import coop_plugin
+        ent = coop_plugin.entrance_patch(c, {"id": gid}) if gid == coop_plugin.PROGRAM_ID else None
+        on = sorted([it["id"] for it in packed if (not ent or it["id"] != ent["id"]) and patch_on(chosen_p, it)] + (fams if full else []))
         env["S2A_CPATCH_ON"] = ",".join(on) or "none"
         if any(k.startswith(("widescreen:", "wsauto:")) for k in on):
             env["S2A_WIDESCREEN"] = "0"   # 开着社区宽屏 / 画幅补丁：游戏自己画宽画面，S2Arm 的满屏（图形层加宽渲染目标）让开，不拉宽两次；关掉补丁恢复

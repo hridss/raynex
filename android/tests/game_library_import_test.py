@@ -222,6 +222,10 @@ STUBS = {
 # 手柄钮的列表读系统输入设备表（只在真机上有）；导入用例里不该被点开
 'com/hrids/android/ControllerList.java': '''package com.hrids.android; final class ControllerList { static void show(android.app.Activity a) {throw new AssertionError("controller list unexpectedly opened");} }''',
 'com/hrids/android/AndroidLdnSettings.java': '''package com.hrids.android; final class AndroidLdnSettings { static void show(android.app.Activity a) {throw new AssertionError("LDN settings unexpectedly called");} }''',
+'com/hrids/android/CoopSettings.java': '''package com.hrids.android; final class CoopSettings {
+ static void show(android.app.Activity a, String t) {throw new AssertionError("coop settings unexpectedly opened");}
+ static void copyToLaunch(android.content.Context c, android.content.Intent i, String t) {}
+ static void apply(android.content.Intent i) {} }''',
 # These unrelated app boundaries must never be called in an import test.
 'com/hrids/android/LastSessionNotice.java': '''package com.hrids.android; import android.content.Context;
  public class LastSessionNotice { static String text(Context context,long markedAt){throw new AssertionError("last-session notice unexpectedly called");} }''',

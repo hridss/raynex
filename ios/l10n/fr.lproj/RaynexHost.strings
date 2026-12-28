@@ -57,6 +57,17 @@
 "common.listSeparator" = ", ";
 "common.ok" = "OK";
 "common.settings" = "Réglages";
+"coop.group" = "Coopération";
+"coop.footer" = "Jouez avec une personne qui fait tourner Savage Wind Co-op 0.7.7 sur une autre machine. Prend effet au prochain lancement du jeu.";
+"coop.enabled" = "Coopération";
+"coop.enabled.note" = "Activez pour rejoindre la salle. L’autre machine doit faire tourner Savage Wind Co-op 0.7.7 (protocole 129).";
+"coop.peer" = "Adresse de l’autre joueur";
+"coop.peer.placeholder" = "p. ex. 192.168.1.20:47000";
+"coop.code" = "Code de salle";
+"coop.code.placeholder" = "Code de salle";
+"coop.name" = "Pseudo";
+"coop.name.placeholder" = "Nom affiché à l’autre joueur";
+"coop.save" = "Enregistrer";
 "cpatch.footer" = "Les modifications prendront effet au prochain démarrage du jeu.";
 "cpatch.footer.fps" = "Les éléments marqués « Suit la fréquence d'images » s'activent et se désactivent avec le réglage Fréquence d'images dans Réglages. Les modifications prendront effet au prochain démarrage du jeu.";
 "cpatch.group.fps" = "Fréquence d'images";

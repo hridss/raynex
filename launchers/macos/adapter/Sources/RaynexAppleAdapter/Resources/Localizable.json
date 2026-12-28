@@ -11714,5 +11714,182 @@
  {
   "source": "这款游戏暂不支持：出包工具还没适配这款游戏的程序结构。",
   "en": "This game is not supported yet: the packer doesn't handle how this game's program is built yet."
- }
+ },
+ {
+  "source": "这份存档是单个槽位里的文件，会放进槽位 {0}；该槽位原来的进度会被替换，其它槽位保留。恢复前的存档会自动保留一份副本。",
+  "en": "This save contains one slot's files. It will go into slot {0}; that slot's progress is replaced and the other slots are kept. A copy of the current save is kept before restoring."
+ },
+ {
+  "source": "联机存档隔离失败：{0}",
+  "en": "Co-op save isolation failed: {0}"
+ },
+ {
+  "source": "（从单机存档复制初始副本）",
+  "en": " (initial copy from the single-player save)"
+ },
+ {
+  "source": "对端地址",
+  "en": "Peer address"
+ },
+ {
+  "source": "昵称",
+  "en": "Nickname"
+ },
+ {
+  "source": "房间码",
+  "en": "Room code"
+ },
+ {
+  "source": "联机配置文件不能用符号链接。",
+  "en": "The co-op config file cannot be a symbolic link."
+ },
+ {
+  "source": "联机配置 {0} 格式不对。",
+  "en": "Co-op setting {0} has an invalid format."
+ },
+ {
+  "source": "联机配置 {0} 太长。",
+  "en": "Co-op setting {0} is too long."
+ },
+ {
+  "source": "这款游戏没有合作联机插件。",
+  "en": "This game has no co-op plugin."
+ },
+ {
+  "source": "房间码不能为空。",
+  "en": "Room code cannot be empty."
+ },
+ {
+  "source": "旧联机配置处理方式不对。",
+  "en": "Invalid choice for handling the old co-op config."
+ },
+ {
+  "source": "联机设置格式不对。",
+  "en": "Invalid co-op settings format."
+ },
+ {
+  "source": "联机设置项不认。",
+  "en": "Unknown co-op setting."
+ },
+ {
+  "source": "联机配置 {0} 含不可用字符。",
+  "en": "Co-op setting {0} contains unavailable characters."
+ },
+ {
+  "source": "联机配置 {0} 只能填可见 ASCII 字符。",
+  "en": "Co-op setting {0} accepts visible ASCII characters only."
+ },
+ {
+  "source": "联机插件与这款游戏的版本不匹配，请先匹配版本再预约下次启动。",
+  "en": "The co-op plugin does not match this game's version. Match the version before scheduling the next launch."
+ },
+ {
+  "source": "联机插件在这台设备上不可用。",
+  "en": "The co-op plugin is not available on this device."
+ },
+ {
+  "source": "联机设置缺少启动操作。",
+  "en": "Co-op settings are missing a launch action."
+ },
+ {
+  "source": "本地用户 ID",
+  "en": "local user ID"
+ },
+ {
+  "source": "本地世界 ID",
+  "en": "local world ID"
+ },
+ {
+  "source": "{0} 不能用作本地路径片段：{0}",
+  "en": "{0} cannot be used as a local path segment: {0}"
+ },
+ {
+  "source": "程序号不是 16 位十六进制：{0}",
+  "en": "Program ID is not 16 hex digits: {0}"
+ },
+ {
+  "source": "未知模式：{0}",
+  "en": "Unknown mode: {0}"
+ },
+ {
+  "source": "源存档目录是符号链接：{0}",
+  "en": "Source save folder is a symbolic link: {0}"
+ },
+ {
+  "source": "世界目录是符号链接：{0}",
+  "en": "World folder is a symbolic link: {0}"
+ },
+ {
+  "source": "代里缺少 runtime/ 或 exchange/：{0}",
+  "en": "Generation is missing runtime/ or exchange/: {0}"
+ },
+ {
+  "source": "代名不合法：{0}",
+  "en": "Invalid generation name: {0}"
+ },
+ {
+  "source": "这一代清单不完整或摘要不符，不能切换 CURRENT：{0}",
+  "en": "This generation's manifest is incomplete or its digest mismatches; cannot switch CURRENT: {0}"
+ },
+ {
+  "source": "代不完整或不存在：{0}",
+  "en": "Generation is incomplete or missing: {0}"
+ },
+ {
+  "source": "联机存档路径含符号链接：{0}",
+  "en": "Co-op save path contains a symbolic link: {0}"
+ },
+ {
+  "source": "代里缺少 {0}/：{0}",
+  "en": "Generation is missing {0}/: {0}"
+ },
+ {
+  "source": "源存档目录不存在：{0}",
+  "en": "Source save folder does not exist: {0}"
+ },
+ {
+  "source": "源存档目录和联机存档目录互相包含",
+  "en": "Source save folder and co-op save folder contain each other"
+ },
+ {
+  "source": "可用空间不足：需要 {0} 字节，剩余 {0} 字节",
+  "en": "Not enough free space: need {0} bytes, {0} left"
+ },
+ {
+  "source": "不能重封当前已提交代：{0}",
+  "en": "Cannot reseal the currently committed generation: {0}"
+ },
+ {
+  "source": "联机配置 {0} 不能含换行",
+  "en": "Co-op setting {0} cannot contain line breaks"
+ },
+ {
+  "source": "存档树里不允许符号链接：{0}",
+  "en": "Symbolic links are not allowed inside the save tree: {0}"
+ },
+ {
+  "source": "源存档树里不允许符号链接：{0}",
+  "en": "Symbolic links are not allowed inside the source save tree: {0}"
+ },
+ {
+  "source": "源存档目录就是联机存档目录",
+  "en": "Source save folder is the co-op save folder"
+ },
+  { "source": "合作联机", "en": "Co-op"},
+  { "source": "设置…", "en": "Set up…"},
+  { "source": "房主地址", "en": "Host address"},
+  { "source": "记住地址和昵称", "en": "Remember the address and name"},
+  { "source": "导入", "en": "Import"},
+  { "source": "跳过", "en": "Skip"},
+  { "source": "展开", "en": "Show"},
+  { "source": "展开设置", "en": "Show settings"},
+  {"source": "settings:settings.coop.host", "en": "Host room", "zh-Hans": "创建房间"},
+  {"source": "settings:settings.coop.join", "en": "Join room", "zh-Hans": "加入房间"},
+  {"source": "settings:settings.coop.role", "en": "Room role", "zh-Hans": "房间方式"},
+  {"source": "settings:settings.coop.role.host.detail", "en": "This Mac hosts the room; your partner joins with this Mac's address", "zh-Hans": "由本机开房，队友填这台电脑的地址加入"},
+  {"source": "settings:settings.coop.role.join.detail", "en": "Join your partner's room; enter the host address", "zh-Hans": "加入队友开的房间，填写房主地址"},
+  {"source": "settings:settings.coop.footnote", "en": "The address, room code and name are kept in this game's folder and used on every launch; click Done to save", "zh-Hans": "地址、房间码、昵称存在这款游戏文件夹里，之后每次启动都按它联机；点「完成」保存"},
+  {"source": "settings:settings.coop.buildUnknown", "en": "The library has no package version for this game: co-op is set up for 1.9.0 and checked against the actual build at launch", "zh-Hans": "库里没有这款的包版本：按 1.9.0 的联机约定配置，起局时按实际构建校验"},
+  {"source": "settings:settings.coop.arm", "en": "Enable co-op", "zh-Hans": "启用联机配置"},
+  {"source": "settings:settings.coop.footnote.short", "en": "Per game: applies only to this title", "zh-Hans": "按款保存：只对这款游戏生效"}
 ]

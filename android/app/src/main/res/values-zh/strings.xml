@@ -585,4 +585,22 @@
     <string name="gpu_readiness_system">系统驱动</string>
     <string name="gpu_readiness_empty">还没有设备档案：先启动一局游戏，再看这里。</string>
     <string name="gpu_driver_known_bad">注意：%1$s 是已知有问题的版本（部分 Adreno 机型会花屏、菜单破损）。仍然导入了；游戏画错就换一个驱动。</string>
+    <string name="coop_group">联机</string>
+    <string name="coop_open">合作联机…</string>
+    <string name="coop_title">合作联机</string>
+    <string name="coop_enabled">合作联机</string>
+    <string name="coop_enabled_note">打开后加入房间；对端要跑 Savage Wind Co-op 0.7.7（协议 129）。</string>
+    <string name="coop_peer">对端地址</string>
+    <string name="coop_peer_hint">如 192.168.1.20:47000</string>
+    <string name="coop_code">房间码</string>
+    <string name="coop_code_hint">房间码</string>
+    <string name="coop_name">昵称</string>
+    <string name="coop_name_hint">对方看到的昵称</string>
+    <string name="coop_join">加入房间</string>
+    <string name="coop_host">创建房间</string>
+    <string name="coop_duel">双人决斗</string>
+    <string name="coop_waiting">等待队友</string>
+    <string name="coop_reconnect">重新连接</string>
+    <string name="coop_copy">联机副本</string>
+    <string name="coop_leave">离开房间</string>
 </resources>

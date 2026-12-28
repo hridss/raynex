@@ -55,6 +55,17 @@
 "common.gotIt" = "我知道了";
 "common.ok" = "好";
 "common.settings" = "設定";
+"coop.group" = "合作連線";
+"coop.footer" = "和另一台機器上跑 Savage Wind Co-op 0.7.7 的玩家同房。下次啟動遊戲生效。";
+"coop.enabled" = "合作連線";
+"coop.enabled.note" = "開啟後加入房間；對端要跑 Savage Wind Co-op 0.7.7（協定 129）。";
+"coop.peer" = "對端位址";
+"coop.peer.placeholder" = "如 192.168.1.20:47000";
+"coop.code" = "房間碼";
+"coop.code.placeholder" = "房間碼";
+"coop.name" = "暱稱";
+"coop.name.placeholder" = "對方看到的暱稱";
+"coop.save" = "儲存";
 "cpatch.footer" = "變更會在下次啟動遊戲時生效";
 "cpatch.footer.fps" = "標「跟隨幀率開關」的項隨設定頁裡的「幀率」一起開關。改動下次啟動遊戲生效";
 "cpatch.group.fps" = "幀率";

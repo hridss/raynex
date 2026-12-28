@@ -49,7 +49,11 @@ INPUTS = ["runtime", "ios", "graphics", "translator", "services", "compat", "pac
           # 启动器公告的随包兜底（pack/jobs/updater.py inbox：官方下载页上的同一份取不到时用它）
           "docs/site/notice.json",
           # 新功能大窗的随包内容（updater.py feature_spotlight：文字在 feature.json，图在 feature/）
-          "docs/site/feature.json", "docs/site/feature"]
+          "docs/site/feature.json", "docs/site/feature",
+          # 合作联机 Mod（mods/botw_coop 的共享库）：宿主起局时按 pack/jobs/build.py coop_mod_path 从 Engine/mods 复制进本局世界
+          "build/mods/botw_coop.dylib",
+          # 联机入口补丁索引（pack/jobs/patches.py 按款补 VFR 的 B 到 Mod 跳板；只对《旷野之息》）
+          "launchers/shared/coop-patches"]
 
 
 ANDROID_ENGINE_ENV = "S2A_ANDROID_ENGINE_DIR"
@@ -282,6 +286,9 @@ def strip_debug_maps(root, developer_dir, keep_dir=None):
 def bundle(destination, developer_dir):
     c = Context(dict(schema=1, taskId="bundle-engine", operation="prepareEngine", engineDir=str(ROOT),
                      privateRoot=str(ROOT / "build/macos/engine-build"), developerDir=developer_dir))
+    # 模块 ABI 和宿主一起构建，避免快照复用上次的同尺寸动态库。
+    if host_arch() == "arm64":
+        subprocess.run(["bash", str(ROOT / "mods/botw_coop/build.sh")], check=True)
     fingerprint = source_fingerprint(ROOT)
     # 发布进 App 的 .NET 程序集不带出包机路径：MSBuild 把环境变量当属性读，PathMap 让编译器把仓库根（含 build/ 下的 obj）写成 /_/（C 侧同理见各 -ffile-prefix-map）
     os.environ["PathMap"] = "%s=/_/" % ROOT
@@ -392,6 +399,7 @@ def bundle(destination, developer_dir):
     c.run(["clang", "-ffile-prefix-map=%s=." % ROOT, "-fobjc-arc", "-O1", ROOT / "graphics/tools/shbake/gpu_arch.m", "-o", prepare / "gpu_arch",
            "-framework", "Metal", "-framework", "Foundation"], c.logs / "gpu-arch.log")
     destination.mkdir(parents=True)
+    snapshot_mods(destination)
     for relative in snapshot_files():
         source = ROOT / relative
         if source.is_symlink():
@@ -581,6 +589,22 @@ def _rmtree_writable(path):
         shutil.rmtree(path, onexc=retry)
     else:
         shutil.rmtree(path, onerror=retry)
+
+
+def snapshot_mods(destination):
+    """仓库里编好的社区 Mod（mods/*/build.sh 的输出，git 忽略）进引擎快照：宿主起局按 pack/jobs/build.py coop_mod_path
+    从 <引擎>/mods/<目录>/<目录>.dylib 复制进本局世界。没编就跳过（App 少了这块，起局时作业层会明说没找到）。"""
+    root = Path(ROOT)
+    out = Path(destination) / "mods"   # 先于快照拷：.gitignore 忽略 build/，快照自己 commit 时不算未跟踪
+    for build in sorted((root / "mods").glob("*/build.sh")):
+        name = build.parent.name
+        if name == "tests":
+            continue
+        lib = root / "build" / "mods" / (name + ".dylib")
+        if lib.is_file():
+            target = out / name / lib.name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(lib, target)
 
 
 def seal_snapshot(destination, fingerprint):

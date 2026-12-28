@@ -58,6 +58,17 @@
 "common.listSeparator" = ", ";
 "common.ok" = "OK";
 "common.settings" = "Settings";
+"coop.group" = "Co-op";
+"coop.footer" = "Play with someone on another machine running Savage Wind Co-op 0.7.7. Takes effect the next time you start the game.";
+"coop.enabled" = "Co-op";
+"coop.enabled.note" = "Turn on to join the room. The other machine must run Savage Wind Co-op 0.7.7 (protocol 129).";
+"coop.peer" = "Peer address";
+"coop.peer.placeholder" = "e.g. 192.168.1.20:47000";
+"coop.code" = "Room code";
+"coop.code.placeholder" = "Room code";
+"coop.name" = "Nickname";
+"coop.name.placeholder" = "Name the other player sees";
+"coop.save" = "Save";
 "cpatch.footer" = "Changes take effect the next time you start the game.";
 "cpatch.footer.fps" = "Items marked “Follows Frame Rate” turn on and off with the Frame Rate switch in Settings. Changes take effect the next time you start the game.";
 "cpatch.group.fps" = "Frame rate";

@@ -184,9 +184,14 @@ char *s2a_shell_game_options_json(const char *game_id) {
         id ad = [d objectForKey:@"S2AAudioDevice"];
         NSString *device = [ad isKindOfClass:NSString.class] && [@[@"builtin", @"headphones", @"external"] containsObject:ad] ? ad : @"auto";
         id vsS = [d objectForKey:@"S2AAudioVsSpeakers"], vsH = [d objectForKey:@"S2AAudioVsHeadphones"];
+        NSUserDefaults *cd = s2a_ios_settings_defaults_for(gid);
+        NSDictionary *coop = @{@"on": @([cd boolForKey:@"S2ACoopEnabled"]),
+                               @"peer": [cd stringForKey:@"S2ACoopPeer"] ?: @"",
+                               @"code": [cd stringForKey:@"S2ACoopCode"] ?: @"",
+                               @"name": [cd stringForKey:@"S2ACoopName"] ?: @""};
         return dup_json(@{@"fps": fps, @"fullscreen": full, @"patches": patches, @"cheats": cheats, @"volume": @(volume), @"language": game_language_json(gid, d),
                           @"audio": @{@"device": device, @"vsSpeakers": @([vsS boolValue]), @"vsHeadphones": @([vsH boolValue])},
-                          @"hdrSdrMap": hdrSdrMap});
+                          @"coop": coop, @"hdrSdrMap": hdrSdrMap});
     }
 }
 
@@ -196,6 +201,7 @@ int s2a_shell_game_option_set(const char *game_id, const char *kind, const char 
         if (!gid_ok(game_id) || !kind) return 0;
         NSString *gid = @(game_id), *k = @(kind), *item = key ? @(key) : @"";
         if ([k isEqual:@"fps"]) { s2a_ios_set_fps60_for(gid, on != 0); return 1; }
+        if ([k isEqual:@"coop"]) { [s2a_ios_settings_defaults_for(gid) setBool:on != 0 forKey:@"S2ACoopEnabled"]; return 1; }
         if ([k isEqual:@"hdrsdrmap"]) { s2a_ios_set_hdr_sdr_map_for(gid, on != 0); return 1; }   // S4「SDR 转 HDR」（#625 第二阶段 PR-B，评审终稿：只放每款设置页）：按款布尔行，同 fps 行形态；下次起局 settings.m 只落 S2A_HDR_SDR_MAP（不联动 S2A_HDR）
         if ([k isEqual:@"volume"]) { [s2a_ios_settings_defaults_for(gid) setInteger:MAX(0, MIN(100, item.integerValue)) forKey:@"S2AGameVolume"]; return 1; }   // 游戏音量：key = 百分比，on 不看（#1186）
         if ([k isEqual:@"audiodevice"]) {   // 输出设备类型：key = builtin / headphones / external，"auto" = 未选择（删掉这款的值），on 不看（#189 后续，5.1 虚拟环绕第二片）
@@ -376,4 +382,18 @@ NSDictionary *s2a_ios_sgrade_state(NSString *gid) {
     s = opted ? @"opted_out" : !ents.count ? missing(@"cheats") : con.count ? @"on" : (cAuto ? @"off_auto" : @"off_user");
     out[@"cheats"] = @{@"state": s, @"active": con.allObjects ?: @[], @"autoOff": cAuto ?: NSNull.null, @"versions": kit[@"cheats"][@"versions"] ?: @{}};
     return out;
+}
+
+
+// 文本设置（按款合作联机地址/房间码/昵称）：CoopSettings / 游戏库每款设置页写同一份。
+int s2a_shell_game_text_set(const char *game_id, const char *kind, const char *value) {
+    @autoreleasepool {
+        if (!gid_ok(game_id) || !kind || !value) return 0;
+        NSString *gid = @(game_id), *k = @(kind), *v = @(value);
+        NSString *key = [k isEqual:@"coop.peer"] ? @"S2ACoopPeer" : [k isEqual:@"coop.code"] ? @"S2ACoopCode" :
+                        [k isEqual:@"coop.name"] ? @"S2ACoopName" : nil;
+        if (!key) return 0;
+        [s2a_ios_settings_defaults_for(gid) setObject:v forKey:key];
+        return 1;
+    }
 }

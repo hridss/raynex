@@ -377,6 +377,112 @@ def addr_short_watch(c):
     return watch
 
 
+COOP_GAME_ID = "01007EF00011E000"   # 《旷野之息》1.9.0
+# 合作联机 Mod（mods/botw_coop，独立共享库）：宿主 s2a_mod_host_boot 按 S2A_MOD_PATH / S2A_MOD_DIR 发现。
+#   仓库里没有编好的库时由 build_app 的引擎快照带进来（Engine/mods/botw_coop/botw_coop.dylib）；起局时复制进本局世界 coop-mod/。
+COOP_MOD = ("mods", "botw_coop", "botw_coop.dylib")
+
+
+def coop_mod_path():
+    """合作联机 Mod 共享库：先看仓库 build/mods（开发局），再看 App 里的 Engine/mods（玩家机）。"""
+    import sys as _sys
+    root = Path(__file__).resolve().parents[2]
+    for base in (root / "build" / "mods" / "botw_coop.dylib", root / "mods" / "botw_coop" / "botw_coop.dylib"):
+        if base.is_file():
+            return base
+    exe = Path(_sys.executable).resolve()
+    for up in exe.parents:
+        if up.name == "Engine" or (up / "Engine" / "mods").is_dir():
+            cand = up / "Engine" / "mods" / "botw_coop" / "botw_coop.dylib"
+            if cand.is_file():
+                return cand
+    cand = root / "build" / "macos" / "Raynex.app" / "Contents" / "Resources" / "Engine" / "mods" / "botw_coop" / "botw_coop.dylib"
+    return cand if cand.is_file() else None
+
+
+def coop_session_mode(cfg):
+    """按 coop.ini 判断本次联机模式：None 未启用 / "guest" 加入（有 peer） / "host" 开房（N4，无 peer）。
+    与 runtime/src/s2a_coop_config.c 统一解析口径一致：enabled 且 code 必需，peer 可选。"""
+    if not (cfg.get("enabled") and cfg.get("code")):
+        return None
+    return "guest" if cfg.get("peer") else "host"
+
+
+def coop_cleanup(env):
+    """收局/起局失败：删掉本局固定的 session-coop.ini，并从 env 移除路径（房间码只属于这一局）。"""
+    path = (env or {}).pop("S2A_COOP_CONFIG", "")
+    if path:
+        import coop_save
+        coop_save.clear_session_config(path)
+
+
+def coop_launch_session(c, game, env):
+    """S1：联机开启时把这一局放进独立的联机存档世界（pack/jobs/coop_save.py 的分代副本）。
+    单机 SaveData 与运行数据根都不动；已有联机进度从上一已提交代续玩，没有才从单机存档复制一份初始副本。
+    返回会话信息（退出时正常收局用 commit 切换 CURRENT）；没开联机 / 不是这款 → None。"""
+    if game.get("id") != COOP_GAME_ID:
+        return None
+    import coop_save, coop_plugin
+    from saves import requested_player
+    player = requested_player(c.r)
+    user = player["user"] if player else "default"
+    # U2：只认玩家在启动设置里为这款预约的一次性入房意图（匹配安装项 / 玩家 / 构建时消费）；
+    # 普通启动不回退读全局 coop.ini / App 级偏好 / 上一局环境变量。
+    cfg = coop_plugin.session_config(c, game, user)
+    mode = coop_session_mode(cfg) if cfg else None
+    if mode is None:
+        return None
+    # 保留旧界面显式关闭入口的选择。未保存过的配置随联机会话启用。
+    ent = coop_plugin.entrance_patch(c, game)
+    if ent and community.load_launch(c, game["id"])["patches"].get(ent["id"]) is False:
+        print("[起局] 联机入口已关闭，启动单机", file=sys.stderr, flush=True)
+        return None
+    world_id = "default"
+    game_root = layout.root_of(c, game["id"])
+    root = contained(game_root, game_root / "coop-saves")
+    make_dirs(root)
+    save_folder = contained(game_root, layout.path(c, game["id"], player["folder"] if player else "SaveData"))
+    source = None
+    if save_folder.is_dir() and any(p.is_file() for p in save_folder.rglob("*")):
+        source = save_folder
+    try:
+        session = coop_save.prepare_session(root, user, game["id"], mode, world_id, source)
+    except coop_save.CoopSaveError as e:
+        raise Failure(f"联机存档隔离失败：{e}", code="coop_save") from None
+    pinned = coop_save.write_session_config(session["world"], cfg)
+    env["S2A_COOP_CONFIG"] = str(pinned)
+    # 宿主装载合作联机 Mod：复制进本局世界的 coop-mod/（不指向仓库 / App 里的原件，收局随世界留档）
+    mod = coop_mod_path()
+    if mod is not None:
+        mod_dir = contained(game_root, root / coop_save.MOD_DIR)
+        make_dirs(mod_dir)
+        dest = mod_dir / mod.name
+        # 两个版本可能同为 241264 字节。原子替换让已有进程继续使用旧映射。
+        if not dest.is_file() or dest.read_bytes() != mod.read_bytes():
+            import shutil
+            import tempfile
+            with tempfile.NamedTemporaryFile(dir=mod_dir, delete=False) as out:
+                tmp = Path(out.name)
+            try:
+                shutil.copy2(mod, tmp)
+                os.replace(tmp, dest)
+            finally:
+                tmp.unlink(missing_ok=True)
+        env["S2A_MOD_PRESEAL"] = "1"
+        env["S2A_MOD_PATH"] = str(dest)
+        # 宿主装载器的结论写进日志（成功的站点头 / 失败原因），联机没起来时一眼看得出卡在哪一步
+        env["S2A_MOD_LOG"] = "1"
+    else:
+        print("[起局] 联机 Mod 没找到（mods/botw_coop 未编译 / App 没带）：这一局只准备了会话，游戏内不会联机", file=sys.stderr, flush=True)
+    env["S2A_SAVE_FOLDER"] = str(session["exchange"])
+    env["S2A_RYU_DATA"] = str(session["runtime"])
+    session["mode"] = mode
+    session["duel"] = bool(cfg.get("duel"))
+    print(f"[起局] 联机存档隔离：第 {session['generation']} 代"
+          f"{'（从单机存档复制初始副本）' if session['parent'] is None and source else ''}", file=sys.stderr, flush=True)
+    return session
+
+
 def launch(c):
     import sgrade
     # 执行锁读写化（11-19）：起局整局只拿执行锁的共享模式——别的游戏照样能起、能出包；清理 / 删除 / 搬家等全库动作（独占）照旧等这局结束。
@@ -422,6 +528,7 @@ def launch(c):
                 c.diagnostic("这款游戏的运行包认不得自定义键位，这次先用默认键位；重新打包这款后自定义键位就会生效。", code="runtime_invalid", severity="warning")
                 input_ok = False
         env = runtime_env(c, game, runtime, input_ok=input_ok)
+        coop_session = coop_launch_session(c, game, env)
         from saves import claim_seed, finish_seed
         seed = claim_seed(c, game["id"])
         if seed:
@@ -437,6 +544,7 @@ def launch(c):
         marker.unlink(missing_ok=True)
         env["S2A_RETURN_MARKER"] = str(marker)
         back = False
+        coop_ok = False
         try:
             c.begin("游戏运行中", key="game_running")
             log = c.logs / (c.task + "-game.log")
@@ -444,6 +552,7 @@ def launch(c):
             try:
                 import onerom   # 一款一份资源（0.6.0）：游戏跑过加载期后在后台把 Mac 运行版本合并到 iPhone 那份 game.img（玩家不等，退出就停、下次接着）
                 onerom.during(c, game["id"], lambda: c.run([executable, runtime], log, env, cwd=c.library / "temp" / game["id"], on_line=addr_short_watch(c)))
+                coop_ok = True
             except Failure as f:
                 if trial:   # 新宿主试玩：TRIAL_OK_SECONDS 内异常退出 = 不认这款，下次退回原来的；玩过这么久才崩不怪宿主
                     host_update.settle(c, game["id"], host, ok=time.monotonic() - started >= host_update.TRIAL_OK_SECONDS)
@@ -471,6 +580,17 @@ def launch(c):
             cheats.note_good(c, game)
             back = marker.exists()
         finally:
+            coop_cleanup(env)   # 房间码等只属于这一局，收局即删
+            if coop_session:
+                import coop_save
+                try:
+                    if coop_ok:
+                        coop_save.commit(coop_session["world"], coop_session["generation"], reseal=True)
+                        print(f"[收局] 联机存档已提交：{coop_session['generation']}", file=sys.stderr, flush=True)
+                    else:
+                        print("[收局] 联机这局没有正常结束，不提交新代；下次从上一份已提交存档继续", file=sys.stderr, flush=True)
+                except coop_save.CoopSaveError as e:
+                    print(f"[收局] 联机存档提交失败：{e}", file=sys.stderr, flush=True)
             marker.unlink(missing_ok=True)
             host_update.forget_registrations(app=Path(executable).parents[2])   # 系统起宿主时把它登记成 App、启动台多出「RaynexGame」：每局结束注销（#1126）；不是真 App 包不碰
             if seed:

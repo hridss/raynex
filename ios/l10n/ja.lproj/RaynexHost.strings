@@ -57,6 +57,17 @@
 "common.listSeparator" = ", ";
 "common.ok" = "OK";
 "common.settings" = "設定";
+"coop.group" = "協力プレイ";
+"coop.footer" = "Savage Wind Co-op 0.7.7 を動かしている別のマシンのプレイヤーと一緒に遊べます。次回ゲーム起動時に反映されます。";
+"coop.enabled" = "協力プレイ";
+"coop.enabled.note" = "オンにするとルームに参加します。相手は Savage Wind Co-op 0.7.7（プロトコル 129）が必要です。";
+"coop.peer" = "相手のアドレス";
+"coop.peer.placeholder" = "例 192.168.1.20:47000";
+"coop.code" = "ルームコード";
+"coop.code.placeholder" = "ルームコード";
+"coop.name" = "ニックネーム";
+"coop.name.placeholder" = "相手に表示される名前";
+"coop.save" = "保存";
 "cpatch.footer" = "変更は次回ゲーム起動時に反映されます。";
 "cpatch.footer.fps" = "「フレームレートに連動」と表示された項目は、設定のフレームレートスイッチと連動します。変更は次回ゲーム起動時に反映されます。";
 "cpatch.group.fps" = "フレームレート";

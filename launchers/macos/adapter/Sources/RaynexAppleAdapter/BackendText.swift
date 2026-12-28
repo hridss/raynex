@@ -86,6 +86,12 @@ public enum BackendText {
     static func fallback(_ language: String) -> String { language == "zh-Hant" ? "zh-Hans" : "en" }
 
     /// 界面文案：叠加文件 → 文案表里这门语言的列 → 回落语言 → 英文；键本身不存在才显示 [键名]
+    /// 按 string-id 取的中文原句的英文（Localizable 表里 source 写成该 id 的条目）：启动设置里共享表还没登的键用它显示英文，不退回中文。
+    public static func launcherString(_ id: String) -> String? {
+        guard let en = english["settings:" + id] else { return nil }
+        return en
+    }
+
     public static func launcherText(_ id: String, language: String) -> String {
         guard let item = launcherItems[id] else { return "[\(id)]" }
         return overlay(language).launcher[id] ?? item[language] ?? item[fallback(language)] ?? item["en"] ?? "[\(id)]"

@@ -89,6 +89,7 @@ public final class LibraryActivity extends Activity {
     private SettingsCards.Row fullscreenRow;   // 满屏（#2921）：每款都列，状态见 loadPatches
     private boolean fullscreenBlocked, fullscreenReady;
     private String patchesTitle;
+    private SettingsCards.Row coopRow;
     private CommunityPatches.Table patchesTable;
     // 游戏语言（GameLanguageSettings，同 iOS 按款选）：面板打开时读正中那款支持哪些语言；想要的这款不支持时多一行说明
     private SettingsCards.Row languageRow;
@@ -512,6 +513,15 @@ public final class LibraryActivity extends Activity {
         sections.add(new SettingsCards.Section(getString(R.string.game_group_optimize),
             java.util.List.of(patchesRow, cheatsRow, modsRow)));
 
+        // 合作联机：这款的开关 / 对端 / 房间码 / 昵称（CoopSettings 按款存），起局时库页带进 intent，:game 设 S2A_COOP_*
+        //   分组先收起，openMods 对准某款后再显示（同「资源 Mod」）；点击时按当时的 patchesTitle 取款
+        coopRow = SettingsCards.Row.action(getString(R.string.coop_open), () -> {
+            String titleId = patchesTitle;
+            if (titleId != null) CoopSettings.show(this, titleId);
+        });
+        coopRow.setVisible(false);
+        sections.add(new SettingsCards.Section(getString(R.string.coop_group), java.util.List.of(coopRow)));
+
         volumeRow = SettingsCards.Row.action(getString(R.string.game_volume_row), getString(R.string.game_volume_note), "", () -> {
             String titleId = volumeTitle;
             if (titleId != null) GameVolumeSettings.showLibrary(this, titleId, () -> showVolume(titleId));
@@ -680,6 +690,7 @@ public final class LibraryActivity extends Activity {
             patchesTitle = null;
             patchesTable = null;
             patchesRow.setVisible(false);
+            coopRow.setVisible(false);
             fullscreenRow.setVisible(false);
             languageTitle = null;
             languageRow.setVisible(false);
@@ -691,6 +702,7 @@ public final class LibraryActivity extends Activity {
             return;
         }
         modsGame.setText(R.string.game_settings_meta);
+        coopRow.setVisible(true);
         modsRow.setVisible(true);
         loadPatches(titleId);
         loadLanguages(titleId);

@@ -21,6 +21,7 @@ public final class GameActivity extends MainActivity {
         if (options != null && options.getExtras() != null) intent.putExtras(options.getExtras());
         AndroidLdnSettings.copyToLaunch(context, intent);
         CommunityPatchSettings.copyToLaunch(context, intent, titleId);   // #528 第 13 项：这款的社区补丁选择（没选过不带）
+        CoopSettings.copyToLaunch(context, intent, titleId);                       // 合作联机：开关开着且对端非空才带
         GameLanguageSettings.copyToLaunch(context, intent, titleId);     // 这款的游戏语言（跟随系统不带）
         intent.putExtra(TITLE_EXTRA, titleId);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);

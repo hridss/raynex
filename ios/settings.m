@@ -73,6 +73,7 @@ NSArray *s2a_ios_per_game_keys(void) {
              @"S2AAudioDevice", @"S2AAudioVsSpeakers", @"S2AAudioVsHeadphones",   // 输出设备类型 + 两个虚拟环绕开关（#189 后续，5.1 虚拟环绕第二片，按游戏存）
              @"S2AKeyboardMap",   // 外接键盘键位（ios/keyboard_settings.m，#1869）：按款存，同 Mac 启动器每款一份 input.json
              @"S2AMouseOff",     // 改键页「使用鼠标 / 触控板」关掉（#2072）：按款存，同键位一起设为所有游戏的默认
+             @"S2ACoopEnabled", @"S2ACoopPeer", @"S2ACoopCode", @"S2ACoopName",   // 合作联机按款偏好（U 线）：起局只读本款；旧 App 级键由分层默认兜底
              @"S2AHdrSdrMap"];    // S4「SDR 转 HDR」按款开关（#625 第二阶段 PR-B，评审终稿：只放游戏库每款设置页）：按款存（缺省关 = 字节级回现状，起局只转玩家明确拨过的开 1 / 关 0——不联动 S2A_HDR）
 }
 NSArray<NSString *> *s2a_ios_game_languages(void) {
@@ -576,6 +577,17 @@ void s2a_ios_apply_graphics_settings(NSUserDefaults *defaults) {
         id v = [defaults objectForKey:@"S2ACommunityPatches"];
         NSString *on = [v isKindOfClass:NSArray.class] ? ([(NSArray *)v count] ? [(NSArray *)v componentsJoinedByString:@","] : @"none") : [v isKindOfClass:NSString.class] ? v : nil;
         if (on) { apply_environment("S2A_CPATCH_ON", on); fprintf(stderr, "[S2A 画面设置] S2A_CPATCH_ON=%s（本 App 设置：社区补丁）\n", on.UTF8String); }
+    }
+    // 合作联机（runtime/src/s2a_coop_net.c）：按款开关/对端/房间码/昵称走分层默认（本款 suite → App 级旧键兜底；
+    //   见 s2a_ios_per_game_keys）。开着且对端非空才导出 S2A_COOP_*，空着就交给宿主报一次「未配置」。启动环境显式给的优先
+    NSUserDefaults *coopDefaults = s2a_ios_settings_defaults();
+    if ([coopDefaults boolForKey:@"S2ACoopEnabled"]) {
+        NSString *peer = [coopDefaults stringForKey:@"S2ACoopPeer"];
+        NSString *code = [coopDefaults stringForKey:@"S2ACoopCode"];
+        NSString *name = [coopDefaults stringForKey:@"S2ACoopName"];
+        if (peer.length && !getenv("S2A_COOP_PEER")) { apply_environment("S2A_COOP_PEER", peer); fprintf(stderr, "[S2A 联机] 对端已配置（本 App 设置，地址不打印）\n"); }
+        if (code.length && !getenv("S2A_COOP_CODE")) apply_environment("S2A_COOP_CODE", code);
+        if (name.length && !getenv("S2A_COOP_NAME")) apply_environment("S2A_COOP_NAME", name);
     }
     // 游戏音量（#1186，按游戏存的 S2AGameVolume 0–100；没设过 / 100 不设，输出层整段跳过）→ S2A_AUDIO_VOLUME（runtime/src/game_volume.c）；
     //   局中改走齿轮菜单 S2A_AudioSetVolume，当场生效。启动环境显式给的优先

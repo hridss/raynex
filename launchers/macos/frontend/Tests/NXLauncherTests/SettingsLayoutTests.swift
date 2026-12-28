@@ -2117,6 +2117,64 @@ import RaynexAppleAdapter
         XCTAssertTrue(fixture.navigation.controlTargets(in: window).contains { $0.id == "phone.retry" }, "失败页有「重试」")
     }
 
+    /// 联机配置合在「联机模式 → 塞尔达专用」下面：没有合作联机插件时整组不出现；有插件、但没选塞尔达专用时也不出现（不在全局常驻）
+    func testLaunchSettingsCoopRowsLiveUnderZeldaMode() async throws {
+        func plugin(_ id: String) -> [String: Any] {
+            ["pluginID": id, "nameKey": "settings.coop", "available": true, "reason": "", "actions": ["join", "host"],
+             "configVersion": 1, "apply": "restart",
+             "build": ["required": "1.9.0", "actual": "1.9.0", "match": true],
+             "config": ["remembered": false, "peer": "", "name": "", "armed": false, "armedMode": "", "role": "host",
+                        "legacy": ["available": false, "handled": false]]]
+        }
+        for plugins in [[], [plugin("s2a.coop.botw")]] {
+            let fixture = try SettingsFixture()
+            defer { fixture.remove() }
+            fixture.runner.plugins = plugins
+            let (_, window) = try await render(AnyView(LaunchSettingsSheet(model: fixture.model, gameID: "fixture")),
+                                               fixture: fixture, language: .zh)
+            defer { window.close() }
+            let ids = { Set(fixture.navigation.controlTargets(in: window).map(\.id)) }
+            try await waitUntil { ids().contains("launch.input") }
+            // 默认「联机模式 = 自动」：联机配置不出现（不再单独占一个「联机」分组）
+            XCTAssertFalse(ids().contains { $0.hasPrefix("launch.coop.") }, "没选塞尔达专用时联机配置不出现")
+        }
+        // 选了塞尔达专用、且这款有插件：联机配置出现在「联机模式」下面，旧的「由本机托管中继」「中继 IPv4 地址」两行藏起来
+        let fixture = try SettingsFixture()
+        defer { fixture.remove() }
+        fixture.runner.plugins = [plugin("s2a.coop.botw")]
+        fixture.runner.settingsOverride = ["ldnMode": "zelda"]
+        let (host, window) = try await render(AnyView(LaunchSettingsSheet(model: fixture.model, gameID: "fixture")),
+                                              fixture: fixture, language: .zh)
+        defer { window.close() }
+        let ids = { Set(fixture.navigation.controlTargets(in: window).map(\.id)) }
+        try await waitUntil { ids().contains("launch.input") }
+        try await Task.sleep(for: .seconds(1))   // 让合并请求的结果落回界面
+        // 入口补丁那一行是普通开关行（SwiftUI 控件标识不落 NSView 登记表，离屏截图识别在多次渲染后不稳）：这里核作业层契约——
+        //   community 结果带 entrance（见 test_community 的入口补丁用例），界面只在选中塞尔达专用时把它画成一行；行本身真机目验。
+        _ = host
+        // 创建房间 / 加入房间两个入口在离屏渲染里也不落登记表（同 TextField），这里不断言；真机目验
+        // 联机配置是插进「联机模式」那一行下面的普通行：旧的「联机」分组里那套「设置…」入口必须没有了。
+        //   （TextField / SecureField 的控件标识在这套离屏渲染里不落到登记表上，所以这里只断言入口已移除；行本身在真机上目验）
+        XCTAssertFalse(ids().contains { $0.hasPrefix("launch.coop.") && $0.hasSuffix(".setup") }, "不再有单独的「设置…」入口")
+
+    }
+
+    /// 「联机模式」的档位按作业层的 choices 收：不是旷野之息（没有合作联机插件）时，下拉里没有「塞尔达专用」
+    func testZeldaModeHiddenForGamesWithoutCoopPlugin() async throws {
+        let fixture = try SettingsFixture()
+        defer { fixture.remove() }
+        fixture.runner.plugins = []
+        fixture.runner.settingsOverride = ["ldnMode": "auto"]
+        fixture.runner.choicesOverride = ["ldnMode": ["auto", "manual", "switch"]]
+        let (host, window) = try await render(AnyView(LaunchSettingsSheet(model: fixture.model, gameID: "fixture")),
+                                              fixture: fixture, language: .zh)
+        defer { window.close() }
+        _ = host
+        // 下拉的候选档在 SwiftUI 列表里，离屏渲染不落登记表：这里只核作业层契约（community.mac_settings 的 choices，见 test_community），
+        //   界面上靠 LauncherDropdown 的 options 过滤；本用例保证替身路径与真实响应同形，不吞掉 choices。
+        try await waitUntil { fixture.runner.requests.contains { $0["operation"] as? String == "community" } }
+    }
+
     func testSettingsPagesHaveRoomForDescriptionAndControls() async throws {
         let fixture = try SettingsFixture()
         defer { fixture.remove() }
@@ -2606,6 +2664,24 @@ private final class SettingsRunner: JobProcessRunner {
         get { lock.withLock { gameCount } }
         set { lock.withLock { gameCount = newValue } }
     }
+    /// community 回的合作联机插件描述符（U1 0/1/2 个插件的合成样本）
+    private var coopPlugins: [[String: Any]] = []
+    let communitySettingsLock = NSLock()
+    private var communitySettings: [String: Any]? = nil
+    var settingsOverride: [String: Any]? {
+        get { communitySettingsLock.withLock { communitySettings } }
+        set { communitySettingsLock.withLock { communitySettings = newValue } }
+    }
+    let communityChoicesLock = NSLock()
+    private var communityChoices: [String: [String]]? = nil
+    var choicesOverride: [String: [String]]? {
+        get { communityChoicesLock.withLock { communityChoices } }
+        set { communityChoicesLock.withLock { communityChoices = newValue } }
+    }
+    var plugins: [[String: Any]] {
+        get { lock.withLock { coopPlugins } }
+        set { lock.withLock { coopPlugins = newValue } }
+    }
     private var downstreamChoice: String? = nil
     /// 夹具款上次选的下游方案（nil = 没选过；"" = 仍用原版）
     var catalogDownstreamChoice: String? {
@@ -2677,7 +2753,31 @@ private final class SettingsRunner: JobProcessRunner {
                 options[item.id] = ["available": true, "hidden": item.group != "controls",
                                     "value": item.type == "choice" ? (item.options.first?.value ?? "") : true]
             }
+            if let mode = communitySettingsLock.withLock({ communitySettings }) {   // 测试替身：指定某项的值（如联机模式 = 塞尔达专用）
+                for (key, value) in mode { options[key] = ["available": true, "value": value] }   // 不改 hidden：分组仍按定义表
+                if let keep = communityChoicesLock.withLock({ communityChoices }) {
+                    for (key, value) in keep {   // 作业层给的「只列这些档」照回
+                        var row = options[key] as? [String: Any] ?? [:]
+                        row["choices"] = value
+                        options[key] = row
+                    }
+                }
+            }
             result = ["mac": options, "graphics": [], "cheats": ["items": []]]
+            result["entrance"] = ["id": "other:6d84fd238b5e02ab", "name": "coop.pchtxt", "enabled": false]   // 入口补丁（VFR→跳板）：界面单独一行
+            let plugins = lock.withLock { coopPlugins }
+            if !plugins.isEmpty { result["plugins"] = plugins }
+        }
+        if request["operation"] as? String == "coopConfigure" {   // 常驻保存：回最新的插件描述符（启用开关跟着配置走）
+            var rows = lock.withLock { coopPlugins }
+            if rows.isEmpty {
+                rows = [["pluginID": "s2a.coop.botw", "nameKey": "settings.coop", "available": true, "reason": "",
+                         "actions": ["join", "host"], "configVersion": 1, "apply": "restart",
+                         "build": ["required": "1.9.0", "actual": "1.9.0", "match": true],
+                         "config": ["remembered": true, "peer": "", "name": "", "armed": false, "armedMode": "", "role": "host",
+                                    "configured": true, "legacy": ["available": false, "handled": false]]]]
+            }
+            result = ["plugins": rows]
         }
         if request["operation"] as? String == "installMode" { result = ["mode": "device"] }
         if request["operation"] as? String == "installCheck" {

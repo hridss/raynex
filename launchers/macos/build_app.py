@@ -245,7 +245,8 @@ def main():
     else:
         print("🟡 没设 S2A_RELEASE_PATCHES：本版启动器不带补丁库")
     # 社区补丁与金手指本地库（11-13 维护者：随启动器装在本地、云端兜底）：完整快照放 Resources/CommunityPatches/patches-v3.tar（v2 发版时转成分块 xz，11-16 瘦身），
-    #   出包时 pack/jobs/patches.py 本地优先、按云端清单增量。来源 S2A_PATCH_SNAPSHOT（本机文件）> 下载站；取不到不挡打包（出包时照样向云端要）
+    #   出包时 pack/jobs/patches.py 本地优先、按云端清单增量。来源 S2A_PATCH_V3（转好的 v3）> S2A_PATCH_SNAPSHOT（v2 本机文件）> 下载站
+    #   （下载 30 秒上限：代理挂住时不再让整个出包卡在网络上）；取不到不挡打包（出包时照样向云端要）
     sys.path.insert(0, str(ROOT / "tools")); import patch_pack
     why = patch_pack.stage_snapshot(str(resources / "CommunityPatches"))
     print("社区补丁快照：" + ("已放进 Resources/CommunityPatches" if not why else f"🟡 {why}，本版启动器不带本地补丁库"))
@@ -293,7 +294,11 @@ def main():
         or versions.get("rewriter") != rewriter.source_digest()
         or any(versions.get(name) != version for name, version in expected.items())
         or any(not (runtime / "bin" / name).is_file() for _, name in TOOLS)
-    ):  # 工具表加了新命令（10-26 bash / spirv-cross / glslangValidator）旧运行环境也要重打
+    ):
+        print("Runtime 需要重建：schema", versions.get("runtimeSchema"), "deps", versions.get("runtimeDeps") == runtime_deps_fingerprint(),
+              "rewriter", versions.get("rewriter") == rewriter.source_digest(),
+              "缺版本", [n for n, v in expected.items() if versions.get(n) != v][:4],
+              "缺工具", [n for _, n in TOOLS if not (runtime / "bin" / n).is_file()][:4], file=sys.stderr, flush=True)  # 工具表加了新命令（10-26 bash / spirv-cross / glslangValidator）旧运行环境也要重打
         subprocess.run(
             [os.sys.executable, str(ROOT / "launchers/macos/bundle_runtime.py")],
             env=env,

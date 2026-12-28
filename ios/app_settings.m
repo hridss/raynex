@@ -101,6 +101,7 @@ static UILabel *textLabel(UIFontTextStyle style) {
     if (g == 6) return S2AL(@"play.group");
     if (g == 7) return S2AL(@"settings.group.language");
     if (g == 11) return S2AL(@"mods.group");
+    if (g == 12) return S2AL(@"coop.group");
     return g == 2 ? nil : S2AL(@"cpatch.group.gfx");   // 2：开发者页，标题在导航栏
 }
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
@@ -114,6 +115,7 @@ static UILabel *textLabel(UIFontTextStyle style) {
         case 0: return S2AL(@"settings.footer.graphics");
         case 10: return nil;
         case 11: return S2AL(@"mods.group.footer");
+        case 12: return S2AL(@"coop.footer");
         default: return S2AL(@"settings.footer.dev");   // 2：开发者页
     }
 }
@@ -205,8 +207,8 @@ static UILabel *textLabel(UIFontTextStyle style) {
     //   宽屏（安全区宽 ≥ 900 点、不是辅助功能大字号）分两栏（#1160，同 0.3.9 自适应）：左 屏幕 / 画面，右 S 级优化 / 语言 / 开发与诊断入口；
     //   iPhone 横屏扣掉安全区不到 900 点，仍单栏
     BOOL wide = self.view.safeAreaLayoutGuide.layoutFrame.size.width >= 900 && !UIContentSizeCategoryIsAccessibilityCategory(self.traitCollection.preferredContentSizeCategory);
-    NSArray *groups = wide ? @[@6, @0] : @[@6, @0, @8, @11, @7, @10];
-    NSArray *right = wide ? @[@8, @11, @7, @10] : @[];   // 11：资源 Mod（下次进游戏生效，属低频、要重启的一类）
+    NSArray *groups = wide ? @[@6, @0] : @[@6, @0, @8, @11, @12, @7, @10];
+    NSArray *right = wide ? @[@8, @11, @12, @7, @10] : @[];   // 11：资源 Mod（下次进游戏生效，属低频、要重启的一类）；12：合作联机
     _maxWidth.constant = wide ? 1240 : 620;
     if (![_left.groups isEqual:groups] || ![_right.groups isEqual:right]) {
         _left.groups = groups; _right.groups = right; _right.view.hidden = !wide;
@@ -489,6 +491,7 @@ static NSString *recommended_note(NSString *key, NSString *note) {
     if (group == 2) return 4;   // 开发者页：诊断局 / 触屏诊断 / S2Arm 浮层 / Metal 浮层
     if (group == 10) return 1;   // 主页面末尾「开发与诊断」入口（#1160）
     if (group == 11) return 1;   // 资源 Mod 入口（vpad_mods.m）
+    if (group == 12) return 4;   // 合作联机：开关 / 对端 / 房间码 / 昵称
     return group == 0 ? (NSInteger)[self graphicsRows].count : 0;
 }
 // 画面组的行（11-13 维护者撤掉我方 60 帧与通用满屏，只用社区补丁）：画质四项 → 满屏（这款有宽屏补丁才列）→ 帧率（有帧率补丁才列）→ 运行模式；
@@ -573,6 +576,22 @@ static NSString *recommended_note(NSString *key, NSString *note) {
         cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator; cell.accessibilityIdentifier = @"settings.mods";
         return cell;
     }
+    if (group == 12) {   // 合作联机（App 级：NSUserDefaults.standardUserDefaults）：开关 + 对端 / 房间码 / 昵称，点开改
+        if (row == 0) return [self appToggle:@"S2ACoopEnabled" title:S2AL(@"coop.enabled") note:S2AL(@"coop.enabled.note")];
+        NSArray<NSString *> *keys = @[@"", @"S2ACoopPeer", @"S2ACoopCode", @"S2ACoopName"];
+        NSArray<NSString *> *titles = @[@"", S2AL(@"coop.peer"), S2AL(@"coop.code"), S2AL(@"coop.name")];
+        NSArray<NSString *> *places = @[@"", S2AL(@"coop.peer.placeholder"), S2AL(@"coop.code.placeholder"), S2AL(@"coop.name.placeholder")];
+        UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleValue1 reuseIdentifier:nil];
+        cell.textLabel.text = titles[row]; cell.textLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleBody];
+        cell.textLabel.adjustsFontForContentSizeCategory = YES;
+        NSString *v = [NSUserDefaults.standardUserDefaults stringForKey:keys[row]];
+        cell.detailTextLabel.text = v.length ? v : places[row];
+        cell.detailTextLabel.textColor = v.length ? UIColor.secondaryLabelColor : UIColor.tertiaryLabelColor;
+        cell.detailTextLabel.adjustsFontForContentSizeCategory = YES;
+        cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
+        cell.accessibilityIdentifier = [@"settings.coop." stringByAppendingFormat:@"%ld", (long)row];
+        return cell;
+    }
     if (group == 8) {   // S 级优化：社区补丁 → 补丁页；金手指 → 金手指页（都推进本设置的导航里）
         BOOL patches = _patchGroups.count > 0 && row == 0;
         UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleValue1 reuseIdentifier:nil];
@@ -633,6 +652,29 @@ static NSString *recommended_note(NSString *key, NSString *note) {
 }
 - (void)selectGroup:(NSInteger)group row:(NSInteger)row {
     if (group == 10) { [self openDeveloper]; return; }
+    if (group == 12 && row >= 1) {   // 对端 / 房间码 / 昵称：弹窗输入，存 App 级键（起局时 settings.m 导出 S2A_COOP_*）
+        NSArray<NSString *> *keys = @[@"", @"S2ACoopPeer", @"S2ACoopCode", @"S2ACoopName"];
+        NSArray<NSString *> *titles = @[@"", S2AL(@"coop.peer"), S2AL(@"coop.code"), S2AL(@"coop.name")];
+        NSArray<NSString *> *places = @[@"", S2AL(@"coop.peer.placeholder"), S2AL(@"coop.code.placeholder"), S2AL(@"coop.name.placeholder")];
+        NSString *key = keys[row];
+        NSUserDefaults *d = NSUserDefaults.standardUserDefaults;
+        UIAlertController *alert = [UIAlertController alertControllerWithTitle:titles[row] message:nil preferredStyle:UIAlertControllerStyleAlert];
+        [alert addTextFieldWithConfigurationHandler:^(UITextField *field) {
+            field.text = [d stringForKey:key] ?: @""; field.placeholder = places[row];
+            field.autocapitalizationType = UITextAutocapitalizationTypeNone;
+            field.autocorrectionType = UITextAutocorrectionTypeNo;
+            field.accessibilityIdentifier = [@"settings." stringByAppendingString:key];
+        }];
+        __weak S2ASettingsController *weakSelf = self;
+        [alert addAction:[UIAlertAction actionWithTitle:S2AL(@"common.cancel") style:UIAlertActionStyleCancel handler:nil]];
+        [alert addAction:[UIAlertAction actionWithTitle:S2AL(@"coop.save") style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+            NSString *text = [alert.textFields.firstObject.text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+            if (text.length) [d setObject:text forKey:key]; else [d removeObjectForKey:key];
+            [weakSelf refresh];
+        }]];
+        [self.navigationController.topViewController presentViewController:alert animated:!UIAccessibilityIsReduceMotionEnabled() completion:nil];
+        return;
+    }
     if (group == 11) {
         UIViewController *mods = s2a_mods_controller();
         NSMutableArray *bar = [NSMutableArray array];   // 右上：设置页自己的关闭键 + mod 页的「导入文件夹」（同金手指页）

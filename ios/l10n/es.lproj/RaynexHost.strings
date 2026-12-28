@@ -57,6 +57,17 @@
 "common.listSeparator" = ", ";
 "common.ok" = "Entendido";
 "common.settings" = "Ajustes";
+"coop.group" = "Cooperativo";
+"coop.footer" = "Juega con alguien que tenga Savage Wind Co-op 0.7.7 en otra máquina. Se aplica la próxima vez que inicies el juego.";
+"coop.enabled" = "Cooperativo";
+"coop.enabled.note" = "Actívalo para entrar en la sala. La otra máquina debe tener Savage Wind Co-op 0.7.7 (protocolo 129).";
+"coop.peer" = "Dirección del otro jugador";
+"coop.peer.placeholder" = "p. ej. 192.168.1.20:47000";
+"coop.code" = "Código de sala";
+"coop.code.placeholder" = "Código de sala";
+"coop.name" = "Apodo";
+"coop.name.placeholder" = "Nombre que verá el otro jugador";
+"coop.save" = "Guardar";
 "cpatch.footer" = "Los cambios se aplican la próxima vez que inicies el juego.";
 "cpatch.footer.fps" = "Los elementos marcados como «Sigue velocidad de fotogramas» se activan y desactivan junto con el interruptor de velocidad de fotogramas en Ajustes. Los cambios se aplican la próxima vez que inicies el juego.";
 "cpatch.group.fps" = "Velocidad de fotogramas";
