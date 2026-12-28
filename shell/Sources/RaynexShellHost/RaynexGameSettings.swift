@@ -20,6 +20,8 @@ public enum RaynexGameSettings {
     public static let splitScreen = "splitScreen", screenOrientation = "screenOrientation"
     /// 输出设备类型 + 两个虚拟环绕开关（#189 后续，5.1 虚拟环绕第二片；定义表 game_settings.v1.json 的同 id 项，本文件不另写文案与缺省）
     public static let audioDevice = "audioDevice", vsSpeakers = "vsSpeakers", vsHeadphones = "vsHeadphones"
+    /// 合作联机（U 线）：按款开关/地址/房间码/昵称，host 侧 ios/game_options.m 读写同一份 S2AGame.<号> 偏好。
+    public static let coopEnabled = "coop.enabled", coopPeer = "coop.peer", coopCode = "coop.code", coopName = "coop.name"
     /// S4「SDR 转 HDR」（#625 第二阶段 PR-B 评审终稿；定义表 game_settings.v1.json 的同 id 项，iOS 独有、只放每款游戏的设置页——Mac v1 只有环境开关 S2A_HDR_SDR_MAP）
     public static let hdrSdrMap = "hdrSdrMap"
 
@@ -42,9 +44,12 @@ public enum RaynexGameSettings {
         ///   两个开关各存各的、只在对应类型下生效（驱动侧判），没拨过按关。宿主没给 = nil，这三行不出
         public struct Audio: Equatable, Sendable { public var device: String; public var vsSpeakers: Bool; public var vsHeadphones: Bool }
         public var audio: Audio? = nil
+        /// 合作联机（U 线）：按款开关与连接信息；code 只用于本机起局，不写日志。
+        public struct Coop: Equatable, Sendable { public var on: Bool; public var peer: String; public var code: String; public var name: String }
+        public var coop: Coop? = nil
         /// S4「SDR 转 HDR」（#625 第二阶段 PR-B 评审终稿；按款存 S2AHdrSdrMap，宿主 ios/game_options.m 给标题与说明——值照宿主给的）。宿主没给 = nil，不出这一行
         public var hdrSdrMap: Switch? = nil
-        public init(fps: Switch, fullscreen: Switch, patches: [Item] = [], cheats: [Item] = [], audio: Audio? = nil, hdrSdrMap: Switch? = nil) { self.fps = fps; self.fullscreen = fullscreen; self.patches = patches; self.cheats = cheats; self.audio = audio; self.hdrSdrMap = hdrSdrMap }
+        public init(fps: Switch, fullscreen: Switch, patches: [Item] = [], cheats: [Item] = [], audio: Audio? = nil, hdrSdrMap: Switch? = nil, coop: Coop? = nil) { self.fps = fps; self.fullscreen = fullscreen; self.patches = patches; self.cheats = cheats; self.audio = audio; self.hdrSdrMap = hdrSdrMap; self.coop = coop }
         static func parse(_ json: String) -> Options? {
             guard let o = try? JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any] else { return nil }
             func sw(_ v: Any?) -> Switch {
@@ -66,7 +71,11 @@ public enum RaynexGameSettings {
                 let device = (a["device"] as? String).flatMap { ["auto", "builtin", "headphones", "external"].contains($0) ? $0 : nil } ?? "auto"
                 out.audio = Audio(device: device, vsSpeakers: (a["vsSpeakers"] as? Bool) ?? false, vsHeadphones: (a["vsHeadphones"] as? Bool) ?? false)
             }
-            if let h = o["hdrSdrMap"] as? [String: Any] { out.hdrSdrMap = sw(h) }   // S4「SDR 转 HDR」（#625 第二阶段 PR-B 评审终稿）：宿主按款给的布尔行
+            if let h = o["hdrSdrMap"] as? [String: Any] { out.hdrSdrMap = sw(h) }
+            if let c = o["coop"] as? [String: Any] {
+                out.coop = Coop(on: c["on"] as? Bool ?? false, peer: c["peer"] as? String ?? "",
+                                code: c["code"] as? String ?? "", name: c["name"] as? String ?? "")
+            }   // S4「SDR 转 HDR」（#625 第二阶段 PR-B 评审终稿）：宿主按款给的布尔行
             return out
         }
     }
@@ -77,9 +86,11 @@ public enum RaynexGameSettings {
         public var app: UserDefaults
         public var options: (String) -> Options?
         public var setOption: (String, String, String, Bool) -> Bool
+        public var textSet: (String, String, String) -> Bool
         public init(game: @escaping (String) -> UserDefaults?, app: UserDefaults,
-                    options: @escaping (String) -> Options? = { _ in nil }, setOption: @escaping (String, String, String, Bool) -> Bool = { _, _, _, _ in false }) {
-            self.game = game; self.app = app; self.options = options; self.setOption = setOption
+                    options: @escaping (String) -> Options? = { _ in nil }, setOption: @escaping (String, String, String, Bool) -> Bool = { _, _, _, _ in false },
+                    textSet: @escaping (String, String, String) -> Bool = { _, _, _ in false }) {
+            self.game = game; self.app = app; self.options = options; self.setOption = setOption; self.textSet = textSet
         }
         public static var live: Stores {
             Stores(game: { UserDefaults(suiteName: "S2AGame." + $0) }, app: .standard,
@@ -87,7 +98,8 @@ public enum RaynexGameSettings {
                        guard let p = id.withCString({ s2a_shell_game_options_json($0) }) else { return nil }
                        defer { free(p) }
                        return Options.parse(String(cString: p)) },
-                   setOption: { id, kind, key, on in id.withCString { i in kind.withCString { k in key.withCString { s2a_shell_game_option_set(i, k, $0, on ? 1 : 0) } } } == 1 })
+                   setOption: { id, kind, key, on in id.withCString { i in kind.withCString { k in key.withCString { s2a_shell_game_option_set(i, k, $0, on ? 1 : 0) } } } == 1 },
+                   textSet: { id, kind, value in id.withCString { i in kind.withCString { k in value.withCString { s2a_shell_game_text_set(i, k, $0) } } } == 1 })
         }
     }
 
@@ -153,6 +165,16 @@ public enum RaynexGameSettings {
             if let h = o.hdrSdrMap { picture.append(toggle(hdrSdrMap, h.title.isEmpty ? "SDR to HDR" : h.title, h)) }
         }
         if !picture.isEmpty { out.append(SettingSection(id: "s2a.picture", title: "Picture", rows: picture)) }
+        if let c = o?.coop {
+            var rows: [SettingRow] = [
+                SettingRow(id: coopEnabled, label: "Co-op", note: "Join this game's co-op room on the next launch", kind: .toggle(on: "on", off: "off"), value: c.on ? "on" : "off"),
+                SettingRow(id: coopPeer, label: "Peer address", note: "Host address, for example 192.168.1.20:47000", kind: .text(placeholder: "192.168.1.20:47000", secure: false), value: c.peer),
+                SettingRow(id: coopCode, label: "Room code", note: "Used for the next launch only; not written to logs", kind: .text(placeholder: "Room code", secure: true), value: c.code),
+                SettingRow(id: coopName, label: "Name", note: "Your name in this game's room", kind: .text(placeholder: "Name", secure: false), value: c.name),
+            ]
+            rows.removeAll { $0.id.isEmpty }
+            out.append(SettingSection(id: "s2a.coop", title: "Co-op", rows: rows))
+        }
         if let o {
             if !o.patches.isEmpty {
                 out.append(SettingSection(id: "s2a.patches", title: "Community patches", rows: o.patches.map {
@@ -218,6 +240,8 @@ public enum RaynexGameSettings {
         case splitScreen: if ["auto", "on", "off"].contains(value) { stores.app.set(value, forKey: splitScreen); stores.app.removeObject(forKey: "S2ASplitScreen") }
         case screenOrientation: if ["auto", "landscape", "portrait"].contains(value) { stores.app.set(value, forKey: screenOrientation); stores.app.removeObject(forKey: "S2AScreenOrientation") }
         case fps60: _ = stores.setOption(id, "fps", "", value == "on")
+        case coopEnabled: _ = stores.setOption(id, "coop", "", value == "on")
+        case coopPeer, coopCode, coopName: _ = stores.textSet(id, setting, value)
         case fpsPick: _ = stores.setOption(id, "fpspick", value, true)
         case volume: if Int(value) != nil { _ = stores.setOption(id, "volume", value, true) }
         case audioDevice: _ = stores.setOption(id, "audiodevice", value, true)   // "auto" = 未选择（宿主删掉这款的值）

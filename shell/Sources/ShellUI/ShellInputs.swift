@@ -149,6 +149,8 @@ public enum SettingKind: Equatable, Sendable {
     case toggle(on: String, off: String)
     case choice([SettingOption])
     case range(min: Double, max: Double, step: Double, unit: String)
+    /// U 线：按款联机地址 / 房间码 / 昵称等文本行；secure = 房间码等不在屏幕上明文显示。
+    case text(placeholder: String, secure: Bool)
 }
 
 public struct SettingRow: Identifiable, Equatable, Sendable {

@@ -83,16 +83,17 @@ r4=$($PY - "$H" <<'EOF'
 import struct, sys; sys.path.insert(0, sys.argv[1] + '/pack'); import cpatch
 im = bytearray(0x2000); struct.pack_into('<II', im, 0x100, 0xd65f03c0, 0xd65f03c0)
 cave = [0xa9bf53f3, 0x90000013, 0xbd442260, 0x34000040, 0xd503201f, 0xa8c153f3, 0x17fffb3b, 0, 0x3f800000]
-def run(ws, entry):
+def run(ws, entry, ext=()):
     data = {}
     for i, w in enumerate(ws):
         for k, v in enumerate(struct.pack('<I', w)): data[0x1400 + 4 * i + k] = v
-    return cpatch.caves(bytes(im), 0x200, {0x100: bytearray(struct.pack('<I', entry))}, data)
+    return cpatch.caves(bytes(im), 0x200, {0x100: bytearray(struct.pack('<I', entry))}, data, ext)
 got, why = run(cave, 0x140004c0)
 ok1 = not why and sorted(got) == list(range(0x1400, 0x141c, 4)) and got[0x1418] == 0x17fffb3b
 _, why2 = run(cave, 0x14000700)   # 0x100 处 b 0x1d00：那里不是补丁写的
+_, why2x = run(cave, 0x14000700, {0x1d00})   # host_targets 列声明 0x1d00 是宿主跳板：不算代码洞
 _, why3 = run(cave[:4] + [0xd4000001] + cave[5:], 0x140004c0)   # 0x1410 svc #0
-print('OK' if ok1 and '走出了补丁写入范围' in why2 and 'svc' in why3 else f'不对：{sorted(hex(o) for o in got)} {why!r} | {why2!r} | {why3!r}')
+print('OK' if ok1 and '走出了补丁写入范围' in why2 and not why2x and 'svc' in why3 else f'不对：{sorted(hex(o) for o in got)} {why!r} | {why2!r} | {why2x!r} | {why3!r}')
 EOF
 )
 ck "④ 出包端认洞（${r4}）" '[ "$r4" = OK ]'

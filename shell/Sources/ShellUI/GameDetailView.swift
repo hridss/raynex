@@ -226,6 +226,19 @@ struct SettingControl: View, Equatable {
                 case .list:
                     valueRow(options)
                 }
+            case .text(let placeholder, let secure):
+                VStack(alignment: .leading, spacing: 8) {
+                    label
+                    let binding = Binding(get: { row.value }, set: { change($0) })
+                    Group {
+                        if secure { SecureField(placeholder, text: binding) }
+                        else { TextField(placeholder, text: binding) }
+                    }
+                    .textFieldStyle(.roundedBorder)
+                    .autocorrectionDisabled()
+                    .submitLabel(.done)
+                    .accessibilityLabel(row.label)
+                }
             case .range(let min, let max, let step, let unit):
                 HStack(alignment: .firstTextBaseline) {
                     label

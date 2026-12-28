@@ -100,6 +100,8 @@ int s2a_shell_vpad_set_hold_lock(const char *game_id, int enabled);
 char *s2a_shell_game_options_json(const char *game_id);
 // kind = "fps" / "fullscreen" / "patch" / "cheat"，key = 补丁编号 / 「文件名/条目名」（前两种不看），返回 1 存成 / 0 没存成
 int s2a_shell_game_option_set(const char *game_id, const char *kind, const char *key, int on);
+/// 文本设置（按款联机地址/房间码/昵称）：kind = "coop.peer" / "coop.code" / "coop.name"，value 为完整文本；返回 1 成功。
+int s2a_shell_game_text_set(const char *game_id, const char *kind, const char *value);
 
 // iCloud 存档同步（新功能线 11-09；方案见 launchers/shared/SaveSync）：
 //   s2a_shell_save_context：本款存档作业的公共字段 {"game":<存档身份>,"dataRoot":…,"workRoot":…}，malloc 出的 UTF-8、调用方 free；

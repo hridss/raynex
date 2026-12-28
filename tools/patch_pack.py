@@ -259,16 +259,33 @@ def check_v3(path):
 
 def stage_snapshot(dest_dir, url='https://dl.s2arm.com/patches/v2/' + SNAPSHOT):
     """启动器打包（launchers/macos/build_app.py、launchers/windows/bundle_win.py）：快照放进 <资源>/CommunityPatches/。
-    来源 S2A_PATCH_SNAPSHOT（本机文件）> 下载站；核过自洽才放。取不到 / 不自洽 → 不放、回原因（出包时照样向下载站要，只是离线没有本地库）"""
+    来源 S2A_PATCH_V3（已经是转好的 v3，直接核 v3 自洽后放）> S2A_PATCH_SNAPSHOT（v2，本机文件）> 下载站；核过自洽才放。
+    取不到 / 不自洽 → 不放、回原因（出包时照样向下载站要，只是离线没有本地库）。
+    下载站取不到（离线打包机 / 代理挂住）时带 30 秒上限，不再让整个出包卡在网络上。"""
     import urllib.request
     os.makedirs(dest_dir, exist_ok=True)
+    v3_given = os.environ.get('S2A_PATCH_V3')
+    if v3_given:
+        dest3 = os.path.join(dest_dir, 'patches-v3.tar')
+        try:
+            data = open(v3_given, 'rb').read()
+        except OSError as e:
+            return f'取不到 v3 快照（{type(e).__name__}）'
+        with open(dest3 + '.tmp', 'wb') as f:
+            f.write(data)
+        index3, why3 = check_v3(dest3 + '.tmp')
+        if index3 is None:
+            os.remove(dest3 + '.tmp')
+            return f'v3 快照不自洽：{why3}'
+        os.replace(dest3 + '.tmp', dest3)
+        return None
     dest = os.path.join(dest_dir, 'patches-v2.tar')
     src = os.environ.get('S2A_PATCH_SNAPSHOT')
     try:
         if src:
             data = open(src, 'rb').read()
         else:
-            with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'S2Arm-build'}), timeout=60) as r:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'S2Arm-build'}), timeout=30) as r:
                 data = r.read()
     except OSError as e:
         return f'取不到快照（{type(e).__name__}）'

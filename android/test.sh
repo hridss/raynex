@@ -219,7 +219,8 @@ s2a_gate_step java -cp "$out/java" com.hrids.android.ThreadedRendererConfigTest
 s2a_gate_step mkdir -p "$out/host-keyboard"
 s2a_gate_step javac -encoding UTF-8 -d "$out/host-keyboard" \
     "$android_dir"/tests/host_keyboard_stubs/android/{app,os,text,view,widget,util}/*.java \
-    "$android_dir"/tests/host_keyboard_stubs/org/{json,s2arm/android}/*.java \
+    "$android_dir"/tests/host_keyboard_stubs/org/json/*.java \
+    "$android_dir"/tests/host_keyboard_stubs/com/hrids/android/*.java \
     "$android_dir/app/src/main/java/com/hrids/android/HostKeyboard.java" \
     "$android_dir/app/src/main/java/com/hrids/android/LegacyTextInput.java" \
     "$android_dir/tests/HostKeyboardLifecycleTest.java" \
