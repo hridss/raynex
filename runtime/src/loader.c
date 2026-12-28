@@ -171,7 +171,8 @@ const char *s2a_cheats_dir(void) {
     if (e && *e) snprintf(d, sizeof d, "%s", e); else s2a_docs_path(d, sizeof d, "cheats");
     return d;
 }
-uint64_t s2a_main_base(void) { return g_nmod ? (uint64_t)(uintptr_t)g_mod[0].base : 0; }   // 主程序（Horizon 序第一个模块）装载基址：金手指 Atmosphere「main」区（services Cheats.cs）
+uint64_t s2a_main_base(void) { return g_nmod ? (uint64_t)(uintptr_t)g_mod[0].base : 0; }
+uint64_t s2a_main_size(void) { return g_nmod ? g_mod[0].size : 0; }   // 主程序模块映像大小（B1 站点结构核对用：跳板 / 临时页必须落在这段里）   // 主程序（Horizon 序第一个模块）装载基址：金手指 Atmosphere「main」区（services Cheats.cs）
 // 金手指 Atmosphere「main」区偏移 → 真实地址（services Cheats.cs）：Horizon 把起局模块按 main → subsdk0..N → sdk 首尾相接装（各自映像尾 4 KB 对齐），
 //   金手指作者照这个排布写偏移，超出 main 的落进后面的模块（11-13 实测：一款的帧率金手指写 main+0x24191F4 = sdk 里的变量）；我们的模块按 2 MB 对齐各自摆放，
 //   直接加 main 基址会写到别的模块的别处。映像尾取各模块 MOD0 的 bss 结尾（与 NSO 头算的映像尾 4 KB 取整后一致，11-13 量 20 款 50 个模块全同）。
@@ -795,6 +796,15 @@ int s2a_loader_span_images(const char *path, char *why, size_t whyn) {
 #endif
 }
 #define MOD_ALIGN (2ull << 20)
+// 显式申请的 Mod 在模块段首占一个对齐槽。构造期占窗、布局和装载用同一份跨度，
+// 不借用 PROT_NONE 的尾部页（它们可能已经分给线程栈或服务层）。
+static uint64_t mod_workspace_span(void) {
+#if TARGET_OS_OSX
+    const char *path = getenv("S2A_MOD_PATH");
+    if (path && *path && getenv("S2A_MOD_PRESEAL")) return MOD_ALIGN;
+#endif
+    return 0;
+}
 static uint64_t mod_footprint(const char *dir, const char *name) {
     char path[1100]; struct loader_text text; FILE *f = NULL;
     if (!nrot_text(dir, name, 0, &text, path, sizeof path)) {
@@ -845,8 +855,11 @@ uint64_t s2a_module_span(const char *dir) {   // 模块目录里全部 <名>.fix
         char p[1100]; struct stat st; snprintf(p, sizeof p, "%s/%s.fixups.tsv", dir, nt->e[i].name);
         if (stat(p, &st)) t += mod_footprint(dir, nt->e[i].name);
     }
-    return t;
+    return t ? t + mod_workspace_span() : 0;
 }
+#if TARGET_OS_OSX
+static uint64_t g_mod_workspace;
+#endif
 static uint64_t g_modcur;   // 下一个模块的落点（窗口里模块段的游标）；0 = 没有窗口（S2A_VAWIN_NORESERVE 诊断），照旧由系统挑地址
 static uint64_t g_slot_at;  // 非 0：下一次 mod_slot 原地复用这个落点（nn::ro 卸了再装同一个 NRO：映回上次的地址，不再从游标切）
 // 模块落点：窗口里有模块段就从游标切一块（2 MB 对齐），否则 0（调用方用 ANYWHERE）
@@ -1031,6 +1044,22 @@ static void seal_rx(module_t *m, void *a, size_t n, const char *what) {
     kern_return_t kr = vm_protect(mach_task_self(), (vm_address_t)a, n, TRUE, VM_PROT_READ | VM_PROT_EXECUTE);
     if (kr != KERN_SUCCESS) die("%s 压 %s 最高权限失败：%d", m->name, what, kr);
 }
+static void install_startup_mod(module_t *m) {
+#if TARGET_OS_OSX
+    if (!g_mod_workspace || m != &g_mod[0] || strcmp(m->name, "main")) return;
+    const size_t size = 2 * 0x4000;
+    uint64_t addr = g_mod_workspace;
+    g_mod_workspace = 0;
+    // 工作区完整落在窗口内，由窗口统一回收，不复用主程序的 boot_map 槽。
+    void *p = mmap((void *)addr, size, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON | MAP_FIXED, -1, 0);
+    if (p == MAP_FAILED) { LOG("Mod 工作区映射失败，errno=%d", errno); return; }
+    extern void s2a_mod_host_preseal(uint64_t, uint64_t, uint64_t, uint64_t, uint64_t) __attribute__((weak_import));
+    if (s2a_mod_host_preseal) s2a_mod_host_preseal((uintptr_t)m->base, m->size, m->text_end, addr, size);
+#else
+    (void)m;
+#endif
+}
+
 static void map_image(module_t *m, const char *dir) {
     char path[1024]; snprintf(path, sizeof path, "%s/%s.patched.bin", dir, m->name);
     size_t sz; uint8_t *raw = slurp(path, &sz);
@@ -1051,6 +1080,7 @@ static void map_image(module_t *m, const char *dir) {
         if (l2) memcpy(m->base + m->patch2_off, raw + sz - l2, l2);
         free(raw); g_boot_raw = NULL;
         install_key_page(m);
+        install_startup_mod(m);
         seal_rx(m, m->base, (m->text_end + 0x3FFF) & ~0x3FFFull, "text"); if (m->patch_len) seal_rx(m, a, m->patch_len, "patch");
         if (pre > m->patch_len && mprotect(a + m->patch_len, pre - m->patch_len, PROT_NONE)) die("%s mprotect gap", m->name);
         if (m->patch2_off > 0) {
@@ -1073,6 +1103,7 @@ static void map_image(module_t *m, const char *dir) {
     uint8_t *a = a0 + pre;
     m->base = a + lb;
     memcpy(m->base, raw, sz - l2); if (l2) memcpy(a0, raw + sz - l2, l2); free(raw); g_boot_raw = NULL; install_key_page(m);
+    install_startup_mod(m);
     seal_rx(m, a, ((m->text_end + lb + 0x3FFF) & ~0x3FFFull), "text");   // [base − lb, 宿主页网格上的 text 末)：text 与（共页的）ro，只读可执行
     uint64_t po = (((uint64_t)m->patch_off + lb) & ~0x3FFFull) - lb;
     seal_rx(m, m->base + po, m->size - po, "patch");
@@ -1263,6 +1294,9 @@ void load_modules(const char *dir, const char **names_in, int n_in) {
         uint64_t wb, ws, span = s2a_module_span(dir);
         if (!span) die("模块跨度为 0（%s 里没有可用的 *.fixups.tsv）", dir);
         g_modcur = s2a_mem_mod_base(np); s2a_window_get(&wb, &ws);
+#if TARGET_OS_OSX
+        g_mod_workspace = mod_workspace_span() ? mod_slot(&g_mod[0], MOD_ALIGN) : 0;
+#endif
         LOG("模块段：窗口 %#llx 起第 %llu MB 处，%llu MB（各模块按 2 MB 对齐排）", (unsigned long long)wb, (unsigned long long)((g_modcur - wb) >> 20), (unsigned long long)(span >> 20));
     }
 #endif

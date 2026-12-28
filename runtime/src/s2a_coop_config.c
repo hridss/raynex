@@ -1,0 +1,109 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 S2Arm contributors
+#include "s2a_coop_config.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+
+static char *trim(char *s) {
+    while (*s == ' ' || *s == '\t' || *s == '\r') s++;
+    char *e = s + strlen(s);
+    while (e > s && (e[-1] == ' ' || e[-1] == '\t' || e[-1] == '\r')) *--e = 0;
+    return s;
+}
+
+static void put(char *dst, size_t n, const char *v) {
+    if (!n) return;
+    snprintf(dst, n, "%s", v);
+}
+
+int s2a_coop_config_parse(const char *text, s2a_coop_config *out) {
+    if (!out) return -1;
+    memset(out, 0, sizeof *out);
+    out->enabled = -1;
+    out->actions = out->avatar = out->pvp = out->world = 1;
+    out->duel = 0;
+    if (!text) return 0;
+    char line[512];
+    while (*text) {
+        size_t n = 0;
+        while (text[n] && text[n] != '\n' && n + 1 < sizeof line) n++;
+        memcpy(line, text, n);
+        line[n] = 0;
+        text += n;
+        if (*text == '\n') text++;
+        char *s = trim(line);
+        if (!*s || *s == '#' || *s == ';') continue;
+        char *eq = strchr(s, '=');
+        if (!eq) continue;
+        *eq = 0;
+        char *k = trim(s), *v = trim(eq + 1);
+        if (!strcmp(k, "enabled")) out->enabled = (*v == '0') ? 0 : (*v == '1' ? 1 : out->enabled);
+        else if (!strcmp(k, "actions")) out->actions = (*v == '0') ? 0 : (*v == '1' ? 1 : out->actions);
+        else if (!strcmp(k, "avatar")) out->avatar = (*v == '0') ? 0 : (*v == '1' ? 1 : out->avatar);
+        else if (!strcmp(k, "pvp")) out->pvp = (*v == '0') ? 0 : (*v == '1' ? 1 : out->pvp);
+        else if (!strcmp(k, "world")) out->world = (*v == '0') ? 0 : (*v == '1' ? 1 : out->world);
+        else if (!strcmp(k, "duel")) out->duel = (*v == '0') ? 0 : (*v == '1' ? 1 : out->duel);
+        else if (!strcmp(k, "peer")) put(out->peer, sizeof out->peer, v);
+        else if (!strcmp(k, "code")) put(out->code, sizeof out->code, v);
+        else if (!strcmp(k, "name")) put(out->name, sizeof out->name, v);
+    }
+    return 0;
+}
+
+static int read_all(const char *path, char *buf, size_t cap) {
+    FILE *f = fopen(path, "rb");
+    if (!f) return 0;
+    size_t n = fread(buf, 1, cap - 1, f);
+    buf[n] = 0;
+    fclose(f);
+    return 1;
+}
+
+int s2a_coop_config_resolve(s2a_coop_config *out, const char *docs_coop_ini, char *src, size_t src_cap) {
+    if (!out) return 0;
+    memset(out, 0, sizeof *out);
+    out->enabled = -1;
+    if (src && src_cap) src[0] = 0;
+    char path[1200];
+    const char *cf = getenv("S2A_COOP_CONFIG");
+    if (cf && !*cf) cf = NULL;
+    if (!cf && docs_coop_ini && *docs_coop_ini && access(docs_coop_ini, R_OK) == 0) cf = docs_coop_ini;
+    if (!cf) {
+        const char *home = getenv("HOME");
+        if (home && *home) {
+            snprintf(path, sizeof path, "%s/Library/Application Support/Raynex/coop.ini", home);
+            if (access(path, R_OK) == 0) cf = path;
+        }
+    }
+    if (cf && *cf) {
+        char text[4096];
+        if (read_all(cf, text, sizeof text)) {
+            s2a_coop_config_parse(text, out);
+            if (src && src_cap) snprintf(src, src_cap, "%s", cf);
+        }
+    }
+    const char *ep = getenv("S2A_COOP_PEER"), *ec = getenv("S2A_COOP_CODE"), *en = getenv("S2A_COOP_NAME");
+    int env_peer = ep && *ep;
+    if (env_peer) put(out->peer, sizeof out->peer, ep);
+    if (ec && *ec) put(out->code, sizeof out->code, ec);
+    if (en && *en) put(out->name, sizeof out->name, en);
+    if (!out->code[0]) return 0;
+    if (out->peer[0]) return out->enabled != 0 || env_peer;
+    return out->enabled == 1;   // 无对端 + 明确 enabled=1：Raynex 开房（N4）
+}
+
+int s2a_coop_config_get(const char *docs_coop_ini, s2a_coop_config *out, char *src, size_t src_cap) {
+    static int done, result;
+    static s2a_coop_config cache;
+    static char csrc[1200];
+    if (!done) {
+        result = s2a_coop_config_resolve(&cache, docs_coop_ini, csrc, sizeof csrc);
+        done = 1;
+    }
+    if (out) *out = cache;
+    if (src && src_cap) snprintf(src, src_cap, "%s", csrc);
+    return result;
+}

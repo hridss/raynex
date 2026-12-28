@@ -698,6 +698,21 @@ int main(int argc, char **argv) {
             [d setBool:YES forKey:@"S2ADevHUD"];
             check([app boolForKey:@"S2ADevHUD"] && ![game objectForKey:@"S2ADevHUD"], @"按游戏：非画面键（开发浮层）照旧写 App 级");
             check([[d stringForKey:@"S2AResolutionScale"] isEqual:@"2"] && [d boolForKey:@"S2AFps60"], @"按游戏：读这款有的、没有回落默认");
+            // 合作联机按款（U 线）：App 级旧键兜底、本款写覆盖、起局只导出本款
+            unsetenv("S2A_COOP_PEER"); unsetenv("S2A_COOP_CODE"); unsetenv("S2A_COOP_NAME");
+            [app setBool:YES forKey:@"S2ACoopEnabled"]; [app setObject:@"192.0.2.1:47000" forKey:@"S2ACoopPeer"];
+            clear_environment(); s2a_ios_apply_graphics_settings(d);
+            check(getenv("S2A_COOP_PEER") && !strcmp(getenv("S2A_COOP_PEER"), "192.0.2.1:47000"),
+                  @"合作联机按款：本款没写回落 App 级旧键");
+            unsetenv("S2A_COOP_PEER");
+            [d setObject:@"198.51.100.2:47000" forKey:@"S2ACoopPeer"];
+            check([[game stringForKey:@"S2ACoopPeer"] isEqual:@"198.51.100.2:47000"] &&
+                  [[app stringForKey:@"S2ACoopPeer"] isEqual:@"192.0.2.1:47000"], @"合作联机按款：写只写本款，App 级旧键不变");
+            clear_environment(); s2a_ios_apply_graphics_settings(d);
+            check(getenv("S2A_COOP_PEER") && !strcmp(getenv("S2A_COOP_PEER"), "198.51.100.2:47000"),
+                  @"合作联机按款：起局导出本款对端");
+            unsetenv("S2A_COOP_PEER"); [app removeObjectForKey:@"S2ACoopEnabled"]; [app removeObjectForKey:@"S2ACoopPeer"];
+            [game removeObjectForKey:@"S2ACoopEnabled"]; [game removeObjectForKey:@"S2ACoopPeer"];
             for (NSString *k in s2a_ios_per_game_keys()) [app removeObjectForKey:k];
             [app removeObjectForKey:@"S2ADevHUD"]; [app removeObjectForKey:@"S2APerGameMigrated1111"];
             [game removePersistentDomainForName:[@"S2AGame." stringByAppendingString:gid]];

@@ -1,0 +1,459 @@
+{
+  "schema": "s2a.mod.v1",
+  "id": "botw.coop",
+  "nameKey": "settings.coop",
+  "programId": "01007EF00011E000",
+  "gameVersion": "1.9.0",
+  "buildId": "cd57b23fa4bbad65803d9788c01821ee",
+  "platform": "mac",
+  "version": "0.1.0",
+  "apiVersion": 2,
+  "configVersion": 1,
+  "apply": "restart",
+  "capabilities": [
+    "join",
+    "host"
+  ],
+  "adapter": "adapter.c",
+  "sites": [
+    {
+      "name": "VFR",
+      "offset": "0x151d494",
+      "expect": "0xB9407A68",
+      "op": "branch"
+    },
+    {
+      "name": "PlayerInfo",
+      "offset": "0x1e13ed0",
+      "expect": "",
+      "op": "read"
+    },
+    {
+      "name": "A_CREATE_NOW",
+      "offset": "0x1535900",
+      "expect": "0xA9BE7BFD",
+      "op": "call"
+    },
+    {
+      "name": "A_PARAMS_INIT",
+      "offset": "0x112615c",
+      "expect": "0x52801882",
+      "op": "call"
+    },
+    {
+      "name": "A_PARAMS_ADD",
+      "offset": "0x1126168",
+      "expect": "0x79C00408",
+      "op": "call"
+    },
+    {
+      "name": "A_MATERIAL_GROUPS",
+      "offset": "0x126ba4c",
+      "expect": "0xB9403828",
+      "op": "call"
+    },
+    {
+      "name": "A_PLAY_AS",
+      "offset": "0x149f250",
+      "expect": "0xF9406C08",
+      "op": "call"
+    },
+    {
+      "name": "A_DELETE_ACTOR",
+      "offset": "0x1514bac",
+      "expect": "0xA9BB7BFD",
+      "op": "call"
+    },
+    {
+      "name": "A_EQUIP_GET",
+      "offset": "0x56d8d8",
+      "expect": "0xA9BD7BFD",
+      "op": "call"
+    },
+    {
+      "name": "A_BYML_GET_U32",
+      "offset": "0x128d5b8",
+      "expect": "0xD10103FF",
+      "op": "call"
+    },
+    {
+      "name": "A_ACTOR_TYPE",
+      "offset": "0x56b6d0",
+      "expect": "0xA9BF7BFD",
+      "op": "call"
+    },
+    {
+      "name": "A_CURRENT_AS",
+      "offset": "0x14a0040",
+      "expect": "",
+      "op": "exec-readable"
+    },
+    {
+      "name": "A_FIRE_IGNITE",
+      "offset": "0x10f1ab4",
+      "expect": "",
+      "op": "exec-readable"
+    },
+    {
+      "name": "A_FIRE_EXTINGUISH",
+      "offset": "0x10f1f44",
+      "expect": "",
+      "op": "exec-readable"
+    },
+    {
+      "name": "A_SET_OUT_SIGNAL",
+      "offset": "0x15335d8",
+      "expect": "",
+      "op": "exec-readable"
+    },
+    {
+      "name": "A_RB_SET_LINVEL",
+      "offset": "0x12d3210",
+      "expect": "",
+      "op": "exec-readable"
+    },
+    {
+      "name": "A_RB_SET_FIXED",
+      "offset": "0x12d316c",
+      "expect": "",
+      "op": "exec-readable"
+    },
+    {
+      "name": "A_ELEMARROW_START",
+      "offset": "0xcc41f4",
+      "expect": "",
+      "op": "exec-readable"
+    },
+    {
+      "name": "A_ELEMARROW_DAMAGE",
+      "offset": "0xb8ebd4",
+      "expect": "",
+      "op": "exec-readable"
+    },
+    {
+      "name": "A_HANDLE_RELEASE",
+      "offset": "0x1126464",
+      "expect": "",
+      "op": "exec-readable"
+    },
+    {
+      "name": "A_CREATOR_SLOT",
+      "offset": "0x1d66550",
+      "expect": "",
+      "op": "data-slot"
+    },
+    {
+      "name": "A_HEAPS_SLOT",
+      "offset": "0x1d66558",
+      "expect": "",
+      "op": "data-slot"
+    },
+    {
+      "name": "A_PARAMS_VT_SLOT",
+      "offset": "0x1d664b0",
+      "expect": "",
+      "op": "data-slot"
+    },
+    {
+      "name": "A_SAFESTRING_VT_SLOT",
+      "offset": "0x1d66260",
+      "expect": "",
+      "op": "data-slot"
+    },
+    {
+      "name": "A_MATERIAL_GROUPS_ARG",
+      "offset": "0x1d66c98",
+      "expect": "",
+      "op": "data-slot"
+    },
+    {
+      "name": "A_SAFESTRING_VT",
+      "offset": "0x1bc32c8",
+      "expect": "",
+      "op": "data-slot"
+    },
+    {
+      "name": "A_KEY_POS",
+      "offset": "0x1632442",
+      "expect": "@P",
+      "op": "string"
+    },
+    {
+      "name": "A_STR_HASHID",
+      "offset": "0x1626a71",
+      "expect": "HashId",
+      "op": "string"
+    },
+    {
+      "name": "A_PAUSE_STATE",
+      "offset": "0x1e1611c",
+      "expect": "",
+      "op": "state-u32"
+    },
+    {
+      "name": "A_POUCH_MGR",
+      "offset": "0x1e18570",
+      "expect": "",
+      "op": "data-slot"
+    },
+    {
+      "name": "A_POUCH_ADD",
+      "offset": "0xe81250",
+      "expect": "",
+      "op": "exec-readable"
+    },
+    {
+      "name": "A_POUCH_REMOVE1",
+      "offset": "0xd93320",
+      "expect": "",
+      "op": "exec-readable"
+    },
+    {
+      "name": "A_TREE_AI",
+      "offset": "0x951a50",
+      "expect": "",
+      "op": "exec-readable"
+    },
+    {
+      "name": "A_TREE_FELL",
+      "offset": "0x95157c",
+      "expect": "",
+      "op": "exec-readable"
+    },
+    {
+      "name": "BOTW_VFR_OFF",
+      "offset": "0x151d494",
+      "expect": "",
+      "op": "offset"
+    },
+    {
+      "name": "BOTW_PINFO_OFF",
+      "offset": "0x1e13ed0",
+      "expect": "",
+      "op": "offset"
+    },
+    {
+      "name": "BOTW_POS_OFF",
+      "offset": "0x88",
+      "expect": "",
+      "op": "offset"
+    },
+    {
+      "name": "BOTW_TRAMP_OFF",
+      "offset": "0x4000000",
+      "expect": "",
+      "op": "offset"
+    },
+    {
+      "name": "A_TRAMP_SCRATCH",
+      "offset": "0x4100000",
+      "expect": "",
+      "op": "offset"
+    },
+    {
+      "name": "TREE_AI_VT",
+      "offset": "0x1c71338",
+      "expect": "",
+      "op": "offset"
+    },
+    {
+      "name": "TREE_AI_FELL",
+      "offset": "0x24c",
+      "expect": "",
+      "op": "offset"
+    },
+    {
+      "name": "TREE_AI_DIR",
+      "offset": "0x2b8",
+      "expect": "",
+      "op": "offset"
+    },
+    {
+      "name": "TREE_AI_INSTANT",
+      "offset": "0x2dc",
+      "expect": "",
+      "op": "offset"
+    },
+    {
+      "name": "ACTOR_MODEL",
+      "offset": "0x4e0",
+      "expect": "",
+      "op": "offset"
+    },
+    {
+      "name": "ACTOR_AS",
+      "offset": "0x560",
+      "expect": "",
+      "op": "offset"
+    },
+    {
+      "name": "ACTOR_CHEM_VFUNC",
+      "offset": "0x308",
+      "expect": "",
+      "op": "offset"
+    },
+    {
+      "name": "ACTOR_OUT_SIGNALS",
+      "offset": "0x71c",
+      "expect": "",
+      "op": "offset"
+    },
+    {
+      "name": "ELEMARROW_STATUS",
+      "offset": "0x2550",
+      "expect": "",
+      "op": "offset"
+    },
+    {
+      "name": "ELEMARROW_STATUS_VT",
+      "offset": "0x1cd76e0",
+      "expect": "",
+      "op": "offset"
+    },
+    {
+      "name": "A_BONE_MTX",
+      "offset": "0x152f0d4",
+      "expect": "",
+      "op": "exec-readable"
+    },
+    {
+      "name": "A_AS_RES_CTX",
+      "offset": "0x14a4d3c",
+      "expect": "",
+      "op": "exec-readable"
+    },
+    {
+      "name": "A_STOP_AS",
+      "offset": "0x149f1f0",
+      "expect": "",
+      "op": "exec-readable"
+    },
+    {
+      "name": "A_AS_SYNC_LAYER",
+      "offset": "0x14a21dc",
+      "expect": "",
+      "op": "exec-readable"
+    },
+    {
+      "name": "A_AS_SET_FRAME",
+      "offset": "0x14a2424",
+      "expect": "",
+      "op": "exec-readable"
+    },
+    {
+      "name": "A_AS_SET_FRAME_ARG",
+      "offset": "0x1d66e68",
+      "expect": "",
+      "op": "data-slot"
+    },
+    {
+      "name": "A_XLINK_EVENT",
+      "offset": "0x159f00c",
+      "expect": "",
+      "op": "exec-readable"
+    },
+    {
+      "name": "A_FX_KILL",
+      "offset": "0x56d010",
+      "expect": "",
+      "op": "exec-readable"
+    },
+    {
+      "name": "A_MAP_TYPE",
+      "offset": "0x1dae3a0",
+      "expect": "",
+      "op": "data-slot"
+    },
+    {
+      "name": "A_MAP_NAME",
+      "offset": "0x1dae3d8",
+      "expect": "",
+      "op": "data-slot"
+    },
+    {
+      "name": "A_RB_SET_TRANSFORM",
+      "offset": "0x12d3d24",
+      "expect": "",
+      "op": "exec-readable"
+    },
+    {
+      "name": "A_EVENT_MGR",
+      "offset": "0x1e3a638",
+      "expect": "",
+      "op": "data-slot"
+    },
+    {
+      "name": "A_GDT_MGR",
+      "offset": "0x1e3b188",
+      "expect": "",
+      "op": "data-slot"
+    },
+    {
+      "name": "A_GDT_SET_BOOL",
+      "offset": "0xbc162c",
+      "expect": "",
+      "op": "exec-readable"
+    },
+    {
+      "name": "A_EVT_META_CTOR",
+      "offset": "0x1112508",
+      "expect": "",
+      "op": "exec-readable"
+    },
+    {
+      "name": "A_EVT_META_NAMES",
+      "offset": "0x1112794",
+      "expect": "",
+      "op": "exec-readable"
+    },
+    {
+      "name": "A_EVT_META_DTOR",
+      "offset": "0x11128b4",
+      "expect": "",
+      "op": "exec-readable"
+    },
+    {
+      "name": "A_EVT_CALL",
+      "offset": "0x110d590",
+      "expect": "",
+      "op": "exec-readable"
+    },
+    {
+      "name": "A_EVT_PARAM_STR",
+      "offset": "0x11134d0",
+      "expect": "",
+      "op": "exec-readable"
+    },
+    {
+      "name": "A_EVT_PARAM_BOOL",
+      "offset": "0x11138f8",
+      "expect": "",
+      "op": "exec-readable"
+    },
+    {
+      "name": "A_EMPTY_STR",
+      "offset": "0x15e615b",
+      "expect": "",
+      "op": "data"
+    }
+  ],
+  "fixtures": [
+    "fixtures/synthetic_mod.c"
+  ],
+  "configKeys": [
+    "enabled",
+    "peer",
+    "code",
+    "name",
+    "actions",
+    "avatar",
+    "pvp",
+    "world",
+    "duel"
+  ],
+  "duel": {
+    "enter": "duel=1 (empty peer=host; peer=ip[:port]=guest)",
+    "udpPort": 47001,
+    "transport": "RXD1, separate from SW129"
+  }
+}

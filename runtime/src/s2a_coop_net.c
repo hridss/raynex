@@ -1,14 +1,38 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 S2Arm contributors
 //
-// P1 spike（旷野之息 co-op）：S2Arm 内的最小 state 包收发（协议 105，plain 形式，1464 字节）。
-// 包布局与 SavageWind-Coop / BOTWRecompAndroid 的 CoopPacket 一致（MIT，见方案文档参考实现）：
-//   magic "SWCO" @0、version=105 @4、flags @5、anim @6、seq @8、pos[3] @12、yaw @24、speed @28、area @32、
-//   session @40、echo @48，其余字段置 0。
-// 只验证「本机位置发出去、对端位置收进来」；不含握手、房间码、敌人/物品同步。
+// 旷野之息 co-op 的宿主侧网络层（P1/P2 spike 收口）：20 Hz 发本机 state，非阻塞收对端 state / challenge；
+// 线协议、join-code 派生与 tag 在 s2a_coop_proto.c。
+//
+// 配置只认玩家显式给的设置，缺一项就明确报「未配置」、不发包，不用写死的地址 / 房间码兜底：
+//   S2A_COOP_PEER=ip[:port]   对端（PC 版 Savage Wind Co-op）；端口缺省 47000
+//   S2A_COOP_CODE=<房间码>    与对端一致（协议 129）
+//   S2A_COOP_PORT=<本地端口>  可选，缺省 47000
+// 状态包字段与来源：位置来自 s2a_mod.c 的 guest 读取；area / session / cookie 来自 host 的包或本机随机 session。
 #include "native.h"
+#include "s2a_coop_anim.h"
+#include "s2a_coop_astree.h"
+#include "s2a_coop_chunk.h"
+#include "s2a_coop_event.h"
+#include "s2a_coop_enemy.h"
+#include "s2a_coop_obj.h"
+#include "s2a_coop_party.h"
+#include "s2a_coop_inv.h"
+#include "s2a_coop_worldev.h"
+#include "s2a_coop_progev.h"
+#include "s2a_coop_obj_events.h"
+#include "s2a_coop_misc_events.h"
+#include "s2a_coop_host.h"
+#include "s2a_coop_pvp.h"
+#include "s2a_coop_config.h"
+#include "s2a_coop_proto.h"
+#include "s2a_coop_sched.h"
+#include "s2a_coop_status.h"
+#include "s2a_docs.h"
+
 #include <arpa/inet.h>
 #include <errno.h>
+#include <math.h>
 #include <netinet/in.h>
 #include <stdbool.h>
 #include <stdint.h>
@@ -16,73 +40,169 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/socket.h>
+#include <time.h>
 #include <unistd.h>
 
-#define SWCO_MAGIC 0x4f435753u
-#define COOP_VERSION 125   // SavageWind-Coop 0.6.2；包布局仍 1464 B，tag 8 B
-#define STATE_SIZE 1464
-#define COOP_TAG 8
-
 void s2a_mod_set_remote(const float pos[3]);   // P2：把对端位置交给 mod（s2a_mod.c）
+__attribute__((weak)) void s2a_mod_set_remote(const float pos[3]) { (void)pos; }
 
-// SipHash-2-4 + join-code key（协议 53）：与 SavageWind-Coop 0.3.0 的 runtime/coop_net.c 同源，MIT。
-static uint64_t g_k0, g_k1;
-static inline uint64_t rotl64(uint64_t x, int b) { return (x << b) | (x >> (64 - b)); }
-#define SIPROUND do { v0 += v1; v1 = rotl64(v1, 13); v1 ^= v0; v0 = rotl64(v0, 32); v2 += v3; v3 = rotl64(v3, 16); \
-    v3 ^= v2; v0 += v3; v3 = rotl64(v3, 21); v3 ^= v0; v2 += v1; v1 = rotl64(v1, 17); v1 ^= v2; v2 = rotl64(v2, 32); } while (0)
-static uint64_t siphash24(uint64_t k0, uint64_t k1, const unsigned char *in, size_t len) {
-    uint64_t v0 = 0x736f6d6570736575ull ^ k0, v1 = 0x646f72616e646f6dull ^ k1;
-    uint64_t v2 = 0x6c7967656e657261ull ^ k0, v3 = 0x7465646279746573ull ^ k1;
-    size_t end = len & ~(size_t)7;
-    for (size_t i = 0; i < end; i += 8) {
-        uint64_t m = 0;
-        for (int j = 7; j >= 0; j--) m = (m << 8) | in[i + j];
-        v3 ^= m; SIPROUND; SIPROUND; v0 ^= m;
-    }
-    uint64_t b = (uint64_t)len << 56;
-    for (size_t j = 0; j < (len & 7); j++) b |= (uint64_t)in[end + j] << (8 * j);
-    v3 ^= b; SIPROUND; SIPROUND; v0 ^= b;
-    v2 ^= 0xff; SIPROUND; SIPROUND; SIPROUND; SIPROUND;
-    return v0 ^ v1 ^ v2 ^ v3;
-}
-static void code_key_derive(const char *code) {
-    unsigned char c[64];
-    size_t n = 0;
-    while (code && (*code == ' ' || *code == '\t')) code++;
-    for (; code && *code && n < sizeof c; code++) c[n++] = (unsigned char)(*code >= 'A' && *code <= 'Z' ? *code + 32 : *code);
-    while (n && (c[n - 1] == ' ' || c[n - 1] == '\t' || c[n - 1] == '\r' || c[n - 1] == '\n')) n--;
-    uint64_t k0 = siphash24(0x5361766167655769ull, 0x6e64436f6f704b30ull, c, n);
-    uint64_t k1 = siphash24(0x5361766167655769ull, 0x6e64436f6f704b31ull, c, n);
-    for (uint32_t i = 0; i < (1u << 20); i++) {   // 协议 100 的拉伸：每次启动一次
-        uint64_t next = siphash24(k0, k1, c, n);
-        k1 = siphash24(k1, k0, c, n) ^ i;
-        k0 = next;
-    }
-    g_k0 = k0;
-    g_k1 = k1;
-}
-static void tag_put(unsigned char *p, uint64_t t) { for (int i = 0; i < 8; i++) p[i] = (unsigned char)(t >> (8 * i)); }
-static bool tag_check(const unsigned char *w, ssize_t n) {
-    if (n < COOP_TAG + 8) return false;
-    unsigned char t[8];
-    tag_put(t, siphash24(g_k0, g_k1, w, (size_t)(n - COOP_TAG)));
-    return memcmp(t, w + n - COOP_TAG, 8) == 0;
-}
-
-static int g_fd = -1;
+static s2a_coop_key g_key;
+static int g_init, g_fd = -1;
 static struct sockaddr_in g_peer;
 static uint32_t g_seq;
 static uint64_t g_session;   // 随机会话 id（host 会 retire 旧 session，重连必须用新的）
 static uint64_t g_host_session, g_cookie;           // host 的 session / challenge cookie
-static uint32_t g_host_area;                        // host state 里的 area（P2 验证：先回发同一区域）
-static int g_my_id = 1, g_have_host;                 // host 分配的 guest id（未确认前按第一个 guest=1）
-static int g_frames, g_rx, g_tx_fail;
+static int g_host_mode;                                // N4：本机开房（等待/接受一个访客）
+static s2a_coop_host g_host_sm;
+static uint64_t g_peer_session;                        // 开房模式：已确认访客的 session
+static int g_peer_session_known;
+static uint8_t g_peer_id = 1;                          // 开房模式：分配给访客的 id
+static int g_host_chal_said;
+static uint32_t g_local_area, g_remote_area;        // 本机区域 CRC / 对端 state 里的 area
+static int g_my_id = 1, g_have_host;                // host 分配的 guest id（未确认前按第一个 guest=1）
+static int g_rx, g_tx_fail, g_names_rx;
+static s2a_coop_sched g_sched;
+static int g_sched_ready;
+static float g_remote[3]; static float g_remote_yaw; static int g_have_remote;
+static uint32_t g_local_flags_extra;
+static int g_remote_anim, g_remote_anim_seq, g_remote_upper, g_remote_upper_seq, g_remote_face;
+static uint8_t g_host_revive_hi;
+static s2a_coop_equip g_remote_equip;
+static uint32_t g_remote_flags;
+static s2a_coop_as_tree g_astree_local, g_astree_remote;
+static int g_astree_has_local, g_astree_have_remote;
+static uint32_t g_astree_seq, g_astree_rseq;
+static uint64_t g_astree_rx_ns;
+static s2a_coop_chunk_rx g_chunk_rx;
+static uint32_t g_chunk_msg;
+static s2a_coop_event_link g_ev_link;
+// N5 多访客：房主按访客 id 各留一条入站 / 出站事件可靠链，访客之间的事件经房主中继（出站序号各访客独立）。
+static s2a_coop_event_link g_ev_in[S2A_COOP_HOST_MAX_PLAYERS];
+static s2a_coop_event_link g_ev_fwd[S2A_COOP_HOST_MAX_PLAYERS];
+static uint64_t g_ev_peer_session[S2A_COOP_HOST_MAX_PLAYERS];
+static int g_ev_rx_count, g_ev_said, g_ev_relay_said;
+static s2a_coop_area_fx g_areafx_q[16];
+static int g_areafx_n;
+static s2a_coop_arrow_fly g_arrowfly_q[16];
+static int g_arrowfly_n;
+static int g_arrowfly_said;
+static s2a_coop_gone g_gone_q[16];
+static int g_gone_n, g_gone_said;
+static s2a_coop_enemy_weapon g_ew_q[16];
+static int g_ew_n, g_ew_said;
+static s2a_coop_enemy_weapon_rest g_ewr_q[16];
+static int g_ewr_n, g_ewr_said;
+static s2a_coop_event_item g_progev_q[32];
+static int g_progev_n, g_progev_said;
+static s2a_coop_event_item g_obj_ev_q[32];
+static int g_obj_ev_n, g_obj_ev_said;
+static s2a_coop_event_item g_misc_ev_q[32];
+static int g_misc_ev_n, g_misc_ev_said;
+static s2a_coop_enemy_packet g_remote_enemies;
+static int g_have_enemies;
+static uint64_t g_enemies_rx_ns;
+static uint32_t g_enemy_eseq;
+static int g_enemy_said, g_enemy_rx;
+static s2a_coop_enemy_entry g_local_enemies[S2A_COOP_ENEMY_MAX];
+static int g_local_enemy_n;
+static s2a_coop_spawn_name g_sp_names[16];
+static int g_sp_n, g_sp_turn;
+static s2a_coop_obj g_local_objs[S2A_COOP_OBJ_MAX];
+static int g_local_obj_n;
+static s2a_coop_obj_packet g_remote_objs;
+static int g_have_objs, g_obj_said, g_obj_rx;
+static uint64_t g_objs_rx_ns;
+// 多来源（房主 + 多个访客）世界样本按 hash 合并：每条记到达时间，超过 1.5 s 未刷新视为过期。
+#define S2A_COOP_REMOTE_TTL_NS 1500000000ull
+static uint64_t g_remote_enemy_at[S2A_COOP_ENEMY_MAX];
+static uint64_t g_remote_obj_at[S2A_COOP_OBJ_MAX];
+static s2a_coop_spawn_name g_remote_spawn_names[S2A_COOP_ENEMY_MAX];
+static uint64_t g_remote_spawn_at[S2A_COOP_ENEMY_MAX];
+static int g_remote_spawn_n;
+static uint32_t g_obj_seq;
+static uint8_t g_remote_weather, g_remote_moon, g_remote_bloodmoon;
+static int g_weather_said;
+static float g_remote_hour = -1.0f;
+static uint64_t g_hour_rx_ns;
+static s2a_coop_vitals g_remote_vitals;
+static int g_have_vitals, g_vitals_said;
+static uint64_t g_vitals_rx_ns;
+static s2a_coop_sharedinv g_remote_sinv;
+static int g_have_sinv, g_sinv_said;
+static s2a_coop_sharedinv g_sinv_q[16];
+static int g_sinv_n;
+static uint64_t g_sinv_rx_ns;
+static s2a_coop_shared_dish g_remote_dish;
+static int g_have_dish, g_dish_said;
+static uint64_t g_dish_rx_ns;
+static int g_aim_pitch, g_aim_yaw, g_aim_flags;
+static uint64_t g_rx_ns;
+static char g_name[S2A_COOP_NAME_LEN] = "Raynex";
+static s2a_coop_equip g_equip;
+static uint8_t g_face;
+
+void s2a_coop_net_set_equip(const s2a_coop_equip *eq) {
+    if (eq) g_equip = *eq;
+    else memset(&g_equip, 0, sizeof g_equip);
+}
+
+void s2a_coop_net_set_face(uint8_t face) {
+    g_face = face < COOP_FACE_COUNT ? face : 0;
+}
+
+void s2a_coop_net_set_astree(const s2a_coop_as_tree *t) {
+    if (t && s2a_coop_astree_ok(t)) {
+        g_astree_local = *t;
+        g_astree_has_local = 1;
+    } else {
+        g_astree_has_local = 0;
+    }
+}
 
 static void init(void) {
-    const char *peer = getenv("S2A_COOP_PEER");     // "ip:port"；P1 缺省 PC 端 192.168.31.138:47000
-    const char *port_s = getenv("S2A_COOP_PORT");   // 本地端口，缺省 47000
-    const char *code = getenv("S2A_COOP_CODE");     // join code，缺省与 PC 端一致
-    if (!peer || !*peer) peer = "192.168.31.138:47000";
+    g_init = 1;
+    s2a_coop_config cfg;
+    char cfg_path[1200], docs[1200];
+    docs[0] = 0;
+    if (s2a_docs_path(docs, sizeof docs, "coop.ini") >= (int)sizeof docs) docs[0] = 0;
+    int on = s2a_coop_config_get(docs, &cfg, cfg_path, sizeof cfg_path);
+    if (cfg_path[0]) LOG("coop：读配置（路径不打印）");
+    if (!on) {
+        const char *ep = getenv("S2A_COOP_PEER");
+        if (cfg.enabled == 0 && !(ep && *ep))
+            LOG("coop：配置里关了联机，不启动");
+        else if (!cfg.peer[0]) LOG("coop：未配置对端（S2A_COOP_PEER=ip[:port]），联机不启动");
+        else if (!cfg.code[0]) LOG("coop：未配置房间码（S2A_COOP_CODE），联机不启动");
+        else LOG("coop：联机未启用，不启动");
+        return;
+    }
+    const char *peer = cfg.peer, *code = cfg.code, *name = cfg.name;
+    const char *port_s = getenv("S2A_COOP_PORT");
+    if (!peer[0]) {
+        // N4 Raynex 开房：无对端，监听本地端口等一个访客
+        int local = port_s && *port_s ? atoi(port_s) : 47000;
+        if (local < 1 || local > 65535) { LOG("coop：本地端口无效（%d），开房不启动", local); return; }
+        arc4random_buf(&g_session, sizeof g_session);
+        if (!g_session) g_session = 1;
+        g_fd = socket(AF_INET, SOCK_DGRAM, 0);
+        if (g_fd < 0) { LOG("coop：socket 失败（errno=%d）", errno); return; }
+        struct sockaddr_in me;
+        memset(&me, 0, sizeof me);
+        me.sin_family = AF_INET;
+        me.sin_port = htons((uint16_t)local);
+        me.sin_addr.s_addr = htonl(INADDR_ANY);
+        if (bind(g_fd, (struct sockaddr *)&me, sizeof me)) {
+            LOG("coop：bind %d 失败（errno=%d），开房不启动", local, errno);
+            close(g_fd); g_fd = -1; return;
+        }
+        g_host_mode = 1;
+        g_host_session = g_session;
+        s2a_coop_host_init(&g_host_sm, g_session);
+        s2a_coop_key_from_code(&g_key, code);
+        if (name && *name) { snprintf(g_name, sizeof g_name, "%s", name); g_name[sizeof g_name - 1] = 0; }
+        LOG("coop：开房模式 本地端口 %d，房间码已配置（地址/昵称不打印）", local);
+        return;
+    }
     char ip[64] = "";
     int port = 47000;
     const char *colon = strrchr(peer, ':');
@@ -95,113 +215,1405 @@ static void init(void) {
     } else {
         snprintf(ip, sizeof ip, "%s", peer);
     }
+    int local = port_s && *port_s ? atoi(port_s) : 47000;
+    if (port < 1 || port > 65535 || local < 1 || local > 65535) {
+        LOG("coop：端口无效（本机 %d、对端 %d），联机不启动", local, port);
+        return;
+    }
+    if (inet_pton(AF_INET, ip, &g_peer.sin_addr) != 1) {
+        LOG("coop：对端地址无效，联机不启动");
+        return;
+    }
     arc4random_buf(&g_session, sizeof g_session);
     if (!g_session) g_session = 1;
-    int local = port_s && *port_s ? atoi(port_s) : 47000;
     g_fd = socket(AF_INET, SOCK_DGRAM, 0);
-    if (g_fd < 0) { LOG("coop P1：socket 失败（errno=%d）", errno); return; }
+    if (g_fd < 0) { LOG("coop：socket 失败（errno=%d）", errno); return; }
     struct sockaddr_in me;
     memset(&me, 0, sizeof me);
     me.sin_family = AF_INET;
     me.sin_port = htons((uint16_t)local);
     me.sin_addr.s_addr = htonl(INADDR_ANY);
     if (bind(g_fd, (struct sockaddr *)&me, sizeof me)) {
-        LOG("coop P1：bind %d 失败（errno=%d）", local, errno);
+        LOG("coop：bind %d 失败（errno=%d），联机不启动", local, errno);
         close(g_fd); g_fd = -1; return;
     }
-    memset(&g_peer, 0, sizeof g_peer);
     g_peer.sin_family = AF_INET;
+    memset(&g_peer.sin_zero, 0, sizeof g_peer.sin_zero);
     g_peer.sin_port = htons((uint16_t)port);
-    if (inet_pton(AF_INET, ip, &g_peer.sin_addr) != 1) {
-        LOG("coop P1：对端地址 %s 无效", ip);
-        close(g_fd); g_fd = -1; return;
-    }
-    LOG("coop P1：本地端口 %d，对端 %s:%d", local, ip, port);
-    code_key_derive(code && *code ? code : "123456");
-    LOG("coop P1：join-code key 已派生（%s）", code && *code ? "环境变量" : "缺省 123456");
+    s2a_coop_key_from_code(&g_key, code);
+    { const char *nm = name && *name ? name : NULL; if (nm) { snprintf(g_name, sizeof g_name, "%s", nm); g_name[sizeof g_name - 1] = 0; } }
+    LOG("coop：本地端口 %d，对端已配置，房间码已配置（地址/昵称不打印）", local);
 }
 
-static void send_state(const float pos[3]) {
-    uint8_t buf[STATE_SIZE + COOP_TAG];
-    memset(buf, 0, sizeof buf);
-    uint32_t magic = SWCO_MAGIC;
-    memcpy(buf + 0, &magic, 4);
-    buf[4] = COOP_VERSION;   // version
-    buf[5] = 1;              // flags: COOP_FLAG_IN_WORLD
-    uint32_t seq = ++g_seq;
-    memcpy(buf + 8, &seq, 4);
-    memcpy(buf + 12, pos, 12);
-    float yaw = 0, speed = 0;
-    memcpy(buf + 24, &yaw, 4);
-    memcpy(buf + 28, &speed, 4);
-    uint32_t area = g_host_area;
-    memcpy(buf + 32, &area, 4);
-    memcpy(buf + 40, &g_session, 8);                 // 本机 session
-    uint64_t echo = g_have_host ? g_host_session : g_session;
-    memcpy(buf + 48, &echo, 8);                      // echo：host 的 session
-    buf[1424] = (uint8_t)g_my_id;                    // origin：guest 自己的 id（offsetof 实测 1424）
-    buf[1425] = 0;                                   // your_id（host 才填）
-    memcpy(buf + 1432, &g_cookie, 8);                // challenge：host 发来的 cookie
-    tag_put(buf + STATE_SIZE, siphash24(g_k0, g_k1, buf, STATE_SIZE));
-    if (sendto(g_fd, buf, sizeof buf, 0, (struct sockaddr *)&g_peer, sizeof g_peer) < 0 && ++g_tx_fail <= 3)
-        LOG("coop P1：sendto 失败（errno=%d）", errno);
+// S2A_COOP_DUMP=1：抓包日志（方向 / 长度 / magic / version），state 包额外打印动作、朝向、速度、origin 和间隔；
+// 前 20 包全打、之后每 120 包一条。不打印 session / cookie / 房间码。
+static uint64_t mono_ns(void);
+static int peer_confirmed(void) {
+    if (g_host_mode) return g_peer_session_known && g_peer.sin_port != 0;
+    return g_have_host;
+}
+static uint64_t local_echo(void) {
+    if (g_host_mode) return g_peer_session_known ? g_peer_session : g_session;
+    return g_have_host ? g_host_session : g_session;
+}
+static int wire_session_ok(uint64_t sess, uint64_t echo) {
+    if (g_host_mode) {
+        if (!g_peer_session_known || sess != g_peer_session) return 0;
+        return echo == 0 || echo == g_session;
+    }
+    return !g_have_host || sess == g_host_session;
+}
+
+// N5 世界包来源校验：房主接受任一已确认访客（转给其他访客），本地视图仍只跟主访客（单人替身）；访客只认房主。
+static int host_accepts_world_from(const struct sockaddr_in *from, uint64_t sess, uint64_t echo) {
+    uint8_t pid = 0;
+    return s2a_coop_host_check_peer(&g_host_sm, from->sin_addr.s_addr, ntohs(from->sin_port), sess, echo, mono_ns(),
+                                    &pid);
+}
+
+static void remote_enemy_prune(uint64_t now) {
+    int w = 0;
+    for (int i = 0; i < g_remote_enemies.count && i < S2A_COOP_ENEMY_MAX; i++) {
+        if (g_remote_enemy_at[i] && now > g_remote_enemy_at[i] && now - g_remote_enemy_at[i] > S2A_COOP_REMOTE_TTL_NS)
+            continue;
+        if (w != i) {
+            g_remote_enemies.e[w] = g_remote_enemies.e[i];
+            g_remote_enemy_at[w] = g_remote_enemy_at[i];
+        }
+        w++;
+    }
+    g_remote_enemies.count = (uint8_t)w;
+    w = 0;
+    for (int i = 0; i < g_remote_spawn_n; i++) {
+        if (g_remote_spawn_at[i] && now > g_remote_spawn_at[i] && now - g_remote_spawn_at[i] > S2A_COOP_REMOTE_TTL_NS)
+            continue;
+        if (w != i) {
+            g_remote_spawn_names[w] = g_remote_spawn_names[i];
+            g_remote_spawn_at[w] = g_remote_spawn_at[i];
+        }
+        w++;
+    }
+    g_remote_spawn_n = w;
+}
+
+static void remote_enemy_merge(const s2a_coop_enemy_packet *ep, uint64_t now) {
+    remote_enemy_prune(now);
+    for (int i = 0; i < ep->count && i < S2A_COOP_ENEMY_MAX; i++) {
+        const s2a_coop_enemy_entry *r = &ep->e[i];
+        if (!r->hash) continue;
+        int k = -1;
+        for (int j = 0; j < g_remote_enemies.count; j++)
+            if (g_remote_enemies.e[j].hash == r->hash) { k = j; break; }
+        if (k < 0) {
+            if (g_remote_enemies.count < S2A_COOP_ENEMY_MAX) {
+                k = g_remote_enemies.count++;
+            } else {
+                k = 0;
+                for (int j = 1; j < S2A_COOP_ENEMY_MAX; j++)
+                    if (g_remote_enemy_at[j] < g_remote_enemy_at[k]) k = j;
+            }
+        }
+        g_remote_enemies.e[k] = *r;
+        g_remote_enemy_at[k] = now;
+    }
+    for (int i = 0; i < S2A_COOP_ENEMY_SPAWN_NAMES; i++) {
+        const s2a_coop_spawn_name *nm = &ep->names[i];
+        if (!nm->id || !nm->name[0]) continue;
+        int k = -1;
+        for (int j = 0; j < g_remote_spawn_n; j++)
+            if (g_remote_spawn_names[j].id == nm->id) { k = j; break; }
+        if (k < 0) {
+            if (g_remote_spawn_n < S2A_COOP_ENEMY_MAX) {
+                k = g_remote_spawn_n++;
+            } else {
+                k = 0;
+                for (int j = 1; j < S2A_COOP_ENEMY_MAX; j++)
+                    if (g_remote_spawn_at[j] < g_remote_spawn_at[k]) k = j;
+            }
+        }
+        g_remote_spawn_names[k] = *nm;
+        g_remote_spawn_at[k] = now;
+    }
+    g_remote_enemies.generation = ep->generation;
+    g_remote_enemies.hour = ep->hour;
+}
+
+static void remote_obj_merge(const s2a_coop_obj_packet *op, uint64_t now) {
+    int w = 0;
+    for (int i = 0; i < g_remote_objs.count && i < S2A_COOP_OBJ_MAX; i++) {
+        if (g_remote_obj_at[i] && now > g_remote_obj_at[i] && now - g_remote_obj_at[i] > S2A_COOP_REMOTE_TTL_NS) continue;
+        if (w != i) {
+            g_remote_objs.o[w] = g_remote_objs.o[i];
+            g_remote_obj_at[w] = g_remote_obj_at[i];
+        }
+        w++;
+    }
+    g_remote_objs.count = (uint8_t)w;
+    for (int i = 0; i < op->count && i < S2A_COOP_OBJ_MAX; i++) {
+        const s2a_coop_obj *r = &op->o[i];
+        if (!r->hash) continue;
+        int k = -1;
+        for (int j = 0; j < g_remote_objs.count; j++)
+            if (g_remote_objs.o[j].hash == r->hash) { k = j; break; }
+        if (k >= 0 && (int16_t)(r->gen - g_remote_objs.o[k].gen) < 0) continue;   // 旧代次不覆盖新样本
+        if (k < 0) {
+            if (g_remote_objs.count < S2A_COOP_OBJ_MAX) {
+                k = g_remote_objs.count++;
+            } else {
+                k = 0;
+                for (int j = 1; j < S2A_COOP_OBJ_MAX; j++)
+                    if (g_remote_obj_at[j] < g_remote_obj_at[k]) k = j;
+            }
+        }
+        g_remote_objs.o[k] = *r;
+        g_remote_obj_at[k] = now;
+    }
+}
+
+static void dump_packet(const char *dir, const uint8_t *b, size_t n) {
+    static int on = -1, cnt, every = -1;
+    static uint64_t last_ns[2];
+    static int have_ns[2];
+    if (on < 0) { const char *v = getenv("S2A_COOP_DUMP"); on = v && *v; }
+    if (every < 0) { const char *v = getenv("S2A_COOP_DUMP_ALL"); every = v && *v; }
+    if (!on || n < 8) return;
+    if (!every) { if (++cnt > 20 && cnt % 120) return; } else cnt++;
+    uint64_t now = mono_ns();
+    int di = dir && strcmp(dir, "发") == 0 ? 0 : 1;
+    double dt_ms = have_ns[di] && now >= last_ns[di] ? (double)(now - last_ns[di]) / 1e6 : 0.0;
+    last_ns[di] = now;
+    have_ns[di] = 1;
+    if (n >= S2A_COOP_STATE_SIZE + S2A_COOP_TAG_SIZE && b[0] == 'S' && b[1] == 'W' && b[2] == 'C' && b[3] == 'O') {
+        uint32_t seq = (uint32_t)b[8] | (uint32_t)b[9] << 8 | (uint32_t)b[10] << 16 | (uint32_t)b[11] << 24;
+        float yaw, speed;
+        memcpy(&yaw, b + 24, sizeof yaw);
+        memcpy(&speed, b + 28, sizeof speed);
+        char w[33], sh[33], bw[33], ar[3][33];
+        memcpy(w, b + 56, 32), w[32] = 0;
+        memcpy(sh, b + 88 + 84, 32), sh[32] = 0;
+        memcpy(bw, b + 88 + 84 * 2, 32), bw[32] = 0;
+        for (int i = 0; i < 3; i++) memcpy(ar[i], b + 592 + i * 32, 32), ar[i][32] = 0;
+        char h0[25];
+        memcpy(h0, b + 1120, 24), h0[24] = 0;
+        LOG("coop 抓包 #%d %s %zu B state dt=%.1fms anim=%u seq=%u anim_seq=%u upper_seq=%u upper=%u yaw=%.1f speed=%.2f origin=%u your_id=%u role=%u players=%#x aim=%d/%d/%u face=%u w=%s s=%s b=%s armor=%s/%s/%s held=%s",
+            cnt, dir, n, dt_ms, (unsigned)(b[6] | b[7] << 8), seq, b[36], b[37],
+            (unsigned)(b[38] | b[39] << 8), yaw, speed, b[1424], b[1425], b[1426], b[1427],
+            (int)(int8_t)b[689], (int)(int8_t)b[690], b[691], b[688], w[0] ? w : "-", sh[0] ? sh : "-", bw[0] ? bw : "-",
+            ar[0][0] ? ar[0] : "-", ar[1][0] ? ar[1] : "-", ar[2][0] ? ar[2] : "-", h0[0] ? h0 : "-");
+        return;
+    }
+    char magic[5] = {0};
+    for (int i = 0; i < 4; i++) magic[i] = b[i] >= 32 && b[i] < 127 ? (char)b[i] : '.';
+    LOG("coop 抓包 #%d %s %zu B magic=%s version=%u payload=%zu head=%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x",
+        cnt, dir, n, magic, n > 4 ? b[4] : 0, n - 8,
+        b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7], b[8], b[9], b[10], b[11], b[12], b[13], b[14], b[15]);
+}
+
+static s2a_coop_mtu g_mtu;
+static int chunk_mode(void) {
+    static int mode = -1;
+    if (mode < 0) {
+        const char *v = getenv("S2A_COOP_CHUNK");
+        mode = !v || !*v ? 2 : (strcmp(v, "0") == 0 ? 0 : 1);   // 0 关 / 1 强制 / 2 自动（默认）
+    }
+    return mode;
+}
+
+// 发送一个正文（含自身 8 字节 tag 的完整报文）。S2A_COOP_CHUNK=0 关、=1 强制；
+// 默认自动（参考 mtu_want_chunk）：2.5 s 收不到全尺寸包或中途停收 → 切 <=1200 B 分片。
+static void send_built_to(const uint8_t *buf, size_t n, const struct sockaddr_in *to) {
+    size_t body_len = n > S2A_COOP_CHUNK_TAG ? n - S2A_COOP_CHUNK_TAG : 0;
+    int say = 0;
+    int want = s2a_coop_mtu_want(&g_mtu, (int)body_len, chunk_mode(), mono_ns(), &say);
+    if (say)
+        LOG("coop：联机：%s → 切换 <=1200B 分片（VPN/MTU 丢包？）",
+            say == 2 ? "2.5 秒未收到全尺寸包" : "2.5 秒内未收到全尺寸包");
+    if (want && body_len > S2A_COOP_CHUNK_PAYLOAD) {
+        uint32_t mid = ++g_chunk_msg;
+        uint8_t part[16 + S2A_COOP_CHUNK_PAYLOAD + 8];
+        for (int i = 0; i < 2; i++) {
+            size_t pn = s2a_coop_chunk_build(&g_key, buf, body_len, mid, i, part, sizeof part);
+            if (pn && sendto(g_fd, part, pn, 0, (const struct sockaddr *)to, sizeof *to) < 0 && ++g_tx_fail <= 3)
+                LOG("coop：SWCK sendto 失败（errno=%d）", errno);
+        }
+        return;
+    }
+    if (sendto(g_fd, buf, n, 0, (const struct sockaddr *)to, sizeof *to) < 0 && ++g_tx_fail <= 3)
+        LOG("coop：sendto 失败（errno=%d）", errno);
+}
+
+static void send_built(const uint8_t *buf, size_t n) {
+    if (g_host_mode && !g_peer_session_known) return;
+    send_built_to(buf, n, &g_peer);
+}
+
+static struct sockaddr_in peer_addr_of(const s2a_coop_host_peer *p) {
+    struct sockaddr_in to;
+    memset(&to, 0, sizeof to);
+    to.sin_family = AF_INET;
+    to.sin_addr.s_addr = p->ip;
+    to.sin_port = htons(p->port);
+    return to;
+}
+
+static int same_peer_addr(const struct sockaddr_in *a, const s2a_coop_host_peer *p) {
+    return a->sin_addr.s_addr == p->ip && a->sin_port == htons(p->port);
+}
+
+static void host_ev_reset(uint8_t id) {
+    if (id >= S2A_COOP_HOST_MAX_PLAYERS) return;
+    s2a_coop_event_link_reset(&g_ev_in[id]);
+    s2a_coop_event_link_reset(&g_ev_fwd[id]);
+    g_ev_peer_session[id] = 0;
+}
+
+// N5：房主给每个已确认访客各发一包事件（序号/重传各自独立），ack 回该访客已按序收下的 id。
+static void host_send_events(void) {
+    for (int i = 0; i < S2A_COOP_HOST_MAX_PLAYERS; i++) {
+        const s2a_coop_host_peer *p = &g_host_sm.peers[i];
+        if (!p->used || !p->id || !p->session || p->id >= S2A_COOP_HOST_MAX_PLAYERS) continue;
+        uint64_t now = mono_ns();
+        s2a_coop_event_packet ep;
+        int has = s2a_coop_event_prepare(&g_ev_fwd[p->id], &ep, g_session, p->session, now);
+        if (!has && !(g_ev_in[p->id].ack_until_ns && now < g_ev_in[p->id].ack_until_ns)) continue;
+        ep.ack = g_ev_in[p->id].in_last;
+        uint8_t buf[S2A_COOP_EVENT_WIRE];
+        size_t n = s2a_coop_event_build(&g_key, &ep, buf);
+        if (!n) continue;
+        struct sockaddr_in to = peer_addr_of(p);
+        send_built_to(buf, n, &to);
+    }
+}
+
+// N5：把来源访客 src 的一条事件放进其它访客的出站队列；type 高字节记来源玩家 id。
+static void host_relay_event(int src, uint16_t type, const uint8_t *data, int len) {
+    int origin = type >> 8;
+    uint16_t t = type;
+    if (!origin) {
+        origin = src;
+        t = (uint16_t)((src << 8) | (type & 0xff));
+    }
+    for (int i = 0; i < S2A_COOP_HOST_MAX_PLAYERS; i++) {
+        const s2a_coop_host_peer *p = &g_host_sm.peers[i];
+        if (!p->used || !p->id || !p->session || p->id >= S2A_COOP_HOST_MAX_PLAYERS) continue;
+        if (p->id == src || p->id == origin) continue;
+        if (!s2a_coop_event_push(&g_ev_fwd[p->id], t, data, len) && g_ev_relay_said++ < 10)
+            LOG("coop：中继事件队列满，丢弃一条 type=%u", (unsigned)(t & 0xff));
+    }
+}
+
+// N4 多访客：房主的状态/名册广播给所有已确认访客（各自 session/echo/分配 id）。世界包仍走主访客，直到多访客中继接入。
+static uint32_t host_players_mask(void) {
+    uint32_t mask = 1;
+    for (int i = 0; i < S2A_COOP_HOST_MAX_PLAYERS; i++)
+        if (g_host_sm.peers[i].used && g_host_sm.peers[i].id) mask |= 1u << g_host_sm.peers[i].id;
+    return mask;
+}
+
+static void host_broadcast_state(const s2a_coop_state *st) {
+    if (!g_host_mode) return;
+    uint32_t mask = host_players_mask();
+    for (int i = 0; i < S2A_COOP_HOST_MAX_PLAYERS; i++) {
+        const s2a_coop_host_peer *p = &g_host_sm.peers[i];
+        if (!p->used || !p->id || !p->session || same_peer_addr(&g_peer, p)) continue;
+        s2a_coop_state c = *st;
+        c.echo = p->session;
+        c.your_id = p->id;
+        c.players = mask;
+        uint8_t buf[S2A_COOP_STATE_SIZE + S2A_COOP_TAG_SIZE];
+        size_t n = s2a_coop_build_state(&g_key, &c, buf);
+        struct sockaddr_in to = peer_addr_of(p);
+        send_built_to(buf, n, &to);
+    }
+}
+
+static int same_from(const struct sockaddr_in *a, const struct sockaddr_in *b) {
+    return a->sin_addr.s_addr == b->sin_addr.s_addr && a->sin_port == b->sin_port;
+}
+
+// N5 中继：访客上行世界包按房主会话改写后转给其他已确认访客（origin 保留发送者）。
+static void host_relay_astree(const s2a_coop_as_tree_packet *ap, const struct sockaddr_in *from) {
+    if (!g_host_mode) return;
+    for (int i = 0; i < S2A_COOP_HOST_MAX_PLAYERS; i++) {
+        const s2a_coop_host_peer *p = &g_host_sm.peers[i];
+        if (!p->used || !p->id || !p->session) continue;
+        struct sockaddr_in to = peer_addr_of(p);
+        if (same_from(&to, from)) continue;
+        s2a_coop_as_tree_packet c = *ap;
+        c.session = g_host_session;
+        c.echo = p->session;
+        uint8_t b[S2A_COOP_ASTREE_WIRE];
+        size_t n = s2a_coop_astree_build(&g_key, &c, b);
+        if (n) send_built_to(b, n, &to);
+    }
+}
+
+static void host_relay_enemy(const s2a_coop_enemy_packet *ep, const struct sockaddr_in *from) {
+    if (!g_host_mode) return;
+    for (int i = 0; i < S2A_COOP_HOST_MAX_PLAYERS; i++) {
+        const s2a_coop_host_peer *p = &g_host_sm.peers[i];
+        if (!p->used || !p->id || !p->session) continue;
+        struct sockaddr_in to = peer_addr_of(p);
+        if (same_from(&to, from)) continue;
+        s2a_coop_enemy_packet c = *ep;
+        c.session = g_host_session;
+        c.echo = p->session;
+        uint8_t b[S2A_COOP_ENEMY_WIRE];
+        size_t n = s2a_coop_enemy_pack(&c, b, S2A_COOP_ENEMY_BODY_SIZE);
+        if (n != S2A_COOP_ENEMY_BODY_SIZE) continue;
+        uint64_t tag = s2a_coop_siphash24(g_key.k0, g_key.k1, b, n);
+        memcpy(b + n, &tag, 8);
+        send_built_to(b, n + 8, &to);
+    }
+}
+
+static void host_relay_obj(const s2a_coop_obj_packet *op, const struct sockaddr_in *from) {
+    if (!g_host_mode) return;
+    for (int i = 0; i < S2A_COOP_HOST_MAX_PLAYERS; i++) {
+        const s2a_coop_host_peer *p = &g_host_sm.peers[i];
+        if (!p->used || !p->id || !p->session) continue;
+        struct sockaddr_in to = peer_addr_of(p);
+        if (same_from(&to, from)) continue;
+        s2a_coop_obj_packet c = *op;
+        c.session = g_host_session;
+        c.echo = p->session;
+        uint8_t b[S2A_COOP_OBJ_WIRE];
+        size_t n = s2a_coop_obj_pack(&c, b, S2A_COOP_OBJ_BODY_SIZE);
+        if (n != S2A_COOP_OBJ_BODY_SIZE) continue;
+        uint64_t tag = s2a_coop_siphash24(g_key.k0, g_key.k1, b, n);
+        memcpy(b + n, &tag, 8);
+        send_built_to(b, n + 8, &to);
+    }
+}
+
+static void host_broadcast_astree(const s2a_coop_as_tree_packet *ap) {
+    if (!g_host_mode) return;
+    for (int i = 0; i < S2A_COOP_HOST_MAX_PLAYERS; i++) {
+        const s2a_coop_host_peer *p = &g_host_sm.peers[i];
+        if (!p->used || !p->id || !p->session || same_peer_addr(&g_peer, p)) continue;
+        s2a_coop_as_tree_packet c = *ap;
+        c.echo = p->session;
+        uint8_t b[S2A_COOP_ASTREE_WIRE];
+        size_t n = s2a_coop_astree_build(&g_key, &c, b);
+        struct sockaddr_in to = peer_addr_of(p);
+        if (n) send_built_to(b, n, &to);
+    }
+}
+
+static void host_broadcast_enemy(const s2a_coop_enemy_packet *ep) {
+    if (!g_host_mode) return;
+    for (int i = 0; i < S2A_COOP_HOST_MAX_PLAYERS; i++) {
+        const s2a_coop_host_peer *p = &g_host_sm.peers[i];
+        if (!p->used || !p->id || !p->session || same_peer_addr(&g_peer, p)) continue;
+        s2a_coop_enemy_packet c = *ep;
+        c.echo = p->session;
+        uint8_t b[S2A_COOP_ENEMY_WIRE];
+        size_t n = s2a_coop_enemy_pack(&c, b, S2A_COOP_ENEMY_BODY_SIZE);
+        if (n != S2A_COOP_ENEMY_BODY_SIZE) continue;
+        uint64_t tag = s2a_coop_siphash24(g_key.k0, g_key.k1, b, n);
+        memcpy(b + n, &tag, 8);
+        struct sockaddr_in to = peer_addr_of(p);
+        send_built_to(b, n + 8, &to);
+    }
+}
+
+static void host_broadcast_obj(const s2a_coop_obj_packet *op) {
+    if (!g_host_mode) return;
+    for (int i = 0; i < S2A_COOP_HOST_MAX_PLAYERS; i++) {
+        const s2a_coop_host_peer *p = &g_host_sm.peers[i];
+        if (!p->used || !p->id || !p->session || same_peer_addr(&g_peer, p)) continue;
+        s2a_coop_obj_packet c = *op;
+        c.echo = p->session;
+        uint8_t b[S2A_COOP_OBJ_WIRE];
+        size_t n = s2a_coop_obj_pack(&c, b, S2A_COOP_OBJ_BODY_SIZE);
+        if (n != S2A_COOP_OBJ_BODY_SIZE) continue;
+        uint64_t tag = s2a_coop_siphash24(g_key.k0, g_key.k1, b, n);
+        memcpy(b + n, &tag, 8);
+        struct sockaddr_in to = peer_addr_of(p);
+        send_built_to(b, n + 8, &to);
+    }
+}
+
+static void send_state(const float pos[3], float yaw, float speed,
+                       int anim, int anim_seq, int anim_upper, int anim_upper_seq) {
+    s2a_coop_state st;
+    memset(&st, 0, sizeof st);
+    st.seq = ++g_seq;
+    memcpy(st.pos, pos, sizeof st.pos);
+    if (isfinite(yaw)) st.yaw = yaw;
+    if (isfinite(speed) && speed >= 0.0f) st.speed = speed;
+    if (anim >= 0 && anim < COOP_ANIM_COUNT) st.anim = (uint16_t)anim;
+    if (anim_upper >= 0 && anim_upper < COOP_ANIM_UPPER_COUNT) st.anim_upper = (uint16_t)anim_upper;
+    st.anim_seq = (uint8_t)anim_seq;
+    st.anim_upper_seq = (uint8_t)anim_upper_seq;
+    st.area = g_local_area ? g_local_area : g_remote_area;
+    st.flags = ((pos[0] * pos[0] + pos[1] * pos[1] + pos[2] * pos[2]) > 1.0f ? 1u : 0u) |
+               (g_local_flags_extra & ~S2A_COOP_FLAG_IN_WORLD);   // 世界内才声明 IN_WORLD；元素等额外位
+    st.session = g_session;
+    st.echo = g_host_mode ? (g_peer_session_known ? g_peer_session : g_session)
+                          : (g_have_host ? g_host_session : g_session);
+    st.origin = g_host_mode ? 0u : (uint32_t)g_my_id;
+    st.your_id = g_host_mode ? (uint32_t)g_peer_id : 0u;
+    st.role = g_host_mode ? 3u : 0u;
+    st.players = g_host_mode && g_peer_session_known ? host_players_mask() : 0u;
+    st.cookie = g_host_mode ? 0 : g_cookie;
+    st.aim_pitch = (int8_t)g_aim_pitch;                    // 上半身瞄准（P3）：游戏在瞄准时才非 0
+    st.aim_yaw = (int8_t)g_aim_yaw;
+    st.aim_flags = (uint8_t)g_aim_flags;
+    memcpy(st.weapon, g_equip.weapon, sizeof st.weapon);
+    memcpy(st.gear, g_equip.gear, sizeof st.gear);
+    memcpy(st.armor, g_equip.armor, sizeof st.armor);
+    memcpy(st.held, g_equip.held, sizeof st.held);
+    st.face = g_face;
+    st.weapon[sizeof st.weapon - 1] = 0;
+    for (int i = 0; i < (int)S2A_COOP_GEAR_COUNT; i++) st.gear[i].name[sizeof st.gear[i].name - 1] = 0;
+    for (int i = 0; i < (int)S2A_COOP_ARMOR_SLOTS; i++) st.armor[i][sizeof st.armor[i] - 1] = 0;
+    uint8_t buf[S2A_COOP_STATE_SIZE + S2A_COOP_TAG_SIZE];
+    size_t n = s2a_coop_build_state(&g_key, &st, buf);
+    send_built(buf, n);
+    host_broadcast_state(&st);
+    dump_packet("发", buf, n);
+    if (peer_confirmed() && g_astree_has_local && s2a_coop_astree_ok(&g_astree_local)) {
+        s2a_coop_as_tree_packet ap;
+        memset(&ap, 0, sizeof ap);
+        ap.magic = S2A_COOP_ASTREE_MAGIC;
+        ap.version = (uint8_t)S2A_COOP_VERSION;
+        ap.origin = (uint8_t)g_my_id;
+        ap.seq = ++g_astree_seq;
+        ap.session = g_session;
+        ap.echo = local_echo();
+        ap.t = g_astree_local;
+        uint8_t abuf[S2A_COOP_ASTREE_WIRE];
+        size_t an = s2a_coop_astree_build(&g_key, &ap, abuf);
+        if (an) send_built(abuf, an);
+        host_broadcast_astree(&ap);
+    }
+    if (g_host_mode) {
+        host_send_events();
+    } else if (peer_confirmed()) {
+        s2a_coop_event_packet ep;
+        if (s2a_coop_event_prepare(&g_ev_link, &ep, g_session, local_echo(), mono_ns())) {
+            uint8_t ebuf[S2A_COOP_EVENT_WIRE];
+            size_t en = s2a_coop_event_build(&g_key, &ep, ebuf);
+            if (en) send_built(ebuf, en);
+        }
+    }
+    {
+        s2a_coop_enemy_packet ep;
+        memset(&ep, 0, sizeof ep);
+        ep.magic = S2A_COOP_ENEMY_MAGIC;
+        ep.version = (uint8_t)S2A_COOP_VERSION;
+        ep.count = (uint8_t)g_local_enemy_n;
+        if (g_local_enemy_n) memcpy(ep.e, g_local_enemies, sizeof ep.e[0] * (size_t)g_local_enemy_n);
+        if (g_sp_n > 0) {
+            for (int i = 0; i < S2A_COOP_ENEMY_SPAWN_NAMES; i++)
+                ep.names[i] = g_sp_names[(g_sp_turn + i) % g_sp_n];
+            g_sp_turn = (g_sp_turn + S2A_COOP_ENEMY_SPAWN_NAMES) % g_sp_n;
+        }
+        ep.generation = 0;
+        ep.seq = ++g_enemy_eseq;
+        ep.hour = -1.0f;
+        ep.session = g_session;
+        ep.echo = local_echo();
+        uint8_t ebuf[S2A_COOP_ENEMY_WIRE];
+        size_t bn = s2a_coop_enemy_pack(&ep, ebuf, S2A_COOP_ENEMY_BODY_SIZE);
+        if (bn == S2A_COOP_ENEMY_BODY_SIZE) {
+            uint64_t tag = s2a_coop_siphash24(g_key.k0, g_key.k1, ebuf, bn);
+            memcpy(ebuf + bn, &tag, 8);
+            send_built(ebuf, bn + 8);
+            host_broadcast_enemy(&ep);
+            if (g_enemy_said < 2) { g_enemy_said++; LOG("coop 敌人：发送 SWCE count=%u seq=%u", ep.count, ep.seq); }
+        }
+    }
+    {
+        s2a_coop_obj_packet op;
+        memset(&op, 0, sizeof op);
+        op.magic = S2A_COOP_OBJ_MAGIC;
+        op.version = (uint8_t)S2A_COOP_VERSION;
+        op.count = (uint8_t)g_local_obj_n;
+        op.seq = ++g_obj_seq;
+        op.session = g_session;
+        op.echo = local_echo();
+        if (g_local_obj_n) memcpy(op.o, g_local_objs, sizeof op.o[0] * (size_t)g_local_obj_n);
+        uint8_t obuf[S2A_COOP_OBJ_WIRE];
+        size_t bn = s2a_coop_obj_pack(&op, obuf, S2A_COOP_OBJ_BODY_SIZE);
+        if (bn == S2A_COOP_OBJ_BODY_SIZE) {
+            uint64_t tag = s2a_coop_siphash24(g_key.k0, g_key.k1, obuf, bn);
+            memcpy(obuf + bn, &tag, 8);
+            send_built(obuf, bn + 8);
+            host_broadcast_obj(&op);
+            if (g_obj_said < 2) { g_obj_said++; LOG("coop 对象：发送 SWCB count=%u seq=%u", op.count, op.seq); }
+        }
+    }
     static int sent;
-    if (++sent % 120 == 0)
-        LOG("coop P1：send echo=%#llx challenge=%#llx origin=%d host=%d",
-            (unsigned long long)echo, (unsigned long long)g_cookie, g_my_id, g_have_host);
+    if (++sent <= 3) LOG("coop：发送 state seq=%u pos=(%.2f, %.2f, %.2f)", st.seq, pos[0], pos[1], pos[2]);
+    if (sent % 120 == 0) LOG("coop：已发送 state %d 个（序号/会话不打印）", sent);
+}
+
+static void send_name(void) {
+    s2a_coop_name nm;
+    memset(&nm, 0, sizeof nm);
+    nm.count = 1;
+    nm.session = g_session;
+    nm.echo = local_echo();
+    struct timespec ts;
+    if (!clock_gettime(CLOCK_MONOTONIC, &ts)) nm.t_ns = (uint64_t)ts.tv_sec * 1000000000ull + (uint64_t)ts.tv_nsec;
+    nm.e[0].pid = (uint8_t)g_my_id;
+    nm.e[0].tint = 0;
+    memcpy(nm.e[0].name, g_name, sizeof nm.e[0].name);
+    nm.e[0].name[sizeof nm.e[0].name - 1] = 0;
+    if (g_host_mode && !g_peer_session_known) return;
+    uint8_t buf[S2A_COOP_NAME_SIZE + S2A_COOP_TAG_SIZE];
+    size_t n = s2a_coop_build_name(&g_key, &nm, buf);
+    sendto(g_fd, buf, n, 0, (struct sockaddr *)&g_peer, sizeof g_peer);
+    if (g_host_mode) {
+        for (int i = 0; i < S2A_COOP_HOST_MAX_PLAYERS; i++) {
+            const s2a_coop_host_peer *p = &g_host_sm.peers[i];
+            if (!p->used || !p->id || !p->session || same_peer_addr(&g_peer, p)) continue;
+            s2a_coop_name c = nm;
+            c.echo = p->session;
+            uint8_t b2[S2A_COOP_NAME_SIZE + S2A_COOP_TAG_SIZE];
+            size_t n2 = s2a_coop_build_name(&g_key, &c, b2);
+            struct sockaddr_in to = peer_addr_of(p);
+            if (n2) send_built_to(b2, n2, &to);
+        }
+    }
+    dump_packet("发", buf, n);
+}
+
+static uint64_t mono_ns(void) {
+    struct timespec ts;
+    return clock_gettime(CLOCK_MONOTONIC, &ts) ? 0 : (uint64_t)ts.tv_sec * 1000000000ull + (uint64_t)ts.tv_nsec;
+}
+
+static void put32le(uint8_t *p, uint32_t v) { for (int i = 0; i < 4; i++) p[i] = (uint8_t)(v >> (8 * i)); }
+static void put64le(uint8_t *p, uint64_t v) { for (int i = 0; i < 8; i++) p[i] = (uint8_t)(v >> (8 * i)); }
+static void send_challenge_to(const struct sockaddr_in *to, uint64_t guest_session, uint64_t cookie) {
+    uint8_t b[S2A_COOP_CHALLENGE_SIZE + S2A_COOP_TAG_SIZE];
+    memset(b, 0, sizeof b);
+    put32le(b, S2A_COOP_MAGIC_EVENT);
+    b[4] = (uint8_t)S2A_COOP_VERSION;
+    put64le(b + 8, guest_session);
+    put64le(b + 16, cookie);
+    uint64_t tag = s2a_coop_siphash24(g_key.k0, g_key.k1, b, S2A_COOP_CHALLENGE_SIZE);
+    memcpy(b + S2A_COOP_CHALLENGE_SIZE, &tag, 8);
+    if (sendto(g_fd, b, sizeof b, 0, (const struct sockaddr *)to, sizeof *to) < 0 && ++g_tx_fail <= 3)
+        LOG("coop：challenge sendto 失败（errno=%d）", errno);
 }
 
 static void recv_state(void) {
-    for (;;) {
-        uint8_t buf[STATE_SIZE + 64];
-        ssize_t n = recvfrom(g_fd, buf, sizeof buf, MSG_DONTWAIT, NULL, NULL);
+    enum { RECV_PACKETS_PER_CALL = 64 };
+    const uint64_t budget_ns = 2000000;   // 每轮接收最多 64 包 / 2 ms，余下的留给下一帧
+    uint64_t start = mono_ns();
+    for (int got = 0; got < RECV_PACKETS_PER_CALL; got++) {
+        if (got && (got & 7) == 0 && mono_ns() - start >= budget_ns) break;
+        uint8_t buf[S2A_COOP_STATE_SIZE + 64];
+        struct sockaddr_in from;
+        socklen_t fromlen = sizeof from;
+        memset(&from, 0, sizeof from);
+        ssize_t n = recvfrom(g_fd, buf, sizeof buf, MSG_DONTWAIT, (struct sockaddr *)&from, &fromlen);
         if (n <= 0) break;
-        if (!tag_check(buf, n)) continue;
-        ssize_t plen = n - COOP_TAG;
-        if (plen < 24) continue;
-        uint32_t magic;
-        memcpy(&magic, buf, 4);
-        if (magic == 0x56435753u && plen == 24 && buf[4] == COOP_VERSION) {   // "SWCV" CoopChallenge（事件包同名，靠长度区分）
-            uint64_t ck;
-            memcpy(&ck, buf + 16, 8);
-            if (ck && ck != g_cookie) {
-                g_cookie = ck;
-                LOG("coop P1：收到 host challenge（cookie 已更新）");
+        const uint8_t *msg = buf;
+        size_t mn = (size_t)n;
+        uint8_t chunked[S2A_COOP_CHUNK_MAX + S2A_COOP_CHUNK_TAG];
+        int was_chunk = (size_t)n >= S2A_COOP_CHUNK_HDR + S2A_COOP_CHUNK_TAG && buf[0] == 'S' && buf[1] == 'W' &&
+                        buf[2] == 'C' && buf[3] == 'K';
+        s2a_coop_mtu_rx(&g_mtu, (int)n, was_chunk, mono_ns());
+        if (was_chunk) {
+            size_t blen = 0;
+            int cr = s2a_coop_chunk_feed(&g_chunk_rx, &g_key, buf, (size_t)n, from.sin_addr.s_addr, from.sin_port,
+                                         mono_ns(), chunked, &blen);
+            if (cr != 2) continue;
+            uint64_t tag = s2a_coop_siphash24(g_key.k0, g_key.k1, chunked, blen);
+            for (int i = 0; i < 8; i++) chunked[blen + (size_t)i] = (uint8_t)(tag >> (8 * i));
+            msg = chunked;
+            mn = blen + S2A_COOP_CHUNK_TAG;
+        }
+        dump_packet("收", msg, mn);
+        if (mn == S2A_COOP_EVENT_WIRE) {
+            s2a_coop_event_packet ep;
+            s2a_coop_event_link *inl = NULL;
+            int src = 0;
+            if (s2a_coop_event_parse(&g_key, msg, mn, &ep)) {
+                if (g_host_mode) {
+                    uint8_t pid = 0;
+                    if (s2a_coop_host_check_peer(&g_host_sm, from.sin_addr.s_addr, ntohs(from.sin_port), ep.session,
+                                                 ep.echo, mono_ns(), &pid) &&
+                        pid > 0 && pid < S2A_COOP_HOST_MAX_PLAYERS) {
+                        if (g_ev_peer_session[pid] != ep.session) {
+                            host_ev_reset(pid);
+                            g_ev_peer_session[pid] = ep.session;
+                        }
+                        inl = &g_ev_in[pid];
+                        src = pid;
+                    }
+                } else if (wire_session_ok(ep.session, ep.echo)) {
+                    inl = &g_ev_link;
+                }
+            }
+            if (inl) {
+                s2a_coop_event_item ev[S2A_COOP_EVENTS_PER_PACKET];
+                int n = s2a_coop_event_take(inl, &ep, mono_ns(), ev, (int)S2A_COOP_EVENTS_PER_PACKET);
+                g_ev_rx_count += n;
+                for (int i = 0; i < n; i++) {
+                    uint16_t et = ev[i].type & 0xff;
+                    int origin = ev[i].type >> 8;
+                    if (et == 9 && ev[i].len == sizeof(s2a_coop_area_fx) &&
+                        (origin == 0 || (g_host_mode && origin == src))) {   // COOP_EV_AREAFX
+                        s2a_coop_area_fx e;
+                        memcpy(&e, ev[i].data, sizeof e);
+                        if (s2a_coop_areafx_ok(&e)) {
+                            if (g_areafx_n < (int)(sizeof g_areafx_q / sizeof g_areafx_q[0])) g_areafx_q[g_areafx_n++] = e;
+                            if (g_ev_said++ < 20)
+                                LOG("coop：收到 AREAFX kind=%u flags=%u dmg=%d pos=(%.2f,%.2f,%.2f)", e.kind, e.flags,
+                                    e.damage, e.pos[0], e.pos[1], e.pos[2]);
+                        }
+                    } else if (et == S2A_COOP_EV_SHAREDINV && ev[i].len == S2A_COOP_SHAREDINV_SIZE) {
+                        s2a_coop_sharedinv e;
+                        if (s2a_coop_sharedinv_decode(ev[i].data, ev[i].len, &e)) {
+                            g_remote_sinv = e;
+                            g_have_sinv = 1;
+                            g_sinv_rx_ns = mono_ns();
+                            if (g_sinv_n < (int)(sizeof g_sinv_q / sizeof g_sinv_q[0])) g_sinv_q[g_sinv_n++] = e;
+                            if (g_sinv_said++ < 10)
+                                LOG("coop 共享背包：kind=%u delta=%d val2=%d name=%s orb=%d", e.kind, e.delta, e.val2,
+                                    e.name[0] ? e.name : "-", e.orb_delta);
+                        }
+                    } else if (et == S2A_COOP_EV_SHAREDINV_DISH && ev[i].len == S2A_COOP_SHAREDINV_DISH_SIZE) {
+                        s2a_coop_shared_dish d;
+                        if (s2a_coop_shared_dish_decode(ev[i].data, ev[i].len, &d)) {
+                            g_remote_dish = d;
+                            g_have_dish = 1;
+                            g_dish_rx_ns = mono_ns();
+                            if (g_dish_said++ < 10)
+                                LOG("coop 共享料理：%s kind=%u count=%u hearts=%d level=%.0f", d.dish.name, d.kind, d.count,
+                                    d.dish.hearts, d.dish.level);
+                        }
+                    } else if (et == S2A_COOP_EV_VITALS && ev[i].len == S2A_COOP_VITALS_SIZE) {
+                        s2a_coop_vitals v;
+                        if (s2a_coop_vitals_decode(ev[i].data, ev[i].len, &v)) {
+                            int changed = !g_have_vitals || v.life != g_remote_vitals.life ||
+                                          v.life_max != g_remote_vitals.life_max ||
+                                          v.stamina_max != g_remote_vitals.stamina_max ||
+                                          abs((int)v.stamina - (int)g_remote_vitals.stamina) >= 20;
+                            g_remote_vitals = v;
+                            g_have_vitals = 1;
+                            g_vitals_rx_ns = mono_ns();
+                            if (g_vitals_said < 3 || changed) {
+                                g_vitals_said++;
+                                LOG("coop 生命：对端 %d/%d 四分之一心，体力 %u/%u（seq %u）", v.life, v.life_max, v.stamina,
+                                    v.stamina_max, v.seq);
+                            }
+                        }
+                    } else if (et == S2A_COOP_EV_GONE && ev[i].len == S2A_COOP_GONE_SIZE) {
+                        s2a_coop_gone e;
+                        if (s2a_coop_gone_decode(ev[i].data, ev[i].len, &e)) {
+                            int dup = 0;
+                            for (int k = 0; k < g_gone_n; k++)
+                                if (!strcmp(g_gone_q[k].flag, e.flag)) dup = 1;
+                            if (!dup && g_gone_n < (int)(sizeof g_gone_q / sizeof g_gone_q[0]))
+                                g_gone_q[g_gone_n++] = e;
+                            if (g_gone_said++ < 20) LOG("coop：收到 GONE %s", e.flag);
+                        }
+                    } else if (et == S2A_COOP_EV_ENEMY_WEAPON && ev[i].len == S2A_COOP_ENEMY_WEAPON_SIZE) {
+                        s2a_coop_enemy_weapon e;
+                        if (s2a_coop_enemy_weapon_decode(ev[i].data, ev[i].len, &e)) {
+                            if (g_ew_n < (int)(sizeof g_ew_q / sizeof g_ew_q[0])) g_ew_q[g_ew_n++] = e;
+                            if (g_ew_said++ < 20)
+                                LOG("coop：收到 ENEMY_WEAPON hash=%#x slot=%u name=%s taken=%#x", e.hash, e.slot,
+                                    e.name[0] ? e.name : "-", e.taken);
+                        }
+                    } else if (et == S2A_COOP_EV_ENEMY_WEAPON_REST && ev[i].len == S2A_COOP_ENEMY_WEAPON_REST_SIZE) {
+                        s2a_coop_enemy_weapon_rest e;
+                        if (s2a_coop_enemy_weapon_rest_decode(ev[i].data, ev[i].len, &e)) {
+                            if (g_ewr_n < (int)(sizeof g_ewr_q / sizeof g_ewr_q[0])) g_ewr_q[g_ewr_n++] = e;
+                            if (g_ewr_said++ < 20)
+                                LOG("coop：收到 ENEMY_WEAPON_REST hash=%#x held=%u name=%s pos=(%.2f,%.2f,%.2f)", e.hash,
+                                    e.held, e.name, e.pos[0], e.pos[1], e.pos[2]);
+                        }
+                    } else if (s2a_coop_progev_check(et, ev[i].data, ev[i].len)) {
+                        if (g_progev_n < (int)(sizeof g_progev_q / sizeof g_progev_q[0])) g_progev_q[g_progev_n++] = ev[i];
+                        if (g_progev_said++ < 20) LOG("coop：收到进度事件 type=%u len=%u", et, ev[i].len);
+                    } else if (s2a_coop_obj_events_check(et, ev[i].data, ev[i].len)) {
+                        if (g_obj_ev_n < (int)(sizeof g_obj_ev_q / sizeof g_obj_ev_q[0])) g_obj_ev_q[g_obj_ev_n++] = ev[i];
+                        if (g_obj_ev_said++ < 20) LOG("coop：收到物体事件 type=%u len=%u", et, ev[i].len);
+                    } else if (s2a_coop_misc_events_check(et, ev[i].data, ev[i].len)) {
+                        if (g_misc_ev_n < (int)(sizeof g_misc_ev_q / sizeof g_misc_ev_q[0])) g_misc_ev_q[g_misc_ev_n++] = ev[i];
+                        if (g_misc_ev_said++ < 20) LOG("coop：收到杂项事件 type=%u len=%u", et, ev[i].len);
+                    } else if (et == S2A_COOP_EV_ARROW_FLY && ev[i].len == sizeof(s2a_coop_arrow_fly) &&
+                               (origin == 0 || (g_host_mode && origin == src))) {
+                        s2a_coop_arrow_fly e;
+                        memcpy(&e, ev[i].data, sizeof e);
+                        if (s2a_coop_arrow_fly_ok(&e)) {
+                            if (g_arrowfly_n < (int)(sizeof g_arrowfly_q / sizeof g_arrowfly_q[0])) g_arrowfly_q[g_arrowfly_n++] = e;
+                            if (g_arrowfly_said++ < 20)
+                                LOG("coop：收到 ARROW_FLY flags=%u kind=%u id=%#x pos=(%.2f,%.2f,%.2f)", e.flags, e.kind,
+                                    e.id, e.pos[0], e.pos[1], e.pos[2]);
+                        }
+                    } else if (g_ev_said++ < 20) {
+                        LOG("coop：收到可靠事件 id=%u type=%#x len=%u（业务尚未接入，按传输 ACK）", ev[i].id, ev[i].type, ev[i].len);
+                    }
+                    if (g_host_mode) host_relay_event(src, ev[i].type, ev[i].data, ev[i].len);
+                }
+            }
+            continue;
+        }
+        if (mn == S2A_COOP_ASTREE_WIRE) {
+            s2a_coop_as_tree_packet ap;
+            if (s2a_coop_astree_parse(&g_key, msg, mn, &ap)) {
+                if (g_host_mode && host_accepts_world_from(&from, ap.session, ap.echo)) host_relay_astree(&ap, &from);
+                if (wire_session_ok(ap.session, ap.echo)) {
+                    struct timespec ts;
+                    uint64_t now = 0;
+                    if (!clock_gettime(CLOCK_MONOTONIC, &ts)) now = (uint64_t)ts.tv_sec * 1000000000ull + (uint64_t)ts.tv_nsec;
+                    if (g_host_mode) host_relay_astree(&ap, &from);
+                    if (!g_astree_have_remote || (int32_t)(ap.seq - g_astree_rseq) > 0 || now - g_astree_rx_ns > 1000000000ull) {
+                        g_astree_remote = ap.t;
+                        g_astree_rseq = ap.seq;
+                        g_astree_rx_ns = now;
+                        if (!g_astree_have_remote)
+                            LOG("coop：收到 SWCA 动作树（origin=%u seq=%u flags=%u as0=%u）", ap.origin, ap.seq, ap.t.flags, ap.t.as[0]);
+                        g_astree_have_remote = 1;
+                    }
+                }
+            }
+            continue;
+        }
+        if (mn == S2A_COOP_OBJ_WIRE && msg[0] == 'S' && msg[1] == 'W' && msg[2] == 'C' && msg[3] == 'B') {
+            if (s2a_coop_tag_check(&g_key, msg, mn)) {
+                s2a_coop_obj_packet op;
+                if (s2a_coop_obj_parse(msg, mn - S2A_COOP_TAG_SIZE, (uint8_t)S2A_COOP_VERSION, &op)) {
+                    int guest_ok = g_host_mode && host_accepts_world_from(&from, op.session, op.echo);
+                    if (guest_ok) host_relay_obj(&op, &from);
+                    if (!guest_ok && !wire_session_ok(op.session, op.echo)) continue;
+                    remote_obj_merge(&op, mono_ns());
+                    g_have_objs = 1;
+                    g_objs_rx_ns = mono_ns();
+                    g_obj_rx++;
+                    if (g_obj_rx <= 3 || g_obj_rx % 60 == 0) {
+                        if (op.count)
+                            LOG("coop 对象：收到 SWCB count=%u seq=%u 首项 hash=%u gen=%u flags=%#x pid=%u pos=(%.1f,%.1f,%.1f)",
+                                op.count, op.seq, op.o[0].hash, op.o[0].gen, op.o[0].flags, op.o[0].pid, op.o[0].pos[0],
+                                op.o[0].pos[1], op.o[0].pos[2]);
+                        else
+                            LOG("coop 对象：收到 SWCB count=0 seq=%u", op.seq);
+                    }
+                }
+            }
+            continue;
+        }
+        if (mn == S2A_COOP_ENEMY_WIRE && msg[0] == 'S' && msg[1] == 'W' && msg[2] == 'C' && msg[3] == 'E') {
+            if (s2a_coop_tag_check(&g_key, msg, mn)) {
+                s2a_coop_enemy_packet ep;
+                if (s2a_coop_enemy_parse(msg, mn - S2A_COOP_TAG_SIZE, (uint8_t)S2A_COOP_VERSION, &ep)) {
+                    int guest_ok = g_host_mode && host_accepts_world_from(&from, ep.session, ep.echo);
+                    if (guest_ok) host_relay_enemy(&ep, &from);
+                    if (!guest_ok && !wire_session_ok(ep.session, ep.echo)) continue;
+                    remote_enemy_merge(&ep, mono_ns());
+                    g_have_enemies = 1;
+                    g_enemies_rx_ns = mono_ns();
+                    g_enemy_rx++;
+                    if (isfinite(ep.hour) && ep.hour >= 0.0f && ep.hour <= 24.0f) {
+                        if (g_remote_hour < 0.0f || fabsf(ep.hour - g_remote_hour) > 0.05f)
+                            LOG("coop 时间：对端小时 %.2f", ep.hour);
+                        g_remote_hour = ep.hour;
+                        g_hour_rx_ns = mono_ns();
+                    }
+                    if (g_enemy_rx <= 3 || g_enemy_rx % 60 == 0) {
+                        if (ep.count) {
+                            int pos_n = 0, fi = -1;
+                            for (int i = 0; i < ep.count && i < S2A_COOP_ENEMY_MAX; i++) {
+                                if (ep.e[i].hash && (ep.e[i].flags & S2A_COOP_ENEMY_POS)) {
+                                    pos_n++;
+                                    if (fi < 0) fi = i;
+                                }
+                            }
+                            if (fi >= 0)
+                                LOG("coop 敌人：收到 SWCE count=%u 带位置=%d 首项 hash=%u dmg=%u flags=%#x；首个位置项 hash=%u pos=(%.1f,%.1f,%.1f) as=%s",
+                                    ep.count, pos_n, ep.e[0].hash, ep.e[0].damage, ep.e[0].flags, ep.e[fi].hash,
+                                    ep.e[fi].pos[0], ep.e[fi].pos[1], ep.e[fi].pos[2], ep.e[fi].as[0] ? ep.e[fi].as : "-");
+                            else
+                                LOG("coop 敌人：收到 SWCE count=%u 带位置=0 首项 hash=%u dmg=%u flags=%#x gen=%u seq=%u",
+                                    ep.count, ep.e[0].hash, ep.e[0].damage, ep.e[0].flags, ep.generation, ep.seq);
+                        } else {
+                            LOG("coop 敌人：收到 SWCE count=0 gen=%u seq=%u hour=%.1f", ep.generation, ep.seq, ep.hour);
+                        }
+                    }
+                }
+            }
+            continue;
+        }
+        s2a_coop_packet pkt;
+        s2a_coop_kind kind = s2a_coop_parse(&g_key, msg, mn, &pkt);
+        if (kind == S2A_COOP_KIND_NONE) continue;
+        if (kind == S2A_COOP_KIND_CHALLENGE) {
+            if (pkt.cookie && pkt.cookie != g_cookie) {
+                g_cookie = pkt.cookie;
+                LOG("coop：收到 host challenge（cookie 已更新）");
             }
             continue;   // challenge 的 session 字段是 guest 自己，不当作 host session
         }
-        if (magic != SWCO_MAGIC || buf[4] != COOP_VERSION || plen < 1424) continue;
-        if (buf[1424] == 0) {   // host 的 state：your_id 是分配给我们的 id
-            uint64_t hs;
-            memcpy(&hs, buf + 40, 8);
-            g_host_session = hs;
-            g_my_id = buf[1425] ? buf[1425] : 1;
+        if (kind == S2A_COOP_KIND_NAME) {
+            uint8_t rv = (uint8_t)(pkt.name.revive >> 8);
+            if (rv & 0x01u) g_host_revive_hi = rv;   // 房主选项位（COOP_HOST_OPT2_*）
+            if (g_names_rx++ < 3) {
+                char list[128];
+                size_t o = 0;
+                for (uint8_t i = 0; i < pkt.name.count && i < S2A_COOP_MAX_PLAYERS && o + 16 < sizeof list; i++)
+                    o += (size_t)snprintf(list + o, sizeof list - o, "%s%u", i ? " " : "", pkt.name.e[i].pid);
+                LOG("coop：收到名册 count=%u pids=[%s]（第 %d 个，昵称不打印）", pkt.name.count, list, g_names_rx);
+            } else if (g_names_rx % 30 == 0) {
+                LOG("coop：收到名册 count=%u 首个 pid=%u（第 %d 个，昵称不打印）", pkt.name.count,
+                    pkt.name.count ? pkt.name.e[0].pid : 0, g_names_rx);
+            }
+            continue;
+        }
+        if (kind != S2A_COOP_KIND_STATE) continue;
+        const s2a_coop_state *st = &pkt.state;
+        if (g_host_mode) {
+            if (st->origin == 0) continue;   // 自己的包
+            s2a_coop_host_reply rep = s2a_coop_host_rx_state(&g_host_sm, from.sin_addr.s_addr, ntohs(from.sin_port),
+                                                             st->session, st->echo, st->cookie, mono_ns());
+            if (rep.status == 1) {
+                send_challenge_to(&from, st->session, rep.cookie);
+                if (g_host_chal_said++ < 3) LOG("coop：开房：收到访客请求，已发 challenge");
+                continue;
+            }
+            if (rep.status != 2) continue;
+            if (rep.id < S2A_COOP_HOST_MAX_PLAYERS && g_ev_peer_session[rep.id] != st->session) {
+                host_ev_reset(rep.id);
+                g_ev_peer_session[rep.id] = st->session;
+                s2a_coop_chunk_rx_reset(&g_chunk_rx);   // 换会话不沿用旧半包
+            }
+            if (!g_peer_session_known) {   // 主访客固定为第一个确认的会话（其余访客走广播/中继）
+                g_peer = from;
+                g_peer_session = st->session;
+                g_peer_session_known = 1;
+                g_peer_id = rep.id;
+                LOG("coop：开房：访客已确认 id=%u（会话值不打印）", (unsigned)rep.id);
+            }
+            g_have_host = 1;
+        } else if (st->origin == 0) {   // host 的 state：your_id 是分配给我们的 id
+            if (g_host_session && g_host_session != st->session) s2a_coop_chunk_rx_reset(&g_chunk_rx);
+            g_host_session = st->session;
+            g_my_id = st->your_id ? (int)st->your_id : 1;
             if (!g_have_host) {
                 g_have_host = 1;
-                LOG("coop P1：host 已确认（your_id=%d, session=%#llx）", g_my_id, (unsigned long long)hs);
+                LOG("coop：host 已确认（your_id=%d，会话值不打印）", g_my_id);
             }
         }
-        float pos[3];
-        memcpy(pos, buf + 12, 12);
-        memcpy(&g_host_area, buf + 32, 4);   // 记录 host 的 area（P2 验证用）
-        s2a_mod_set_remote(pos);
-        float yaw;
-        memcpy(&yaw, buf + 24, 4);
-        uint32_t seq;
-        memcpy(&seq, buf + 8, 4);
+        if (g_host_mode && st->session != g_peer_session) continue;   // 房主单人替身只跟随主访客
+        if (st->area != g_remote_area) LOG("coop：对端 area 0x%08x（本机 0x%08x）", st->area, g_local_area);
+        g_remote_area = st->area;
+        memcpy(g_remote, st->pos, sizeof g_remote); g_remote_yaw = st->yaw; g_have_remote = 1;
+        g_remote_anim = st->anim; g_remote_anim_seq = st->anim_seq;
+        g_remote_upper = st->anim_upper; g_remote_upper_seq = st->anim_upper_seq;
+        g_remote_face = st->face;
+        g_remote_flags = st->flags;
+        if (st->weather != g_remote_weather || st->moon_day != g_remote_moon || st->bloodmoon != g_remote_bloodmoon) {
+            g_remote_weather = st->weather;
+            g_remote_moon = st->moon_day;
+            g_remote_bloodmoon = st->bloodmoon;
+            if (g_weather_said++ < 10 || g_weather_said % 60 == 0)
+                LOG("coop 天气：对端 weather=%u 月相=%u 血月=%u", st->weather, st->moon_day, st->bloodmoon);
+        }
+        memset(&g_remote_equip, 0, sizeof g_remote_equip);
+        memcpy(g_remote_equip.weapon, st->weapon, sizeof g_remote_equip.weapon);
+        memcpy(g_remote_equip.gear, st->gear, sizeof g_remote_equip.gear);
+        memcpy(g_remote_equip.armor, st->armor, sizeof g_remote_equip.armor);
+        memcpy(g_remote_equip.held, st->held, sizeof g_remote_equip.held);
+        { struct timespec ts; if (!clock_gettime(CLOCK_MONOTONIC, &ts)) g_rx_ns = (uint64_t)ts.tv_sec * 1000000000ull + (uint64_t)ts.tv_nsec; }
+        s2a_mod_set_remote(st->pos);
         g_rx++;
+        if (g_rx <= 3)
+            LOG("coop：对端 state origin=%u your_id=%u role=%u players=%#x",
+                st->origin, st->your_id, st->role, st->players);
         if (g_rx <= 3 || g_rx % 60 == 0)
-            LOG("coop P1：收到对端 seq=%u pos=(%.2f, %.2f, %.2f) yaw=%.1f（第 %d 个）",
-                seq, pos[0], pos[1], pos[2], yaw, g_rx);
+            LOG("coop：收到对端 seq=%u pos=(%.2f, %.2f, %.2f) yaw=%.1f（第 %d 个）",
+                st->seq, st->pos[0], st->pos[1], st->pos[2], st->yaw, g_rx);
     }
 }
 
-// 每帧 present 线程调：20 Hz 发本机位置，非阻塞收对端位置。
-void s2a_coop_net_frame(const float pos[3]) {
-    static int tried;
-    if (!tried) { tried = 1; init(); }
+// 对端 state 的新鲜度（毫秒）；没收到过 = -1。
+int s2a_coop_net_remote_age_ms(void) {
+    if (!g_have_remote || !g_rx_ns) return -1;
+    struct timespec ts;
+    if (clock_gettime(CLOCK_MONOTONIC, &ts)) return 0;
+    uint64_t now = (uint64_t)ts.tv_sec * 1000000000ull + (uint64_t)ts.tv_nsec;
+    return now > g_rx_ns ? (int)((now - g_rx_ns) / 1000000ull) : 0;
+}
+
+// P3：本机上半身瞄准（pitch −90..90、yaw 相对躯干 −127..127、flags 0 = 没瞄）；每帧由游戏适配器写。
+void s2a_coop_net_set_aim(int pitch, int yaw, int flags) {
+    g_aim_pitch = pitch < -90 ? -90 : pitch > 90 ? 90 : pitch;
+    g_aim_yaw = yaw < -127 ? -127 : yaw > 127 ? 127 : yaw;
+    g_aim_flags = flags & 0x0f;
+}
+
+// P2：最近一次收到的对端位置（三维）与朝向（度）；false = 还没收到过。
+int s2a_coop_net_remote(float out[3], float *yaw) {
+    if (!g_have_remote) return 0;
+    memcpy(out, g_remote, sizeof g_remote);
+    if (yaw) *yaw = g_remote_yaw;
+    return 1;
+}
+
+// 最近一次收到的对端动作 / 表情字段；0 = 还没收到过。
+int s2a_coop_net_remote_anim(int *anim, int *anim_seq, int *anim_upper, int *anim_upper_seq, int *face) {
+    if (!g_have_remote) return 0;
+    if (anim) *anim = g_remote_anim;
+    if (anim_seq) *anim_seq = g_remote_anim_seq;
+    if (anim_upper) *anim_upper = g_remote_upper;
+    if (anim_upper_seq) *anim_upper_seq = g_remote_upper_seq;
+    if (face) *face = g_remote_face;
+    return 1;
+}
+
+// 最近一次收到的对端装备（weapon / gear / armor / held）；false = 还没收到过。
+int s2a_coop_net_remote_equip(s2a_coop_equip *out) {
+    if (!g_have_remote || !out) return 0;
+    *out = g_remote_equip;
+    return 1;
+}
+
+// 本机运行时生成敌人的名字表（发送 SWCE 时每包轮换带 2 条，供对端按名字建副本）。
+void s2a_coop_net_set_spawn_names(const s2a_coop_spawn_name *n, int count) {
+    if (!n || count < 0) count = 0;
+    if (count > 16) count = 16;
+    if (count) memcpy(g_sp_names, n, sizeof g_sp_names[0] * (size_t)count);
+    g_sp_n = count;
+    if (g_sp_n && g_sp_turn >= g_sp_n) g_sp_turn = 0;
+}
+
+int s2a_coop_net_my_id(void) { return g_my_id; }
+
+// 本机已加载的敌人列表（hook 每 2 秒扫场景后写入；发送 state 时附在 SWCE 包里）。
+void s2a_coop_net_set_enemies(const s2a_coop_enemy_entry *e, int n) {
+    if (!e || n < 0) n = 0;
+    if (n > S2A_COOP_ENEMY_MAX) n = S2A_COOP_ENEMY_MAX;
+    if (n) memcpy(g_local_enemies, e, sizeof g_local_enemies[0] * (size_t)n);
+    if (n < g_local_enemy_n) memset(g_local_enemies + n, 0, sizeof g_local_enemies[0] * (size_t)(g_local_enemy_n - n));
+    g_local_enemy_n = n;
+}
+
+// 对端最近一次共享背包 / 共享料理事件；false = 还没收到。
+int s2a_coop_net_remote_sharedinv(s2a_coop_sharedinv *out, int *age_ms) {
+    if (!g_have_sinv) return 0;
+    if (out) *out = g_remote_sinv;
+    int age = -1;
+    if (g_sinv_rx_ns) {
+        uint64_t now = mono_ns();
+        age = now > g_sinv_rx_ns ? (int)((now - g_sinv_rx_ns) / 1000000ull) : 0;
+    }
+    if (age_ms) *age_ms = age;
+    return 1;
+}
+int s2a_coop_net_remote_shared_dish(s2a_coop_shared_dish *out, int *age_ms) {
+    if (!g_have_dish) return 0;
+    if (out) *out = g_remote_dish;
+    int age = -1;
+    if (g_dish_rx_ns) {
+        uint64_t now = mono_ns();
+        age = now > g_dish_rx_ns ? (int)((now - g_dish_rx_ns) / 1000000ull) : 0;
+    }
+    if (age_ms) *age_ms = age;
+    return 1;
+}
+
+// 对端 state 里的天气/月相/血月标记；false = 还没收到 state。
+int s2a_coop_net_remote_weather(uint8_t *weather, uint8_t *moon_day, uint8_t *bloodmoon, int *age_ms) {
+    if (!g_have_remote) return 0;
+    if (weather) *weather = g_remote_weather;
+    if (moon_day) *moon_day = g_remote_moon;
+    if (bloodmoon) *bloodmoon = g_remote_bloodmoon;
+    if (age_ms) *age_ms = s2a_coop_net_remote_age_ms();
+    return 1;
+}
+
+// 对端 SWCE 里发来的游戏内小时（0..24）；false = 还没收到。
+int s2a_coop_net_remote_hour(float *hour, int *age_ms) {
+    if (g_remote_hour < 0.0f) return 0;
+    if (hour) *hour = g_remote_hour;
+    int age = -1;
+    if (g_hour_rx_ns) {
+        uint64_t now = mono_ns();
+        age = now > g_hour_rx_ns ? (int)((now - g_hour_rx_ns) / 1000000ull) : 0;
+    }
+    if (age_ms) *age_ms = age;
+    return 1;
+}
+
+// 对端最近一次生命/体力事件（COOP_EV_VITALS）及年龄；false = 还没收到。
+int s2a_coop_net_remote_vitals(s2a_coop_vitals *out, int *age_ms) {
+    if (!g_have_vitals) return 0;
+    if (out) *out = g_remote_vitals;
+    int age = -1;
+    if (g_vitals_rx_ns) {
+        uint64_t now = mono_ns();
+        age = now > g_vitals_rx_ns ? (int)((now - g_vitals_rx_ns) / 1000000ull) : 0;
+    }
+    if (age_ms) *age_ms = age;
+    return 1;
+}
+
+// 本机拥有的共享物理对象列表（hook 扫场景后写入；发送 SWCB 时附带）。
+void s2a_coop_net_set_objects(const s2a_coop_obj *o, int n) {
+    if (!o || n < 0) n = 0;
+    if (n > S2A_COOP_OBJ_MAX) n = S2A_COOP_OBJ_MAX;
+    if (n) memcpy(g_local_objs, o, sizeof g_local_objs[0] * (size_t)n);
+    if (n < g_local_obj_n) memset(g_local_objs + n, 0, sizeof g_local_objs[0] * (size_t)(g_local_obj_n - n));
+    for (int i = 0; i < n; i++) g_local_objs[i].pid = (uint8_t)(g_my_id > 0 ? g_my_id : 0);
+    g_local_obj_n = n;
+}
+
+// 对端最近一包 SWCB 里某个对象条目及年龄；false = 没收到或列表里没有。
+static int age_ms_of(uint64_t at_ns) {
+    if (!at_ns) return -1;
+    uint64_t now = mono_ns();
+    return now > at_ns ? (int)((now - at_ns) / 1000000ull) : 0;
+}
+
+int s2a_coop_net_remote_object(uint32_t hash, s2a_coop_obj *out, int *age_ms) {
+    if (!g_have_objs || !hash) return 0;
+    for (int i = 0; i < g_remote_objs.count && i < S2A_COOP_OBJ_MAX; i++) {
+        if (g_remote_objs.o[i].hash != hash) continue;
+        if (out) *out = g_remote_objs.o[i];
+        if (age_ms) *age_ms = age_ms_of(g_remote_obj_at[i] ? g_remote_obj_at[i] : g_objs_rx_ns);
+        return 1;
+    }
+    return 0;
+}
+
+// 最近一包 SWCB 的完整内容及年龄；false = 还没收到。
+int s2a_coop_net_remote_objects(s2a_coop_obj_packet *out, int *age_ms) {
+    if (!g_have_objs) return 0;
+    if (out) *out = g_remote_objs;
+    int age = -1;
+    if (g_objs_rx_ns) {
+        uint64_t now = mono_ns();
+        age = now > g_objs_rx_ns ? (int)((now - g_objs_rx_ns) / 1000000ull) : 0;
+    }
+    if (age_ms) *age_ms = age;
+    return 1;
+}
+
+// 对端最近一包 SWCE 里某个敌人的位置/动作（要求 POS 标志）；age_ms 以最近一包到达时间算。
+int s2a_coop_net_remote_enemy_pos(uint32_t hash, float pos[3], float rot[4], int *age_ms, char *as, size_t cap) {
+    if (!g_have_enemies || !hash) return 0;
+    for (int i = 0; i < g_remote_enemies.count && i < S2A_COOP_ENEMY_MAX; i++) {
+        if (g_remote_enemies.e[i].hash != hash) continue;
+        if (!(g_remote_enemies.e[i].flags & S2A_COOP_ENEMY_POS)) return 0;
+        if (pos) memcpy(pos, g_remote_enemies.e[i].pos, sizeof g_remote_enemies.e[i].pos);
+        if (rot) memcpy(rot, g_remote_enemies.e[i].rot, sizeof g_remote_enemies.e[i].rot);
+        if (as && cap) snprintf(as, cap, "%s", g_remote_enemies.e[i].as);
+        if (age_ms) *age_ms = age_ms_of(g_remote_enemy_at[i] ? g_remote_enemy_at[i] : g_enemies_rx_ns);
+        return 1;
+    }
+    return 0;
+}
+
+// 对端最近一包 SWCE 里某个敌人的 flags；false = 没收到过或列表里没有它。
+int s2a_coop_net_remote_enemy_flags(uint32_t hash, uint32_t *flags, int *age_ms) {
+    if (!g_have_enemies || !hash) return 0;
+    for (int i = 0; i < g_remote_enemies.count && i < S2A_COOP_ENEMY_MAX; i++) {
+        if (g_remote_enemies.e[i].hash != hash) continue;
+        if (flags) *flags = g_remote_enemies.e[i].flags;
+        if (age_ms) *age_ms = age_ms_of(g_remote_enemy_at[i] ? g_remote_enemy_at[i] : g_enemies_rx_ns);
+        return 1;
+    }
+    return 0;
+}
+
+// 对端最近一包 SWCE 里某个敌人的伤害累计；false = 没收到过或列表里没有它。
+int s2a_coop_net_remote_enemy_damage(uint32_t hash, uint32_t *damage) {
+    if (!g_have_enemies || !hash) return 0;
+    for (int i = 0; i < g_remote_enemies.count && i < S2A_COOP_ENEMY_MAX; i++) {
+        if (g_remote_enemies.e[i].hash == hash) {
+            if (damage) *damage = g_remote_enemies.e[i].damage;
+            return 1;
+        }
+    }
+    return 0;
+}
+
+// 最近一次收到的敌人共享包（SWCE）及年龄；false = 还没收到过。
+int s2a_coop_net_remote_enemies(s2a_coop_enemy_packet *out, int *age_ms) {
+    if (!g_have_enemies) return 0;
+    if (out) {
+        *out = g_remote_enemies;
+        int n = 0;
+        for (int i = 0; i < g_remote_spawn_n && n < S2A_COOP_ENEMY_SPAWN_NAMES; i++) out->names[n++] = g_remote_spawn_names[i];
+    }
+    if (age_ms) *age_ms = age_ms_of(g_enemies_rx_ns);
+    return 1;
+}
+
+// 多来源合并后的运行时敌人生成名（按敌人 id 查）；false = 没有这个名字。
+int s2a_coop_net_remote_spawn_name(uint32_t id, char *name, size_t cap) {
+    if (!id || !name || !cap) return 0;
+    uint64_t now = mono_ns();
+    for (int i = 0; i < g_remote_spawn_n; i++) {
+        if (g_remote_spawn_names[i].id != id) continue;
+        uint64_t at = g_remote_spawn_at[i];
+        if (at && now > at && now - at > S2A_COOP_REMOTE_TTL_NS) return 0;
+        snprintf(name, cap, "%s", g_remote_spawn_names[i].name);
+        return 1;
+    }
+    return 0;
+}
+
+// 取一条收到的箭矢飞行事件（目前只收房主 origin=0）；false = 队列空。
+int s2a_coop_net_take_arrowfly(s2a_coop_arrow_fly *out) {
+    if (g_arrowfly_n <= 0) return 0;
+    if (out) *out = g_arrowfly_q[0];
+    g_arrowfly_n--;
+    if (g_arrowfly_n > 0) memmove(g_arrowfly_q, g_arrowfly_q + 1, sizeof g_arrowfly_q[0] * (size_t)g_arrowfly_n);
+    return 1;
+}
+
+// 最近一次收到的对端 state.area（区域 CRC；0 = 没收到过）。
+uint32_t s2a_coop_net_remote_area(void) { return g_remote_area; }
+
+// 本机当前区域 CRC（hook 读游戏地图类型/名字算，参考 avatar.inc local_area）。
+void s2a_coop_net_set_area(uint32_t area) { g_local_area = area; }
+
+// 本机与对端是否同区；任一方未知时按同区处理（兼容旧对端）。
+int s2a_coop_net_same_area(void) {
+    if (!g_local_area || !g_remote_area) return 1;
+    return g_local_area == g_remote_area;
+}
+
+// 本机要带在 state.flags 里的额外位（元素状态 LINK_FIRE/ICE/SHOCK 等；bit0 IN_WORLD 由世界位置决定）。
+void s2a_coop_net_set_local_flags(uint32_t extra) { g_local_flags_extra = extra & ~S2A_COOP_FLAG_IN_WORLD; }
+
+// 最近一次收到的对端 state flags（COOP_FLAG_IN_WORLD 等）；0 = 没收到过。
+uint32_t s2a_coop_net_remote_flags(void) {
+    return g_have_remote ? g_remote_flags : 0;
+}
+
+// 最近一次收到的对端动作树和它的年龄（毫秒）；false = 还没收到过。
+int s2a_coop_net_remote_astree(s2a_coop_as_tree *out, int *age_ms) {
+    if (!g_astree_have_remote) return 0;
+    if (out) *out = g_astree_remote;
+    int age = 0;
+    if (g_astree_rx_ns) {
+        struct timespec ts;
+        if (!clock_gettime(CLOCK_MONOTONIC, &ts)) {
+            uint64_t now = (uint64_t)ts.tv_sec * 1000000000ull + (uint64_t)ts.tv_nsec;
+            age = now > g_astree_rx_ns ? (int)((now - g_astree_rx_ns) / 1000000ull) : 0;
+        }
+    }
+    if (age_ms) *age_ms = age;
+    return 1;
+}
+
+// 最近一次收到的房主选项高字节（CoopNamePacket.revive >> 8）；0 = 还没收到。
+uint8_t s2a_coop_net_host_revive_hi(void) { return g_host_revive_hi; }
+
+// 发一条可靠事件（进发送队列，由事件包重发直到对端 ACK）；false = 还没确认对端或队列满。
+int s2a_coop_net_send_event(uint16_t type, const void *data, int len) {
+    if (!g_have_host) return 0;
+    if (g_host_mode) {
+        int pushed = 0;
+        for (int i = 0; i < S2A_COOP_HOST_MAX_PLAYERS; i++) {
+            const s2a_coop_host_peer *p = &g_host_sm.peers[i];
+            if (!p->used || !p->id || !p->session || p->id >= S2A_COOP_HOST_MAX_PLAYERS) continue;
+            if (s2a_coop_event_push(&g_ev_fwd[p->id], type, data, len)) pushed++;
+        }
+        return pushed > 0;
+    }
+    return s2a_coop_event_push(&g_ev_link, type, data, len);
+}
+
+// 取一条收到的共享背包事件（COOP_EV_SHAREDINV 40）；false = 队列空。
+int s2a_coop_net_take_sharedinv(s2a_coop_sharedinv *out) {
+    if (g_sinv_n <= 0) return 0;
+    if (out) *out = g_sinv_q[0];
+    g_sinv_n--;
+    if (g_sinv_n > 0) memmove(g_sinv_q, g_sinv_q + 1, sizeof g_sinv_q[0] * (size_t)g_sinv_n);
+    return 1;
+}
+
+// 取一条收到的 GONE / ENEMY_WEAPON / ENEMY_WEAPON_REST 事件；false = 队列空。
+int s2a_coop_net_take_gone(s2a_coop_gone *out) {
+    if (g_gone_n <= 0) return 0;
+    if (out) *out = g_gone_q[0];
+    g_gone_n--;
+    if (g_gone_n > 0) memmove(g_gone_q, g_gone_q + 1, sizeof g_gone_q[0] * (size_t)g_gone_n);
+    return 1;
+}
+
+int s2a_coop_net_take_enemy_weapon(s2a_coop_enemy_weapon *out) {
+    if (g_ew_n <= 0) return 0;
+    if (out) *out = g_ew_q[0];
+    g_ew_n--;
+    if (g_ew_n > 0) memmove(g_ew_q, g_ew_q + 1, sizeof g_ew_q[0] * (size_t)g_ew_n);
+    return 1;
+}
+
+int s2a_coop_net_take_enemy_weapon_rest(s2a_coop_enemy_weapon_rest *out) {
+    if (g_ewr_n <= 0) return 0;
+    if (out) *out = g_ewr_q[0];
+    g_ewr_n--;
+    if (g_ewr_n > 0) memmove(g_ewr_q, g_ewr_q + 1, sizeof g_ewr_q[0] * (size_t)g_ewr_n);
+    return 1;
+}
+
+// 取一条收到的 W6 进度 / 机关事件（原样负载，调用方按 type 用 s2a_coop_progev_*_decode 解）；false = 队列空。
+int s2a_coop_net_take_progev(uint16_t *type, uint8_t *out, size_t cap, int *len) {
+    if (g_progev_n <= 0) return 0;
+    s2a_coop_event_item *e = &g_progev_q[0];
+    if (type) *type = (uint16_t)(e->type & 0xff);
+    if (len) *len = e->len;
+    if (out && cap) {
+        size_t n = e->len < cap ? e->len : cap;
+        memcpy(out, e->data, n);
+    }
+    g_progev_n--;
+    if (g_progev_n > 0) memmove(g_progev_q, g_progev_q + 1, sizeof g_progev_q[0] * (size_t)g_progev_n);
+    return 1;
+}
+
+// 取一条收到的 W3 物体事件（原样负载，调用方按 type 用 s2a_coop_obj_events_*_decode 解）；false = 队列空。
+int s2a_coop_net_take_obj_event(uint16_t *type, uint8_t *out, size_t cap, int *len) {
+    if (g_obj_ev_n <= 0) return 0;
+    s2a_coop_event_item *e = &g_obj_ev_q[0];
+    if (type) *type = (uint16_t)(e->type & 0xff);
+    if (len) *len = e->len;
+    if (out && cap) {
+        size_t n = e->len < cap ? e->len : cap;
+        memcpy(out, e->data, n);
+    }
+    g_obj_ev_n--;
+    if (g_obj_ev_n > 0) memmove(g_obj_ev_q, g_obj_ev_q + 1, sizeof g_obj_ev_q[0] * (size_t)g_obj_ev_n);
+    return 1;
+}
+
+// 取一条收到的 W5/W7/W8 杂项事件（原样负载，调用方按 type 用 s2a_coop_misc_events_*_decode 解）；false = 队列空。
+int s2a_coop_net_take_misc_event(uint16_t *type, uint8_t *out, size_t cap, int *len) {
+    if (g_misc_ev_n <= 0) return 0;
+    s2a_coop_event_item *e = &g_misc_ev_q[0];
+    if (type) *type = (uint16_t)(e->type & 0xff);
+    if (len) *len = e->len;
+    if (out && cap) {
+        size_t n = e->len < cap ? e->len : cap;
+        memcpy(out, e->data, n);
+    }
+    g_misc_ev_n--;
+    if (g_misc_ev_n > 0) memmove(g_misc_ev_q, g_misc_ev_q + 1, sizeof g_misc_ev_q[0] * (size_t)g_misc_ev_n);
+    return 1;
+}
+
+// 取一条收到的 AREAFX 事件（目前只收房主 origin=0）；false = 队列空。
+int s2a_coop_net_take_areafx(s2a_coop_area_fx *out) {
+    if (g_areafx_n <= 0) return 0;
+    if (out) *out = g_areafx_q[0];
+    g_areafx_n--;
+    if (g_areafx_n > 0) memmove(g_areafx_q, g_areafx_q + 1, sizeof g_areafx_q[0] * (size_t)g_areafx_n);
+    return 1;
+}
+
+// 开房模式 / 已确认访客 id（hook 用于给 REVIVE 等事件标发送席位；多访客扩展前只有 1 个）。
+int s2a_coop_net_host_mode(void) { return g_host_mode; }
+int s2a_coop_net_peer_id(void) { return (int)g_peer_id; }
+
+int s2a_coop_net_status(s2a_coop_status *out) {
+    if (!out) return 0;
+    memset(out, 0, sizeof *out);
+    out->enabled = g_init && g_fd >= 0;
+    if (!out->enabled) return 0;
+    out->host_mode = g_host_mode;
+    out->area = g_local_area;
+    out->remote_area = g_remote_area;
+    out->same_area = s2a_coop_net_same_area();
+    out->remote_age_ms = s2a_coop_net_remote_age_ms();
+    if (g_host_mode) {
+        out->host_running = 1;
+        out->peer_count = s2a_coop_host_count(&g_host_sm);
+        out->connected = out->peer_count > 0;
+        out->players = out->connected ? out->peer_count + 1 : 0;
+    } else {
+        out->connected = g_have_host;
+        out->players = g_have_host ? 2 : 0;
+    }
+    return 1;
+}
+
+// 起游戏线程之前调（host_main）：把 socket 绑定与 join-code 派生（1<<20 轮）放到游戏线程之外。
+// 模块卸载：停网络（关 socket、清初始化态、清事件/世界队列），之后帧调用不再发包。
+void s2a_coop_net_stop(void) {
+    if (g_fd >= 0) {
+        close(g_fd);
+        g_fd = -1;
+    }
+    g_init = 0;
+    g_host_mode = 0;
+    g_host_session = 0;
+    g_peer_session_known = 0;
+    g_have_host = 0;
+    g_peer_session = 0;
+    memset(&g_host_sm, 0, sizeof g_host_sm);
+    memset(g_ev_in, 0, sizeof g_ev_in);
+    memset(g_ev_fwd, 0, sizeof g_ev_fwd);
+    memset(g_ev_peer_session, 0, sizeof g_ev_peer_session);
+    s2a_coop_event_link_reset(&g_ev_link);
+    s2a_coop_chunk_rx_reset(&g_chunk_rx);
+    g_areafx_n = g_arrowfly_n = 0;
+    g_gone_n = g_ew_n = g_ewr_n = 0;
+    g_progev_n = g_obj_ev_n = g_misc_ev_n = 0;
+    g_sinv_n = 0;
+    g_have_enemies = g_have_objs = g_have_sinv = g_have_dish = g_have_vitals = 0;
+    memset(g_remote_enemy_at, 0, sizeof g_remote_enemy_at);
+    memset(g_remote_obj_at, 0, sizeof g_remote_obj_at);
+    g_remote_enemies.count = 0;
+    g_remote_objs.count = 0;
+    g_remote_spawn_n = 0;
+    g_have_remote = 0;
+}
+
+void s2a_coop_net_prepare(void) {
+    if (!g_init) init();
+}
+
+// 每帧 present 线程调：按单调时间 20 Hz 发本机位置、2 Hz 发名册，非阻塞收对端位置。
+void s2a_coop_net_frame(const float pos[3], float yaw, float speed,
+                        int anim, int anim_seq, int anim_upper, int anim_upper_seq) {
+    if (!g_init) init();
     if (g_fd < 0) return;
+    uint64_t now = mono_ns();
+    if (!g_sched_ready) { s2a_coop_sched_reset(&g_sched, now); g_sched_ready = 1; }
     recv_state();
-    if (++g_frames % 3) return;   // 60 Hz present → 20 Hz
-    send_state(pos);
+    if (g_host_mode) {
+        s2a_coop_host_expire(&g_host_sm, now, S2A_COOP_HOST_TIMEOUT_NS);
+        for (int id = 1; id < S2A_COOP_HOST_MAX_PLAYERS; id++) {
+            if (!g_ev_peer_session[id]) continue;
+            int live = 0;
+            for (int k = 0; k < S2A_COOP_HOST_MAX_PLAYERS; k++) {
+                const s2a_coop_host_peer *p = &g_host_sm.peers[k];
+                if (p->used && p->id == id && p->session) { live = 1; break; }
+            }
+            if (!live) host_ev_reset((uint8_t)id);
+        }
+        // 主访客超时回收后就近改选一名已确认访客；一个都没有则清掉主会话
+        int primary_live = 0;
+        for (int k = 0; k < S2A_COOP_HOST_MAX_PLAYERS; k++) {
+            const s2a_coop_host_peer *p = &g_host_sm.peers[k];
+            if (p->used && p->id && p->session && p->session == g_peer_session) { primary_live = 1; break; }
+        }
+        if (!primary_live) {
+            g_peer_session_known = 0;
+            for (int k = 0; k < S2A_COOP_HOST_MAX_PLAYERS; k++) {
+                const s2a_coop_host_peer *p = &g_host_sm.peers[k];
+                if (!p->used || !p->id || !p->session) continue;
+                g_peer = peer_addr_of(p);
+                g_peer_session = p->session;
+                g_peer_session_known = 1;
+                g_peer_id = p->id;
+                break;
+            }
+        }
+    }
+    unsigned due = s2a_coop_sched_due(&g_sched, now);
+    if (due & S2A_COOP_DUE_NAME) send_name();
+    if (due & S2A_COOP_DUE_STATE) send_state(pos, yaw, speed, anim, anim_seq, anim_upper, anim_upper_seq);
 }

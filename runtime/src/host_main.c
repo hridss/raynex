@@ -451,6 +451,7 @@ static int host_run(int argc, char **argv) {
     // 只链上老的 void S2A_Init、没有 S2A_InitSession：它把初始化异常报红后吞掉，照常起游戏会在后面别处崩；同工具模式，停下说清楚（审计 P2-268）
     else if (S2A_Init) die("【红】C# 服务层只导出了 S2A_Init、没有 S2A_InitSession：初始化失败报不出来，不起游戏（宿主与服务层版本不配套，重新出包）");
     else LOG("S2A_Init：没链 C#（原生层单独构建），进 C# 的系统调用一律报红");
+    { void s2a_mod_host_boot(void); s2a_mod_host_boot(); }   // B1：通用宿主装载独立社区 Mod（自带站点/适配；无模块或无配置时零回调）
     // 包里没有直连库也照样起局（11-13「不许堵门」）：gfxmode.c 一律直连、着色器首次遇到时现编；只有设备本身跑不了直连（物理做不下去）才停下
     if (s2a_gfx_mode() != S2A_GFX_DIRECT) failed_session(S2A_INIT_FAIL_E_DIRECT_LIB, 0, 0);
     s2a_boot_mark("S2A_Init 返回（C# 运行时 + 服务登记）");
