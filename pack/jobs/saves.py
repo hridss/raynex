@@ -38,6 +38,7 @@ MAX_MANIFEST = 8 << 20
 CHUNK = 1 << 20
 # 社区存档转换后目录结构存疑时给玩家看的一句（10-27 一款第一方动作冒险游戏 0/…5/）：inspect 预览里显示，restore 不因此拒绝
 STRUCTURE_NOTICE = "这份存档的目录结构不常见，导入时会按原样照搬。如果游戏读不到进度，请换一份存档。"
+IMPORT_CACHE_VERSION = 2   # 转换规则版本（2：单槽存档放进槽位）：进 save-imports 缓存键，规则变了旧缓存不再命中
 
 
 def report(c, message, code, severity="error"):
@@ -812,22 +813,44 @@ def read_import_notice(path):
     return notice if isinstance(notice, str) else None
 
 
-def save_top(read, files, dirs, game):
-    """这款游戏自己写出的存档顶层（同程序号条目的槽 0 里第一层名字），给 save_formats 判唯一子目录 0/ 剥不剥。"""
-    names = set()
+def save_shape(read, files, dirs, game, save_id=None):
+    """这款游戏自己写出的存档根结构：(顶层名字, {顶层目录名: 该目录第一层的名字})。
+    同程序号条目的提交槽 0 里看：顶层给 save_formats 判唯一子目录 0/ 剥不剥，
+    目录第一层给「社区包只给一个槽位」的识别用（见 slot_target）。save_id 给了就只看那一条（账户 / 设备存档各算各的）。"""
+    top, slots = set(), {}
     if SAVE_INDEX in files:
         for e in save_entries(read, files, dirs):
-            if e["programId"] != game["id"].lower():
+            if e["programId"] != game["id"].lower() or (save_id is not None and e["saveId"] != save_id):
                 continue
             pre = "bis/user/save/%s/0/" % e["saveId"]
             for name in (*files, *dirs):
                 if name.startswith(pre):
-                    names.add(name.removeprefix(pre).split("/")[0])
-    return {
-        x
-        for x in names
-        if not x.startswith(".") and x not in save_formats.SKIP and x not in save_formats.RYU_META
-    }
+                    parts = name.removeprefix(pre).rstrip("/").split("/")
+                    top.add(parts[0])
+                    if len(parts) > 1:
+                        slots.setdefault(parts[0], set()).add(parts[1])
+
+    def clean(names):
+        return {x for x in names if not x.startswith(".") and x not in save_formats.SKIP and x not in save_formats.RYU_META}
+
+    return clean(top), {name: clean(kids) for name, kids in slots.items()}
+
+
+SLOT_NOTICE = "这份存档是单个槽位里的文件，会放进槽位 {0}；该槽位原来的进度会被替换，其它槽位保留。恢复前的存档会自动保留一份副本。"
+
+
+def slot_target(incoming_top, top, slots):
+    """社区包只给一个槽位（如只有 game_data.sav）时放进哪个槽位：进来的顶层与这款游戏自己的存档根不重叠、
+    但与某一层目录的第一层有同名项（槽位 0/…5/ 都含 game_data.sav 这类）→ 是单槽存档，返回槽位目录名。
+    多个目录都对得上（多槽位游戏每个槽位都含同名文件）按名字排序取第一个；对不上任何目录返回 None（照旧按存档根导入）。"""
+    if not top or incoming_top & top:
+        return None
+    best = None
+    for name in sorted(slots):
+        overlap = len(incoming_top & slots[name])
+        if overlap and (best is None or overlap > best[0]):
+            best = (overlap, name)
+    return best[1] if best else None
 
 
 # 本地玩家（#623）：启动器顶栏选的玩家。起局（build.runtime_env）与导入社区存档都按它定用户号，规则同服务层
@@ -906,7 +929,7 @@ def player_user(c, game, player):
 
 
 def import_notice(c, game, root, source):
-    """只跑识别、不写归档：取这个来源该不该提示「目录结构存疑」。早于提示小文件的缓存补算这一句用。
+    """只跑识别、不写归档：取这个来源该不该提示（单槽存档放进哪个槽位 / 结构存疑）。早于提示小文件的缓存补算这一句用。
     补算失败只少一句提示，绝不挡导入。"""
     try:
         files, dirs = scan(c, root) if root.exists() else ({}, set())
@@ -914,10 +937,13 @@ def import_notice(c, game, root, source):
         def read(name):
             return (root / name).read_bytes()
 
-        with save_formats.extracted(
-            source, tid=game["id"], ref=save_top(read, files, dirs, game)
-        ) as hit:
-            return STRUCTURE_NOTICE if save_formats.DOUBT in hit[4] else ""
+        top, slots = save_shape(read, files, dirs, game)
+        with save_formats.extracted(source, tid=game["id"], ref=top) as (layout, data, program, kind, why):
+            incoming = save_formats.files_under(data)
+            slot = slot_target({os.path.relpath(f, data).split(os.sep)[0] for f in incoming}, top, slots)
+            if slot is not None:
+                return SLOT_NOTICE.format(slot)
+            return STRUCTURE_NOTICE if save_formats.DOUBT in why else ""
     except (ValueError, OSError, zipfile.BadZipFile):
         return ""
 
@@ -926,14 +952,16 @@ def external_archive(c, game, root, source):
     """社区存档（JKSV / Checkpoint / yuzu / Ryujinx / 裸文件）→ 本游戏的 .s2asave。
 
     只替换本游戏已有存档条目（同程序号、同类型）提交槽 0 / 1 里的文件，其余存档树、索引、用户资料原样；
+    来源只给一个槽位（顶层与这款游戏自己的存档根不重叠、与某个槽位目录第一层同名，见 slot_target）时放进那个槽位，其它槽位保留。
     转换结果按「来源内容 + 当前存档指纹」缓存在 save-imports/<游戏>/，检查与恢复用同一份（原流程比对归档 sha）。
-    返回 (归档, 提示)；提示是给玩家看的一句（目录结构存疑时为 STRUCTURE_NOTICE，否则空串），
+    返回 (归档, 提示)；提示是给玩家看的一句（单槽存档放进哪个槽位 / 目录结构存疑时给对应一句，否则空串），
     与归档同时写进缓存旁的小文件，缓存命中时不必重跑识别也能取回。
     """
     try:
         player = requested_player(c.r)
         user = player_user(c, game, player) if player else ""   # 换个玩家导同一份来源 = 另一份转换结果
-        key = hashlib.sha256((source_digest(c, source) + fingerprint(c, root) + user).encode()).hexdigest()[:32]
+        # 转换规则版本（2：单槽存档改放进槽位，12-27）：规则变了旧缓存不能再用，否则同一份来源永远命中落在存档根上的旧结果
+        key = hashlib.sha256((source_digest(c, source) + fingerprint(c, root) + user + f"v{IMPORT_CACHE_VERSION}").encode()).hexdigest()[:32]
         cache = safe_path(_lay.root_of(c, game["id"]), _lay.root_of(c, game["id"]) / "save-imports" / game["id"])
     except ValueError:
         fail(c, "存档目录包含链接，已停止操作。", "unsafe_path")
@@ -954,16 +982,13 @@ def external_archive(c, game, root, source):
         def read(name):
             return (root / name).read_bytes()
 
-        # 这款游戏自己写出的存档顶层（槽 0）：社区存档唯一子目录「0」是提交目录还是游戏的槽位，靠它判（10-27 一款第一方动作冒险游戏 0/…5/）
-        with save_formats.extracted(
-            source, tid=game["id"], ref=save_top(read, files, dirs, game)
-        ) as (layout, data, program, kind, why):
+        # 这款游戏自己写出的存档根结构（槽 0）：社区存档唯一子目录「0」是提交目录还是游戏的槽位，靠它判（10-27 一款第一方动作冒险游戏 0/…5/）
+        top, _ = save_shape(read, files, dirs, game)
+        with save_formats.extracted(source, tid=game["id"], ref=top) as (layout, data, program, kind, why):
             if program != game["id"].lower():
                 fail(c, "这份存档属于另一款游戏（程序号 %s），已拒绝导入。" % program, "wrong_game")
-            # 识别的说明（唯一子目录 0/ 比不出剥不剥时 zero_layer 报 DOUBT）只提示、不拒绝；
-            # 布局命中自带的其他说明（如「ExtraData0 用户号 …」）不是存疑，按 DOUBT 的字样区分
-            if save_formats.DOUBT in why:
-                notice = STRUCTURE_NOTICE
+            incoming = save_formats.files_under(data)
+            incoming_top = {os.path.relpath(f, data).split(os.sep)[0] for f in incoming}
             if SAVE_INDEX not in files:
                 fail(c, "这款游戏还没有存档位置。请先运行一次游戏并存档，再导入。", "no_target")
             entries = [
@@ -987,16 +1012,26 @@ def external_archive(c, game, root, source):
                     "no_target",
                 )
             sid = entries[0]["saveId"]
+            # 单槽存档按要替换的这条存档自己的结构判（同时有账户存档和设备存档的游戏，两边槽位不一定同名）
+            own_top, own_slots = save_shape(read, files, dirs, game, save_id=sid)
+            slot = slot_target(incoming_top, own_top, own_slots)
+            if slot is not None:
+                notice = SLOT_NOTICE.format(slot)
+            # 识别的说明（唯一子目录 0/ 比不出剥不剥时 zero_layer 报 DOUBT）只提示、不拒绝；
+            # 布局命中自带的其他说明（如「ExtraData0 用户号 …」）不是存疑，按 DOUBT 的字样区分
+            elif save_formats.DOUBT in why:
+                notice = STRUCTURE_NOTICE
             make_dirs(cache)
             stage = Path(tempfile.mkdtemp(prefix=".import.", dir=cache))
             try:
                 tree = stage / "root"
                 copy_tree(c, root, tree)
-                incoming = save_formats.files_under(data)
-                for slot in ("0", "1"):
-                    target = tree / "bis/user/save" / sid / slot
-                    if slot == "1" and not target.exists():
+                for journal in ("0", "1"):
+                    target = tree / "bis/user/save" / sid / journal
+                    if journal == "1" and not target.exists():
                         continue
+                    if slot is not None:   # 单槽存档：只换那个槽位目录里的文件，别的槽位、option.sav 等原样留着
+                        target = target / slot
                     shutil.rmtree(target, ignore_errors=True)
                     make_dirs(target, exist_ok=False)
                     for f in incoming:

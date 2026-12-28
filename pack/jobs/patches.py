@@ -33,6 +33,15 @@ UA = "S2Arm-patches"
 FIELDS = {"fps": "target_fps", "widescreen": "aspect", "gfx": "dir", "other": None}   # other：认不出是画面的（声音 / 玩法等，tools/patch_index.py）
 
 
+def ctx_ok(path, root):
+    """索引里的相对路径不许逃出索引目录（同 pack/cpatch.py 的拒收口径）"""
+    try:
+        p, r = Path(path).resolve(), Path(root).resolve()
+    except OSError:
+        return False
+    return p == r or r in p.parents
+
+
 def module_bids(exefs):
     """解包目录 exefs 里各模块（main / sdk / subsdk*）的构建号（大写全长十六进制，NSO 头 0x40 起 32 字节）"""
     out = {}

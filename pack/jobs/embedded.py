@@ -16,6 +16,7 @@ def install(c):
     if not bundle:
         return  # Source-checkout CLI/development tests.
     source = Path(bundle).resolve()
+
     manifest = read(source / "engine.json", {})
     identity = manifest.get("id", "")
     if manifest.get("schema") != 1 or len(identity) != 64 or any(x not in "0123456789abcdef" for x in identity):
@@ -40,9 +41,25 @@ def _install_at(c, source, manifest, identity, root):
     #   包括每次点开始——都对约 7600 个文件逐个 lstat，玩家机上冷缓存 / Windows 杀毒逐个扫要几秒）。只在没装过 / 没装完（无安装标记）时
     #   持锁从 App 包解一次；引擎号随每版变，更新 S2Arm 自然解新的一份。副本里个别文件被外部改了（#304 宿主 Info.plist）：
     #   真用到那件产物时 artifact 只核它自己的文件、当场重解；别的文件坏了由用到它的那一步照实报
-    if not _ready(destination):
+    try:
+        want_size = (source / "engine.json").stat().st_size   # 开发局同一个引擎号下重新出包：App 里的 engine.json 变了，装好的副本要换
+    except OSError:
+        want_size = None
+    ready = _ready(destination)
+    if ready and want_size is not None:
+        try:
+            ready = int((destination / ".source-size").read_text(encoding="utf-8").strip()) == want_size
+        except (OSError, ValueError):
+            ready = False
+    if not ready:
         with _install_lock(root):
-            if not _ready(destination):
+            again = _ready(destination)
+            if again and want_size is not None:
+                try:
+                    again = int((destination / ".source-size").read_text(encoding="utf-8").strip()) == want_size
+                except (OSError, ValueError):
+                    again = False
+            if not again:
                 _reinstall(c, source, manifest, root, destination, identity)
     c.engine = destination
     _retain(c, root, identity)
@@ -50,8 +67,19 @@ def _install_at(c, source, manifest, identity, root):
 
 
 def _ready(destination):
-    """副本装好了：看安装标记，不逐文件复核"""
-    return read(destination / ".installed.json", {}).get("schema") == 2
+    """副本装好了：看安装标记，不逐文件复核。
+    标记里记了来源尺寸（sourceSize）就核一下：开发局同一个引擎号下重新出包、引擎目录变大了（新文件、新的联机 Mod），
+    装好的旧副本要换成本包的版本；不记尺寸的旧标记 / 玩家安装包照旧只看 schema。"""
+    mark = read(destination / ".installed.json", {})
+    if mark.get("schema") != 2:
+        return False
+    size = mark.get("sourceSize")
+    if not isinstance(size, int):
+        return True
+    try:
+        return size == int((destination / ".source-size").read_text(encoding="utf-8").strip())
+    except (OSError, ValueError):
+        return True
 
 
 def _skip(files, mark):
@@ -108,7 +136,10 @@ def _reinstall(c, source, manifest, root, destination, identity):
     make_dirs(temporary, exist_ok=False)
     try:
         clone_tree(c, source, temporary)   # v0.2.3 清理：不再对刚拷出的副本再核一遍——源刚核过，clone_tree 拷错会自己报
-        atomic(temporary / ".installed.json", dict(schema=2, id=identity, **({"bundleMismatch": mismatch} if mismatch else {})))
+        source_size = (source / "engine.json").stat().st_size
+        atomic(temporary / ".installed.json", dict(schema=2, id=identity, sourceSize=source_size,
+                                                   **({"bundleMismatch": mismatch} if mismatch else {})))
+        atomic(temporary / ".source-size", source_size)
         c.check()
         os.rename(temporary, destination)
     finally:

@@ -29,6 +29,14 @@ class BuildTests(JobCase):
                 self.assertNotIn("S2A_IPHONE_VA", self.c.env())
 
     @unittest.skipUnless(sys.platform == "darwin", "Mac development launch adapter")
+    def test_coop_session_mode(self):
+        import build
+        self.assertIsNone(build.coop_session_mode({"enabled": False, "peer": "1.2.3.4:1", "code": "c"}))
+        self.assertIsNone(build.coop_session_mode({"enabled": True, "peer": "", "code": ""}))
+        self.assertIsNone(build.coop_session_mode({"enabled": True, "peer": "1.2.3.4:1", "code": ""}))
+        self.assertEqual(build.coop_session_mode({"enabled": True, "peer": "1.2.3.4:47000", "code": "abc"}), "guest")
+        self.assertEqual(build.coop_session_mode({"enabled": True, "peer": "", "code": "abc"}), "host")
+
     def test_developer_run_mac_preserves_iphone_va_default_and_overrides(self):
         # Run the real adapter with a synthetic host; no game, saves or GPU.
         repo = self.root / "dev repo"

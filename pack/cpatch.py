@@ -17,6 +17,7 @@ cpatch_rows.tsv：w|p <模块> <偏移> <原字> <新字> [位] # <编号>
   v <模块> <偏移> <原字> <新字> # <编号[,编号…]>：代码洞（补丁写在代码段外、从代码直接跳过去的新代码，见 caves）的代码字，改写器整组搬进补丁区（rewriter.c gen_caves）
 cpatch.tsv：编号 / 模块 / 位 / 类别 / 段名 / 许可 / 来源 / 数据写入（偏移:原字节:新字节，空格分隔；偏移是模块映像偏移）/ 缺省开（0/1）/ 目标帧率 / 画幅（宽 ÷ 高）
 编号：<widescreen|fps|gfx>:<补丁内容 sha256 前 16 位，没有用包内路径散列>，与启动器 pack/jobs/community.py 同一算法
+INDEX.tsv 可选 host_targets 列（逗号 / 空格分隔的十六进制模块偏移）：补丁 B 到这些地址（宿主运行时写入的跳板）不算代码洞。
 pchtxt：@nsobid-<构建号>；行首偏移是含 0x100 文件头的偏移，@flag offset_shift <整数> 从该行起加位移（常见 0x100 即行首就是映像偏移）；@enabled / @disabled 开一段、空行收段、@stop 整个文件到此为止；
   只收字节行（偏移 + 十六进制），字符串行 / 模板占位（{hex1}）/ 其他写法的段整段不收。IPS / IPS32：文件名是构建号，偏移含 0x100 文件头"""
 import bisect, csv, glob, hashlib, math, os, re, shutil, struct, subprocess, sys, tempfile
@@ -189,7 +190,9 @@ def scan(index_dirs, exefs, log=None):
             uid = f"{kind_id}:{digest[:16]}"
             meta = {'fps': fps_of(r.get('target_fps'), path), 'romfs': romfs_need(path, romfs_roots),
                     'aspect': aspect_of(r.get('aspect'), r.get('origin') or path) if kind_id == 'widescreen' else None,   # 画幅变体（运行时按屏幕比例选一份，见 plan）
-                    'dir': (r.get('dir') or '') if kind_id == 'gfx' else ''}   # 画面类方向（load / quality，统一包条目 dir）：表第 14 列，iOS 运行时只开 load
+                    'dir': (r.get('dir') or '') if kind_id == 'gfx' else '',   # 画面类方向（load / quality，统一包条目 dir）：表第 14 列，iOS 运行时只开 load
+                    # 宿主跳板目标（BOTW co-op P0′）：补丁 B 到宿主运行时写入的固定模块偏移，那里不是补丁写的代码洞（INDEX 加 host_targets 列）
+                    'host_targets': {int(x, 16) for x in re.findall(r'[0-9a-fA-F]{2,}', r.get('host_targets') or '')}}
             if uid in taken:
                 m0 = taken[uid]
                 if m0['fps'] is None: m0['fps'] = meta['fps']
@@ -1654,8 +1657,9 @@ def cave_hazard(word):
     return ''
 
 
-def caves(im, code_end, words, data):
+def caves(im, code_end, words, data, external=()):
     """代码洞（11-27 D-3AF8 / D-F6ZC 一款大型 3D 游戏的 21:9 宽屏补丁转横屏必闪退）：补丁从代码里直接跳到它自己写在代码段外（ro / data）的一段新代码。
+    external：INDEX 的 host_targets 列（宿主运行时写入的跳板偏移）——落到这些目标的跳转不算代码洞，也不跟着走。
     模拟器不管页的执行权限、那段能跑；我们这里那段是装载器写的数据页，执行即被系统杀。这里认出洞里的代码字，交改写器整组搬进补丁区（v 行，rewriter.c gen_caves）；
     洞里的常量不搬，照旧由装载器写在原处（洞里 ADRP / 字面量 LDR 搬后仍指原地址）。
     入口：本份改动的代码字（words）里的直接跳转（B / BL / 条件跳），目标 ≥ code_end。从入口顺控制流走：顺序 / 条件跳 / 调用往下一字走，
@@ -1665,11 +1669,12 @@ def caves(im, code_end, words, data):
         if o < 0 or o % 4 or any(o + i not in data for i in range(4)): return None
         return int.from_bytes(bytes(data[o + i] for i in range(4)), 'little')
     todo = []
+    ext = {int(x) for x in external}
     for w0, nb in sorted(words.items()):
         new = int.from_bytes(nb, 'little')
         if new == int.from_bytes(im[w0:w0 + 4], 'little'): continue
         t = _dec(new, w0)[3]
-        if t is not None and t >= code_end: todo.append((w0, t))
+        if t is not None and t >= code_end and t not in ext: todo.append((w0, t))
     out = {}
     while todo:
         src, o = todo.pop()
@@ -1680,7 +1685,7 @@ def caves(im, code_end, words, data):
             if h: return {}, f'代码洞 {o:#x} 的 {h}'
             out[o] = w
             _, _, kind, t = _dec(w, o)
-            if t is not None and t >= code_end: todo.append((o, t))
+            if t is not None and t >= code_end and t not in ext: todo.append((o, t))
             if kind in ('b', 'end'): break
             o += 4
     return out, ''
@@ -1872,7 +1877,7 @@ def plan(root, default_on, index_dirs):
             if ch: why = flow_hazard(im, text_end, mod, ch, branch_cache)
         cave = {}
         if not why:   # 代码洞（见 caves）：洞里的代码字出 v 行交改写器搬进补丁区；认不全 / 搬不了的整份不收、报红（11-27 D-3AF8 转横屏必闪退）
-            cave, cw = caves(im, code_end, words, data)
+            cave, cw = caves(im, code_end, words, data, u['meta'].get('host_targets') or ())
             if cw or (cave and cheat): why = cw or '金手指的代码洞写在 ro 之后（暂不搬）'
             if why: print(f'【红】社区补丁 {uid}（{mod}，{u["name"][:40]}）不收：{why}', file=sys.stderr)
         code_page_end = (text_end + 0x3FFF) & ~0x3FFF

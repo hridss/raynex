@@ -3,6 +3,7 @@
 import unittest.mock as um
 import importlib.util
 import json, os, shutil, sys, tempfile, unittest
+from types import SimpleNamespace
 from pathlib import Path
 from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -56,6 +57,38 @@ class LdnEnvTests(unittest.TestCase):
         for s in ({}, {"ldnMode": "auto"}, {"ldnMode": "manual", "ldnHost": True}):
             env = community.ldn_env(s)
             self.assertNotEqual(env.get("S2A_LDN_MITM"), "1")
+
+    def test_zelda_mode_hands_ldn_only_to_coop_session(self):
+        # 「联机模式 → 塞尔达专用」：这款预约进合作联机时交出 LDN（不强制 ldn_mitm）；没预约时按「自动」，不拦单机
+        self.assertEqual(community.ldn_env({"ldnMode": "zelda"}, coop_enabled=True),
+                         {"S2A_LDN_AUTO": "0", "S2A_LDN_MITM": "0"})
+        self.assertEqual(community.ldn_env({"ldnMode": "zelda"}, coop_enabled=False),
+                         {"S2A_LDN_AUTO": "1", "S2A_LDN_MITM": "0"})
+        self.assertEqual(community.ldn_env({"ldnMode": "zelda"}), {"S2A_LDN_AUTO": "1", "S2A_LDN_MITM": "0"})
+
+    def test_zelda_option_only_for_botw(self):
+        # 定义表 zeldaOnly：塞尔达专用只在《旷野之息》的启动设置里可选（别的游戏 choices 里不列）
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+        table = {it["id"]: it for it in json.loads((REPO / community.SETTINGS_TABLE).read_text(encoding="utf-8"))["items"]}
+        self.assertIn("zelda", [o["value"] for o in table["ldnMode"]["options"]])
+        self.assertTrue(table["ldnMode"].get("zeldaOnly"))
+        with tempfile.TemporaryDirectory() as d:
+            engine = Path(d) / "engine"; (engine / "launchers/shared").mkdir(parents=True)
+            (engine / "launchers/shared/game_settings.v1.json").write_text((REPO / community.SETTINGS_TABLE).read_text(encoding="utf-8"), encoding="utf-8")
+            context = SimpleNamespace(engine=engine, r={"gameId": "0100152000022000", "player": "default"}, library=Path(d) / "lib", private=Path(d) / "priv")
+            (Path(d) / "lib").mkdir(); (Path(d) / "priv").mkdir()
+            with patch.object(community, "runtime_caps", return_value={}), \
+                 patch.object(community, "runtime_caps_rows", return_value={}), \
+                 patch.object(community, "game_languages", return_value=[]), \
+                 patch.object(community, "adaptive_patches", return_value=([], False)), \
+                 patch.object(community, "packed_patches", return_value=[]):
+                other = community.mac_settings(context, "0100152000022000")["ldnMode"]
+                botw = community.mac_settings(context, "01007EF00011E000")["ldnMode"]
+        # 别的游戏：choices 缩到不含 zelda；《旷野之息》：不缩（没有 choices = 全列，含 zelda）
+        self.assertNotIn("zelda", other["choices"])
+        self.assertNotIn("choices", botw)
 
     def test_shared_settings_save_and_launch_wiring(self):
         from types import SimpleNamespace

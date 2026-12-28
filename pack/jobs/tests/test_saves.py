@@ -934,6 +934,31 @@ class ExternalImportTests(unittest.TestCase):
         self.assertEqual((slot / "0/progress.bin").read_bytes(), b"kept")
         self.assertFalse((slot / "progress.bin").exists())
 
+    def test_single_slot_archive_lands_inside_its_slot_and_keeps_other_slots(self):
+        # 社区包常见形态：只有一个槽位的 game_data.sav（外面套一层文件夹）。游戏自己的存档根顶层 = 0/、1/、option.sav；
+        # 进来的顶层 game_data.sav 与根不重叠、与槽位 0/、1/ 的第一层同名（都含 game_data.sav）→ 放进第一个槽位 0/。
+        # 期望手算：<saveId>/0/0/game_data.sav = 导入内容；槽位 1/ 与 option.sav 原样；存档根不再出现 game_data.sav。
+        slot = self.root / "bis/user/save/0000000000000001"
+        (slot / "0/progress.bin").unlink()
+        (slot / "0/empty").rmdir()
+        (slot / "0/0").mkdir()
+        (slot / "0/0/game_data.sav").write_bytes(b"old-slot-0")
+        (slot / "0/1").mkdir()
+        (slot / "0/1/game_data.sav").write_bytes(b"old-slot-1")
+        (slot / "0/option.sav").write_bytes(b"old-option")
+        src = self.community("Single slot", {"单槽存档/game_data.sav": b"imported-slot"})
+        first = saves.inspect(self.context(operation="saveInspect", path=str(src)))
+        result = saves.restore(self.context(operation="saveRestore", path=str(src), **first))
+        self.assertTrue(result["committed"])
+        self.assertEqual((slot / "0/0/game_data.sav").read_bytes(), b"imported-slot")
+        self.assertEqual((slot / "0/1/game_data.sav").read_bytes(), b"old-slot-1")
+        self.assertEqual((slot / "0/option.sav").read_bytes(), b"old-option")
+        self.assertFalse((slot / "0/game_data.sav").exists())
+        want = "这份存档是单个槽位里的文件，会放进槽位 0；该槽位原来的进度会被替换，其它槽位保留。恢复前的存档会自动保留一份副本。"
+        self.assertEqual(first["notice"], want)
+        second = saves.inspect(self.context(operation="saveInspect", path=str(src)))
+        self.assertEqual(second["notice"], want)   # 命中缓存照样带同一句
+
     def test_checkpoint_directory_takes_program_from_folder_name(self):
         src = self.community("Checkpoint", {f"saves/0x{GID} Synthetic/20261020-120000 Player/progress.bin": b"ck"})
         self.assertTrue(self.import_(src)[0]["committed"])
