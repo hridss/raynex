@@ -776,6 +776,16 @@ void s2a_mac_hid_pad_start(void) {
     }
 }
 
+void s2a_mac_hid_pad_face_layout_changed(void) {
+    pthread_mutex_lock(&g_mu);
+    for (int i = 0; i < S2A_HID_PAD_MAX; i++) {
+        hp_dev *d = &g_dev[i];
+        if ((!d->dev && !d->is_xbox) || d->pro) continue;   // 通用手柄那一路才有编号表；Pro / Xbox GIP 按固定位序报
+        s2a_hidg_face(s2a_hidg_layout(), d->g.map);
+    }
+    pthread_mutex_unlock(&g_mu);
+}
+
 int s2a_mac_hid_pad_read(s2a_hid_pad out[S2A_HID_PAD_MAX]) {
     int n = 0;
     pthread_mutex_lock(&g_mu);

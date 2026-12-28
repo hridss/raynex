@@ -30,6 +30,9 @@ static inline const s2a_hid_pad *s2a_mac_hid_preferred(const s2a_hid_pad *pads, 
 void s2a_mac_hid_pad_start(void);
 // 当前在线的兜底手柄，按接上顺序填进 out，返回只数；通用手柄第一次按键之前不列（s2a_hidg_joined）
 int s2a_mac_hid_pad_read(s2a_hid_pad out[S2A_HID_PAD_MAX]);
+// 启动器改了「手柄按键布局」（front_mac.m pad_face_refresh）：在线的通用手柄按新布局重排四颗键的编号表。
+//   只动 A/B/X/Y 四格，L/R/ZL/ZR/＋/−/摇杆/十字键照旧；定位（v3 面键定位做完后）量到的表优先于这四格
+void s2a_mac_hid_pad_face_layout_changed(void);
 // 补给系统手柄槽位的北通摇杆；按同一个 IORegistry 设备匹配。
 // 返回轴数：宙斯蓝牙 2、鲲鹏20 NS USB 4；过期或缺样返回 0。
 int s2a_mac_hid_betop_sticks(uint64_t entry, int16_t sticks[4]);

@@ -119,7 +119,7 @@
     {"id": "padFace", "type": "choice", "default": "auto", "scope": "app", "apply": "live", "platforms": ["ios", "mac"], "group": "controls",
      "options": [{"value": "auto", "label": {"zh-Hans": "自动", "en": "Automatic"}}, {"value": "switch", "label": {"zh-Hans": "Switch 布局", "en": "Switch layout"}}, {"value": "xbox", "label": {"zh-Hans": "Xbox 布局", "en": "Xbox layout"}}],
      "label": {"zh-Hans": "手柄按键布局", "en": "Controller button layout"},
-     "note": {"zh-Hans": "自动按键帽匹配（PlayStation 用 × 确认），也可指定 Switch 右键或 Xbox 下键确认，所有游戏共用", "en": "Auto follows button labels (× confirms on PlayStation), or use the right Switch button or bottom Xbox button for all games"}},
+     "note": {"zh-Hans": "自动按型号认（任天堂按字母、Xbox / PlayStation 按位置，认不出的照系统），也可指定 Switch 右键或 Xbox 下键确认，所有游戏共用；第三方蓝牙手柄（如小米手柄）四键对调时选 Xbox 布局", "en": "Auto follows the pad's own labels (Nintendo), position for Xbox / PlayStation and the system's mapping for anything else; or use the right Switch button or bottom Xbox button for all games. Pick Xbox layout if a third-party Bluetooth pad has A/B and X/Y swapped"}},
     {"id": "snapshot", "type": "bool", "default": true, "scope": "app", "apply": "restart", "platforms": ["ios", "mac"], "group": "other", "ios_key": "S2ASnapshot",
      "label": {"zh-Hans": "即时快照", "en": "Quick save snapshots"},
      "note": {"zh-Hans": "全部游戏共用；开着时游戏里能存下这一刻、下次回到这里。关掉后下次起局生效", "en": "Applies to every game. When on, you can save the current moment in a game and return to it later. Takes effect the next time you start a game"}},

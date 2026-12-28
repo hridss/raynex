@@ -1067,6 +1067,7 @@ static uint64_t g_face_check_at;
 static struct timespec g_face_stamp;
 static BOOL g_face_had_file;
 static int g_face_probe_last_step = -1;   // 主线程：面键定位的步数（只为日志去重）
+static int g_hidg_layout;                 // 主线程：上一次同步给 hid_generic 的四键布局（变了才重排各设备的编号表）
 static void pad_face_refresh(BOOL force) {
     // v3：启动器正在请玩家定位面键（face-probe.json 的 on = true）时读回那一步；读完把宿主这边的定位接过去，之后玩家每按一颗就推进
     //   定位期间不动 pad-order.face.json 那张旧表：量出来的必须是不经旧表的原始键名
@@ -1141,6 +1142,20 @@ static void pad_face_refresh(BOOL force) {
     }
     g_face_map = [value intValue];
     if (nintendo) g_face_map_nintendo = [nintendo intValue];
+    // 通用 HID 手柄（八位堂 D-input 编号那一路）按启动器选的布局换四颗键的编号：它不走上面那张 pad-order 表，
+    //   玩家选 Xbox / Switch 布局时原先一点没变（小米蓝牙手柄 2717:3144 报 Xbox 编号，缺省表按 D-input 解 → A/B、X/Y 对调）
+    {
+        int layout = s2a_pad_layout();
+        int was = g_hidg_layout;
+        g_hidg_layout = layout;
+        if (layout != was) {
+            s2a_hidg_set_layout(layout);
+            s2a_mac_hid_pad_face_layout_changed();
+            fprintf(stderr, "[s2a] 通用手柄四键布局：%s\n",
+                    layout == S2A_PAD_LAYOUT_XBOX ? "Xbox 布局（A 在下）" : layout == S2A_PAD_LAYOUT_SWITCH ? "Switch 布局（A 在右）"
+                    : layout == S2A_PAD_LAYOUT_LETTER ? "按字母" : "自动（按各手柄缺省编号）");
+        }
+    }
 }
 static NSString *controller_face_family(GCController *controller) {
     if (!controller) return @"nintendo"; // 专用通道及 Switch HID 已按任天堂 A/B/X/Y 上报

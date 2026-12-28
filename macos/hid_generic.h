@@ -29,6 +29,25 @@ typedef struct {
     uint8_t map[S2A_HIDG_BUTTONS]; // 按键位 → HID 按键号，0 = 不接
 } s2a_hidg;
 
+// 当前「手柄按键布局」（runtime/src/pad.c 的 S2A_PAD_LAYOUT_*，front_mac.m 每拍同步）。AUTO 以外的布局压过缺省表与覆盖串：
+//   启动器设的是 Xbox 布局 / Switch 布局，玩家要的是「确认键在下还是右」，与这只手柄报的是哪套编号无关。
+//   缺省表按八位堂 D-input 编号（1 = B、2 = A、5 = X、4 = Y）；不少通用手柄（小米蓝牙手柄 2717:3144 等）报 Xbox 编号
+//   （1 = A、2 = B、4 = X、5 = Y），两者 A/B、X/Y 正好对调 —— 玩家按上面选完仍然错位。
+static int g_hidg_layout;   // S2A_HIDG_LAYOUT_*；0 = 自动（不动缺省表）
+enum { S2A_HIDG_LAYOUT_AUTO = 0, S2A_HIDG_LAYOUT_SWITCH, S2A_HIDG_LAYOUT_XBOX, S2A_HIDG_LAYOUT_LETTER };
+static inline void s2a_hidg_set_layout(int layout) { g_hidg_layout = layout >= S2A_HIDG_LAYOUT_AUTO && layout <= S2A_HIDG_LAYOUT_LETTER ? layout : S2A_HIDG_LAYOUT_AUTO; }
+static inline int s2a_hidg_layout(void) { return g_hidg_layout; }
+// 布局 → 四颗面键的 HID 编号（A B X Y 的顺序）。Xbox 编号里：1 = 下 A、2 = 右 B、4 = 左 X、5 = 上 Y
+static inline void s2a_hidg_face(int layout, uint8_t map[S2A_HIDG_BUTTONS]) {
+    static const uint8_t letter[4] = {1, 2, 5, 4};    // 按 Xbox 编号照名字：A = 1、B = 2、X = 5、Y = 4
+    static const uint8_t switch_pos[4] = {2, 1, 4, 5};  // Switch 布局：A 右 = 2、B 下 = 1、X 上 = 5、Y 左 = 4
+    static const uint8_t xbox_pos[4] = {1, 2, 4, 5};    // Xbox 布局：A 下 = 1、B 右 = 2、X 左 = 4、Y 上 = 5
+    const uint8_t *m = layout == S2A_HIDG_LAYOUT_SWITCH ? switch_pos : layout == S2A_HIDG_LAYOUT_XBOX ? xbox_pos
+                     : layout == S2A_HIDG_LAYOUT_LETTER ? letter : NULL;
+    if (!m) return;
+    for (int i = 0; i < 4; i++) map[i] = m[i];
+}
+
 // 缺省映射 + 覆盖串（NAME=号，逗号分隔）
 static inline void s2a_hidg_init(s2a_hidg *h, const char *map) {
     static const char *const names[S2A_HIDG_BUTTONS] = {"A", "B", "X", "Y", "LS", "RS", "L", "R", "ZL", "ZR", "PLUS", "MINUS", "LEFT", "UP", "RIGHT", "DOWN"};
@@ -42,6 +61,7 @@ static inline void s2a_hidg_init(s2a_hidg *h, const char *map) {
         for (int b = 0; b < S2A_HIDG_BUTTONS; b++)
             if ((size_t)(eq - s) == strlen(names[b]) && !strncasecmp(s, names[b], (size_t)(eq - s)) && u >= 0 && u <= 32) h->map[b] = (uint8_t)u;
     }
+    s2a_hidg_face(g_hidg_layout, h->map);   // 玩家选的布局最优先：压过缺省表与覆盖串
 }
 // HID 用法页 / 用法号 → 轴序号；-1 = 不是手柄轴（GenericDesktop 0x30..0x35 = X Y Z Rx Ry Rz；Simulation 0xC5 刹车、0xC4 油门）
 static inline int s2a_hidg_axis_of(uint32_t page, uint32_t usage) {

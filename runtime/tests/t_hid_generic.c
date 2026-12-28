@@ -14,6 +14,7 @@ enum { A = 1u << 0, B = 1u << 1, X = 1u << 2, Y = 1u << 3, LS = 1u << 4, RS = 1u
 static uint32_t press(const char *map, int usage) {   // 只按 HID 按键号 usage 一颗
     s2a_hidg h; s2a_hidg_init(&h, map); s2a_hidg_value(&h, 9, (uint32_t)usage, 1, 0, 1); return s2a_hidg_buttons(&h);
 }
+static uint32_t press_hid(s2a_hidg *h, int usage) { s2a_hidg_value(h, 9, (uint32_t)usage, 1, 0, 1); uint32_t b = s2a_hidg_buttons(h); s2a_hidg_value(h, 9, (uint32_t)usage, 0, 0, 1); return b; }
 
 int main(void) {
     CHECK(s2a_hidg_is_betop_ns(0x057e, 0x2009, "Bluetooth", "00:90:E0:12:34:56"), "北通样本按蓝牙前缀识别");
@@ -131,6 +132,30 @@ int main(void) {
       s2a_hidg_value(&h, 2, 0xC4, 255, 0, 255); joined = s2a_hidg_joined(joined, 0, s2a_hidg_buttons(&h)); CHECK(joined, "扳机过半算按键，占位");
       s2a_hidg_value(&h, 2, 0xC4, 0, 0, 255); joined = s2a_hidg_joined(joined, 0, s2a_hidg_buttons(&h)); CHECK(joined, "松开照占"); }
 
-    if (fails) printf("✗ t_hid_generic：%d 项里 %d 项不通\n", checks, fails); else printf("✓ t_hid_generic：%d 项全过（通用 HID 手柄映射 / 让位 / 首次按键占位）\n", checks);
+    // 四键布局（启动器 padFace）：缺省表按八位堂 D-input 编号（1 = B、2 = A）；小米 2717:3144 这类报 Xbox 编号
+    //   （1 = A、2 = B、4 = X、5 = Y）的手柄，玩家改成 Xbox / Switch 布局后四颗键按位置对上；自动不动缺省表
+    { s2a_hidg_set_layout(S2A_HIDG_LAYOUT_AUTO);
+      s2a_hidg h; s2a_hidg_init(&h, NULL);
+      CHECK(h.map[S2A_HIDG_A] == 2 && h.map[S2A_HIDG_B] == 1 && h.map[S2A_HIDG_BX] == 5 && h.map[S2A_HIDG_BY] == 4,
+            "自动：缺省八位堂表不变（A 读 2、B 读 1、X 读 5、Y 读 4）");
+      uint32_t got = press_hid(&h, 1);   // Xbox 编号 1 = 下 A
+      CHECK(got == (1u << S2A_HIDG_B), "自动 + Xbox 编号：按下 1 号键仍解成 B（这就是玩家看到的对调）");
+      s2a_hidg_set_layout(S2A_HIDG_LAYOUT_XBOX);
+      s2a_hidg_init(&h, NULL);
+      CHECK(h.map[S2A_HIDG_A] == 1 && h.map[S2A_HIDG_B] == 2 && h.map[S2A_HIDG_BX] == 4 && h.map[S2A_HIDG_BY] == 5,
+            "Xbox 布局：A 读 1（下）、B 读 2（右）、X 读 4（左）、Y 读 5（上）");
+      got = press_hid(&h, 1);
+      CHECK(got == (1u << S2A_HIDG_A), "Xbox 布局 + Xbox 编号：按下 1 号键 = A");
+      CHECK(h.map[S2A_HIDG_L] == 7 && h.map[S2A_HIDG_MINUS] == 11, "布局只管四颗面键，L / − 照旧");
+      s2a_hidg_set_layout(S2A_HIDG_LAYOUT_SWITCH);
+      s2a_hidg_init(&h, "A=3");   // 覆盖串也说 A = 3：玩家选的布局压过覆盖串
+      CHECK(h.map[S2A_HIDG_A] == 2 && press_hid(&h, 2) == (1u << S2A_HIDG_A), "Switch 布局：A 读 2（右），压过覆盖串");
+      s2a_hidg_set_layout(S2A_HIDG_LAYOUT_AUTO);
+      s2a_hidg_init(&h, "A=3");
+      CHECK(h.map[S2A_HIDG_A] == 3, "自动：覆盖串照旧生效");
+      s2a_hidg_set_layout(99);
+      CHECK(s2a_hidg_layout() == S2A_HIDG_LAYOUT_AUTO, "不认的布局值回自动"); }
+
+    if (fails) printf("✗ t_hid_generic：%d 项里 %d 项不通\n", checks, fails); else printf("✓ t_hid_generic：%d 项全过（通用 HID 手柄映射 / 让位 / 首次按键占位 / 四键布局）\n", checks);
     return fails ? 1 : 0;
 }
