@@ -120,7 +120,9 @@ static s2a_coop_event_item g_obj_ev_q[32];
 static int g_obj_ev_n, g_obj_ev_said;
 static s2a_coop_event_item g_misc_ev_q[32];
 static int g_misc_ev_n, g_misc_ev_said;
-static s2a_coop_enemy_packet g_remote_enemies;
+static s2a_coop_enemy_world g_enemy_world;
+typedef struct { int entry, name; } enemy_cursor;
+static enemy_cursor g_enemy_cursor[S2A_COOP_HOST_MAX_PLAYERS];
 static int g_have_enemies;
 static uint64_t g_enemies_rx_ns;
 static uint32_t g_enemy_eseq;
@@ -136,11 +138,7 @@ static int g_have_objs, g_obj_said, g_obj_rx;
 static uint64_t g_objs_rx_ns;
 // 多来源（房主 + 多个访客）世界样本按 hash 合并：每条记到达时间，超过 1.5 s 未刷新视为过期。
 #define S2A_COOP_REMOTE_TTL_NS 1500000000ull
-static uint64_t g_remote_enemy_at[S2A_COOP_ENEMY_MAX];
 static uint64_t g_remote_obj_at[S2A_COOP_OBJ_MAX];
-static s2a_coop_spawn_name g_remote_spawn_names[S2A_COOP_ENEMY_MAX];
-static uint64_t g_remote_spawn_at[S2A_COOP_ENEMY_MAX];
-static int g_remote_spawn_n;
 static uint32_t g_obj_seq;
 static uint8_t g_remote_weather, g_remote_moon, g_remote_bloodmoon;
 static int g_weather_said;
@@ -303,71 +301,41 @@ static int host_accepts_world_from(const struct sockaddr_in *from, uint64_t sess
                                     &pid);
 }
 
-static void remote_enemy_prune(uint64_t now) {
-    int w = 0;
-    for (int i = 0; i < g_remote_enemies.count && i < S2A_COOP_ENEMY_MAX; i++) {
-        if (g_remote_enemy_at[i] && now > g_remote_enemy_at[i] && now - g_remote_enemy_at[i] > S2A_COOP_REMOTE_TTL_NS)
-            continue;
-        if (w != i) {
-            g_remote_enemies.e[w] = g_remote_enemies.e[i];
-            g_remote_enemy_at[w] = g_remote_enemy_at[i];
-        }
-        w++;
-    }
-    g_remote_enemies.count = (uint8_t)w;
-    w = 0;
-    for (int i = 0; i < g_remote_spawn_n; i++) {
-        if (g_remote_spawn_at[i] && now > g_remote_spawn_at[i] && now - g_remote_spawn_at[i] > S2A_COOP_REMOTE_TTL_NS)
-            continue;
-        if (w != i) {
-            g_remote_spawn_names[w] = g_remote_spawn_names[i];
-            g_remote_spawn_at[w] = g_remote_spawn_at[i];
-        }
-        w++;
-    }
-    g_remote_spawn_n = w;
+static void reset_enemies(uint16_t generation) {
+    s2a_coop_enemy_reset(&g_enemy_world, g_local_area, generation);
+    memset(g_enemy_cursor, 0, sizeof g_enemy_cursor);
+    g_have_enemies = 0;
+    g_enemies_rx_ns = 0;
+    g_local_enemy_n = g_sp_n = g_sp_turn = 0;
 }
 
-static void remote_enemy_merge(const s2a_coop_enemy_packet *ep, uint64_t now) {
-    remote_enemy_prune(now);
-    for (int i = 0; i < ep->count && i < S2A_COOP_ENEMY_MAX; i++) {
-        const s2a_coop_enemy_entry *r = &ep->e[i];
-        if (!r->hash) continue;
-        int k = -1;
-        for (int j = 0; j < g_remote_enemies.count; j++)
-            if (g_remote_enemies.e[j].hash == r->hash) { k = j; break; }
-        if (k < 0) {
-            if (g_remote_enemies.count < S2A_COOP_ENEMY_MAX) {
-                k = g_remote_enemies.count++;
-            } else {
-                k = 0;
-                for (int j = 1; j < S2A_COOP_ENEMY_MAX; j++)
-                    if (g_remote_enemy_at[j] < g_remote_enemy_at[k]) k = j;
-            }
+// 条目与生成名各有独立轮次。每个接收者只推进自己的游标，最多扫表一遍。
+static void enemy_page(s2a_coop_enemy_packet *ep, int receiver, uint64_t now) {
+    if (receiver < 0 || receiver >= S2A_COOP_HOST_MAX_PLAYERS) return;
+    enemy_cursor *cursor = &g_enemy_cursor[receiver];
+    int n = g_enemy_world.count;
+    for (int i = 0; i < n && ep->count < S2A_COOP_ENEMY_MAX; i++) {
+        const s2a_coop_enemy_record *r = &g_enemy_world.records[cursor->entry];
+        cursor->entry = (cursor->entry + 1) % n;
+        uint64_t at;
+        s2a_coop_enemy_entry entry;
+        if (!s2a_coop_enemy_view(r, receiver, now, &entry, &at)) continue;
+        if (!at || now - at >= S2A_COOP_ENEMY_FRESH_NS) {
+            // 只有收件人仍在加载时，补发已结算伤害，不把旧位置和动作当成新样本。
+            const s2a_coop_enemy_sample *own = &r->source[receiver];
+            if (!g_host_mode || !receiver || !entry.damage || !(own->entry.flags & S2A_COOP_ENEMY_LOADED) ||
+                now - own->at >= S2A_COOP_ENEMY_FRESH_NS || (entry.flags & S2A_COOP_ENEMY_SPAWNED)) continue;
+            entry = (s2a_coop_enemy_entry){.hash = r->hash, .damage = entry.damage};
         }
-        g_remote_enemies.e[k] = *r;
-        g_remote_enemy_at[k] = now;
+        ep->e[ep->count++] = entry;
     }
-    for (int i = 0; i < S2A_COOP_ENEMY_SPAWN_NAMES; i++) {
-        const s2a_coop_spawn_name *nm = &ep->names[i];
-        if (!nm->id || !nm->name[0]) continue;
-        int k = -1;
-        for (int j = 0; j < g_remote_spawn_n; j++)
-            if (g_remote_spawn_names[j].id == nm->id) { k = j; break; }
-        if (k < 0) {
-            if (g_remote_spawn_n < S2A_COOP_ENEMY_MAX) {
-                k = g_remote_spawn_n++;
-            } else {
-                k = 0;
-                for (int j = 1; j < S2A_COOP_ENEMY_MAX; j++)
-                    if (g_remote_spawn_at[j] < g_remote_spawn_at[k]) k = j;
-            }
-        }
-        g_remote_spawn_names[k] = *nm;
-        g_remote_spawn_at[k] = now;
+    int names = 0;
+    for (int i = 0; i < n && names < S2A_COOP_ENEMY_SPAWN_NAMES; i++) {
+        const s2a_coop_enemy_record *r = &g_enemy_world.records[cursor->name];
+        cursor->name = (cursor->name + 1) % n;
+        if (r->name.id && r->name_source != receiver && now - r->name_at <= S2A_COOP_REMOTE_TTL_NS)
+            ep->names[names++] = r->name;
     }
-    g_remote_enemies.generation = ep->generation;
-    g_remote_enemies.hour = ep->hour;
 }
 
 static void remote_obj_merge(const s2a_coop_obj_packet *op, uint64_t now) {
@@ -494,6 +462,8 @@ static int same_peer_addr(const struct sockaddr_in *a, const s2a_coop_host_peer 
 
 static void host_ev_reset(uint8_t id) {
     if (id >= S2A_COOP_HOST_MAX_PLAYERS) return;
+    s2a_coop_enemy_bind(&g_enemy_world, id, 0);
+    g_enemy_cursor[id] = (enemy_cursor){0};
     s2a_coop_event_link_reset(&g_ev_fwd[id]);
     g_ev_peer_session[id] = 0;
     g_ev_relay[id].item.id = 0;
@@ -623,25 +593,6 @@ static void host_relay_astree(const s2a_coop_as_tree_packet *ap, const struct so
     }
 }
 
-static void host_relay_enemy(const s2a_coop_enemy_packet *ep, const struct sockaddr_in *from) {
-    if (!g_host_mode) return;
-    for (int i = 0; i < S2A_COOP_HOST_MAX_PLAYERS; i++) {
-        const s2a_coop_host_peer *p = &g_host_sm.peers[i];
-        if (!p->used || !p->id || !p->session) continue;
-        struct sockaddr_in to = peer_addr_of(p);
-        if (same_from(&to, from)) continue;
-        s2a_coop_enemy_packet c = *ep;
-        c.session = g_host_session;
-        c.echo = p->session;
-        uint8_t b[S2A_COOP_ENEMY_WIRE];
-        size_t n = s2a_coop_enemy_pack(&c, b, S2A_COOP_ENEMY_BODY_SIZE);
-        if (n != S2A_COOP_ENEMY_BODY_SIZE) continue;
-        uint64_t tag = s2a_coop_siphash24(g_key.k0, g_key.k1, b, n);
-        memcpy(b + n, &tag, 8);
-        send_built_to(b, n + 8, &to);
-    }
-}
-
 static void host_relay_obj(const s2a_coop_obj_packet *op, const struct sockaddr_in *from) {
     if (!g_host_mode) return;
     for (int i = 0; i < S2A_COOP_HOST_MAX_PLAYERS; i++) {
@@ -675,20 +626,29 @@ static void host_broadcast_astree(const s2a_coop_as_tree_packet *ap) {
     }
 }
 
-static void host_broadcast_enemy(const s2a_coop_enemy_packet *ep) {
-    if (!g_host_mode) return;
+static void send_enemy_to(const s2a_coop_enemy_packet *ep, const struct sockaddr_in *to) {
+    uint8_t b[S2A_COOP_ENEMY_WIRE];
+    size_t n = s2a_coop_enemy_pack(ep, b, S2A_COOP_ENEMY_BODY_SIZE);
+    if (n != S2A_COOP_ENEMY_BODY_SIZE) return;
+    uint64_t tag = s2a_coop_siphash24(g_key.k0, g_key.k1, b, n);
+    memcpy(b + n, &tag, sizeof tag);
+    send_built_to(b, n + sizeof tag, to);
+}
+
+// SWCE 没有来源字段。房主每轮只给每位访客发一份汇总，使用房主序号和收方会话。
+static void host_send_enemies(const s2a_coop_enemy_packet *local) {
+    uint64_t now = mono_ns();
+    s2a_coop_enemy_bind(&g_enemy_world, 0, g_session);
+    s2a_coop_enemy_update(&g_enemy_world, 0, g_local_area, local, now);
     for (int i = 0; i < S2A_COOP_HOST_MAX_PLAYERS; i++) {
         const s2a_coop_host_peer *p = &g_host_sm.peers[i];
-        if (!p->used || !p->id || !p->session || same_peer_addr(&g_peer, p)) continue;
-        s2a_coop_enemy_packet c = *ep;
-        c.echo = p->session;
-        uint8_t b[S2A_COOP_ENEMY_WIRE];
-        size_t n = s2a_coop_enemy_pack(&c, b, S2A_COOP_ENEMY_BODY_SIZE);
-        if (n != S2A_COOP_ENEMY_BODY_SIZE) continue;
-        uint64_t tag = s2a_coop_siphash24(g_key.k0, g_key.k1, b, n);
-        memcpy(b + n, &tag, 8);
+        if (!p->used || !p->id || !p->session) continue;
+        s2a_coop_enemy_packet ep = {.version = local->version, .generation = local->generation, .seq = local->seq,
+                                    .session = g_session, .echo = p->session, .hour = local->hour};
+        if (!g_local_area || !g_remotes[p->id].area || g_remotes[p->id].area == g_local_area)
+            enemy_page(&ep, p->id, now);
         struct sockaddr_in to = peer_addr_of(p);
-        send_built_to(b, n + 8, &to);
+        send_enemy_to(&ep, &to);
     }
 }
 
@@ -785,19 +745,16 @@ static void send_state(const float pos[3], float yaw, float speed,
                 ep.names[i] = g_sp_names[(g_sp_turn + i) % g_sp_n];
             g_sp_turn = (g_sp_turn + S2A_COOP_ENEMY_SPAWN_NAMES) % g_sp_n;
         }
-        ep.generation = 0;
+        ep.generation = g_enemy_world.generation;
         ep.seq = ++g_enemy_eseq;
         ep.hour = -1.0f;
         ep.session = g_session;
         ep.echo = local_echo();
-        uint8_t ebuf[S2A_COOP_ENEMY_WIRE];
-        size_t bn = s2a_coop_enemy_pack(&ep, ebuf, S2A_COOP_ENEMY_BODY_SIZE);
-        if (bn == S2A_COOP_ENEMY_BODY_SIZE) {
-            uint64_t tag = s2a_coop_siphash24(g_key.k0, g_key.k1, ebuf, bn);
-            memcpy(ebuf + bn, &tag, 8);
-            send_built(ebuf, bn + 8);
-            host_broadcast_enemy(&ep);
-            if (g_enemy_said < 2) { g_enemy_said++; LOG("coop 敌人：发送 SWCE count=%u seq=%u", ep.count, ep.seq); }
+        if (g_host_mode) host_send_enemies(&ep);
+        else send_enemy_to(&ep, &g_peer);
+        if (peer_confirmed() && g_enemy_said < 2) {
+            g_enemy_said++;
+            LOG("coop 敌人：本机 SWCE count=%u seq=%u", ep.count, ep.seq);
         }
     }
     {
@@ -1068,6 +1025,14 @@ static void clear_room_view(void) {
     memset(&g_roster, 0, sizeof g_roster);
     memset(g_remotes, 0, sizeof g_remotes);
     g_remote_area = 0;
+    // 换主后的首个 SWCO 和新世界的首个 SWCE / SWCB 可能不在同一帧。
+    reset_enemies(0);
+    g_have_objs = g_have_sinv = g_have_dish = g_have_vitals = 0;
+    g_astree_have_remote = 0;
+    g_remote_hour = -1.0f;
+    g_objs_rx_ns = g_hour_rx_ns = g_astree_rx_ns = 0;
+    memset(&g_remote_objs, 0, sizeof g_remote_objs);
+    memset(g_remote_obj_at, 0, sizeof g_remote_obj_at);
     g_dish_offer_n = g_dish_result_n = 0;
     g_progev_n = g_obj_ev_n = g_misc_ev_n = g_sinv_n = 0;
     g_areafx_n = g_arrowfly_n = g_gone_n = g_ew_n = g_ewr_n = 0;
@@ -1177,14 +1142,27 @@ static void recv_state(void) {
             if (s2a_coop_tag_check(&g_key, msg, mn)) {
                 s2a_coop_enemy_packet ep;
                 if (s2a_coop_enemy_parse(msg, mn - S2A_COOP_TAG_SIZE, (uint8_t)S2A_COOP_VERSION, &ep)) {
-                    int guest_ok = g_host_mode && host_accepts_world_from(&from, ep.session, ep.echo);
-                    if (guest_ok) host_relay_enemy(&ep, &from);
-                    if (!guest_ok && !wire_session_ok(ep.session, ep.echo)) continue;
-                    remote_enemy_merge(&ep, mono_ns());
+                    uint64_t now = mono_ns();
+                    uint8_t src = 0;
+                    if (g_host_mode) {
+                        if (!s2a_coop_host_check_peer(&g_host_sm, from.sin_addr.s_addr, ntohs(from.sin_port),
+                                                      ep.session, ep.echo, now, &src)) continue;
+                    } else {
+                        if (!g_have_host || !same_from(&from, &g_peer) || ep.session != g_host_session ||
+                            (ep.echo && ep.echo != g_session)) continue;
+                        // 只有房主可以推进世界代次。上行仍使用本房已确认的代次。
+                        if (ep.generation != g_enemy_world.generation) {
+                            if (g_have_enemies && (int16_t)(ep.generation - g_enemy_world.generation) <= 0) continue;
+                            reset_enemies(ep.generation);
+                        }
+                    }
+                    s2a_coop_enemy_bind(&g_enemy_world, src, ep.session);
+                    int changed = s2a_coop_enemy_update(&g_enemy_world, src, g_remotes[src].area, &ep, now);
+                    if (!changed) continue;
                     g_have_enemies = 1;
-                    g_enemies_rx_ns = mono_ns();
+                    g_enemies_rx_ns = now;
                     g_enemy_rx++;
-                    if (isfinite(ep.hour) && ep.hour >= 0.0f && ep.hour <= 24.0f) {
+                    if ((changed & S2A_COOP_ENEMY_NEW_HEADER) && isfinite(ep.hour) && ep.hour >= 0.0f && ep.hour <= 24.0f) {
                         if (g_remote_hour < 0.0f || fabsf(ep.hour - g_remote_hour) > 0.05f)
                             LOG("coop 时间：对端小时 %.2f", ep.hour);
                         g_remote_hour = ep.hour;
@@ -1307,6 +1285,8 @@ static void recv_state(void) {
         }
         if (slot < 0 || slot >= S2A_COOP_ROSTER_MAX) continue;
         coop_remote_slot *rs = &g_remotes[slot];
+        if ((g_host_mode || !slot) && rs->used && rs->area && st->area && rs->area != st->area)
+            s2a_coop_enemy_bind(&g_enemy_world, slot, 0);
         rs->used = 1;
         rs->area = st->area;
         rs->flags = st->flags;
@@ -1567,69 +1547,57 @@ int s2a_coop_net_remote_objects(s2a_coop_obj_packet *out, int *age_ms) {
     return 1;
 }
 
-// 对端最近一包 SWCE 里某个敌人的位置/动作（要求 POS 标志）；age_ms 以最近一包到达时间算。
+static int remote_enemy(uint32_t hash, s2a_coop_enemy_entry *e, int *age_ms) {
+    if (!g_have_enemies || !hash) return 0;
+    const s2a_coop_enemy_record *r = s2a_coop_enemy_find(&g_enemy_world, hash);
+    uint64_t at;
+    if (!s2a_coop_enemy_view(r, g_my_id, mono_ns(), e, &at)) return 0;
+    if (age_ms) *age_ms = age_ms_of(at);
+    return 1;
+}
+
+// 年龄只取本条位置来源的采样时间。其他观察者的伤害或空包不能给位置续期。
 int s2a_coop_net_remote_enemy_pos(uint32_t hash, float pos[3], float rot[4], int *age_ms, char *as, size_t cap) {
-    if (!g_have_enemies || !hash) return 0;
-    for (int i = 0; i < g_remote_enemies.count && i < S2A_COOP_ENEMY_MAX; i++) {
-        if (g_remote_enemies.e[i].hash != hash) continue;
-        if (!(g_remote_enemies.e[i].flags & S2A_COOP_ENEMY_POS)) return 0;
-        if (pos) memcpy(pos, g_remote_enemies.e[i].pos, sizeof g_remote_enemies.e[i].pos);
-        if (rot) memcpy(rot, g_remote_enemies.e[i].rot, sizeof g_remote_enemies.e[i].rot);
-        if (as && cap) snprintf(as, cap, "%s", g_remote_enemies.e[i].as);
-        if (age_ms) *age_ms = age_ms_of(g_remote_enemy_at[i] ? g_remote_enemy_at[i] : g_enemies_rx_ns);
-        return 1;
-    }
-    return 0;
+    s2a_coop_enemy_entry e;
+    int age;
+    if (!remote_enemy(hash, &e, &age) || !(e.flags & S2A_COOP_ENEMY_POS)) return 0;
+    if (pos) memcpy(pos, e.pos, sizeof e.pos);
+    if (rot) memcpy(rot, e.rot, sizeof e.rot);
+    if (as && cap) snprintf(as, cap, "%s", e.as);
+    if (age_ms) *age_ms = age;
+    return 1;
 }
 
-// 对端最近一包 SWCE 里某个敌人的 flags；false = 没收到过或列表里没有它。
 int s2a_coop_net_remote_enemy_flags(uint32_t hash, uint32_t *flags, int *age_ms) {
-    if (!g_have_enemies || !hash) return 0;
-    for (int i = 0; i < g_remote_enemies.count && i < S2A_COOP_ENEMY_MAX; i++) {
-        if (g_remote_enemies.e[i].hash != hash) continue;
-        if (flags) *flags = g_remote_enemies.e[i].flags;
-        if (age_ms) *age_ms = age_ms_of(g_remote_enemy_at[i] ? g_remote_enemy_at[i] : g_enemies_rx_ns);
-        return 1;
-    }
-    return 0;
+    s2a_coop_enemy_entry e;
+    if (!remote_enemy(hash, &e, age_ms)) return 0;
+    if (flags) *flags = e.flags;
+    return 1;
 }
 
-// 对端最近一包 SWCE 里某个敌人的伤害累计；false = 没收到过或列表里没有它。
 int s2a_coop_net_remote_enemy_damage(uint32_t hash, uint32_t *damage) {
-    if (!g_have_enemies || !hash) return 0;
-    for (int i = 0; i < g_remote_enemies.count && i < S2A_COOP_ENEMY_MAX; i++) {
-        if (g_remote_enemies.e[i].hash == hash) {
-            if (damage) *damage = g_remote_enemies.e[i].damage;
-            return 1;
-        }
-    }
-    return 0;
+    s2a_coop_enemy_entry e;
+    if (!remote_enemy(hash, &e, NULL)) return 0;
+    if (damage) *damage = e.damage;
+    return 1;
 }
 
-// 最近一次收到的敌人共享包（SWCE）及年龄；false = 还没收到过。
 int s2a_coop_net_remote_enemies(s2a_coop_enemy_packet *out, int *age_ms) {
     if (!g_have_enemies) return 0;
     if (out) {
-        *out = g_remote_enemies;
-        int n = 0;
-        for (int i = 0; i < g_remote_spawn_n && n < S2A_COOP_ENEMY_SPAWN_NAMES; i++) out->names[n++] = g_remote_spawn_names[i];
+        *out = (s2a_coop_enemy_packet){.generation = g_enemy_world.generation, .hour = g_remote_hour};
+        enemy_page(out, g_my_id, mono_ns());
     }
     if (age_ms) *age_ms = age_ms_of(g_enemies_rx_ns);
     return 1;
 }
 
-// 多来源合并后的运行时敌人生成名（按敌人 id 查）；false = 没有这个名字。
 int s2a_coop_net_remote_spawn_name(uint32_t id, char *name, size_t cap) {
     if (!id || !name || !cap) return 0;
-    uint64_t now = mono_ns();
-    for (int i = 0; i < g_remote_spawn_n; i++) {
-        if (g_remote_spawn_names[i].id != id) continue;
-        uint64_t at = g_remote_spawn_at[i];
-        if (at && now > at && now - at > S2A_COOP_REMOTE_TTL_NS) return 0;
-        snprintf(name, cap, "%s", g_remote_spawn_names[i].name);
-        return 1;
-    }
-    return 0;
+    const s2a_coop_enemy_record *r = s2a_coop_enemy_find(&g_enemy_world, id);
+    if (!r || !r->name.id || r->name_source == g_my_id || mono_ns() - r->name_at > S2A_COOP_REMOTE_TTL_NS) return 0;
+    snprintf(name, cap, "%s", r->name.name);
+    return 1;
 }
 
 // 取一条收到的箭矢飞行事件（目前只收房主 origin=0）；false = 队列空。
@@ -1645,7 +1613,11 @@ int s2a_coop_net_take_arrowfly(s2a_coop_arrow_fly *out) {
 uint32_t s2a_coop_net_remote_area(void) { return g_remote_area; }
 
 // 本机当前区域 CRC（hook 读游戏地图类型/名字算，参考 avatar.inc local_area）。
-void s2a_coop_net_set_area(uint32_t area) { g_local_area = area; }
+void s2a_coop_net_set_area(uint32_t area) {
+    if (area == g_local_area) return;
+    g_local_area = area;
+    reset_enemies(g_enemy_world.generation);
+}
 
 // 本机与对端是否同区；任一方未知时按同区处理（兼容旧对端）。
 int s2a_coop_net_same_area(void) {
@@ -1898,13 +1870,7 @@ void s2a_coop_net_stop(void) {
     memset(g_ev_relay, 0, sizeof g_ev_relay);
     memset(g_ev_peer_session, 0, sizeof g_ev_peer_session);
     s2a_coop_chunk_rx_reset(&g_chunk_rx);
-    g_have_enemies = g_have_objs = g_have_sinv = g_have_dish = g_have_vitals = 0;
-    memset(g_remote_enemy_at, 0, sizeof g_remote_enemy_at);
-    memset(g_remote_obj_at, 0, sizeof g_remote_obj_at);
-    g_remote_enemies.count = 0;
-    g_remote_objs.count = 0;
-    g_remote_spawn_n = 0;
-    g_have_remote = 0;
+    g_local_obj_n = g_astree_has_local = 0;
 }
 
 void s2a_coop_net_prepare(void) {
