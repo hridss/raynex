@@ -156,6 +156,7 @@ static int g_p2_frame, g_p2_anim_done, g_p2_as_check;
 static int g_anim_n, g_anim_idx, g_anim_next;
 static char g_anim_names[4][40];
 static uint64_t g_p2_mem, g_p2_actor;
+static bool g_pose_started;
 static uint32_t g_area_hash;
 // B2 GATE_LEAVE：对端离开副本时本机跟着走同一条出口（参考 gate.inc leave_follow）。
 // 三种落法：神兽内部 → 该神兽入口点；已通过神庙 → DgnObj_GoalExit 出口台；其余 → DgnObj_EntranceElevator 上方 1.5 m。
@@ -267,7 +268,7 @@ static void read_as_name(uint64_t main, uint64_t actor, int slot, char *out, siz
     uint64_t name = ld64(obj + 8);
     if (in_window(name, 1)) snprintf(out, cap, "%s", (const char *)(uintptr_t)name);
 }
-static int play_as(uint64_t main, uint64_t actor, const char *name, int slot, int layer) {
+static int play_as_blend(uint64_t main, uint64_t actor, const char *name, int slot, int layer, bool blend) {
     uint64_t as = ld64(actor + ACTOR_AS), m = g_p2_mem;
     if (!in_window(as, 8) || !m || !name || !*name) return 0;
     uint64_t ss = m + 0x300, str = m + 0x340;
@@ -275,8 +276,13 @@ static int play_as(uint64_t main, uint64_t actor, const char *name, int slot, in
     st64(ss + 8, str);
     snprintf((char *)(uintptr_t)str, 0xc0, "%s", name);
     fn5v_t f = (fn5v_t)(uintptr_t)(main + A_PLAY_AS);
-    f(as, ss, (uint64_t)slot, (uint64_t)layer, 1, -1.0f, -1.0f);
+    f(as, ss, (uint64_t)slot, (uint64_t)layer, blend, -1.0f, -1.0f);
     return 1;
+}
+
+static int play_as(uint64_t main, uint64_t actor, const char *name, int slot, int layer) {
+    // 新替身首个动作没有前一姿势，不能从模型的展开姿势插值。
+    return play_as_blend(main, actor, name, slot, layer, actor != g_p2_actor || g_pose_started);
 }
 
 static void play_anim(uint64_t main, uint64_t actor, const char *name) {
@@ -1408,10 +1414,9 @@ static void astree_write_inputs(uint64_t actor, const s2a_coop_as_tree *t) {
 
 // 对端替身的本体 / 装备 / 护甲替身（V2/V3）：装备 actor 名按参考 avatar.inc gear_puppet/armor_puppet；
 // 武器/盾/弓/希卡石按对端发来的骨骼 + 相对矩阵摆到本体骨骼上；护甲替身跟本体同矩阵、同动作并隐藏本体被挡住的部分。
-typedef struct { uint64_t actor; char name[48]; int frames; } av_pup;
+typedef struct { uint64_t actor; char name[48]; int frames; bool pose_ready; } av_pup;
 static av_pup g_gear_pup[6], g_armor_pup[3], g_held_pup[S2A_COOP_HELD_ITEMS];
 static uint64_t g_pup_gap_ns;
-static int g_armor_resync;
 static char g_outfit_key[256];
 
 static int av_pup_alive(uint64_t a) {
@@ -1422,7 +1427,7 @@ static void av_pup_drop(uint64_t main, av_pup *p) {
         fn2_t del = (fn2_t)(uintptr_t)(main + A_DELETE_ACTOR);
         del(p->actor, 0);
     }
-    p->actor = 0, p->name[0] = 0, p->frames = 0;
+    *p = (av_pup){0};
 }
 static uint64_t create_actor_now(uint64_t main, const char *name, const float pos[3]) {
     uint64_t m = g_p2_mem;
@@ -1476,7 +1481,18 @@ static void quat_to_mtx(const float q[4], const float p[3], float m[12]) {
                    2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y), p[2]};
     memcpy(m, r, sizeof r);
 }
-static void avatar_puppets_tick(uint64_t main) {
+static bool avatar_as_ready(uint64_t actor) {
+    // 1.9.0 同步创建返回时已有 AS 槽表，但 PROC_STATE 仍为 0。此时播放的实例在
+    // 首次更新时会被清掉。本体和每件护甲分别等自己的初始化结束。
+    if (!av_pup_alive(actor) || !*(volatile uint8_t *)(uintptr_t)(actor + PROC_STATE)) return false;
+    return asin_holder(actor) && as_layer_rec(actor, 0, 0) && as_layer_rec(actor, 1, 0);
+}
+static bool armor_animating(int i) {
+    return g_armor_pup[i].pose_ready && av_pup_alive(g_armor_pup[i].actor);
+}
+static void armor_start_pose(uint64_t main, av_pup *p, const s2a_coop_as_tree *tree);
+
+static void avatar_puppets_tick(uint64_t main, const s2a_coop_as_tree *tree) {
     if (!g_p2_actor || !av_pup_alive(g_p2_actor)) {
         for (int k = 0; k < 6; k++) av_pup_drop(main, &g_gear_pup[k]);
         for (int i = 0; i < 3; i++) av_pup_drop(main, &g_armor_pup[i]);
@@ -1514,10 +1530,8 @@ static void avatar_puppets_tick(uint64_t main) {
             memcpy((void *)(uintptr_t)(p->actor + ACTOR_MTX), (const void *)(uintptr_t)(g_p2_actor + ACTOR_MTX), 48);
             memcpy((void *)(uintptr_t)(p->actor + ACTOR_MTX2), (const void *)(uintptr_t)(g_p2_actor + ACTOR_MTX2), 48);
             p->frames++;
-            if (p->frames == 6 || p->frames == 120) {
-                g_armor_resync = 1;
-                outfit_apply(main);
-            }
+            if (!p->pose_ready) armor_start_pose(main, p, tree);
+            if (p->frames == 6 || p->frames == 120) outfit_apply(main);
             if (p->frames >= 6 && (p->frames == 6 || p->frames % 15 == 0)) {
                 int writes = cloth_peer_actor(main, p->actor);
                 if (p->frames == 6 || p->frames % 300 == 0) {
@@ -1627,7 +1641,7 @@ static void avatar_play_slot_all(uint64_t main, const char *name, int slot) {
     play_as(main, g_p2_actor, name, slot, 0);
     if (slot == 3) return;
     for (int i = 0; i < 3; i++)
-        if (g_armor_pup[i].actor && av_pup_alive(g_armor_pup[i].actor) && g_armor_pup[i].frames >= 6)
+        if (armor_animating(i))
             play_as(main, g_armor_pup[i].actor, name, slot, 0);
 }
 static void stop_as(uint64_t main, uint64_t actor, int slot, int layer) {
@@ -1644,6 +1658,25 @@ static void as_sync_layer(uint64_t main, uint64_t dst, uint64_t src, int sd, int
     fn6_t f = (fn6_t)(uintptr_t)(main + A_AS_SYNC_LAYER);
     f(asd, ass, (uint64_t)sd, (uint64_t)ss, (uint64_t)ld, (uint64_t)ls);
 }
+
+// 护甲逐件创建。即使动作和序号不再变化，新件也要单独取得本体正在播放的各层和相位。
+// 读取播放实例可同时覆盖进食、动作结束后的待机和分类回退，不重启已经在播放的本体。
+static void armor_start_pose(uint64_t main, av_pup *p, const s2a_coop_as_tree *tree) {
+    if (!g_pose_started || !avatar_as_ready(p->actor) || !*as_layer_name(as_layer_rec(g_p2_actor, 0, 0))) return;
+    if (tree) astree_write_inputs(p->actor, tree);
+    for (int s = 0; s < (int)S2A_COOP_AS_SLOTS; s++) {
+        if (s == 3) continue;   // 表情只给本体
+        for (int l = 0; l < (int)S2A_COOP_AS_LAYERS; l++) {
+            const char *name = as_layer_name(as_layer_rec(g_p2_actor, s, l));
+            if (!*name || !as_layer_rec(p->actor, s, l)) continue;
+            play_as_blend(main, p->actor, name, s, l, false);
+            if (!strcmp(name, as_layer_name(as_layer_rec(p->actor, s, l))))
+                as_sync_layer(main, p->actor, g_p2_actor, s, s, l, l);
+        }
+    }
+    p->pose_ready = true;
+}
+
 static int astree_upper_loop(const char *n) {
     size_t k = strlen(n);
     return k > 5 && !strcmp(n + k - 5, "Upper") &&
@@ -1657,7 +1690,7 @@ static void astree_phase_lock(uint64_t main) {
     if (n00[0] && !strcmp(n00, n10)) as_sync_layer(main, g_p2_actor, g_p2_actor, 1, 0, 0, 0);
     if (n00[0] && n11[0] && astree_upper_loop(n11)) as_sync_layer(main, g_p2_actor, g_p2_actor, 1, 0, 1, 0);
     for (int k = 0; k < 3; k++) {
-        if (!g_armor_pup[k].actor || !av_pup_alive(g_armor_pup[k].actor) || g_armor_pup[k].frames < 6) continue;
+        if (!armor_animating(k)) continue;
         for (int sl = 0; sl < (int)S2A_COOP_AS_SLOTS; sl++)
             for (int la = 0; la < (int)S2A_COOP_AS_LAYERS; la++) {
                 const char *na = as_layer_name(as_layer_rec(g_p2_actor, sl, la));
@@ -1742,7 +1775,7 @@ static struct { int active, had; uint8_t seq, kind; uint64_t start_ns; } g_eat_r
 static void avatar_stop_layer_all(uint64_t main, int slot, int layer) {
     stop_as(main, g_p2_actor, slot, layer);
     for (int k = 0; k < 3; k++)
-        if (g_armor_pup[k].actor && av_pup_alive(g_armor_pup[k].actor) && g_armor_pup[k].frames >= 6)
+        if (armor_animating(k))
             stop_as(main, g_armor_pup[k].actor, slot, layer);
 }
 static int avatar_eat_tick(uint64_t main, const s2a_coop_as_tree *t, int *resync) {
@@ -1909,7 +1942,7 @@ static int avatar_tree_apply(uint64_t main, const s2a_coop_as_tree *t, int *acti
     avatar_horse_aim(main, t);
     avatar_charge_fx(main, t);
     for (int i = 0; i < 3; i++)
-        if (g_armor_pup[i].actor && av_pup_alive(g_armor_pup[i].actor) && g_armor_pup[i].frames >= 6)
+        if (armor_animating(i))
             astree_write_inputs(g_armor_pup[i].actor, t);
     avatar_champ_frame(main, t);
     {
@@ -1933,7 +1966,7 @@ static int avatar_tree_apply(uint64_t main, const s2a_coop_as_tree *t, int *acti
             if (!a && have && last_as[i]) {
                 stop_as(main, g_p2_actor, s, l);
                 for (int k = 0; k < 3; k++)
-                    if (g_armor_pup[k].actor && av_pup_alive(g_armor_pup[k].actor) && g_armor_pup[k].frames >= 6)
+                    if (armor_animating(k))
                         stop_as(main, g_armor_pup[k].actor, s, l);
             } else if (nm && *nm) {
                 char alias[80];
@@ -1944,7 +1977,7 @@ static int avatar_tree_apply(uint64_t main, const s2a_coop_as_tree *t, int *acti
                 }
                 play_as(main, g_p2_actor, play, s, l);
                 for (int k = 0; k < 3; k++)
-                    if (g_armor_pup[k].actor && av_pup_alive(g_armor_pup[k].actor) && g_armor_pup[k].frames >= 6)
+                    if (armor_animating(k))
                         play_as(main, g_armor_pup[k].actor, play, s, l);
                 if (getenv("S2A_COOP_TREE_LOG") || said++ < 60)
                     LOG("coop avatar tree %d.%d %s (as %u seq %u)", s, l, play, a, sq);
@@ -1966,7 +1999,7 @@ static void avatar_face_tick(uint64_t main, int face) {
     const char *fa = (face <= 0 || face >= COOP_FACE_COUNT) ? "FaceDemoCommon" : s2a_coop_face_as(face);
     if (!strcmp(fa, "FaceDefault") || !strcmp(fa, "FaceMove") || !strcmp(fa, "FaceHorseWaitAddSearch") ||
         !strcmp(fa, "FaceSelfCameraPose")) fa = "FaceDemoCommon";
-    if (face != last_face || strcmp(fa, face_as) != 0) {
+    if (!g_pose_started || face != last_face || strcmp(fa, face_as) != 0) {
         play_as(main, g_p2_actor, fa, 3, 0);
         last_face = face;
         snprintf(face_as, sizeof face_as, "%s", fa);
@@ -1974,32 +2007,32 @@ static void avatar_face_tick(uint64_t main, int face) {
     }
 }
 
-static void avatar_anim_tick(uint64_t main) {
-    static uint64_t actor;
+// 本帧采用的树同时交给稍后创建的护甲，分类路径不带过期输入。
+static bool avatar_anim_tick(uint64_t main, s2a_coop_as_tree *tr) {
     static int last_anim = -1, last_seq, last_upper, last_useq;
     static char as0[48], as1[48];
     static int tree_active;
-    if (actor != g_p2_actor) {
-        actor = g_p2_actor;
+    if (!g_pose_started) {
+        if (!avatar_as_ready(g_p2_actor)) return false;
+        memset(&g_end_guard, 0, sizeof g_end_guard);
         last_anim = -1, last_seq = 0, last_upper = 0, last_useq = 0;
         as0[0] = as1[0] = 0;
         tree_active = 0;
     }
-    if (!g_p2_actor || g_frames < g_p2_frame + 6) return;
     int anim = 0, seq = 0, upper = 0, useq = 0, face = 0;
-    if (!s2a_coop_net_remote_anim(&anim, &seq, &upper, &useq, &face)) return;
+    if (!s2a_coop_net_remote_anim(&anim, &seq, &upper, &useq, &face)) return false;
     // V3 动作树：收到且新鲜、带 VALID 标志 → 树模式；否则回退分类路径（1 秒没收到 SWCA 也回退）。
-    s2a_coop_as_tree tr;
     int tage = -1;
     int tree_use = 0;
-    if (s2a_coop_astree_ready() && s2a_coop_net_remote_astree(&tr, &tage) && tage >= 0 && tage < 1000 &&
-        (tr.flags & S2A_COOP_ASTREE_VALID) && tr.as[0]) {
-        const char *n0 = s2a_coop_astree_name(tr.as[0]);
+    if (s2a_coop_astree_ready() && s2a_coop_net_remote_astree(tr, &tage) && tage >= 0 && tage < 1000 &&
+        (tr->flags & S2A_COOP_ASTREE_VALID) && tr->as[0]) {
+        const char *n0 = s2a_coop_astree_name(tr->as[0]);
         if (strncmp(n0, "Dead", 4) && strncmp(n0, "Die", 3)) tree_use = 1;
     }
-    if (tree_use && avatar_tree_apply(main, &tr, &tree_active)) {
+    if (tree_use && avatar_tree_apply(main, tr, &tree_active)) {
         avatar_face_tick(main, face);
-        return;
+        g_pose_started = true;
+        return true;
     }
     if (tree_active) {   // 树失效：回到分类路径，强制重播当前分类状态
         tree_active = 0;
@@ -2008,11 +2041,6 @@ static void avatar_anim_tick(uint64_t main) {
         avatar_champ_reset(main);
         g_eat_rx.active = 0;
         memset(&g_end_guard, 0, sizeof g_end_guard);
-        last_anim = -1, last_seq = -1, last_useq = -1;
-        as0[0] = as1[0] = 0;
-    }
-    if (g_armor_resync) {
-        g_armor_resync = 0;
         last_anim = -1, last_seq = -1, last_useq = -1;
         as0[0] = as1[0] = 0;
     }
@@ -2038,6 +2066,8 @@ static void avatar_anim_tick(uint64_t main) {
         if (uaction) LOG("coop avatar slot1 %s (upper %d seq %d)", asu, upper, useq);
     }
     avatar_face_tick(main, face);
+    g_pose_started = true;
+    return false;
 }
 
 // F3：本机受击对象（player actor + 0x840；参考 pvp.inc player_hit_ex）。缺省按 coop.ini 的 pvp 开关写入。
@@ -3563,7 +3593,7 @@ static void avatar_forget(uint64_t main, const char *why, int delete_pups) {
     g_p2_area = 0;
     g_ctx.av_track_actor = 0;
     g_outfit_key[0] = 0;
-    g_armor_resync = 1;
+    g_pose_started = false;
     g_pvp_rec.actor = 0;
     g_pvp_rec.have_prev = 0;
     s2a_coop_pvp_reset(&g_pvp_rec.rx, 1);
@@ -5352,6 +5382,8 @@ static void guest_frame_tick(coop_ctx *c) {
                 eye[0], eye[1], eye[2], target[0], target[1], target[2],
                 atan2f(target[0] - eye[0], target[2] - eye[2]) * 57.2957795f);
     }
+    s2a_coop_as_tree tree;
+    bool use_tree = false;
     if (g_p2_actor) {
         float rem[3], yaw = 0;
         if (s2a_coop_net_remote(rem, &yaw) && in_window(g_p2_actor + ACTOR_MTX2, 0x30)) {
@@ -5364,7 +5396,7 @@ static void guest_frame_tick(coop_ctx *c) {
             write_mtx(g_p2_actor + ACTOR_MTX, out, oy);
             write_mtx(g_p2_actor + ACTOR_MTX2, out, oy);
         }
-        avatar_anim_tick(c->main);
+        use_tree = avatar_anim_tick(c->main, &tree);
         if (g_duel_on || coop_feature_on(COOP_F_PVP)) pvp_record_tick(c->main, pa, pos);
         if (!g_duel_on && coop_feature_on(COOP_F_PVP)) pvp_wind_tick(c->main, pa, pos);
     }
@@ -5397,7 +5429,7 @@ static void guest_frame_tick(coop_ctx *c) {
         objects_tick(c->main, pa);
         foe_melee_tick(c->main, pa, pos);
     }
-    avatar_puppets_tick(c->main);
+    avatar_puppets_tick(c->main, use_tree ? &tree : NULL);
     if (g_p2_actor && !g_p2_anim_done && g_frames >= g_p2_frame + 10) {
         const char *anim = getenv("S2A_COOP_ANIM");
         if (anim && *anim) {
@@ -7262,6 +7294,7 @@ static void forget_world(void) {
     g_warp_left = g_seek_addr = g_seek_state = g_leave.on = 0;
     g_p2_mem = g_p2_actor = g_champ_actor = g_hit_restore_r = 0;
     g_p2_state = g_p2_frame = g_p2_anim_done = g_p2_as_check = 0;
+    g_pose_started = false;
     g_anim_n = g_anim_idx = g_avatar_show = g_hit_restore_frames = 0;
     g_outfit_key[0] = 0;
     memset(g_gear_pup, 0, sizeof g_gear_pup);

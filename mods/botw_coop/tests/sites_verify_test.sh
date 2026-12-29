@@ -26,6 +26,10 @@ xcrun clang -O1 -o "$OUT/gameplay_fixture" -I"$R/runtime/src" -I"$R/runtime/incl
     -I"$R/runtime/third_party" "$R/mods/botw_coop/tests/gameplay_fixture.c" "$R"/runtime/src/s2a_coop_*.c "$R/runtime/src/s2a_mod_abi.c"
 "$OUT/gameplay_fixture"
 
+xcrun clang -O1 -o "$OUT/pose_fixture" -I"$R/runtime/src" -I"$R/runtime/include" -I"$R/platform" \
+    -I"$R/runtime/third_party" "$R/mods/botw_coop/tests/pose_fixture.c" "$R"/runtime/src/s2a_coop_*.c "$R/runtime/src/s2a_mod_abi.c"
+"$OUT/pose_fixture"
+
 xcrun clang -O1 -o "$OUT/lifecycle_fixture" -I"$R/runtime/src" -I"$R/runtime/include" -I"$R/platform" \
     -I"$R/runtime/third_party" "$R/mods/botw_coop/tests/lifecycle_fixture.c" "$R"/runtime/src/s2a_coop_*.c "$R/runtime/src/s2a_mod_abi.c"
 "$OUT/lifecycle_fixture"
