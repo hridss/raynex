@@ -16,3 +16,8 @@ xcrun clang -Ds2a_coop_net_prepare=fixture_unused_prepare -O1 -o "$OUT/sites_ver
 xcrun clang -O1 -o "$OUT/gameplay_fixture" -I"$R/runtime/src" -I"$R/runtime/include" -I"$R/platform" \
     -I"$R/runtime/third_party" "$R/mods/botw_coop/tests/gameplay_fixture.c" "$R"/runtime/src/s2a_coop_*.c "$R/runtime/src/s2a_mod_abi.c"
 "$OUT/gameplay_fixture"
+
+xcrun clang -O1 -o "$OUT/visuals_test" "$R/mods/botw_coop/tests/visuals_test.c"
+"$OUT/visuals_test"
+xcrun clang -fobjc-arc -framework AppKit -framework QuartzCore -o "$OUT/hud_test" "$R/mods/botw_coop/tests/hud_test.m"
+"$OUT/hud_test"

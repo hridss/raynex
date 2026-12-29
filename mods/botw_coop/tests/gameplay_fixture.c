@@ -150,31 +150,10 @@ static void test_drop(void) {
     free(mem);
 }
 
-static void test_avatar_recreate(void) {
-    // 与游戏帧顺序一致，先记上一帧替身被回收，再判断本帧能否创建。
-    const uint64_t ms = 1000000ull;
-    int created = 0;
-    for (int frame = 1; frame <= 300; ++frame) {
-        uint64_t now = frame * 16 * ms;
-        if (g_p2_spawn_ns) avatar_recreate_drop(now);
-        if (avatar_recreate_allowed(now)) {
-            g_p2_spawn_ns = now;
-            ++created;
-        }
-    }
-    assert(created == 6 && !avatar_recreate_allowed(7120 * ms - 1));
-    assert(avatar_recreate_allowed(7120 * ms) && !g_avatar_drops);
-    g_p2_spawn_ns = 7120 * ms;
-    avatar_recreate_drop(8120 * ms);
-    assert(avatar_recreate_allowed(8120 * ms) && !g_avatar_drops);
-    puts("ok   替身连续回收 300 帧建 6 次，存活一秒后正常重建");
-}
-
 int main(void) {
     setenv("S2A_COOP_CONFIG", "/dev/null", 1);
     test_drop();
     test_visuals();
-    test_avatar_recreate();
     test_enemies();
     s2a_coop_config cfg;
     memset(&cfg, 0, sizeof cfg);

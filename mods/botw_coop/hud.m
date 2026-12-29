@@ -1,0 +1,105 @@
+// SPDX-License-Identifier: Apache-2.0
+#import <AppKit/AppKit.h>
+#import <QuartzCore/QuartzCore.h>
+#include <os/lock.h>
+#include "visuals.h"
+
+@interface RaynexCoopMapView : NSView {
+@public coop_hud hud;
+}
+@end
+
+@implementation RaynexCoopMapView
+- (NSView *)hitTest:(NSPoint)p { return nil; }
+- (BOOL)isFlipped { return NO; }
+- (BOOL)isAccessibilityElement { return NO; }
+
+static void draw_arrows(CGContextRef ctx, CGSize size, coop_hud hud) {
+    CGFloat k = MIN(size.width/1280., size.height/720.);
+
+    CGContextTranslateCTM(ctx, size.width/2 + k*hud.cx, size.height/2 + k*hud.cy);
+    CGContextScaleCTM(ctx, k*hud.scale, k*hud.scale);
+    for (int i = 0; i < hud.count; ++i) {
+        coop_arrow a = hud.arrows[i];
+        CGContextSaveGState(ctx);
+        CGContextTranslateCTM(ctx, a.x, a.y);
+        CGContextRotateCTM(ctx, a.angle);
+        // 本机箭头由游戏绘制。队友统一用小蓝箭头，接近本机时再缩小、淡化。
+        CGFloat scale = .60 * (a.nearby ? .72 : 1);
+        CGContextScaleCTM(ctx, scale, scale);
+        if (a.nearby) CGContextSetAlpha(ctx, .76);
+        CGContextMoveToPoint(ctx, 0, 10);
+        CGContextAddLineToPoint(ctx, -7, -7);
+        CGContextAddLineToPoint(ctx, 0, -4);
+        CGContextAddLineToPoint(ctx, 7, -7);
+        CGContextClosePath(ctx);
+        CGContextSetLineJoin(ctx, kCGLineJoinRound);
+        CGContextSetLineWidth(ctx, 1.6);
+        CGContextSetRGBStrokeColor(ctx, .05, .04, .03, 1);
+        CGContextSetRGBFillColor(ctx, coop_peer_blue[0], coop_peer_blue[1], coop_peer_blue[2], 1);
+        CGContextDrawPath(ctx, kCGPathFillStroke);
+        CGContextRestoreGState(ctx);
+    }
+}
+
+- (void)drawRect:(NSRect)rect {
+    CGContextRef ctx = NSGraphicsContext.currentContext.CGContext;
+    CGContextClearRect(ctx, rect);
+    draw_arrows(ctx, self.bounds.size, hud);
+}
+@end
+
+// 游戏线程只提交值拷贝。主线程忙时不排队第二条任务，但必须把「最新一帧」记下：
+//   旧写法在主线程忙时直接丢掉发布，最后那条「队友都走了」的空帧一旦被丢就不会再有第二条隐藏，
+//   箭头会一直留在小地图上，直到下一次发布。
+static coop_hud g_hud_latest;
+static os_unfair_lock g_hud_lock = OS_UNFAIR_LOCK_INIT;
+static int g_hud_pending;   // 1 = 已有一条主线程任务在排队
+
+static RaynexCoopMapView *g_hud_view;
+
+// 快照和排队状态一起交接。仅原子修改 pending 时，下一次写入可能覆盖主线程正在复制的箭头。
+static coop_hud coop_hud_take(void) {
+    os_unfair_lock_lock(&g_hud_lock);
+    coop_hud snapshot = g_hud_latest;
+    g_hud_pending = 0;
+    os_unfair_lock_unlock(&g_hud_lock);
+    return snapshot;
+}
+
+static void coop_hud_main(void) {
+    coop_hud snapshot = coop_hud_take();
+    if (!snapshot.count) {
+        if (g_hud_view) g_hud_view.hidden = YES;
+        return;
+    }
+    if (!g_hud_view.window) {
+        [g_hud_view removeFromSuperview];
+        g_hud_view = nil;
+        for (NSWindow *window in NSApp.windows) {
+            NSView *surface = window.contentView;
+            if (![surface.layer isKindOfClass:CAMetalLayer.class]) continue;
+            g_hud_view = [[RaynexCoopMapView alloc] initWithFrame:surface.bounds];
+            g_hud_view.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
+            g_hud_view.wantsLayer = YES;
+            [surface addSubview:g_hud_view];
+            NSLog(@"coop minimap: attached to %@", surface.class);
+            break;
+        }
+    }
+    if (!g_hud_view.window) return;
+    g_hud_view->hud = snapshot;
+    g_hud_view.hidden = NO;
+    g_hud_view.needsDisplay = YES;
+}
+
+void coop_hud_publish(const coop_hud *frame) {
+    if (!frame) return;
+    os_unfair_lock_lock(&g_hud_lock);
+    g_hud_latest = *frame;
+    int pending = g_hud_pending;
+    g_hud_pending = 1;
+    os_unfair_lock_unlock(&g_hud_lock);
+    if (pending) return;
+    dispatch_async(dispatch_get_main_queue(), ^{ coop_hud_main(); });
+}

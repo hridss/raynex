@@ -9,4 +9,4 @@ mkdir -p "$(dirname "$OUT")"
 exec xcrun clang -dynamiclib -arch arm64 -O2 -fPIC -undefined dynamic_lookup \
   -mmacosx-version-min=15.0 \
   -I"$R/runtime/src" -I"$R/runtime/include" -I"$R/mods/botw_coop" \
-  "$R/mods/botw_coop/adapter.c" -o "$OUT"
+  "$R/mods/botw_coop/adapter.c" "$R/mods/botw_coop/hud.m" -fobjc-arc -framework AppKit -framework QuartzCore -o "$OUT"

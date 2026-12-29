@@ -1,0 +1,61 @@
+// SPDX-License-Identifier: Apache-2.0
+#include "../hud.m"
+#include <assert.h>
+
+int main(void) {
+    // 主线程尚未取帧时连续发布，最后一帧必须完整保留，退出时的空帧也一样。
+    dispatch_apply(5000, dispatch_get_global_queue(0, 0), ^(size_t i) {
+        coop_hud update = {.cx = i, .cy = -(float)i, .count = 1};
+        coop_hud_publish(&update);
+    });
+    coop_hud latest = coop_hud_take();
+    assert(latest.count == 1 && latest.cx == -latest.cy);
+    coop_hud_publish(&latest);
+    coop_hud_publish(&(coop_hud){0});
+    assert(!coop_hud_take().count);
+
+    // 在离屏位图走实际绘制代码，检查箭头中心的像素、透明背景和宽屏居中。
+    for (int w = 1280; w <= 1600; w += 320) {
+        uint8_t *pixels = calloc(w * 720, 4);
+        CGColorSpaceRef rgb = CGColorSpaceCreateDeviceRGB();
+        CGContextRef ctx = CGBitmapContextCreate(pixels, w, 720, 8, w*4, rgb,
+                                                  kCGImageAlphaPremultipliedLast | kCGBitmapByteOrder32Big);
+        assert(ctx);
+        coop_hud hud = {.cx=510, .cy=-240, .scale=1, .count=2};
+        assert(coop_project(&hud.arrows[0], 0, -50, 0, 180, 0));
+        assert(coop_project(&hud.arrows[1], 1, 50, 0, 90, 0));
+        CGContextSaveGState(ctx);
+        draw_arrows(ctx, CGSizeMake(w,720), hud);
+        CGContextRestoreGState(ctx);
+        uint8_t *center = pixels + 4*(600*w + w/2 + 510);
+        // 对端无论是房主还是访客都画蓝色。缩放只改变图形，不挪动投影中心。
+        for (int x = -25; x <= 25; x += 50) {
+            const uint8_t *p = center + x * 4;
+            assert(p[2] > 200 && p[0] < 60 && p[1] < 170);
+        }
+        assert(center[3] == 0);
+        // 720p 下，竖直箭头含描边约 11 像素高。近距离应再缩小。
+        for (int near = 0; near <= 1; ++near) {
+            CGContextClearRect(ctx, CGRectMake(0, 0, w, 720));
+            coop_hud sample = {.scale=1, .count=1};
+            sample.arrows[0] = (coop_arrow){.id=7, .nearby=near};
+            CGContextSaveGState(ctx);
+            draw_arrows(ctx, CGSizeMake(w,720), sample);
+            CGContextRestoreGState(ctx);
+            int height = 0;
+            for (int y = 0; y < 720; ++y) {
+                for (int x = w/2-12; x <= w/2+12; ++x) {
+                    if (pixels[4*(y*w+x)+3] < 64) continue;
+                    height++;
+                    break;
+                }
+            }
+            printf("HUD width=%d near=%d height=%d\n", w, near, height);
+            assert(near ? height >= 7 && height <= 9 : height >= 10 && height <= 12);
+        }
+        CGContextRelease(ctx);
+        CGColorSpaceRelease(rgb);
+        free(pixels);
+    }
+    puts("ok   HUD 蓝色队友箭头、常规与近距尺寸、透明背景、宽屏居中");
+}
