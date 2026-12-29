@@ -1892,6 +1892,57 @@ class JobsTests(unittest.TestCase):
         with self.assertRaises(Failure):
             library.requirements(self.c, self.game(packages=[p]))
 
+    def test_coop_launch_isolates_snapshot_and_leaves_pending_import_for_single_player(self):
+        import coop_plugin
+        import coop_save
+        import saves
+        gid = build.COOP_GAME_ID
+        game = self.game(tid=gid)
+        self.catalogue([game])
+        self.c.r["gameId"] = gid
+        self.fake_host(gid)
+        single = layout.path(self.c, gid, "SaveData")
+        single.mkdir(exist_ok=True)
+        (single / "progress").write_bytes(b"single")
+        pending = saves.pending_seed(self.c, gid)
+        pending.mkdir(parents=True)
+        (pending / "import").write_bytes(b"pending")
+        original = coop_save.tree_digest(single)
+        mounted = []
+
+        def run(command, log, env, **kwargs):
+            mounted.append(dict(env))
+            if "S2A_COOP_CONFIG" in env:
+                (Path(env["S2A_SAVE_FOLDER"]) / "progress").write_bytes(b"coop")
+            Path(log).write_text(saves.SEED_DONE_LINE)
+
+        config = dict(role="host", name="test", code="fixture")
+        with patch.object(build, "runtime_manifest", return_value={"gameId": gid, "memoryRequirementsVersion": 2}), \
+             patch.object(self.c, "run", side_effect=run):
+            coop_plugin.configure(self.c, game, "default", config)
+            build.launch(self.c)
+            env = mounted[-1]
+            gen = Path(env["S2A_RYU_DATA"]).parent
+            self.assertEqual(Path(env["S2A_SAVE_FOLDER"]), gen / "exchange")
+            self.assertEqual(coop_save.current(gen.parent.parent), gen)
+            self.assertEqual(coop_save.tree_digest(single), original)
+            with self.subTest(path="snapshot"):
+                self.assertEqual(Path(env["S2A_SNAPSHOT_DIR"]), gen / "snapshot")
+            with self.subTest(path="seed"):
+                self.assertIsNone(env.get("S2A_SAVE_DIR"))
+            self.assertEqual(saves.claim_seed(self.c, gid), pending)
+            coop_plugin.configure(self.c, game, "default", dict(config, enabled=False))
+            build.launch(self.c)
+            self.assertEqual(len(mounted), 2)
+            env = mounted[-1]
+            self.assertNotIn("S2A_COOP_CONFIG", env)
+            self.assertEqual(Path(env["S2A_SAVE_FOLDER"]), single)
+            self.assertEqual(Path(env["S2A_RYU_DATA"]), layout.path(self.c, gid, "saves"))
+            self.assertEqual(Path(env["S2A_SNAPSHOT_DIR"]), layout.path(self.c, gid, "snapshot"))
+            self.assertEqual(Path(env["S2A_SAVE_DIR"]), pending)
+            self.assertIsNone(saves.claim_seed(self.c, gid))
+            self.assertEqual(coop_save.tree_digest(single), original)
+
     def test_runtime_environment_maps_language_and_never_reseeds_saves(self):
         self.c.r.update(gameLanguage="zh-Hant", docked=True)
         os.environ["S2A_SAVE_DIR"] = "/do-not-use"

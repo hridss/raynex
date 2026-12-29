@@ -487,7 +487,7 @@ def entrance_patch(c, game):
             "gameId": str(game.get("id", "")).upper()}
 
 
-def session_config(c, game, user):
+def session_config(c, game, user, *, consume_intent=True):
     """起局要用的联机配置：常驻配置（coop-mac.json）优先；没有才取一次性预约（consume）。都没有返回 None。
     常驻配置不消费：之后每次起局都按它联机，直到玩家在启动设置里改或关掉。"""
     # 不按「版本是否匹配」挡：玩家已经存下的常驻配置就照它起局（起局后再按构建核；真不匹配时对端也不会握手）
@@ -497,22 +497,29 @@ def session_config(c, game, user):
             # 访客保留自己的开房偏好但不写进本局，否则 world/pvp 会在收到房主声明前关闭本机处理。
             return {"enabled": True, "peer": "" if m["role"] == "host" else m["peer"], "code": m["code"], "name": m["name"],
                     "mode": m["mode"], "duel": m["duel"], "rules": m["rules"] if m["role"] == "host" else {}, "token": "mac"}
-    return consume(c, game, user)
+    return _intent_config(c, game, user, remove=consume_intent)
 
 
-def consume(c, game, user):
-    """匹配安装项 / 玩家 / 构建时取走一次性入房意图并删除；不匹配不动文件、返回 None。"""
+def consume(c, game, user, *, expected_token=None):
+    """准备存档期间玩家可能改约，只有同一份预约能被本次启动消费。"""
+    return _intent_config(c, game, user, remove=True, expected_token=expected_token)
+
+
+def _intent_config(c, game, user, *, remove, expected_token=None):
     if not availability(game)[0]:
         return None
     path = _intent_path(c, game["id"], create=False)
     intent = _read_json(path)
     if not intent_matches(intent, game, user):
         return None
-    rules = _checked_rules(intent)
-    try:
-        path.unlink(missing_ok=True)
-    except OSError:
+    if expected_token is not None and intent.get("launchToken") != expected_token:
         return None
+    rules = _checked_rules(intent)
+    if remove:
+        try:
+            path.unlink()
+        except OSError:
+            return None
     peer = str(intent.get("peer") or "")
     return {"enabled": True, "peer": peer, "code": str(intent.get("code") or ""),
             "name": str(intent.get("name") or ""), "mode": "guest" if peer else "host",

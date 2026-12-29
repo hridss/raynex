@@ -254,6 +254,38 @@ class CoopPluginTests(unittest.TestCase):
         self.assertIsNone(build.coop_launch_session(self.c, self.game, env))
         self.assertEqual(env, {})
 
+    def test_changed_intent_is_kept_for_next_launch(self):
+        cp.arm(self.c, self.game, "default", True, "", "first", "N", role="host")
+        first = cp.session_config(self.c, self.game, "default", consume_intent=False)
+        cp.arm(self.c, self.game, "default", True, "", "second", "N", role="host")
+        self.assertIsNone(cp.consume(self.c, self.game, "default", expected_token=first["token"]))
+        self.assertEqual(cp.consume(self.c, self.game, "default")["code"], "second")
+
+    def test_recovery_confirmation_preserves_one_shot_intent(self):
+        import build
+        import coop_save
+        cp.arm(self.c, self.game, "default", True, "", "first", "N", role="host")
+        env = {}
+        first = build.coop_launch_session(self.c, self.game, env)
+        build.coop_cleanup(env)
+        world = first["world"]
+        good = coop_save.commit(world, first["generation"])
+        (world / coop_save.CURRENT).write_bytes(b"missing")
+        cp.arm(self.c, self.game, "default", True, "", "second", "N", role="host")
+        with self.assertRaises(Failure) as error:
+            build.coop_launch_session(self.c, self.game, {})
+        self.assertEqual(error.exception.code, "save_recovery")
+        self.c.r["overrideRecovery"] = True
+        env = {}
+        fresh = build.coop_launch_session(self.c, self.game, env)
+        self.assertIsNotNone(fresh)
+        self.assertEqual(fresh["world"], world)
+        self.assertIsNone(fresh["parent"])
+        self.assertIn(good.name, coop_save.inspect(world)["recoverable"])
+        self.assertEqual((world / coop_save.CURRENT).read_bytes(), b"missing")
+        build.coop_cleanup(env)
+        self.assertIsNone(build.coop_launch_session(self.c, self.game, {}))
+
     def test_duel_intent_writes_session_config(self):
         import build
         layout.game_dir(self.c, GID)

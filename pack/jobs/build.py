@@ -428,7 +428,8 @@ def coop_launch_session(c, game, env):
     user = player["user"] if player else "default"
     # U2：只认玩家在启动设置里为这款预约的一次性入房意图（匹配安装项 / 玩家 / 构建时消费）；
     # 普通启动不回退读全局 coop.ini / App 级偏好 / 上一局环境变量。
-    cfg = coop_plugin.session_config(c, game, user)
+    # 存档恢复可能需要玩家确认，等副本就绪再消费一次性预约。
+    cfg = coop_plugin.session_config(c, game, user, consume_intent=False)
     mode = coop_session_mode(cfg) if cfg else None
     if mode is None:
         return None
@@ -446,9 +447,15 @@ def coop_launch_session(c, game, env):
     if save_folder.is_dir() and any(p.is_file() for p in save_folder.rglob("*")):
         source = save_folder
     try:
-        session = coop_save.prepare_session(root, user, game["id"], mode, world_id, source)
+        session = coop_save.prepare_session(root, user, game["id"], mode, world_id, source,
+                                            allow_restart=c.r.get("overrideRecovery") is True)
+    except coop_save.CoopSaveRecovery as e:
+        raise Failure(str(e), code="save_recovery") from None
     except coop_save.CoopSaveError as e:
         raise Failure(f"联机存档隔离失败：{e}", code="coop_save") from None
+    if cfg["token"] != "mac" and not coop_plugin.consume(c, game, user, expected_token=cfg["token"]):
+        # 已经选定联机副本，不能因预约文件变动而把本局写入单机档。
+        print("[起局] 未取走原预约，本局使用起局时的联机设置", file=sys.stderr, flush=True)
     pinned = coop_save.write_session_config(session["world"], cfg)
     env["S2A_COOP_CONFIG"] = str(pinned)
     # 宿主装载合作联机 Mod：复制进本局世界的 coop-mod/（不指向仓库 / App 里的原件，收局随世界留档）
@@ -476,6 +483,7 @@ def coop_launch_session(c, game, env):
         print("[起局] 联机 Mod 没找到（mods/botw_coop 未编译 / App 没带）：这一局只准备了会话，游戏内不会联机", file=sys.stderr, flush=True)
     env["S2A_SAVE_FOLDER"] = str(session["exchange"])
     env["S2A_RYU_DATA"] = str(session["runtime"])
+    env["S2A_SNAPSHOT_DIR"] = str(session["snapshot"])
     session["mode"] = mode
     session["duel"] = bool(cfg.get("duel"))
     print(f"[起局] 联机存档隔离：第 {session['generation']} 代"
@@ -530,7 +538,8 @@ def launch(c):
         env = runtime_env(c, game, runtime, input_ok=input_ok)
         coop_session = coop_launch_session(c, game, env)
         from saves import claim_seed, finish_seed
-        seed = claim_seed(c, game["id"])
+        # 待导入存档属于单机。服务层将清空当局运行档再灌入，收局还会删除已导入的待放副本。
+        seed = None if coop_session else claim_seed(c, game["id"])
         if seed:
             env["S2A_SAVE_DIR"] = str(seed)   # 玩家导入过存档、这是第一次启动：运行时建好存档再灌入
         import cheats   # 上次崩溃自动关掉的：启动器换了版本就重开一次（多半已修），要在算启动开关之前

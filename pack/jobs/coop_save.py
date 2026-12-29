@@ -33,6 +33,10 @@ class CoopSaveError(Exception):
     pass
 
 
+class CoopSaveRecovery(CoopSaveError):
+    """旧联机档仍在，按启动器的存档恢复流程让玩家选择是否另开副本。"""
+
+
 def validate_component(value: str, what: str) -> str:
     if not isinstance(value, str) or not COMPONENT_RE.match(value) or value in (".", ".."):
         raise CoopSaveError(f"{what} 不能用作本地路径片段：{value!r}")
@@ -58,10 +62,20 @@ def world_path(root, user_id: str, program_id: str, mode: str, world_id: str) ->
     return path
 
 
+def _walk_error(error):
+    raise error
+
+
 def _files_under(root: Path):
+    if root.is_symlink():
+        raise CoopSaveError(f"存档目录是符号链接：{root}")
     out = []
-    for dirpath, dirnames, filenames in os.walk(root):
+    for dirpath, dirnames, filenames in os.walk(root, onerror=_walk_error):
         dirnames.sort()
+        for name in dirnames:
+            sub = Path(dirpath) / name
+            if sub.is_symlink():
+                raise CoopSaveError(f"存档树里不允许符号链接：{sub.relative_to(root)}")
         for name in sorted(filenames):
             p = Path(dirpath) / name
             rel = p.relative_to(root).as_posix()
@@ -121,16 +135,10 @@ def _copy_tree(src: Path, dst: Path):
     if src.is_symlink():
         raise CoopSaveError(f"源存档目录是符号链接：{src}")
     dst.mkdir(parents=True)
-    for dirpath, dirnames, filenames in os.walk(src):
-        dirnames.sort()
-        for name in sorted(filenames):
-            sp = Path(dirpath) / name
-            rel = sp.relative_to(src)
-            if sp.is_symlink():
-                raise CoopSaveError(f"源存档树里不允许符号链接：{rel}")
-            dp = dst / rel
-            dp.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(sp, dp)
+    for rel, sp in _files_under(src):
+        dp = dst / rel
+        dp.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(sp, dp)
 
 
 def _manifest_of(gen_dir: Path):
@@ -201,7 +209,8 @@ def create_generation(world, source=None, *, now_ns: int | None = None) -> Path:
                 raise CoopSaveError("源存档目录就是联机存档目录")
         except OSError:
             pass
-        nfiles, nbytes, _ = tree_digest(src)
+        expected = tree_digest(src)
+        nbytes = expected[1]
         free = shutil.disk_usage(world).free
         if free < nbytes + SPACE_MARGIN:
             raise CoopSaveError(f"可用空间不足：需要 {nbytes + SPACE_MARGIN} 字节，剩余 {free} 字节")
@@ -214,6 +223,8 @@ def create_generation(world, source=None, *, now_ns: int | None = None) -> Path:
         exchange = tmp / "exchange"
         if src is not None:
             _copy_tree(src, exchange)
+            if tree_digest(exchange) != expected:
+                raise CoopSaveError("单机存档副本不完整，请在存档写入结束后重试。")
         else:
             exchange.mkdir()
         (tmp / "snapshot").mkdir()
@@ -278,7 +289,7 @@ def current(world):
         return None
     try:
         name = cur.read_text(encoding="utf-8").strip()
-    except OSError:
+    except (OSError, UnicodeError):
         return None
     if not name or not GEN_RE.match(name):
         return None
@@ -332,6 +343,9 @@ def _create_child_generation(world: Path, parent_gen: Path) -> Path:
         _copy_tree(parent_gen / d, tmp / d)
     (tmp / "snapshot").mkdir()
     nfiles, nbytes, digest = payload_digest(tmp)
+    parent = _manifest_of(parent_gen)
+    if not parent or digest != parent.get("digest"):
+        raise CoopSaveError("联机存档副本不完整，原进度已保留，请重试。")
     meta = {"version": 1, "name": name, "created_ns": time.time_ns(),
             "files": nfiles, "bytes": nbytes, "digest": digest}
     _write_atomic(tmp / MANIFEST, json.dumps(meta, sort_keys=True).encode())
@@ -341,13 +355,17 @@ def _create_child_generation(world: Path, parent_gen: Path) -> Path:
     return final
 
 
-def prepare_session(root, user_id: str, program_id: str, mode: str, world_id: str, source=None):
+def prepare_session(root, user_id: str, program_id: str, mode: str, world_id: str, source=None, *, allow_restart=False):
     """启动一次联机会话：已有已提交代 → 复制整代（runtime+exchange）出新代；没有 → 以 source（None = 空）
     新建一代。返回可写的 runtime/exchange/snapshot 路径，此时 CURRENT 仍指旧的已提交代；正常退出后调用
     commit(world, 代名, reseal=True)。崩溃时 CURRENT 保留上一完整代，新代作为未提交副本留给 inspect 报告。
     不静默回退单机档。"""
     world = world_path(root, user_id, program_id, mode, world_id)
     cur = current(world)
+    if cur is None and (world / CURRENT).exists() and not allow_restart:
+        start = "从单机存档复制一份新副本" if source is not None else "从空白副本开始"
+        raise CoopSaveRecovery(f"无法读取上次联机进度。选择“仍要启动”将{start}，正常退出后从新副本续玩。"
+                               "旧联机副本会保留，单机存档不受影响。")
     gen = _create_child_generation(world, cur) if cur is not None else create_generation(world, source)
     paths = open_generation(world, gen.name)
     paths["generation"] = gen.name

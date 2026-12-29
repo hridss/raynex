@@ -1,7 +1,9 @@
 """S1 联机存档隔离：分代副本 / 清单原子提交 / CURRENT 切换 / 损坏恢复 / 空间不足 / 路径与符号链接拒绝。"""
+import errno
 import sys
 import tempfile
 import unittest
+from unittest import mock
 import shutil
 import os
 from pathlib import Path
@@ -106,6 +108,10 @@ class CoopSaveTests(unittest.TestCase):
         (bad / "l").symlink_to(bad / "a")
         with self.assertRaises(cs.CoopSaveError):
             cs.create_generation(w, bad)
+        (bad / "l").unlink()
+        (bad / "folder").symlink_to(self.src, target_is_directory=True)
+        with self.assertRaises(cs.CoopSaveError):
+            cs.create_generation(w, bad)
         # 空间不足：模拟剩余 0
         orig = shutil.disk_usage
         try:
@@ -135,6 +141,78 @@ class CoopSaveTests(unittest.TestCase):
         other = cs.prepare_session(self.root, USER, PID, "host", "w-prep")
         self.assertNotEqual(other["exchange"], s1["exchange"])
         self.assertIsNone(other["parent"])
+
+    def test_session_keeps_previous_generation_on_copy_or_commit_failure(self):
+        before = cs.tree_digest(self.src)
+        for mode in ("host", "guest"):
+            with self.subTest(mode=mode):
+                args = self.root, USER, PID, mode, "recovery", self.src
+                first = cs.prepare_session(*args)
+                w = first["world"]
+                (first["exchange"] / "option.sav").write_bytes(b"cooperative")
+                good = cs.commit(w, first["generation"], reseal=True)
+                old_copy = shutil.copy2
+
+                def no_space(src, dst):
+                    old_copy(src, dst)
+                    raise OSError(errno.ENOSPC, "no space")
+
+                with mock.patch.object(shutil, "copy2", no_space), self.assertRaises(OSError) as raised:
+                    cs.prepare_session(*args)
+                self.assertEqual(raised.exception.errno, errno.ENOSPC)
+                self.assertEqual(len(cs.inspect(w)["incomplete"]), 1)
+                self.assertEqual(cs.current(w), good)
+
+                child = cs.prepare_session(*args)
+                (child["runtime"] / "progress").write_bytes(b"new")
+                replace = os.replace
+
+                def interrupt(src, dst):
+                    if dst == w / cs.CURRENT:
+                        raise OSError(errno.EIO, "interrupted")
+                    replace(src, dst)
+
+                with mock.patch.object(os, "replace", interrupt), self.assertRaises(OSError):
+                    cs.commit(w, child["generation"], reseal=True)
+                self.assertEqual(cs.current(w), good)
+                new = cs.commit(w, child["generation"])
+                (new / "runtime" / "progress").write_bytes(b"broken")
+                self.assertIsNone(cs.current(w))
+                self.assertIn(good.name, cs.inspect(w)["recoverable"])
+                cs.commit(w, good.name)
+                self.assertEqual((cs.current(w) / "exchange" / "option.sav").read_bytes(), b"cooperative")
+                self.assertEqual(cs.tree_digest(self.src), before)
+
+    def test_corrupt_pointer_never_silently_reseeds_from_single_player(self):
+        before = cs.tree_digest(self.src)
+        for i, payload in enumerate((b"gen-lost", b"\xff\x00")):
+            with self.subTest(payload=payload):
+                args = self.root, USER, PID, "guest", f"pointer-{i}", self.src
+                session = cs.prepare_session(*args)
+                w = session["world"]
+                good = cs.commit(w, session["generation"])
+                (w / cs.CURRENT).write_bytes(payload)
+                self.assertIsNone(cs.current(w))
+                with self.assertRaises(cs.CoopSaveError):
+                    cs.prepare_session(*args)
+                self.assertEqual(cs.inspect(w)["recoverable"], [good.name])
+                fresh = cs.prepare_session(*args, allow_restart=True)
+                self.assertIsNone(fresh["parent"])
+                self.assertEqual((w / cs.CURRENT).read_bytes(), payload)
+                self.assertEqual(cs.tree_digest(fresh["exchange"]), before)
+                cs.commit(w, good.name)
+                self.assertEqual(cs.current(w), good)
+                self.assertEqual(cs.tree_digest(self.src), before)
+
+    def test_incomplete_copy_cannot_be_sealed_as_a_new_world(self):
+        args = self.root, USER, PID, "host", "copy", self.src
+        with mock.patch.object(shutil, "copy2", return_value=None), self.assertRaises(cs.CoopSaveError):
+            cs.prepare_session(*args)
+        first = cs.prepare_session(*args)
+        good = cs.commit(first["world"], first["generation"])
+        with mock.patch.object(shutil, "copy2", return_value=None), self.assertRaises(cs.CoopSaveError):
+            cs.prepare_session(*args)
+        self.assertEqual(cs.current(first["world"]), good)
 
     def test_read_coop_ini(self):
         ini = self.root / "coop.ini"
