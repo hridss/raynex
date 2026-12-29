@@ -57,7 +57,7 @@ static void seed_sites(void) {
     put64(BOTW_PINFO_OFF, g_win + WIN_OFF + 0x1000);
     const uint64_t slots[] = {A_CREATOR_SLOT, A_HEAPS_SLOT, A_PARAMS_VT_SLOT, A_SAFESTRING_VT_SLOT,
                              A_MATERIAL_GROUPS_ARG, A_AS_SET_FRAME_ARG, A_MAPICON_MGR, A_MAP_TYPE, A_MAP_NAME, A_EVENT_MGR,
-                             A_GDT_MGR};
+                             A_GDT_MGR, A_SCREEN_MGR, A_APP_MAP_VT};
     for (unsigned i = 0; i < sizeof slots / sizeof slots[0]; i++) put64(slots[i], g_win + WIN_OFF + 0x2000 + 8 * i);
     put64(A_SAFESTRING_VT, g_win + WIN_OFF + 0x3000);
     put32(A_PAUSE_STATE, 0);
@@ -94,10 +94,10 @@ static int network_instances(void) {
 static int fx_in_window(const s2a_mod_mem *m, uint64_t addr, size_t n) {
     return m && n && addr >= m->win_base && addr + n > addr && addr + n <= m->win_base + m->win_size;
 }
-static int map_slot_unreadable;
+static uint64_t unreadable_slot;
 static int fx_read(const s2a_mod_mem *m, uint64_t addr, void *out, size_t n) {
     if (!m || !out || !fx_in_window(m, addr, n)) return 0;
-    if (map_slot_unreadable && addr == m->main_base + A_MAPICON_MGR && n == sizeof(uint64_t)) return 0;
+    if (unreadable_slot && addr == m->main_base + unreadable_slot && n == sizeof(uint64_t)) return 0;
     memcpy(out, (const void *)(uintptr_t)addr, n);
     return 1;
 }
@@ -136,6 +136,7 @@ static const struct {
     X(A_PAUSE_STATE) X(A_POUCH_MGR) X(A_POUCH_ADD) X(A_POUCH_REMOVE1) X(A_TREE_AI) X(A_TREE_FELL) X(A_BONE_MTX)
     X(A_AS_RES_CTX) X(A_STOP_AS) X(A_AS_SYNC_LAYER) X(A_AS_SET_FRAME) X(A_AS_SET_FRAME_ARG) X(A_XLINK_EVENT)
     X(A_FX_KILL) X(A_MAPICON_MGR) X(A_MAP_TYPE) X(A_MAP_NAME) X(A_RB_SET_TRANSFORM) X(A_EVENT_MGR) X(A_GDT_MGR) X(A_GDT_SET_BOOL)
+    X(A_SCREEN_MGR) X(A_APP_MAP_VT)
     X(A_EVT_META_CTOR) X(A_EVT_META_NAMES) X(A_EVT_META_DTOR) X(A_EVT_CALL) X(A_EVT_PARAM_STR) X(A_EVT_PARAM_BOOL)
     X(A_EMPTY_STR) X(A_PARAMS_VT_SLOT) X(A_SAFESTRING_VT_SLOT) X(A_CREATOR_SLOT) X(A_HEAPS_SLOT)
     X(A_KEY_POS) X(A_MATERIAL_GROUPS_ARG) X(A_FIRE_IGNITE) X(A_FIRE_EXTINGUISH) X(A_SET_OUT_SIGNAL) X(A_RB_SET_LINVEL)
@@ -186,10 +187,10 @@ static int manifest_check(const char *path) {
             bad++;
             continue;
         }
-        if (!strcmp(k_defs[i].name, "A_MAPICON_MGR")) {
+        if (k_defs[i].v == A_MAPICON_MGR || k_defs[i].v == A_SCREEN_MGR || k_defs[i].v == A_APP_MAP_VT) {
             char *op = strstr(p, "\"op\": \"data-slot\"");
             if (!op || op >= end) {
-                printf("FAIL A_MAPICON_MGR 不是 data-slot\n");
+                printf("FAIL %s 不是 data-slot\n", k_defs[i].name);
                 bad++;
                 continue;
             }
@@ -259,9 +260,10 @@ int main(int argc, char **argv) {
     g_mem.in_window = fx_in_window;
     g_mem.read = fx_read;
     seed_sites();
-    int bad = 0;
+    int bad = 0, checks = 0;
 #define CHECK(cond, msg)                                                           \
     do {                                                                           \
+        checks++;                                                                  \
         if (cond) printf("ok   %s\n", msg);                                        \
         else printf("FAIL %s（why：%s）\n", msg, last_why), bad++;                  \
     } while (0)
@@ -311,10 +313,15 @@ int main(int argc, char **argv) {
     CHECK(pass(d), "正例：PlayerInfo 还没建（指针 0）照常通过");
     put64(BOTW_PINFO_OFF, g_win + WIN_OFF + 0x1000);
     put64(A_MAPICON_MGR, 0);
-    CHECK(pass(d), "正例：小地图管理器未创建（指针 0），数据槽仍可读");
-    map_slot_unreadable = 1;
+    put64(A_SCREEN_MGR, 0);
+    CHECK(pass(d), "正例：图标和屏幕管理器未创建（指针 0），数据槽仍可读");
+    unreadable_slot = A_MAPICON_MGR;
     CHECK(verify(d, last_why) && strstr(last_why, "A_MAPICON_MGR"), "反例：A_MAPICON_MGR 八字节不可读 → 具名拒绝");
-    map_slot_unreadable = 0;
+    unreadable_slot = A_SCREEN_MGR;
+    CHECK(verify(d, last_why) && strstr(last_why, "A_SCREEN_MGR"), "反例：屏幕管理器槽不可读 → 具名拒绝");
+    unreadable_slot = A_APP_MAP_VT;
+    CHECK(verify(d, last_why) && strstr(last_why, "A_APP_MAP_VT"), "反例：大地图虚表不可读 → 具名拒绝");
+    unreadable_slot = 0;
     uint64_t keep = g_mem.win_size;
     memset((void *)(uintptr_t)(g_win + WIN_OFF + A_STR_HASHID), 0, 6);
     CHECK(!pass(d), "反例：字符串站点 \"HashId\" 内容不符 → 拒绝");
@@ -323,7 +330,8 @@ int main(int argc, char **argv) {
     CHECK(!pass(d), "反例：入口超出窗口 → 拒绝");
     g_mem.win_size = keep;
     CHECK(!network_instances() && port_available(), "未配置联机不占用端口");
-    printf(bad ? "FAIL: %d 条不符\n" : "PASS: 站点核对正例 + 反例共 9 条\n", bad);
+    if (bad) printf("FAIL: %d 条不符\n", bad);
+    else printf("PASS: 站点核对正例 + 反例共 %d 条\n", checks);
     munmap(g_map, want);
     dlclose(h);
     return bad ? 1 : 0;

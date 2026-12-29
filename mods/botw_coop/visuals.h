@@ -13,7 +13,7 @@ typedef struct {
 
 typedef struct {
     float cx, cy, scale;
-    int count;
+    int count, full_map;
     coop_arrow arrows[8];
 } coop_hud;
 

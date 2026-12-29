@@ -53,6 +53,13 @@ int main(void) {
             printf("HUD width=%d near=%d height=%d\n", w, near, height);
             assert(near ? height >= 7 && height <= 9 : height >= 10 && height <= 12);
         }
+        // 大地图随视图平移，箭头中心和大小都按 1280×720 布局核对。
+        CGContextClearRect(ctx, CGRectMake(0, 0, w, 720));
+        coop_hud map = {.scale=1, .count=1, .full_map=1, .arrows={{.x=-230, .y=35}}};
+        draw_arrows(ctx, CGSizeMake(w,720), map);
+        const uint8_t *mid = pixels + 4*((360-35)*w + w/2-230);
+        assert(mid[2] > 200 && mid[0] < 60 && center[3] == 0);
+        assert(mid[3 - 9*w*4] > 200 && mid[3 - 12*w*4] == 0);
         CGContextRelease(ctx);
         CGColorSpaceRelease(rgb);
         free(pixels);

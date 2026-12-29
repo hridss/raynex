@@ -46,6 +46,8 @@
 #define A_XLINK_EVENT 0x159f00cull
 #define A_FX_KILL 0x56d010ull
 #define A_MAPICON_MGR 0x1e17ef8ull
+#define A_SCREEN_MGR 0x1e374b8ull
+#define A_APP_MAP_VT 0x1ce8298ull
 #define A_MAP_TYPE 0x1dae3a0ull
 #define A_MAP_NAME 0x1dae3d8ull
 #define A_RB_SET_TRANSFORM 0x12d3d24ull

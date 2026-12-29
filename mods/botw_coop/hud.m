@@ -25,7 +25,7 @@ static void draw_arrows(CGContextRef ctx, CGSize size, coop_hud hud) {
         CGContextTranslateCTM(ctx, a.x, a.y);
         CGContextRotateCTM(ctx, a.angle);
         // 本机箭头由游戏绘制。队友统一用小蓝箭头，接近本机时再缩小、淡化。
-        CGFloat scale = .60 * (a.nearby ? .72 : 1);
+        CGFloat scale = hud.full_map ? 1 : .60 * (a.nearby ? .72 : 1);
         CGContextScaleCTM(ctx, scale, scale);
         if (a.nearby) CGContextSetAlpha(ctx, .76);
         CGContextMoveToPoint(ctx, 0, 10);

@@ -5055,7 +5055,7 @@ static void dye_probe_tick(void) {
 
 // E1 地图探针（S2A_COOP_MAP_PROBE=1）：地图类型/名字每次变化记一行，供人工把「开图 / 关图」与读数对上。
 // 同时给了 S2A_COOP_MAP_MTX（12 个浮点、真机量出的世界→地图面板变换）时，把每个远端位置投影到面板坐标，
-// 并按半宽/半高判区内区外。本适配层没有核对过的面板偏移：探针不猜地址、不写任何内存，只读已知站点。
+// 并按半宽/半高判区内区外。手动矩阵仅用于诊断，大地图绘制每帧读取 AppMap 当前视图。
 static void map_probe_tick(uint64_t main, const float me[3]) {
     static int on = -1;
     if (on < 0) on = getenv("S2A_COOP_MAP_PROBE") != NULL;
@@ -6998,6 +6998,8 @@ static const botw_site g_botw_sites[] = {
     {"A_EVT_PARAM_BOOL", A_EVT_PARAM_BOOL, 0, 1, NULL},
     // 小地图（E1）：先借图章面板定位，再找玩家旋转 pane。管理器未创建时指针为 0，安装时只核数据槽 8 字节可读
     {"A_MAPICON_MGR", A_MAPICON_MGR, 0, 2, NULL},
+    {"A_SCREEN_MGR", A_SCREEN_MGR, 0, 2, NULL},
+    {"A_APP_MAP_VT", A_APP_MAP_VT, 0, 2, NULL},
 };
 
 // 站点结构核对（06 B1「站点的下落」）：actor / 玩家信息这类内部偏移没有独立首字，不能按指令字核。

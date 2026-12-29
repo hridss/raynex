@@ -58,6 +58,92 @@ static void test_local_armor(void) {
     puts("ok   本机上衣原生染色 16/16，采集前后装备对象一致");
 }
 
+static void test_full_map(void) {
+    // 同一份屏幕表贯穿小地图、背包、大地图、关图。没有放置任何图章。
+    uint8_t *mem = calloc(1, 0x240000);
+    assert(mem);
+    uint64_t b = (uintptr_t)mem, main = b + 0x200000 - A_PAUSE_STATE;
+    uint64_t mgr = b + 0x100, screens = b + 0x200, map = b + 0x600, home = b + 0x4000;
+    uint64_t model = b + 0x5000, data = b + 0x6000, dialog = b + 0xa000;
+    g_wb = b;
+    g_ws = 0x240000;
+    g_area_hash = 42;
+    const float me[3] = {20, 10, 30};
+    st64(main + A_SCREEN_MGR, mgr);
+    *(uint32_t *)(uintptr_t)(mgr + 0x28) = 99;
+    st64(mgr + 0x30, screens);
+    st64(screens + 8 * 0x2a, map);
+    st64(screens + 8 * 0x2c, home);
+    st64(map, main + A_APP_MAP_VT);
+    st64(map + 0x3628, model);
+    st64(model + 0x8d8, data);
+    mem[map - b + 0xfe] = mem[home - b + 0xfe] = 2;
+    mem[data - b + 0x38c8] = 1;
+    float *view = (float *)(uintptr_t)(data + 0x870);
+    float *scale = (float *)(uintptr_t)(data + 0x8b0);
+    view[0] = -10; view[1] = 15; view[2] = .25f;
+    scale[0] = scale[1] = 2;
+    uint32_t *pause = (uint32_t *)(uintptr_t)(main + A_PAUSE_STATE);
+    *pause = 2;
+    self_id = 1;
+    age_ms = 0;
+    s2a_coop_roster_init(&players, 100);
+    assert(s2a_coop_roster_join(&players, 0, 100, "", 1));
+    assert(s2a_coop_roster_join(&players, 3, 103, "", 1));
+    assert(s2a_coop_roster_join(&players, 7, 107, "", 1));
+    assert(s2a_coop_roster_update(&players, 0, 100, 42, (float[]){30,10,30}, 1, 0, 2));
+    assert(s2a_coop_roster_update(&players, 3, 103, 43, (float[]){12,10,30}, 1, 0, 2));
+    assert(s2a_coop_roster_update(&players, 7, 107, 42, (float[]){530,10,30}, 1, 0, 2));
+    // 访客看房主 0 和访客 7。远端位置 (30,30)、(530,30)，玩家 3 在另一区。
+    minimap_tick(main, me, 0, 90);
+    assert(received.count == 2 && received.full_map && received.cx == 0 && received.cy == 0);
+    assert(received.arrows[0].id == 0 && received.arrows[0].x == 5 && received.arrows[0].y == 0);
+    assert(fabsf(received.arrows[0].angle + 1.5707963f) < .001f);
+    assert(received.arrows[1].id == 7 && received.arrows[1].x == 255 && !received.arrows[1].rim);
+    // 缩放与平移后，第二人出界。初始视图的缓存、相机方向均不能影响大地图。
+    view[0] = -100; view[1] = 55; view[2] = 1;
+    scale[1] = 3;
+    minimap_tick(main, me, 180, 270);
+    assert(received.count == 1 && received.arrows[0].x == -40 && received.arrows[0].y == -35);
+    view[0] = -1000;
+    minimap_tick(main, me, 0, 0);
+    assert(received.count == 1 && received.arrows[0].id == 7 && received.arrows[0].x == 60);
+    view[0] = -100;
+    // 面板不可用期间要清除旧箭头，不能回退到默认右下角。
+    mem[dialog - b + 0xfe] = 2;
+    uint64_t *table = (uint64_t *)(uintptr_t)screens;
+#define CHECK_HIDDEN(field, value) do {                         \
+        __typeof__(field) saved = (field);                      \
+        (field) = (value);                                      \
+        minimap_tick(main, me, 0, 0);                           \
+        assert(!received.count);                                \
+        (field) = saved;                                        \
+        minimap_tick(main, me, 0, 0);                           \
+        assert(received.count == 1 && received.full_map);        \
+    } while (0)
+    CHECK_HIDDEN(table[0x2f], dialog);
+    CHECK_HIDDEN(table[0x39], dialog);
+    CHECK_HIDDEN(table[0x3e], dialog);
+    CHECK_HIDDEN(mem[data - b + 0x38c8], 0);
+    CHECK_HIDDEN(mem[map - b + 0xfe], 3);
+    CHECK_HIDDEN(mem[home - b + 0xfe], 0);
+    CHECK_HIDDEN(*(uint64_t *)(uintptr_t)map, main + A_APP_MAP_VT + 8);
+    CHECK_HIDDEN(*(uint64_t *)(uintptr_t)(model + 0x8d8), b + g_ws - 8);
+    CHECK_HIDDEN(view[2], NAN);
+    CHECK_HIDDEN(view[0], INFINITY);
+    CHECK_HIDDEN(scale[1], 0);
+    CHECK_HIDDEN(age_ms, 3000);
+    CHECK_HIDDEN(*(uint32_t *)(uintptr_t)(mgr + 0x28), 0x2a);
+    CHECK_HIDDEN(*(uint64_t *)(uintptr_t)(main + A_SCREEN_MGR), 0);
+#undef CHECK_HIDDEN
+    *pause = 0;
+    minimap_tick(main, me, 0, 0);
+    assert(received.count == 2 && !received.full_map && received.cx == 510 && received.arrows[1].rim);
+    free(mem);
+    g_wb = g_ws = g_area_hash = 0;
+    puts("ok   大地图无图章、缩放、平移、出界、菜单遮挡、无效面板和关图恢复");
+}
+
 static void test_visuals(void) {
     test_local_armor();
     uint8_t *mem = calloc(1, 0x2000);
@@ -161,5 +247,6 @@ static void test_visuals(void) {
     assert(!received.count);
     free(mem);
     g_wb = g_ws = g_area_hash = 0;
+    test_full_map();
     puts("ok   两位同区队友、跨区和超时隐藏、方位与相机旋转、贴边、队友上下装蓝色、皮肤排除、无效虚表");
 }

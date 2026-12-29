@@ -441,6 +441,18 @@
       "offset": "0x1e17ef8",
       "expect": "",
       "op": "data-slot"
+    },
+    {
+      "name": "A_SCREEN_MGR",
+      "offset": "0x1e374b8",
+      "expect": "",
+      "op": "data-slot"
+    },
+    {
+      "name": "A_APP_MAP_VT",
+      "offset": "0x1ce8298",
+      "expect": "",
+      "op": "data-slot"
     }
   ],
   "fixtures": [
