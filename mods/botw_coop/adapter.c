@@ -9,7 +9,15 @@
 #include "s2a_coop_anim.h"
 #include "s2a_coop_astree.h"
 #include "s2a_coop_avatar.h"
+#include "s2a_coop_chest.h"
+#include "s2a_coop_enemyscale.h"
+#include "s2a_coop_death.h"
 #include "s2a_coop_config.h"
+#include "s2a_coop_ping.h"
+#include "s2a_coop_mapview.h"
+#include "s2a_coop_roster.h"
+#include "s2a_coop_storyspot.h"
+#include "s2a_coop_leave.h"
 #include "s2a_coop_enemy.h"
 #include "s2a_coop_events_apply.h"
 #include "s2a_coop_w_bridge.h"
@@ -60,15 +68,30 @@ int s2a_coop_net_remote_equip(s2a_coop_equip *out);
 uint32_t s2a_coop_net_remote_flags(void);
 uint32_t s2a_coop_net_remote_area(void);
 uint8_t s2a_coop_net_host_revive_hi(void);
+int s2a_coop_net_share_inv(void);
+int s2a_coop_net_enemy_hp(void);
+int s2a_coop_net_revive_mode(void);
+int s2a_coop_duel_entry_contact(s2a_coop_duel_entry *e, int attacker, int target, int guarded, uint32_t instance,
+                                uint64_t now_ms);
+int s2a_coop_duel_entry_report_contact(s2a_coop_duel_entry *e, int attacker, int target, int guarded,
+                                       uint32_t instance, uint64_t now_ms);
+const s2a_coop_duel_ui_state *s2a_coop_duel_entry_ui(s2a_coop_duel_entry *e, uint64_t now_ms);
+size_t s2a_coop_duel_ui_format(const s2a_coop_duel_ui_state *s, char *out, size_t cap);
 int s2a_coop_net_take_areafx(s2a_coop_area_fx *out);
 int s2a_coop_net_take_arrowfly(s2a_coop_arrow_fly *out);
 int s2a_coop_net_take_gone(s2a_coop_gone *out);
 int s2a_coop_net_take_enemy_weapon(s2a_coop_enemy_weapon *out);
 int s2a_coop_net_take_enemy_weapon_rest(s2a_coop_enemy_weapon_rest *out);
-int s2a_coop_net_take_misc_event(uint16_t *type, uint8_t *out, size_t cap, int *len);
-int s2a_coop_net_take_progev(uint16_t *type, uint8_t *out, size_t cap, int *len);
-int s2a_coop_net_take_obj_event(uint16_t *type, uint8_t *out, size_t cap, int *len);
+int s2a_coop_net_take_misc_event_from(uint8_t *from, uint16_t *type, uint8_t *out, size_t cap, int *len);
+int s2a_coop_net_take_progev_from(uint8_t *from, uint16_t *type, uint8_t *out, size_t cap, int *len);
+int s2a_coop_net_take_obj_event_from(uint8_t *from, uint16_t *type, uint8_t *out, size_t cap, int *len);
+int s2a_coop_net_remote_of(uint8_t id, float pos[3], float *yaw, int *age_ms);
+int s2a_coop_net_remote_count(void);
+int s2a_coop_net_remote_ids(uint8_t *ids, int cap);
 int s2a_coop_net_take_sharedinv(s2a_coop_sharedinv *out);
+int s2a_coop_net_take_dish_offer(s2a_coop_dish_offer *out);
+int s2a_coop_net_take_dish_result(s2a_coop_dish_result *out);
+uint64_t s2a_coop_net_session(void);
 int s2a_coop_net_host_mode(void);
 int s2a_coop_net_peer_id(void);
 void s2a_coop_net_set_enemies(const s2a_coop_enemy_entry *e, int n);
@@ -125,6 +148,22 @@ static int g_anim_n, g_anim_idx, g_anim_next;
 static char g_anim_names[4][40];
 static uint64_t g_p2_mem, g_p2_actor;
 static uint32_t g_area_hash;
+// B2 GATE_LEAVE：对端离开副本时本机跟着走同一条出口（参考 gate.inc leave_follow）。
+// 三种落法：神兽内部 → 该神兽入口点；已通过神庙 → DgnObj_GoalExit 出口台；其余 → DgnObj_EntranceElevator 上方 1.5 m。
+// 游戏每帧回写位置，落位要连写若干帧（与 S2A_COOP_TP 同一条路）。
+static struct { int on; uint64_t until_ns; uint32_t area; char name[64]; } g_leave;
+static float g_warp_to[3];
+static uint64_t g_warp_left;
+// B4 共享过场：对端的起始矩阵（STORYREQ 51）与最近一次应答（STORY_ACK 13）。
+static struct { char flow[48]; float m[12]; uint64_t at_ns; } g_story_req[S2A_COOP_MAX_PLAYERS];
+// B8 望远镜指点：每人一处标记（B8 只做接收与状态；世界里/地图上的图标由宿主渲染层画，未接）。
+// C2 决斗会话：RXD1 独立端口，不碰 SW129；挥剑接触从这里上报。
+static s2a_coop_duel_entry g_duel;
+static int g_duel_on;
+static s2a_coop_pings g_pings;
+static int g_pings_ready, g_pings_last_n;
+// B3 CHEST_SHUT：对端开箱失败把箱子关回去。收到后在本机按 HashId 找同一个箱子再决定动不动。
+static struct { uint32_t hash, area; uint64_t until_ns; } g_chest_rx;
 // R3 逐项回退开关（coop.ini actions / avatar / pvp / world；缺省全开）
 enum { COOP_F_ACTIONS = 0, COOP_F_AVATAR, COOP_F_PVP, COOP_F_WORLD };
 static int coop_feature_on(int which) {
@@ -141,6 +180,13 @@ static int coop_feature_on(int which) {
     case COOP_F_WORLD: return cfg.world;
     default: return 1;
     }
+}
+
+// 背包共享：世界同步关时一律不同步；房主按本机 inv 配置，访客按房主在 share_opts 里的声明（未声明 = 关）。
+// 与 COOP_F_WORLD 分开，避免「只想同步世界却同步了物品」（完成情况 6.2④）。
+static int coop_inv_shared(void) {
+    if (!coop_feature_on(COOP_F_WORLD)) return 0;
+    return s2a_coop_net_share_inv() == 1;
 }
 static char g_area_txt[96];
 static uint32_t g_p2_area;
@@ -2052,6 +2098,21 @@ static struct {
     uint64_t actor;
     int hits, blocks;
 } g_pvp_rec;
+// 过场/事件进行中：事件管理器有活动事件（mgr+0x1d2b8 非 0，与 W6 story_tick 同一处）时不结算玩家受击。
+static int in_cutscene(uint64_t main) {
+    uint64_t mgr = in_window(main + A_EVENT_MGR, 8) ? ld64(main + A_EVENT_MGR) : 0;
+    return mgr && in_window(mgr + 0x1d2b8, 8) && ld64(mgr + 0x1d2b8) != 0;
+}
+
+// 与动画暂停使用同一已核对站点。参考 liveworld.inc 的 0x02 为菜单/地图，0x04 为武器轮盘。
+// 房规只影响菜单中的受击，不能让其他暂停原因或过场重新开放伤害。
+static int hit_protected(uint64_t main, s2a_coop_host_rules rules) {
+    if (in_cutscene(main)) return 1;
+    if (!in_window(main + A_PAUSE_STATE, 4)) return 0;
+    uint32_t pause = ld32(main + A_PAUSE_STATE);
+    return pause && ((pause & ~0x06u) || !rules.liveworld || !rules.lwhits_on);
+}
+
 static void pvp_record_tick(uint64_t main, uint64_t pa, const float pos[3]) {
     if (!g_p2_actor || !pa) return;
     if (g_pvp_rec.actor != g_p2_actor) {
@@ -2060,7 +2121,7 @@ static void pvp_record_tick(uint64_t main, uint64_t pa, const float pos[3]) {
         g_pvp_rec.have_prev = 0;
     }
     s2a_coop_host_rules rules = s2a_coop_pvp_host_rules(s2a_coop_net_host_revive_hi());
-    if (!rules.damage_on) { g_pvp_rec.rx.have_prev = 0; return; }
+    if (!g_duel_on && !rules.damage_on) { g_pvp_rec.rx.have_prev = 0; return; }
     int anim = 0, seq = 0, upper = 0, useq = 0, face = 0;
     if (!s2a_coop_net_remote_anim(&anim, &seq, &upper, &useq, &face)) return;
     s2a_coop_equip eq;
@@ -2091,10 +2152,25 @@ static void pvp_record_tick(uint64_t main, uint64_t pa, const float pos[3]) {
     uint32_t life = in_window(pa + 0x848, 4) ? ld32(pa + 0x848) : 0;
     float p2 = pos[0] * pos[0] + pos[1] * pos[1] + pos[2] * pos[2];
     s.victim_ok = p2 > 1.0f && life > 0 && as0[0] && strncmp(as0, "Dead", 4) && strncmp(as0, "Die", 3) &&
-                  strncmp(as0, "Demo", 4);
+                  strncmp(as0, "Demo", 4) && !hit_protected(main, rules);
     s.victim_guarding = s2a_coop_pvp_guarding(all);
     if (in_window(pa + ACTOR_MTX, sizeof s.victim_mtx)) memcpy(s.victim_mtx, (const void *)(uintptr_t)(pa + ACTOR_MTX), sizeof s.victim_mtx);
     int r = s2a_coop_pvp_feed(&g_pvp_rec.rx, &s);
+    // C2 决斗：这份采样是「远端替身打我、我当受击者」，所以攻击者是远端席位、受害者是本机。
+    // 决斗里改走 RXD1 并由这里直接返回：既不再走普通友伤，也不重复结算同一剑。
+    if (g_duel_on && r > 0) {
+        static uint32_t duel_inst;
+        uint64_t dnow = coop_mono_ns() / 1000000ull;
+        uint32_t inst = ++duel_inst;
+        int host = g_duel.role == S2A_DUEL_ENTRY_HOST;
+        int attacker = host ? 1 : 0;   // 房主眼里攻击者是访客；访客眼里攻击者是房主
+        int target = host ? 0 : 1;
+        int ok = host ? s2a_coop_duel_entry_contact(&g_duel, attacker, target, r == 2, inst, dnow)
+                      : s2a_coop_duel_entry_report_contact(&g_duel, attacker, target, r == 2, inst, dnow);
+        LOG("coop 决斗：玩家 %d%s玩家 %d 的剑 #%u（%s）", attacker, r == 2 ? "被格挡于" : "命中", target, inst,
+            ok ? "已上报" : "未上报");
+        return;
+    }
     if (getenv("S2A_COOP_PVP_TRACE") && s2a_coop_pvp_attack_anim(anim)) {
         const float *av = s.actor_mtx, *bs = g_pvp_rec.rx.last_base, *tp = g_pvp_rec.rx.last_tip;
         LOG("coop pvp trace: %s bone=%u anim=%d seq=%u pose=%d best=%.2f ok=%d guard=%d done=%u cur=%u r=%d "
@@ -2148,7 +2224,7 @@ static int pvp_victim_now(uint64_t main, uint64_t pa, const float pos[3], uint32
         memset(vmtx, 0, 48);
         if (in_window(pa + ACTOR_MTX, 48)) memcpy(vmtx, (const void *)(uintptr_t)(pa + ACTOR_MTX), 48);
     }
-    return ok;
+    return ok && !hit_protected(main, s2a_coop_pvp_host_rules(s2a_coop_net_host_revive_hi()));
 }
 static int elem_native_start(uint64_t main, uint64_t pa, int arrow_kind, int foe);
 static void elem_poll_tick(uint64_t main, uint64_t pa);
@@ -2159,6 +2235,7 @@ static void pvp_areafx_tick(uint64_t main, uint64_t pa, const float pos[3]) {
     while (s2a_coop_net_take_areafx(&e)) {
         s2a_coop_host_rules rules = s2a_coop_pvp_host_rules(s2a_coop_net_host_revive_hi());
         int foe = e.kind == S2A_COOP_AREAFX_FOE_ARROW || e.kind == S2A_COOP_AREAFX_FOE_SHOT;
+        if (g_duel_on && !foe) continue;   // 决斗只由 RXD1 结算玩家接触
         if (e.kind != S2A_COOP_AREAFX_ARROW && e.kind != S2A_COOP_AREAFX_FOE_ARROW &&
             e.kind != S2A_COOP_AREAFX_BOMB && e.kind != S2A_COOP_AREAFX_THROW &&
             e.kind != S2A_COOP_AREAFX_FOE_SHOT) {
@@ -3153,8 +3230,10 @@ static int g_tramp_live;
 
 static void tree_land_event(uint64_t main, const s2a_coop_tree *e);
 static void story_tick(uint64_t main, uint64_t pa, const float me[3]);
-static int story_native_start(uint64_t main, const char *flow, const char *entry);
+static int story_native_start(uint64_t main, uint8_t from, const char *flow, const char *entry);
 void coop_w_send_story(const char *flow, const char *entry, const float pos[3], uint32_t area);
+void coop_w_send_story_req(const char *flow, const float m[12]);
+void coop_w_send_story_ack(const char *flow, const char *entry, int started);
 static void tree_hit_apply(uint64_t main, const s2a_coop_tree_hit *h);
 void coop_w_send_tree_hit(uint32_t hash, uint32_t area, int32_t life, const float from[2]);
 void coop_w_send_tree(uint32_t hash, uint32_t area, const float dir[3], int instant);
@@ -3200,6 +3279,7 @@ static void sharedinv_tick(uint64_t main);
 static void drop_land_event(uint64_t main, const s2a_coop_drop *e);
 static void drop_gone_land_event(uint64_t main, const s2a_coop_drop_gone *e);
 static void drop_pouch_tick(void);
+static void drop_reset(void);
 static void enemy_body_put(uint64_t b, const float p[3], const float rot[4]);
 static void w_land_tick(void) {
     s2a_coop_gone gg[4];
@@ -3251,10 +3331,24 @@ static void coop_events_apply_tick(void) {
     uint16_t type = 0;
     uint8_t buf[116];
     int len = 0;
-    uint8_t from = (uint8_t)(s2a_coop_net_host_mode() ? s2a_coop_net_peer_id() : 0);
-    while (s2a_coop_net_take_misc_event(&type, buf, sizeof buf, &len))
+    uint8_t from = 0;
+    while (s2a_coop_net_take_misc_event_from(&from, &type, buf, sizeof buf, &len)) {
+        if (world && type == S2A_COOP_EV_REVIVE && len == (int)sizeof(s2a_coop_revive)) {
+            s2a_coop_revive rv;
+            if (s2a_coop_revive_decode(buf, (size_t)len, &rv))
+                LOG("coop 倒地：收到来源=%d %s 目标=%u 秒数=%u（救援输入未接，只记状态）", from,
+                    rv.what == S2A_COOP_REVIVE_EV_DOWNED    ? "倒地"
+                    : rv.what == S2A_COOP_REVIVE_EV_UP      ? "站起"
+                    : rv.what == S2A_COOP_REVIVE_EV_REVIVE  ? "被救"
+                                                            : "共享死亡",
+                    rv.target, rv.seconds);
+        }
         if (world) s2a_coop_events_apply_event(&g_ev_apply, type, buf, (size_t)len, from, now_ms);
-    while (s2a_coop_net_take_progev(&type, buf, sizeof buf, &len)) {
+    }
+    while (s2a_coop_net_take_progev_from(&from, &type, buf, sizeof buf, &len)) {
+        if (from >= S2A_COOP_MAX_PLAYERS) continue;
+        if ((type == S2A_COOP_EV_STORY || type == S2A_COOP_EV_STORYREQ || type == S2A_COOP_EV_STORY_ACK) &&
+            s2a_coop_pvp_host_rules(s2a_coop_net_host_revive_hi()).story_off) continue;
         if (world && type == S2A_COOP_EV_GATE_RIDE && len == (int)sizeof(s2a_coop_gate_ride)) {
             s2a_coop_gate_ride gr;
             if (s2a_coop_gate_ride_decode(buf, (size_t)len, &gr)) gate_land_event(g_main_cache, &gr);
@@ -3262,14 +3356,24 @@ static void coop_events_apply_tick(void) {
         }
         if (world && type == S2A_COOP_EV_GATE_LEAVE && len == (int)sizeof(s2a_coop_gate_leave)) {
             s2a_coop_gate_leave gl;
-            if (s2a_coop_gate_leave_decode(buf, (size_t)len, &gl))
-                LOG("coop 离开副本落地：收到 %s（出口电梯跟随未接）", gl.name);
+            if (s2a_coop_gate_leave_decode(buf, (size_t)len, &gl)) {
+                g_leave.on = 1;
+                g_leave.until_ns = coop_mono_ns() + 30000000000ull;
+                g_leave.area = gl.area;
+                snprintf(g_leave.name, sizeof g_leave.name, "%s", gl.name);
+                LOG("coop 出口跟随：收到对端离开 %s（30 秒内跟同一条出口）", g_leave.name);
+            }
             continue;
         }
         if (world && type == S2A_COOP_EV_CHEST_SHUT && len == (int)sizeof(s2a_coop_chest_shut)) {
             s2a_coop_chest_shut cs;
-            if (s2a_coop_chest_shut_decode(buf, (size_t)len, &cs))
-                LOG("coop 宝箱关闭落地：收到 hash=%u area=%08x（原生关闭未接）", cs.hash, cs.area);
+            if (s2a_coop_chest_shut_decode(buf, (size_t)len, &cs)) {
+                g_chest_rx.hash = cs.hash;
+                g_chest_rx.area = cs.area;
+                g_chest_rx.until_ns = coop_mono_ns() + 10000000000ull;
+                LOG("coop 宝箱关闭：收到 hash=%u area=%08x（10 秒内在本机找同一个箱子）", cs.hash, cs.area);
+            }
+            continue;
         }
         if (world && type == S2A_COOP_EV_STORY && len == (int)sizeof(s2a_coop_story)) {
             s2a_coop_story st;
@@ -3277,12 +3381,42 @@ static void coop_events_apply_tick(void) {
                 snprintf(g_story_flow, sizeof g_story_flow, "%s", st.flow);
                 snprintf(g_story_entry, sizeof g_story_entry, "%s", st.entry);
                 g_story_rx_echo_ns = coop_mono_ns() + 5000000000ull;
-                snprintf(g_story_flow, sizeof g_story_flow, "%s", st.flow);
-                snprintf(g_story_entry, sizeof g_story_entry, "%s", st.entry);
-                int started = story_native_start(g_main_cache, st.flow, st.entry);
-                LOG("coop 过场落地：收到 %s / %s，原生 event_start %s", st.flow, st.entry,
+                int started = story_native_start(g_main_cache, from, st.flow, st.entry);
+                g_story_req[from].at_ns = 0;
+                coop_w_send_story_ack(st.flow, st.entry, started);   // B4：告诉对端本机起没起
+                LOG("coop 过场落地：收到 %s / %s，原生 event_start %s，已回应答", st.flow, st.entry,
                     started ? "已启动" : "未生效（本机不在可启动状态或事件管理器不可用）");
             }
+            continue;
+        }
+        if (world && type == S2A_COOP_EV_STORYREQ && len == (int)sizeof(s2a_coop_story_req)) {
+            s2a_coop_story_req rq;
+            if (s2a_coop_story_req_decode(buf, (size_t)len, &rq)) {
+                snprintf(g_story_req[from].flow, sizeof g_story_req[from].flow, "%s", rq.flow);
+                memcpy(g_story_req[from].m, rq.m, sizeof g_story_req[from].m);
+                g_story_req[from].at_ns = coop_mono_ns();
+                LOG("coop 过场起点：收到 %s 的起始位置 (%.2f, %.2f, %.2f)", rq.flow, rq.m[3], rq.m[7], rq.m[11]);
+            }
+            continue;
+        }
+        if (world && type == S2A_COOP_EV_PING && len == (int)sizeof(s2a_coop_ping)) {
+            s2a_coop_ping pg;
+            if (s2a_coop_ping_decode(buf, (size_t)len, &pg)) {
+                if (!g_pings_ready) {
+                    s2a_coop_pings_init(&g_pings);
+                    g_pings_ready = 1;
+                }
+                int changed = s2a_coop_pings_apply(&g_pings, &pg, coop_mono_ns());
+                LOG("coop 指点：收到来源=%d %s 玩家=%u id=%u pos=(%.1f,%.1f,%.1f) 秒数=%u（图标未接）%s", from,
+                    pg.what == S2A_COOP_PING_ADD ? "标点" : "撤销", pg.owner, pg.id, pg.pos[0], pg.pos[1], pg.pos[2],
+                    pg.secs, changed ? "" : "（无变化）");
+            }
+            continue;
+        }
+        if (world && type == S2A_COOP_EV_STORY_ACK && len == (int)sizeof(s2a_coop_story_ack)) {
+            s2a_coop_story_ack ak;
+            if (s2a_coop_story_ack_decode(buf, (size_t)len, &ak))
+                LOG("coop 过场应答：%s / %s 对端%s", ak.flow, ak.entry, ak.started ? "已起" : "没起");
             continue;
         }
         if (world && (type == S2A_COOP_EV_SWITCH_HIT || type == S2A_COOP_EV_SWITCH) && len == (int)sizeof(s2a_coop_switch)) {
@@ -3295,7 +3429,7 @@ static void coop_events_apply_tick(void) {
         }
         if (world) s2a_coop_events_apply_event(&g_ev_apply, type, buf, (size_t)len, from, now_ms);
     }
-    while (s2a_coop_net_take_obj_event(&type, buf, sizeof buf, &len)) {
+    while (s2a_coop_net_take_obj_event_from(&from, &type, buf, sizeof buf, &len)) {
         if (world && type == S2A_COOP_EV_FIRE && len == (int)sizeof(s2a_coop_fire)) {
             s2a_coop_fire fe;
             if (s2a_coop_fire_decode(buf, (size_t)len, &fe) && fe.area == g_area_hash) fire_land_event(g_main_cache, &fe);
@@ -3319,12 +3453,21 @@ static void coop_events_apply_tick(void) {
             s2a_coop_drop_gone dg;
             if (s2a_coop_drop_gone_decode(buf, (size_t)len, &dg)) drop_gone_land_event(g_main_cache, &dg);
         }
+        if (world && type == S2A_COOP_EV_OBJ && len == (int)sizeof(s2a_coop_obj_ev)) {
+            // B1：先记账 + 日志。本地副本的就位/删除要按 hash 找物件 actor，接在 objects 侧，尚未接。
+            s2a_coop_obj_ev oe;
+            if (s2a_coop_obj_ev_decode(buf, (size_t)len, &oe))
+                LOG("coop 投放物：收到%s hash=%08x gen=%u pos=(%.2f,%.2f,%.2f) vel=(%.2f,%.2f,%.2f)（本地副本动作未接）",
+                    oe.kind == S2A_COOP_OBJ_RELEASE ? "松手" : "碎掉", oe.hash, oe.gen, oe.pos[0], oe.pos[1],
+                    oe.pos[2], oe.vel[0], oe.vel[1], oe.vel[2]);
+        }
         if (world) s2a_coop_events_apply_event(&g_ev_apply, type, buf, (size_t)len, from, now_ms);
     }
     s2a_coop_sharedinv si;
+    int inv_shared = coop_inv_shared();
     while (s2a_coop_net_take_sharedinv(&si)) {
-        if (world) s2a_coop_events_apply_event(&g_ev_apply, S2A_COOP_EV_SHAREDINV, (const uint8_t *)&si, sizeof si, 0, now_ms);
-        if (world && si.kind == S2A_COOP_SINV_ITEM && si.name[0]) {
+        if (inv_shared) s2a_coop_events_apply_event(&g_ev_apply, S2A_COOP_EV_SHAREDINV, (const uint8_t *)&si, sizeof si, 0, now_ms);
+        if (inv_shared && si.kind == S2A_COOP_SINV_ITEM && si.name[0]) {
             sharedinv_note_applied(si.name, si.delta);
             if (si.delta > 0) {
                 if (pouch_add_item(g_main_cache, si.name, si.delta))
@@ -3366,6 +3509,8 @@ static void area_tick(uint64_t main) {
                 LOG("coop 离开副本发送：%s（对端仍在）", prev_nm[0] ? prev_nm : prev_ty);
             }
         }
+        drop_reset();
+        memset(g_story_req, 0, sizeof g_story_req);
         g_area_hash = h;
         snprintf(g_area_txt, sizeof g_area_txt, "%s", txt);
         s2a_coop_net_set_area(h);
@@ -3483,9 +3628,13 @@ typedef struct {
     float melee_bp[3], melee_tp[3];
     int spawned, native, remote_seen_now, gone_sent;
     uint64_t remote_seen_ns;
+    // B6 生命加成：上次换算用的百分比与基线（raw = 游戏原始生命，base = 换算后的基础）
+    uint32_t hp_pct;
+    int32_t hp_raw, hp_base;
 } enemy_slot;
 static enemy_slot g_enemies[ENEMY_TABLE];
 static int g_enemy_n;
+static int g_players_max = 1;   // 本次会话最多见过的玩家数（含本机），只增不减
 // GONE 落地：写世界旗标（GameDataMgr setBool，未加载对象靠它不再放置），再按 MainField_<name>_<hash>
 // 匹配本机敌人表，已加载的直接用原生删除。
 static int gdt_set_bool_flag(uint64_t main, const char *name, int val) {
@@ -3830,6 +3979,9 @@ static void enemy_scan_tick(uint64_t main, uint64_t pa, const float me[3]) {
                 e->last_host_as[0] = 0;
                 e->last = 0;
                 e->wrote_ns = 0;
+                e->hp_pct = 0;
+                e->hp_raw = 0;
+                e->hp_base = 0;
             }
             e->hash = c->hash;
             if (c->spawned) {
@@ -3842,6 +3994,28 @@ static void enemy_scan_tick(uint64_t main, uint64_t pa, const float me[3]) {
             e->unit_id = c->unit_id;
             memcpy(e->pos, c->pos, 12);
             e->seen_ns = now;
+            // B6 生命加成：房主设「每多一人加百分之几」，人数取本次会话最多见过的玩家数；只动生命值，保留已受伤害。
+            // 动物不在本表（扫描只收 Enemy_*）；Stal 身体的跟随规则参考里单列，这里未区分，真机核对。
+            {
+                int players = 1 + s2a_coop_net_remote_count();
+                if (players > g_players_max) g_players_max = players;
+                int per = s2a_coop_net_enemy_hp();
+                if (per < 0) per = 0;   // 还没收到房主的设置：保持游戏原始生命
+                uint32_t pct = s2a_coop_enemy_hp_pct(per, g_players_max);
+                if (pct != e->hp_pct && in_window(e->actor + ENEMY_LIFE, 4)) {
+                    int32_t life_now = (int32_t)ld32(e->actor + ENEMY_LIFE);
+                    if (!e->hp_raw && life_now > 0) e->hp_raw = life_now;
+                    int32_t want = s2a_coop_enemy_hp_rescale(e->hp_raw, e->hp_base, life_now,
+                                                             e->hp_pct ? (int)e->hp_pct : 100, (int)pct);
+                    if (want != life_now) {
+                        *(volatile int32_t *)(uintptr_t)(e->actor + ENEMY_LIFE) = want;
+                        LOG("coop 敌人生命：%s hash=%u %d → %d（%u%%，%d 人）", e->name, e->hash, life_now, want, pct,
+                            g_players_max);
+                    }
+                    e->hp_pct = pct;
+                    e->hp_base = want;
+                }
+            }
             // W2 GONE 发送：放置敌人（非运行时生成）生命 <= 0 时发一次终态旗标 MainField_<name>_<hash>。
             if (!c->spawned && c->life <= 0 && !e->gone_sent && e->name[0]) {
                 s2a_coop_gone gg;
@@ -4112,7 +4286,8 @@ static void foe_melee_tick(uint64_t main, uint64_t pa, const float me[3]) {
     uint32_t life = in_window(pa + 0x848, 4) ? ld32(pa + 0x848) : 0;
     float p2 = me[0] * me[0] + me[1] * me[1] + me[2] * me[2];
     int victim_ok = p2 > 1.0f && life > 0 && as0[0] && strncmp(as0, "Dead", 4) && strncmp(as0, "Die", 3) &&
-                    strncmp(as0, "Demo", 4);
+                    strncmp(as0, "Demo", 4) &&
+                    !hit_protected(main, s2a_coop_pvp_host_rules(s2a_coop_net_host_revive_hi()));
     int guarding = s2a_coop_pvp_guarding(all);
     float vmtx[12];
     memset(vmtx, 0, sizeof vmtx);
@@ -4630,9 +4805,231 @@ static void vitals_tick(uint64_t pa, uint64_t pi) {
     have = 1;
 }
 
+// 落位：连写若干帧（游戏每帧回写自己的位置，写一次会被覆盖）。
+static void warp_step(uint64_t pi) {
+    if (!g_warp_left) return;
+    uint64_t a[6];
+    int na = player_pos_addrs(pi, a, 6);
+    if (!na) {
+        g_warp_left = 0;
+        LOG("coop 出口跟随：位置链没找到，放弃落位");
+        return;
+    }
+    for (int i = 0; i < na; i++) memcpy((void *)(uintptr_t)a[i], g_warp_to, sizeof g_warp_to);
+    if (!--g_warp_left)
+        LOG("coop 出口跟随：落位完成 (%.1f, %.1f, %.1f)", g_warp_to[0], g_warp_to[1], g_warp_to[2]);
+}
+
+// 跟随对端离开：过场中等待，区域不符/超时就放弃；找不到电梯或出口台时只记日志、不动人。
+static void leave_follow_tick(uint64_t main, uint64_t pi, uint64_t pa) {
+    if (!g_leave.on || g_warp_left) return;
+    if (coop_mono_ns() > g_leave.until_ns) {
+        g_leave.on = 0;
+        LOG("coop 出口跟随：30 秒内没走成（本机仍在过场或场景未就绪），放弃 %s", g_leave.name);
+        return;
+    }
+    if (in_cutscene(main)) return;
+    if (g_leave.area && g_area_hash && g_leave.area != g_area_hash) {
+        g_leave.on = 0;
+        LOG("coop 出口跟随：对端离开 %s，本机已不在该区域", g_leave.name);
+        return;
+    }
+    g_leave.on = 0;
+    // 目标点选择在 s2a_coop_leave（单测覆盖）；这里只负责找 actor、读矩阵、连写落位。
+    const char *slash = strrchr(g_leave.name, '/');
+    const char *dungeon = (slash && !strncmp(slash + 1, "Dungeon", 7)) ? slash + 1 : NULL;
+    int cleared = 0;
+    if (dungeon) {
+        char clear[40];
+        snprintf(clear, sizeof clear, "Clear_%s", dungeon);
+        cleared = gdt_get_bool_flag(main, clear) == 1;
+    }
+    float epos[3] = {0, 0, 0}, lpos[3] = {0, 0, 0};
+    uint64_t ex = find_actor_name(pa, "DgnObj_GoalExit");
+    uint64_t lift = find_actor_name(pa, "DgnObj_EntranceElevator");
+    float m[12];
+    if (ex && in_window(ex + ACTOR_MTX, sizeof m)) {
+        memcpy(m, (const void *)(uintptr_t)(ex + ACTOR_MTX), sizeof m);
+        epos[0] = m[3], epos[1] = m[7], epos[2] = m[11];
+    } else {
+        ex = 0;
+    }
+    if (lift && in_window(lift + ACTOR_MTX, sizeof m)) {
+        memcpy(m, (const void *)(uintptr_t)(lift + ACTOR_MTX), sizeof m);
+        lpos[0] = m[3], lpos[1] = m[7], lpos[2] = m[11];
+    } else {
+        lift = 0;
+    }
+    float to[3];
+    int kind = s2a_coop_leave_target(g_leave.name, cleared, ex != 0, epos, lift != 0, lpos, to);
+    if (!kind) {
+        LOG("coop 出口跟随：对端离开 %s，本机没有可用落点（%s），不动", g_leave.name,
+            dungeon && cleared ? "已通过但出口台未加载" : "出口电梯未加载");
+        return;
+    }
+    memcpy(g_warp_to, to, sizeof g_warp_to);
+    g_warp_left = 45;
+    if (kind == S2A_COOP_LEAVE_BEAST)
+        LOG("coop 出口跟随：对端离开 %s，本机移到该神兽入口 (%.1f, %.1f, %.1f)（终端按 A 自己走离开）", g_leave.name,
+            to[0], to[1], to[2]);
+    else if (kind == S2A_COOP_LEAVE_EXIT)
+        LOG("coop 出口跟随：对端离开 %s（本机已通过），站到出口台 (%.1f, %.1f, %.1f)", g_leave.name, to[0], to[1],
+            to[2]);
+    else
+        LOG("coop 出口跟随：对端离开 %s，本机站到出口电梯 (%.1f, %.1f, %.1f)（按 A 升上去）", g_leave.name, to[0],
+            to[1], to[2]);
+    (void)pi;
+}
+
+// B3：按 HashId 在本机 actor 环里找箱子（与 enemies 的 hash 读取同一条 BYML 路径）。
+static uint64_t find_actor_hash(uint64_t main, uint64_t pa, uint32_t hash) {
+    uint64_t start = in_window(pa + PROC_UNIT, 8) ? ld64(pa + PROC_UNIT) : 0;
+    if (!in_window(start, 0x60)) return 0;
+    uint64_t unit_vt = ld64(start), u = start;
+    for (unsigned step = 0; step < 8192 && in_window(u, 0x60); step++) {
+        uint64_t next = ld64(u + UNIT_NODE + 8);
+        uint64_t a = ld64(u) == unit_vt ? ld64(u + UNIT_ACTOR) : 0;
+        if (proc_alive(a) && in_window(a + 0x1c, 64) && enemy_actor_hash(main, a) == hash) return a;
+        if (!in_window(next, 8)) break;
+        u = next - UNIT_NODE;
+        if (u == start) break;
+    }
+    return 0;
+}
+
+// B3 CHEST_SHUT 落地：判定在 s2a_coop_chest（单测覆盖）；这里找 actor、读旗标、清跳 AI 位、播 Close。
+// 定义放在 g_chest 之后（要用它判断「本机正在开这个箱子」）。
+static void chest_shut_apply(uint64_t main, uint64_t pa, const float me[3]);
+
+// E2 染色探针（S2A_COOP_ARMOR_DYE_PROBE=1）：把本机三件护甲的名字与第 30 字节（染色 + 1）落日志，
+// 并按协议规则解出染色值。染色取自游戏护甲对象的哪个字段还没有核对过，所以这里只读已发的槽位、不猜偏移。
+static void dye_probe_tick(void) {
+    static int on = -1;
+    if (on < 0) on = getenv("S2A_COOP_ARMOR_DYE_PROBE") != NULL;
+    if (!on) return;
+    static char last[3][32];
+    static int said;
+    for (unsigned i = 0; i < S2A_COOP_ARMOR_SLOTS; i++) {
+        const char *name = g_equip.armor[i];
+        if (!strcmp(name, last[i])) continue;
+        snprintf(last[i], sizeof last[i], "%s", name);
+        LOG("coop 染色探针：槽 %u 护甲=%s 第 30 字节=%u 染色=%d%s", i, name[0] ? name : "-",
+            (unsigned)(uint8_t)name[S2A_COOP_ARMOR_STAIN], s2a_coop_armor_dye(name),
+            s2a_coop_armor_dye(name) < 0 ? "（未知，发送时按 0）" : "");
+        said++;
+    }
+    (void)said;
+}
+
+// E1 地图探针（S2A_COOP_MAP_PROBE=1）：地图类型/名字每次变化记一行，供人工把「开图 / 关图」与读数对上。
+// 同时给了 S2A_COOP_MAP_MTX（12 个浮点、真机量出的世界→地图面板变换）时，把每个远端位置投影到面板坐标，
+// 并按半宽/半高判区内区外。本适配层没有核对过的面板偏移：探针不猜地址、不写任何内存，只读已知站点。
+static void map_probe_tick(uint64_t main, const float me[3]) {
+    static int on = -1;
+    if (on < 0) on = getenv("S2A_COOP_MAP_PROBE") != NULL;
+    if (!on || !main || !in_window(main + A_MAP_TYPE + 16, 8)) return;
+    static char last_txt[96];
+    char ty[48], nm[48], txt[96];
+    uint64_t tp = in_window(main + A_MAP_TYPE + 8, 8) ? ld64(main + A_MAP_TYPE + 8) : 0;
+    uint64_t np = in_window(main + A_MAP_NAME + 8, 8) ? ld64(main + A_MAP_NAME + 8) : 0;
+    ty[0] = nm[0] = 0;
+    read_guest_cstr(tp, ty, sizeof ty);
+    read_guest_cstr(np, nm, sizeof nm);
+    snprintf(txt, sizeof txt, "%s|%s", ty, nm);
+    if (strcmp(txt, last_txt)) {
+        snprintf(last_txt, sizeof last_txt, "%s", txt);
+        LOG("coop 地图探针：地图类型=%s 名字=%s（本机 (%.1f, %.1f, %.1f)）", ty[0] ? ty : "-", nm[0] ? nm : "-", me[0],
+            me[1], me[2]);
+    }
+    static int have_mtx = -1;
+    static float mtx[12];
+    if (have_mtx < 0) {
+        const char *m = getenv("S2A_COOP_MAP_MTX");
+        have_mtx = m && *m ? 0 : 0;
+        if (m && *m) {
+            float v[12];
+            if (sscanf(m, "%f,%f,%f,%f,%f,%f,%f,%f,%f,%f,%f,%f", &v[0], &v[1], &v[2], &v[3], &v[4], &v[5], &v[6],
+                       &v[7], &v[8], &v[9], &v[10], &v[11]) == 12) {
+                memcpy(mtx, v, sizeof mtx);
+                have_mtx = 1;
+                LOG("coop 地图探针：面板变换已载入（12 个浮点）");
+            } else {
+                LOG("coop 地图探针：S2A_COOP_MAP_MTX 需要 12 个浮点，已忽略");
+            }
+        }
+    }
+    if (!have_mtx) return;
+    uint8_t ids[S2A_COOP_ROSTER_MAX];
+    int n = s2a_coop_net_remote_ids(ids, (int)sizeof ids);
+    float me_map[2];
+    if (!s2a_coop_map_project(mtx, me, me_map)) return;
+    for (int i = 0; i < n; i++) {
+        float pos[3];
+        if (!s2a_coop_net_remote_of(ids[i], pos, NULL, NULL)) continue;
+        float tgt[2];
+        if (!s2a_coop_map_project(mtx, pos, tgt)) continue;
+        float x = 0, y = 0, ang = 0, dist = 0;
+        int inside = s2a_coop_map_arrow(me_map[0], me_map[1], tgt[0], tgt[1], 8.0f, 8.0f, &x, &y, &ang, &dist);
+        LOG("coop 地图探针：玩家 %u 面板坐标=(%.2f, %.2f)%s 箭头=(%.2f, %.2f) 朝向=%.0f° 距离=%.1f", ids[i], tgt[0],
+            tgt[1], inside == 1 ? "（区内）" : inside == 0 ? "（区外贴边）" : "（无效）", x, y, ang * 57.2957795f, dist);
+    }
+}
+
+// B8 指点标记每秒过期一次；数量变化时把每个标记的距离打出来（世界/地图上的图标由宿主渲染层画，未接）。
+static void ping_tick(const float me[3]) {
+    if (!g_pings_ready) return;
+    s2a_coop_pings_expire(&g_pings, coop_mono_ns());
+    int n = s2a_coop_pings_count(&g_pings);
+    if (n == g_pings_last_n) return;
+    g_pings_last_n = n;
+    for (int i = 0; i < n; i++) {
+        const s2a_coop_ping_mark *m = s2a_coop_pings_at(&g_pings, i);
+        if (!m) continue;
+        float dx = m->pos[0] - me[0], dy = m->pos[1] - me[1], dz = m->pos[2] - me[2];
+        LOG("coop 指点：玩家 %u 的标记 id=%u 距本机 %.0f m（剩余 %.0f 秒）", m->owner, m->id,
+            sqrtf(dx * dx + dy * dy + dz * dz), (double)(m->until_ns > coop_mono_ns() ? (m->until_ns - coop_mono_ns()) / 1000000000ull : 0));
+    }
+}
+
+// B5 赠送料理：收方按会话/编号/距离/背包判断接不接。料理真正转移（背包扣一份、对方加一份）还没接，
+// 所以这里一律回「不收」，让赠送方拿到明确结果而不是无限重试；接了却不给物品会变成凭空复制。
+static void dish_tick(uint64_t main, const float me[3]) {
+    static uint64_t last_id[8];
+    s2a_coop_dish_result r;
+    while (s2a_coop_net_take_dish_result(&r)) {
+        LOG("coop 赠送料理结果：id=%llu 对方%s", (unsigned long long)r.id, r.accepted ? "收下了" : "没收");
+    }
+    s2a_coop_dish_offer o;
+    while (s2a_coop_net_take_dish_offer(&o)) {
+        int origin = o.from_pid;
+        float pos[3];
+        int near = s2a_coop_net_remote_of((uint8_t)origin, pos, NULL, NULL) != 0;
+        if (near) {
+            float dx = pos[0] - me[0], dz = pos[2] - me[2];
+            near = dx * dx + dz * dz <= 100.0f;   // 10 m 内
+        }
+        int room = 1;   // 背包是否还有空位要读游戏（未接），按「有」传，真正转移时再判
+        int wants = s2a_coop_dish_wants(&o, (uint8_t)s2a_coop_net_my_id(), s2a_coop_net_session(), o.from, (uint8_t)origin,
+                                        last_id[origin & 7], near, room);
+        s2a_coop_dish_result a;
+        memset(&a, 0, sizeof a);
+        a.from = s2a_coop_net_session();
+        a.to = o.from;
+        a.id = o.id;
+        a.accepted = 0;   // 转移未接：明确回「不收」
+        a.from_pid = (uint8_t)s2a_coop_net_my_id();
+        a.to_pid = o.from_pid;
+        int sent = s2a_coop_net_send_event(S2A_COOP_EV_DISH_RESULT, &a, (int)sizeof a);
+        if (wants) last_id[origin & 7] = o.id;
+        LOG("coop 赠送料理：收到 %s（来源 %d，id=%llu，距离%s，接受=%d），已回%s%s", o.dish.name, origin,
+            (unsigned long long)o.id, near ? "够" : "远", wants, sent ? "结果" : "（未发出）",
+            wants ? "：料理转移未接，按不收处理" : "：不收");
+    }
+    (void)main;
+}
+
 static void guest_frame(uint64_t *p) {
-    coop_ctx *c = (coop_ctx *)p;
-    if (!c || !c->main) return;
+    coop_ctx *c = (coop_ctx *)p;    if (!c || !c->main) return;
     if (!g_tramp_live) {
         g_tramp_live = 1;
         LOG("coop：首次进入游戏帧回调，等待玩家数据");
@@ -4654,6 +5051,48 @@ static void guest_frame(uint64_t *p) {
         yaw = s2a_coop_yaw_from_matrix(m);
     }
     float speed = s2a_coop_track_update(&g_local_track, pos, coop_mono_ns());
+    // B7 倒地 / 复活：按房主的复活模式发事件（0 关 = 正常 Game Over，不发；2 共享 = DIE；1/3 限时 = DOWNED 30 秒）。
+    // 判定在 s2a_coop_death（单测覆盖）；房主用自己的配置，访客用房主在 name 包里声明的模式。
+    {
+        static int sent_downed, prev_life;
+        int life_now = (pa && in_window(pa + 0x848, 4)) ? (int)ld32(pa + 0x848) : prev_life;
+        int step = s2a_coop_death_step(&sent_downed, life_now, prev_life);
+        if (step != S2A_COOP_DEATH_NONE) {
+            int mode = s2a_coop_net_revive_mode();
+            if (mode < 0) mode = 0;
+            if (step == S2A_COOP_DEATH_DOWNED) {
+                int ev = s2a_coop_death_event(mode);
+                if (ev == S2A_COOP_DEATH_EV_NONE) {
+                    sent_downed = 0;   // 不发倒地也不会有后面的 UP
+                    LOG("coop 倒地：房规 %d（关闭/未声明），正常 Game Over，不通告（生命 %d → %d）", mode, prev_life,
+                        life_now);
+                } else {
+                    s2a_coop_revive rev;
+                    memset(&rev, 0, sizeof rev);
+                    rev.what = (uint8_t)(ev == S2A_COOP_DEATH_EV_DIE ? S2A_COOP_REVIVE_EV_DIE
+                                                                     : S2A_COOP_REVIVE_EV_DOWNED);
+                    rev.seconds = (uint8_t)(ev == S2A_COOP_DEATH_EV_DOWNED ? S2A_COOP_DEATH_WINDOW_SECONDS : 0);
+                    memcpy(rev.pos, pos, sizeof rev.pos);
+                    uint8_t rb[16];
+                    int sent = s2a_coop_revive_ok(&rev) && s2a_coop_revive_encode(&rev, rb) &&
+                               s2a_coop_net_send_event(S2A_COOP_EV_REVIVE, rb, 16);
+                    LOG("coop 倒地：房规 %d，%s（生命 %d → %d）%s", mode,
+                        ev == S2A_COOP_DEATH_EV_DIE ? "通告共享死亡" : "通告倒地等救援", prev_life, life_now,
+                        sent ? "" : "（未发出）");
+                }
+            } else {
+                s2a_coop_revive rev;
+                memset(&rev, 0, sizeof rev);
+                rev.what = S2A_COOP_REVIVE_EV_UP;
+                memcpy(rev.pos, pos, sizeof rev.pos);
+                uint8_t rb[16];
+                int sent = s2a_coop_revive_ok(&rev) && s2a_coop_revive_encode(&rev, rb) &&
+                           s2a_coop_net_send_event(S2A_COOP_EV_REVIVE, rb, 16);
+                LOG("coop 倒地：站起（生命 %d → %d）%s", prev_life, life_now, sent ? "" : "（未发出）");
+            }
+        }
+        prev_life = life_now;
+    }
     if (getenv("S2A_COOP_EQUIP_LOG") && g_frames % 300 == 1)
         LOG("coop equip probe: pa=%#llx win=%d wb=%#llx ws=%#llx", (unsigned long long)pa,
             pa ? in_window(pa + 0x2500, 8) : 0, (unsigned long long)g_wb, (unsigned long long)g_ws);
@@ -4717,6 +5156,12 @@ static void guest_frame(uint64_t *p) {
     avatar_lifecycle_tick(c->main, pos);
     local_aim(pi);
     teleport_tick(pi);
+    warp_step(pi);
+    leave_follow_tick(c->main, pi, pa);
+    dish_tick(c->main, pos);
+    ping_tick(pos);
+    map_probe_tick(c->main, pos);
+    dye_probe_tick();
     {
         static int cam_log;
         float eye[3], target[3];
@@ -4751,10 +5196,8 @@ static void guest_frame(uint64_t *p) {
             write_mtx(g_p2_actor + ACTOR_MTX2, out, oy);
         }
         avatar_anim_tick(c->main);
-        if (coop_feature_on(COOP_F_PVP)) {
-            pvp_record_tick(c->main, pa, pos);
-            pvp_wind_tick(c->main, pa, pos);
-        }
+        if (g_duel_on || coop_feature_on(COOP_F_PVP)) pvp_record_tick(c->main, pa, pos);
+        if (!g_duel_on && coop_feature_on(COOP_F_PVP)) pvp_wind_tick(c->main, pa, pos);
     }
     if (coop_feature_on(COOP_F_PVP)) {
         pvp_areafx_tick(c->main, pa, pos);
@@ -4777,7 +5220,9 @@ static void guest_frame(uint64_t *p) {
         tree_tick(c->main, pa);
         story_tick(c->main, pa, pos);
         sharedinv_tick(c->main);
+        drop_pouch_tick();   // 掉落同步属于世界同步：不受「背包共享」开关影响（复测 8.3 A3 回归）
         chest_shut_tick(c->main, pa, pos);
+        chest_shut_apply(c->main, pa, pos);
         enemy_life_tick(c->main, pa, pos);
         enemy_spawn_copy_tick(c->main, pa);
         objects_tick(c->main, pa);
@@ -5614,7 +6059,7 @@ static void sharedinv_send_delta(const char *name, int32_t delta, int32_t before
     LOG("coop 共享背包发送：%s %+d（%d → %d）", name, delta, before, after);
 }
 static void sharedinv_tick(uint64_t main) {
-    if (!main || !coop_feature_on(COOP_F_WORLD)) return;
+    if (!main || !coop_inv_shared()) return;
     uint64_t now = coop_mono_ns();
     if (now < g_sinv_poll_ns) return;
     g_sinv_poll_ns = now + 250000000ull;
@@ -5654,7 +6099,6 @@ static void sharedinv_tick(uint64_t main) {
         int32_t left = sharedinv_echo_absorb(g_pouch_prev[j].name, -g_pouch_prev[j].count, now);
         if (left) sharedinv_send_delta(g_pouch_prev[j].name, left, g_pouch_prev[j].count, 0);
     }
-    drop_pouch_tick();
     memcpy(g_pouch_prev, cur, sizeof cur[0] * (size_t)cn);
     g_pouch_prev_n = cn;
 }
@@ -5725,34 +6169,97 @@ static void chest_shut_tick(uint64_t main, uint64_t pa, const float me[3]) {
     memset(&g_chest, 0, sizeof g_chest);
 }
 
+// B3 CHEST_SHUT 落地：判定在 s2a_coop_chest（单测覆盖）；这里找 actor、读旗标、清跳 AI 位、播 Close。
+// 闭箱姿态的长期保持要真机核对（参考的 lid 状态机还没搬过来）。
+static void chest_shut_apply(uint64_t main, uint64_t pa, const float me[3]) {
+    if (!g_chest_rx.until_ns) return;
+    uint64_t now = coop_mono_ns();
+    if (now > g_chest_rx.until_ns) {
+        g_chest_rx.until_ns = 0;
+        LOG("coop 宝箱关闭落地：10 秒内没找到 hash=%u 的箱子，放弃", g_chest_rx.hash);
+        return;
+    }
+    uint64_t a = 0;
+    int self_opening = 0;
+    char flag[64] = "";
+    int opened = 0;
+    if (g_chest_rx.area == g_area_hash) {
+        a = find_actor_hash(main, pa, g_chest_rx.hash);
+        if (a) {
+            snprintf(flag, sizeof flag, "MainField_%.32s_%u", (const char *)(uintptr_t)(a + 0x1c), g_chest_rx.hash);
+            opened = gdt_get_bool_flag(main, flag) == 1;
+            float m[12];
+            if (in_window(a + ACTOR_MTX, sizeof m)) {
+                memcpy(m, (const void *)(uintptr_t)(a + ACTOR_MTX), sizeof m);
+                float dx = m[3] - me[0], dz = m[11] - me[2];
+                self_opening = g_chest.actor == a && g_chest.start_ns && now - g_chest.start_ns < 10000000000ull &&
+                               dx * dx + dz * dz < 16.0f;
+            }
+        }
+    }
+    int r = s2a_coop_chest_shut_decide(g_chest_rx.area, g_area_hash, opened, self_opening, a != 0);
+    if (r == S2A_COOP_CHEST_SKIP_AREA) return;   // 还没走到这个区域，等超时
+    g_chest_rx.until_ns = 0;
+    switch (r) {
+    case S2A_COOP_CHEST_SKIP_NOT_LOADED:
+        LOG("coop 宝箱关闭落地：本机没加载 hash=%u 的箱子，不动", g_chest_rx.hash);
+        break;
+    case S2A_COOP_CHEST_SKIP_OPENED:
+        LOG("coop 宝箱关闭落地：%s 本机已开，保持打开", flag);
+        break;
+    case S2A_COOP_CHEST_SKIP_SELF:
+        LOG("coop 宝箱关闭落地：%s 本机正在开，不动", flag);
+        break;
+    default:
+        enemy_set_ai_off(a, 0);
+        play_anim(main, a, "Close");
+        LOG("coop 宝箱关闭落地：%s 已清跳 AI 位并播关箱动作（闭箱姿态保持待真机核对）", flag);
+        break;
+    }
+}
+
 // W3 掉落落地：收到同区 DROP 用游戏原生创建（create_actor_now）复制一份，DROP_GONE 删除本机副本。
 #define DROP_LAND_MAX 32
-static struct {
-    uint32_t id;
+// 本机原件和远端副本都登记。地址可能被复用，删除前必须再次核对进程编号。
+typedef struct {
+    uint32_t id, proc_id;
     uint64_t actor;
     char name[48];
-    uint32_t base;       // 副本创建时本机背包里同名数量（拾取 → 数量上升即 DROP_GONE）
-    uint8_t reported;    // 已通告过 DROP_GONE
-    uint32_t last_copy_cnt;  // 上一次看到的同名未登记副本（本机自己丢的）数量
-} g_drops[DROP_LAND_MAX];
+    int local;
+    uint8_t pending_reason;
+} tracked_drop;
+static tracked_drop g_drops[DROP_LAND_MAX];
 static int g_drop_n;
 static uint64_t g_drop_tick_ns;
 static uint32_t g_drop_uid;
-static uint32_t drop_copy_hash(uint64_t a);
+static pouch_kind drop_prev[POUCH_KINDS_MAX];
+static int drop_prev_n;
+#define DROP_LOCAL_MAX 64
+static struct {
+    uint64_t actor, seen_ns;
+    uint32_t proc_id, id;
+    char name[48];
+    float pos[3];
+} local_drop[DROP_LOCAL_MAX];
+static int local_drop_n;
 
-// W3 掉落发送（两份来源，参考 drops.inc）：
-//  (1) 本机自己丢出的物品：背包里同名数量减少、世界中出现一个未登记的同名 actor（与 PLAYER_INFO+0x88 手持分开），
-//      且 3 秒内仍在（已落地、不是还在手上）→ 发 DROP{id, area, pos, name}。
-//  (2) 收到的副本被拾取：同名背包数量高于创建时的基线 → 发 DROP_GONE{PICKED} 并删除（同参考 drop_gone_send）。
-// 本机副本 id = 0x80000000 | FNV1a(name, 坐标取整)，与对端 id 不会撞（对端 id 也带高位时由 id 字段校验挡掉）。
-#define DROP_ID_LOCAL 0x80000000u
-#define DROP_LOCAL_MAX 16
-static uint32_t drop_local_id(const char *name, const float pos[3]) {
-    uint32_t h = 2166136261u;
-    for (const char *p = name; p && *p; p++) h = (h ^ (uint8_t)*p) * 16777619u;
-    int32_t q[3] = {(int32_t)lroundf(pos[0] * 10.0f), (int32_t)lroundf(pos[1] * 10.0f), (int32_t)lroundf(pos[2] * 10.0f)};
-    for (int i = 0; i < 3; i++) h = (h ^ (uint32_t)q[i]) * 16777619u;
-    return DROP_ID_LOCAL | (h & 0x7fffffffu);
+static void drop_reset(void) {
+    g_drop_n = local_drop_n = drop_prev_n = 0;
+    g_drop_tick_ns = 0;
+    g_pouch_prev_n = -1;
+    memset(g_sinv_echo, 0, sizeof g_sinv_echo);
+}
+static uint32_t drop_local_id(void) {
+    // 同一地点可以反复丢出同种物品。以会话和递增序号区分每次丢弃。
+    return S2A_COOP_DROP_ID | ((uint32_t)(s2a_coop_net_session() + ++g_drop_uid) & 0x7fffffffu);
+}
+static int drop_alive(const tracked_drop *d) {
+    return proc_alive(d->actor) && ld32(d->actor + PROC_ID) == d->proc_id;
+}
+static void track_drop(uint64_t actor, uint32_t id, const char *name, int local) {
+    tracked_drop *d = &g_drops[g_drop_n++];
+    *d = (tracked_drop){.id = id, .actor = actor, .proc_id = ld32(actor + PROC_ID), .local = local};
+    snprintf(d->name, sizeof d->name, "%.47s", name);
 }
 static uint32_t drop_count_of(const pouch_kind *cur, int cn, const char *name) {
     for (int i = 0; i < cn; i++)
@@ -5761,7 +6268,7 @@ static uint32_t drop_count_of(const pouch_kind *cur, int cn, const char *name) {
 }
 static int drop_registered(uint64_t a) {
     for (int i = 0; i < g_drop_n; i++)
-        if (g_drops[i].actor == a) return 1;
+        if (g_drops[i].actor == a && drop_alive(&g_drops[i])) return 1;
     return 0;
 }
 static void drop_land_event(uint64_t main, const s2a_coop_drop *e) {
@@ -5776,16 +6283,13 @@ static void drop_land_event(uint64_t main, const s2a_coop_drop *e) {
         LOG("coop 掉落落地：游戏拒绝 %s id=%08x pos=(%.1f,%.1f,%.1f)", e->name, e->id, e->pos[0], e->pos[1], e->pos[2]);
         return;
     }
-    g_drops[g_drop_n].id = e->id;
-    g_drops[g_drop_n].actor = a;
-    snprintf(g_drops[g_drop_n].name, sizeof g_drops[g_drop_n].name, "%s", e->name);
-    g_drop_n++;
+    track_drop(a, e->id, e->name, 0);
     LOG("coop 掉落落地：生成 %s id=%08x pos=(%.1f,%.1f,%.1f)", e->name, e->id, e->pos[0], e->pos[1], e->pos[2]);
 }
 static void drop_gone_land_event(uint64_t main, const s2a_coop_drop_gone *e) {
     for (int i = 0; i < g_drop_n; i++) {
         if (g_drops[i].id != e->id) continue;
-        if (main && g_drops[i].actor && proc_alive(g_drops[i].actor)) {
+        if (main && drop_alive(&g_drops[i])) {
             fn2_t del = (fn2_t)(uintptr_t)(main + A_DELETE_ACTOR);
             del(g_drops[i].actor, 0);
         }
@@ -5795,11 +6299,8 @@ static void drop_gone_land_event(uint64_t main, const s2a_coop_drop_gone *e) {
     }
 }
 
-// 副本拾取检测 + 自己丢出的发送（每个共享背包轮询周期一次，250 ms）。
-static void drop_pouch_tick(void) {
-    uint64_t now = coop_mono_ns();
-    if (now - g_drop_tick_ns < 1000000000ull) return;   // 自己丢的：每秒扫一次
-    g_drop_tick_ns = now;
+// 独立于共享背包。比较相邻快照，只有实体消失才判拾取，避免已有同名物品触发误删。
+static void drop_scan(uint64_t now) {
     uint64_t main = g_main_cache, pa = 0;
     if (!main || !in_window(main + BOTW_PINFO_OFF, 8)) return;
     uint64_t pi = ld64(main + BOTW_PINFO_OFF);
@@ -5808,36 +6309,18 @@ static void drop_pouch_tick(void) {
     static pouch_kind cur[POUCH_KINDS_MAX];
     int cn = pouch_read(main, cur, POUCH_KINDS_MAX);
     if (cn < 0) return;
-    // (2) 副本被拾取：背包同名数量高于基线
     for (int i = 0; i < g_drop_n; i++) {
-        if (g_drops[i].reported || !g_drops[i].actor) continue;
-        uint32_t nowc = drop_count_of(cur, cn, g_drops[i].name);
-        if (nowc > g_drops[i].base) {
-            s2a_coop_drop_gone dg;
-            memset(&dg, 0, sizeof dg);
-            dg.id = g_drops[i].id;
-            dg.reason = S2A_COOP_DROP_PICKED;
-            fn2_t del = (fn2_t)(uintptr_t)(main + A_DELETE_ACTOR);
-            if (proc_alive(g_drops[i].actor)) del(g_drops[i].actor, 0);
-            if (coop_w_send_drop_gone(g_drops[i].id, S2A_COOP_DROP_PICKED) > 0)
-                LOG("coop 掉落：本机拾取了 %s 的副本（旗标 id=%08x），已通告并删除副本", g_drops[i].name, g_drops[i].id);
-            else
-                LOG("coop 掉落：本机拾取了 %s 的副本（id=%08x），通告未发出（只删副本）", g_drops[i].name, g_drops[i].id);
-            g_drops[i].reported = 1;
-            g_drops[i] = g_drops[--g_drop_n];
-            i--;
+        tracked_drop *d = &g_drops[i];
+        if (!d->pending_reason) {
+            if (drop_alive(d)) continue;
+            if (drop_count_of(cur, cn, d->name) > drop_count_of(drop_prev, drop_prev_n, d->name))
+                d->pending_reason = S2A_COOP_DROP_PICKED;
+            else if (d->local)
+                d->pending_reason = S2A_COOP_DROP_VANISHED;
         }
+        if (d->pending_reason && !coop_w_send_drop_gone(d->id, d->pending_reason)) continue;
+        g_drops[i--] = g_drops[--g_drop_n];
     }
-    // (1) 自己丢出：扫本机附近（≤ 8 m）未登记的同名掉落 actor，若背包数量比上一轮少、且它已落地 ≥ 2 s → 发 DROP
-    static struct {
-        uint64_t actor;
-        char name[48];
-        float pos[3];
-        uint64_t seen_ns;
-        uint32_t prev_count;
-        uint8_t sent;
-    } local[DROP_LOCAL_MAX];
-    static int local_n;
     uint64_t start = ld64(pa + PROC_UNIT);
     if (!in_window(start, 0x60)) return;
     uint64_t unit_vt = ld64(start), u = start;
@@ -5853,29 +6336,31 @@ static void drop_pouch_tick(void) {
                 const float *m = (const float *)(uintptr_t)(a + ACTOR_MTX);
                 float dx = m[3] - pm[3], dy = m[7] - pm[7], dz = m[11] - pm[11];
                 if (dx * dx + dy * dy + dz * dz < 64.0f) {
-                    int k = -1;
-                    for (int j = 0; j < local_n; j++)
-                        if (local[j].actor == a) {
-                            k = j;
+                    int k = 0;
+                    uint32_t proc_id = ld32(a + PROC_ID);
+                    while (k < local_drop_n && (local_drop[k].actor != a || local_drop[k].proc_id != proc_id)) k++;
+                    if (k == local_drop_n && k < DROP_LOCAL_MAX) {
+                        // 也记录先前已在地上的实体，避免把后来消耗同名物品误判为丢出。
+                        local_drop_n++;
+                        local_drop[k].actor = a;
+                        local_drop[k].proc_id = proc_id;
+                        local_drop[k].seen_ns = now;
+                        local_drop[k].id = 0;
+                        snprintf(local_drop[k].name, sizeof local_drop[k].name, "%.47s", nm);
+                        uint32_t count = drop_count_of(cur, cn, local_drop[k].name);
+                        for (int j = 0; j < drop_prev_n; j++) {
+                            if (strcmp(drop_prev[j].name, local_drop[k].name) || drop_prev[j].count <= (int32_t)count) continue;
+                            drop_prev[j].count--;
+                            local_drop[k].id = drop_local_id();
                             break;
                         }
-                    if (k < 0) {
-                        if (local_n >= DROP_LOCAL_MAX) {
-                            k = 0;
-                            for (int j = 1; j < local_n; j++)
-                                if (local[j].seen_ns < local[k].seen_ns) k = j;
-                            local[k].sent = 0;
-                        } else {
-                            k = local_n++;
-                        }
-                        local[k].actor = a;
-                        snprintf(local[k].name, sizeof local[k].name, "%.47s", nm);
-                        local[k].seen_ns = now;
-                        local[k].prev_count = drop_count_of(cur, cn, local[k].name);
-                        local[k].sent = 0;
                     }
-                    local[k].pos[0] = m[3], local[k].pos[1] = m[7], local[k].pos[2] = m[11];
-                    seen[k] = 1;
+                    if (k < local_drop_n) {
+                        local_drop[k].pos[0] = m[3];
+                        local_drop[k].pos[1] = m[7];
+                        local_drop[k].pos[2] = m[11];
+                        seen[k] = 1;
+                    }
                 }
             }
         }
@@ -5883,31 +6368,29 @@ static void drop_pouch_tick(void) {
         u = next - UNIT_NODE;
         if (u == start) break;
     }
-    for (int k = 0; k < local_n; k++) {
-        if (!seen[k] || !proc_alive(local[k].actor)) {
-            local[k] = local[--local_n];
-            k--;
-            continue;
+    memcpy(drop_prev, cur, sizeof cur[0] * (size_t)cn);
+    drop_prev_n = cn;
+    for (int k = local_drop_n - 1; k >= 0; k--) {
+        if (seen[k]) {
+            if (!local_drop[k].id) continue;
+            if (now - local_drop[k].seen_ns < 2000000000ull || g_drop_n == DROP_LAND_MAX) continue;
+            s2a_coop_drop d = {.id = local_drop[k].id, .area = g_area_hash, .life = -1};
+            memcpy(d.pos, local_drop[k].pos, sizeof d.pos);
+            d.rot[3] = 1.0f;
+            snprintf(d.name, sizeof d.name, "%s", local_drop[k].name);
+            if (!coop_w_send_drop(&d)) continue;
+            track_drop(local_drop[k].actor, d.id, d.name, 1);
+            LOG("coop 掉落发送：%s id=%08x", d.name, d.id);
         }
-        if (local[k].sent) continue;
-        if (now - local[k].seen_ns < 2000000000ull) continue;   // 刚出现：可能还在手上/飞行
-        uint32_t nowc = drop_count_of(cur, cn, local[k].name);
-        if (nowc >= local[k].prev_count) {
-            local[k].prev_count = nowc;   // 没减少：不是从背包丢出来的
-            continue;
-        }
-        s2a_coop_drop d;
-        memset(&d, 0, sizeof d);
-        d.id = drop_local_id(local[k].name, local[k].pos);
-        d.area = g_area_hash;
-        memcpy(d.pos, local[k].pos, sizeof d.pos);
-        d.rot[3] = 1.0f;
-        d.life = -1;
-        snprintf(d.name, sizeof d.name, "%s", local[k].name);
-        if (coop_w_send_drop(&d) > 0)
-            LOG("coop 掉落发送：%s id=%08x pos=(%.1f,%.1f,%.1f)", d.name, d.id, d.pos[0], d.pos[1], d.pos[2]);
-        local[k].sent = 1;
+        local_drop[k] = local_drop[--local_drop_n];
     }
+}
+
+static void drop_pouch_tick(void) {
+    uint64_t now = coop_mono_ns();
+    if (now - g_drop_tick_ns < 1000000000ull) return;
+    g_drop_tick_ns = now;
+    drop_scan(now);
 }
 
 // W3 树木砍倒（TREE）：扫描 LumberjackTree AI，倒伏位 0→1 发送 EvTree{hash,area,dir,instant}；
@@ -6110,7 +6593,7 @@ static void tree_tick(uint64_t main, uint64_t pa) {
 // W6 过场落地：以本机玩家为 actor 启动对端同一过场（参考 story.inc event_start_args）。meta 与请求排在 g_p2_mem 参数页
 // 0x600 起（不跨帧保留）；事件管理器不可用 / 本机在事件中时 call 回 0。真机未验。
 #define STORY_MEM_OFF 0x600ull
-static int story_native_start(uint64_t main, const char *flow, const char *entry) {
+static int story_native_start(uint64_t main, uint8_t from, const char *flow, const char *entry) {
     if (!main || !flow || !*flow || !entry || !*entry || !g_p2_mem) return 0;
     uint64_t mgr = in_window(main + A_EVENT_MGR, 8) ? ld64(main + A_EVENT_MGR) : 0;
     if (!in_window(mgr, 0x1d2c0)) return 0;
@@ -6123,6 +6606,13 @@ static int story_native_start(uint64_t main, const char *flow, const char *entry
     s2a_coop_story_start_req r;
     memset(&r, 0, sizeof r);
     memcpy(r.actor_mtx, (const void *)(uintptr_t)(pa + ACTOR_MTX), 0x30);
+    {   // 对端的起始矩阵优先（同名、10 秒内、有限）：镜头的取景要两边一致
+        float use[12];
+        if (s2a_coop_story_matrix(flow, g_story_req[from].flow, g_story_req[from].m, g_story_req[from].at_ns, coop_mono_ns(), use)) {
+            memcpy(r.actor_mtx, use, sizeof r.actor_mtx);
+            LOG("coop 过场落地：%s 用对端起始矩阵 (%.2f, %.2f, %.2f)", flow, use[3], use[7], use[11]);
+        }
+    }
     r.safestring_vt = svt;
     r.flow = flow;
     r.entry = entry;
@@ -6142,7 +6632,6 @@ static int story_native_start(uint64_t main, const char *flow, const char *entry
 }
 
 static void story_tick(uint64_t main, uint64_t pa, const float me[3]) {
-    (void)pa;
     if (!coop_feature_on(COOP_F_WORLD) || !main || !in_window(main + A_EVENT_MGR, 8)) return;
     uint64_t mgr = ld64(main + A_EVENT_MGR);
     uint64_t ev = (mgr && in_window(mgr + 0x1d2b8, 8)) ? ld64(mgr + 0x1d2b8) : 0;
@@ -6160,6 +6649,12 @@ static void story_tick(uint64_t main, uint64_t pa, const float me[3]) {
     if (!cutscene) return;
     uint64_t now = coop_mono_ns();
     if (now < g_story_rx_echo_ns) return;   // 刚由对端事件启动的过场不回发
+    if (s2a_coop_pvp_host_rules(s2a_coop_net_host_revive_hi()).story_off) return;
+    if (pa && in_window(pa + ACTOR_MTX, 12 * sizeof(float))) {
+        float m[12];
+        memcpy(m, (const void *)(uintptr_t)(pa + ACTOR_MTX), sizeof m);
+        coop_w_send_story_req(flow, m);   // B4：先给起始矩阵，对端起同一段时站位/镜头才对得上
+    }
     coop_w_send_story(flow, entry, me, g_area_hash);
     LOG("coop 过场发送：%s / %s", flow, entry);
 }
@@ -6173,6 +6668,12 @@ void coop_w_send_switch_hit(uint32_t hash, uint32_t area, int on) {
 }
 void coop_w_send_story(const char *flow, const char *entry, const float pos[3], uint32_t area) {
     s2a_coop_w_send_story(&g_w_sender, w_send_to_net, flow, entry, pos, area);
+}
+void coop_w_send_story_req(const char *flow, const float m[12]) {
+    s2a_coop_w_send_story_req(&g_w_sender, w_send_to_net, flow, m);
+}
+void coop_w_send_story_ack(const char *flow, const char *entry, int started) {
+    s2a_coop_w_send_story_ack(&g_w_sender, w_send_to_net, flow, entry, started);
 }
 int coop_w_send_chest_shut(uint32_t hash, uint32_t area, const float pos[3], uint32_t flags) {
     return s2a_coop_w_send_chest_shut(&g_w_sender, w_send_to_net, hash, area, pos, flags);
@@ -6201,8 +6702,7 @@ void coop_w_send_sharedinv(const s2a_coop_sharedinv *e) {
 }
 
 static int g_botw_installed;
-static s2a_coop_duel_entry g_duel;
-static int g_duel_on;
+/* g_duel / g_duel_on 定义在文件开头（C2 的挥剑上报要用） */
 
 // 进入条件：配置 duel=1。peer 为空 → 房主（RXD1 本地 47001，等访客 HELLO）；
 // peer=ip[:port] → 访客（默认端口 47001）。独立 UDP 会话，不碰 SW129 47000 房间。
@@ -6210,9 +6710,10 @@ static void botw_duel_tick(void);
 static void botw_duel_open(const s2a_coop_config *cfg) {
     if (!cfg || !cfg->duel) return;
     uint32_t ip = 0;
-    int port = S2A_DUEL_UDP_PORT;
+    int port = 0;   // 房主尚无对端，只绑定本地决斗端口
     int role = S2A_DUEL_ENTRY_HOST;
     if (cfg->peer[0]) {
+        port = S2A_DUEL_UDP_PORT;
         char host[64] = "";
         const char *colon = strchr(cfg->peer, ':');
         size_t n = colon ? (size_t)(colon - cfg->peer) : strlen(cfg->peer);
@@ -6223,19 +6724,53 @@ static void botw_duel_open(const s2a_coop_config *cfg) {
         if (inet_pton(AF_INET, host, &ip) != 1) return;
         role = S2A_DUEL_ENTRY_GUEST;
     }
-    uint64_t gen = (uint64_t)coop_mono_ns() ^ 0x5a2a0000ull;
-    uint32_t mid = (uint32_t)(coop_mono_ns() >> 20) ^ 0x1234u;
-    if (s2a_coop_duel_entry_open(&g_duel, role, ip, (uint16_t)port, S2A_DUEL_UDP_PORT, gen ? gen : 1, mid, 1)) {
+    // C1 编号由房主生成、在 HELLO 里广播；访客传 0，等房主那一条对齐（不再各自用本机时钟生成）。
+    uint64_t gen = 0;
+    uint32_t mid = 0;
+    if (role == S2A_DUEL_ENTRY_HOST) {
+        gen = (uint64_t)coop_mono_ns() ^ 0x5a2a0000ull;
+        mid = (uint32_t)(coop_mono_ns() >> 20) ^ 0x1234u;
+        if (!gen) gen = 1;
+        if (!mid) mid = 1;
+    }
+    if (s2a_coop_duel_entry_open(&g_duel, role, ip, (uint16_t)port, S2A_DUEL_UDP_PORT, gen, mid, 1)) {
         g_duel_on = 1;
-        LOG("coop 决斗：已按 duel=1 起独立 RXD1 会话（%s，本地端口 %u；不碰 SW129）",
+        LOG("coop 决斗：已按 duel=1 起独立 RXD1 会话（%s，本地端口 %u；房规与编号由房主定，角色姿态仍由合作通道提供）",
             role == S2A_DUEL_ENTRY_HOST ? "房主" : "访客", (unsigned)g_duel.local_port);
     } else {
         LOG("coop 决斗：按 duel=1 起会话失败（端口/地址）");
     }
 }
+// C3 决斗界面：每帧取一次状态模型，阶段/比分/生命变化时落一行日志；结束只播一次结算。
+// 游戏内绘制（overlay）没有通路，这里先把界面模型的文本落到日志，供真机核对。
+static void duel_ui_tick(void) {
+    if (!g_duel_on) return;
+    uint64_t now_ms = coop_mono_ns() / 1000000ull;
+    const s2a_coop_duel_ui_state *u = s2a_coop_duel_entry_ui(&g_duel, now_ms);
+    if (!u) return;
+    static int last_phase = -1, last_score[2], last_hp[2], settled;
+    if (u->phase != last_phase || u->score[0] != last_score[0] || u->score[1] != last_score[1] ||
+        u->hp[0] != last_hp[0] || u->hp[1] != last_hp[1]) {
+        LOG("coop 决斗界面：阶段=%d 比分=%d:%d 生命=%d/%d 第 %d/%d 局 剩余 %.1f s 结果=%d", u->phase, u->score[0],
+            u->score[1], u->hp[0], u->hp[1], u->round_no, u->max_rounds, u->remain_ms / 1000.0, u->result);
+        last_phase = u->phase;
+        last_score[0] = u->score[0], last_score[1] = u->score[1];
+        last_hp[0] = u->hp[0], last_hp[1] = u->hp[1];
+    }
+    if (u->phase == 6 && !settled) {
+        settled = 1;
+        char buf[256];
+        s2a_coop_duel_ui_format(u, buf, sizeof buf);
+        LOG("coop 决斗结算：%s（主 %d : %d 客）%s", u->result == 1 ? "主胜" : u->result == 2 ? "客胜" :
+            u->result == 3 ? "平" : "未定", u->score[0], u->score[1],
+            u->aborted_reason ? "（中止）" : "");
+    }
+}
+
 static void botw_duel_tick(void) {
     if (!g_duel_on) return;
     s2a_coop_duel_entry_tick(&g_duel, coop_mono_ns() / 1000000ull);
+    duel_ui_tick();
 }
 
 static int botw_match(const char *build_id, const char *program_id, const char *version) {
@@ -6524,6 +7059,8 @@ static void botw_uninstall(void) {
         s2a_coop_duel_entry_close(&g_duel);
         g_duel_on = 0;
     }
+    drop_reset();
+    g_players_max = 1;
     g_botw_installed = 0;
     g_ctx.main = 0;   // 跳板再被调用也立即返回（页面保持映射，等补丁撤销）
     s2a_coop_net_stop();
