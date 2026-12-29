@@ -389,14 +389,41 @@ def read_coop_ini(path):
 SESSION_CONFIG = "session-coop.ini"
 MOD_DIR = "coop-mod"   # 合作联机 Mod 共享库随本局世界放这里（宿主的 mod 发现会扫世界根）
 
+# 与 runtime/src/s2a_coop_config.c 的 (缺省, 上限) 对齐，所有下限均为 0。
+ROOM_RULES = {
+    "pvp": (1, 1), "world": (1, 1), "story": (1, 1), "liveworld": (0, 1), "lwhits": (1, 1),
+    "revive": (0, 3), "respawn": (0, 2), "enemy_hp": (0, 400),
+    "prog": (0, 1), "inv": (0, 1), "rupees": (0, 1), "hostsave": (0, 1),
+}
+RULE_DEFAULTS = {key: spec[0] for key, spec in ROOM_RULES.items()}
+
+
+def room_rules(cfg):
+    """启动器按 rules 传，直接调用可传同名顶层字段。只输出明确提供的整数键。"""
+    rules = cfg.get("rules", {})
+    if not isinstance(rules, dict) or rules.keys() - ROOM_RULES.keys() or rules.keys() & cfg.keys():
+        raise CoopSaveError("联机房规格式不对。")
+    out = {}
+    for key, (_, limit) in ROOM_RULES.items():
+        if key not in rules and key not in cfg:
+            continue
+        value = rules.get(key, cfg.get(key))
+        if type(value) is not int or not 0 <= value <= limit:
+            raise CoopSaveError(f"联机房规 {key} 应为 0 到 {limit} 之间的整数。")
+        out[key] = value
+    return out
+
 
 def write_session_config(world, cfg):
     """把本次启动固定的联机配置写到世界根（不放进 generation，不进 manifest 备份）。
     运行时通过 S2A_COOP_CONFIG 只读这一份，避免起局后全局 coop.ini 被改。权限 0600。"""
     world = Path(world)
     lines = ["enabled=1"]
+    if not isinstance(cfg.get("duel", False), bool):
+        raise CoopSaveError("决斗开关格式不对。")
     if cfg.get("duel"):
         lines.append("duel=1")
+    lines.extend(f"{key}={value}" for key, value in room_rules(cfg).items())
     for k in ("peer", "code", "name"):
         v = str(cfg.get(k, "") or "")
         if "\n" in v or "\r" in v:

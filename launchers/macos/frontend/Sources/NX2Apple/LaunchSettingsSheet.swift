@@ -69,6 +69,9 @@ struct LaunchPlugin: Identifiable, Equatable {
     var legacyHandled: Bool
     var legacyPeerMasked: String
     var legacyNameMasked: String
+    var enabled = false                 // 玩家已存下的联机配置是否启用（关着 = 下次启动走单机）
+    var duel = false                    // 独立决斗会话（RXD1 47001 端口，与合作通道分开；双方都要开）
+    var rules: [String: Int] = [:]      // 房规（房主生效；键与 s2a_coop_config.c 一致）
 
     var id: String { pluginID }
 
@@ -106,6 +109,11 @@ struct LaunchPlugin: Identifiable, Equatable {
         legacyHandled = legacy["handled"] as? Bool ?? false
         legacyPeerMasked = legacy["peerMasked"] as? String ?? ""
         legacyNameMasked = legacy["nameMasked"] as? String ?? ""
+        enabled = cfg["enabled"] as? Bool ?? false
+        duel = cfg["duel"] as? Bool ?? false
+        rules = (cfg["rules"] as? [String: Any] ?? [:]).reduce(into: [:]) { out, item in
+            if let v = item.value as? Int { out[item.key] = v }
+        }
     }
 
     static func list(_ raw: Any?) -> [LaunchPlugin] {
@@ -264,6 +272,11 @@ struct LaunchSettingsSheet: View {
     @State private var coopNote = ""
     @State private var coopTouched = false
     @State private var coopRole = "join"
+    @State private var coopDuel = false
+    @State private var coopRules: [String: Bool] = [:]   // pvp / story / world / liveworld / lwhits 这几项 0/1 的开关
+    @State private var coopRulesExtra: [String: Int] = [:]   // 多档位（复活模式、复活点、敌人生命加成）
+    @State private var coopSavedCode = false             // 已存房间码时输入框留空表示沿用，不显示明文
+    @State private var coopDismissArmed = false          // 「完成」失败时留在页面上，见 done()
     @State private var entranceHas = false          // 入口补丁在不在包里（community 结果的 entrance 字段）
     @State private var entranceEnabled = false      // 入口补丁开没开（这款的补丁选择）
     @State private var entranceID = ""
@@ -619,16 +632,67 @@ struct LaunchSettingsSheet: View {
     // MARK: - 按款联机插件（U1/U2）
 
     private func syncCoop(_ p: LaunchPlugin, force: Bool = false) {
-        coopArmed = p.configured   // 「启用联机配置」= 这款已经有常驻配置（不打勾也能先填，点完成时一并存下）
+        coopArmed = p.configured && p.enabled   // 「启用联机配置」= 有常驻配置且没被关掉；关掉后仍保留配置供再次打开
+        coopDuel = p.duel
+        coopRules = Self.boolRuleKeys.reduce(into: [:]) { out, key in out[key] = (p.rules[key] ?? Self.ruleDefaults[key] ?? 0) == 1 }
+        coopRulesExtra = ["revive": p.rules["revive"] ?? 0, "respawn": p.rules["respawn"] ?? 0,
+                          "enemy_hp": p.rules["enemy_hp"] ?? 0]
         coopRemember = p.remembered
         // 没填过角色就按有没有对端地址猜：有 = 加入房间，没有 = 创建房间
         let savedRole = p.role == "host" || p.role == "join" ? p.role : (p.peer.isEmpty ? "host" : "join")
         if coopRole != savedRole && !coopTouched { coopRole = savedRole }
+        coopSavedCode = p.hasCode
         if force || !coopTouched {
             coopPeer = p.peer
             coopName = p.name
             coopTouched = false
         }
+    }
+
+    /// 房规键与 runtime/src/s2a_coop_config.c 的缺省值一致：0/1 的开关走 Toggle，其余三档走 Picker。
+    static let boolRuleKeys = ["pvp", "story", "world", "liveworld", "lwhits", "prog", "inv", "rupees", "hostsave"]
+    static let ruleDefaults: [String: Int] = ["pvp": 1, "story": 1, "world": 1, "liveworld": 0, "lwhits": 1,
+                                              "revive": 0, "respawn": 0, "enemy_hp": 0,
+                                              "prog": 0, "inv": 0, "rupees": 0, "hostsave": 0]
+
+    /// 房规行的中文兜底（英文等界面走 Localizable / l10n，缺译文时落到这里）。
+    static func ruleLabel(_ key: String) -> String {
+        switch key {
+        case "pvp": return "玩家之间可以互相伤害"
+        case "story": return "共享剧情"
+        case "world": return "同步世界（机关、敌人、掉落）"
+        case "liveworld": return "菜单里的世界照常运行"
+        case "lwhits": return "在菜单里也会被队友打"
+        case "prog": return "共享进度"
+        case "inv": return "共享背包"
+        case "rupees": return "共享卢比"
+        case "hostsave": return "存档以房主为准"
+        default: return key
+        }
+    }
+
+    static func ruleDetail(_ key: String) -> String {
+        switch key {
+        case "world": return "关掉后机关、敌人和掉落不再互相同步"
+        case "liveworld", "lwhits": return "只在共享世界中生效"
+        case "prog", "inv", "rupees", "hostsave": return "默认关；开后多人共用同一份，请先备份存档"
+        default: return ""
+        }
+    }
+
+    static func reviveDetail(_ mode: Int) -> String {
+        switch mode {
+        case 1, 3: return "倒计时内等队友来救；救援输入还没接，目前只会通告"
+        case 2: return "一人倒下，全队一起结束"
+        default: return "和单机一样，倒下即结束"
+        }
+    }
+
+    /// 交给作业层的房规：开关项折回 0/1，多档位原值。房间码留空且已存过时传空串，作业层按「沿用已存」处理。
+    private func coopRulesPayload() -> [String: Int] {
+        var out = Self.boolRuleKeys.reduce(into: [:]) { dict, key in dict[key] = (coopRules[key] ?? false) ? 1 : 0 }
+        for (key, value) in coopRulesExtra { out[key] = value }
+        return out
     }
 
     /// 塞尔达专用下面的说明：不能用时先说为什么（作业层的原句），再写配置存到哪里
@@ -733,6 +797,8 @@ struct LaunchSettingsSheet: View {
                                       "code": coopCode, "name": coopName.trimmingCharacters(in: .whitespacesAndNewlines)]
         if coopRole == "host" { payload["peer"] = "" }
         payload["enabled"] = enabled ?? coopArmed
+        payload["duel"] = coopDuel
+        payload["rules"] = coopRulesPayload()
         return payload
     }
 
@@ -750,18 +816,22 @@ struct LaunchSettingsSheet: View {
                 if let e = result["entrance"] { applyEntrance(e) }
                 coopNote = ""
                 coopCode = ""
+                coopDismissArmed = true
             } catch {
                 coopNote = (error as? JobClientError)?.message ?? error.localizedDescription
-                if let p = plugins.first { coopArmed = p.armed }
+                coopDismissArmed = false
+                if let p = plugins.first { coopArmed = p.configured && p.enabled }
             }
             then?()
         }
     }
 
-    /// 点「完成」：塞尔达专用时先把联机配置存好再关页（失败就留在页面上，不静默吞掉）
+    /// 点「完成」：塞尔达专用时先把联机配置存好再关页。保存失败时留在页面上（作业层原句在 coopNote 里），
+    ///   不能一边报错一边关页——玩家会以为已经存上了。
     private func done() {
         if (value("ldnMode") as? String) == "zelda", coopPlugin != nil {
-            persistCoop(then: { dismiss() })
+            coopDismissArmed = false
+            persistCoop(then: { if coopDismissArmed { dismiss() } })
         } else {
             dismiss()
         }
@@ -815,7 +885,8 @@ struct LaunchSettingsSheet: View {
         }
         CardDivider()
         CardRow(t("settings.coop.code", fallback: "房间码"), stacked: true) {
-            SecureField(t("settings.coop.code", fallback: "房间码"), text: Binding(get: { coopCode }, set: { coopCode = $0; coopTouched = true }))
+            SecureField(coopSavedCode && coopCode.isEmpty ? t("settings.coop.code.kept", fallback: "已保存，留空表示沿用") : t("settings.coop.code", fallback: "房间码"),
+                        text: Binding(get: { coopCode }, set: { coopCode = $0; coopTouched = true }))
                 .textFieldStyle(.roundedBorder).frame(width: 220)
                 .accessibilityLabel(t("settings.coop.code", fallback: "房间码")).accessibilityIdentifier("launch.coop." + plugin.pluginID + ".code")
                 .onSubmit {
@@ -823,6 +894,40 @@ struct LaunchSettingsSheet: View {
                     saveCoop(arm: true)
                 }
                 .disabled(held || !plugin.available)
+        }
+        CardDivider()
+        // 房规只对开房一方生效（加入房间时以房主声明为准）；这里照玩家选择存下，起局时由启动器写进本局配置。
+        CardRow(t("settings.coop.duel", fallback: "独立决斗"), detail: t("settings.coop.duel.detail", fallback: "两边都打开才会开始决斗（走单独的 47001 端口）。实验功能：只记录比分，游戏里还没有决斗界面")) {
+            Toggle("", isOn: Binding(get: { coopDuel }, set: { coopDuel = $0; coopTouched = true }))
+                .toggleStyle(LauncherSwitchStyle()).labelsHidden()
+                .accessibilityLabel(t("settings.coop.duel", fallback: "独立决斗")).accessibilityIdentifier("launch.coop." + plugin.pluginID + ".duel")
+                .disabled(held || !plugin.available)
+        }
+        if coopRole == "host" {
+            ForEach(Self.boolRuleKeys, id: \.self) { key in
+                CardDivider()
+                CardRow(t("settings.coop.rule." + key, fallback: Self.ruleLabel(key)), detail: Self.ruleDetail(key)) {
+                    Toggle("", isOn: Binding(get: { coopRules[key] ?? false }, set: { coopRules[key] = $0; coopTouched = true }))
+                        .toggleStyle(LauncherSwitchStyle()).labelsHidden()
+                        .accessibilityLabel(t("settings.coop.rule." + key, fallback: Self.ruleLabel(key)))
+                        .accessibilityIdentifier("launch.coop." + plugin.pluginID + ".rule." + key)
+                        .disabled(held || !plugin.available)
+                }
+            }
+            CardDivider()
+            CardRow(t("settings.coop.rule.revive", fallback: "倒地处理"), detail: Self.reviveDetail(coopRulesExtra["revive"] ?? 0)) {
+                Picker("", selection: Binding(get: { coopRulesExtra["revive"] ?? 0 }, set: { coopRulesExtra["revive"] = $0; coopTouched = true })) {
+                    Text(t("settings.coop.rule.revive.0", fallback: "正常 Game Over")).tag(0)
+                    Text(t("settings.coop.rule.revive.1", fallback: "限时等队友救")).tag(1)
+                    Text(t("settings.coop.rule.revive.2", fallback: "一起倒下")).tag(2)
+                    Text(t("settings.coop.rule.revive.3", fallback: "限时救援，失败一起倒下")).tag(3)
+                }.labelsHidden().accessibilityIdentifier("launch.coop." + plugin.pluginID + ".rule.revive").disabled(held || !plugin.available)
+            }
+            CardDivider()
+            CardRow(t("settings.coop.rule.enemy_hp", fallback: "敌人生命加成"), detail: t("settings.coop.rule.enemy_hp.detail", fallback: "每多一位玩家，敌人生命的加成百分比；0 = 不加")) {
+                Stepper("\(coopRulesExtra["enemy_hp"] ?? 0)%", value: Binding(get: { coopRulesExtra["enemy_hp"] ?? 0 }, set: { coopRulesExtra["enemy_hp"] = max(0, min(400, $0)); coopTouched = true }), in: 0...400, step: 50)
+                    .frame(width: 120).accessibilityIdentifier("launch.coop." + plugin.pluginID + ".rule.enemy_hp").disabled(held || !plugin.available)
+            }
         }
         CardDivider()
         CardRow(t("settings.coop.name", fallback: "昵称"), stacked: true) {

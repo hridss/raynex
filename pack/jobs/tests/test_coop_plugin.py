@@ -398,6 +398,99 @@ class PersistentConfigTests(unittest.TestCase):
         self.assertIsNone(build.coop_launch_session(self.c, self.game, env), "关掉后回普通启动")
 
 
+class RoomRulesTests(unittest.TestCase):
+    # 按 s2a_coop_config_parse 的缺省与整数范围独立写期望。测试每个开关的非缺省值。
+    defaults = dict(pvp=1, world=1, story=1, liveworld=0, lwhits=1, revive=0, respawn=0,
+                    enemy_hp=0, prog=0, inv=0, rupees=0, hostsave=0)
+    custom = dict(pvp=0, world=0, story=0, liveworld=1, lwhits=0, revive=3, respawn=2,
+                  enemy_hp=400, prog=1, inv=1, rupees=1, hostsave=1)
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory(prefix="coop rules ")
+        self.addCleanup(tmp.cleanup)
+        self.game = game_doc()
+        self.c = make_ctx(Path(tmp.name), self.game)
+        layout.game_dir(self.c, GID)
+
+    def launch(self):
+        import build
+        env = {}
+        self.assertIsNotNone(build.coop_launch_session(self.c, self.game, env))
+        try:
+            return dict(line.split("=", 1) for line in Path(env["S2A_COOP_CONFIG"]).read_text().splitlines())
+        finally:
+            build.coop_cleanup(env)
+
+    def test_saved_rules_from_community_to_session(self):
+        import community
+        self.c.r["coop"] = dict(role="host", code="private-123", name="N", duel=True, rules=self.custom)
+        saved = community.coop_configure(self.c)
+        for response in (saved, community.listing(self.c)):
+            self.assertNotIn("private-123", json.dumps(response))
+            cfg = response["plugins"][0]["config"]
+            self.assertTrue(cfg["enabled"] and cfg["configured"] and cfg["hasCode"] and cfg["duel"])
+            self.assertEqual(cfg["rules"], self.custom)
+        for _ in range(2):
+            ini = self.launch()
+            self.assertEqual(ini["duel"], "1")
+            self.assertEqual({k: int(ini[k]) for k in self.custom}, self.custom)
+
+    def test_empty_code_reuse_and_role_switch(self):
+        user = "default"
+        st = cp.configure(self.c, self.game, user, dict(role="join", code="", enabled=False))
+        self.assertFalse(st["enabled"] or st["hasCode"])
+        cp.configure(self.c, self.game, user, dict(role="host", code="secret", rules=self.custom, duel=True))
+        st = cp.configure(self.c, self.game, user, dict(role="host", code="", enabled=False))
+        self.assertTrue(st["configured"] and st["hasCode"])
+        self.assertFalse(st["enabled"])
+        self.assertIsNone(cp.session_config(self.c, self.game, user))
+        with self.assertRaises(Failure):
+            cp.configure(self.c, self.game, "other", dict(role="host", code=""))
+        cp.configure(self.c, self.game, user, dict(role="join", peer="127.0.0.1:47000", code="", enabled=True))
+        ini = self.launch()
+        self.assertEqual((ini["duel"], ini["code"], ini["peer"]), ("1", "secret", "127.0.0.1:47000"))
+        self.assertFalse(self.custom.keys() & ini.keys(), "访客不能套用自己开房时的禁友伤和世界开关")
+        cp.configure(self.c, self.game, user, dict(role="host", code="", rules={"world": 1}, duel=False))
+        ini = self.launch()
+        self.assertEqual((ini["peer"], ini["world"], ini["inv"], ini["pvp"]), ("", "1", "1", "0"))
+        self.assertNotIn("duel", ini)
+
+    def test_legacy_persistent_defaults_and_redaction(self):
+        path = layout.path(self.c, GID, cp.MAC_CONFIG_FILE, create=True)
+        path.write_text(json.dumps(dict(schema=1, userId="default", code="private-123", role="host")))
+        cfg = cp.describe(self.c, self.game)["config"]
+        self.assertNotIn("private-123", json.dumps(cfg))
+        self.assertTrue(cfg["enabled"] and cfg["hasCode"])
+        self.assertFalse(cfg["duel"])
+        self.assertEqual(cfg["rules"], self.defaults)
+        self.assertFalse(cp.status(self.c, GID, "other")["hasCode"])
+        cp.configure(self.c, self.game, "other", dict(role="host", code="other-secret", duel=True))
+        self.assertNotIn("other-secret", json.dumps(cp.describe(self.c, self.game)))
+        cp.configure(self.c, self.game, "default", dict(role="host", code="", rules={"pvp": 0}))
+        self.assertEqual(self.launch()["code"], "private-123")
+        self.assertEqual(cp.session_config(self.c, self.game, "other")["code"], "other-secret")
+
+    def test_one_shot_rules_and_duel(self):
+        st = cp.handle_save(self.c, self.game, dict(arm=True, role="host", code="abc", rules=self.custom, duel=True))
+        self.assertTrue(st["armed"] and st["duel"])
+        self.assertEqual(st["rules"], self.custom)
+        ini = self.launch()
+        self.assertEqual(ini["duel"], "1")
+        self.assertEqual({k: int(ini[k]) for k in self.custom}, self.custom)
+        self.assertIsNone(cp.session_config(self.c, self.game, "default"))
+
+    def test_invalid_options_do_not_replace_existing_config(self):
+        cp.configure(self.c, self.game, "default", dict(role="host", code="kept"))
+        bad = [{"duel": "0"}, {"enabled": "0"}, {"rules": None}, {"rules": []}]
+        bad.extend({"rules": {k: v}} for k, v in (("inv", "1"), ("world", 2), ("story", -1), ("revive", 4),
+                                                   ("respawn", 3), ("enemy_hp", 401), ("enemy_hp", 1.2),
+                                                   ("revive", True), ("other", 1)))
+        for extra in bad:
+            with self.subTest(options=extra), self.assertRaises(Failure):
+                cp.configure(self.c, self.game, "default", dict(role="host", code="changed", **extra))
+        self.assertEqual(self.launch()["code"], "kept")
+
+
 class LaunchWiringTests(unittest.TestCase):
     """起局：存下的常驻配置一定被用（不因版本记录缺失而跳过），联机 Mod 复制进本局世界并给宿主 S2A_MOD_PATH。"""
 
@@ -474,6 +567,8 @@ class EntrancePatchTests(unittest.TestCase):
         env = {}
         self.assertIsNone(build.coop_launch_session(c, game, env))
         self.assertNotIn("S2A_MOD_PATH", env)
+        c.r = {"gameId": GID, "coop": {"role": "host", "code": "abc", "name": "N2", "enabled": True}}
+        self.assertIs(community.coop_configure(c)["entrance"]["enabled"], False, "编辑配置不覆盖明确关闭的入口")
         c.r = {"gameId": GID, "coop": {"role": "host", "code": "abc", "name": "N", "enabled": True}, "entrance": True}
         out = community.coop_configure(c)
         self.assertIs(out["entrance"]["enabled"], True)

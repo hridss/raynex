@@ -175,5 +175,22 @@ class CoopSaveTests(unittest.TestCase):
         self.assertFalse(path.exists())
         self.assertTrue(cs.clear_session_config(path))   # 已删再删不报错
 
+    def test_flat_room_rules_and_invalid_values(self):
+        cfg = dict(enabled=True, duel=True, peer="127.0.0.1", code="synthetic", name="test", pvp=0, story=0,
+                   world=1, inv=1, liveworld=1, lwhits=0, revive=2, enemy_hp=2, rupees=1, hostsave=1, prog=1)
+        path = cs.write_session_config(self.root, cfg)
+        before = path.read_text()
+        self.assertEqual(dict(line.split("=", 1) for line in before.splitlines()),
+                         {k: "1" if v is True else str(v) for k, v in cfg.items()})
+        for bad in ({"rules": {"world": "1\npvp=1"}}, {"rules": {"extra": 1}}, {"revive": 4}):
+            with self.subTest(cfg=bad), self.assertRaises(cs.CoopSaveError):
+                cs.write_session_config(self.root, bad)
+        self.assertEqual(path.read_text(), before)
+
+    def test_no_rules_keeps_ini_unchanged(self):
+        """没传房规的旧调用：本局配置只写老字段，不替玩家补 pvp/world 等任何规则。"""
+        path = cs.write_session_config(self.root, {"peer": "1.2.3.4:47000", "code": "abc", "name": "N"})
+        self.assertEqual(path.read_text(), "enabled=1\npeer=1.2.3.4:47000\ncode=abc\nname=N\n")
+
 if __name__ == "__main__":
     unittest.main()

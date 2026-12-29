@@ -33,6 +33,25 @@ final class CoopPluginTests: XCTestCase {
         XCTAssertTrue(p.legacyAvailable)
         XCTAssertEqual(p.legacyPeerMasked, "192.168.1.*:47000")
         XCTAssertEqual(p.legacyNameMasked, "N***")
+        XCTAssertFalse(p.duel, "没给决斗开关时按关渲染")
+        XCTAssertTrue(p.rules.isEmpty, "没给房规时界面用本地缺省")
+    }
+
+    /// 房规与决斗开关随描述符进入设置页：作业层返回的键原样读到，不做猜测。
+    func testParsesRulesAndDuel() throws {
+        let raw: [String: Any] = [
+            "pluginID": "s2a.coop.botw", "available": true, "actions": ["join", "host"],
+            "config": ["configured": true, "enabled": false, "hasCode": true, "duel": true,
+                       "rules": ["pvp": 0, "world": 1, "revive": 2, "enemy_hp": 150]],
+        ]
+        let p = try XCTUnwrap(LaunchPlugin(raw))
+        XCTAssertTrue(p.configured)
+        XCTAssertFalse(p.enabled, "关掉的配置：界面开关不显示为启用")
+        XCTAssertTrue(p.hasCode)
+        XCTAssertTrue(p.duel)
+        XCTAssertEqual(p.rules["pvp"], 0)
+        XCTAssertEqual(p.rules["revive"], 2)
+        XCTAssertEqual(p.rules["enemy_hp"], 150)
     }
 
     func testBuildMismatchAndInvalidDescriptor() {

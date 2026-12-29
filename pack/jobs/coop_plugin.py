@@ -3,6 +3,7 @@
 - 插件描述符只对匹配的游戏安装项生成（程序号 + 目标构建 + 平台），通用启动设置页只渲染描述符。
 - 私有偏好按本地用户、游戏安装项、插件 ID 隔离，存这款游戏文件夹的 coop.json（0600）；
   只保存玩家明确选择记住的地址与昵称，房间码默认不落盘。
+- Mac 常驻设置单独保存在私有的 coop-mac.json，房间码只供生成本局配置，描述符只返回是否已保存。
 - 一次性入房意图存 coop-next.json（0600），只在匹配的游戏安装项 / 玩家 / 构建启动时消费一次；
   起局前固定到本局世界目录的 session-coop.ini（由 build.coop_launch_session 调用 consume）。
 - 旧全局 coop.ini 不参与普通启动；玩家进入匹配插件时可选择导入（仅地址与昵称）或跳过，
@@ -17,7 +18,7 @@ from pathlib import Path
 
 from core import Failure, atomic
 import layout
-from coop_save import CoopSaveError, read_coop_ini
+from coop_save import CoopSaveError, RULE_DEFAULTS, read_coop_ini, room_rules
 
 PLUGIN_ID = "s2a.coop.botw"
 PROGRAM_ID = "01007EF00011E000"
@@ -171,6 +172,13 @@ def _mask_name(name):
     return (s[:1] + "***") if s else ""
 
 
+def _checked_rules(payload):
+    try:
+        return room_rules(payload)
+    except CoopSaveError as exc:
+        raise Failure(str(exc), code="job_failed") from None
+
+
 def legacy_preview(c, gid, user):
     state = _load_state(c, gid)
     marked = ((state["users"].get(user) or {}).get("legacy") or {})
@@ -203,15 +211,19 @@ def status(c, gid, user, game=None):
     if mac:
         peer = mac.get("peer") or peer
         name = mac.get("name") or name
+    options = mac or (intent if armed else {})
     return {
         "remembered": bool(remembered.get("peer") or remembered.get("name")),
         "peer": peer,
         "name": name,
         "armed": armed,
         "armedMode": ("guest" if intent.get("peer") else "host") if armed else "",
-        "role": (mac.get("role") or role) if len(mac) else role,   # 创建房间 / 加入房间（玩家选的；开房不需要对端地址）
-        "configured": bool(mac),   # 已有常驻配置（启动设置里「启用联机配置」的开关状态）
-        "mac": mac,
+        "role": mac.get("role", role),
+        "configured": bool(mac),
+        "enabled": mac.get("enabled", False),
+        "hasCode": bool(mac.get("code")),
+        "duel": options.get("duel") is True,
+        "rules": RULE_DEFAULTS | _checked_rules(options),
         "legacy": legacy_preview(c, gid, user),
     }
 
@@ -277,7 +289,7 @@ def remember(c, gid, user, remember, peer="", name="", role=None):
     return status(c, gid, user)
 
 
-def arm(c, game, user, enabled, peer="", code="", name="", duel=False, role=None):
+def arm(c, game, user, enabled, peer="", code="", name="", duel=False, role=None, rules=None):
     ok, reason = availability(game)
     if not supports(game):
         raise Failure("这款游戏没有合作联机插件。", code="job_failed")
@@ -290,6 +302,9 @@ def arm(c, game, user, enabled, peer="", code="", name="", duel=False, role=None
     if not ok:
         raise Failure("联机插件与这款游戏的版本不匹配，请先匹配版本再预约下次启动。" if reason == "build_mismatch"
                       else "联机插件在这台设备上不可用。", code="job_failed")
+    if not isinstance(duel, bool):
+        raise Failure("决斗开关格式不对。", code="job_failed")
+    options = _checked_rules({"rules": rules} if rules is not None else {})
     p = _clean_text(peer, "对端地址", 128, ascii_only=True)
     n = _clean_text(name, "昵称", 32)
     cd = _clean_text(code, "房间码", 64, ascii_only=True)
@@ -318,18 +333,30 @@ def arm(c, game, user, enabled, peer="", code="", name="", duel=False, role=None
         "peer": p,
         "code": cd,
         "name": n,
-        "duel": bool(duel),
+        "duel": duel,
+        "rules": options if role == "host" else {},
     }
     _write_private(_intent_path(c, game["id"], create=True), intent)
     return status(c, game["id"], user, game)
 
 
-def mac_config(c, gid, user):
-    """常驻联机配置：{enabled, role, mode, peer, code, name, updated}；没有返回 {}。房间码在这里是要长期用的（玩家自己填、可随时清）。"""
+def _mac_users(c, gid):
+    """旧文件只存一位用户。首次编辑后按用户分开，另一玩家保存或关闭不清掉原来的房规和房间码。"""
     data = _read_json(layout.path(c, gid, MAC_CONFIG_FILE, create=False))
-    if not data or data.get("schema") != 1 or data.get("userId") != user:
+    if data and data.get("schema") == 1 and isinstance(data.get("userId"), str):
+        return {data["userId"]: {k: v for k, v in data.items() if k not in ("schema", "userId")}}
+    if data and data.get("schema") == 2 and isinstance(data.get("users"), dict):
+        return data["users"]
+    return {}
+
+
+def mac_config(c, gid, user):
+    """只供本地起局读取，不能将含房间码的原始配置返回界面。"""
+    data = _mac_users(c, gid).get(user)
+    if not isinstance(data, dict):
         return {}
-    out = {"enabled": data.get("enabled") is not False,
+    out = {"enabled": data.get("enabled", True) is True,
+           "duel": data.get("duel") is True, "rules": RULE_DEFAULTS | _checked_rules(data),
            "role": data.get("role") if data.get("role") in ("host", "join") else "join",
            "mode": "host" if data.get("role") == "host" else "guest",
            "peer": str(data.get("peer") or ""), "code": str(data.get("code") or ""), "name": str(data.get("name") or "")}
@@ -337,31 +364,37 @@ def mac_config(c, gid, user):
 
 
 def configure(c, game, user, payload):
-    """常驻保存联机配置（community.coop_configure）。payload：{role: host|join, peer, code, name, enabled?}。
-    校验同 arm：昵称有长度上限、地址只收可见 ASCII、房间码必填且只收可见 ASCII。返回新的 status。"""
+    """常驻保存联机配置。空房间码沿用同用户已保存的值，禁用时无需先补齐地址和房间码。"""
     gid = game["id"]
     if not isinstance(payload, dict):
         raise Failure("联机设置格式不对。", code="job_failed")
-    if set(payload) - {"role", "peer", "code", "name", "enabled"}:
+    if set(payload) - {"role", "peer", "code", "name", "enabled", "rules", "duel"} - RULE_DEFAULTS.keys():
         raise Failure("联机设置项不认。", code="job_failed")
-    role = payload.get("role", "join")
+    users = _mac_users(c, gid)
+    previous = users.get(user) if isinstance(users.get(user), dict) else {}
+    enabled = payload.get("enabled", True)
+    duel = payload.get("duel", previous.get("duel", False))
+    if not isinstance(enabled, bool) or not isinstance(duel, bool):
+        raise Failure("联机或决斗开关格式不对。", code="job_failed")
+    rules = RULE_DEFAULTS | _checked_rules(previous) | _checked_rules(payload)
+    role = payload.get("role", previous.get("role", "join"))
     if role not in ("host", "join"):
         raise Failure("联机角色不认（只能是创建房间或加入房间）。", code="job_failed")
-    peer = _clean_text(payload.get("peer", ""), "房主地址", 128, ascii_only=True)
-    name = _clean_text(payload.get("name", ""), "昵称", 32)
-    code = _clean_text(payload.get("code", ""), "房间码", 64, ascii_only=True)
-    if not code:
+    peer = _clean_text(payload.get("peer", previous.get("peer", "")), "房主地址", 128, ascii_only=True)
+    name = _clean_text(payload.get("name", previous.get("name", "")), "昵称", 32)
+    code = _clean_text(payload.get("code", ""), "房间码", 64, ascii_only=True) or previous.get("code", "")
+    if enabled and not code:
         raise Failure("房间码不能为空。", code="job_failed")
-    if role == "join" and not peer:
+    if enabled and role == "join" and not peer:
         raise Failure("加入房间要填房主地址。", code="job_failed")
     path = layout.path(c, gid, MAC_CONFIG_FILE, create=True)
-    # 常驻配置改了，旧的一次性预约作废（角色的分工由这里决定）：删掉，不再「下次启动」才生效
-    try:
-        _intent_path(c, gid, create=False).unlink(missing_ok=True)
-    except OSError:
-        pass
-    _write_private(path, {"schema": 1, "userId": user, "role": role, "peer": "" if role == "host" else peer,
-                          "code": code, "name": name, "enabled": payload.get("enabled", True) is not False})
+    users[user] = {"role": role, "peer": "" if role == "host" else peer, "code": code, "name": name,
+                   "enabled": enabled, "duel": duel, "rules": rules}
+    _write_private(path, {"schema": 2, "users": users})
+    # 常驻配置保存成功后，只撤销这位玩家旧的一次性预约。
+    pending = _intent_path(c, gid, create=False)
+    if (_read_json(pending) or {}).get("userId") == user:
+        pending.unlink(missing_ok=True)
     st = _load_state(c, gid)
     st["users"].setdefault(user, {})["role"] = role
     _write_private(_state_path(c, gid, create=True), st)
@@ -391,9 +424,10 @@ def handle_save(c, game, payload, user=None):
         raise Failure("这款游戏没有合作联机插件。", code="job_failed")
     if not isinstance(payload, dict):
         raise Failure("联机设置格式不对。", code="job_failed")
-    allowed = {"remember", "peer", "name", "arm", "code", "migrate", "duel", "role"}
+    allowed = {"remember", "peer", "name", "arm", "code", "migrate", "duel", "role", "rules"} | RULE_DEFAULTS.keys()
     if set(payload) - allowed:
         raise Failure("联机设置项不认。", code="job_failed")
+    rules = _checked_rules(payload)
     user = user or current_user(c)
     gid = game["id"]
     st = status(c, gid, user, game)
@@ -412,14 +446,14 @@ def handle_save(c, game, payload, user=None):
         if payload["arm"]:
             peer = payload["peer"] if "peer" in payload else st["peer"]
             name = payload["name"] if "name" in payload else st["name"]
-            st = arm(c, game, user, True, peer, payload.get("code", ""), name, bool(payload.get("duel", False)),
-                     payload.get("role"))
+            st = arm(c, game, user, True, peer, payload.get("code", ""), name, payload.get("duel", False),
+                     payload.get("role"), rules)
         else:
             st = arm(c, game, user, False)
     elif any(k in payload for k in ("peer", "name", "role")):
         if not used:
             raise Failure("联机设置缺少启动操作。", code="job_failed")
-    elif "code" in payload:
+    elif "code" in payload or "duel" in payload or rules:
         raise Failure("联机设置缺少启动操作。", code="job_failed")
     return st
 
@@ -460,8 +494,9 @@ def session_config(c, game, user):
     if supports(game):
         m = mac_config(c, game["id"], user)
         if m and m.get("enabled", True):
+            # 访客保留自己的开房偏好但不写进本局，否则 world/pvp 会在收到房主声明前关闭本机处理。
             return {"enabled": True, "peer": "" if m["role"] == "host" else m["peer"], "code": m["code"], "name": m["name"],
-                    "mode": m["mode"], "duel": False, "token": "mac"}
+                    "mode": m["mode"], "duel": m["duel"], "rules": m["rules"] if m["role"] == "host" else {}, "token": "mac"}
     return consume(c, game, user)
 
 
@@ -473,6 +508,7 @@ def consume(c, game, user):
     intent = _read_json(path)
     if not intent_matches(intent, game, user):
         return None
+    rules = _checked_rules(intent)
     try:
         path.unlink(missing_ok=True)
     except OSError:
@@ -480,4 +516,4 @@ def consume(c, game, user):
     peer = str(intent.get("peer") or "")
     return {"enabled": True, "peer": peer, "code": str(intent.get("code") or ""),
             "name": str(intent.get("name") or ""), "mode": "guest" if peer else "host",
-            "duel": bool(intent.get("duel")), "token": str(intent.get("launchToken") or "")}
+            "duel": intent.get("duel") is True, "rules": {} if peer else rules, "token": str(intent.get("launchToken") or "")}

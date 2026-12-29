@@ -604,7 +604,7 @@ def coop_configure(c):
     """启动设置「联机模式 → 塞尔达专用」下面那组配置的常驻保存（pack/jobs/coop_plugin.configure）。
 
     与 communitySave 的 coop 段不同：这里不要求「下次启动时加入」开关打勾才落盘，也不消费即删——地址 / 房间码 / 昵称 / 角色
-    存进这款游戏文件夹的 coop.json（0600），之后每次起局都按它联机；配置里没有开关就是「一直联机」。"""
+    存进这款游戏文件夹的 coop-mac.json（0600），之后每次起局都按它联机；配置里没有开关就是「一直联机」。"""
     game = game_of(c, c.r.get("gameId") or "")
     import coop_plugin
     if not coop_plugin.supports(game):
@@ -615,15 +615,14 @@ def coop_configure(c):
     # 只切入口补丁（界面那一行开关发 {"entrance": 真/假}）：不动常驻配置
     st = coop_plugin.configure(c, game, user, c.r.get("coop")) if c.r.get("coop") is not None else \
         coop_plugin.status(c, game["id"], user, game)
-    # 塞尔达专用（启用）时顺带把入口补丁（VFR→跳板）打开：它是联机能开始的唯一入口，和「塞尔达专用」是一件事，不另给一个开关。
-    #   存进这款的社区补丁选择（launch.json 的 patches / community.json），出包时按它打。
+    # 首次启用时默认打开入口；编辑昵称或房规不覆盖玩家明确关闭的入口。
     ent = coop_plugin.entrance_patch(c, game)
     if ent and str(game.get("id", "")).upper() == coop_plugin.PROGRAM_ID:
         want = c.r.get("entrance")
-        on = (st.get("mac") or {}).get("enabled", True) if want is None else bool(want)
-        if want is not None or on:
-            data = load_launch(c, game["id"])
-            data.setdefault("patches", {})[ent["id"]] = bool(on)
+        data = load_launch(c, game["id"])
+        patches = data.setdefault("patches", {})
+        if want is not None or (st["enabled"] and ent["id"] not in patches):
+            patches[ent["id"]] = True if want is None else bool(want)
             atomic(launch_path(c, game["id"]), data)
     ent = coop_plugin.entrance_patch(c, game)
     if ent:
