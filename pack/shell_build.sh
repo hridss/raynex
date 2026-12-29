@@ -43,7 +43,7 @@ source "$R/tools/gmake.sh"; MK=$(s2a_gmake) || exit 1
 s2a_ascii_tmpdir   # xcodebuild 在 TMPDIR 带中文时自己崩（tools/nospace.sh）
 B=$(mktemp -d "${TMPDIR:-/tmp}/s2a-shell.XXXXXX") || exit 1
 trap 'rm -rf "${B:?}"' EXIT
-# 私有镜像（见文件头）：一棵工作树一份，持锁进程死了接管；只同步源码面（build/、.git、obj/、bin/、__pycache__/ 不同步：增量产物留在镜像里），
+# 私有镜像（见文件头）：一棵工作树一份，持锁进程死了接管；只同步源码面（build/、Swift 的 .build/、.git、obj/、bin/、__pycache__/ 不同步：增量产物留在镜像里），
 #   按内容比（-c）不保留源时间：内容没变的不重写（增量照样命中），变了的落当前时间（同 tools/gate_ios.sh 的取舍）
 TK=$(printf %s "$R" | shasum | cut -c1-12); SM=${S2A_SHELL_MIRROR_DIR:-${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex/shell_src}/$TK; S=$SM/src; mkdir -p "$S" || exit 1
 source "$H/../tools/plock.sh"; plock_take "$S.flock" - || { echo "【红】出壳：取不到镜像锁（$S.flock）" >&2; exit 1; }   # 内核文件锁（tools/plock.sh）：持锁者退出（含 kill -9）内核即放锁；原 mkdir 锁在「建了锁目录、还没写 pid」时被杀会让后来者永远干等
@@ -52,7 +52,7 @@ trap 'rm -rf "${B:?}"' EXIT; echo "$R" > "$SM/tree"
 #   1 小时内用过的不删；缺省位置连同运行区别的可重建缓存一起算总量，另指的镜像目录只算它自己）
 touch "$SM"; RR=${S2A_RUN_ROOT:-$HOME/.raynex/run}/raynex
 if [ "$(dirname "$SM")" = "$RR/shell_src" ]; then python3 "$R/pack/jobs/cache_retention.py" trim "$RR" > /dev/null 2>&1; else python3 "$R/pack/jobs/cache_retention.py" trim "$RR" "$(dirname "$SM")" > /dev/null 2>&1; fi
-rsync -rlpDc --delete --exclude /build/ --exclude .git --exclude obj/ --exclude bin/ --exclude __pycache__/ "$R/" "$S/" || { echo "【红】源码同步到出壳镜像失败（${S}）"; exit 1; }
+rsync -rlpDc --delete --exclude /build/ --exclude .build/ --exclude .git --exclude obj/ --exclude bin/ --exclude __pycache__/ "$R/" "$S/" || { echo "【红】源码同步到出壳镜像失败（${S}）"; exit 1; }
 # 设旧访问时间会改文件状态时间：出壳流程里任何 git 命令（取提交号、看改动）都会因此把整棵树重读核对一遍、闭包核不了（11-04 实测一次 git status 读 9635/9638 个）。
 #   本次出壳的子进程一律让 git 不信状态时间（只看修改时间 / 大小 / inode），只作用于本次出壳、不改仓库配置
 n=${GIT_CONFIG_COUNT:-0}; export "GIT_CONFIG_KEY_$n=core.trustctime" "GIT_CONFIG_VALUE_$n=false" GIT_CONFIG_COUNT=$((n + 1))
