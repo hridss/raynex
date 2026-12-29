@@ -3747,11 +3747,18 @@ static void enemy_set_ai_off(uint64_t a, int off);
 static int enemy_attached(const enemy_slot *e) {
     return proc_alive(e->actor) && ld64(e->actor + PROC_UNIT) == e->unit && ld32(e->actor + PROC_ID) == e->unit_id;
 }
-static void enemy_release_follow(enemy_slot *e) {
-    if (e->following && enemy_attached(e)) enemy_set_ai_off(e->actor, 0);
+// 等待中的副本已经解绑刚体，仍需关闭 AI。死亡或调用原生删除时才解除冻结。
+static void enemy_end_follow(enemy_slot *e, int waiting) {
+    if ((e->following || (e->spawned && !e->native)) && enemy_attached(e)) enemy_set_ai_off(e->actor, waiting);
     e->following = e->mine = e->matrix_pos = 0;
     e->body = e->put_ns = 0;
     e->last_host_as[0] = 0;
+    e->melee_have_prev = 0;
+    e->melee_prev_ns = e->melee_hit_ns = 0;
+    e->melee_as[0] = 0;
+}
+static void enemy_release_follow(enemy_slot *e) {
+    enemy_end_follow(e, 0);
 }
 static void w_land_apply_gone(const s2a_coop_gone *g) {
     int flag_ok = g_main_cache ? gdt_set_bool_flag(g_main_cache, g->flag, 1) : 0;
@@ -4159,14 +4166,11 @@ static void enemy_life_tick(uint64_t main, uint64_t pa, const float me[3]) {
             int page = 99;
             int pos_ok = s2a_coop_net_remote_enemy_pos(e->hash, rpos, rrot, &page, ras, sizeof ras);
             if (!follow) {
+                if (e->following) enemy_release_follow(e);
                 if (!e->mine) {
                     e->mine = 1;
                     LOG("coop 敌人：%s hash=%u 由本机运行（AI 开，发送位置；heard=%d flags=%#x）", e->name, e->hash,
                         heard, flags_ok ? rfl : 0u);
-                }
-                if (e->following) {
-                    e->following = 0;
-                    e->last_host_as[0] = 0;
                 }
                 if (in_window(a + ENEMY_FLAGS, 1) && (*(volatile uint8_t *)(uintptr_t)(a + ENEMY_FLAGS) & ENEMY_SKIP_AI))
                     enemy_set_ai_off(a, 0);
@@ -4207,13 +4211,11 @@ static void enemy_life_tick(uint64_t main, uint64_t pa, const float me[3]) {
                             enemy_set_ai_off(a, 1);
                             LOG("coop 敌人：%s hash=%u 跟随房主（AI 关，body=%#llx）", e->name, e->hash,
                                 (unsigned long long)b);
+                        } else if (e->spawned) {
+                            enemy_end_follow(e, 1);
                         }
                     } else if (!in_window(e->body, 0x260)) {
-                        enemy_set_ai_off(a, 0);
-                        e->following = 0;
-                        e->body = 0;
-                        e->last_host_as[0] = 0;
-                        LOG("coop 敌人：%s hash=%u 身体丢失，恢复本机 AI", e->name, e->hash);
+                        enemy_end_follow(e, e->spawned);
                     } else {
                         if (!(*(volatile uint8_t *)(uintptr_t)(a + ENEMY_FLAGS) & ENEMY_SKIP_AI)) enemy_set_ai_off(a, 1);
                         memcpy(e->rot, rrot, 16);
@@ -4254,12 +4256,9 @@ static void enemy_life_tick(uint64_t main, uint64_t pa, const float me[3]) {
                                 LOG("coop 敌人：%s hash=%u 跟随动作 %s", e->name, e->hash, ras);
                         }
                     }
-                } else if (e->following) {
-                    enemy_set_ai_off(a, 0);
-                    e->following = 0;
-                    e->body = 0;
-                    e->last_host_as[0] = 0;
-                    LOG("coop 敌人：%s hash=%u 恢复本机 AI（房主位置过期 %d/%d）", e->name, e->hash, pos_ok, page);
+                } else if (e->following || e->spawned) {
+                    // 位置过期到回收之间，动态副本仍归生成端，不能让旧挥击跨过断收期。
+                    enemy_end_follow(e, e->spawned);
                 }
             }
         }
@@ -4478,8 +4477,26 @@ static void foe_melee_tick(uint64_t main, uint64_t pa, const float me[3]) {
     }
 }
 
+static uint64_t enemy_sample_ns(uint64_t now, int ms) {
+    uint64_t elapsed = (uint64_t)ms * 1000000ull;
+    return now > elapsed ? now - elapsed : 0;
+}
+
+static int enemy_copy_present(enemy_slot *e, uint64_t now, uint32_t flags, int ms) {
+    if (ms >= 0) {
+        // 过期位置的 POS 可能已经清除，仍按该条目的年龄判断卸载和超时。
+        if (!(flags & S2A_COOP_ENEMY_LOADED) || ms >= 3000) return 0;
+        // 活副本只由位置续期。已死亡的编号保留到对端不再报告加载，避免同一只怪重建。
+        if ((flags & S2A_COOP_ENEMY_POS) || e->dead_ns) {
+            e->remote_seen_ns = enemy_sample_ns(now, ms);
+            return 1;
+        }
+    }
+    return now - e->remote_seen_ns < 3000000000ull;
+}
+
 // W2 运行时生成敌人：对端 SWCE 里带 SPAWNED 的条目（hash bit31 置位，带名字），对端运行且在加载中的，
-// 本机按名字在它位置建一个副本（Enemy_* actor），随后按跟随逻辑跟随；对端不再报告 3 秒后删除副本。
+// 本机按名字在它位置建一个副本（Enemy_* actor），明确卸载或位置断收 3 秒后删除副本。
 static void enemy_spawn_copy_tick(uint64_t main, uint64_t pa) {
     (void)pa;
     s2a_coop_enemy_packet pkt;
@@ -4491,29 +4508,25 @@ static void enemy_spawn_copy_tick(uint64_t main, uint64_t pa) {
     for (int i = 0; i < g_enemy_n; i++) {
         enemy_slot *e = &g_enemies[i];
         if (!e->spawned || e->native || !e->hash) continue;
+        if (e->dead_ns && e->actor && now - e->dead_ns < 3000000000ull) continue;
         uint32_t flags = 0;
         int ms = -1;
-        int reported = s2a_coop_net_remote_enemy_flags(e->hash, &flags, &ms) && ms >= 0;
-        if (e->dead_ns && e->actor && now - e->dead_ns < 3000000000ull) continue;
-        if (reported && ms < 3000 && (flags & S2A_COOP_ENEMY_LOADED)) {
-            uint64_t elapsed = (uint64_t)ms * 1000000;
-            e->remote_seen_ns = now > elapsed ? now - elapsed : 0;
-            if (!e->dead_ns || !e->actor) continue;
-        }
-        if (!reported && now - e->remote_seen_ns < 3000000000ull) continue;
+        if (!s2a_coop_net_remote_enemy_flags(e->hash, &flags, &ms)) ms = -1;
+        int present = enemy_copy_present(e, now, flags, ms);
+        if (present && (!e->dead_ns || !e->actor)) continue;
         if (e->actor && enemy_attached(e)) {
-            enemy_release_follow(e);
             if (now < e->retry_ns) continue;
+            enemy_release_follow(e);
             typedef uint64_t (*delete_fn)(uint64_t, uint64_t);
             if (!(((delete_fn)(uintptr_t)(main + A_DELETE_ACTOR))(e->actor, 0) & 1)) {
                 e->retry_ns = now + 500000000ull;
+                if (!e->dead_ns) enemy_end_follow(e, 1);
                 continue;
             }
             LOG("coop 敌人：回收副本 %s id=%#x flags=%#x age=%d", e->name, e->hash, flags, ms);
         }
         e->actor = 0;
-        if (reported && ms < 3000 && (flags & S2A_COOP_ENEMY_LOADED)) continue;
-        memset(e, 0, sizeof *e);
+        if (!present) memset(e, 0, sizeof *e);
     }
     if (have && age >= 0 && age < 1500) {
         for (int i = 0; i < pkt.count && i < S2A_COOP_ENEMY_MAX; i++) {
@@ -4560,10 +4573,11 @@ static void enemy_spawn_copy_tick(uint64_t main, uint64_t pa) {
             e->actor = a;
             e->unit = ld64(a + PROC_UNIT);
             e->unit_id = ld32(a + PROC_ID);
+            enemy_set_ai_off(a, 1);
             memcpy(e->pos, at, 12);
             memcpy(e->rot, r->rot, 16);
             e->seen_ns = e->born_ns = now;
-            e->remote_seen_ns = now;
+            e->remote_seen_ns = enemy_sample_ns(now, ms);
             LOG("coop 敌人：创建运行时敌人副本 %s id=%#x at (%.1f,%.1f,%.1f)", name, r->hash, at[0], at[1], at[2]);
         }
     }
