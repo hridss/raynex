@@ -64,8 +64,8 @@ int s2a_coop_event_prepare(s2a_coop_event_link *l, s2a_coop_event_packet *p, uin
     return p->count > 0 || (l->ack_until_ns && now_ns < l->ack_until_ns);
 }
 
-int s2a_coop_event_take(s2a_coop_event_link *l, const s2a_coop_event_packet *p, uint64_t now_ns,
-                        s2a_coop_event_item *out, int cap) {
+int s2a_coop_event_receive(s2a_coop_event_link *l, const s2a_coop_event_packet *p, uint64_t now_ns,
+                           s2a_coop_event_accept accept, void *ctx) {
     if (!l || !p || p->magic != S2A_COOP_EVENT_MAGIC || p->count > S2A_COOP_EVENTS_PER_PACKET) return 0;
     int drop = 0;
     while (drop < l->out_count && (int32_t)(p->ack - l->out[drop].id) >= 0) drop++;
@@ -77,11 +77,29 @@ int s2a_coop_event_take(s2a_coop_event_link *l, const s2a_coop_event_packet *p, 
     for (int i = 0; i < (int)p->count; i++) {
         const s2a_coop_event_item *e = &p->e[i];
         if (e->id != l->in_last + 1 || e->len > S2A_COOP_EVENT_DATA) continue;
-        if (taken >= cap) break;
+        if (!accept || !accept(e, ctx)) break;
         l->in_last = e->id;
-        if (out) out[taken] = *e;
         taken++;
     }
     if (p->count) l->ack_until_ns = now_ns + S2A_COOP_EVENT_ACK_NS;
     return taken;
+}
+
+typedef struct {
+    s2a_coop_event_item *out;
+    int remaining;
+} event_buffer;
+
+static int copy_event(const s2a_coop_event_item *item, void *ctx) {
+    event_buffer *buf = ctx;
+    if (buf->remaining <= 0) return 0;
+    if (buf->out) *buf->out++ = *item;
+    buf->remaining--;
+    return 1;
+}
+
+int s2a_coop_event_take(s2a_coop_event_link *l, const s2a_coop_event_packet *p, uint64_t now_ns,
+                        s2a_coop_event_item *out, int cap) {
+    event_buffer buf = {out, cap};
+    return s2a_coop_event_receive(l, p, now_ns, copy_event, &buf);
 }

@@ -11,6 +11,13 @@
 static int fails;
 #define CHECK(cond, what) do { if (!(cond)) { printf("✗ %s\n", what); fails++; } } while (0)
 
+static int refuse_event(const s2a_coop_event_item *item, void *ctx) {
+    s2a_coop_event_link *link = ctx;
+    CHECK(item->id == 2 && link->in_last == 1, "应用尝试保存时 ACK 仍在上一条");
+    CHECK(link->out_count == 0, "入站受阻前已处理反向 ACK");
+    return 0;
+}
+
 int main(void) {
     CHECK(sizeof(s2a_coop_event_item) == 124, "事件项 124 字节");
     CHECK(sizeof(s2a_coop_event_packet) == 1024, "事件包 1024 字节");
@@ -69,6 +76,37 @@ int main(void) {
     ack.magic = S2A_COOP_EVENT_MAGIC; ack.version = 129; ack.ack = 1; ack.count = 0;
     s2a_coop_event_take(&tx, &ack, 2000, got, 128);
     CHECK(tx.out_count == 1 && tx.out[0].id == 2, "ACK=1 丢掉 id1");
+
+    // 同一条双向链：发送方暂时丢掉 ACK 后重发旧包，接收方去重；ACK 到达后只清对应方向的 out。
+    s2a_coop_event_link bi, peer;
+    s2a_coop_event_link_reset(&bi);
+    s2a_coop_event_link_reset(&peer);
+    for (int i = 0; i < 9; i++) CHECK(s2a_coop_event_push(&bi, (uint16_t)(0x30 + i), NULL, 0) == 1, "双向链压入");
+    CHECK(s2a_coop_event_prepare(&bi, &p, 1, 2, 3000) == 1 && p.count == 8 && p.e[0].id == 1 && p.e[7].id == 8,
+          "双向链首包 8 条");
+    CHECK(s2a_coop_event_take(&peer, &p, 3001, got, 128) == 8, "双向链首包收到 8 条");
+    CHECK(s2a_coop_event_take(&peer, &p, 3002, got, 128) == 0 && peer.in_last == 8, "ACK 丢失时重复包不重复收");
+    CHECK(s2a_coop_event_prepare(&bi, &p, 1, 2, 3003) == 1 && p.e[0].id == 1, "ACK 丢失时重发队首");
+    CHECK(s2a_coop_event_take(&peer, &p, 3004, got, 128) == 0, "重发包仍去重");
+    CHECK(s2a_coop_event_prepare(&peer, &ack, 2, 1, 3005) == 1 && ack.count == 0 && ack.ack == 8,
+          "双向链生成 ACK=8");
+    CHECK(s2a_coop_event_take(&bi, &ack, 3006, got, 128) == 0 && bi.out_count == 1 && bi.out[0].id == 9,
+          "双向链 ACK=8 只清前 8 条");
+    CHECK(s2a_coop_event_prepare(&bi, &p, 1, 2, 3007) == 1 && p.count == 1 && p.e[0].id == 9,
+          "双向链发最后一条");
+    CHECK(s2a_coop_event_take(&peer, &p, 3008, got, 128) == 1 && peer.in_last == 9, "双向链收最后一条");
+    CHECK(s2a_coop_event_prepare(&peer, &ack, 2, 1, 3009) == 1 && ack.ack == 9, "双向链生成 ACK=9");
+    CHECK(s2a_coop_event_take(&bi, &ack, 3010, got, 128) == 0 && bi.out_count == 0, "双向链最终清空");
+    CHECK(s2a_coop_event_take(&bi, &ack, 3011, got, 128) == 0 && bi.out_count == 0, "重复 ACK 不改变队列");
+
+    // 同一席位换会话时必须复位两方向的序号和待发项，不能把旧会话的事件带给新访客。
+    CHECK(s2a_coop_event_push(&bi, 0x60, NULL, 0) == 1 && bi.out[0].id == 10, "复用前保留旧会话事件");
+    bi.in_last = 7;
+    s2a_coop_event_link_reset(&bi);
+    CHECK(bi.out_count == 0 && bi.out_next_id == 1 && bi.in_last == 0 && bi.ack_until_ns == 0,
+          "换会话复位双向链");
+    CHECK(s2a_coop_event_push(&bi, 0x61, NULL, 0) == 1 && bi.out[0].id == 1, "新会话从序号 1 开始");
+
     // 空 ACK 不续 ACK 窗口；ack_until 在 prepare 里决定是否该发
     s2a_coop_event_link fresh;
     s2a_coop_event_link_reset(&fresh);
@@ -91,7 +129,16 @@ int main(void) {
     two.magic = S2A_COOP_EVENT_MAGIC; two.version = 129; two.count = 2;
     two.e[0].id = 1; two.e[1].id = 2;
     CHECK(s2a_coop_event_take(&r2, &two, 10, got, 1) == 1 && r2.in_last == 1, "接收满：收 1 条即停");
-    CHECK(s2a_coop_event_take(&r2, &two, 11, got, 1) == 1 && r2.in_last == 2, "下一轮补收第 2 条");
+    CHECK(s2a_coop_event_push(&r2, 1, NULL, 0), "反向排队 1 条");
+    two.ack = 1;
+    for (int i = 0; i < 10; i++) {
+        CHECK(!s2a_coop_event_receive(&r2, &two, 11 + i, refuse_event, &r2), "连续满队列不确认第 2 条");
+        CHECK(s2a_coop_event_prepare(&r2, &ack, 1, 2, 12 + i) && ack.ack == 1 && !ack.count,
+              "反向清空，仍只回 ACK=1");
+    }
+    CHECK(s2a_coop_event_take(&r2, &two, 22, got, 1) == 1 && r2.in_last == 2 && got[0].id == 2,
+          "腾出一格后仅补收第 2 条");
+    CHECK(!s2a_coop_event_take(&r2, &two, 23, got, 1), "补收后重发不重复交付");
     if (fails) { printf("✗ t_s2a_coop_event：%d 项不符\n", fails); return 1; }
     printf("✓ t_s2a_coop_event\n");
     return 0;

@@ -94,11 +94,15 @@ static uint64_t g_astree_rx_ns;
 static s2a_coop_chunk_rx g_chunk_rx;
 static uint32_t g_chunk_msg;
 static s2a_coop_event_link g_ev_link;
-// N5 多访客：房主按访客 id 各留一条入站 / 出站事件可靠链，访客之间的事件经房主中继（出站序号各访客独立）。
-static s2a_coop_event_link g_ev_in[S2A_COOP_HOST_MAX_PLAYERS];
+// N5 多访客：房主按访客 id 各留一条双向事件可靠链，访客之间的事件经房主中继（出站序号各访客独立）。
 static s2a_coop_event_link g_ev_fwd[S2A_COOP_HOST_MAX_PLAYERS];
 static uint64_t g_ev_peer_session[S2A_COOP_HOST_MAX_PLAYERS];
-static int g_ev_rx_count, g_ev_said, g_ev_relay_said;
+// 每条来源链最多一条已在本机保存、仍有访客未入队的事件。
+static struct {
+    s2a_coop_event_item item;
+    uint32_t remaining;
+} g_ev_relay[S2A_COOP_HOST_MAX_PLAYERS];
+static int g_ev_rx_count, g_ev_said;
 static s2a_coop_area_fx g_areafx_q[16];
 static int g_areafx_n;
 static s2a_coop_arrow_fly g_arrowfly_q[16];
@@ -490,12 +494,15 @@ static int same_peer_addr(const struct sockaddr_in *a, const s2a_coop_host_peer 
 
 static void host_ev_reset(uint8_t id) {
     if (id >= S2A_COOP_HOST_MAX_PLAYERS) return;
-    s2a_coop_event_link_reset(&g_ev_in[id]);
     s2a_coop_event_link_reset(&g_ev_fwd[id]);
     g_ev_peer_session[id] = 0;
+    g_ev_relay[id].item.id = 0;
+    for (int src = 1; src < S2A_COOP_HOST_MAX_PLAYERS; src++) g_ev_relay[src].remaining &= ~(1u << id);
 }
 
-// N5：房主给每个已确认访客各发一包事件（序号/重传各自独立），ack 回该访客已按序收下的 id。
+// N5：房主给每个已确认访客各发一包事件（序号/重传各自独立）。
+// 同一访客的上下行共用一条链，链的 out 是房主发给该访客的事件，in_last 是
+// 访客发来的连续序号。这样访客的 ACK 会真正清掉房主的重发队首。
 static void host_send_events(void) {
     for (int i = 0; i < S2A_COOP_HOST_MAX_PLAYERS; i++) {
         const s2a_coop_host_peer *p = &g_host_sm.peers[i];
@@ -503,8 +510,7 @@ static void host_send_events(void) {
         uint64_t now = mono_ns();
         s2a_coop_event_packet ep;
         int has = s2a_coop_event_prepare(&g_ev_fwd[p->id], &ep, g_session, p->session, now);
-        if (!has && !(g_ev_in[p->id].ack_until_ns && now < g_ev_in[p->id].ack_until_ns)) continue;
-        ep.ack = g_ev_in[p->id].in_last;
+        if (!has) continue;
         uint8_t buf[S2A_COOP_EVENT_WIRE];
         size_t n = s2a_coop_event_build(&g_key, &ep, buf);
         if (!n) continue;
@@ -513,21 +519,43 @@ static void host_send_events(void) {
     }
 }
 
-// N5：把来源访客 src 的一条事件放进其它访客的出站队列；type 高字节记来源玩家 id。
-static void host_relay_event(int src, uint16_t type, const uint8_t *data, int len) {
-    int origin = type >> 8;
-    uint16_t t = type;
-    if (!origin) {
-        origin = src;
-        t = (uint16_t)((src << 8) | (type & 0xff));
+static int is_dish_event(uint16_t type) {
+    return type == S2A_COOP_EV_DISH || type == S2A_COOP_EV_DISH_RESULT;
+}
+
+// 访客只知道自己和房主的会话。访客之间由房主核对两端，给请求补上收方会话。
+static uint64_t event_session(int pid) {
+    if (pid == g_my_id) return g_session;
+    if (!pid) return g_host_session;
+    return g_host_mode ? g_ev_peer_session[pid] : 0;
+}
+
+// 请求和回执均按负载里的席位和会话定向。无效或过期交易不能退回广播，也不能等到席位换人再交付。
+static int dish_target(uint16_t type, const void *data, int len, int origin, uint8_t *relay) {
+    s2a_coop_dish_offer offer;
+    s2a_coop_dish_result result;
+    int request = type == S2A_COOP_EV_DISH;
+    if (request) {
+        if (!s2a_coop_dish_offer_decode(data, len, &offer)) return -1;
+    } else if (!s2a_coop_dish_result_decode(data, len, &result)) {
+        return -1;
     }
-    for (int i = 0; i < S2A_COOP_HOST_MAX_PLAYERS; i++) {
-        const s2a_coop_host_peer *p = &g_host_sm.peers[i];
-        if (!p->used || !p->id || !p->session || p->id >= S2A_COOP_HOST_MAX_PLAYERS) continue;
-        if (p->id == src || p->id == origin) continue;
-        if (!s2a_coop_event_push(&g_ev_fwd[p->id], t, data, len) && g_ev_relay_said++ < 10)
-            LOG("coop：中继事件队列满，丢弃一条 type=%u", (unsigned)(t & 0xff));
+    int src = request ? offer.from_pid : result.from_pid;
+    int dst = request ? offer.to_pid : result.to_pid;
+    uint64_t from = request ? offer.from : result.from;
+    uint64_t to = request ? offer.to : result.to;
+    uint64_t source = event_session(src);
+    if (src != origin || (source && from != source)) return -1;
+    uint64_t session = event_session(dst);
+    if (!session) {
+        // 只有访客发给另一访客时目标会话未知。请求留空，回执带原赠送方会话。
+        if (g_host_mode || src != g_my_id || (request && to)) return -1;
+    } else if (to != session) {
+        if (!request || to || !g_host_mode || !dst || !relay) return -1;
+        offer.to = session;
+        s2a_coop_dish_offer_encode(&offer, relay);
     }
+    return dst;
 }
 
 // N4 多访客：房主的状态/名册广播给所有已确认访客（各自 session/echo/分配 id）。世界包仍走主访客，直到多访客中继接入。
@@ -868,14 +896,169 @@ static void send_challenge_to(const struct sockaddr_in *to, uint64_t guest_sessi
         LOG("coop：challenge sendto 失败（errno=%d）", errno);
 }
 
-// 可靠事件的来源高位：0 = 直发（含房主自己的事件）；非 0 = 房主中继时写进去的来源访客编号。
-// 房主只收直发或自己确认过的那位访客；访客收房主中继的任意来源，但不收自己回流的事件。
-// 三人房里访客 B 收到的 AREAFX/ARROW_FLY 来源是 A（非 0），旧条件要求「本机是房主」才认，
-// 于是 B 只拿到传输 ACK、看不到箭与伤害（见完成情况 6.5「三人房分派问题」）。
-static int event_source_ok(int origin, int src) {
-    if (!origin) return 1;
-    if (g_host_mode) return origin == src;
-    return !g_have_host || origin != g_my_id;
+// 把一条传输事件保存到应用接收队列或最新快照。返回 0 表示目标队列已满，
+// 调用方必须保留这条事件的传输序号，等应用取出空间后由可靠链重发。
+static int store_event(const s2a_coop_event_item *item, int origin) {
+    uint16_t et = item->type & 0xff;
+    if (et == S2A_COOP_EV_AREAFX && item->len == sizeof(s2a_coop_area_fx)) {
+        s2a_coop_area_fx e;
+        memcpy(&e, item->data, sizeof e);
+        if (s2a_coop_areafx_ok(&e)) {
+            if (g_areafx_n >= (int)(sizeof g_areafx_q / sizeof g_areafx_q[0])) return 0;
+            g_areafx_q[g_areafx_n++] = e;
+            if (g_ev_said++ < 20)
+                LOG("coop：收到 AREAFX 来源=%d kind=%u flags=%u dmg=%d pos=(%.2f,%.2f,%.2f)", origin, e.kind,
+                    e.flags, e.damage, e.pos[0], e.pos[1], e.pos[2]);
+        }
+    } else if (et == S2A_COOP_EV_DISH && item->len == S2A_COOP_DISH_OFFER_SIZE) {
+        s2a_coop_dish_offer d;
+        if (s2a_coop_dish_offer_decode(item->data, item->len, &d)) {
+            if (g_dish_offer_n >= (int)(sizeof g_dish_offer_q / sizeof g_dish_offer_q[0])) return 0;
+            g_dish_offer_q[g_dish_offer_n++] = d;
+            if (g_ev_said++ < 20)
+                LOG("coop 赠送料理：收到 %s id=%llu 来源=%d 收方=%u area=%08x", d.dish.name,
+                    (unsigned long long)d.id, origin, d.to_pid, d.area);
+        }
+    } else if (et == S2A_COOP_EV_DISH_RESULT && item->len == S2A_COOP_DISH_RESULT_SIZE) {
+        s2a_coop_dish_result r;
+        if (s2a_coop_dish_result_decode(item->data, item->len, &r)) {
+            if (g_dish_result_n >= (int)(sizeof g_dish_result_q / sizeof g_dish_result_q[0])) return 0;
+            g_dish_result_q[g_dish_result_n++] = r;
+            if (g_ev_said++ < 20)
+                LOG("coop 赠送料理结果：id=%llu 收下了=%u 来源=%d", (unsigned long long)r.id, r.accepted, origin);
+        }
+    } else if (et == S2A_COOP_EV_SHAREDINV && item->len == S2A_COOP_SHAREDINV_SIZE) {
+        s2a_coop_sharedinv e;
+        if (s2a_coop_sharedinv_decode(item->data, item->len, &e)) {
+            if (g_sinv_n >= (int)(sizeof g_sinv_q / sizeof g_sinv_q[0])) return 0;
+            g_sinv_q[g_sinv_n++] = e;
+            g_remote_sinv = e;
+            g_have_sinv = 1;
+            g_sinv_rx_ns = mono_ns();
+            if (g_sinv_said++ < 10)
+                LOG("coop 共享背包：kind=%u delta=%d val2=%d name=%s orb=%d", e.kind, e.delta, e.val2,
+                    e.name[0] ? e.name : "-", e.orb_delta);
+        }
+    } else if (et == S2A_COOP_EV_SHAREDINV_DISH && item->len == S2A_COOP_SHAREDINV_DISH_SIZE) {
+        s2a_coop_shared_dish d;
+        if (s2a_coop_shared_dish_decode(item->data, item->len, &d)) {
+            g_remote_dish = d;
+            g_have_dish = 1;
+            g_dish_rx_ns = mono_ns();
+            if (g_dish_said++ < 10)
+                LOG("coop 共享料理：%s kind=%u count=%u hearts=%d level=%.0f", d.dish.name, d.kind, d.count,
+                    d.dish.hearts, d.dish.level);
+        }
+    } else if (et == S2A_COOP_EV_VITALS && item->len == S2A_COOP_VITALS_SIZE) {
+        s2a_coop_vitals v;
+        if (s2a_coop_vitals_decode(item->data, item->len, &v)) {
+            int changed = !g_have_vitals || v.life != g_remote_vitals.life || v.life_max != g_remote_vitals.life_max ||
+                          v.stamina_max != g_remote_vitals.stamina_max || abs((int)v.stamina - (int)g_remote_vitals.stamina) >= 20;
+            g_remote_vitals = v;
+            g_have_vitals = 1;
+            g_vitals_rx_ns = mono_ns();
+            if (g_vitals_said < 3 || changed) {
+                g_vitals_said++;
+                LOG("coop 生命：对端 %d/%d 四分之一心，体力 %u/%u（seq %u）", v.life, v.life_max, v.stamina,
+                    v.stamina_max, v.seq);
+            }
+        }
+    } else if (et == S2A_COOP_EV_GONE && item->len == S2A_COOP_GONE_SIZE) {
+        s2a_coop_gone e;
+        if (s2a_coop_gone_decode(item->data, item->len, &e)) {
+            int dup = 0;
+            for (int k = 0; k < g_gone_n; k++)
+                if (!strcmp(g_gone_q[k].flag, e.flag)) dup = 1;
+            if (!dup) {
+                if (g_gone_n >= (int)(sizeof g_gone_q / sizeof g_gone_q[0])) return 0;
+                g_gone_q[g_gone_n++] = e;
+            }
+            if (g_gone_said++ < 20) LOG("coop：收到 GONE %s", e.flag);
+        }
+    } else if (et == S2A_COOP_EV_ENEMY_WEAPON && item->len == S2A_COOP_ENEMY_WEAPON_SIZE) {
+        s2a_coop_enemy_weapon e;
+        if (s2a_coop_enemy_weapon_decode(item->data, item->len, &e)) {
+            if (g_ew_n >= (int)(sizeof g_ew_q / sizeof g_ew_q[0])) return 0;
+            g_ew_q[g_ew_n++] = e;
+            if (g_ew_said++ < 20)
+                LOG("coop：收到 ENEMY_WEAPON hash=%#x slot=%u name=%s taken=%#x", e.hash, e.slot,
+                    e.name[0] ? e.name : "-", e.taken);
+        }
+    } else if (et == S2A_COOP_EV_ENEMY_WEAPON_REST && item->len == S2A_COOP_ENEMY_WEAPON_REST_SIZE) {
+        s2a_coop_enemy_weapon_rest e;
+        if (s2a_coop_enemy_weapon_rest_decode(item->data, item->len, &e)) {
+            if (g_ewr_n >= (int)(sizeof g_ewr_q / sizeof g_ewr_q[0])) return 0;
+            g_ewr_q[g_ewr_n++] = e;
+            if (g_ewr_said++ < 20)
+                LOG("coop：收到 ENEMY_WEAPON_REST hash=%#x held=%u name=%s pos=(%.2f,%.2f,%.2f)", e.hash,
+                    e.held, e.name, e.pos[0], e.pos[1], e.pos[2]);
+        }
+    } else if (s2a_coop_progev_check(et, item->data, item->len)) {
+        if (g_progev_n >= (int)(sizeof g_progev_q / sizeof g_progev_q[0])) return 0;
+        g_progev_q[g_progev_n++] = *item;
+        if (g_progev_said++ < 20) LOG("coop：收到进度事件 type=%u 来源=%d len=%u", et, origin, item->len);
+    } else if (s2a_coop_obj_events_check(et, item->data, item->len)) {
+        if (g_obj_ev_n >= (int)(sizeof g_obj_ev_q / sizeof g_obj_ev_q[0])) return 0;
+        g_obj_ev_q[g_obj_ev_n++] = *item;
+        if (g_obj_ev_said++ < 20) LOG("coop：收到物体事件 type=%u 来源=%d len=%u", et, origin, item->len);
+    } else if (s2a_coop_misc_events_check(et, item->data, item->len)) {
+        if (g_misc_ev_n >= (int)(sizeof g_misc_ev_q / sizeof g_misc_ev_q[0])) return 0;
+        g_misc_ev_q[g_misc_ev_n++] = *item;
+        if (g_misc_ev_said++ < 20) LOG("coop：收到杂项事件 type=%u 来源=%d len=%u", et, origin, item->len);
+    } else if (et == S2A_COOP_EV_ARROW_FLY && item->len == sizeof(s2a_coop_arrow_fly)) {
+        s2a_coop_arrow_fly e;
+        memcpy(&e, item->data, sizeof e);
+        if (s2a_coop_arrow_fly_ok(&e)) {
+            if (g_arrowfly_n >= (int)(sizeof g_arrowfly_q / sizeof g_arrowfly_q[0])) return 0;
+            g_arrowfly_q[g_arrowfly_n++] = e;
+            if (g_arrowfly_said++ < 20)
+                LOG("coop：收到 ARROW_FLY 来源=%d flags=%u kind=%u id=%#x pos=(%.2f,%.2f,%.2f)", origin,
+                    e.flags, e.kind, e.id, e.pos[0], e.pos[1], e.pos[2]);
+        }
+    } else if (g_ev_said++ < 20) {
+        LOG("coop：事件未接 type=%u 来源=%d id=%u len=%u（按传输 ACK）", et, origin, item->id, item->len);
+    }
+    return 1;
+}
+
+// 只对每条链的首个未确认事件做补发。房主和已入队的访客不再重复处理它，
+// 其余访客各自有空间时再补发。席位离开时清掉对应的位，不把旧事件发给新会话。
+static int relay_event(int src, const s2a_coop_event_item *item, uint32_t targets) {
+    for (int id = 1; id < S2A_COOP_HOST_MAX_PLAYERS; id++) {
+        if ((targets & (1u << id)) && s2a_coop_event_push(&g_ev_fwd[id], item->type, item->data, item->len))
+            targets &= ~(1u << id);
+    }
+    g_ev_relay[src].remaining = targets;
+    if (!targets) {
+        g_ev_relay[src].item.id = 0;
+        return 1;
+    }
+    if (!g_ev_relay[src].item.id) g_ev_relay[src].item = *item;
+    return 0;
+}
+
+static int accept_event(const s2a_coop_event_item *wire, void *ctx) {
+    int src = *(int *)ctx;
+    if (g_host_mode && g_ev_relay[src].item.id)
+        return relay_event(src, &g_ev_relay[src].item, g_ev_relay[src].remaining);
+
+    uint16_t et = wire->type & 0xff;
+    int high = wire->type >> 8;
+    int origin = g_host_mode ? src : high;
+    if (origin >= S2A_COOP_ROSTER_MAX || origin == g_my_id) return 1;
+    s2a_coop_event_item item = *wire;
+    item.type = (uint16_t)((origin << 8) | et);
+    if (is_dish_event(et)) {
+        // SW129 定向事件的高字节上行是目标，下行是来源。无效交易确认后跳过，避免卡住后续事件。
+        int target = dish_target(et, wire->data, wire->len, origin, item.data);
+        if (target < 0 || (g_host_mode ? high != target : target != g_my_id)) return 1;
+        if (g_host_mode && target) return relay_event(src, &item, 1u << target);
+        return store_event(&item, origin);
+    }
+    if (g_host_mode && high && high != src) return 1;
+    if (!store_event(&item, origin)) return 0;
+    if (!g_host_mode) return 1;
+    return relay_event(src, &item, host_players_mask() & ~1u & ~(1u << src));
 }
 
 static void clear_room_view(void) {
@@ -934,138 +1117,16 @@ static void recv_state(void) {
                             host_ev_reset(pid);
                             g_ev_peer_session[pid] = ep.session;
                         }
-                        inl = &g_ev_in[pid];
+                        // 房主与每位访客共用一条双向可靠链。访客包里的 ACK
+                        // 必须落到房主向该访客的 out 队列上，否则前 8 条会永久重发。
+                        inl = &g_ev_fwd[pid];
                         src = pid;
                     }
                 } else if (wire_session_ok(ep.session, ep.echo)) {
                     inl = &g_ev_link;
                 }
             }
-            if (inl) {
-                s2a_coop_event_item ev[S2A_COOP_EVENTS_PER_PACKET];
-                int n = s2a_coop_event_take(inl, &ep, mono_ns(), ev, (int)S2A_COOP_EVENTS_PER_PACKET);
-                g_ev_rx_count += n;
-                for (int i = 0; i < n; i++) {
-                    uint16_t et = ev[i].type & 0xff;
-                    int origin = ev[i].type >> 8;
-                    if (origin >= S2A_COOP_ROSTER_MAX || !event_source_ok(origin, src)) continue;
-                    // 直发包的高字节可为 0。入队前用已确认的访客编号补全，供倒地和指点按人处理。
-                    if (g_host_mode) origin = src;
-                    ev[i].type = (uint16_t)((origin << 8) | et);
-                    if (et == S2A_COOP_EV_AREAFX && ev[i].len == sizeof(s2a_coop_area_fx)) {
-                        s2a_coop_area_fx e;
-                        memcpy(&e, ev[i].data, sizeof e);
-                        if (s2a_coop_areafx_ok(&e)) {
-                            if (g_areafx_n < (int)(sizeof g_areafx_q / sizeof g_areafx_q[0])) g_areafx_q[g_areafx_n++] = e;
-                            if (g_ev_said++ < 20)
-                                LOG("coop：收到 AREAFX 来源=%d kind=%u flags=%u dmg=%d pos=(%.2f,%.2f,%.2f)", origin,
-                                    e.kind, e.flags, e.damage, e.pos[0], e.pos[1], e.pos[2]);
-                        }
-                    } else if (et == S2A_COOP_EV_DISH && ev[i].len == S2A_COOP_DISH_OFFER_SIZE) {
-                        s2a_coop_dish_offer d;
-                        if (s2a_coop_dish_offer_decode(ev[i].data, ev[i].len, &d)) {
-                            if (g_dish_offer_n < (int)(sizeof g_dish_offer_q / sizeof g_dish_offer_q[0]))
-                                g_dish_offer_q[g_dish_offer_n++] = d;
-                            if (g_ev_said++ < 20)
-                                LOG("coop 赠送料理：收到 %s id=%llu 来源=%d 收方=%u area=%08x", d.dish.name,
-                                    (unsigned long long)d.id, origin, d.to_pid, d.area);
-                        }
-                    } else if (et == S2A_COOP_EV_DISH_RESULT && ev[i].len == S2A_COOP_DISH_RESULT_SIZE) {
-                        s2a_coop_dish_result r;
-                        if (s2a_coop_dish_result_decode(ev[i].data, ev[i].len, &r)) {
-                            if (g_dish_result_n < (int)(sizeof g_dish_result_q / sizeof g_dish_result_q[0]))
-                                g_dish_result_q[g_dish_result_n++] = r;
-                            if (g_ev_said++ < 20)
-                                LOG("coop 赠送料理结果：id=%llu 收下了=%u 来源=%d", (unsigned long long)r.id,
-                                    r.accepted, origin);
-                        }
-                    } else if (et == S2A_COOP_EV_SHAREDINV && ev[i].len == S2A_COOP_SHAREDINV_SIZE) {
-                        s2a_coop_sharedinv e;
-                        if (s2a_coop_sharedinv_decode(ev[i].data, ev[i].len, &e)) {
-                            g_remote_sinv = e;
-                            g_have_sinv = 1;
-                            g_sinv_rx_ns = mono_ns();
-                            if (g_sinv_n < (int)(sizeof g_sinv_q / sizeof g_sinv_q[0])) g_sinv_q[g_sinv_n++] = e;
-                            if (g_sinv_said++ < 10)
-                                LOG("coop 共享背包：kind=%u delta=%d val2=%d name=%s orb=%d", e.kind, e.delta, e.val2,
-                                    e.name[0] ? e.name : "-", e.orb_delta);
-                        }
-                    } else if (et == S2A_COOP_EV_SHAREDINV_DISH && ev[i].len == S2A_COOP_SHAREDINV_DISH_SIZE) {
-                        s2a_coop_shared_dish d;
-                        if (s2a_coop_shared_dish_decode(ev[i].data, ev[i].len, &d)) {
-                            g_remote_dish = d;
-                            g_have_dish = 1;
-                            g_dish_rx_ns = mono_ns();
-                            if (g_dish_said++ < 10)
-                                LOG("coop 共享料理：%s kind=%u count=%u hearts=%d level=%.0f", d.dish.name, d.kind, d.count,
-                                    d.dish.hearts, d.dish.level);
-                        }
-                    } else if (et == S2A_COOP_EV_VITALS && ev[i].len == S2A_COOP_VITALS_SIZE) {
-                        s2a_coop_vitals v;
-                        if (s2a_coop_vitals_decode(ev[i].data, ev[i].len, &v)) {
-                            int changed = !g_have_vitals || v.life != g_remote_vitals.life ||
-                                          v.life_max != g_remote_vitals.life_max ||
-                                          v.stamina_max != g_remote_vitals.stamina_max ||
-                                          abs((int)v.stamina - (int)g_remote_vitals.stamina) >= 20;
-                            g_remote_vitals = v;
-                            g_have_vitals = 1;
-                            g_vitals_rx_ns = mono_ns();
-                            if (g_vitals_said < 3 || changed) {
-                                g_vitals_said++;
-                                LOG("coop 生命：对端 %d/%d 四分之一心，体力 %u/%u（seq %u）", v.life, v.life_max, v.stamina,
-                                    v.stamina_max, v.seq);
-                            }
-                        }
-                    } else if (et == S2A_COOP_EV_GONE && ev[i].len == S2A_COOP_GONE_SIZE) {
-                        s2a_coop_gone e;
-                        if (s2a_coop_gone_decode(ev[i].data, ev[i].len, &e)) {
-                            int dup = 0;
-                            for (int k = 0; k < g_gone_n; k++)
-                                if (!strcmp(g_gone_q[k].flag, e.flag)) dup = 1;
-                            if (!dup && g_gone_n < (int)(sizeof g_gone_q / sizeof g_gone_q[0]))
-                                g_gone_q[g_gone_n++] = e;
-                            if (g_gone_said++ < 20) LOG("coop：收到 GONE %s", e.flag);
-                        }
-                    } else if (et == S2A_COOP_EV_ENEMY_WEAPON && ev[i].len == S2A_COOP_ENEMY_WEAPON_SIZE) {
-                        s2a_coop_enemy_weapon e;
-                        if (s2a_coop_enemy_weapon_decode(ev[i].data, ev[i].len, &e)) {
-                            if (g_ew_n < (int)(sizeof g_ew_q / sizeof g_ew_q[0])) g_ew_q[g_ew_n++] = e;
-                            if (g_ew_said++ < 20)
-                                LOG("coop：收到 ENEMY_WEAPON hash=%#x slot=%u name=%s taken=%#x", e.hash, e.slot,
-                                    e.name[0] ? e.name : "-", e.taken);
-                        }
-                    } else if (et == S2A_COOP_EV_ENEMY_WEAPON_REST && ev[i].len == S2A_COOP_ENEMY_WEAPON_REST_SIZE) {
-                        s2a_coop_enemy_weapon_rest e;
-                        if (s2a_coop_enemy_weapon_rest_decode(ev[i].data, ev[i].len, &e)) {
-                            if (g_ewr_n < (int)(sizeof g_ewr_q / sizeof g_ewr_q[0])) g_ewr_q[g_ewr_n++] = e;
-                            if (g_ewr_said++ < 20)
-                                LOG("coop：收到 ENEMY_WEAPON_REST hash=%#x held=%u name=%s pos=(%.2f,%.2f,%.2f)", e.hash,
-                                    e.held, e.name, e.pos[0], e.pos[1], e.pos[2]);
-                        }
-                    } else if (s2a_coop_progev_check(et, ev[i].data, ev[i].len)) {
-                        if (g_progev_n < (int)(sizeof g_progev_q / sizeof g_progev_q[0])) g_progev_q[g_progev_n++] = ev[i];
-                        if (g_progev_said++ < 20) LOG("coop：收到进度事件 type=%u 来源=%d len=%u", et, origin, ev[i].len);
-                    } else if (s2a_coop_obj_events_check(et, ev[i].data, ev[i].len)) {
-                        if (g_obj_ev_n < (int)(sizeof g_obj_ev_q / sizeof g_obj_ev_q[0])) g_obj_ev_q[g_obj_ev_n++] = ev[i];
-                        if (g_obj_ev_said++ < 20) LOG("coop：收到物体事件 type=%u 来源=%d len=%u", et, origin, ev[i].len);
-                    } else if (s2a_coop_misc_events_check(et, ev[i].data, ev[i].len)) {
-                        if (g_misc_ev_n < (int)(sizeof g_misc_ev_q / sizeof g_misc_ev_q[0])) g_misc_ev_q[g_misc_ev_n++] = ev[i];
-                        if (g_misc_ev_said++ < 20) LOG("coop：收到杂项事件 type=%u 来源=%d len=%u", et, origin, ev[i].len);
-                    } else if (et == S2A_COOP_EV_ARROW_FLY && ev[i].len == sizeof(s2a_coop_arrow_fly)) {
-                        s2a_coop_arrow_fly e;
-                        memcpy(&e, ev[i].data, sizeof e);
-                        if (s2a_coop_arrow_fly_ok(&e)) {
-                            if (g_arrowfly_n < (int)(sizeof g_arrowfly_q / sizeof g_arrowfly_q[0])) g_arrowfly_q[g_arrowfly_n++] = e;
-                            if (g_arrowfly_said++ < 20)
-                                LOG("coop：收到 ARROW_FLY 来源=%d flags=%u kind=%u id=%#x pos=(%.2f,%.2f,%.2f)",
-                                    origin, e.flags, e.kind, e.id, e.pos[0], e.pos[1], e.pos[2]);
-                        }
-                    } else if (g_ev_said++ < 20) {
-                        LOG("coop：事件未接 type=%u 来源=%d id=%u len=%u（按传输 ACK）", et, origin, ev[i].id, ev[i].len);
-                    }
-                    if (g_host_mode) host_relay_event(src, ev[i].type, ev[i].data, ev[i].len);
-                }
-            }
+            if (inl) g_ev_rx_count += s2a_coop_event_receive(inl, &ep, mono_ns(), accept_event, &src);
             continue;
         }
         if (mn == S2A_COOP_ASTREE_WIRE) {
@@ -1635,17 +1696,40 @@ int s2a_coop_net_hostsave(void) { return share_opt(S2A_COOP_SHARE_OPT_HOSTSAVE);
 // 发一条可靠事件（进发送队列，由事件包重发直到对端 ACK）；false = 还没确认对端或队列满。
 int s2a_coop_net_send_event(uint16_t type, const void *data, int len) {
     if (!g_have_host) return 0;
+    uint16_t et = type & 0xff;
+    if (is_dish_event(et)) {
+        int target = dish_target(et, data, len, g_my_id, NULL);
+        if (target < 0) return 0;
+        if (g_host_mode) return s2a_coop_event_push(&g_ev_fwd[target], et, data, len);
+        type = (uint16_t)((target << 8) | et);
+    }
+    if (!g_host_mode) return s2a_coop_event_push(&g_ev_link, type, data, len);
+
+    // 本机广播没有可供中继补发的上行序号。同一帧线程先确认所有收方都有空位，
+    // 否则整条留给调用方重试，避免返回成功却漏人、返回失败又重复入队。
+    uint32_t targets = host_players_mask() & ~1u;
+    for (int id = 1; id < S2A_COOP_HOST_MAX_PLAYERS; id++)
+        if ((targets & (1u << id)) && g_ev_fwd[id].out_count >= (int)S2A_COOP_EVENT_QUEUE) return 0;
+    for (int id = 1; id < S2A_COOP_HOST_MAX_PLAYERS; id++)
+        if ((targets & (1u << id)) && !s2a_coop_event_push(&g_ev_fwd[id], type, data, len)) return 0;
+    return targets != 0;
+}
+
+#ifdef S2A_UNIT_TEST
+// 单测用：返回本机仍在等待 ACK 的可靠事件数。生产接口不暴露此读数。
+int s2a_coop_net_pending_event_count(void) {
     if (g_host_mode) {
-        int pushed = 0;
+        int n = 0;
         for (int i = 0; i < S2A_COOP_HOST_MAX_PLAYERS; i++) {
             const s2a_coop_host_peer *p = &g_host_sm.peers[i];
-            if (!p->used || !p->id || !p->session || p->id >= S2A_COOP_HOST_MAX_PLAYERS) continue;
-            if (s2a_coop_event_push(&g_ev_fwd[p->id], type, data, len)) pushed++;
+            if (!p->used || !p->id || p->id >= S2A_COOP_HOST_MAX_PLAYERS) continue;
+            n += g_ev_fwd[p->id].out_count;
         }
-        return pushed > 0;
+        return n;
     }
-    return s2a_coop_event_push(&g_ev_link, type, data, len);
+    return g_ev_link.out_count;
 }
+#endif
 
 // B5 赠送料理：取一条收到的请求 / 结果；false = 队列空。
 int s2a_coop_net_take_dish_offer(s2a_coop_dish_offer *out) {
@@ -1810,8 +1894,8 @@ void s2a_coop_net_stop(void) {
     g_have_host = 0;
     g_peer_session = 0;
     memset(&g_host_sm, 0, sizeof g_host_sm);
-    memset(g_ev_in, 0, sizeof g_ev_in);
     memset(g_ev_fwd, 0, sizeof g_ev_fwd);
+    memset(g_ev_relay, 0, sizeof g_ev_relay);
     memset(g_ev_peer_session, 0, sizeof g_ev_peer_session);
     s2a_coop_chunk_rx_reset(&g_chunk_rx);
     g_have_enemies = g_have_objs = g_have_sinv = g_have_dish = g_have_vitals = 0;

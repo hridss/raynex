@@ -29,6 +29,7 @@ int s2a_coop_net_my_id(void);
 int s2a_coop_net_status(s2a_coop_status *out);
 int s2a_coop_net_send_event(uint16_t type, const void *data, int len);
 int s2a_coop_net_take_sharedinv(s2a_coop_sharedinv *out);
+int s2a_coop_net_pending_event_count(void);
 int s2a_coop_net_take_areafx(s2a_coop_area_fx *out);
 int s2a_coop_net_remote_count(void);
 int s2a_coop_net_remote_ids(uint8_t *ids, int cap);
@@ -88,7 +89,8 @@ static int run_guest(int local_port, int peer_port, const float mypos[3], const 
     double deadline = start + 5000;
     double hold = start + 2000;   // 保证两个访客同时在线的窗口，覆盖广播到非主访客与事件中继
     int matched = 0, arrivals = 0, fresh = 0;
-    int sent = 0, got_relay = 0, self_back = 0, got_enemy = 0, enemy_miss = 0;
+    int sent = 0, posted_extra = 0, received_extra = 0, extra_ordered = 1;
+    int got_relay = 0, self_back = 0, got_enemy = 0, enemy_miss = 0;
     int down = 0, sent_fx = 0, got_fx = 0, self_fx = 0, peer_seen = 0;
     const float fx_pos[3] = {20.0f, 21.0f, 22.0f};
     const uint32_t enemy_hash = 0x5A5A1234u;
@@ -124,6 +126,11 @@ static int run_guest(int local_port, int peer_port, const float mypos[3], const 
             memcpy(fx.pos, fx_pos, sizeof fx_pos);
             fx.dir[2] = 1.0f;
             sent_fx = s2a_coop_net_send_event(S2A_COOP_EV_AREAFX, &fx, (int)sizeof fx);
+            for (int j = 1; j <= 12; j++) {
+                si.delta = 10 + j;
+                s2a_coop_sharedinv_encode(&si, body);
+                posted_extra += s2a_coop_net_send_event(S2A_COOP_EV_SHAREDINV, body, (int)sizeof body);
+            }
         }
         if (!is_sender && matched) {
             s2a_coop_enemy_entry ee;
@@ -142,6 +149,10 @@ static int run_guest(int local_port, int peer_port, const float mypos[3], const 
         }
         s2a_coop_sharedinv got;
         while (s2a_coop_net_take_sharedinv(&got)) {
+            if (got.delta > 10) {
+                received_extra++;
+                if (got.delta != 10 + received_extra) extra_ordered = 0;
+            }
             if (got.delta == 7 && !strcmp(got.name, "Item_Fruit_A")) {
                 if (is_sender) self_back = 1;
                 else got_relay = 1;
@@ -170,14 +181,17 @@ static int run_guest(int local_port, int peer_port, const float mypos[3], const 
     memset(&st, 0, sizeof st);
     int ok = s2a_coop_net_status(&st) && st.connected && st.players == 3 && matched && arrivals >= 12;
     ok = ok && names_match() && down == !is_sender;
+    ok = ok && extra_ordered && (is_sender ? posted_extra == 12 && received_extra == 0 : received_extra == 12) &&
+         s2a_coop_net_pending_event_count() == 0;
     if (is_sender) ok = ok && sent && sent_fx && !self_back && !self_fx && got_enemy && enemy_miss == 0;
     else ok = ok && got_relay && got_fx && peer_seen;
     if (!ok) {
         fprintf(stderr,
                 "multi guest %d: connected=%d players=%d matched=%d arrivals=%d sent=%d relay=%d self=%d enemy=%d "
-                "fx_sent=%d fx=%d fx_self=%d peer=%d\n",
+                "fx_sent=%d fx=%d fx_self=%d peer=%d extra=%d/%d posted=%d ordered=%d pending=%d\n",
                 local_port, st.connected, st.players, matched, arrivals, sent, got_relay, self_back, got_enemy,
-                sent_fx, got_fx, self_fx, peer_seen);
+                sent_fx, got_fx, self_fx, peer_seen, received_extra, is_sender ? 0 : 12, posted_extra,
+                extra_ordered, s2a_coop_net_pending_event_count());
         return 1;
     }
     return 0;
@@ -206,6 +220,7 @@ int main(void) {
     s2a_coop_net_prepare();
     double deadline = now_ms() + 5200;
     int down = 0, host_seen = 0, host_bad = 0, host_fx = 0, host_peers = 0;
+    int host_extra = 0, host_extra_ordered = 1;
     while (now_ms() < deadline) {
         s2a_coop_net_frame(host_pos, 0, 0, 0, 0, 0, 0);
         float rem[3];
@@ -214,6 +229,13 @@ int main(void) {
             if (rem[0] != p1[0] || rem[1] != p1[1] || rem[2] != p1[2]) host_bad++;
         }
         down += got_downed_from_one();
+        s2a_coop_sharedinv host_item;
+        while (s2a_coop_net_take_sharedinv(&host_item)) {
+            if (host_item.delta > 10) {
+                host_extra++;
+                if (host_item.delta != 10 + host_extra) host_extra_ordered = 0;
+            }
+        }
         s2a_coop_area_fx hfx;
         while (s2a_coop_net_take_areafx(&hfx))
             if (hfx.pos[0] == 20.0f && hfx.pos[1] == 21.0f && hfx.pos[2] == 22.0f) host_fx = 1;
@@ -229,10 +251,14 @@ int main(void) {
     }
     if (!host_fx) fprintf(stderr, "multi host: 未收到访客直发的 AREAFX（来源高位 0 的通路）\n");
     if (!host_seen || host_bad) fprintf(stderr, "multi host: seen=%d bad=%d（主访客单人替身只跟主访客）\n", host_seen, host_bad);
+    if (host_extra != 12 || !host_extra_ordered)
+        fprintf(stderr, "multi host: extra=%d/12 ordered=%d pending=%d\n", host_extra, host_extra_ordered,
+                s2a_coop_net_pending_event_count());
     s2a_coop_status st;
     memset(&st, 0, sizeof st);
     int ok = s2a_coop_net_status(&st) && st.connected && st.peer_count == 2 && st.players == 3 && host_seen &&
-             host_bad == 0 && host_fx && host_peers && names_match() && down == 1;
+             host_bad == 0 && host_fx && host_peers && names_match() && down == 1 && host_extra == 12 &&
+             host_extra_ordered && s2a_coop_net_pending_event_count() == 0;
     if (!ok) fprintf(stderr, "multi host: connected=%d peers=%d players=%d host_peers=%d\n", st.connected, st.peer_count,
                      st.players, host_peers);
     int r1 = 0, r2 = 0, d1 = 0, d2 = 0;

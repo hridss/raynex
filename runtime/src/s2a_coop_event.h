@@ -52,6 +52,11 @@ void s2a_coop_event_link_reset(s2a_coop_event_link *l);
 int s2a_coop_event_push(s2a_coop_event_link *l, uint16_t type, const void *data, int len);
 // 填一条待发事件包（ack = 本端 in_last，发最旧的最多 8 条）；返回 1 = 该发（有事件，或 2 秒 ACK 窗口未过）。
 int s2a_coop_event_prepare(s2a_coop_event_link *l, s2a_coop_event_packet *p, uint64_t session, uint64_t echo, uint64_t now_ns);
+// 先处理反向 ACK，再逐条交付连续事件。accept 同步返回 1（已保存或按协议忽略）才推进 ACK，
+// 返回 0 则停在本条等待重发。item 仅在回调内有效。
+typedef int (*s2a_coop_event_accept)(const s2a_coop_event_item *item, void *ctx);
+int s2a_coop_event_receive(s2a_coop_event_link *l, const s2a_coop_event_packet *p, uint64_t now_ns,
+                           s2a_coop_event_accept accept, void *ctx);
 // 收到一条对端事件包：先按 ack 丢已确认的发送项，再按序收事件到 out（最多 cap 条）；返回新收条数。
 int s2a_coop_event_take(s2a_coop_event_link *l, const s2a_coop_event_packet *p, uint64_t now_ns,
                         s2a_coop_event_item *out, int cap);

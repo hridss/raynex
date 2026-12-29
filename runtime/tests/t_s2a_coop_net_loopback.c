@@ -12,6 +12,7 @@
 #include <time.h>
 #include "../src/s2a_coop_pvp.h"
 #include "../src/s2a_coop_status.h"
+#include "../src/s2a_coop_inv.h"
 #include <unistd.h>
 
 void s2a_coop_net_prepare(void);
@@ -28,6 +29,9 @@ int s2a_coop_net_share_inv(void);
 int s2a_coop_net_share_prog(void);
 int s2a_coop_net_enemy_hp(void);
 int s2a_coop_net_revive_mode(void);
+int s2a_coop_net_send_event(uint16_t type, const void *data, int len);
+int s2a_coop_net_take_sharedinv(s2a_coop_sharedinv *out);
+int s2a_coop_net_pending_event_count(void);
 void s2a_mod_set_remote(const float pos[3]);
 void s2a_mod_set_remote(const float pos[3]) { (void)pos; }
 
@@ -37,7 +41,22 @@ static double now_ms(void) {
     return ts.tv_sec * 1000.0 + ts.tv_nsec / 1e6;
 }
 
-static int run_peer(int is_host, int local_port, int peer_port, const float mypos[3], const float want[3]) {
+static int queue_sharedinv_batch(int count) {
+    int queued = 0;
+    for (int i = 1; i <= count; i++) {
+        s2a_coop_sharedinv item;
+        memset(&item, 0, sizeof item);
+        item.kind = S2A_COOP_SINV_ITEM;
+        item.delta = i;
+        snprintf(item.name, sizeof item.name, "Item_Fruit_A");
+        uint8_t wire[S2A_COOP_SHAREDINV_SIZE];
+        s2a_coop_sharedinv_encode(&item, wire);
+        queued += s2a_coop_net_send_event(S2A_COOP_EV_SHAREDINV, wire, (int)sizeof wire);
+    }
+    return queued;
+}
+
+static int run_peer(int is_host, int local_port, int peer_port, const float mypos[3], const float want[3], int event_count) {
     char path[128];
     snprintf(path, sizeof path, "/tmp/s2a-loop-%d-%d.ini", (int)getpid(), is_host);
     FILE *f = fopen(path, "w");
@@ -52,8 +71,8 @@ static int run_peer(int is_host, int local_port, int peer_port, const float mypo
     setenv("S2A_COOP_PORT", ps, 1);
     double t0 = now_ms();
     s2a_coop_net_prepare();
-    int got = 0, frames = 0;
-    double deadline = t0 + 2500.0;
+    int got = 0, frames = 0, sent_events = 0, received_events = 0, ordered = 1;
+    double deadline = t0 + 3500.0;
     while (now_ms() < deadline) {
         s2a_coop_net_frame(mypos, 0.0f, 0.0f, 0, 0, 0, 0);
         frames++;
@@ -63,10 +82,18 @@ static int run_peer(int is_host, int local_port, int peer_port, const float mypo
             float dx = rem[0] - want[0], dy = rem[1] - want[1], dz = rem[2] - want[2];
             if (dx * dx + dy * dy + dz * dz < 0.01f) {
                 got = 1;
-                // 访客还要等房主的 name 包（2 Hz）把房规带过来，再退出环路；否则会读到未声明的 0。
-                if (is_host || s2a_coop_net_host_revive_hi()) break;
             }
         }
+        if (got && !sent_events) sent_events = queue_sharedinv_batch(event_count);
+        s2a_coop_sharedinv event;
+        while (s2a_coop_net_take_sharedinv(&event)) {
+            received_events++;
+            if (event.delta != received_events) ordered = 0;
+        }
+        int events_done = sent_events == event_count && received_events == event_count &&
+                          s2a_coop_net_pending_event_count() == 0;
+        // 访客还要等房主的 name 包（2 Hz）把房规带过来，再退出环路；否则会读到未声明的 0。
+        if (got && (is_host || s2a_coop_net_host_revive_hi()) && events_done) break;
         struct timespec ts = {0, 20000000};
         nanosleep(&ts, NULL);
     }
@@ -130,6 +157,14 @@ static int run_peer(int is_host, int local_port, int peer_port, const float mypo
         fprintf(stderr, "房主编号应为 0，实际 %d\n", s2a_coop_net_my_id());
         return 6;
     }
+    if (sent_events != event_count || received_events != event_count || !ordered ||
+        s2a_coop_net_pending_event_count() != 0) {
+        fprintf(stderr, "loopback %s: events queued=%d/%d received=%d/%d ordered=%d pending=%d\n",
+                is_host ? "host" : "guest", sent_events, event_count, received_events, event_count, ordered,
+                s2a_coop_net_pending_event_count());
+        s2a_coop_net_stop();
+        return 8;
+    }
     s2a_coop_net_stop();
     if (s2a_coop_net_remote_count() || s2a_coop_net_host_revive_hi() || s2a_coop_net_share_inv() != -1 ||
         s2a_coop_net_revive_mode() != -1 || s2a_coop_net_enemy_hp() != -1) {
@@ -140,8 +175,7 @@ static int run_peer(int is_host, int local_port, int peer_port, const float mypo
     return got ? 0 : 1;
 }
 
-int main(void) {
-    int hp = 30000 + (int)(getpid() % 15000) * 2;
+static int run_case(int event_count, int hp) {
     int gp = hp + 1;
     const float host_pos[3] = {1.0f, 2.0f, 3.0f}, guest_pos[3] = {-4.0f, 5.0f, 6.0f};
     pid_t pid = fork();
@@ -149,9 +183,9 @@ int main(void) {
     if (pid == 0) {
         struct timespec ts = {0, 150000000};
         nanosleep(&ts, NULL);
-        _exit(run_peer(0, gp, hp, guest_pos, host_pos));
+        _exit(run_peer(0, gp, hp, guest_pos, host_pos, event_count));
     }
-    int hr = run_peer(1, hp, gp, host_pos, guest_pos);
+    int hr = run_peer(1, hp, gp, host_pos, guest_pos, event_count);
     int st = 0;
     for (int i = 0; i < 200; i++) {
         if (waitpid(pid, &st, WNOHANG) == pid) break;
@@ -159,7 +193,23 @@ int main(void) {
         nanosleep(&ts, NULL);
     }
     int gr = WIFEXITED(st) ? WEXITSTATUS(st) : -1;
-    if (hr || gr) { printf("✗ t_s2a_coop_net_loopback：host rc=%d（0 成功 1 未收到 2 配置） guest rc=%d\n", hr, gr); return 1; }
-    printf("✓ t_s2a_coop_net_loopback（房主开房 + 访客 challenge/确认 id=1 + 双向 state）\n");
+    if (hr || gr) {
+        printf("✗ t_s2a_coop_net_loopback count=%d：host rc=%d guest rc=%d\n", event_count, hr, gr);
+        return 1;
+    }
+    return 0;
+}
+
+int main(void) {
+    int base = 30000 + (int)(getpid() % 10000) * 2;
+    const int counts[] = {8, 9, 24};
+    for (int i = 0; i < (int)(sizeof counts / sizeof counts[0]); i++) {
+        pid_t p = fork();
+        if (p < 0) { perror("fork"); return 2; }
+        if (p == 0) _exit(run_case(counts[i], base + i * 4));
+        int st = 0;
+        if (waitpid(p, &st, 0) != p || !WIFEXITED(st) || WEXITSTATUS(st)) return 1;
+        printf("✓ t_s2a_coop_net_loopback count=%d（8 条一包边界、重发 ACK、双向序号与队列清空）\n", counts[i]);
+    }
     return 0;
 }
