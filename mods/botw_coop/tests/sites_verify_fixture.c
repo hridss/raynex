@@ -4,6 +4,8 @@
 // 合成 main 先核对站点，再用独立进程核对安装路径。配置缓存与网络均不跨用例共享。
 // 用法：sites_verify_fixture <botw_coop.dylib> <manifest.json>
 // 退出 0 = 全部符合预期；任何一条不符以非零退出并打印 FAIL 行。
+#include <arpa/inet.h>
+#include <unistd.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -64,10 +66,29 @@ static void seed_sites(void) {
     memcpy((void *)(uintptr_t)(g_win + WIN_OFF + A_EMPTY_STR), "\0", 1);
 }
 
-// 动态库通过宿主解析此符号。离线测试只记录准备次数，不建立网络连接。
-#undef s2a_coop_net_prepare
-static int prepares;
-void s2a_coop_net_prepare(void) { prepares++; }
+// 由内核选空闲端口，直接检查插件实际持有的 UDP 套接字以及卸载后的可重绑性。
+static uint16_t port;
+static int port_available(void) {
+    int fd = socket(AF_INET, SOCK_DGRAM, 0);
+    if (fd < 0) return 0;
+    struct sockaddr_in addr = {.sin_family = AF_INET, .sin_port = port};
+    socklen_t n = sizeof addr;
+    int ok = !bind(fd, (struct sockaddr *)&addr, n) && !getsockname(fd, (struct sockaddr *)&addr, &n);
+    if (ok) port = addr.sin_port;
+    close(fd);
+    return ok;
+}
+
+static int network_instances(void) {
+    int count = 0;
+    for (int fd = 0; fd < getdtablesize(); ++fd) {
+        struct sockaddr_in addr;
+        socklen_t n = sizeof addr;
+        if (!getsockname(fd, (struct sockaddr *)&addr, &n) && addr.sin_family == AF_INET && addr.sin_port == port)
+            count++;
+    }
+    return count;
+}
 
 // 与宿主缺省视图同口径（只在窗口内读写；这里只需要 read）
 static int fx_in_window(const s2a_mod_mem *m, uint64_t addr, size_t n) {
@@ -209,7 +230,7 @@ int main(int argc, char **argv) {
         return 2;
     }
     const s2a_mod_desc *d = desc_of(h);
-    if (!d || !d->sites_verify || !d->install) {
+    if (!d || d->api_version != S2A_MOD_API_VERSION || !d->sites_verify || !d->install || !d->uninstall) {
         fprintf(stderr, "FAIL: module descriptor missing sites_verify/install\n");
         return 1;
     }
@@ -244,6 +265,10 @@ int main(int argc, char **argv) {
         if (cond) printf("ok   %s\n", msg);                                        \
         else printf("FAIL %s（why：%s）\n", msg, last_why), bad++;                  \
     } while (0)
+    if (!port_available()) return 1;
+    char port_text[8];
+    snprintf(port_text, sizeof port_text, "%u", ntohs(port));
+    setenv("S2A_COOP_PORT", port_text, 1);
     if (argc == 4) {
         // 与旧 Mac 包相同，入口保留原指令。只允许使用宿主显式交付的页。
         setenv("S2A_COOP_PEER", "127.0.0.1:47000", 1);
@@ -258,10 +283,14 @@ int main(int argc, char **argv) {
         g_mem.workspace_size = 0x8000;
         g_mem.workspace = g_mem.main_base;
         CHECK(d->install(&g_mem, last_why, sizeof last_why) != 0 && *entry == BOTW_VFR_ORIG, "工作区重叠时保留原入口");
+        CHECK(port_available(), "失败的安装未占用端口");
         g_mem.workspace = g_win;
         CHECK(d->install(&g_mem, last_why, sizeof last_why) == 0, "联机入口安装成功");
         CHECK((*entry >> 26) == 5 && (uintptr_t)entry + ((int32_t)(*entry << 6) >> 4) == g_win, "分支指向实际分配的跳板");
-        CHECK(prepares == 1, "仅成功安装后准备一次网络");
+        CHECK(network_instances() == 1, "安装后只有一个网络实例");
+        d->uninstall();
+        CHECK(network_instances() == 0 && port_available(), "卸载后端口可重新绑定");
+        munmap(g_map, want);
         return bad != 0;
     }
     CHECK(pass(d), "正例：全部站点核对通过（进入安装判定：未配置联机）");
@@ -293,6 +322,7 @@ int main(int argc, char **argv) {
     g_mem.win_size = WIN_OFF + BOTW_VFR_OFF;
     CHECK(!pass(d), "反例：入口超出窗口 → 拒绝");
     g_mem.win_size = keep;
+    CHECK(!network_instances() && port_available(), "未配置联机不占用端口");
     printf(bad ? "FAIL: %d 条不符\n" : "PASS: 站点核对正例 + 反例共 9 条\n", bad);
     munmap(g_map, want);
     dlclose(h);

@@ -7115,10 +7115,6 @@ static int botw_sites_verify(const s2a_mod_mem *mem, char *why, size_t cap) {
     return 0;
 }
 
-// s2a_coop_net.c 的发送入口是外部符号：模块以 -undefined dynamic_lookup 构建，拼错或漏定义只有装载时才报。
-// 这里让链接器在模块内必须找到它（取地址），缺了模块就加载不了，而不是运行到一半失败。
-static int (*const g_net_send_ref)(uint16_t, const uint8_t *, int) = w_send_to_net;
-
 static int botw_install(const s2a_mod_mem *mem, char *why, size_t cap) {
     (void)why;
     (void)cap;
