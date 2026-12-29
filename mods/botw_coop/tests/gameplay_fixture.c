@@ -26,6 +26,10 @@ static uint64_t fixture_enemy_delete(uint64_t actor, uint64_t reason);
 #define s2a_coop_net_roster fixture_roster
 #define s2a_coop_net_my_id fixture_self
 #define s2a_coop_net_remote_of fixture_remote
+#define s2a_coop_net_remote fixture_avatar_peer
+#define s2a_coop_net_remote_age_ms fixture_avatar_age
+#define s2a_coop_net_remote_area fixture_avatar_area
+#define s2a_coop_net_remote_flags fixture_avatar_flags
 #include "../adapter.c"
 #include "visuals_fixture.inc"
 #include "enemy_fixture.inc"
@@ -150,6 +154,95 @@ static void test_drop(void) {
     free(mem);
 }
 
+static int peer_age = -1;
+int fixture_avatar_age(void) { return peer_age; }
+uint32_t fixture_avatar_area(void) { return 42; }
+uint32_t fixture_avatar_flags(void) { return 1; }
+int fixture_avatar_peer(float pos[3], float *yaw) {
+    if (peer_age < 0) return 0;
+    if (pos) memcpy(pos, (float[3]){10, 5, 20}, 3 * sizeof(float));
+    if (yaw) *yaw = 0;
+    return 1;
+}
+
+static void test_avatar_reload(void) {
+    const float me[3] = {10, 8, 10};
+    uint8_t *mem = calloc(1, 0x4000);
+    assert(mem);
+    uint64_t b = (uintptr_t)mem, main = b + 0x100 - A_SCREEN_MGR;
+    uint64_t mgr = b + 0x200, screens = b + 0x400, black = b + 0x900, load = b + 0xb00;
+    g_wb = b;
+    g_ws = 0x4000;
+    g_area_hash = 42;
+    g_ctx = (coop_ctx){.main = main, .prev_life = 12};
+    peer_age = 30;
+    put64(main + A_SCREEN_MGR, mgr);
+    *(uint32_t *)(uintptr_t)(mgr + 0x28) = 99;
+    put64(mgr + 0x30, screens);
+    put64(screens + 8 * 0x4e, black);
+    uint8_t *fade = (uint8_t *)(uintptr_t)(black + 0xfe);
+    avatar_lifecycle_tick(main, me);
+    assert(g_avatar_show);
+
+    // 主动读档时两人位置、区域和生命均有效。先黑屏并回收旧替身，之后才创建加载页。
+    g_ctx.av_track_actor = g_p2_actor = b + 0x1000;
+    g_p2_state = 1;
+    g_p2_area = 42;
+    g_p2_spawn_ns = 1;
+    mem[0x1000 + PROC_STATE] = 3;
+    *fade = 2;
+    avatar_lifecycle_tick(main, me);
+    assert(!g_p2_actor && !g_avatar_show && !g_avatar_drops);
+    assert(!g_ctx.av_track_actor);
+    g_avatar_drops = 6;
+    g_avatar_paused = 1;
+    g_avatar_alive_ms = 16;
+    avatar_lifecycle_tick(main, me);
+    assert(!g_avatar_show && g_avatar_paused && g_avatar_drops == 6);
+    *fade = 0;
+    avatar_lifecycle_tick(main, me);
+    assert(!avatar_recreate_allowed(60000000000ull));   // 仅有普通黑屏不能解除连续失败保护
+    for (int i = 0; i < 2; ++i) {
+        put64(screens + 8 * 0x55, load);
+        mem[load - b + 0xfe] = 1;
+        avatar_lifecycle_tick(main, me);
+        assert(!g_avatar_show && !g_avatar_paused && !g_avatar_drops && !g_p2_state);
+        put64(screens + 8 * 0x55, 0);
+        *fade = 3;
+        avatar_lifecycle_tick(main, me);
+        assert(!g_avatar_show);
+        *fade = 0;
+        avatar_lifecycle_tick(main, me);
+        assert(g_avatar_show && avatar_recreate_allowed(60000000000ull));
+        g_p2_state = 2;   // 创建失败不能跨过下一次真实加载
+    }
+    g_p2_state = 0;
+    g_ctx.prev_life = 0;
+    avatar_lifecycle_tick(main, me);
+    assert(!g_avatar_show);
+    g_ctx.sent_downed = 1;
+    avatar_lifecycle_tick(main, me);
+    assert(g_avatar_show);   // 房规的倒地等待不等于 Game Over
+    g_ctx.sent_downed = 0;
+    g_ctx.prev_life = 12;
+    put64(screens + 8 * 0x30, load);
+    mem[load - b + 0xfe] = 2;
+    avatar_lifecycle_tick(main, me);
+    assert(!g_avatar_show);   // 选重试后生命先恢复，Game Over 页还在
+    put64(screens + 8 * 0x30, 0);
+    put64(screens + 8 * 0x2f, load);   // 普通背包页
+    avatar_lifecycle_tick(main, me);
+    assert(g_avatar_show);
+    peer_age = 3000;
+    avatar_lifecycle_tick(main, me);
+    assert(!g_avatar_show);
+    peer_age = -1;
+    g_wb = g_ws = g_area_hash = 0;
+    g_ctx = (coop_ctx){0};
+    free(mem);
+    puts("ok   同区读档、Game Over、连续加载和持续回收保护");
+}
+
 static void test_avatar_recreate(void) {
     // 与游戏帧顺序一致：每帧先看上一帧建的替身有没有被回收，再判断本帧能否创建。实测就是建完下一帧就被删。
     const uint64_t ms = 1000000ull;
@@ -160,10 +253,11 @@ static void test_avatar_recreate(void) {
         if (avatar_recreate_allowed(now)) {
             g_p2_spawn_ns = now;
             ++created;
+            assert(now == created * 16 * ms);
             g_avatar_alive_ms = 0;   // 实测：建完下一帧就被游戏删（活了不到一帧）
         }
     }
-    assert(created <= 6);   // 4.8 秒里每帧被回收：最多建 6 次（原先每帧 1 次、约 300 次）
+    assert(created == 6);   // 4.8 秒里每帧被回收：最多建 6 次（原先每帧 1 次、约 300 次）
     assert(!avatar_recreate_allowed(300 * 16 * ms + 1000 * ms));   // 到上限的这一窗口里先不建
     // 建完立刻又被删（活了不到 1 s）时，到 6 次就不再按时间窗口放行：过了很久也还是先不建，直到对端不可见清计数
     assert(!avatar_recreate_allowed(300 * 16 * ms + 60000 * ms));
@@ -177,6 +271,7 @@ int main(void) {
     setenv("S2A_COOP_CONFIG", "/dev/null", 1);
     test_drop();
     test_visuals();
+    test_avatar_reload();
     test_avatar_recreate();
     test_enemies();
     s2a_coop_config cfg;

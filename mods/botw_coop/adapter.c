@@ -3561,6 +3561,7 @@ static void avatar_forget(uint64_t main, const char *why, int delete_pups) {
     g_p2_state = 0;
     g_p2_anim_done = 0;
     g_p2_area = 0;
+    g_ctx.av_track_actor = 0;
     g_outfit_key[0] = 0;
     g_armor_resync = 1;
     g_pvp_rec.actor = 0;
@@ -3574,6 +3575,10 @@ static void avatar_forget(uint64_t main, const char *why, int delete_pups) {
 // 只统计游戏回收的替身，切区、退出和主动隐藏不累计。
 static uint64_t g_p2_spawn_ns, g_avatar_drops_ns;
 static int g_avatar_drops, g_avatar_paused, g_avatar_alive_ms;
+static void avatar_reset_retries(void) {
+    g_p2_spawn_ns = g_avatar_drops_ns = 0;
+    g_avatar_drops = g_avatar_paused = g_avatar_alive_ms = 0;
+}
 static void avatar_recreate_drop(uint64_t now_ns) {
     if (!g_p2_spawn_ns) return;
     uint64_t alive = (now_ns - g_p2_spawn_ns) / 1000000ull;
@@ -3588,14 +3593,19 @@ static int avatar_recreate_allowed(uint64_t now_ns) {
                                          &g_avatar_drops, &until);
     if (!ok && !g_avatar_paused) {
         g_avatar_paused = 1;
-        LOG("coop P2：替身被游戏删得太快（本窗口 %d 次），重建暂停到第 %llu ms，过了自动恢复", g_avatar_drops,
-            (unsigned long long)(until / 1000000ull));
+        if (until > now_ns)
+            LOG("coop P2：替身连续回收 %d 次，重建暂停到第 %llu ms", g_avatar_drops,
+                (unsigned long long)(until / 1000000ull));
+        else
+            LOG("coop P2：替身连续回收 %d 次，等场景重载或队友重新可见再建", g_avatar_drops);
     } else if (ok && g_avatar_paused) {
         g_avatar_paused = 0;
         LOG("coop P2：替身重建恢复");
     }
     return ok;
 }
+static int avatar_wait_for_scene(uint64_t main);
+
 static void avatar_lifecycle_tick(uint64_t main, const float pos[3]) {
     if (!coop_feature_on(COOP_F_AVATAR)) {
         g_avatar_show = 0;
@@ -3610,14 +3620,15 @@ static void avatar_lifecycle_tick(uint64_t main, const float pos[3]) {
     float rp[3] = {0, 0, 0}, ryaw = 0;
     if (!s2a_coop_net_remote(rp, &ryaw)) got = 0;
     g_avatar_show = s2a_coop_avatar_visible(local_in_world, got, age, flags, rp, g_area_hash, r_area);
-    if (!g_avatar_show || (g_p2_actor && g_p2_area != g_area_hash)) {
-        g_p2_spawn_ns = g_avatar_drops_ns = 0;
-        g_avatar_drops = g_avatar_paused = 0;
-    }
-    if (!g_p2_actor) return;
+    if (!g_avatar_show || (g_p2_actor && g_p2_area != g_area_hash)) avatar_reset_retries();
     if (!av_pup_alive(g_p2_actor)) {
-        avatar_forget(main, "游戏已删除替身（区域加载/死亡/回收）", 0);
-        avatar_recreate_drop(coop_mono_ns());
+        if (g_p2_actor) avatar_forget(main, "游戏已删除替身（区域加载/死亡/回收）", 0);
+        if ((g_avatar_show || g_p2_state == 2) && avatar_wait_for_scene(main)) {
+            g_avatar_show = 0;
+            g_p2_spawn_ns = 0;
+        } else if (g_p2_spawn_ns) {
+            avatar_recreate_drop(coop_mono_ns());
+        }
         return;
     }
     if (g_avatar_show) return;
@@ -5052,6 +5063,31 @@ static void dye_probe_tick(void) {
 }
 
 #include "minimap.inc"
+
+// 1.9.0 同区读档时 PlayerInfo 的位置、生命和区域仍然有效。黑屏期间旧替身已被回收，
+// 加载页稍后才创建。普通淡出只暂停创建，不能让持续失败的场景重新获得重试次数。
+static int avatar_wait_for_scene(uint64_t main) {
+    enum { GAME_OVER = 0x30, BLACK = 0x4e, LOADING = 0x55 };
+    uint64_t mgr = map_ptr(main + A_SCREEN_MGR);
+    uint32_t count;
+    if (mgr && map_read(mgr + 0x28, &count, sizeof count)) {
+        uint64_t list = map_ptr(mgr + 0x30);
+        if (list && count > LOADING && map_ptr(list + 8 * LOADING)) {
+            // 与 SavageWind framepace_loading_ui 一致，连同开关动画按页面存在判定。
+            avatar_reset_retries();
+            g_p2_state = 0;
+            return 1;
+        }
+        if (list && count > BLACK) {
+            uint64_t black = map_ptr(list + 8 * BLACK);
+            uint8_t state;
+            if (black && map_read(black + 0xfe, &state, 1) && state) return 1;
+        }
+        if (list && count > GAME_OVER && map_screen_active(map_ptr(list + 8 * GAME_OVER))) return 1;
+    }
+    // 选重试前已在死亡画面回收替身。保留房规中的倒地救援。
+    return g_ctx.prev_life <= 0 && !g_ctx.sent_downed;
+}
 
 // E1 地图探针（S2A_COOP_MAP_PROBE=1）：地图类型/名字每次变化记一行，供人工把「开图 / 关图」与读数对上。
 // 同时给了 S2A_COOP_MAP_MTX（12 个浮点、真机量出的世界→地图面板变换）时，把每个远端位置投影到面板坐标，
@@ -7188,8 +7224,7 @@ static int install_frame(const s2a_mod_mem *mem, char *why, size_t cap) {
     g_ctx = (coop_ctx){.main = main};
     g_features_ready = 0;
     g_p2_mem = tramp + page;
-    g_p2_spawn_ns = g_avatar_drops_ns = 0;
-    g_avatar_drops = g_avatar_paused = 0;
+    avatar_reset_retries();
     g_tramp_live = 0;
     // 注册目标游戏的动画表情表 / 武器名表 / 掉落名前缀（通用层不含这些专用名）
     s2a_coop_face_set_table(BOTW_FACE_AS, (int)(sizeof BOTW_FACE_AS / sizeof BOTW_FACE_AS[0]));
