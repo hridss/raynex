@@ -12,3 +12,7 @@ xcrun clang -Ds2a_coop_net_prepare=fixture_unused_prepare -O1 -o "$OUT/sites_ver
 "$OUT/sites_verify_fixture" "$OUT/botw_coop.dylib" "$R/mods/botw_coop/manifest.json"
 
 "$OUT/sites_verify_fixture" "$OUT/botw_coop.dylib" "$R/mods/botw_coop/manifest.json" install
+
+xcrun clang -O1 -o "$OUT/gameplay_fixture" -I"$R/runtime/src" -I"$R/runtime/include" -I"$R/platform" \
+    -I"$R/runtime/third_party" "$R/mods/botw_coop/tests/gameplay_fixture.c" "$R"/runtime/src/s2a_coop_*.c "$R/runtime/src/s2a_mod_abi.c"
+"$OUT/gameplay_fixture"

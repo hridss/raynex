@@ -1,0 +1,139 @@
+// SPDX-License-Identifier: Apache-2.0
+// 直接执行适配层的参数组装，不绑定玩家使用的真实端口。
+#define s2a_coop_duel_entry_open capture_open
+#define s2a_coop_net_send_event capture_event
+#define s2a_coop_net_host_revive_hi capture_rules
+#include "../adapter.c"
+#undef s2a_coop_net_send_event
+#undef s2a_coop_net_host_revive_hi
+#undef s2a_coop_duel_entry_open
+
+static int calls, failures;
+int capture_open(s2a_coop_duel_entry *e, int role, uint32_t ip, uint16_t peer, uint16_t local,
+                 uint64_t room, uint32_t match, uint32_t rules) {
+    calls++;
+    if (local != S2A_DUEL_UDP_PORT || !rules ||
+        (role == S2A_DUEL_ENTRY_HOST && (ip || peer || !room || !match)) ||
+        (role == S2A_DUEL_ENTRY_GUEST && (ip != htonl(INADDR_LOOPBACK) || peer != S2A_DUEL_UDP_PORT || room || match))) {
+        fprintf(stderr, "FAIL 决斗角色 %d 对端端口 %u 房间编号 %llu\n", role, peer, (unsigned long long)room);
+        failures++;
+    }
+    e->local_port = local;
+    return 1;
+}
+
+static int drops, pickups, story_n;
+static uint16_t story_order[4];
+static uint8_t rules_hi;
+uint8_t capture_rules(void) { return rules_hi; }
+int capture_event(uint16_t type, const void *data, int len) {
+    if ((type == S2A_COOP_EV_STORY || type == S2A_COOP_EV_STORYREQ) && story_n < 4)
+        story_order[story_n++] = type;
+    if (type == S2A_COOP_EV_DROP_GONE && len == sizeof(s2a_coop_drop_gone)) {
+        s2a_coop_drop_gone e;
+        memcpy(&e, data, sizeof e);
+        if (e.reason == S2A_COOP_DROP_PICKED) pickups++;
+    }
+    if (type == S2A_COOP_EV_DROP && len == sizeof(s2a_coop_drop)) drops++;
+    return 1;
+}
+
+static void put64(uint64_t addr, uint64_t value) { memcpy((void *)(uintptr_t)addr, &value, 8); }
+
+// 同步世界但未开启共享背包。从背包移除一件物品后，下一次扫描才第一次看见地上的实体。
+static void test_drop(void) {
+    g_ws = 0x2000000;
+    void *mem = calloc(1, g_ws);
+    if (!mem) abort();
+    uint64_t base = g_wb = g_main_cache = (uintptr_t)mem;
+    uint64_t pi = base + 0x1000, pa = base + 0x2000, unit = base + 0x3000, actor = base + 0x4000;
+    uint64_t mgr = base + 0x5000, head = mgr + 0x68, item = base + 0x6000;
+    put64(base + BOTW_PINFO_OFF, pi);
+    put64(pi + 0x60, pa);
+    put64(pa + PROC_UNIT, unit);
+    put64(unit + UNIT_NODE + 8, unit + UNIT_NODE);
+    put64(base + A_POUCH_MGR, mgr);
+    put64(head + 8, item + 8);
+    put64(item + 16, head);
+    put64(item + 0x30, actor + 0x1c);
+    strcpy((char *)(uintptr_t)(actor + 0x1c), "Item_Fruit_A");
+    g_area_hash = 1;
+    s2a_coop_obj_events_set_drop_name_validator(botw_drop_name_ok);
+    drop_scan(0);
+    put64(head + 8, head);
+    put64(unit + UNIT_ACTOR, actor);
+    put64(actor + PROC_UNIT, unit);
+    drop_scan(1000000000ull);
+    drop_scan(3000000000ull);
+    if (drops != 1 || g_drop_n != 1) {
+        fprintf(stderr, "FAIL 丢弃后发送及登记应各一次，实际 %d / %d\n", drops, g_drop_n);
+        failures++;
+    }
+    // 同名物品增加但原件仍在，不能误删。随后模拟一次真正拾取。
+    put64(head + 8, item + 8);
+    drop_scan(4000000000ull);
+    if (pickups || g_drop_n != 1) failures++;
+    put64(head + 8, head);
+    drop_scan(5000000000ull);
+    put64(unit + UNIT_ACTOR, 0);
+    put64(head + 8, item + 8);
+    drop_scan(6000000000ull);
+    if (pickups != 1 || g_drop_n) failures++;
+    // 已在地上的东西不能因为吃掉同名物品而被广播。
+    put64(unit + UNIT_ACTOR, actor);
+    drop_scan(7000000000ull);
+    put64(head + 8, head);
+    drop_scan(8000000000ull);
+    drop_scan(11000000000ull);
+    if (drops != 1) {
+        fprintf(stderr, "FAIL 消耗物品导致重复广播同名地面物件\n");
+        failures++;
+    }
+    s2a_coop_host_rules rules = {.liveworld = 1, .lwhits_on = 0};
+    if (hit_protected(base, rules)) failures++;
+    for (unsigned bit = 2; bit <= 4; bit *= 2) {
+        *(uint32_t *)(uintptr_t)(base + A_PAUSE_STATE) = bit;
+        rules.lwhits_on = 0;
+        if (!hit_protected(base, rules)) failures++;
+        rules.lwhits_on = 1;
+        if (hit_protected(base, rules)) failures++;
+    }
+    rules.liveworld = 0;
+    if (!hit_protected(base, rules)) failures++;
+    *(uint32_t *)(uintptr_t)(base + A_PAUSE_STATE) = 0;
+    put64(base + A_EVENT_MGR, mgr);
+    put64(mgr + 0x1d2b8, actor);
+    if (!hit_protected(base, rules)) failures++;
+    float identity[12] = {1,0,0,0, 0,1,0,0, 0,0,1,0};
+    float me[3] = {1,2,3};
+    memcpy((void *)(uintptr_t)(pa + ACTOR_MTX), identity, sizeof identity);
+    strcpy((char *)(uintptr_t)(base + 0x8000), "Demo004_0");
+    strcpy((char *)(uintptr_t)(base + 0x8100), "Entry1");
+    put64(actor + 0x68, base + 0x8000);
+    put64(actor + 0xc0, base + 0x8100);
+    rules_hi = S2A_COOP_HOST_OPT2_KNOWN | S2A_COOP_HOST_OPT2_STORY_OFF;
+    story_tick(base, pa, me);
+    if (story_n) { fprintf(stderr, "FAIL 关闭共享剧情后仍发送\n"); failures++; }
+    strcpy((char *)(uintptr_t)(base + 0x8100), "Entry2");
+    rules_hi = S2A_COOP_HOST_OPT2_KNOWN;
+    story_n = 0;
+    story_tick(base, pa, me);
+    if (story_n != 2 || story_order[0] != S2A_COOP_EV_STORYREQ || story_order[1] != S2A_COOP_EV_STORY) {
+        fprintf(stderr, "FAIL 剧情事件顺序 %d %d\n", story_order[0], story_order[1]);
+        failures++;
+    }
+    free(mem);
+}
+
+int main(void) {
+    setenv("S2A_COOP_CONFIG", "/dev/null", 1);
+    test_drop();
+    s2a_coop_config cfg = {.duel = 1};
+    botw_duel_open(&cfg);
+    strcpy(cfg.peer, "127.0.0.1");
+    botw_duel_open(&cfg);
+    if (calls != 2 || failures) return 1;
+    puts("ok   丢弃与拾取、同名物品消耗、菜单与过场保护、共享剧情开关和事件顺序");
+    puts("ok   决斗房主等待访客，访客等待房主分配编号");
+    return 0;
+}
