@@ -26,7 +26,10 @@ PLUGIN_VERSION = "0.1.0"
 CONFIG_VERSION = 1
 NAME_KEY = "settings.coop"
 APPLY = "restart"
-PLATFORM = "mac"
+# D2 已接的宿主：Mac 与鸿蒙（鸿蒙按款设置在 PlayerSettings.ets，起局参数与 Mac 共用 S2A_COOP_CONFIG）。
+# 其它平台明确报「这台设备不能联机」，不假装可用。
+PLATFORMS = ("mac", "ohos")
+PLATFORM = PLATFORMS[0]
 ACTIONS = ("join", "host")
 STATE_FILE = "coop.json"
 MAC_CONFIG_FILE = "coop-mac.json"   # 塞尔达专用下面那组配置的常驻保存（configure / mac_config）
@@ -84,7 +87,7 @@ def availability(game, platform=PLATFORM):
     """(可用, 原因)。原因：not_applicable / platform / build_mismatch / ""。"""
     if not supports(game):
         return False, "not_applicable"
-    if platform != PLATFORM:
+    if platform not in PLATFORMS:
         return False, "platform"
     if game_version(game) != REQUIRED_VERSION:
         return False, "build_mismatch"
@@ -233,7 +236,7 @@ def describe(c, game, platform=PLATFORM, user=None):
     if not ok and reason == "build_mismatch":
         disabled = "联机插件只支持《旷野之息》1.9.0；这款现在是 %s，先把游戏更新到 1.9.0 再配置。" % (game_version(game, c) if c is not None else game_version(game))  # 非玩家句
     elif not ok and reason == "platform":
-        disabled = "这台设备不能联机（只有 Mac 端支持）。"
+        disabled = "这台设备不能联机（Mac 与鸿蒙端支持）。"
     return {
         "pluginID": PLUGIN_ID,
         "programId": PROGRAM_ID,
@@ -247,7 +250,7 @@ def describe(c, game, platform=PLATFORM, user=None):
         "reason": reason,
         "disabledText": disabled,
         "buildUnknown": missing_version,
-        "remote": platform == "mac",
+        "remote": platform in PLATFORMS,
         "build": {"required": REQUIRED_VERSION, "actual": game_version(game, c) if c is not None else game_version(game),
                   "match": reason != "build_mismatch"},
         "config": status(c, game["id"], user, game if ok else None),

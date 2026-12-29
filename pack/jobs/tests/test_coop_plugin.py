@@ -82,6 +82,29 @@ class CoopPluginTests(unittest.TestCase):
         self.assertEqual(cp.plugins_for(self.c, other), [])
         self.assertEqual(len(cp.plugins_for(self.c, self.game)), 1)
 
+    def test_platform_ohos_and_other(self):
+        # D2 鸿蒙按款设置：同一份描述符在 ohos 上也给配置与动作，远程互通标记为真
+        d = cp.describe(self.c, self.game, platform="ohos")
+        self.assertTrue(d["available"])
+        self.assertEqual(d["reason"], "")
+        self.assertEqual(d["actions"], ["join", "host"])
+        self.assertEqual(d["platform"], "ohos")
+        self.assertTrue(d["remote"])
+        ok, reason = cp.availability(self.game, platform="ohos")
+        self.assertEqual((ok, reason), (True, ""))
+        self.assertEqual(len(cp.plugins_for(self.c, self.game, platform="ohos")), 1)
+        # 版本不符时照样按 build_mismatch 报，而不是退回「平台不支持」
+        old = cp.describe(self.c, game_doc(display="1.8.0"), platform="ohos")
+        self.assertFalse(old["available"])
+        self.assertEqual(old["reason"], "build_mismatch")
+        # 没接的平台明确不可用，并给出玩家能看懂的文案
+        android = cp.describe(self.c, self.game, platform="android")
+        self.assertFalse(android["available"])
+        self.assertEqual(android["reason"], "platform")
+        self.assertEqual(android["actions"], [])
+        self.assertFalse(android["remote"])
+        self.assertIn("Mac 与鸿蒙", android["disabledText"])
+
     def test_remember_per_user_and_no_secret(self):
         layout.game_dir(self.c, GID)
         st = cp.handle_save(self.c, self.game, {"remember": True, "peer": "192.168.1.20:47000", "name": "林克"},
