@@ -77,15 +77,21 @@ static int g_host_revive_mode = -1;
 // 旧接口 s2a_coop_net_remote() 继续返回主替身那份（房主跟主访客、访客跟房主），多人用 remote_of / remote_ids。
 typedef struct {
     int used;
-    uint32_t area, flags;
+    uint32_t area, flags, seq;
     float pos[3], yaw;
     int anim, anim_seq, anim_upper, anim_upper_seq, face;
     s2a_coop_equip equip;
-    uint64_t rx_ns;
+    uint64_t rx_ns, session, name_ns;
 } coop_remote_slot;
 static coop_remote_slot g_remotes[S2A_COOP_ROSTER_MAX];
 static s2a_coop_roster g_roster;
 static int g_roster_ready;
+static uint8_t g_guest_players;   // 只采纳房主自己发送的在线位图，0 表示未提供
+typedef struct host_visit {
+    uint64_t session;
+    struct host_visit *previous;
+} host_visit;
+static host_visit *g_host_visits;
 static s2a_coop_equip g_remote_equip;
 static uint32_t g_remote_flags;
 static s2a_coop_as_tree g_astree_local, g_astree_remote;
@@ -562,6 +568,7 @@ static int same_from(const struct sockaddr_in *a, const struct sockaddr_in *b) {
 // 让访客之间也能看到彼此的替身。主替身镜像仍只跟房主/主访客。
 static void host_relay_state(uint8_t sender, const s2a_coop_state *st, const struct sockaddr_in *from) {
     if (!g_host_mode) return;
+    uint32_t mask = host_players_mask();
     for (int i = 0; i < S2A_COOP_HOST_MAX_PLAYERS; i++) {
         const s2a_coop_host_peer *p = &g_host_sm.peers[i];
         if (!p->used || !p->id || !p->session) continue;
@@ -569,6 +576,11 @@ static void host_relay_state(uint8_t sender, const s2a_coop_state *st, const str
         if (same_from(&to, from)) continue;
         s2a_coop_state c = *st;
         c.origin = sender;
+        c.your_id = p->id;
+        c.players = mask;
+        c.role = 0;
+        c.weather = c.moon_day = c.bloodmoon = 0;
+        c.cookie = 0;   // 只属于访客到房主的链路
         c.session = g_host_session;
         c.echo = p->session;
         uint8_t buf[S2A_COOP_STATE_SIZE + S2A_COOP_TAG_SIZE];
@@ -1025,6 +1037,7 @@ static void clear_room_view(void) {
     g_host_revive_hi = g_host_share_opts = 0;
     g_host_enemy_hp = g_host_revive_mode = -1;
     g_roster_ready = g_have_remote = 0;
+    g_guest_players = 0;
     memset(&g_roster, 0, sizeof g_roster);
     memset(g_remotes, 0, sizeof g_remotes);
     g_remote_area = 0;
@@ -1040,6 +1053,54 @@ static void clear_room_view(void) {
     g_progev_n = g_obj_ev_n = g_misc_ev_n = g_sinv_n = 0;
     g_areafx_n = g_arrowfly_n = g_gone_n = g_ew_n = g_ewr_n = 0;
     s2a_coop_event_link_reset(&g_ev_link);
+}
+
+static void forget_remote(uint8_t id) {
+    memset(&g_remotes[id], 0, sizeof g_remotes[id]);
+    if (g_roster_ready) s2a_coop_roster_leave(&g_roster, id);
+}
+
+// SWCO 的序号属于原玩家。重复或迟到的包不能刷新位置年龄，也不能续期或再次中继。
+static int state_newer(uint8_t id, const s2a_coop_state *st) {
+    const coop_remote_slot *r = &g_remotes[id];
+    return r->session != st->session || (int32_t)(st->seq - r->seq) > 0;
+}
+
+// 房主收包时访客可能还不知道自己的编号。按已确认的会话查序号，先于 host_rx_state
+// 更新活跃时间和本帧的超时回收，不能用访客自报的 origin 选席位。
+static int guest_state_newer(const s2a_coop_state *st) {
+    for (uint8_t id = 1; id < S2A_COOP_ROSTER_MAX; id++)
+        if (!state_newer(id, st)) return 0;
+    return 1;
+}
+
+// 同一端点重开房后，上一局延迟到达的房主包仍会回显本机会话。参考 adopt_session，
+// 只在首次见到新房主时记录一次，重新握手可沿用当前房主，退出联机后释放历史。
+static int accept_host_state(const s2a_coop_state *st) {
+    if (st->your_id >= S2A_COOP_ROSTER_MAX || !state_newer(0, st)) return 0;
+    if (!g_host_visits || g_host_visits->session != st->session) {
+        for (host_visit *v = g_host_visits; v; v = v->previous)
+            if (v->session == st->session) return 0;
+        host_visit *v = malloc(sizeof *v);
+        if (!v) {
+            LOG("coop：无法记录房主会话，保留当前名册");
+            return 0;
+        }
+        *v = (host_visit){.session = st->session, .previous = g_host_visits};
+        g_host_visits = v;
+        if (g_have_host) {
+            clear_room_view();
+            s2a_coop_chunk_rx_reset(&g_chunk_rx);
+        }
+    }
+    g_host_session = st->session;
+    if (st->your_id) g_my_id = (int)st->your_id;
+    if (st->players & 1u) g_guest_players = (uint8_t)st->players;
+    // 中继包只携带房主会话。房主撤下席位时先清空名字和序号，不能等下一人覆盖位置。
+    for (int id = 1; id < S2A_COOP_ROSTER_MAX; ++id)
+        if (g_remotes[id].used && (id == g_my_id || (g_guest_players && !(g_guest_players & (1u << id)))))
+            forget_remote((uint8_t)id);
+    return 1;
 }
 
 static void recv_state(void) {
@@ -1226,6 +1287,12 @@ static void recv_state(void) {
             } else {
                 if (!g_have_host || pkt.name.session != g_host_session || !same_from(&from, &g_peer) ||
                     (pkt.name.echo && pkt.name.echo != g_session)) continue;
+            }
+            // 房主的 SWCN 描述整个名册。按发件人单调时间去重，席位复用后不补回旧名。
+            coop_remote_slot *source = &g_remotes[sender];
+            if (source->name_ns && pkt.name.t_ns <= source->name_ns) continue;
+            source->name_ns = pkt.name.t_ns;
+            if (!g_host_mode) {
                 uint8_t rv = (uint8_t)(pkt.name.revive >> 8);
                 g_host_revive_hi = (rv & S2A_COOP_HOST_OPT2_KNOWN) ? rv : 0;
                 g_host_share_opts = pkt.name.share_opts;
@@ -1255,10 +1322,11 @@ static void recv_state(void) {
         }
         if (kind != S2A_COOP_KIND_STATE) continue;
         const s2a_coop_state *st = &pkt.state;
+        if (!st->session) continue;
         if (!g_host_mode && (!same_from(&from, &g_peer) || st->echo != g_session)) continue;
         int slot = -1;   // 远端玩家编号：0 = 房主，1..7 = 访客
         if (g_host_mode) {
-            if (st->origin == 0) continue;   // 自己的包
+            if (st->origin == 0 || !guest_state_newer(st)) continue;
             s2a_coop_host_reply rep = s2a_coop_host_rx_state(&g_host_sm, from.sin_addr.s_addr, ntohs(from.sin_port),
                                                              st->session, st->echo, st->cookie, mono_ns());
             if (rep.status == 1) {
@@ -1282,21 +1350,18 @@ static void recv_state(void) {
             }
             g_have_host = 1;
         } else if (st->origin == 0) {   // host 的 state：your_id 是分配给我们的 id
-            if (g_host_session && g_host_session != st->session) {
-                clear_room_view();
-                s2a_coop_chunk_rx_reset(&g_chunk_rx);
-            }
-            g_host_session = st->session;
-            g_my_id = st->your_id ? (int)st->your_id : 1;
+            if (!accept_host_state(st)) continue;
             if (!g_have_host) {
                 g_have_host = 1;
                 LOG("coop：host 已确认（your_id=%d，会话值不打印）", g_my_id);
             }
             slot = 0;
-        } else if (g_have_host && st->origin < S2A_COOP_ROSTER_MAX) {
-            // 其他访客：只认房主中继过来的那份（echo 已改写成本机会话），也不认自己回流的包
+        } else if (peer_confirmed() && st->origin < S2A_COOP_ROSTER_MAX) {
+            // 旧版中继未填写 your_id。只有房主本人的包能换主、改本机编号或更新在线位图。
             slot = (int)st->origin;
-            if (slot == g_my_id) continue;
+            if (st->session != g_host_session || slot == g_my_id ||
+                (st->your_id && st->your_id != (uint32_t)g_my_id) ||
+                (g_guest_players && !(g_guest_players & (1u << slot))) || !state_newer((uint8_t)slot, st)) continue;
         } else {
             continue;
         }
@@ -1304,6 +1369,9 @@ static void recv_state(void) {
         coop_remote_slot *rs = &g_remotes[slot];
         if ((g_host_mode || !slot) && rs->used && rs->area && st->area && rs->area != st->area)
             s2a_coop_enemy_bind(&g_enemy_world, slot, 0);
+        if (rs->session != st->session) rs->name_ns = 0;
+        rs->session = st->session;
+        rs->seq = st->seq;
         rs->used = 1;
         rs->area = st->area;
         rs->flags = st->flags;
@@ -1873,6 +1941,11 @@ void s2a_coop_net_stop(void) {
     }
     g_init = 0;
     clear_room_view();
+    while (g_host_visits) {
+        host_visit *v = g_host_visits;
+        g_host_visits = v->previous;
+        free(v);
+    }
     g_sched_ready = 0;
     g_cookie = g_session = g_challenge_ns = 0;
     snprintf(g_name, sizeof g_name, "Raynex");
@@ -1944,8 +2017,16 @@ void s2a_coop_net_frame(const float pos[3], float yaw, float speed,
         if (!rs->used) continue;
         if (now > rs->rx_ns && now - rs->rx_ns > S2A_COOP_ROSTER_TIMEOUT_NS) {
             uint64_t idle_ms = (now - rs->rx_ns) / 1000000ull;
-            memset(rs, 0, sizeof *rs);
-            if (g_roster_ready) s2a_coop_roster_leave(&g_roster, (uint8_t)i);
+            if (!i) {
+                // 断收还可能回到同一房主。清掉可见状态，保留序号以免旧包重新点亮整间房。
+                g_have_remote = 0;
+                *rs = (coop_remote_slot){.session = rs->session, .seq = rs->seq, .name_ns = rs->name_ns};
+                s2a_coop_roster_leave(&g_roster, 0);
+                for (uint8_t id = 1; id < S2A_COOP_ROSTER_MAX; id++)
+                    if (g_remotes[id].used) forget_remote(id);
+            } else {
+                forget_remote((uint8_t)i);
+            }
             LOG("coop：远端 %d 超时离开（%llu 毫秒无状态）", i, (unsigned long long)idle_ms);
         }
     }
