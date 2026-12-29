@@ -33,6 +33,8 @@ static void run(uint64_t hz, unsigned *states, unsigned *names, uint64_t *min_ga
         }
         if (due & S2A_COOP_DUE_NAME) (*names)++;
     }
+    printf("%llu fps / 10 s：状态 %u，名册 %u，状态间隔 %llu–%llu ns\n",
+           (unsigned long long)hz, *states, *names, (unsigned long long)*min_gap, (unsigned long long)*max_gap);
 }
 
 int main(void) {
@@ -69,12 +71,26 @@ int main(void) {
         CHECK(s2a_coop_sched_due(&s, 2050000000ull) == S2A_COOP_DUE_STATE, "恢复后按 50 ms 继续状态");
     }
 
-    // 10 秒窗口：状态目标 20 Hz，名册 2 Hz；30 Hz 帧下 50 ms 周期只能隔帧发。
+    // 恢复帧偏离原周期 23 ms。跨过的多个时点合为一份，之后仍按起局时刻对齐。
+    {
+        s2a_coop_sched s;
+        const uint64_t start = 123456789ull;
+        const unsigned both = S2A_COOP_DUE_STATE | S2A_COOP_DUE_NAME;
+        s2a_coop_sched_reset(&s, start);
+        CHECK(s2a_coop_sched_due(&s, start) == both, "非整秒起局立即首发");
+        CHECK(s2a_coop_sched_due(&s, start + 2023000000ull) == both, "错过多个周期只发最新一份");
+        CHECK(!s2a_coop_sched_due(&s, start + 2049999999ull), "恢复后不追补旧状态");
+        CHECK(s2a_coop_sched_due(&s, start + 2050000000ull) == S2A_COOP_DUE_STATE, "状态保持起局相位");
+        CHECK(s2a_coop_sched_due(&s, start + 2500000000ull) == both, "名册保持起局相位");
+        CHECK(!s2a_coop_sched_due(&s, start + 2500000000ull), "同一帧不重复发送");
+    }
+
+    // 30 fps 下，每 3 帧跨过两个 50 ms 时点，间隔交替为两帧和一帧。
     {
         run(30, &states, &names, &min_gap, &max_gap);
-        CHECK(states == 150, "30 Hz：10 秒 150 个状态（每帧 33.3 ms，50 ms 周期隔帧）");
+        CHECK(states == 200, "30 Hz：10 秒 200 个状态");
         CHECK(names == 20, "30 Hz：10 秒 20 个名册");
-        CHECK(min_gap >= 66000000ull && max_gap <= 67000000ull, "30 Hz：状态间隔约 66.7 ms，无突发");
+        CHECK(min_gap == 33333334ull && max_gap == 66666666ull, "30 Hz：状态间隔约 33.3 和 66.7 ms");
     }
     {
         run(60, &states, &names, &min_gap, &max_gap);
