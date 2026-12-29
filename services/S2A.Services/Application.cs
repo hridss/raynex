@@ -17,6 +17,7 @@ using System.Buffers;
 using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -319,13 +320,40 @@ namespace S2A.Services
             files.RemoveAll(RomFsIndex.IsHostJunk);
             files.Sort(StringComparer.Ordinal);
 
+            HashSet<string> baseFiles = new(StringComparer.Ordinal);
+            byte[]? rstbNew = null;
+            if (overlay != null)
+            {
+                string rstbPath = Path.Combine(full, RstbOverlay.Path.Replace('/', Path.DirectorySeparatorChar));
+                if (File.Exists(rstbPath))
+                {
+                    try { rstbNew = RstbOverlay.Build(File.ReadAllBytes(rstbPath), overlay, new HashSet<string>(
+                        files.Select(f => Path.GetRelativePath(full, f).Replace('\\', '/')), StringComparer.Ordinal)); }
+                    catch (IOException) { }
+                }
+            }
             foreach (string file in files)
             {
                 string relPath = Path.GetRelativePath(full, file).Replace('\\', '/');
+                baseFiles.Add(relPath);
+                if (relPath == RstbOverlay.Path && rstbNew != null) continue;
                 string src = overlay != null && overlay.TryGetValue(relPath, out string over) ? over : file;
                 // Android revisions can link to an immutable content pool.
                 using FileStream content = File.OpenRead(src);
                 builder.AddFile("/" + relPath, new LazyHostFile(src, content.Length));
+            }
+            if (overlay != null)
+            {
+                List<string> added = new();
+                foreach (string rel in overlay.Keys) if (!baseFiles.Contains(rel)) added.Add(rel);
+                added.Sort(StringComparer.Ordinal);
+                foreach (string rel in added)
+                {
+                    if (rel == RstbOverlay.Path && rstbNew != null) continue;
+                    using FileStream content = File.OpenRead(overlay[rel]);
+                    builder.AddFile("/" + rel, new LazyHostFile(overlay[rel], content.Length));
+                }
+                if (rstbNew != null) builder.AddFile("/" + RstbOverlay.Path, new RomFsIndex.MemoryFile(rstbNew));
             }
 
             return builder.Build();

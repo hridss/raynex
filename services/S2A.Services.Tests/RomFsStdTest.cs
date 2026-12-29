@@ -38,7 +38,10 @@ namespace S2A.Services.Tests
                 Directory.CreateDirectory(Path.GetDirectoryName(std));
                 File.WriteAllBytes(Path.Combine(rom, "a", "s.txt"), text);
                 File.WriteAllBytes(Path.Combine(rom, "b.bin"), big);
+                byte[] over2 = Encoding.ASCII.GetBytes("OVERLAY ONLY FILE");
+                Directory.CreateDirectory(Path.Combine(over, "new"));
                 File.WriteAllBytes(Path.Combine(over, "a", "s.txt"), over1);
+                File.WriteAllBytes(Path.Combine(over, "new", "n.dat"), over2);
                 File.WriteAllBytes(std, Array.Empty<byte>());
                 RomFsIndex.WriteStandard(rom, null, std, 0);
 
@@ -62,6 +65,7 @@ namespace S2A.Services.Tests
                 {
                     Check("覆盖层：被覆盖的读覆盖层", Hex(over1), Hex(ReadRom(s, "/a/s.txt")));
                     Check("覆盖层：其余读镜像", Hex(big), Hex(ReadRom(s, "/b.bin")));
+                    Check("覆盖层：镜像里没有的新文件", Hex(over2), Hex(ReadRom(s, "/new/n.dat")));
                 }
                 // ④
                 string Logged(IStorage image, string name)

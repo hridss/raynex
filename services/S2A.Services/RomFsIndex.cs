@@ -365,12 +365,30 @@ namespace S2A.Services
             RomFsFileSystem fs = new(romfs);
             long data = fs.Header.DataOffset;
             RomFsBuilder builder = new();
-            foreach (string rel in Encoding.UTF8.GetString(list).Split('\n', StringSplitOptions.RemoveEmptyEntries))
+            string[] listed = Encoding.UTF8.GetString(list).Split('\n', StringSplitOptions.RemoveEmptyEntries);
+            HashSet<string> baseFiles = new(listed, StringComparer.Ordinal);
+            byte[]? rstbNew = null;
+            if (fs.FileTable.TryOpenFile("/" + RstbOverlay.Path, out RomFileInfo rstbInfo))
             {
+                byte[]? rstbBase = RstbOverlay.ReadRange(romfs, data + rstbInfo.Offset, rstbInfo.Length);
+                if (rstbBase != null) rstbNew = RstbOverlay.Build(rstbBase, overlay, baseFiles);
+            }
+            foreach (string rel in listed)
+            {
+                if (rel == RstbOverlay.Path && rstbNew != null) continue;
                 if (overlay.TryGetValue(rel, out string over)) { builder.AddFile("/" + rel, new LazyHostFile(over, new FileInfo(over).Length)); continue; }
                 if (!fs.FileTable.TryOpenFile("/" + rel, out RomFileInfo info)) throw new InvalidDataException($"资源包 IMG 的 RomFS 段里找不到 /{rel}（romfs.list 与段不符）：{path}");
                 builder.AddFile("/" + rel, new RangeFile(romfs, data + info.Offset, info.Length));
             }
+            List<string> added = new();
+            foreach (string rel in overlay.Keys) if (!baseFiles.Contains(rel)) added.Add(rel);
+            added.Sort(StringComparer.Ordinal);
+            foreach (string rel in added)
+            {
+                if (rel == RstbOverlay.Path && rstbNew != null) continue;
+                builder.AddFile("/" + rel, new LazyHostFile(overlay[rel], new FileInfo(overlay[rel]).Length));
+            }
+            if (rstbNew != null) builder.AddFile("/" + RstbOverlay.Path, new MemoryFile(rstbNew));
             return builder.Build();
         }
 
@@ -399,12 +417,30 @@ namespace S2A.Services
             ListFiles(fs.FileTable, "", files);
             files.Sort(StringComparer.Ordinal);   // 同目录现建 / 预建索引的加入顺序（RomFsFromDirectory）：同一份文件建出同一布局
             RomFsBuilder builder = new();
+            HashSet<string> baseFiles = new(files, StringComparer.Ordinal);
+            byte[]? rstbNew = null;
+            if (fs.FileTable.TryOpenFile("/" + RstbOverlay.Path, out RomFileInfo rstbInfo))
+            {
+                byte[]? rstbBase = RstbOverlay.ReadRange(romfs, data + rstbInfo.Offset, rstbInfo.Length);
+                if (rstbBase != null) rstbNew = RstbOverlay.Build(rstbBase, overlay, baseFiles);
+            }
             foreach (string rel in files)
             {
+                if (rel == RstbOverlay.Path && rstbNew != null) continue;
                 if (overlay.TryGetValue(rel, out string over)) { builder.AddFile("/" + rel, new LazyHostFile(over, new FileInfo(over).Length)); continue; }
                 fs.FileTable.TryOpenFile("/" + rel, out RomFileInfo info);
                 builder.AddFile("/" + rel, new RangeFile(romfs, data + info.Offset, info.Length));
             }
+            // 覆盖层独有的新文件（镜像里没有同名路径，如 Mod 的新 actor / 模型）：同样放进虚拟 RomFS，按路径序保持布局稳定
+            List<string> added = new();
+            foreach (string rel in overlay.Keys) if (!baseFiles.Contains(rel)) added.Add(rel);
+            added.Sort(StringComparer.Ordinal);
+            foreach (string rel in added)
+            {
+                if (rel == RstbOverlay.Path && rstbNew != null) continue;
+                builder.AddFile("/" + rel, new LazyHostFile(overlay[rel], new FileInfo(overlay[rel]).Length));
+            }
+            if (rstbNew != null) builder.AddFile("/" + RstbOverlay.Path, new MemoryFile(rstbNew));
             return builder.Build();
         }
 
@@ -939,6 +975,24 @@ namespace S2A.Services
         }
 
         // 只给长度的文件（建镜像布局用，读出全零）
+        internal sealed class MemoryFile : IFile
+        {
+            private readonly byte[] _data;
+            public MemoryFile(byte[] data) => _data = data;
+            protected override Result DoRead(out long bytesRead, long offset, Span<byte> destination, in ReadOption option)
+            {
+                int n = (int)Math.Max(0, Math.Min(destination.Length, _data.Length - offset));
+                _data.AsSpan((int)offset, n).CopyTo(destination);
+                bytesRead = n;
+                return Result.Success;
+            }
+            protected override Result DoGetSize(out long size) { size = _data.Length; return Result.Success; }
+            protected override Result DoWrite(long offset, ReadOnlySpan<byte> source, in WriteOption option) => ResultFs.WriteUnpermitted.Value;
+            protected override Result DoFlush() => Result.Success;
+            protected override Result DoSetSize(long size) => ResultFs.WriteUnpermitted.Value;
+            protected override Result DoOperateRange(Span<byte> outBuffer, OperationId operationId, long offset, long size, ReadOnlySpan<byte> inBuffer) => ResultFs.NotImplemented.Value;
+        }
+
         private sealed class SizeOnlyFile : IFile
         {
             private readonly long _size;
