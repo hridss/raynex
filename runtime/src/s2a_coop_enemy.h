@@ -66,4 +66,55 @@ int s2a_coop_enemy_share_target(int base, uint32_t own, uint32_t own_base, uint3
 // 运行时生成对象的联机 ID：bit31 置位，bit30 = 房主，否则 bits 26..28 = 访客玩家号；低 26 位 = 计数器。
 uint32_t s2a_coop_enemy_spawn_id(uint32_t tag, uint32_t counter);
 
+// 房间持有一张接收表，由同一线程更新和查询。切区或换代后重建并重新绑定席位。
+// 每个席位能在同一轮各报告 16 个不同的敌人。表满时替换最久未更新的记录。
+#define S2A_COOP_ENEMY_PLAYERS 8
+#define S2A_COOP_ENEMY_RECORDS (S2A_COOP_ENEMY_PLAYERS * S2A_COOP_ENEMY_MAX)
+#define S2A_COOP_ENEMY_FRESH_NS 1000000000ull
+
+typedef struct {
+    s2a_coop_enemy_entry entry;
+    uint32_t seq;
+    uint8_t seen;   // 同会话离席时保留 seq 和 damage，清除 entry.hash 使位置失效。
+    uint64_t at;
+} s2a_coop_enemy_sample;
+
+typedef struct {
+    uint32_t hash, settled;
+    uint64_t last_update;
+    s2a_coop_enemy_sample source[S2A_COOP_ENEMY_PLAYERS];
+    s2a_coop_spawn_name name;
+    uint32_t name_seq;
+    int8_t name_source;   // -1 表示尚无名字来源。
+    uint64_t name_at;
+} s2a_coop_enemy_record;
+
+typedef struct {
+    uint32_t area;
+    uint16_t generation;
+    int count;
+    uint64_t updates;   // 同一帧内多条报告的时间可能相同，淘汰按实际更新顺序。
+    uint64_t session[S2A_COOP_ENEMY_PLAYERS];
+    uint64_t seq_session[S2A_COOP_ENEMY_PLAYERS];   // 收到过包头的会话，短暂离席时保留。
+    uint32_t last_seq[S2A_COOP_ENEMY_PLAYERS];
+    s2a_coop_enemy_record records[S2A_COOP_ENEMY_RECORDS];
+} s2a_coop_enemy_world;
+
+void s2a_coop_enemy_reset(s2a_coop_enemy_world *world, uint32_t area, uint16_t generation);
+// 只在确认连接或离席时绑定。session = 0 离席，立即撤掉位置和名字。
+// 同席同会话恢复时继续使用原序号和累计值，切换会话时将旧贡献结转至 settled。
+void s2a_coop_enemy_bind(s2a_coop_enemy_world *world, int src, uint64_t session);
+// 接收已解包的 SWCE，时间为本机单调时钟（纳秒）。区域 0 沿用网络层的未知区域约定。
+// 返回更新位的组合。迟到包可以带来新条目或名字，包头时钟只接受新序号。
+#define S2A_COOP_ENEMY_NEW_HEADER 1
+#define S2A_COOP_ENEMY_NEW_SAMPLE 2
+int s2a_coop_enemy_update(s2a_coop_enemy_world *world, int src, uint32_t area,
+                          const s2a_coop_enemy_packet *packet, uint64_t now_ns);
+// 返回表内的借用指针，下一次更新可能复用该槽位。未找到返回 NULL。
+const s2a_coop_enemy_record *s2a_coop_enemy_find(const s2a_coop_enemy_world *world, uint32_t hash);
+// 只计算接收者以外的贡献。成功返回 1，位置仅在 POS 置位时有效。
+// at_ns 可省略，返回所选报告的时间。只剩离席伤害时为 0。
+int s2a_coop_enemy_view(const s2a_coop_enemy_record *record, int receiver, uint64_t now_ns,
+                        s2a_coop_enemy_entry *out, uint64_t *at_ns);
+
 #endif
