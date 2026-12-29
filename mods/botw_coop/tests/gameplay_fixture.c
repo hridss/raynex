@@ -150,10 +150,34 @@ static void test_drop(void) {
     free(mem);
 }
 
+static void test_avatar_recreate(void) {
+    // 与游戏帧顺序一致：每帧先看上一帧建的替身有没有被回收，再判断本帧能否创建。实测就是建完下一帧就被删。
+    const uint64_t ms = 1000000ull;
+    int created = 0;
+    for (int frame = 1; frame <= 300; ++frame) {
+        uint64_t now = frame * 16 * ms;
+        if (g_p2_spawn_ns) avatar_recreate_drop(now);
+        if (avatar_recreate_allowed(now)) {
+            g_p2_spawn_ns = now;
+            ++created;
+            g_avatar_alive_ms = 0;   // 实测：建完下一帧就被游戏删（活了不到一帧）
+        }
+    }
+    assert(created <= 6);   // 4.8 秒里每帧被回收：最多建 6 次（原先每帧 1 次、约 300 次）
+    assert(!avatar_recreate_allowed(300 * 16 * ms + 1000 * ms));   // 到上限的这一窗口里先不建
+    // 建完立刻又被删（活了不到 1 s）时，到 6 次就不再按时间窗口放行：过了很久也还是先不建，直到对端不可见清计数
+    assert(!avatar_recreate_allowed(300 * 16 * ms + 60000 * ms));
+    // 建出来活了一秒以上才被回收（建得住）：过了窗口照常重建
+    g_avatar_drops = 3; g_avatar_drops_ns = 100 * ms; g_avatar_alive_ms = 2000;
+    assert(avatar_recreate_allowed(4200 * ms) && !g_avatar_drops);
+    puts("ok   替身每帧被回收时 4.8 秒最多建 6 次（原先每帧一次）");
+}
+
 int main(void) {
     setenv("S2A_COOP_CONFIG", "/dev/null", 1);
     test_drop();
     test_visuals();
+    test_avatar_recreate();
     test_enemies();
     s2a_coop_config cfg;
     memset(&cfg, 0, sizeof cfg);

@@ -70,6 +70,40 @@ int main(void) {
         CHECK(s2a_coop_avatar_visible(1, 1, 100, 1, okp, 0, 0) == 0, "区域未知 → 不显示");
     }
 
+    // 重建节流（实测：死亡 / Game Over 重载后「建 → 被游戏删」每帧循环，主循环每帧创建一个 Link actor，画面卡死）。
+    //   1 s 窗口最多建 1 次、2 s 最多 3 次、4 s 最多 6 次；满了停一个窗口自动恢复
+    {
+        const uint64_t MS = 1000000ull;
+        int drops = 0; uint64_t until = 0;
+        CHECK(s2a_coop_avatar_recreate_ok(0, -1, 0, 0, &drops, &until) == 1, "第一次建不节流");
+        CHECK(s2a_coop_avatar_recreate_ok(100 * MS, -1, 1, 100 * MS, &drops, &until) == 1, "第 1 次被删：还能建");
+        CHECK(s2a_coop_avatar_recreate_ok(200 * MS, -1, 2, 200 * MS, &drops, &until) == 1, "第 2 次：仍在上限内");
+        uint64_t last2 = 200 * MS;
+        for (int i = 3; i < 6; i++) {
+            uint64_t t = (uint64_t)i * 100 * MS;
+            CHECK(s2a_coop_avatar_recreate_ok(t, -1, i, last2, &drops, &until) == 1, "第 3～5 次：4 s 窗口上限 6 内，都还放行");
+            last2 = t;
+        }
+        CHECK(s2a_coop_avatar_recreate_ok(600 * MS, -1, 6, last2, &drops, &until) == 0, "第 6 次：到上限 → 先不建");
+        CHECK(until == last2 + 4000ull * MS, "暂停到 4 s 窗口末（最后一次被删 + 4 s）");
+        drops = 7;
+        CHECK(s2a_coop_avatar_recreate_ok(last2 + 4000ull * MS, 2000, 7, last2, &drops, &until) == 1 && drops == 0,
+              "窗口过了（上一个活了 2 s、建得住）：放行并重新计数");
+        drops = 7;
+        CHECK(s2a_coop_avatar_recreate_ok(10000 * MS, -1, 7, 3000 * MS, &drops, &until) == 1 && drops == 0, "离上次被删超过窗口：重新起算");
+        // 建完立刻又被删（alive < 1 s）：到 6 次后不再按窗口放行，30 秒里也只建 6 次
+        int allowed = 0; drops = 0; uint64_t last = 0;
+        for (int i = 1; i <= 300; i++) {   // 每帧 100 ms 被判一次，约 30 秒
+            uint64_t t = (uint64_t)i * 100 * MS;
+            if (s2a_coop_avatar_recreate_ok(t, 0, drops, last, &drops, &until)) allowed++;
+            if (s2a_coop_avatar_recreate_ok(t, 0, 0, last, NULL, NULL)) { drops++; last = t; }   // 建了立刻被删
+        }
+        CHECK(allowed == 6, "建不住的循环：30 秒里只建 6 次（原先每帧 1 次、约 300 次）");
+        // 活了 1 s 以上才被删（建得住）：照窗口放行，不被「建不住」卡死
+        drops = 2; last = 1000 * MS;
+        CHECK(s2a_coop_avatar_recreate_ok(3000 * MS, 2000, drops, last, &drops, &until) == 1 && drops == 0, "建得住（活了 2 s）的替身被删：过了 1 s 窗口照常重建并重新计数");
+    }
+
     if (fails) { printf("✗ t_s2a_coop_avatar：%d 项不符\n", fails); return 1; }
     printf("✓ t_s2a_coop_avatar\n");
     return 0;

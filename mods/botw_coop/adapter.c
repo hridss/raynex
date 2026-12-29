@@ -3563,6 +3563,31 @@ static void avatar_forget(uint64_t main, const char *why, int delete_pups) {
     g_eat_rx.active = 0;
     avatar_champ_reset(main);
 }
+// 只统计游戏回收的替身，切区、退出和主动隐藏不累计。
+static uint64_t g_p2_spawn_ns, g_avatar_drops_ns;
+static int g_avatar_drops, g_avatar_paused, g_avatar_alive_ms;
+static void avatar_recreate_drop(uint64_t now_ns) {
+    if (!g_p2_spawn_ns) return;
+    uint64_t alive = (now_ns - g_p2_spawn_ns) / 1000000ull;
+    g_avatar_alive_ms = alive >= S2A_AVATAR_RECREATE_WINDOW_1 ? S2A_AVATAR_RECREATE_WINDOW_1 : (int)alive;
+    g_p2_spawn_ns = 0;
+    g_avatar_drops_ns = now_ns;
+    g_avatar_drops++;
+}
+static int avatar_recreate_allowed(uint64_t now_ns) {
+    uint64_t until = 0;
+    int ok = s2a_coop_avatar_recreate_ok(now_ns, g_avatar_alive_ms, g_avatar_drops, g_avatar_drops_ns,
+                                         &g_avatar_drops, &until);
+    if (!ok && !g_avatar_paused) {
+        g_avatar_paused = 1;
+        LOG("coop P2：替身被游戏删得太快（本窗口 %d 次），重建暂停到第 %llu ms，过了自动恢复", g_avatar_drops,
+            (unsigned long long)(until / 1000000ull));
+    } else if (ok && g_avatar_paused) {
+        g_avatar_paused = 0;
+        LOG("coop P2：替身重建恢复");
+    }
+    return ok;
+}
 static void avatar_lifecycle_tick(uint64_t main, const float pos[3]) {
     if (!coop_feature_on(COOP_F_AVATAR)) {
         g_avatar_show = 0;
@@ -3577,9 +3602,14 @@ static void avatar_lifecycle_tick(uint64_t main, const float pos[3]) {
     float rp[3] = {0, 0, 0}, ryaw = 0;
     if (!s2a_coop_net_remote(rp, &ryaw)) got = 0;
     g_avatar_show = s2a_coop_avatar_visible(local_in_world, got, age, flags, rp, g_area_hash, r_area);
+    if (!g_avatar_show || (g_p2_actor && g_p2_area != g_area_hash)) {
+        g_p2_spawn_ns = g_avatar_drops_ns = 0;
+        g_avatar_drops = g_avatar_paused = 0;
+    }
     if (!g_p2_actor) return;
     if (!av_pup_alive(g_p2_actor)) {
         avatar_forget(main, "游戏已删除替身（区域加载/死亡/回收）", 0);
+        avatar_recreate_drop(coop_mono_ns());
         return;
     }
     if (g_avatar_show) return;
@@ -5350,11 +5380,12 @@ static void guest_frame(uint64_t *p) {
             *(volatile float *)(uintptr_t)(g_p2_actor + 0x398 + 0x2c), g_frames);
     int age = s2a_coop_net_remote_age_ms();
     const char *p2env = getenv("S2A_COOP_P2");
-    if (!g_p2_state && g_avatar_show && g_frames > 60 && age >= 0 && age < 1000 && (!p2env || strcmp(p2env, "0") != 0)) {
+    if (!g_p2_state && g_avatar_show && g_frames > 60 && age >= 0 && age < 1000 && (!p2env || strcmp(p2env, "0") != 0) &&
+        avatar_recreate_allowed(coop_mono_ns())) {
         float remote[3], yaw = 0;
         if (s2a_coop_net_remote(remote, &yaw) && (remote[0] * remote[0] + remote[1] * remote[1] + remote[2] * remote[2]) > 1.0f) {
             spawn_remote(c->main, remote);
-            if (g_p2_actor) g_p2_area = g_area_hash;
+            if (g_p2_actor) g_p2_area = g_area_hash, g_p2_spawn_ns = coop_mono_ns();
         }
     }
 }

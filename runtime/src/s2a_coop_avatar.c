@@ -60,3 +60,25 @@ int s2a_coop_avatar_visible(int local_in_world, int got_remote, int age_ms, uint
     if (!local_area || local_area != remote_area) return 0;
     return 1;
 }
+
+int s2a_coop_avatar_recreate_ok(uint64_t now_ns, int alive_ms, int drops, uint64_t last_drop_ns, int *drops_out,
+                                uint64_t *until_ns) {
+    static const int limit[3] = {S2A_AVATAR_RECREATE_FAST, S2A_AVATAR_RECREATE_MID, S2A_AVATAR_RECREATE_SLOW};
+    if (until_ns) *until_ns = 0;
+    int window = drops < limit[0] ? S2A_AVATAR_RECREATE_WINDOW_1 : drops < limit[1] ? S2A_AVATAR_RECREATE_WINDOW_2 : S2A_AVATAR_RECREATE_WINDOW_3;
+    if (drops_out) *drops_out = drops;
+    if (!drops) return 1;   // 第一次
+    int alive_short = alive_ms >= 0 && alive_ms < S2A_AVATAR_RECREATE_WINDOW_1;
+    if (alive_short && drops >= S2A_AVATAR_RECREATE_MAX) {   // 建完立刻又被删：一直在「建不住」，不再按时间窗口放行，等对端/区域变化清计数或建得住一次
+        if (drops_out) *drops_out = drops;
+        if (until_ns) *until_ns = now_ns;
+        return 0;
+    }
+    if (!last_drop_ns || now_ns - last_drop_ns >= (uint64_t)window * 1000000ull) {   // 距上次被删过了本窗口：重新起算（建得住的另算）
+        if (drops_out) *drops_out = 0;
+        return 1;
+    }
+    if (drops < S2A_AVATAR_RECREATE_MAX) return 1;
+    if (until_ns) *until_ns = last_drop_ns + (uint64_t)window * 1000000ull;   // 本窗口内暂停，窗口过了自动恢复
+    return 0;
+}
