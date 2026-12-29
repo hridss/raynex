@@ -1216,7 +1216,8 @@ class Context:
                 and previous["stage"] == self.stage and previous["logPath"] == str(self.last_log)):
             exit_code = records.pop().get("exitCode")
         return self.diagnostic(str(failure), failure.code, exit_code=exit_code, internal=getattr(failure, "internal", ""),
-                               holder=getattr(failure, "holder", None), facts=getattr(failure, "facts", None))
+                               holder=getattr(failure, "holder", None), facts=getattr(failure, "facts", None),
+                               advice=failure.advice)
 
     def fonts_dir(self):
         # 共享字体：玩家在设置里选了原版字体目录就用它，否则用应用自带的开源替代字体（Resources/Fonts，build_app.py 打进去；维护者 10-23：不再作为检测项）

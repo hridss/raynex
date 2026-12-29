@@ -1943,6 +1943,57 @@ class JobsTests(unittest.TestCase):
             self.assertIsNone(saves.claim_seed(self.c, gid))
             self.assertEqual(coop_save.tree_digest(single), original)
 
+    def test_coop_launch_reports_incomplete_writeback_and_reopens_last_commit(self):
+        import errno
+        import coop_plugin
+        import coop_save
+        gid = build.COOP_GAME_ID
+        game = self.game(tid=gid)
+        self.catalogue([game])
+        self.c.r["gameId"] = gid
+        self.fake_host(gid)
+        coop_plugin.configure(self.c, game, "default", dict(role="host", code="fixture"))
+        mounts = []
+
+        def run(command, log, env, **kwargs):
+            exchange = Path(env["S2A_SAVE_FOLDER"])
+            mounts.append(exchange)
+            Path(env["S2A_RETURN_MARKER"]).touch()
+            if len(mounts) == 1:
+                (exchange / "progress").write_text("saved")
+            else:
+                self.assertEqual((exchange / "progress").read_text(), "saved")
+                if len(mounts) == 2:
+                    # 写回换目录时只完成了第一步，下次启动必须仍从已提交代续玩。
+                    exchange.rename(exchange.with_name("exchange.old"))
+
+        with patch.object(build, "runtime_manifest", return_value={"gameId": gid, "memoryRequirementsVersion": 2}), \
+             patch.object(self.c, "run", side_effect=run):
+            build.launch(self.c)
+            world = mounts[0].parent.parent.parent
+            with self.assertRaises(Failure) as error:
+                build.launch(self.c)
+            self.assertIn("联机", str(error.exception))
+            self.assertIn("联机存档", self.c.report_failure(error.exception)["suggestion"])
+            self.assertEqual(coop_save.current(world), mounts[0].parent)
+            self.assertFalse((world / coop_save.SESSION_CONFIG).exists())
+            # 指针替换失败也须完成收局清理，保留供作业层判断磁盘已满的错误码。
+            replace = os.replace
+
+            def full(src, dst):
+                if dst == world / coop_save.CURRENT:
+                    raise OSError(errno.ENOSPC, "no space")
+                return replace(src, dst)
+
+            with patch.object(os, "replace", full), self.assertRaises(OSError) as error:
+                build.launch(self.c)
+            self.assertEqual(error.exception.errno, errno.ENOSPC)
+            self.assertEqual(coop_save.current(world), mounts[0].parent)
+            self.assertFalse((world / coop_save.SESSION_CONFIG).exists())
+            self.assertFalse((self.c.private / "runtime-return" / (self.c.task + ".flag")).exists())
+            build.launch(self.c)
+            self.assertEqual(coop_save.current(world), mounts[3].parent)
+
     def test_runtime_environment_maps_language_and_never_reseeds_saves(self):
         self.c.r.update(gameLanguage="zh-Hant", docked=True)
         os.environ["S2A_SAVE_DIR"] = "/do-not-use"

@@ -362,10 +362,13 @@ def prepare_session(root, user_id: str, program_id: str, mode: str, world_id: st
     不静默回退单机档。"""
     world = world_path(root, user_id, program_id, mode, world_id)
     cur = current(world)
-    if cur is None and (world / CURRENT).exists() and not allow_restart:
-        start = "从单机存档复制一份新副本" if source is not None else "从空白副本开始"
-        raise CoopSaveRecovery(f"无法读取上次联机进度。选择“仍要启动”将{start}，正常退出后从新副本续玩。"
-                               "旧联机副本会保留，单机存档不受影响。")
+    if cur is None and not allow_restart:
+        # CURRENT 丢失时不能把已有代当成首次起局。复制中断只留下 .tmp-*，可以直接重试。
+        gens = world / "generations"
+        if (world / CURRENT).exists() or any(p.is_dir() for p in gens.glob("gen-*")):
+            start = "从单机存档复制一份新副本" if source is not None else "从空白副本开始"
+            raise CoopSaveRecovery(f"无法读取上次联机进度。选择“仍要启动”将{start}，正常退出后从新副本续玩。"
+                                   "旧联机副本会保留，单机存档不受影响。")
     gen = _create_child_generation(world, cur) if cur is not None else create_generation(world, source)
     paths = open_generation(world, gen.name)
     paths["generation"] = gen.name

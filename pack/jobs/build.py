@@ -438,6 +438,8 @@ def coop_launch_session(c, game, env):
     if ent and community.load_launch(c, game["id"])["patches"].get(ent["id"]) is False:
         print("[起局] 联机入口已关闭，启动单机", file=sys.stderr, flush=True)
         return None
+    # 决斗仍按 peer 区分主客，但交换角色时要续用同一份决斗档，不能提交到合作档。
+    save_mode = "duel" if cfg.get("duel") else mode
     world_id = "default"
     game_root = layout.root_of(c, game["id"])
     root = contained(game_root, game_root / "coop-saves")
@@ -447,12 +449,13 @@ def coop_launch_session(c, game, env):
     if save_folder.is_dir() and any(p.is_file() for p in save_folder.rglob("*")):
         source = save_folder
     try:
-        session = coop_save.prepare_session(root, user, game["id"], mode, world_id, source,
+        session = coop_save.prepare_session(root, user, game["id"], save_mode, world_id, source,
                                             allow_restart=c.r.get("overrideRecovery") is True)
     except coop_save.CoopSaveRecovery as e:
-        raise Failure(str(e), code="save_recovery") from None
+        raise Failure(str(e), code="save_recovery", advice="要找回原来的进度，请先取消启动，保留游戏库中的联机存档目录。") from None
     except coop_save.CoopSaveError as e:
-        raise Failure(f"联机存档隔离失败：{e}", code="coop_save") from None
+        raise Failure(f"无法创建联机存档副本。{e}", code="save_backup",
+                      advice="检查游戏库的可用空间和写入权限后重试，也可以在启动设置中关闭联机，继续玩单机。") from None
     if cfg["token"] != "mac" and not coop_plugin.consume(c, game, user, expected_token=cfg["token"]):
         # 已经选定联机副本，不能因预约文件变动而把本局写入单机档。
         print("[起局] 未取走原预约，本局使用起局时的联机设置", file=sys.stderr, flush=True)
@@ -554,6 +557,7 @@ def launch(c):
         env["S2A_RETURN_MARKER"] = str(marker)
         back = False
         coop_ok = False
+        coop_error = None
         try:
             c.begin("游戏运行中", key="game_running")
             log = c.logs / (c.task + "-game.log")
@@ -599,7 +603,10 @@ def launch(c):
                     else:
                         print("[收局] 联机这局没有正常结束，不提交新代；下次从上一份已提交存档继续", file=sys.stderr, flush=True)
                 except coop_save.CoopSaveError as e:
-                    print(f"[收局] 联机存档提交失败：{e}", file=sys.stderr, flush=True)
+                    coop_error = Failure("这次联机进度没能保存，下次启动不会载入这次的进度。", code="save_backup",
+                                         internal=str(e), advice="请保留联机存档目录，检查游戏库的可用空间和写入权限后再启动。")
+                except OSError as e:
+                    coop_error = e
             marker.unlink(missing_ok=True)
             host_update.forget_registrations(app=Path(executable).parents[2])   # 系统起宿主时把它登记成 App、启动台多出「RaynexGame」：每局结束注销（#1126）；不是真 App 包不碰
             if seed:
@@ -618,6 +625,9 @@ def launch(c):
                     path.unlink(missing_ok=True)
                 except OSError:
                     c.emit("message", "本局映射快照清理失败，请检查应用数据目录权限。")
+        # 先完成宿主注销和本局文件清理，再向启动器报告未能保存的进度。
+        if coop_error is not None:
+            raise coop_error
         return {"gameId": game["id"], "returnToLibrary": True} if back else {"gameId": game["id"]}
 
 

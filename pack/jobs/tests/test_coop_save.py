@@ -144,7 +144,7 @@ class CoopSaveTests(unittest.TestCase):
 
     def test_session_keeps_previous_generation_on_copy_or_commit_failure(self):
         before = cs.tree_digest(self.src)
-        for mode in ("host", "guest"):
+        for mode in ("host", "guest", "duel"):
             with self.subTest(mode=mode):
                 args = self.root, USER, PID, mode, "recovery", self.src
                 first = cs.prepare_session(*args)
@@ -182,6 +182,22 @@ class CoopSaveTests(unittest.TestCase):
                 cs.commit(w, good.name)
                 self.assertEqual((cs.current(w) / "exchange" / "option.sav").read_bytes(), b"cooperative")
                 self.assertEqual(cs.tree_digest(self.src), before)
+
+    def test_missing_pointer_with_existing_progress_requires_confirmation(self):
+        args = self.root, USER, PID, "duel", "existing", self.src
+        first = cs.prepare_session(*args)
+        (first["exchange"] / "option.sav").write_bytes(b"duel")
+        world = first["world"]
+        saved = cs.commit(world, first["generation"], reseal=True)
+        (world / cs.CURRENT).unlink()
+        with self.assertRaises(cs.CoopSaveRecovery):
+            cs.prepare_session(*args)
+        self.assertEqual(cs.inspect(world)["recoverable"], [saved.name])
+        fresh = cs.prepare_session(*args, allow_restart=True)
+        self.assertIsNone(fresh["parent"])
+        self.assertEqual((fresh["exchange"] / "option.sav").read_bytes(), b"option-1")
+        self.assertFalse((world / cs.CURRENT).exists())
+        self.assertEqual((saved / "exchange" / "option.sav").read_bytes(), b"duel")
 
     def test_corrupt_pointer_never_silently_reseeds_from_single_player(self):
         before = cs.tree_digest(self.src)

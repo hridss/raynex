@@ -13,6 +13,7 @@ JOBS = Path(__file__).resolve().parents[1]
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(JOBS))
 import coop_plugin as cp  # noqa: E402
+import coop_save  # noqa: E402
 import layout  # noqa: E402
 from core import Failure  # noqa: E402
 
@@ -263,7 +264,6 @@ class CoopPluginTests(unittest.TestCase):
 
     def test_recovery_confirmation_preserves_one_shot_intent(self):
         import build
-        import coop_save
         cp.arm(self.c, self.game, "default", True, "", "first", "N", role="host")
         env = {}
         first = build.coop_launch_session(self.c, self.game, env)
@@ -304,6 +304,44 @@ class CoopPluginTests(unittest.TestCase):
         self.assertFalse(s.get("duel"))
         self.assertNotIn("duel=1", Path(env["S2A_COOP_CONFIG"]).read_text(encoding="utf-8"))
         build.coop_cleanup(env)
+
+    def test_duel_does_not_read_or_replace_coop_progress(self):
+        import build
+
+        single = layout.path(self.c, GID, "SaveData")
+        single.mkdir(exist_ok=True)
+        (single / "progress").write_text("single")
+        previous = {}
+        # 前两局分别留下合作进度。决斗交换主客后续用决斗档，再切回两份合作档。
+        for i, (role, duel, namespace) in enumerate((
+            ("host", False, "host"), ("join", False, "guest"),
+            ("host", True, "duel"), ("join", True, "duel"),
+            ("host", False, "host"), ("join", False, "guest"),
+        )):
+            peer = "" if role == "host" else "127.0.0.1:47000"
+            if i < 3:
+                cp.arm(self.c, self.game, "default", True, peer, "abc", "N", duel=duel, role=role)
+            else:
+                cp.configure(self.c, self.game, "default", dict(role=role, peer=peer, code="abc", duel=duel))
+            env = {}
+            session = build.coop_launch_session(self.c, self.game, env)
+            try:
+                self.assertEqual(session["mode"], "guest" if peer else "host")
+                self.assertEqual(coop_save.read_coop_ini(env["S2A_COOP_CONFIG"])["peer"], peer)
+                parent = previous.get(namespace)
+                exchange = Path(env["S2A_SAVE_FOLDER"]) / "progress"
+                runtime = Path(env["S2A_RYU_DATA"]) / "progress"
+                self.assertEqual(exchange.read_text(), namespace if parent else "single")
+                self.assertEqual(runtime.read_text() if runtime.exists() else None, namespace if parent else None)
+                self.assertEqual(session["parent"], parent)
+                self.assertEqual(session["world"].parent.name, namespace)
+                exchange.write_text(namespace)
+                runtime.write_text(namespace)
+                coop_save.commit(session["world"], session["generation"], reseal=True)
+                previous[namespace] = session["generation"]
+            finally:
+                build.coop_cleanup(env)
+        self.assertEqual((single / "progress").read_text(), "single")
 
     def test_build_cleanup_removes_session_config(self):
         import build
@@ -411,6 +449,7 @@ class PersistentConfigTests(unittest.TestCase):
             self.assertIn("peer=1.2.3.4:47000", ini)
             self.assertIn("code=abc", ini)
             build.coop_cleanup(env)
+            coop_save.commit(s["world"], s["generation"])
 
     def test_host_role_rejects_missing_peer_only_for_join(self):
         with self.assertRaises(Failure):
@@ -447,11 +486,13 @@ class RoomRulesTests(unittest.TestCase):
     def launch(self):
         import build
         env = {}
-        self.assertIsNotNone(build.coop_launch_session(self.c, self.game, env))
+        session = build.coop_launch_session(self.c, self.game, env)
+        self.assertIsNotNone(session)
         try:
             return dict(line.split("=", 1) for line in Path(env["S2A_COOP_CONFIG"]).read_text().splitlines())
         finally:
             build.coop_cleanup(env)
+            coop_save.commit(session["world"], session["generation"])
 
     def test_saved_rules_from_community_to_session(self):
         import community
@@ -553,10 +594,11 @@ class LaunchWiringTests(unittest.TestCase):
             c = make_ctx(root, game)
             cp.configure(c, game, "default", {"role": "host", "code": "abc", "name": "N"})
             env = {}
-            build.coop_launch_session(c, game, env)
+            session = build.coop_launch_session(c, game, env)
             self.assertEqual(Path(env["S2A_MOD_PATH"]).read_bytes(), b"FAKE-DYLIB")
             self.assertIn("/coop-saves/", str(Path(env["S2A_MOD_PATH"]).resolve()), "放在本局联机世界下的 coop-mod/")
             build.coop_cleanup(env)
+            coop_save.commit(session["world"], session["generation"])
             fake.write_bytes(b"NEXT-DYLIB")
             build.coop_launch_session(c, game, env)
             self.assertEqual(Path(env["S2A_MOD_PATH"]).read_bytes(), b"NEXT-DYLIB")
