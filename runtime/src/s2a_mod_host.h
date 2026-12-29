@@ -57,7 +57,13 @@ void s2a_mod_host_frame(void);                 // 帧通知：只派发给当前
 uint64_t s2a_mod_host_call3(const char *id, uint64_t a, uint64_t b, uint64_t c);
 const char *s2a_mod_host_last_why(void);
 
-// 宿主启动入口：按 S2A_MOD_PATH / S2A_MOD_DIR（缺省扫 docs/mods/*.dylib）发现并装载模块；无模块/路径无效时零装载、零回调。
+// D1 平台库后缀：Apple 用 .dylib，其余 POSIX（Linux / Android）用 .so；测试可用 -DS2A_MOD_LIB_SUFFIX 覆盖。
+// 返回 1 = 文件名带本平台的共享库后缀。
+int s2a_mod_lib_suffix_ok(const char *name);
+const char *s2a_mod_lib_suffix(void);
+
+// 宿主启动入口：按 S2A_MOD_PATH / S2A_MOD_DIR（缺省扫 docs/mods/ 下本平台后缀的库）发现并装载模块；
+// 无模块/路径无效时零装载、零回调。Apple / Linux / Android 都走 dlopen；其它平台是空实现（可编译）。
 void s2a_mod_host_boot(void);
 void s2a_mod_host_preseal(uint64_t main_base, uint64_t main_size, uint64_t text_size,
                           uint64_t workspace, uint64_t size);

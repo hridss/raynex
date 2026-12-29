@@ -8,9 +8,36 @@
 #include <string.h>
 #include <unistd.h>
 #include "s2a_docs.h"
-#if defined(__APPLE__)
+// D1 共享库与 dlopen：Apple / Linux / Android 都可用；其它平台保留空实现，只要求能编译。
+// 宏可由构建覆盖（单测用 -DS2A_MOD_HOST_HAVE_DLOPEN=0 编出「非 Apple 空实现」这一支）。
+#ifndef S2A_MOD_HOST_HAVE_DLOPEN
+#if defined(__APPLE__) || defined(__linux__) || defined(__ANDROID__) || defined(__unix__)
+#define S2A_MOD_HOST_HAVE_DLOPEN 1
+#include <dlfcn.h>
+#else
+#define S2A_MOD_HOST_HAVE_DLOPEN 0
+#endif
+#else
+#if S2A_MOD_HOST_HAVE_DLOPEN
 #include <dlfcn.h>
 #endif
+#endif
+
+#ifndef S2A_MOD_LIB_SUFFIX
+#if defined(__APPLE__)
+#define S2A_MOD_LIB_SUFFIX ".dylib"
+#else
+#define S2A_MOD_LIB_SUFFIX ".so"
+#endif
+#endif
+
+const char *s2a_mod_lib_suffix(void) { return S2A_MOD_LIB_SUFFIX; }
+
+int s2a_mod_lib_suffix_ok(const char *name) {
+    if (!name) return 0;
+    size_t n = strlen(name), m = strlen(S2A_MOD_LIB_SUFFIX);
+    return n > m && !strcmp(name + n - m, S2A_MOD_LIB_SUFFIX);
+}
 
 // 平台符号弱兜底：单测只链装载器时用；正式宿主提供强定义。
 __attribute__((weak)) const char *s2a_main_build_id(void) { return ""; }
@@ -190,7 +217,7 @@ void s2a_mod_host_frame(void) {
 
 // 宿主启动：从 S2A_MOD_PATH 或 docs/mods/<id>.dylib 装载独立社区 Mod 共享库；没有库/不匹配/未启用时零回调。
 // 模块自带站点、适配与配置检查，通用宿主只提供内存视图并派发帧通知/受控调用。
-#if defined(__APPLE__)
+#if S2A_MOD_HOST_HAVE_DLOPEN
 static int mod_boot_try(const char *path, const char *build_id, const char *prog, const s2a_mod_mem *mem) {
     void *h = dlopen(path, RTLD_NOW | RTLD_LOCAL);
     if (!h) {
@@ -220,8 +247,7 @@ static int mod_boot_scan_dir(const char *dir, const char *build_id, const char *
     struct dirent *de;
     while (!ok && (de = readdir(dp))) {
         const char *nm = de->d_name;
-        size_t n = strlen(nm);
-        if (n <= 6 || strcmp(nm + n - 6, ".dylib")) continue;
+        if (!s2a_mod_lib_suffix_ok(nm)) continue;
         char path[1600];
         if (snprintf(path, sizeof path, "%s/%s", dir, nm) >= (int)sizeof path) continue;
         ok = mod_boot_try(path, build_id, prog, mem);
@@ -234,7 +260,7 @@ static int mod_boot_scan_dir(const char *dir, const char *build_id, const char *
 // 仅处理显式指定的模块。此时 main 尚未计入 g_nmod，必须使用装载器交付的实际地址。
 void s2a_mod_host_preseal(uint64_t main_base, uint64_t main_size, uint64_t text_size,
                           uint64_t workspace, uint64_t size) {
-#if defined(__APPLE__)
+#if S2A_MOD_HOST_HAVE_DLOPEN
     const char *path = getenv("S2A_MOD_PATH");
     if (!path || !*path) return;
     uint64_t wb, ws;
@@ -254,7 +280,7 @@ void s2a_mod_host_preseal(uint64_t main_base, uint64_t main_size, uint64_t text_
 
 // 宿主启动：按环境/目录发现独立社区 Mod 共享库（通用装载器不认识任何具体 Mod 文件名）。
 void s2a_mod_host_boot(void) {
-#if defined(__APPLE__)
+#if S2A_MOD_HOST_HAVE_DLOPEN
     if (!s2a_window_ok()) return;
     uint64_t wb = 0, ws = 0;
     s2a_window_get(&wb, &ws);

@@ -114,6 +114,33 @@ int main(void) {
               strstr(why, "拒绝安装") && s2a_mod_host_installed_count() == 0,
           "模块拒绝安装时不进入运行态");
 
+    // 10) D1 平台库后缀：本平台后缀才扫描，别的后缀与非库文件跳过
+    {
+#if defined(__APPLE__)
+        const char *mine = ".dylib", *other = ".so";
+#else
+        const char *mine = ".so", *other = ".dylib";
+#endif
+        char a[32], b[32];
+        snprintf(a, sizeof a, "mod%s", mine);
+        snprintf(b, sizeof b, "mod%s", other);
+        CHECK(!strcmp(s2a_mod_lib_suffix(), mine), "本平台后缀");
+        CHECK(s2a_mod_lib_suffix_ok(a) == 1, "本平台库文件被识别");
+        CHECK(s2a_mod_lib_suffix_ok(b) == 0, "别的平台后缀跳过");
+        CHECK(s2a_mod_lib_suffix_ok("mod") == 0 && s2a_mod_lib_suffix_ok(NULL) == 0, "裸名与空指针不算库");
+        CHECK(s2a_mod_lib_suffix_ok(mine) == 0, "只有后缀、没有名字不算库");
+    }
+    // 11) D1 非 Apple 也走同一条 boot：窗口未就绪（弱定义 s2a_window_ok=0）时零装载
+    {
+        s2a_mod_host_reset();
+        int before = s2a_mod_host_installed_count();
+        unsetenv("S2A_MOD_PATH");
+        setenv("S2A_MOD_DIR", "/no/such/dir", 1);
+        s2a_mod_host_boot();
+        CHECK(s2a_mod_host_installed_count() == before && s2a_mod_host_frame_no() == 0, "目录无效时 boot 零装载");
+        unsetenv("S2A_MOD_DIR");
+    }
+
     if (fails) { printf("✗ t_s2a_mod_host：%d 项不符\n", fails); return 1; }
     printf("✓ t_s2a_mod_host\n");
     return 0;
