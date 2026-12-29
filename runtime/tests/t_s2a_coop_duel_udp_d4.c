@@ -62,7 +62,12 @@ static int guest_ack(int fd, const struct sockaddr_in *to, uint32_t *seq, uint32
 
 int main(void) {
     int host_fd = s2a_duel_udp_open(0), guest_fd = s2a_duel_udp_open(0);
-    CHECK(host_fd >= 0 && guest_fd >= 0, "绑定 UDP");
+    if (host_fd < 0 || guest_fd < 0) {
+        if (host_fd >= 0) close(host_fd);
+        if (guest_fd >= 0) close(guest_fd);
+        fprintf(stderr, "✗ t_s2a_coop_duel_udp_d4：绑定 UDP 失败\n");
+        return 1;
+    }
     uint16_t hp = 0, gp = 0;
     CHECK(s2a_duel_udp_port(host_fd, &hp) && s2a_duel_udp_port(guest_fd, &gp), "取端口");
     struct sockaddr_in to_guest, to_host;
@@ -81,7 +86,7 @@ int main(void) {
 
     uint32_t host_seq = 0, guest_seq = 0;
     s2a_duel_frame fr;
-    s2a_duel_msg gm;
+    s2a_duel_msg gm = {0};
 
     // RULES → 客回 READY
     memset(&m, 0, sizeof m);
@@ -122,7 +127,8 @@ int main(void) {
     uint64_t now = MS(3000);
     uint32_t instance = 0;
     int contacts_sent = 0, scores_sent = 0, rounds = 0;
-    while (h.duel.phase != S2A_DUEL_MATCH_END && rounds < 8 && !h.end_emitted) {
+    // READY 未送达时不会进入 FIGHT，rounds 也不会递增。
+    while (!fails && h.duel.phase != S2A_DUEL_MATCH_END && rounds < 8 && !h.end_emitted) {
         if (h.duel.phase == S2A_DUEL_FIGHT) {
             while (h.duel.hp[1] > 0 && h.duel.phase == S2A_DUEL_FIGHT) {
                 now += 100;
