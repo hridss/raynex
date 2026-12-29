@@ -98,6 +98,27 @@ int s2a_coop_events_apply_event(s2a_coop_events_apply *a, uint16_t type, const u
             snprintf(a->drops[k].name, sizeof a->drops[k].name, "%s", e.name);
             ok = 1;
         }
+    } else if (type == S2A_COOP_EV_OBJ && len == sizeof(s2a_coop_obj_ev)) {
+        // B1 投放物：按 hash 记最后一次松手/碎掉。同 hash 覆盖，满了按环形替换最旧的一条。
+        s2a_coop_obj_ev e;
+        if (s2a_coop_obj_ev_decode(data, len, &e)) {
+            int k = -1;
+            for (int i = 0; i < a->obj_n; i++)
+                if (a->objs[i].hash == e.hash) { k = i; break; }
+            if (k < 0) {
+                if (a->obj_n < (int)(sizeof a->objs / sizeof a->objs[0])) k = a->obj_n++;
+                else k = a->obj_next++ % (int)(sizeof a->objs / sizeof a->objs[0]);
+            }
+            a->objs[k].hash = e.hash;
+            a->objs[k].gen = e.gen;
+            a->objs[k].kind = e.kind;
+            a->objs[k].far_break = e.pad == S2A_COOP_OBJ_FAR_BREAK;
+            memcpy(a->objs[k].pos, e.pos, sizeof a->objs[k].pos);
+            memcpy(a->objs[k].rot, e.rot, sizeof a->objs[k].rot);
+            memcpy(a->objs[k].vel, e.vel, sizeof a->objs[k].vel);
+            a->obj_events++;
+            ok = 1;
+        }
     } else if (type == S2A_COOP_EV_TREE && len == sizeof(s2a_coop_tree)) {
         s2a_coop_tree e;
         char key[S2A_COOP_PROG_KEY];

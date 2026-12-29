@@ -56,6 +56,12 @@ int s2a_coop_w_send_switch(s2a_coop_w_sender *s, s2a_coop_w_send_fn send, uint32
 int s2a_coop_w_send_switch_hit(s2a_coop_w_sender *s, s2a_coop_w_send_fn send, uint32_t hash, uint32_t area, int on);
 int s2a_coop_w_send_story(s2a_coop_w_sender *s, s2a_coop_w_send_fn send, const char *flow, const char *entry,
                           const float pos[3], uint32_t area);
+
+// B4 共享过场：先发起始矩阵（STORYREQ 51，对端起同一段过场时用它对齐镜头/站位），
+// 收到 EV_STORY 并处理后回「已启动/未启动」（STORY_ACK 13，参考 story.inc story_ack）。
+int s2a_coop_w_send_story_req(s2a_coop_w_sender *s, s2a_coop_w_send_fn send, const char *flow, const float m[12]);
+int s2a_coop_w_send_story_ack(s2a_coop_w_sender *s, s2a_coop_w_send_fn send, const char *flow, const char *entry,
+                              int started);
 int s2a_coop_w_send_chest_shut(s2a_coop_w_sender *s, s2a_coop_w_send_fn send, uint32_t hash, uint32_t area,
                                const float pos[3], uint32_t flags);
 int s2a_coop_w_send_gate_ride(s2a_coop_w_sender *s, s2a_coop_w_send_fn send, const float pos[3], const char *event);

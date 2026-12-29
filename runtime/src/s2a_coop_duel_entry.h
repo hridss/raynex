@@ -26,6 +26,9 @@ typedef struct {
     uint16_t local_port, peer_port;
     uint64_t room_gen;
     uint32_t match_id, rules_gen, seq;
+    int ids_adopted;   // C1：访客已从房主 HELLO 对齐房间代号与比赛编号（房主侧恒为 1）
+    int resync_sent;   // C1：对齐后请房主重发一次房规与准备（对齐前发来的帧已被丢弃）
+    uint32_t rx_early; // C1：对齐前收到的帧（正常握手竞态，不计入非法帧）
     s2a_duel_cfg cfg;
     s2a_coop_duel_host host;
     s2a_coop_duel_arbiter arb;
@@ -39,7 +42,7 @@ typedef struct {
     // 最近状态/计数
     s2a_coop_duel_ui_state ui;
     uint32_t tx_frames, rx_frames, rx_bad;
-    uint64_t last_rx_ms;
+    uint64_t last_rx_ms, last_hello_ms;
 } s2a_coop_duel_entry;
 
 // 打开会话：绑定 local_port（0 = 系统分配），记录对端/房间/比赛号。成功返回 1。
@@ -48,6 +51,9 @@ int s2a_coop_duel_entry_open(s2a_coop_duel_entry *e, int role, uint32_t peer_ip_
 void s2a_coop_duel_entry_close(s2a_coop_duel_entry *e);
 // 推进一帧：收发、控制状态机、房主结算与重发。
 void s2a_coop_duel_entry_tick(s2a_coop_duel_entry *e, uint64_t now_ms);
+// C2 访客上报自机接触（guarded=1 表示被格挡）：发给房主排队；只在 FIGHT 阶段、返回 1 表示已发出。
+int s2a_coop_duel_entry_report_contact(s2a_coop_duel_entry *e, int attacker, int target, int guarded,
+                                      uint32_t instance, uint64_t now_ms);
 // 房主注入一次接触（attacker/target 0..1，guarded=1 表示盾牌格挡）；返回 1 入队。客侧返回 0。
 int s2a_coop_duel_entry_contact(s2a_coop_duel_entry *e, int attacker, int target, int guarded, uint32_t instance,
                                 uint64_t now_ms);

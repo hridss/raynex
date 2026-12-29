@@ -59,6 +59,7 @@ int s2a_coop_duel_entry_open(s2a_coop_duel_entry *e, int role, uint32_t peer_ip_
     e->peer.sin_addr.s_addr = peer_ip_be;
     e->room_gen = room_gen;
     e->match_id = match_id;
+    e->ids_adopted = role == S2A_DUEL_ENTRY_HOST;   // 房主的编号是自己的；访客等房主 HELLO 再对齐
     e->rules_gen = rules_gen ? rules_gen : 1;
     s2a_duel_cfg_default(&e->cfg);
     if (role == S2A_DUEL_ENTRY_HOST) {
@@ -86,6 +87,21 @@ int s2a_coop_duel_entry_contact(s2a_coop_duel_entry *e, int attacker, int target
     if (tick < h->start_tick) tick = h->start_tick;
     return s2a_coop_duel_host_queue_contact(h, (uint8_t)attacker, (uint8_t)target, guarded ? 1 : 2, instance, tick,
                                             now_ms);
+}
+
+// C2 访客上报自机一次接触（挥剑命中/被格挡）：发给房主，由房主按自己的时间轴排队结算。
+int s2a_coop_duel_entry_report_contact(s2a_coop_duel_entry *e, int attacker, int target, int guarded,
+                                      uint32_t instance, uint64_t now_ms) {
+    if (!e || !e->active || e->role != S2A_DUEL_ENTRY_GUEST) return 0;
+    if (attacker != 0 || target != 1) return 0;   // 访客只能报告自己受击
+    if (!e->start_seen || e->ui.phase != 3) return 0;   // 只在 FIGHT 阶段报
+    s2a_duel_msg m;
+    memset(&m, 0, sizeof m);
+    m.attacker = (uint8_t)attacker;
+    m.target = (uint8_t)target;
+    m.verdict = (uint8_t)(guarded ? 1 : 2);   // 与 queue_contact 一致：1 = 被格挡，2 = 命中
+    m.instance = instance;
+    return send_msg(e, S2A_DUEL_MSG_CONTACT, &m, 0, now_ms);
 }
 
 static void host_tick(s2a_coop_duel_entry *e, uint64_t now_ms) {
@@ -146,6 +162,11 @@ static void host_rx(s2a_coop_duel_entry *e, const s2a_duel_frame *fr, const s2a_
     case S2A_DUEL_MSG_ACK:
         s2a_coop_duel_host_on_ack(h, m->ack_type, m->ack_seq, m->applied_rev, now_ms);
         break;
+    case S2A_DUEL_MSG_CONTACT:
+        // CONTACT 由受击端采样。访客占席 1，不能把上报者当成攻击者。
+        if (fr->h.seat == 1 && m->target == 1 && m->attacker == 0 && (m->verdict == 1 || m->verdict == 2))
+            s2a_coop_duel_entry_contact(e, m->attacker, m->target, m->verdict == 1, m->instance, now_ms);
+        break;
     case S2A_DUEL_MSG_POSE: {
         uint64_t elapsed_ms = (uint64_t)s2a_duel_fight_elapsed_ms(&h->duel, now_ms * 1000000ull);
         uint32_t tick = h->start_tick + (uint32_t)(elapsed_ms * h->tick_hz / 1000ull);
@@ -160,6 +181,11 @@ static void host_rx(s2a_coop_duel_entry *e, const s2a_duel_frame *fr, const s2a_
             memset(&rm, 0, sizeof rm);
             s2a_coop_duel_host_fill_rules(h, &rm);
             send_msg(e, S2A_DUEL_MSG_RULES, &rm, 0, now_ms);
+            if (e->ready_sent && !e->start_sent) {   // 准备也重发：对齐前的那份可能已被丢
+                memset(&rm, 0, sizeof rm);
+                e->host.ready_gen = s2a_coop_duel_host_announce_ready(h, &rm, now_ms);
+                send_msg(e, S2A_DUEL_MSG_READY, &rm, 0, now_ms);
+            }
             if (e->start_sent) {
                 memset(&rm, 0, sizeof rm);
                 s2a_coop_duel_host_fill_score(h, &rm);
@@ -252,7 +278,36 @@ void s2a_coop_duel_entry_tick(s2a_coop_duel_entry *e, uint64_t now_ms) {
             continue;
         }
         if (fr.h.room_gen != e->room_gen || fr.h.match_id != e->match_id) {
+            // C1 握手协商：编号在 HELLO 里对齐（房主的编号为准），对齐前的其它帧一律丢弃。
+            if (fr.h.type == S2A_DUEL_MSG_HELLO && (e->role == S2A_DUEL_ENTRY_HOST || !e->ids_adopted)) {
+                if (e->role == S2A_DUEL_ENTRY_HOST) {
+                    if (!e->peer.sin_port && from.sin_port) {
+                        e->peer = from;
+                        e->peer_port = ntohs(from.sin_port);
+                    }
+                    s2a_duel_msg hm;
+                    memset(&hm, 0, sizeof hm);
+                    hm.hello_min = 1;
+                    hm.hello_max = 1;
+                    hm.caps = S2A_DUEL_HELLO_CAP_TRAJ | S2A_DUEL_HELLO_CAP_RELIABLE;
+                    send_msg(e, S2A_DUEL_MSG_HELLO, &hm, 0, now_ms);   // 带房主自己的 room_gen/match_id
+                } else {
+                    e->room_gen = fr.h.room_gen;
+                    e->match_id = fr.h.match_id;
+                    e->ids_adopted = 1;
+                }
+                e->rx_frames++;
+                continue;
+            }
+            if (e->role == S2A_DUEL_ENTRY_GUEST && !e->ids_adopted) {
+                e->rx_early++;   // 访客还没对齐编号：这是正常的握手竞态，不算非法帧
+                continue;
+            }
             e->rx_bad++;
+            continue;
+        }
+        if (fr.h.type == S2A_DUEL_MSG_HELLO && e->role == S2A_DUEL_ENTRY_GUEST) {
+            e->ids_adopted = 1;   // 编号已一致：也视为对齐完成
             continue;
         }
         e->rx_frames++;
@@ -265,10 +320,15 @@ void s2a_coop_duel_entry_tick(s2a_coop_duel_entry *e, uint64_t now_ms) {
         else guest_rx(e, &fr, &m, now_ms);
     }
     if (e->role == S2A_DUEL_ENTRY_HOST) host_tick(e, now_ms);
-    else if (!e->start_seen && !e->ui.rules_ready) {
-        static uint64_t last_hello;
-        if (!last_hello || now_ms > last_hello + 500) {
-            last_hello = now_ms;
+    else if (e->role == S2A_DUEL_ENTRY_GUEST && e->ids_adopted && !e->ui.rules_ready && !e->resync_sent) {
+        // C1 对齐后房规/准备可能已被丢（对齐前所有帧都过不了编号检查）：请房主重发一次。
+        s2a_duel_msg rm;
+        memset(&rm, 0, sizeof rm);
+        if (send_msg(e, S2A_DUEL_MSG_RESYNC, &rm, 0, now_ms)) e->resync_sent = 1;
+    }
+    if (e->role == S2A_DUEL_ENTRY_GUEST && !e->start_seen && !e->ui.rules_ready) {
+        if (!e->last_hello_ms || now_ms > e->last_hello_ms + 500) {
+            e->last_hello_ms = now_ms;
             s2a_duel_msg hm;
             memset(&hm, 0, sizeof hm);
             hm.hello_min = 1;

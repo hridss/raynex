@@ -247,6 +247,33 @@ int main(void) {
         CHECK(!s2a_coop_tag_check(&key, buf, 15), "短于 tag + 8 的包不核 tag");
     }
 
+    // ⑥ E2 染色字节：第 30 字节 = 染色 + 1，名字必须短于 30
+    {
+        char e[32];
+        memset(e, 0, sizeof e);
+        snprintf(e, sizeof e, "Armor_001_Upper");
+        CHECK(s2a_coop_armor_dye(e) == -1, "未写染色时为未知");
+        CHECK(s2a_coop_armor_set_dye(e, 0) == 1 && (uint8_t)e[S2A_COOP_ARMOR_STAIN] == 1 && s2a_coop_armor_dye(e) == 0,
+              "染色 0 存成 1");
+        CHECK(s2a_coop_armor_set_dye(e, 15) == 1 && s2a_coop_armor_dye(e) == 15, "染色 15 往返");
+        CHECK(s2a_coop_armor_set_dye(e, 16) == 0 && (uint8_t)e[S2A_COOP_ARMOR_STAIN] == 0 && s2a_coop_armor_dye(e) == -1,
+              "染色 16 越界：清零并返回 0");
+        CHECK(s2a_coop_armor_set_dye(e, -1) == 0, "负染色拒绝");
+        memset(e, 0, sizeof e);
+        snprintf(e, sizeof e, "Armor_0123456789012345678901234567890");   // 35 字符，挤掉染色字节的位置
+        CHECK(strlen(e) >= (size_t)S2A_COOP_ARMOR_STAIN, "构造长名字");
+        CHECK(s2a_coop_armor_set_dye(e, 3) == 0, "名字太长不写染色");
+        CHECK(s2a_coop_armor_dye(e) == -1, "名字太长读不出染色");
+        memset(e, 0, sizeof e);
+        snprintf(e, sizeof e, "Armor_001_Head");
+        e[S2A_COOP_ARMOR_STAIN] = (char)17;
+        CHECK(s2a_coop_armor_stain_mask(e) == 1 && (uint8_t)e[S2A_COOP_ARMOR_STAIN] == 0, "越界值被清理");
+        CHECK(s2a_coop_armor_stain_mask(e) == 0, "已清理的不重复报");
+        e[S2A_COOP_ARMOR_STAIN] = (char)4;
+        CHECK(s2a_coop_armor_stain_mask(e) == 0 && s2a_coop_armor_dye(e) == 3, "合法值保持");
+        CHECK(s2a_coop_armor_dye(NULL) == -1 && s2a_coop_armor_set_dye(NULL, 1) == 0, "空指针安全");
+    }
+
     if (fails) { printf("✗ t_s2a_coop_proto：%d 项不符\n", fails); return 1; }
     printf("✓ t_s2a_coop_proto\n");
     return 0;

@@ -19,12 +19,28 @@ static void put(char *dst, size_t n, const char *v) {
     snprintf(dst, n, "%s", v);
 }
 
+// 整数值：只在整串是十进制数且在 [lo, hi] 内时写回；非法值保持缺省（与 0/1 开关的处理一致）。
+static int int_in(const char *v, int lo, int hi, int *out) {
+    if (!v || !*v || !out) return 0;
+    char *end = NULL;
+    long n = strtol(v, &end, 10);
+    if (end == v || (end && *end) || n < lo || n > hi) return 0;
+    *out = (int)n;
+    return 1;
+}
+
 int s2a_coop_config_parse(const char *text, s2a_coop_config *out) {
     if (!out) return -1;
     memset(out, 0, sizeof *out);
     out->enabled = -1;
     out->actions = out->avatar = out->pvp = out->world = 1;
     out->duel = 0;
+    out->story = out->lwhits = 1;
+    out->liveworld = 0;
+    out->revive = 0;   // 参考 settings.c:50：缺省关闭（正常 Game Over），不倒地带等待
+    out->respawn = 0;
+    out->enemy_hp = 0;
+    out->prog = out->inv = out->rupees = out->hostsave = 0;
     if (!text) return 0;
     char line[512];
     while (*text) {
@@ -46,6 +62,16 @@ int s2a_coop_config_parse(const char *text, s2a_coop_config *out) {
         else if (!strcmp(k, "pvp")) out->pvp = (*v == '0') ? 0 : (*v == '1' ? 1 : out->pvp);
         else if (!strcmp(k, "world")) out->world = (*v == '0') ? 0 : (*v == '1' ? 1 : out->world);
         else if (!strcmp(k, "duel")) out->duel = (*v == '0') ? 0 : (*v == '1' ? 1 : out->duel);
+        else if (!strcmp(k, "story")) out->story = (*v == '0') ? 0 : (*v == '1' ? 1 : out->story);
+        else if (!strcmp(k, "liveworld")) out->liveworld = (*v == '0') ? 0 : (*v == '1' ? 1 : out->liveworld);
+        else if (!strcmp(k, "lwhits")) out->lwhits = (*v == '0') ? 0 : (*v == '1' ? 1 : out->lwhits);
+        else if (!strcmp(k, "revive")) int_in(v, 0, 3, &out->revive);
+        else if (!strcmp(k, "respawn")) int_in(v, 0, 2, &out->respawn);
+        else if (!strcmp(k, "enemy_hp")) int_in(v, 0, 400, &out->enemy_hp);
+        else if (!strcmp(k, "prog")) out->prog = (*v == '0') ? 0 : (*v == '1' ? 1 : out->prog);
+        else if (!strcmp(k, "inv")) out->inv = (*v == '0') ? 0 : (*v == '1' ? 1 : out->inv);
+        else if (!strcmp(k, "rupees")) out->rupees = (*v == '0') ? 0 : (*v == '1' ? 1 : out->rupees);
+        else if (!strcmp(k, "hostsave")) out->hostsave = (*v == '0') ? 0 : (*v == '1' ? 1 : out->hostsave);
         else if (!strcmp(k, "peer")) put(out->peer, sizeof out->peer, v);
         else if (!strcmp(k, "code")) put(out->code, sizeof out->code, v);
         else if (!strcmp(k, "name")) put(out->name, sizeof out->name, v);
@@ -64,8 +90,7 @@ static int read_all(const char *path, char *buf, size_t cap) {
 
 int s2a_coop_config_resolve(s2a_coop_config *out, const char *docs_coop_ini, char *src, size_t src_cap) {
     if (!out) return 0;
-    memset(out, 0, sizeof *out);
-    out->enabled = -1;
+    s2a_coop_config_parse(NULL, out);   // 仅用环境变量加入时也沿用同一套玩法缺省值
     if (src && src_cap) src[0] = 0;
     char path[1200];
     const char *cf = getenv("S2A_COOP_CONFIG");

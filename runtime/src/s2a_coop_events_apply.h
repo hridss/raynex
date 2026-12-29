@@ -36,7 +36,16 @@ typedef struct {
         char name[48];
     } drops[32];
     int drop_n, drop_next;
-    uint32_t tree_hit_events, drop_events;
+    // B1 投放物：对端松手（release）与碎掉（gone），按 hash 记最后一次状态，适配层据此放/删本地副本。
+    struct {
+        uint32_t hash;
+        uint16_t gen;
+        uint8_t kind;        // S2A_COOP_OBJ_RELEASE / S2A_COOP_OBJ_GONE
+        uint8_t far_break;   // pad==1：大世界物件的破坏（对端加载该物件时要按它恢复已破坏状态）
+        float pos[3], rot[4], vel[3];
+    } objs[16];
+    int obj_n, obj_next;
+    uint32_t tree_hit_events, drop_events, obj_events;
     uint32_t applied, rejected;
     uint16_t last_type;
 } s2a_coop_events_apply;

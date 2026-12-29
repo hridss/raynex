@@ -60,6 +60,37 @@ int s2a_coop_shared_dish_ok(const s2a_coop_shared_dish *e);
 void s2a_coop_shared_dish_encode(const s2a_coop_shared_dish *e, uint8_t out[S2A_COOP_SHAREDINV_DISH_SIZE]);
 int s2a_coop_shared_dish_decode(const uint8_t *in, size_t len, s2a_coop_shared_dish *out);
 
+// B5 赠送料理（COOP_EV_DISH 35 / COOP_EV_DISH_RESULT 36，参考 CoopDishOffer / CoopDishResult）：
+// 给指定玩家送一份料理，收方回一条结果。id 是赠送方的递增编号，用来丢弃迟到与重复的包。
+#define S2A_COOP_DISH_OFFER_SIZE 96u
+typedef struct {
+    uint64_t from, to, id;   // from = 赠送方会话；to = 收方会话（送给另一名访客时 0，由房主补）
+    uint32_t area;
+    uint8_t from_pid, to_pid, pad[2];
+    s2a_coop_dish dish;
+} s2a_coop_dish_offer;
+int s2a_coop_dish_offer_ok(const s2a_coop_dish_offer *e);
+void s2a_coop_dish_offer_encode(const s2a_coop_dish_offer *e, uint8_t out[S2A_COOP_DISH_OFFER_SIZE]);
+int s2a_coop_dish_offer_decode(const uint8_t *in, size_t len, s2a_coop_dish_offer *out);
+
+#define S2A_COOP_DISH_RESULT_SIZE 32u
+typedef struct {
+    uint64_t from, to, id;   // from = 应答方会话，to = 赠送方会话，id = 请求的 id
+    uint32_t accepted;
+    uint8_t from_pid, to_pid, pad[2];
+} s2a_coop_dish_result;
+int s2a_coop_dish_result_ok(const s2a_coop_dish_result *e);
+void s2a_coop_dish_result_encode(const s2a_coop_dish_result *e, uint8_t out[S2A_COOP_DISH_RESULT_SIZE]);
+int s2a_coop_dish_result_decode(const uint8_t *in, size_t len, s2a_coop_dish_result *out);
+
+// 收方要不要接这份料理（参考 dishgive.inc 的接收条件）：会话/编号对得上、不是自己、编号比上次新、够近、背包有空位。
+// 返回 1 接受、0 拒绝（拒绝也要回结果，让赠送方停止重试）。
+int s2a_coop_dish_wants(const s2a_coop_dish_offer *o, uint8_t me_pid, uint64_t my_session, uint64_t giver_session,
+                        uint8_t origin_pid, uint64_t last_id, int near, int room);
+// 收到结果时是否属于本机这份请求。
+int s2a_coop_dish_result_matches(const s2a_coop_dish_result *r, const s2a_coop_dish_offer *o, uint64_t my_session,
+                                 uint8_t me_pid);
+
 // W7 简化背包账本（按 actor 名称累计，ITEM 增减 / ITEM_FLOOR 抬高；不触碰游戏物品，只做核账模型）。
 typedef struct {
     char name[48];

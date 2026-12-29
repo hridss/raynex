@@ -16,7 +16,16 @@ typedef struct {
     char name[24];        // 昵称（空 = 用缺省）
     // R3 逐项回退开关（1 开 / 0 关，缺省全开）：动作扩展、替身、友伤/受击、世界写入
     int actions, avatar, pvp, world;
-    int duel;             // D 线独立决斗模式（duel=1；不进入 SW129 房间）
+    int duel;             // D 线独立决斗模式（duel=1，RXD1 负责结算，角色姿态来自 SW129）
+    // F1 房规（房主写进 name 包 revive 高字节 / 低字节，参考 COOP_HOST_OPT2_*）：
+    //   story 共享剧情（缺省开）、liveworld 菜单里世界继续跑（缺省关）、lwhits 菜单内可被友伤（缺省开）、
+    //   revive 复活模式 0 关 / 1 限时 / 2 共享 / 3 限时单人（缺省 0 = 正常 Game Over，与参考 settings.c:50 一致）、respawn 复活点 0 队友 / 1 死亡点 / 2 存档点（缺省 0）、
+    //   enemy_hp 每多一名玩家给敌人加的生命百分比（缺省 0 = 关闭，上限 400）。
+    // 这些键只影响房主发出去的值；访客按收到的高字节办事，不以本机配置覆盖房主。
+    int story, liveworld, lwhits, revive, respawn, enemy_hp;
+    // F1 共享选项（房主写进 share_opts，参考 settings.c 默认全关）：进度、背包、卢比、房主统一存读档。
+    // 背包共享与 COOP_F_WORLD 是两件事：world 开而 inv 关时只同步世界、不动物品。
+    int prog, inv, rupees, hostsave;
 } s2a_coop_config;
 
 // 解析成功返回 0；out 先清零（enabled = -1）。未知键忽略，值按字段长度截断。

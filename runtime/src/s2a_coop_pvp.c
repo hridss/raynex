@@ -180,8 +180,25 @@ int s2a_coop_pvp_feed(s2a_coop_pvp_rx *p, const s2a_coop_pvp_sample *s) {
     return 1;
 }
 
-s2a_coop_host_rules s2a_coop_pvp_host_rules(uint8_t revive_hi) {
-    s2a_coop_host_rules r;
+uint8_t s2a_coop_pvp_host_opts(int pvp, int story, int liveworld, int lwhits) {
+    unsigned hi = S2A_COOP_HOST_OPT2_KNOWN;
+    if (!story) hi |= S2A_COOP_HOST_OPT2_STORY_OFF;
+    if (!pvp) hi |= S2A_COOP_HOST_OPT2_PVP_OFF;
+    if (liveworld) hi |= S2A_COOP_HOST_OPT2_LIVEWORLD;
+    if (!lwhits) hi |= S2A_COOP_HOST_OPT2_LWHITS_OFF;
+    return (uint8_t)hi;
+}
+
+uint8_t s2a_coop_pvp_host_share_opts(int prog, int inv, int rupees, int hostsave) {
+    unsigned o = S2A_COOP_SHARE_OPT_KNOWN;
+    if (prog) o |= S2A_COOP_SHARE_OPT_PROG;
+    if (inv) o |= S2A_COOP_SHARE_OPT_INV;
+    if (rupees) o |= S2A_COOP_SHARE_OPT_RUPEES;
+    if (hostsave) o |= S2A_COOP_SHARE_OPT_HOSTSAVE;
+    return (uint8_t)o;
+}
+
+s2a_coop_host_rules s2a_coop_pvp_host_rules(uint8_t revive_hi) {    s2a_coop_host_rules r;
     memset(&r, 0, sizeof r);
     if (revive_hi & S2A_COOP_HOST_OPT2_KNOWN) {
         r.known = 1;

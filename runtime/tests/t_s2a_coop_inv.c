@@ -112,6 +112,71 @@ int main(void) {
         CHECK(s2a_coop_inv_apply(slots, &n, 4, &e) == 0, "非物品类不进账本");
     }
 
+    // B5 赠送料理 35/36：布局、往返、接收条件、结果匹配
+    {
+        CHECK(sizeof(s2a_coop_dish_offer) == S2A_COOP_DISH_OFFER_SIZE, "DISH 请求 96 字节");
+        CHECK(sizeof(s2a_coop_dish_result) == S2A_COOP_DISH_RESULT_SIZE, "DISH_RESULT 32 字节");
+
+        s2a_coop_dish_offer o;
+        memset(&o, 0, sizeof o);
+        o.from = 0xAAAA; o.to = 0xBBBB; o.id = 5; o.area = 0x1234;
+        o.from_pid = 0; o.to_pid = 1;
+        snprintf(o.dish.name, sizeof o.dish.name, "Item_Cook_A_01");
+        o.dish.hearts = 4; o.dish.level = 1.0f;
+        CHECK(s2a_coop_dish_offer_ok(&o) == 1, "DISH 请求通过");
+        uint8_t ob[S2A_COOP_DISH_OFFER_SIZE];
+        s2a_coop_dish_offer_encode(&o, ob);
+        s2a_coop_dish_offer back;
+        CHECK(s2a_coop_dish_offer_decode(ob, sizeof ob, &back) == 1 && back.id == 5 && back.area == 0x1234 &&
+                  back.from_pid == 0 && back.to_pid == 1 && !strcmp(back.dish.name, "Item_Cook_A_01") &&
+                  back.dish.hearts == 4 && back.dish.level == 1.0f,
+              "DISH 请求往返");
+        CHECK(s2a_coop_dish_offer_decode(ob, sizeof ob - 1, &back) == 0, "DISH 请求截短拒绝");
+        s2a_coop_dish_offer bad = o;
+        bad.dish.name[0] = 'X';
+        CHECK(s2a_coop_dish_offer_ok(&bad) == 0, "非 Item_Cook_ 名字拒绝");
+        bad = o;
+        bad.to = o.from;
+        CHECK(s2a_coop_dish_offer_ok(&bad) == 0, "自己送自己拒绝");
+        bad = o;
+        bad.from_pid = bad.to_pid;
+        CHECK(s2a_coop_dish_offer_ok(&bad) == 0, "编号相同拒绝");
+        bad = o;
+        bad.pad[0] = 1;
+        CHECK(s2a_coop_dish_offer_ok(&bad) == 0, "pad 非 0 拒绝");
+
+        // 接收条件：to/to_pid/from_pid/来源会话/编号新鲜度/距离/背包
+        CHECK(s2a_coop_dish_wants(&o, 1, 0xBBBB, 0xAAAA, 0, 0, 1, 1) == 1, "收方接受");
+        CHECK(s2a_coop_dish_wants(&o, 1, 0xBBBB, 0xAAAA, 0, 5, 1, 1) == 0, "同编号重复拒绝");
+        CHECK(s2a_coop_dish_wants(&o, 1, 0xBBBB, 0xAAAA, 0, 6, 1, 1) == 0, "更老的编号拒绝");
+        CHECK(s2a_coop_dish_wants(&o, 1, 0xBBBB, 0xAAAA, 0, 4, 1, 1) == 1, "更新的编号接受");
+        CHECK(s2a_coop_dish_wants(&o, 2, 0xBBBB, 0xAAAA, 0, 0, 1, 1) == 0, "to_pid 不是本机拒绝");
+        CHECK(s2a_coop_dish_wants(&o, 1, 0xCCCC, 0xAAAA, 0, 0, 1, 1) == 0, "to 不是本机会话拒绝");
+        CHECK(s2a_coop_dish_wants(&o, 1, 0xBBBB, 0xAAAA, 3, 0, 1, 1) == 0, "来源编号不符拒绝");
+        CHECK(s2a_coop_dish_wants(&o, 1, 0xBBBB, 0xDDDD, 0, 0, 1, 1) == 0, "来源会话不符拒绝");
+        CHECK(s2a_coop_dish_wants(&o, 1, 0xBBBB, 0xAAAA, 0, 0, 0, 1) == 0, "太远拒绝");
+        CHECK(s2a_coop_dish_wants(&o, 1, 0xBBBB, 0xAAAA, 0, 0, 1, 0) == 0, "背包满拒绝");
+
+        s2a_coop_dish_result r;
+        memset(&r, 0, sizeof r);
+        r.from = 0xBBBB; r.to = 0xAAAA; r.id = 5; r.accepted = 1; r.from_pid = 1; r.to_pid = 0;
+        uint8_t rb[S2A_COOP_DISH_RESULT_SIZE];
+        s2a_coop_dish_result_encode(&r, rb);
+        s2a_coop_dish_result decoded;
+        CHECK(s2a_coop_dish_result_decode(rb, sizeof rb, &decoded) == 1 && decoded.accepted == 1 && decoded.id == 5,
+              "DISH_RESULT 往返");
+        CHECK(s2a_coop_dish_result_matches(&r, &o, 0xAAAA, 0) == 1, "结果匹配本机请求");
+        s2a_coop_dish_result r2 = r;
+        r2.id = 4;
+        CHECK(s2a_coop_dish_result_matches(&r2, &o, 0xAAAA, 0) == 0, "结果 id 不符拒绝");
+        r2 = r;
+        r2.to = 0xCCCC;
+        CHECK(s2a_coop_dish_result_matches(&r2, &o, 0xAAAA, 0) == 0, "结果 to 不符拒绝");
+        r2 = r;
+        r2.accepted = 2;
+        CHECK(s2a_coop_dish_result_ok(&r2) == 0, "accepted 只允许 0/1");
+    }
+
     if (fails) { printf("✗ t_s2a_coop_inv：%d 项不符\n", fails); return 1; }
     printf("✓ t_s2a_coop_inv\n");
     return 0;

@@ -69,6 +69,18 @@ int s2a_coop_pvp_feed(s2a_coop_pvp_rx *p, const s2a_coop_pvp_sample *s);
 #define S2A_COOP_HOST_OPT2_PVP_OFF 0x04u
 #define S2A_COOP_HOST_OPT2_LIVEWORLD 0x40u
 #define S2A_COOP_HOST_OPT2_LWHITS_OFF 0x80u
+// 由房主本机配置推导 revive 高字节：KNOWN 位恒置 1，其余位按「关闭才置位」的极性（参考 send_names）。
+uint8_t s2a_coop_pvp_host_opts(int pvp, int story, int liveworld, int lwhits);
+
+// F1 房规：CoopNamePacket.share_opts（位定义与参考 coop_net.h 一致）。KNOWN 为 0 表示房主没声明。
+#define S2A_COOP_SHARE_OPT_KNOWN 1u
+#define S2A_COOP_SHARE_OPT_PROG 2u
+#define S2A_COOP_SHARE_OPT_INV 4u
+#define S2A_COOP_SHARE_OPT_VRANGE_SHIFT 3u   // 3–4 位是语音距离（0..3），5 位是休息模式，跟卢比无关
+#define S2A_COOP_SHARE_OPT_RUPEES 0x40u      // 参考 coop_net.c:952：卢比是 0x40，0x08 属于语音距离
+#define S2A_COOP_SHARE_OPT_HOSTSAVE 0x80u
+// 由房主本机配置推导 share_opts：KNOWN 位恒置 1，其余项为开才置位。
+uint8_t s2a_coop_pvp_host_share_opts(int prog, int inv, int rupees, int hostsave);
 typedef struct {
     int known, damage_on, story_off, liveworld, lwhits_on;
 } s2a_coop_host_rules;
@@ -177,6 +189,9 @@ int s2a_coop_pvp_wind_reach(const float attacker_pos[3], float attacker_yaw_deg,
 // F4 投掷发射端：武器 actor 速度与对端替身受击胶囊的最短距离（扫掠线段 prev→cur），<=1.2 m 判定命中。
 #define S2A_COOP_PVP_THROW_BODY_R 1.2f
 float s2a_coop_pvp_throw_dist(const float prev[3], const float cur[3], const float avatar_pos[3]);
+
+// F4：AreAFX 事件编号（载荷 s2a_coop_area_fx）；房主中继时把来源访客编号写进类型高字节。
+#define S2A_COOP_EV_AREAFX 9
 
 // F4 / 协议 74：箭矢飞行可视化事件（COOP_EV_ARROW_FLY，20 字节头 + 20？总 40 字节；参考 CoopArrowFly）。
 // SHOT：箭离开弓时发起始位置/速度/重力/箭种；STOP：箭停下/命中/消失时发同 id 位置。

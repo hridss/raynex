@@ -346,6 +346,33 @@ int main(void) {
     CHECK(s2a_coop_pvp_elem_start(&el, S2A_COOP_ARROW_NORMAL, 0) == 0, "普通箭不启动状态");
     CHECK(s2a_coop_pvp_elem_start(&el, 99, 0) == 0, "未知箭种不启动状态");
 
+    // F1 房规高字节：房主配置 → revive 高字节 → 访客侧规则，往返一致。
+    CHECK(s2a_coop_pvp_host_opts(1, 1, 0, 1) == S2A_COOP_HOST_OPT2_KNOWN, "缺省房规只有 KNOWN 位");
+    CHECK(s2a_coop_pvp_host_opts(0, 0, 1, 0) ==
+              (S2A_COOP_HOST_OPT2_KNOWN | S2A_COOP_HOST_OPT2_STORY_OFF | S2A_COOP_HOST_OPT2_PVP_OFF |
+               S2A_COOP_HOST_OPT2_LIVEWORLD | S2A_COOP_HOST_OPT2_LWHITS_OFF),
+          "四项关闭/开启都置位");
+    {
+        s2a_coop_host_rules r = s2a_coop_pvp_host_rules(s2a_coop_pvp_host_opts(0, 0, 1, 1));
+        CHECK(r.known == 1 && r.damage_on == 0 && r.story_off == 1 && r.liveworld == 1 && r.lwhits_on == 1,
+              "关友伤 + 关共享剧情 + 菜单世界运行 → 访客侧规则");
+    }
+    {
+        s2a_coop_host_rules r = s2a_coop_pvp_host_rules(0);
+        CHECK(r.known == 0 && r.damage_on == 1, "未收到房规仍按友伤开（参考行为）");
+    }
+    // F1 共享选项位：只在开的时候置位，KNOWN 恒置。
+    CHECK(s2a_coop_pvp_host_share_opts(0, 0, 0, 0) == S2A_COOP_SHARE_OPT_KNOWN, "共享选项缺省只有 KNOWN");
+    CHECK(s2a_coop_pvp_host_share_opts(1, 1, 1, 1) == (S2A_COOP_SHARE_OPT_KNOWN | S2A_COOP_SHARE_OPT_PROG |
+                                                       S2A_COOP_SHARE_OPT_INV | S2A_COOP_SHARE_OPT_RUPEES |
+                                                       S2A_COOP_SHARE_OPT_HOSTSAVE),
+          "共享选项全开");
+    CHECK(s2a_coop_pvp_host_share_opts(0, 1, 0, 0) == (S2A_COOP_SHARE_OPT_KNOWN | S2A_COOP_SHARE_OPT_INV),
+          "只开背包");
+    // 复测 8.2：参考版卢比位是 0x40（0x08 属于语音距离）；开背包 + 卢比必须是 0x45。
+    CHECK(s2a_coop_pvp_host_share_opts(0, 1, 1, 0) == 0x45u, "开背包 + 卢比 = 0x45（对齐参考位定义）");
+    CHECK((S2A_COOP_SHARE_OPT_VRANGE_SHIFT == 3u), "语音距离从第 3 位起，不与卢比重叠");
+
     if (fails) { printf("✗ t_s2a_coop_pvp：%d 项不符\n", fails); return 1; }
     printf("✓ t_s2a_coop_pvp\n");
     return 0;

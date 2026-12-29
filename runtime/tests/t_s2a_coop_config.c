@@ -38,6 +38,22 @@ int main(void) {
     CHECK(s2a_coop_config_parse("name=123456789012345678901234567890\n", &c) == 0 &&
           strlen(c.name) == sizeof c.name - 1, "name 截断到 23 字节");
 
+    // F1 房规缺省（参考 settings.c 默认：共享剧情开、友伤开、菜单世界停、菜单内可被友伤、复活限时、复活点队友）
+    CHECK(s2a_coop_config_parse("", &c) == 0 && c.story == 1 && c.liveworld == 0 && c.lwhits == 1 &&
+          c.revive == 0 && c.respawn == 0 && c.enemy_hp == 0, "房规缺省值（复活缺省关闭，对齐参考 settings.c:50）");
+    CHECK(s2a_coop_config_parse("pvp=0\nstory=0\nliveworld=1\nlwhits=0\nrevive=0\nrespawn=2\nenemy_hp=3\n", &c) == 0 &&
+          c.pvp == 0 && c.story == 0 && c.liveworld == 1 && c.lwhits == 0 && c.revive == 0 && c.respawn == 2 &&
+          c.enemy_hp == 3, "房规逐项读取");
+    CHECK(s2a_coop_config_parse("revive=9\nrespawn=7\nenemy_hp=x\n", &c) == 0 && c.revive == 0 && c.respawn == 0 &&
+          c.enemy_hp == 0, "房规越界/非数值保持缺省");
+    CHECK(s2a_coop_config_parse("revive=2abc\n", &c) == 0 && c.revive == 0, "房规尾部杂字符不生效");
+    CHECK(s2a_coop_config_parse("", &c) == 0 && c.prog == 0 && c.inv == 0 && c.rupees == 0 && c.hostsave == 0,
+          "共享选项缺省全关");
+    CHECK(s2a_coop_config_parse("prog=1\ninv=1\nrupees=1\nhostsave=1\n", &c) == 0 && c.prog == 1 && c.inv == 1 &&
+          c.rupees == 1 && c.hostsave == 1, "共享选项逐项读取");
+    CHECK(s2a_coop_config_parse("inv=0\nworld=1\n", &c) == 0 && c.inv == 0 && c.world == 1,
+          "世界开而背包关可并存");
+
     // 统一解析：文件优先级、环境覆盖、enabled=0、缺项
     {
         char dir[] = "/tmp/s2a-cfg-XXXXXX";
@@ -100,6 +116,12 @@ int main(void) {
               "显式 S2A_COOP_CONFIG 不可读 → 不启动且不回退 docs/HOME");
         unlink(fhome);
 
+        setenv("S2A_COOP_PEER", "127.0.0.1", 1);
+        setenv("S2A_COOP_CODE", "example", 1);
+        CHECK(s2a_coop_config_resolve(&c, NULL, src, sizeof src) == 1 && c.avatar && c.actions && c.world &&
+              c.pvp && c.story && c.lwhits && !c.inv && !c.revive, "只用环境变量加入时仍有默认玩法");
+        unsetenv("S2A_COOP_PEER");
+        unsetenv("S2A_COOP_CODE");
         unsetenv("S2A_COOP_CONFIG");
         CHECK(s2a_coop_config_resolve(&c, fdocs, src, sizeof src) == 1 && !strcmp(c.peer, "10.0.0.3:47000") &&
               !strcmp(src, fdocs), "文档根 coop.ini 次优先");

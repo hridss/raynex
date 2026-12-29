@@ -89,6 +89,11 @@ int main(void) {
     CHECK(s2a_coop_w_send_drop(&s, cap_send, &d) == 1 && g_frames[g_n - 1].type == S2A_COOP_EV_DROP &&
               g_frames[g_n - 1].len == 112, "DROP 发送");
     CHECK(s2a_coop_w_send_drop(&s, cap_send, &d) == 0, "DROP 同 id 去重");
+    d.id = 0x80000011u;
+    g_reject = 1;
+    CHECK(!s2a_coop_w_send_drop(&s, cap_send, &d), "队列满时 DROP 未提交");
+    g_reject = 0;
+    CHECK(s2a_coop_w_send_drop(&s, cap_send, &d), "入队失败后同一 DROP 可重发");
     d.id = 0x1;
     CHECK(s2a_coop_w_send_drop(&s, cap_send, &d) == 0, "DROP 非法 id 拒绝");
     CHECK(s2a_coop_w_send_drop_gone(&s, cap_send, 0x80000010u, S2A_COOP_DROP_PICKED) == 1 &&
@@ -152,6 +157,44 @@ int main(void) {
     s2a_coop_gone_encode(&g, gb);
     CHECK(s2a_coop_events_apply_event(&a, S2A_COOP_EV_GONE, gb, sizeof gb, 0, now) == 1, "新代记入 GONE");
     CHECK(s2a_coop_w_land_take_gone(&l, &a, outg, 2) == 1 && !strcmp(outg[0].flag, g.flag), "换代后取新 GONE");
+
+    // B4 共享过场：STARTREQ 带起始矩阵、ACK 带 started；非法矩阵/空名不发
+    {
+        s2a_coop_w_sender s4;
+        s2a_coop_w_sender_init(&s4, 200);
+        g_n = 0;
+        float mtx[12];
+        for (int i = 0; i < 12; i++) mtx[i] = 0;
+        mtx[0] = mtx[5] = mtx[10] = 1;
+        mtx[3] = 12.0f; mtx[11] = -4.0f;
+        CHECK(s2a_coop_w_send_story_req(&s4, cap_send, "Demo001_0", mtx) == 1 && g_n == 1 &&
+                  g_frames[0].type == S2A_COOP_EV_STORYREQ && g_frames[0].len == 96,
+              "STORYREQ 96 字节");
+        s2a_coop_story_req rq;
+        CHECK(s2a_coop_story_req_decode(g_frames[0].data, (size_t)g_frames[0].len, &rq) == 1 &&
+                  !strcmp(rq.flow, "Demo001_0") && rq.m[3] == 12.0f && rq.m[11] == -4.0f,
+              "STORYREQ 往返");
+        CHECK(s2a_coop_w_send_story_req(&s4, cap_send, "", mtx) == 0, "空过场名不发 STORYREQ");
+        float bad[12];
+        memcpy(bad, mtx, sizeof bad);
+        bad[3] = 1.0f / 0.0f;
+        CHECK(s2a_coop_w_send_story_req(&s4, cap_send, "Demo001_0", bad) == 0, "非法矩阵不发 STORYREQ");
+
+        g_n = 0;
+        CHECK(s2a_coop_w_send_story_ack(&s4, cap_send, "Demo001_0", "Demo001_0_0", 1) == 1 && g_n == 1 &&
+                  g_frames[0].type == S2A_COOP_EV_STORY_ACK && g_frames[0].len == 100,
+              "STORY_ACK 100 字节");
+        s2a_coop_story_ack ak;
+        CHECK(s2a_coop_story_ack_decode(g_frames[0].data, (size_t)g_frames[0].len, &ak) == 1 && ak.started == 1 &&
+                  !strcmp(ak.entry, "Demo001_0_0"),
+              "STORY_ACK 往返（started=1）");
+        CHECK(s2a_coop_w_send_story_ack(&s4, cap_send, "Demo001_0", "Demo001_0_0", 0) == 1 &&
+                  s2a_coop_story_ack_decode(g_frames[1].data, (size_t)g_frames[1].len, &ak) == 1 && ak.started == 0,
+              "STORY_ACK 未启动");
+        g_reject = 1;
+        CHECK(s2a_coop_w_send_story_ack(&s4, cap_send, "Demo001_0", "Demo001_0_0", 1) == 0, "发送队列满计入失败");
+        g_reject = 0;
+    }
 
     if (fails) { printf("✗ t_s2a_coop_w_bridge：%d 项不符\n", fails); return 1; }
     printf("✓ t_s2a_coop_w_bridge\n");

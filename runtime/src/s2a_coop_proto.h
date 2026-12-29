@@ -27,6 +27,15 @@
 #define S2A_COOP_NAME_SIZE (48u + S2A_COOP_NAME_ENTRY * S2A_COOP_MAX_PLAYERS)   // 272
 #define S2A_COOP_GEAR_COUNT 6u
 #define S2A_COOP_ARMOR_SLOTS 3u
+// E2 染色：每个 32 字节护甲槽的第 30 字节存「真实染色值 + 1」（1..16），0 = 未知；
+// 名字必须短于 30 字节（留出终止符与染色字节），否则该字节必须为 0（参考 COOP_ARMOR_STAIN）。
+#define S2A_COOP_ARMOR_STAIN 30
+// 读一个护甲槽的染色值：-1 = 未知（旧构建 / 名字太长 / 值越界），0..15 = 染色编号。
+int s2a_coop_armor_dye(const char entry[32]);
+// 写染色值：dye 0..15 且名字短于 30 时写入（存 dye+1）返回 1；否则把该字节清零并返回 0。
+int s2a_coop_armor_set_dye(char entry[32], int dye);
+// 接收侧清理：名字太长或值越界时把第 30 字节清零，返回 1 = 做过清理。
+int s2a_coop_armor_stain_mask(char entry[32]);
 #define S2A_COOP_HELD_ITEMS 5u
 
 typedef struct {

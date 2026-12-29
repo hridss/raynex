@@ -157,7 +157,23 @@ int s2a_coop_fruit_ok(const s2a_coop_fruit *e);
 int s2a_coop_fruit_encode(const s2a_coop_fruit *e, uint8_t out[64]);
 int s2a_coop_fruit_decode(const uint8_t *in, size_t len, s2a_coop_fruit *out);
 
+// 投放物（EV_OBJ 8，48 B）：拿着东西的人松手（RELEASE）或副本在 8 秒内碎掉（GONE）。
+// 参考 objects.inc：release 带位姿与速度，让对端的副本就地飞出去由自己的物理接管。
+#define S2A_COOP_EV_OBJ 8
+#define S2A_COOP_OBJ_RELEASE 1
+#define S2A_COOP_OBJ_GONE 2
+// pad 字节：0 = 普通投放物；1 = 大世界物件的破坏（参考 objects.inc farbrk：对端在物件加载时按此恢复破坏状态）。
+#define S2A_COOP_OBJ_FAR_BREAK 1u
+typedef struct {
+    uint32_t hash;
+    uint16_t gen;
+    uint8_t kind, pad;
+    float pos[3], rot[4], vel[3];
+} s2a_coop_obj_ev;
+int s2a_coop_obj_ev_ok(const s2a_coop_obj_ev *e);
+int s2a_coop_obj_ev_encode(const s2a_coop_obj_ev *e, uint8_t out[48]);
+int s2a_coop_obj_ev_decode(const uint8_t *in, size_t len, s2a_coop_obj_ev *out);
+
 // 按事件号分发校验（负载长度与字段规则）；未知类型返回 0。
 int s2a_coop_obj_events_check(uint16_t type, const uint8_t *in, size_t len);
-
 #endif

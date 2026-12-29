@@ -2,9 +2,13 @@
 // Copyright 2026 S2Arm contributors
 //
 // N4/N5 多访客：房主开房，两个访客经本机 UDP 各自确认并收到房主 state（房主状态/名册广播）；
-// N5 再验可靠事件中继：先到的访客发一条 SHAREDINV，后到的访客经房主收到，发送方自己收不到回流。
+// N5 再验可靠事件中继：先到的访客发一条 SHAREDINV 和一条 AREAFX，后到的访客经房主收到两者，
+// 发送方自己收不到回流。AREAFX 走的是「房主中继、来源写进事件类型高字节」的路径（三人房伤害链）。
 #include "../src/s2a_coop_enemy.h"
+#include "../src/s2a_coop_misc_events.h"
+#include "../src/s2a_coop_roster.h"
 #include "../src/s2a_coop_inv.h"
+#include "../src/s2a_coop_pvp.h"
 #include "../src/s2a_coop_status.h"
 
 #include <arpa/inet.h>
@@ -25,10 +29,37 @@ int s2a_coop_net_my_id(void);
 int s2a_coop_net_status(s2a_coop_status *out);
 int s2a_coop_net_send_event(uint16_t type, const void *data, int len);
 int s2a_coop_net_take_sharedinv(s2a_coop_sharedinv *out);
+int s2a_coop_net_take_areafx(s2a_coop_area_fx *out);
+int s2a_coop_net_remote_count(void);
+int s2a_coop_net_remote_ids(uint8_t *ids, int cap);
+int s2a_coop_net_remote_of(uint8_t id, float pos[3], float *yaw, int *age_ms);
+static const float kGuest1Pos[3] = {-4.0f, 5.0f, 6.0f};   // 与 main 里的 p1 一致：sender 的固定位置
 void s2a_coop_net_set_enemies(const s2a_coop_enemy_entry *e, int n);
 int s2a_coop_net_remote_enemy_pos(uint32_t hash, float pos[3], float rot[4], int *age_ms, char *as, size_t cap);
 void s2a_mod_set_remote(const float pos[3]);
 void s2a_mod_set_remote(const float pos[3]) { (void)pos; }
+
+const s2a_coop_roster *s2a_coop_net_roster(void);
+int s2a_coop_net_take_misc_event_from(uint8_t *, uint16_t *, uint8_t *, size_t, int *);
+static int got_downed_from_one(void) {
+    uint8_t from = 255, data[116];
+    uint16_t type;
+    int len;
+    s2a_coop_revive e;
+    return s2a_coop_net_take_misc_event_from(&from, &type, data, sizeof data, &len) &&
+           from == 1 && type == S2A_COOP_EV_REVIVE && s2a_coop_revive_decode(data, len, &e) &&
+           e.what == S2A_COOP_REVIVE_EV_DOWNED && e.seconds == 30;
+}
+
+static int names_match(void) {
+    const s2a_coop_roster *r = s2a_coop_net_roster();
+    if (!r || r->n != 2) return 0;
+    for (int i = 0; i < S2A_COOP_ROSTER_MAX; i++) {
+        if (!r->p[i].used) continue;
+        if (strcmp(r->p[i].name, r->p[i].id == 0 ? "Host" : r->p[i].id == 1 ? "First" : "Second")) return 0;
+    }
+    return 1;
+}
 
 static double now_ms(void) {
     struct timespec ts;
@@ -46,7 +77,7 @@ static int run_guest(int local_port, int peer_port, const float mypos[3], const 
     snprintf(path, sizeof path, "/tmp/s2a-multi-%d-g%d.ini", (int)getpid(), local_port);
     FILE *f = fopen(path, "w");
     if (!f) return 2;
-    fprintf(f, "enabled=1\npeer=127.0.0.1:%d\ncode=abc123\nname=Guest\n", peer_port);
+    fprintf(f, "enabled=1\npeer=127.0.0.1:%d\ncode=abc123\nname=%s\n", peer_port, is_sender ? "First" : "Second");
     fclose(f);
     char ps[32];
     snprintf(ps, sizeof ps, "%d", local_port);
@@ -58,6 +89,8 @@ static int run_guest(int local_port, int peer_port, const float mypos[3], const 
     double hold = start + 2000;   // 保证两个访客同时在线的窗口，覆盖广播到非主访客与事件中继
     int matched = 0, arrivals = 0, fresh = 0;
     int sent = 0, got_relay = 0, self_back = 0, got_enemy = 0, enemy_miss = 0;
+    int down = 0, sent_fx = 0, got_fx = 0, self_fx = 0, peer_seen = 0;
+    const float fx_pos[3] = {20.0f, 21.0f, 22.0f};
     const uint32_t enemy_hash = 0x5A5A1234u;
     const float enemy_pos[3] = {10.0f, 11.0f, 12.0f};
     s2a_coop_net_prepare();
@@ -81,6 +114,16 @@ static int run_guest(int local_port, int peer_port, const float mypos[3], const 
             uint8_t body[S2A_COOP_SHAREDINV_SIZE];
             s2a_coop_sharedinv_encode(&si, body);
             sent = s2a_coop_net_send_event(S2A_COOP_EV_SHAREDINV, body, (int)sizeof body);
+            s2a_coop_revive rv = {.what = S2A_COOP_REVIVE_EV_DOWNED, .seconds = 30};
+            s2a_coop_net_send_event(S2A_COOP_EV_REVIVE, &rv, sizeof rv);
+            s2a_coop_area_fx fx;
+            memset(&fx, 0, sizeof fx);
+            fx.kind = S2A_COOP_AREAFX_ARROW;
+            fx.flags = S2A_COOP_ARROW_NORMAL;
+            fx.damage = 4;
+            memcpy(fx.pos, fx_pos, sizeof fx_pos);
+            fx.dir[2] = 1.0f;
+            sent_fx = s2a_coop_net_send_event(S2A_COOP_EV_AREAFX, &fx, (int)sizeof fx);
         }
         if (!is_sender && matched) {
             s2a_coop_enemy_entry ee;
@@ -104,18 +147,37 @@ static int run_guest(int local_port, int peer_port, const float mypos[3], const 
                 else got_relay = 1;
             }
         }
+        down += got_downed_from_one();
+        s2a_coop_area_fx fxgot;
+        while (s2a_coop_net_take_areafx(&fxgot)) {
+            if (fxgot.pos[0] == fx_pos[0] && fxgot.pos[1] == fx_pos[1] && fxgot.pos[2] == fx_pos[2]) {
+                if (is_sender) self_fx = 1;
+                else got_fx = 1;
+            }
+        }
+        // A4 多人远端表：非发送方应同时看到房主（id 0）和另一位访客（id 1）。
+        if (!is_sender) {
+            float ppos[3];
+            if (s2a_coop_net_remote_count() >= 2 && s2a_coop_net_remote_of(1, ppos, NULL, NULL) &&
+                ppos[0] == kGuest1Pos[0] && ppos[1] == kGuest1Pos[1] && ppos[2] == kGuest1Pos[2])
+                peer_seen = 1;
+        }
         if (matched && now_ms() >= hold) break;
         sleep_ms(10);
     }
     unlink(path);
     s2a_coop_status st;
     memset(&st, 0, sizeof st);
-    int ok = s2a_coop_net_status(&st) && st.connected && st.players == 2 && matched && arrivals >= 12;
-    if (is_sender) ok = ok && sent && !self_back && got_enemy && enemy_miss == 0;
-    else ok = ok && got_relay;
+    int ok = s2a_coop_net_status(&st) && st.connected && st.players == 3 && matched && arrivals >= 12;
+    ok = ok && names_match() && down == !is_sender;
+    if (is_sender) ok = ok && sent && sent_fx && !self_back && !self_fx && got_enemy && enemy_miss == 0;
+    else ok = ok && got_relay && got_fx && peer_seen;
     if (!ok) {
-        fprintf(stderr, "multi guest %d: connected=%d players=%d matched=%d arrivals=%d sent=%d relay=%d self=%d enemy=%d\n",
-                local_port, st.connected, st.players, matched, arrivals, sent, got_relay, self_back, got_enemy);
+        fprintf(stderr,
+                "multi guest %d: connected=%d players=%d matched=%d arrivals=%d sent=%d relay=%d self=%d enemy=%d "
+                "fx_sent=%d fx=%d fx_self=%d peer=%d\n",
+                local_port, st.connected, st.players, matched, arrivals, sent, got_relay, self_back, got_enemy,
+                sent_fx, got_fx, self_fx, peer_seen);
         return 1;
     }
     return 0;
@@ -143,7 +205,7 @@ int main(void) {
     setenv("S2A_COOP_PORT", ps, 1);
     s2a_coop_net_prepare();
     double deadline = now_ms() + 5200;
-    int host_seen = 0, host_bad = 0;
+    int down = 0, host_seen = 0, host_bad = 0, host_fx = 0, host_peers = 0;
     while (now_ms() < deadline) {
         s2a_coop_net_frame(host_pos, 0, 0, 0, 0, 0, 0);
         float rem[3];
@@ -151,13 +213,28 @@ int main(void) {
             host_seen = 1;
             if (rem[0] != p1[0] || rem[1] != p1[1] || rem[2] != p1[2]) host_bad++;
         }
+        down += got_downed_from_one();
+        s2a_coop_area_fx hfx;
+        while (s2a_coop_net_take_areafx(&hfx))
+            if (hfx.pos[0] == 20.0f && hfx.pos[1] == 21.0f && hfx.pos[2] == 22.0f) host_fx = 1;
+        // A4：房主自己的远端表里应有两位访客（id 1 / id 2），各自位置分开存。
+        {
+            float a[3], b[3];
+            if (s2a_coop_net_remote_count() >= 2 && s2a_coop_net_remote_of(1, a, NULL, NULL) &&
+                s2a_coop_net_remote_of(2, b, NULL, NULL) && a[0] == p1[0] && a[1] == p1[1] && a[2] == p1[2] &&
+                b[0] == p2[0] && b[1] == p2[1] && b[2] == p2[2])
+                host_peers = 1;
+        }
         sleep_ms(20);
     }
+    if (!host_fx) fprintf(stderr, "multi host: 未收到访客直发的 AREAFX（来源高位 0 的通路）\n");
     if (!host_seen || host_bad) fprintf(stderr, "multi host: seen=%d bad=%d（主访客单人替身只跟主访客）\n", host_seen, host_bad);
     s2a_coop_status st;
     memset(&st, 0, sizeof st);
-    int ok = s2a_coop_net_status(&st) && st.connected && st.peer_count == 2 && st.players == 3 && host_seen && host_bad == 0;
-    if (!ok) fprintf(stderr, "multi host: connected=%d peers=%d players=%d\n", st.connected, st.peer_count, st.players);
+    int ok = s2a_coop_net_status(&st) && st.connected && st.peer_count == 2 && st.players == 3 && host_seen &&
+             host_bad == 0 && host_fx && host_peers && names_match() && down == 1;
+    if (!ok) fprintf(stderr, "multi host: connected=%d peers=%d players=%d host_peers=%d\n", st.connected, st.peer_count,
+                     st.players, host_peers);
     int r1 = 0, r2 = 0, d1 = 0, d2 = 0;
     for (int i = 0; i < 300; i++) {
         if (!d1 && waitpid(c1, &r1, WNOHANG) == c1) d1 = 1;

@@ -206,7 +206,11 @@ s2a_coop_kind s2a_coop_parse(const s2a_coop_key *key, const uint8_t *packet, siz
             st->gear[i].bone = g[32];
             memcpy(st->gear[i].rel, g + 36, sizeof st->gear[i].rel);
         }
-        for (unsigned i = 0; i < S2A_COOP_ARMOR_SLOTS; i++) memcpy(st->armor[i], packet + 592 + i * 32, 32);
+        for (unsigned i = 0; i < S2A_COOP_ARMOR_SLOTS; i++) {
+            memcpy(st->armor[i], packet + 592 + i * 32, 32);
+            st->armor[i][31] = 0;                    // 名字必须 NUL 结尾
+            s2a_coop_armor_stain_mask(st->armor[i]); // E2：名字太长或染色值越界 → 第 30 字节清零
+        }
         st->face = packet[688];
         for (unsigned i = 0; i < S2A_COOP_HELD_ITEMS; i++) {
             const uint8_t *h = packet + 1120 + i * 44;
@@ -227,4 +231,29 @@ s2a_coop_kind s2a_coop_parse(const s2a_coop_key *key, const uint8_t *packet, siz
         st->cookie = get64(packet + 1432);
     }
     return S2A_COOP_KIND_STATE;
+}
+
+// ---- E2 染色字节（护甲槽第 30 字节）----
+int s2a_coop_armor_dye(const char entry[32]) {
+    if (!entry || !entry[0] || strnlen(entry, S2A_COOP_ARMOR_STAIN + 1) >= S2A_COOP_ARMOR_STAIN) return -1;
+    int v = (uint8_t)entry[S2A_COOP_ARMOR_STAIN];
+    return v >= 1 && v <= 16 ? v - 1 : -1;
+}
+
+int s2a_coop_armor_set_dye(char entry[32], int dye) {
+    if (!entry) return 0;
+    if (dye < 0 || dye > 15 || !entry[0] || strnlen(entry, S2A_COOP_ARMOR_STAIN + 1) >= S2A_COOP_ARMOR_STAIN) {
+        if (entry) entry[S2A_COOP_ARMOR_STAIN] = 0;
+        return 0;
+    }
+    entry[S2A_COOP_ARMOR_STAIN] = (char)(dye + 1);
+    return 1;
+}
+
+int s2a_coop_armor_stain_mask(char entry[32]) {
+    if (!entry) return 0;
+    int bad = strnlen(entry, S2A_COOP_ARMOR_STAIN + 1) >= S2A_COOP_ARMOR_STAIN || (uint8_t)entry[S2A_COOP_ARMOR_STAIN] > 16;
+    if (!bad || !entry[S2A_COOP_ARMOR_STAIN]) return 0;
+    entry[S2A_COOP_ARMOR_STAIN] = 0;
+    return 1;
 }

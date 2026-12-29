@@ -10,6 +10,7 @@
 #include <string.h>
 #include <sys/wait.h>
 #include <time.h>
+#include "../src/s2a_coop_pvp.h"
 #include "../src/s2a_coop_status.h"
 #include <unistd.h>
 
@@ -19,7 +20,14 @@ void s2a_coop_net_frame(const float pos[3], float yaw, float speed, int anim, in
 int s2a_coop_net_remote(float out[3], float *yaw);
 int s2a_coop_net_remote_age_ms(void);
 int s2a_coop_net_my_id(void);
+void s2a_coop_net_stop(void);
+int s2a_coop_net_remote_count(void);
 int s2a_coop_net_status(s2a_coop_status *out);
+uint8_t s2a_coop_net_host_revive_hi(void);
+int s2a_coop_net_share_inv(void);
+int s2a_coop_net_share_prog(void);
+int s2a_coop_net_enemy_hp(void);
+int s2a_coop_net_revive_mode(void);
 void s2a_mod_set_remote(const float pos[3]);
 void s2a_mod_set_remote(const float pos[3]) { (void)pos; }
 
@@ -34,7 +42,7 @@ static int run_peer(int is_host, int local_port, int peer_port, const float mypo
     snprintf(path, sizeof path, "/tmp/s2a-loop-%d-%d.ini", (int)getpid(), is_host);
     FILE *f = fopen(path, "w");
     if (!f) return 2;
-    if (is_host) fprintf(f, "enabled=1\ncode=abc123\nname=Host\n");
+    if (is_host) fprintf(f, "enabled=1\ncode=abc123\nname=Host\npvp=0\nstory=0\nliveworld=1\nrevive=2\nrespawn=1\nenemy_hp=2\ninv=1\nprog=0\n");
     else fprintf(f, "enabled=1\npeer=127.0.0.1:%d\ncode=abc123\nname=Guest\n", peer_port);
     fclose(f);
     char ps[32];
@@ -53,7 +61,11 @@ static int run_peer(int is_host, int local_port, int peer_port, const float mypo
         if (s2a_coop_net_remote(rem, &yaw) && s2a_coop_net_remote_age_ms() >= 0 &&
             s2a_coop_net_remote_age_ms() < 500) {
             float dx = rem[0] - want[0], dy = rem[1] - want[1], dz = rem[2] - want[2];
-            if (dx * dx + dy * dy + dz * dz < 0.01f) { got = 1; break; }
+            if (dx * dx + dy * dy + dz * dz < 0.01f) {
+                got = 1;
+                // 访客还要等房主的 name 包（2 Hz）把房规带过来，再退出环路；否则会读到未声明的 0。
+                if (is_host || s2a_coop_net_host_revive_hi()) break;
+            }
         }
         struct timespec ts = {0, 20000000};
         nanosleep(&ts, NULL);
@@ -81,6 +93,48 @@ static int run_peer(int is_host, int local_port, int peer_port, const float mypo
     if (!is_host && s2a_coop_net_my_id() != 1) {
         fprintf(stderr, "loopback guest: my_id=%d\n", s2a_coop_net_my_id());
         return 3;
+    }
+    // F1 房规：房主配置里 pvp=0 / story=0 / liveworld=1，访客必须从 name 包读到同一组位。
+    if (!is_host) {
+        uint8_t want = S2A_COOP_HOST_OPT2_KNOWN | S2A_COOP_HOST_OPT2_STORY_OFF | S2A_COOP_HOST_OPT2_PVP_OFF |
+                       S2A_COOP_HOST_OPT2_LIVEWORLD;
+        uint8_t got_hi = s2a_coop_net_host_revive_hi();
+        if (got_hi != want) {
+            fprintf(stderr, "loopback guest: 房规高字节 %#x != 期望 %#x\n", got_hi, want);
+            return 5;
+        }
+        s2a_coop_host_rules rules = s2a_coop_pvp_host_rules(got_hi);
+        if (!rules.known || rules.damage_on || !rules.story_off || !rules.liveworld) {
+            fprintf(stderr, "loopback guest: 房规解析 known=%d damage=%d story_off=%d liveworld=%d\n", rules.known,
+                    rules.damage_on, rules.story_off, rules.liveworld);
+            return 5;
+        }
+        // A2/B7 复活模式：房主 revive=2（共享死亡），访客必须读到同一模式。
+        if (s2a_coop_net_revive_mode() != 2) {
+            fprintf(stderr, "loopback guest: revive_mode=%d\n", s2a_coop_net_revive_mode());
+            return 5;
+        }
+        // B6 敌人生命加成：房主 enemy_hp=2，访客必须读到 2（房主决定）。
+        if (s2a_coop_net_enemy_hp() != 2) {
+            fprintf(stderr, "loopback guest: enemy_hp=%d\n", s2a_coop_net_enemy_hp());
+            return 5;
+        }
+        // 共享选项：房主 inv=1 / prog=0，访客按声明办事。
+        if (s2a_coop_net_share_inv() != 1 || s2a_coop_net_share_prog() != 0) {
+            fprintf(stderr, "loopback guest: share_inv=%d share_prog=%d\n", s2a_coop_net_share_inv(),
+                    s2a_coop_net_share_prog());
+            return 5;
+        }
+    }
+    if (is_host && s2a_coop_net_my_id() != 0) {
+        fprintf(stderr, "房主编号应为 0，实际 %d\n", s2a_coop_net_my_id());
+        return 6;
+    }
+    s2a_coop_net_stop();
+    if (s2a_coop_net_remote_count() || s2a_coop_net_host_revive_hi() || s2a_coop_net_share_inv() != -1 ||
+        s2a_coop_net_revive_mode() != -1 || s2a_coop_net_enemy_hp() != -1) {
+        fprintf(stderr, "退出房间后仍有远端或旧房规\n");
+        return 7;
     }
     if (!got) fprintf(stderr, "loopback %s: no remote state (frames=%d)\n", is_host ? "host" : "guest", frames);
     return got ? 0 : 1;

@@ -111,9 +111,38 @@ int s2a_coop_w_send_story(s2a_coop_w_sender *s, s2a_coop_w_send_fn send, const c
     return emit(s, send, S2A_COOP_EV_STORY, buf, 112);
 }
 
+int s2a_coop_w_send_story_req(s2a_coop_w_sender *s, s2a_coop_w_send_fn send, const char *flow, const float m[12]) {
+    if (!s || !send || !flow || !*flow || !m) return 0;
+    s2a_coop_story_req q;
+    memset(&q, 0, sizeof q);
+    snprintf(q.flow, sizeof q.flow, "%s", flow);
+    memcpy(q.m, m, sizeof q.m);
+    uint8_t buf[96];
+    if (!s2a_coop_story_req_ok(&q) || !s2a_coop_story_req_encode(&q, buf)) {
+        s->failed++;
+        return 0;
+    }
+    return emit(s, send, S2A_COOP_EV_STORYREQ, buf, 96);
+}
+
+int s2a_coop_w_send_story_ack(s2a_coop_w_sender *s, s2a_coop_w_send_fn send, const char *flow, const char *entry,
+                              int started) {
+    if (!s || !send || !flow || !entry) return 0;
+    s2a_coop_story_ack a;
+    memset(&a, 0, sizeof a);
+    snprintf(a.flow, sizeof a.flow, "%s", flow);
+    snprintf(a.entry, sizeof a.entry, "%s", entry);
+    a.started = started ? 1u : 0u;
+    uint8_t buf[100];
+    if (!s2a_coop_story_ack_ok(&a) || !s2a_coop_story_ack_encode(&a, buf)) {
+        s->failed++;
+        return 0;
+    }
+    return emit(s, send, S2A_COOP_EV_STORY_ACK, buf, 100);
+}
+
 int s2a_coop_w_send_chest_shut(s2a_coop_w_sender *s, s2a_coop_w_send_fn send, uint32_t hash, uint32_t area,
-                               const float pos[3], uint32_t flags) {
-    if (!s || !send || !hash || !area || !pos) return 0;
+                               const float pos[3], uint32_t flags) {    if (!s || !send || !hash || !area || !pos) return 0;
     for (int i = 0; i < s->chest_n; i++)
         if (s->chest[i].hash == hash && s->chest[i].area == area) {
             s->suppressed++;
@@ -225,15 +254,17 @@ int s2a_coop_w_send_drop(s2a_coop_w_sender *s, s2a_coop_w_send_fn send, const s2
             s->suppressed++;
             return 0;
         }
-    int k = s->drop_n < S2A_COOP_W_DROP_MAX ? s->drop_n++ : s->drop_next;
-    s->drop[k] = d->id;
-    if (s->drop_n >= S2A_COOP_W_DROP_MAX) s->drop_next = (s->drop_next + 1) % S2A_COOP_W_DROP_MAX;
     uint8_t buf[112];
     if (!s2a_coop_drop_ok(d) || !s2a_coop_drop_encode(d, buf)) {
         s->failed++;
         return 0;
     }
-    return emit(s, send, S2A_COOP_EV_DROP, buf, 112);
+    // 可靠队列满时尚未发出，保留同一 id 的重试机会。
+    if (!emit(s, send, S2A_COOP_EV_DROP, buf, 112)) return 0;
+    int k = s->drop_n < S2A_COOP_W_DROP_MAX ? s->drop_n++ : s->drop_next;
+    s->drop[k] = d->id;
+    if (s->drop_n >= S2A_COOP_W_DROP_MAX) s->drop_next = (s->drop_next + 1) % S2A_COOP_W_DROP_MAX;
+    return 1;
 }
 
 int s2a_coop_w_send_drop_gone(s2a_coop_w_sender *s, s2a_coop_w_send_fn send, uint32_t id, uint8_t reason) {

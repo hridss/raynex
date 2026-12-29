@@ -174,9 +174,27 @@ int s2a_coop_fruit_ok(const s2a_coop_fruit *e) {
 }
 S2A_CODEC(s2a_coop_fruit, s2a_coop_fruit, s2a_coop_fruit_ok)
 
+// ---- EV_OBJ 8（投放物松手 / 碎掉）----
+#define S2A_COOP_OBJ_VEL_MAX 25.0f
+int s2a_coop_obj_ev_ok(const s2a_coop_obj_ev *e) {
+    // pad 只允许 0（普通）或 1（大世界物件破坏）；其它值按非法丢弃。
+    if (!e || !e->hash || (e->kind != S2A_COOP_OBJ_RELEASE && e->kind != S2A_COOP_OBJ_GONE) ||
+        (e->pad != 0 && e->pad != S2A_COOP_OBJ_FAR_BREAK))
+        return 0;
+    if (!pos_ok(e->pos, 100000.0f) || !pos_ok(e->vel, S2A_COOP_OBJ_VEL_MAX)) return 0;
+    float n = 0;
+    for (int k = 0; k < 4; k++) {
+        if (!isfinite(e->rot[k])) return 0;
+        n += e->rot[k] * e->rot[k];
+    }
+    return n >= 0.9f && n <= 1.1f;
+}
+S2A_CODEC(s2a_coop_obj_ev, s2a_coop_obj_ev, s2a_coop_obj_ev_ok)
+
 int s2a_coop_obj_events_check(uint16_t type, const uint8_t *in, size_t len) {
     if (!in) return 0;
     switch (type) {
+    case S2A_COOP_EV_OBJ: { s2a_coop_obj_ev e; return s2a_coop_obj_ev_decode(in, len, &e); }
     case S2A_COOP_EV_DROP: { s2a_coop_drop e; return s2a_coop_drop_decode(in, len, &e); }
     case S2A_COOP_EV_DROP_GONE: { s2a_coop_drop_gone e; return s2a_coop_drop_gone_decode(in, len, &e); }
     case S2A_COOP_EV_ICE: { s2a_coop_ice e; return s2a_coop_ice_decode(in, len, &e); }

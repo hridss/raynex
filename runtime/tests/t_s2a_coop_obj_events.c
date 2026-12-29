@@ -220,6 +220,46 @@ int main(void) {
               "分发 ICE 通过");
     }
 
+    // B1 EV_OBJ 8：投放物松手（RELEASE）/ 碎掉（GONE），48 B，单位四元数，速度上限 25 m/s。
+    {
+        uint8_t b[64];
+        s2a_coop_obj_ev o = {0};
+        o.hash = 0x1234u; o.gen = 7; o.kind = S2A_COOP_OBJ_RELEASE;
+        o.pos[0] = 1.0f; o.pos[1] = 2.0f; o.pos[2] = 3.0f;
+        o.rot[3] = 1.0f;
+        o.vel[1] = 0.5f;
+        CHECK(sizeof o == 48, "EV_OBJ 布局 48 字节");
+        CHECK(s2a_coop_obj_ev_encode(&o, b) == 1 && s2a_coop_obj_events_check(S2A_COOP_EV_OBJ, b, 48) == 1,
+              "分发 EV_OBJ release 通过");
+        s2a_coop_obj_ev back = {0};
+        CHECK(s2a_coop_obj_ev_decode(b, 48, &back) == 1 && back.hash == o.hash && back.gen == 7 &&
+                  back.kind == S2A_COOP_OBJ_RELEASE,
+              "EV_OBJ 往返");
+        CHECK(s2a_coop_obj_events_check(S2A_COOP_EV_OBJ, b, 47) == 0, "EV_OBJ 截短拒绝");
+        CHECK(s2a_coop_obj_events_check(S2A_COOP_EV_OBJ, b, 49) == 0, "EV_OBJ 超长拒绝");
+        s2a_coop_obj_ev bad = o;
+        bad.hash = 0;
+        CHECK(s2a_coop_obj_ev_ok(&bad) == 0, "EV_OBJ hash=0 拒绝");
+        bad = o;
+        bad.kind = 3;
+        CHECK(s2a_coop_obj_ev_ok(&bad) == 0, "EV_OBJ 未知 kind 拒绝");
+        bad = o;
+        bad.vel[0] = 26.0f;
+        CHECK(s2a_coop_obj_ev_ok(&bad) == 0, "EV_OBJ 速度超 25 m/s 拒绝");
+        bad = o;
+        bad.rot[0] = 1.0f;
+        bad.rot[3] = 1.0f;
+        CHECK(s2a_coop_obj_ev_ok(&bad) == 0, "EV_OBJ 非单位四元数拒绝");
+        bad = o;
+        bad.pad = S2A_COOP_OBJ_FAR_BREAK;
+        CHECK(s2a_coop_obj_ev_ok(&bad) == 1, "EV_OBJ pad=1（大世界破坏）接受");
+        bad.pad = 2;
+        CHECK(s2a_coop_obj_ev_ok(&bad) == 0, "EV_OBJ pad=2 拒绝");
+        s2a_coop_obj_ev g = o;
+        g.kind = S2A_COOP_OBJ_GONE;
+        CHECK(s2a_coop_obj_ev_ok(&g) == 1, "EV_OBJ gone 通过");
+    }
+
     if (fails) { printf("✗ t_s2a_coop_obj_events：%d 项不符\n", fails); return 1; }
     printf("✓ t_s2a_coop_obj_events\n");
     return 0;

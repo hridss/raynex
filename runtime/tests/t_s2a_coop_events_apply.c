@@ -221,6 +221,39 @@ int main(void) {
     s2a_coop_events_apply_generation(&a, 6);
     CHECK(a.tree_n == 0 && a.drop_n == 0, "换代次清空树/掉落表");
 
+    // B1 EV_OBJ：松手按 hash 记一条，同一 hash 的 gone 覆盖同一条（不新增行）。
+    {
+        s2a_coop_obj_ev o;
+        memset(&o, 0, sizeof o);
+        o.hash = 0x777u; o.gen = 3; o.kind = S2A_COOP_OBJ_RELEASE; o.rot[3] = 1.0f;
+        o.pos[0] = 4; o.pos[1] = 5; o.pos[2] = 6;
+        uint8_t ob[sizeof o];
+        CHECK(s2a_coop_obj_ev_encode(&o, ob) == 1 &&
+                  s2a_coop_events_apply_event(&a, S2A_COOP_EV_OBJ, ob, sizeof ob, 0, 1000) == 1 &&
+                  a.obj_n == 1 && a.objs[0].hash == 0x777u && a.objs[0].kind == S2A_COOP_OBJ_RELEASE &&
+                  a.objs[0].gen == 3 && a.obj_events == 1,
+              "EV_OBJ release 落地");
+        o.kind = S2A_COOP_OBJ_GONE;
+        o.gen = 4;
+        CHECK(s2a_coop_obj_ev_encode(&o, ob) == 1 &&
+                  s2a_coop_events_apply_event(&a, S2A_COOP_EV_OBJ, ob, sizeof ob, 0, 1001) == 1 &&
+                  a.obj_n == 1 && a.objs[0].kind == S2A_COOP_OBJ_GONE && a.objs[0].gen == 4,
+              "EV_OBJ gone 覆盖同一 hash");
+        s2a_coop_obj_ev far = o;
+        far.pad = S2A_COOP_OBJ_FAR_BREAK;
+        far.kind = S2A_COOP_OBJ_GONE;
+        uint8_t fb[sizeof far];
+        CHECK(s2a_coop_obj_ev_encode(&far, fb) == 1 &&
+                  s2a_coop_events_apply_event(&a, S2A_COOP_EV_OBJ, fb, sizeof fb, 0, 1002) == 1 &&
+                  a.objs[0].far_break == 1,
+              "EV_OBJ 大世界破坏（pad=1）落地并记下标记");
+        s2a_coop_obj_ev bad = o;
+        bad.pad = 2;
+        uint8_t bb[sizeof bad];
+        memcpy(bb, &bad, sizeof bad);
+        CHECK(s2a_coop_events_apply_event(&a, S2A_COOP_EV_OBJ, bb, sizeof bb, 0, 1003) == 0, "EV_OBJ 非法 pad 丢弃");
+    }
+
     if (fails) { printf("✗ t_s2a_coop_events_apply：%d 项不符\n", fails); return 1; }
     printf("✓ t_s2a_coop_events_apply\n");
     return 0;
