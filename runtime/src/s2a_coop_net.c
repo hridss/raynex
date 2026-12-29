@@ -1097,12 +1097,16 @@ static void recv_state(void) {
         if (mn == S2A_COOP_ASTREE_WIRE) {
             s2a_coop_as_tree_packet ap;
             if (s2a_coop_astree_parse(&g_key, msg, mn, &ap)) {
-                if (g_host_mode && host_accepts_world_from(&from, ap.session, ap.echo)) host_relay_astree(&ap, &from);
+                if (g_host_mode) {
+                    uint8_t src;
+                    if (!s2a_coop_host_check_peer(&g_host_sm, from.sin_addr.s_addr, ntohs(from.sin_port),
+                                                  ap.session, ap.echo, mono_ns(), &src)) continue;
+                    ap.origin = src;
+                    host_relay_astree(&ap, &from);
+                }
+                // 主访客另存一份供房主本机播放，转发只在确认来源后做一次。
                 if (wire_session_ok(ap.session, ap.echo)) {
-                    struct timespec ts;
-                    uint64_t now = 0;
-                    if (!clock_gettime(CLOCK_MONOTONIC, &ts)) now = (uint64_t)ts.tv_sec * 1000000000ull + (uint64_t)ts.tv_nsec;
-                    if (g_host_mode) host_relay_astree(&ap, &from);
+                    uint64_t now = mono_ns();
                     if (!g_astree_have_remote || (int32_t)(ap.seq - g_astree_rseq) > 0 || now - g_astree_rx_ns > 1000000000ull) {
                         g_astree_remote = ap.t;
                         g_astree_rseq = ap.seq;

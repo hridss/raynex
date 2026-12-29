@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 S2Arm contributors
 # 内存数据报夹具直接包含 s2a_coop_net.c，其他组件与 UDP 回环测试相同。
-COOP_NET_FIXTURES := s2a_coop_net_room s2a_coop_net_enemy
+COOP_NET_FIXTURES := s2a_coop_net_room s2a_coop_net_astree s2a_coop_net_enemy
 NATIVE_TEST_OWN += $(COOP_NET_FIXTURES)
 .PHONY: $(addprefix native-test-,$(COOP_NET_FIXTURES))
 $(addprefix native-test-,$(COOP_NET_FIXTURES)): native-test-%:
