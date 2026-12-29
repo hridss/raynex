@@ -234,7 +234,9 @@ struct SettingControl: View, Equatable {
                         if secure { SecureField(placeholder, text: binding) }
                         else { TextField(placeholder, text: binding) }
                     }
+                    #if !os(tvOS)
                     .textFieldStyle(.roundedBorder)
+                    #endif
                     .autocorrectionDisabled()
                     .submitLabel(.done)
                     .accessibilityLabel(row.label)
