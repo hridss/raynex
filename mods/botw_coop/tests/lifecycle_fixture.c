@@ -88,10 +88,15 @@ int main(void) {
         assert(!botw_install(&mem, why, sizeof why) && prepares == i + 1);
         assert(!mprotect((void *)mem.main_base, mem.main_size, PROT_READ | PROT_EXEC));
         for (int j = 0; j < i; ++j) frame(entries[j]);
-        assert(reads == i && !g_tramp_live);
+        assert(reads == 3 * i && !g_tramp_live);
         assert(!g_hit_restore_r && !g_enemy_n && !g_p2_actor && !g_frames);
 
         pthread_t game, closing;
+        // 同一个游戏入口可由不同宿主线程先后执行，每次有效帧都要处理。
+        assert(!pthread_create(&game, NULL, frame, entry));
+        pthread_join(game, NULL);
+        frame(entry);
+        assert(reads == 3 * i + 2);
         pause_frame = 1;
         assert(!pthread_create(&game, NULL, frame, entry));
         dispatch_semaphore_wait(entered, DISPATCH_TIME_FOREVER);
@@ -100,13 +105,13 @@ int main(void) {
         assert(dispatch_semaphore_wait(stopped, dispatch_time(DISPATCH_TIME_NOW, 50000000)) != 0);
         assert(stops == i);
         frame(entry);
-        assert(reads == i + 1);
+        assert(reads == 3 * i + 3);
         dispatch_semaphore_signal(resume_frame);
         pthread_join(game, NULL);
         pthread_join(closing, NULL);
         assert(dispatch_semaphore_wait(stopped, DISPATCH_TIME_NOW) == 0 && stops == i + 1);
         frame(entry);
-        assert(reads == i + 1);
+        assert(reads == 3 * i + 3);
     }
     for (int i = 0; i < 3; ++i) munmap(maps[i], size);
     puts("ok   三次装卸，卸载等待在途帧，停用、换局后旧跳板均无游戏回调");

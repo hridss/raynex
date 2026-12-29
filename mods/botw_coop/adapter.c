@@ -132,7 +132,6 @@ static coop_ctx g_ctx;
 static pthread_mutex_t g_frame_lock = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t g_frame_idle = PTHREAD_COND_INITIALIZER;
 static uint64_t g_generation, g_active;
-static pthread_t g_game_thread;
 static int g_in_frame, g_closing;
 static uint64_t g_wb, g_ws;
 static uint64_t g_main_cache;
@@ -5411,12 +5410,11 @@ static void guest_frame_tick(coop_ctx *c) {
 
 static void guest_frame(uint64_t generation) {
     pthread_mutex_lock(&g_frame_lock);
-    if (!g_active || generation != g_active || g_in_frame ||
-        (g_game_thread && !pthread_equal(g_game_thread, pthread_self()))) {
+    // Mac 的 VFR 会在宿主线程间轮换。只在当前 VFR 栈上读写游戏对象，拒绝重入和过期入口。
+    if (!g_active || generation != g_active || g_in_frame) {
         pthread_mutex_unlock(&g_frame_lock);
         return;
     }
-    g_game_thread = pthread_self();
     g_in_frame = 1;
     pthread_mutex_unlock(&g_frame_lock);
 
@@ -7267,7 +7265,6 @@ static void botw_uninstall(void) {
     g_closing = 1;
     g_active = 0;
     while (g_in_frame) pthread_cond_wait(&g_frame_idle, &g_frame_lock);
-    g_game_thread = NULL;
     if (g_duel_on) {
         s2a_coop_duel_entry_close(&g_duel);
         g_duel_on = 0;
