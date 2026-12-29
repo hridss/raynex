@@ -187,7 +187,7 @@ def requested_docked(c):
     return ("1" if v else "0") if isinstance(v, bool) else None
 
 
-def runtime_env(c, game, runtime, input_ok=True):
+def runtime_env(c, game, runtime, input_ok=True, *, coop=False):
     # 游戏语言：请求带 gameLanguage（玩家在启动设置里逐款选）就设 S2A_SYSTEM_LANGUAGE；不带就跟 Mac 系统首选语言（宿主 services/S2A.Services/Host.cs PickLanguage
     #   → SystemLocale.FromPreferred；11-13 起不跟启动器界面语言：界面只有中英，日 / 韩语玩家的 Switch 存档名字会乱码）；游戏不支持的落英语，英语也没有用游戏自己的缺省
     language = c.r.get("gameLanguage")
@@ -197,7 +197,6 @@ def runtime_env(c, game, runtime, input_ok=True):
     env["S2A_IPHONE_VA"] = "0"   # 玩家起局不用 iPhone 地址模拟；开发 / 普查保留原生缺省（#1530）。
     env.pop("S2A_VAMM_LAYOUT", None)
     env.pop("S2A_PATCH_DIR", None)   # 补丁只在出包时读（随包 patch.tsv 在游戏数据目录里，宿主自己找）；玩家导入的在 <S2A_DOCS>/S2A/patches
-    save = contained(layout.root_of(c, game["id"]), layout.path(c, game["id"], "saves"))
     # 存档位置（11-09 维护者）：这款游戏文件夹里的 SaveData/，原生存档格式，放进去下次起局就读、退出时写回（services/S2A.Services/SaveFolder.cs）。
     #   不叫 Saves：同一文件夹里已有运行层内部的 saves/，APFS / NTFS 不分大小写会撞名；ASCII 名避开非 ASCII 路径的坑
     # 本地玩家（#623）：请求带 player {user: first | 32 位十六进制, name, folder} = 启动器顶栏选的玩家 → 服务层 S2A_PLAYER_USER / S2A_PLAYER_NAME
@@ -205,18 +204,23 @@ def runtime_env(c, game, runtime, input_ok=True):
     from saves import requested_player, requested_local_players   # 校验规则与导入社区存档共用一份（saves.py）
     player = requested_player(c.r)
     local_players = requested_local_players(c.r)
-    save_folder = contained(layout.root_of(c, game["id"]), layout.path(c, game["id"], player["folder"] if player else "SaveData"))
+    # 单机恢复中途可能已移走 saves/，此时建空目录会使下一次回退无法区分新旧档。
+    # 联机局的三个路径由 coop_launch_session 一起挂载。
+    if not coop:
+        save = contained(layout.root_of(c, game["id"]), layout.path(c, game["id"], "saves"))
+        save_folder = contained(layout.root_of(c, game["id"]), layout.path(c, game["id"], player["folder"] if player else "SaveData"))
+        make_dirs(save)
+        env.update(S2A_RYU_DATA=str(save), S2A_SAVE_FOLDER=str(save_folder),
+                   S2A_SNAPSHOT_DIR=str(layout.path(c, game["id"], "snapshot")))
     cache = contained(layout.root_of(c, game["id"]), layout.path(c, game["id"], "shader-cache"))
     docs = contained(c.library, c.library / "temp" / game["id"])
-    for p in (save, cache, docs):
+    for p in (cache, docs):
         make_dirs(p)
     # S2A_SAVE_DIR is a test/import seed that clears saves at boot; launch() sets it
     # only for a save the player just imported, never for normal play. Persist the Ryujinx data root instead.
     # 游玩时间（runtime/src/playtime.c）写进这款的游戏文件夹：S2A_DOCS 在 temp/（总览里算可清的临时件），清了不能把累计时长一起清掉
-    env.update(S2A_GAME_DATA=str(runtime), S2A_RYU_DATA=str(save), S2A_DOCS=str(docs), S2A_SAVE_FOLDER=str(save_folder),
+    env.update(S2A_GAME_DATA=str(runtime), S2A_DOCS=str(docs),
                S2A_PLAYTIME=str(layout.path(c, game["id"], "playtime.json")),
-               # 即时快照（0.6.0）落在这款的游戏文件夹里（同游玩时间，不放可清的 temp/），删这款时随文件夹一起删；宿主 runtime/src/snapshot.c s2a_snap_dir_for 读
-               S2A_SNAPSHOT_DIR=str(layout.path(c, game["id"], "snapshot")),
                NXGAL_SHADER_CACHE_DIR=str(cache / "shaders"), NXGAL_PSO_DEV_DIR=str(cache / "pso"),
                S2A_MACRO_DUMP=str(cache / "macros"),
                S2A_AUTOPLAY="0", S2A_GAME_NAME=game["name"], S2A_GAME_ID=game["id"],
@@ -416,19 +420,14 @@ def coop_cleanup(env):
         coop_save.clear_session_config(path)
 
 
-def coop_launch_session(c, game, env):
-    """S1：联机开启时把这一局放进独立的联机存档世界（pack/jobs/coop_save.py 的分代副本）。
-    单机 SaveData 与运行数据根都不动；已有联机进度从上一已提交代续玩，没有才从单机存档复制一份初始副本。
-    返回会话信息（退出时正常收局用 commit 切换 CURRENT）；没开联机 / 不是这款 → None。"""
+def _coop_launch_plan(c, game):
+    """在恢复单机存档前确定本局使用的配置。等联机副本就绪后再消费预约。"""
     if game.get("id") != COOP_GAME_ID:
         return None
-    import coop_save, coop_plugin
+    import coop_plugin
     from saves import requested_player
     player = requested_player(c.r)
     user = player["user"] if player else "default"
-    # U2：只认玩家在启动设置里为这款预约的一次性入房意图（匹配安装项 / 玩家 / 构建时消费）；
-    # 普通启动不回退读全局 coop.ini / App 级偏好 / 上一局环境变量。
-    # 存档恢复可能需要玩家确认，等副本就绪再消费一次性预约。
     cfg = coop_plugin.session_config(c, game, user, consume_intent=False)
     mode = coop_session_mode(cfg) if cfg else None
     if mode is None:
@@ -438,6 +437,20 @@ def coop_launch_session(c, game, env):
     if ent and community.load_launch(c, game["id"])["patches"].get(ent["id"]) is False:
         print("[起局] 联机入口已关闭，启动单机", file=sys.stderr, flush=True)
         return None
+    return player, cfg, mode
+
+
+def coop_launch_session(c, game, env, *, plan=None):
+    """S1：联机开启时把这一局放进独立的联机存档世界（pack/jobs/coop_save.py 的分代副本）。
+    单机 SaveData 与运行数据根都不动；已有联机进度从上一已提交代续玩，没有才从单机存档复制一份初始副本。
+    返回会话信息（退出时正常收局用 commit 切换 CURRENT）；没开联机 / 不是这款 → None。"""
+    if plan is None:
+        plan = _coop_launch_plan(c, game)
+    if plan is None:
+        return None
+    import coop_save, coop_plugin
+    player, cfg, mode = plan
+    user = player["user"] if player else "default"
     # 决斗仍按 peer 区分主客，但交换角色时要续用同一份决斗档，不能提交到合作档。
     save_mode = "duel" if cfg.get("duel") else mode
     world_id = "default"
@@ -508,8 +521,10 @@ def launch(c):
             # 这款正在升级 S 级优化（sgrade.upgrade_game 拿着这款的锁）：只挡这一款，升级做完自动解除
             raise Failure("这款游戏正在升级 S 级优化，升级完成后就能开始。", code="sgrade_upgrading")
         game = c.game()
-        from saves import recover
-        recover(c, game, override=c.r.get("overrideRecovery") is True)   # 回退失败：玩家单独确认「仍要启动」才放行（同 iPhone，审计 18:00 P0-3）
+        coop_plan = _coop_launch_plan(c, game)
+        if coop_plan is None:
+            from saves import recover
+            recover(c, game, override=c.r.get("overrideRecovery") is True)
         runtime = layout.image_mac(c, game["id"], create=False)
         # 起局前不再自动补 S 级优化 / 按新改写器重改写（11-17 维护者：「改成不自动运行，玩家手动点击 S 级优化再升级」，sgrade.upgrade_game）
         from rewrite_refresh import kept_nros_mac
@@ -538,8 +553,8 @@ def launch(c):
                 print("[起局] 这款的宿主不认键位映射，这局用默认键位（重新打包后映射生效）", file=sys.stderr, flush=True)
                 c.diagnostic("这款游戏的运行包认不得自定义键位，这次先用默认键位；重新打包这款后自定义键位就会生效。", code="runtime_invalid", severity="warning")
                 input_ok = False
-        env = runtime_env(c, game, runtime, input_ok=input_ok)
-        coop_session = coop_launch_session(c, game, env)
+        env = runtime_env(c, game, runtime, input_ok=input_ok, coop=coop_plan is not None)
+        coop_session = coop_launch_session(c, game, env, plan=coop_plan) if coop_plan is not None else None
         from saves import claim_seed, finish_seed
         # 待导入存档属于单机。服务层将清空当局运行档再灌入，收局还会删除已导入的待放副本。
         seed = None if coop_session else claim_seed(c, game["id"])
@@ -569,7 +584,7 @@ def launch(c):
             except Failure as f:
                 if trial:   # 新宿主试玩：TRIAL_OK_SECONDS 内异常退出 = 不认这款，下次退回原来的；玩过这么久才崩不怪宿主
                     host_update.settle(c, game["id"], host, ok=time.monotonic() - started >= host_update.TRIAL_OK_SECONDS)
-                if f.code == "tool_exit":   # 开局就崩：记下（带本局日志），下次开始前若有上一份存档就问玩家要不要回去（save_previous）
+                if f.code == "tool_exit" and not coop_session:   # 上一份存档提示只对应单机运行档
                     import save_previous
                     save_previous.note_launch(c, game["id"], time.monotonic() - started < save_previous.EARLY_SECONDS)
                 if f.code == "tool_exit" and heap_learned_now(env, game["id"], wall):   # 这一局普通堆不够、已记下要的堆（runtime svc_mem.c heap_need）：下一局按它给，不是崩溃、不关金手指
@@ -587,8 +602,9 @@ def launch(c):
                 raise
             if trial:
                 host_update.settle(c, game["id"], host, ok=True)
-            import save_previous
-            save_previous.note_launch(c, game["id"], False)   # 好好收局：清掉上次「开局就崩」的记号
+            if not coop_session:
+                import save_previous
+                save_previous.note_launch(c, game["id"], False)
             import cheats   # 好好收局：记下这时开着的，下次崩了只关比这多开的（cheats.narrow）
             cheats.note_good(c, game)
             back = marker.exists()

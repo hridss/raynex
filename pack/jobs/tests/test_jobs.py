@@ -1943,6 +1943,66 @@ class JobsTests(unittest.TestCase):
             self.assertIsNone(saves.claim_seed(self.c, gid))
             self.assertEqual(coop_save.tree_digest(single), original)
 
+    def test_coop_defers_interrupted_single_player_restore_until_single_launch(self):
+        import coop_plugin
+        import save_previous
+        import saves
+        gid = build.COOP_GAME_ID
+        game = self.game(tid=gid)
+        self.catalogue([game])
+        self.c.r["gameId"] = gid
+        self.fake_host(gid)
+        # 单机恢复在移走原档后中断。此时创建空 saves/ 会让回退同时看到 saves 和 new。
+        root, transactions, backups = saves.locations(self.c, game)
+        token = "a" * 32
+        owner = dict(schema=1, gameId=gid, transaction=token)
+        journal = transactions / (gid + ".json")
+        old = backups / token / "data"
+        old.mkdir(parents=True)
+        (old / "progress").write_bytes(b"original")
+        new = transactions / token / "new"
+        new.mkdir(parents=True)
+        (new / "progress").write_bytes(b"replacement")
+        atomic(new.parent / "owner.json", owner)
+        atomic(journal, dict(owner, phase="prepared", hadOriginal=True))
+        save_previous.note_launch(self.c, gid, True)
+        config = dict(role="host", code="fixture")
+        coop_plugin.configure(self.c, game, "default", config)
+        with patch.object(build, "runtime_manifest", return_value={"gameId": gid, "memoryRequirementsVersion": 2}), \
+             patch.object(self.c, "run") as run:
+            build.launch(self.c)
+            self.assertIn("coop-saves", Path(run.call_args.args[2]["S2A_RYU_DATA"]).parts)
+            self.assertFalse(root.exists())
+            self.assertTrue(journal.is_file())
+            self.assertEqual((old / "progress").read_bytes(), b"original")
+            self.assertEqual((new / "progress").read_bytes(), b"replacement")
+            self.assertEqual(save_previous.trouble(self.c, gid, []), "earlyCrash")
+
+            coop_plugin.configure(self.c, game, "default", dict(config, enabled=False))
+            build.launch(self.c)
+            self.assertEqual(Path(run.call_args.args[2]["S2A_RYU_DATA"]), root)
+            self.assertEqual((root / "progress").read_bytes(), b"original")
+            self.assertFalse(journal.exists())
+            self.assertEqual(save_previous.trouble(self.c, gid, []), "")
+
+    def test_coop_crash_does_not_suggest_reverting_single_player(self):
+        import coop_plugin
+        import save_previous
+        gid = build.COOP_GAME_ID
+        game = self.game(tid=gid)
+        self.catalogue([game])
+        self.c.r["gameId"] = gid
+        self.fake_host(gid)
+        config = dict(role="host", code="fixture")
+        with patch.object(build, "runtime_manifest", return_value={"gameId": gid, "memoryRequirementsVersion": 2}), \
+             patch.object(self.c, "run", side_effect=Failure("exit", code="tool_exit")):
+            for enabled, expected in ((True, ""), (False, "earlyCrash")):
+                coop_plugin.configure(self.c, game, "default", dict(config, enabled=enabled))
+                with self.assertRaises(Failure) as error:
+                    build.launch(self.c)
+                self.assertEqual(error.exception.code, "game_crashed")
+                self.assertEqual(save_previous.trouble(self.c, gid, []), expected)
+
     def test_coop_launch_reports_incomplete_writeback_and_reopens_last_commit(self):
         import errno
         import coop_plugin
