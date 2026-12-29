@@ -38,7 +38,10 @@ int s2a_coop_config_parse(const char *text, s2a_coop_config *out);
 // src 非空时写入实际读取的文件路径（无文件时为空串）。
 int s2a_coop_config_resolve(s2a_coop_config *out, const char *docs_coop_ini, char *src, size_t src_cap);
 
-// 进程内只解析一次并缓存（首次调用传入文档根 coop.ini 路径，之后忽略）。
+// 在上一局帧回调与网络都停止后清缓存，同进程下一次装载重新读取配置。
+void s2a_coop_config_reset(void);
+
+// 一局只解析一次并缓存（首次调用传入文档根 coop.ini 路径，之后忽略）。
 int s2a_coop_config_get(const char *docs_coop_ini, s2a_coop_config *out, char *src, size_t src_cap);
 
 #endif

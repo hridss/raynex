@@ -50,6 +50,7 @@
 
 #include <errno.h>
 #include <math.h>
+#include <pthread.h>
 #include <mach/mach.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -121,10 +122,18 @@ int s2a_coop_net_same_area(void);
 
 typedef struct {
     uint64_t main;
-    uint64_t back;
+    int sent_downed, prev_life;
+    s2a_coop_avatar av_track;
+    uint64_t av_track_actor;
 } coop_ctx;
 
 static coop_ctx g_ctx;
+// VFR 直接进入插件，不经过宿主描述符的在途计数。跳板只保存安装代号，旧页不能重新取得新局的对象。
+static pthread_mutex_t g_frame_lock = PTHREAD_MUTEX_INITIALIZER;
+static pthread_cond_t g_frame_idle = PTHREAD_COND_INITIALIZER;
+static uint64_t g_generation, g_active;
+static pthread_t g_game_thread;
+static int g_in_frame, g_closing;
 static uint64_t g_wb, g_ws;
 static uint64_t g_main_cache;
 static int g_frames;
@@ -167,18 +176,18 @@ static int g_pings_ready, g_pings_last_n;
 static struct { uint32_t hash, area; uint64_t until_ns; } g_chest_rx;
 // R3 逐项回退开关（coop.ini actions / avatar / pvp / world；缺省全开）
 enum { COOP_F_ACTIONS = 0, COOP_F_AVATAR, COOP_F_PVP, COOP_F_WORLD };
+static s2a_coop_config g_features;
+static int g_features_ready;
 static int coop_feature_on(int which) {
-    static s2a_coop_config cfg;
-    static int ready;
-    if (!ready) {
-        s2a_coop_config_get(NULL, &cfg, NULL, 0);
-        ready = 1;
+    if (!g_features_ready) {
+        s2a_coop_config_get(NULL, &g_features, NULL, 0);
+        g_features_ready = 1;
     }
     switch (which) {
-    case COOP_F_ACTIONS: return cfg.actions;
-    case COOP_F_AVATAR: return cfg.avatar;
-    case COOP_F_PVP: return cfg.pvp;
-    case COOP_F_WORLD: return cfg.world;
+    case COOP_F_ACTIONS: return g_features.actions;
+    case COOP_F_AVATAR: return g_features.avatar;
+    case COOP_F_PVP: return g_features.pvp;
+    case COOP_F_WORLD: return g_features.world;
     default: return 1;
     }
 }
@@ -5152,8 +5161,7 @@ static void dish_tick(uint64_t main, const float me[3]) {
     (void)main;
 }
 
-static void guest_frame(uint64_t *p) {
-    coop_ctx *c = (coop_ctx *)p;    if (!c || !c->main) return;
+static void guest_frame_tick(coop_ctx *c) {
     if (!g_tramp_live) {
         g_tramp_live = 1;
         LOG("coop：首次进入游戏帧回调，等待玩家数据");
@@ -5181,17 +5189,16 @@ static void guest_frame(uint64_t *p) {
     // B7 倒地 / 复活：按房主的复活模式发事件（0 关 = 正常 Game Over，不发；2 共享 = DIE；1/3 限时 = DOWNED 30 秒）。
     // 判定在 s2a_coop_death（单测覆盖）；房主用自己的配置，访客用房主在 name 包里声明的模式。
     {
-        static int sent_downed, prev_life;
-        int life_now = (pa && in_window(pa + 0x848, 4)) ? (int)ld32(pa + 0x848) : prev_life;
-        int step = s2a_coop_death_step(&sent_downed, life_now, prev_life);
+        int life_now = (pa && in_window(pa + 0x848, 4)) ? (int)ld32(pa + 0x848) : c->prev_life;
+        int step = s2a_coop_death_step(&c->sent_downed, life_now, c->prev_life);
         if (step != S2A_COOP_DEATH_NONE) {
             int mode = s2a_coop_net_revive_mode();
             if (mode < 0) mode = 0;
             if (step == S2A_COOP_DEATH_DOWNED) {
                 int ev = s2a_coop_death_event(mode);
                 if (ev == S2A_COOP_DEATH_EV_NONE) {
-                    sent_downed = 0;   // 不发倒地也不会有后面的 UP
-                    LOG("coop 倒地：房规 %d（关闭/未声明），正常 Game Over，不通告（生命 %d → %d）", mode, prev_life,
+                    c->sent_downed = 0;   // 不发倒地也不会有后面的 UP
+                    LOG("coop 倒地：房规 %d（关闭/未声明），正常 Game Over，不通告（生命 %d → %d）", mode, c->prev_life,
                         life_now);
                 } else {
                     s2a_coop_revive rev;
@@ -5204,7 +5211,7 @@ static void guest_frame(uint64_t *p) {
                     int sent = s2a_coop_revive_ok(&rev) && s2a_coop_revive_encode(&rev, rb) &&
                                s2a_coop_net_send_event(S2A_COOP_EV_REVIVE, rb, 16);
                     LOG("coop 倒地：房规 %d，%s（生命 %d → %d）%s", mode,
-                        ev == S2A_COOP_DEATH_EV_DIE ? "通告共享死亡" : "通告倒地等救援", prev_life, life_now,
+                        ev == S2A_COOP_DEATH_EV_DIE ? "通告共享死亡" : "通告倒地等救援", c->prev_life, life_now,
                         sent ? "" : "（未发出）");
                 }
             } else {
@@ -5215,10 +5222,10 @@ static void guest_frame(uint64_t *p) {
                 uint8_t rb[16];
                 int sent = s2a_coop_revive_ok(&rev) && s2a_coop_revive_encode(&rev, rb) &&
                            s2a_coop_net_send_event(S2A_COOP_EV_REVIVE, rb, 16);
-                LOG("coop 倒地：站起（生命 %d → %d）%s", prev_life, life_now, sent ? "" : "（未发出）");
+                LOG("coop 倒地：站起（生命 %d → %d）%s", c->prev_life, life_now, sent ? "" : "（未发出）");
             }
         }
-        prev_life = life_now;
+        c->prev_life = life_now;
     }
     if (getenv("S2A_COOP_EQUIP_LOG") && g_frames % 300 == 1)
         LOG("coop equip probe: pa=%#llx win=%d wb=%#llx ws=%#llx", (unsigned long long)pa,
@@ -5311,16 +5318,14 @@ static void guest_frame(uint64_t *p) {
                 atan2f(target[0] - eye[0], target[2] - eye[2]) * 57.2957795f);
     }
     if (g_p2_actor) {
-        static s2a_coop_avatar av_track;
-        static uint64_t av_track_actor;
         float rem[3], yaw = 0;
         if (s2a_coop_net_remote(rem, &yaw) && in_window(g_p2_actor + ACTOR_MTX2, 0x30)) {
-            if (av_track_actor != g_p2_actor) {
-                s2a_coop_avatar_reset(&av_track);
-                av_track_actor = g_p2_actor;
+            if (c->av_track_actor != g_p2_actor) {
+                s2a_coop_avatar_reset(&c->av_track);
+                c->av_track_actor = g_p2_actor;
             }
             float out[3], oy = yaw;
-            s2a_coop_avatar_step(&av_track, rem, yaw, coop_mono_ns(), out, &oy);
+            s2a_coop_avatar_step(&c->av_track, rem, yaw, coop_mono_ns(), out, &oy);
             write_mtx(g_p2_actor + ACTOR_MTX, out, oy);
             write_mtx(g_p2_actor + ACTOR_MTX2, out, oy);
         }
@@ -5402,6 +5407,25 @@ static void guest_frame(uint64_t *p) {
             if (g_p2_actor) g_p2_area = g_area_hash, g_p2_spawn_ns = coop_mono_ns();
         }
     }
+}
+
+static void guest_frame(uint64_t generation) {
+    pthread_mutex_lock(&g_frame_lock);
+    if (!g_active || generation != g_active || g_in_frame ||
+        (g_game_thread && !pthread_equal(g_game_thread, pthread_self()))) {
+        pthread_mutex_unlock(&g_frame_lock);
+        return;
+    }
+    g_game_thread = pthread_self();
+    g_in_frame = 1;
+    pthread_mutex_unlock(&g_frame_lock);
+
+    guest_frame_tick(&g_ctx);
+
+    pthread_mutex_lock(&g_frame_lock);
+    g_in_frame = 0;
+    if (!g_active) pthread_cond_signal(&g_frame_idle);
+    pthread_mutex_unlock(&g_frame_lock);
 }
 
 // W3 火：篝火 / 锅 / 火把 / 火堆的点燃与熄灭同步（参考 fire.inc）。
@@ -6831,7 +6855,6 @@ void coop_w_send_sharedinv(const s2a_coop_sharedinv *e) {
     s2a_coop_w_send_sharedinv(&g_w_sender, w_send_to_net, e);
 }
 
-static int g_botw_installed;
 /* g_duel / g_duel_on 定义在文件开头（C2 的挥剑上报要用） */
 
 // 进入条件：配置 duel=1。peer 为空 → 房主（RXD1 本地 47001，等访客 HELLO）；
@@ -7115,9 +7138,8 @@ static int botw_sites_verify(const s2a_mod_mem *mem, char *why, size_t cap) {
     return 0;
 }
 
-static int botw_install(const s2a_mod_mem *mem, char *why, size_t cap) {
-    (void)why;
-    (void)cap;
+static int install_frame(const s2a_mod_mem *mem, char *why, size_t cap) {
+    s2a_coop_config_reset();
     // 只对 BOTW 1.9.0 与「有联机配置」的局装跳板：环境变量 / coop.ini 任一存在
     char docs[1200], csrc[1200];
     docs[0] = 0;
@@ -7149,7 +7171,8 @@ static int botw_install(const s2a_mod_mem *mem, char *why, size_t cap) {
     }
     void *m = (void *)(uintptr_t)tramp;
     s2a_mod_abi_blob tb;
-    if (!s2a_mod_abi_build(now, (uintptr_t)&g_ctx, (uintptr_t)&guest_frame, vfr + 4,
+    if (!++g_generation) ++g_generation;
+    if (!s2a_mod_abi_build(now, g_generation, (uintptr_t)&guest_frame, vfr + 4,
                            S2A_MOD_ABI_DEFAULT, &tb) ||
         !s2a_mod_abi_write(&tb, m, page) || mprotect(m, page, PROT_READ | PROT_EXEC)) {
         snprintf(why, cap, "生成联机跳板或设置执行权限失败（errno=%d）", errno);
@@ -7162,8 +7185,8 @@ static int botw_install(const s2a_mod_mem *mem, char *why, size_t cap) {
     s2a_mod_abi_flush((void *)(uintptr_t)vfr, sizeof branch);
     g_wb = mem->win_base;
     g_ws = mem->win_size;
-    g_ctx.main = main;
-    g_ctx.back = vfr + 4;
+    g_ctx = (coop_ctx){.main = main};
+    g_features_ready = 0;
     g_p2_mem = tramp + page;
     g_p2_spawn_ns = g_avatar_drops_ns = 0;
     g_avatar_drops = g_avatar_paused = 0;
@@ -7178,28 +7201,85 @@ static int botw_install(const s2a_mod_mem *mem, char *why, size_t cap) {
     s2a_coop_anim_set_policy(&g_botw_anim_policy);
     botw_duel_open(&boot_cfg);
     s2a_coop_net_prepare();   // join-code 派生（1<<20 轮）放游戏线程之外做
-    g_botw_installed = 1;
+    g_active = g_generation;
     LOG("coop P0′：跳板 %#llx（VFR %#llx，main %#llx，窗口 %#llx；main−窗口=%#llx）",
         (unsigned long long)tramp, (unsigned long long)vfr, (unsigned long long)main,
         (unsigned long long)g_wb, (unsigned long long)(main - g_wb));
     return 0;
 }
 
+static int botw_install(const s2a_mod_mem *mem, char *why, size_t cap) {
+    pthread_mutex_lock(&g_frame_lock);
+    int rc = 1;
+    if (g_active || g_closing) snprintf(why, cap, "上一局联机仍在运行");
+    else rc = install_frame(mem, why, cap);
+    pthread_mutex_unlock(&g_frame_lock);
+    return rc;
+}
+
+// 映像可能已经失效，只丢弃引用。不能在卸载线程调用游戏的删除函数或写回上一帧的命中状态。
+static void forget_world(void) {
+    g_ctx = (coop_ctx){0};
+    g_main_cache = g_wb = g_ws = 0;
+    g_frames = g_tramp_live = g_last_rx_frame = 0;
+    g_area_hash = g_p2_area = 0;
+    g_area_txt[0] = 0;
+    g_warp_left = g_seek_addr = g_seek_state = g_leave.on = 0;
+    g_p2_mem = g_p2_actor = g_champ_actor = g_hit_restore_r = 0;
+    g_p2_state = g_p2_frame = g_p2_anim_done = g_p2_as_check = 0;
+    g_anim_n = g_anim_idx = g_avatar_show = g_hit_restore_frames = 0;
+    g_outfit_key[0] = 0;
+    memset(g_gear_pup, 0, sizeof g_gear_pup);
+    memset(g_armor_pup, 0, sizeof g_armor_pup);
+    memset(g_held_pup, 0, sizeof g_held_pup);
+    memset(g_champ_on, 0, sizeof g_champ_on);
+    memset(&g_pvp_rec, 0, sizeof g_pvp_rec);
+    memset(g_arrows, 0, sizeof g_arrows);
+    memset(g_shots, 0, sizeof g_shots);
+    memset(g_throws, 0, sizeof g_throws);
+    memset(g_bombs, 0, sizeof g_bombs);
+    memset(g_afly, 0, sizeof g_afly);
+    g_arrow_done_n = g_shot_done_n = g_throw_done_n = 0;
+    g_local_track = (s2a_coop_track){0};
+    g_anim_seq = (s2a_coop_anim_seq){0};
+    g_equip = (s2a_coop_equip){0};
+    if (g_equip_page) munmap((void *)(uintptr_t)g_equip_page, 0x1000);
+    g_equip_page = 0;
+    g_enemy_n = g_obj_n = g_fire_n = g_swh_n = g_swp_n = g_gate_n = g_tr_n = 0;
+    g_enemy_area = g_obj_area = g_fire_area = g_swh_area = g_swp_area = g_gate_area = g_tr_area = 0;
+    g_enemy_scan_ns = g_obj_scan_ns = g_elem_pa = 0;
+    g_fire_pend_n = g_swh_pend_n = g_swp_pend_n = g_gate_pend_on = g_tr_pend_n = g_th_pend_n = 0;
+    g_ev_apply_ready = g_pings_ready = 0;
+    memset(&g_w_sender, 0, sizeof g_w_sender);
+    memset(g_story_req, 0, sizeof g_story_req);
+    memset(&g_chest, 0, sizeof g_chest);
+    g_chest_rx.until_ns = 0;
+    drop_reset();
+    g_players_max = 1;
+}
+
 static void botw_uninstall(void) {
+    pthread_mutex_lock(&g_frame_lock);
+    if (!g_active) {
+        pthread_mutex_unlock(&g_frame_lock);
+        return;
+    }
+    g_closing = 1;
+    g_active = 0;
+    while (g_in_frame) pthread_cond_wait(&g_frame_idle, &g_frame_lock);
+    g_game_thread = NULL;
     if (g_duel_on) {
         s2a_coop_duel_entry_close(&g_duel);
         g_duel_on = 0;
     }
-    // 先停帧回调（g_ctx.main = 0）再清界面：之后不会再有到端发布，残留的队友箭头也不会跟着游戏窗口留着。
-    g_ctx.main = 0;
-    coop_hud hud;
-    memset(&hud, 0, sizeof hud);
-    coop_hud_publish(&hud);
-    drop_reset();
-    g_players_max = 1;
-    g_botw_installed = 0;
-    // 跳板再被调用也立即返回（页面保持映射，等补丁撤销）：g_ctx.main 已在上面清掉
+    coop_hud_publish(&(coop_hud){0});
     s2a_coop_net_stop();
+    s2a_coop_config_reset();
+    g_features_ready = 0;
+    g_features = (s2a_coop_config){0};
+    forget_world();
+    g_closing = 0;
+    pthread_mutex_unlock(&g_frame_lock);
 }
 
 static void botw_frame(uint64_t frame_no) { (void)frame_no; }

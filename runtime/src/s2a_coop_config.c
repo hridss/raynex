@@ -120,10 +120,17 @@ int s2a_coop_config_resolve(s2a_coop_config *out, const char *docs_coop_ini, cha
     return out->enabled == 1;   // 无对端 + 明确 enabled=1：Raynex 开房（N4）
 }
 
+static int done, result;
+static s2a_coop_config cache;
+static char csrc[1200];
+
+void s2a_coop_config_reset(void) {
+    done = result = 0;
+    memset(&cache, 0, sizeof cache);
+    csrc[0] = 0;
+}
+
 int s2a_coop_config_get(const char *docs_coop_ini, s2a_coop_config *out, char *src, size_t src_cap) {
-    static int done, result;
-    static s2a_coop_config cache;
-    static char csrc[1200];
     if (!done) {
         result = s2a_coop_config_resolve(&cache, docs_coop_ini, csrc, sizeof csrc);
         done = 1;

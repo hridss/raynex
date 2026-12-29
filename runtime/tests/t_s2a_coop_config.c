@@ -120,8 +120,12 @@ int main(void) {
         setenv("S2A_COOP_CODE", "example", 1);
         CHECK(s2a_coop_config_resolve(&c, NULL, src, sizeof src) == 1 && c.avatar && c.actions && c.world &&
               c.pvp && c.story && c.lwhits && !c.inv && !c.revive, "只用环境变量加入时仍有默认玩法");
+        CHECK(s2a_coop_config_get(NULL, &c, NULL, 0) && !strcmp(c.peer, "127.0.0.1"), "首局读取配置");
         unsetenv("S2A_COOP_PEER");
         unsetenv("S2A_COOP_CODE");
+        CHECK(s2a_coop_config_get(NULL, &c, NULL, 0) && !strcmp(c.peer, "127.0.0.1"), "局内配置不随环境变化");
+        s2a_coop_config_reset();
+        CHECK(!s2a_coop_config_get(NULL, &c, NULL, 0) && !c.peer[0] && !c.code[0], "重装后不沿用旧房间");
         unsetenv("S2A_COOP_CONFIG");
         CHECK(s2a_coop_config_resolve(&c, fdocs, src, sizeof src) == 1 && !strcmp(c.peer, "10.0.0.3:47000") &&
               !strcmp(src, fdocs), "文档根 coop.ini 次优先");
