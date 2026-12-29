@@ -157,6 +157,7 @@ s2a_coop_kind s2a_coop_parse(const s2a_coop_key *key, const uint8_t *packet, siz
         if (out) {
             memset(out, 0, sizeof *out);
             out->kind = S2A_COOP_KIND_CHALLENGE;
+            out->challenge_session = get64(packet + 8);
             out->cookie = get64(packet + 16);
         }
         return S2A_COOP_KIND_CHALLENGE;

@@ -19,6 +19,68 @@ static void check_view(const char *step, int want, uint32_t damage, float x) {
     REQUIRE(s2a_coop_net_remote_enemies(NULL, NULL) == want);
 }
 
+static s2a_coop_state guest_state(void) {
+    sent_count = 0;
+    send_frame();
+    s2a_coop_packet pkt;
+    REQUIRE(sent_count && s2a_coop_parse(&g_key, outgoing[0].data, outgoing[0].len, &pkt) == S2A_COOP_KIND_STATE);
+    return pkt.state;
+}
+
+static void challenge(uint64_t session, uint64_t cookie, struct sockaddr_in from) {
+    sent_count = 0;
+    send_challenge_to(&g_peer, session, cookie);
+    REQUIRE(sent_count == 1);
+    incoming = outgoing[0];
+    deliver(from, incoming.len);
+}
+
+static void check_rejoin(void) {
+    const float pos[3] = {10, 20, 30};
+    setenv("S2A_COOP_CHUNK", "0", 1);
+    g_init = 1;
+    g_fd = 123;   // 夹具已替换 sendto / recvfrom，退出前还原，不能 close 真描述符。
+    g_cookie = 71;
+    test_ns += S2A_COOP_ROSTER_TIMEOUT_NS;
+    s2a_coop_net_frame(pos, 0, 0, 0, 0, 0, 0);
+    REQUIRE(guest_state().cookie == 71);
+    test_ns++;
+    s2a_coop_net_frame(pos, 0, 0, 0, 0, 0, 0);
+    s2a_coop_state probe = guest_state();
+    REQUIRE(probe.cookie == 0 && probe.echo == g_session);
+    // 原房主还在，单向断流恢复后继续使用原链。
+    host_state(101, 2);
+    REQUIRE(guest_state().cookie == 71);
+    uint32_t damage;
+    REQUIRE(s2a_coop_net_remote_enemy_damage(41, &damage) && damage == 1);
+    REQUIRE(!s2a_coop_net_remote_enemy_pos(41, NULL, NULL, NULL, NULL, 0));   // 旧位置已过期
+    test_ns += S2A_COOP_ROSTER_TIMEOUT_NS + 1;
+    s2a_coop_net_frame(pos, 0, 0, 0, 0, 0, 0);
+    probe = guest_state();
+    s2a_coop_host next;
+    s2a_coop_host_init(&next, 102);
+    s2a_coop_host_reply r = s2a_coop_host_rx_state(&next, 1, 12000, probe.session, probe.echo, probe.cookie, test_ns);
+    REQUIRE(r.status == 1);
+    struct sockaddr_in other = g_peer;
+    other.sin_port = htons(11001);
+    challenge(g_session, r.cookie, other);
+    challenge(g_session + 1, r.cookie, g_peer);
+    REQUIRE(guest_state().cookie == 0);
+    challenge(g_session, r.cookie, g_peer);
+    test_ns += S2A_COOP_HOST_TIMEOUT_NS + 1;
+    s2a_coop_net_frame(pos, 0, 0, 0, 0, 0, 0);
+    REQUIRE(guest_state().cookie == 0);
+    challenge(g_session, r.cookie, g_peer);
+    s2a_coop_state reply = guest_state();
+    REQUIRE(reply.cookie == r.cookie && reply.echo == g_session);
+    r = s2a_coop_host_rx_state(&next, 1, 12000, reply.session, reply.echo, reply.cookie, test_ns);
+    REQUIRE(r.status == 2 && r.id == 1);
+    host_state(102, 1);
+    REQUIRE(guest_state().echo == 102);
+    check_view("rejoined", 0, 0, 0);
+    g_fd = -1;
+}
+
 int main(void) {
     g_session = 200;
     g_peer = (struct sockaddr_in){.sin_family = AF_INET, .sin_port = htons(11000),
@@ -62,6 +124,7 @@ int main(void) {
     ep.e[0].damage = 99;
     deliver_enemy(g_peer, &ep);
     check_view("old generation", 1, 1, 10);
+    check_rejoin();
     s2a_coop_net_stop();
     check_view("stop", 0, 0, 0);
     REQUIRE(!s2a_coop_net_remote_hour(NULL, NULL));

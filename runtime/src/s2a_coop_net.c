@@ -53,6 +53,7 @@ static struct sockaddr_in g_peer;
 static uint32_t g_seq;
 static uint64_t g_session;   // 随机会话 id（host 会 retire 旧 session，重连必须用新的）
 static uint64_t g_host_session, g_cookie;           // host 的 session / challenge cookie
+static uint64_t g_challenge_ns;
 static int g_host_mode;                                // N4：本机开房（等待/接受一个访客）
 static s2a_coop_host g_host_sm;
 static uint64_t g_peer_session;                        // 开房模式：已确认访客的 session
@@ -280,7 +281,7 @@ static void init(void) {
 static uint64_t mono_ns(void);
 static int peer_confirmed(void) {
     if (g_host_mode) return g_peer_session_known && g_peer.sin_port != 0;
-    return g_have_host;
+    return g_have_host && g_remotes[0].used;
 }
 static uint64_t local_echo(void) {
     if (g_host_mode) return g_peer_session_known ? g_peer_session : g_session;
@@ -291,7 +292,7 @@ static int wire_session_ok(uint64_t sess, uint64_t echo) {
         if (!g_peer_session_known || sess != g_peer_session) return 0;
         return echo == 0 || echo == g_session;
     }
-    return !g_have_host || sess == g_host_session;
+    return g_have_host && sess == g_host_session;
 }
 
 // N5 世界包来源校验：房主接受任一已确认访客（转给其他访客），本地视图仍只跟主访客（单人替身）；访客只认房主。
@@ -685,13 +686,15 @@ static void send_state(const float pos[3], float yaw, float speed,
     st.flags = ((pos[0] * pos[0] + pos[1] * pos[1] + pos[2] * pos[2]) > 1.0f ? 1u : 0u) |
                (g_local_flags_extra & ~S2A_COOP_FLAG_IN_WORLD);   // 世界内才声明 IN_WORLD；元素等额外位
     st.session = g_session;
-    st.echo = g_host_mode ? (g_peer_session_known ? g_peer_session : g_session)
-                          : (g_have_host ? g_host_session : g_session);
+    // 房主同端口重开后不认上一局的 cookie。断收超时先用初次入房的 SWCO 重新请求，
+    // 旧房主若只是单向断流，恢复发包时仍可沿用原链和未确认事件。
+    int probe = !g_host_mode && g_have_host && !g_remotes[0].used;
+    st.echo = probe ? g_session : local_echo();
     st.origin = g_host_mode ? 0u : (uint32_t)g_my_id;
     st.your_id = g_host_mode ? (uint32_t)g_peer_id : 0u;
     st.role = g_host_mode ? 3u : 0u;
     st.players = g_host_mode && g_peer_session_known ? host_players_mask() : 0u;
-    st.cookie = g_host_mode ? 0 : g_cookie;
+    st.cookie = g_host_mode || probe ? 0 : g_cookie;
     st.aim_pitch = (int8_t)g_aim_pitch;                    // 上半身瞄准（P3）：游戏在瞄准时才非 0
     st.aim_yaw = (int8_t)g_aim_yaw;
     st.aim_flags = (uint8_t)g_aim_flags;
@@ -1200,7 +1203,16 @@ static void recv_state(void) {
         s2a_coop_kind kind = s2a_coop_parse(&g_key, msg, mn, &pkt);
         if (kind == S2A_COOP_KIND_NONE) continue;
         if (kind == S2A_COOP_KIND_CHALLENGE) {
-            if (pkt.cookie && pkt.cookie != g_cookie) {
+            if (g_host_mode || !same_from(&from, &g_peer) || pkt.challenge_session != g_session || !pkt.cookie) continue;
+            if (g_have_host && !g_remotes[0].used) {
+                clear_room_view();
+                s2a_coop_chunk_rx_reset(&g_chunk_rx);
+                g_have_host = 0;
+                g_host_session = 0;
+                g_my_id = 1;
+            }
+            g_challenge_ns = mono_ns();
+            if (pkt.cookie != g_cookie) {
                 g_cookie = pkt.cookie;
                 LOG("coop：收到 host challenge（cookie 已更新）");
             }
@@ -1243,6 +1255,7 @@ static void recv_state(void) {
         }
         if (kind != S2A_COOP_KIND_STATE) continue;
         const s2a_coop_state *st = &pkt.state;
+        if (!g_host_mode && (!same_from(&from, &g_peer) || st->echo != g_session)) continue;
         int slot = -1;   // 远端玩家编号：0 = 房主，1..7 = 访客
         if (g_host_mode) {
             if (st->origin == 0) continue;   // 自己的包
@@ -1280,7 +1293,7 @@ static void recv_state(void) {
                 LOG("coop：host 已确认（your_id=%d，会话值不打印）", g_my_id);
             }
             slot = 0;
-        } else if (g_have_host && st->origin < S2A_COOP_ROSTER_MAX && st->echo == g_session) {
+        } else if (g_have_host && st->origin < S2A_COOP_ROSTER_MAX) {
             // 其他访客：只认房主中继过来的那份（echo 已改写成本机会话），也不认自己回流的包
             slot = (int)st->origin;
             if (slot == g_my_id) continue;
@@ -1861,7 +1874,7 @@ void s2a_coop_net_stop(void) {
     g_init = 0;
     clear_room_view();
     g_sched_ready = 0;
-    g_cookie = g_session = 0;
+    g_cookie = g_session = g_challenge_ns = 0;
     snprintf(g_name, sizeof g_name, "Raynex");
     g_my_id = g_peer_id = 1;
     g_host_mode = 0;
@@ -1889,6 +1902,9 @@ void s2a_coop_net_frame(const float pos[3], float yaw, float speed,
     uint64_t now = mono_ns();
     if (!g_sched_ready) { s2a_coop_sched_reset(&g_sched, now); g_sched_ready = 1; }
     recv_state();
+    // 挑战到达后、首份房主状态到达前也可能换房主，此时还没有名册槽可供超时回收。
+    if (!g_host_mode && !g_have_host && g_cookie && now > g_challenge_ns &&
+        now - g_challenge_ns > S2A_COOP_HOST_TIMEOUT_NS) g_cookie = 0;
     if (g_host_mode) {
         s2a_coop_host_expire(&g_host_sm, now, S2A_COOP_HOST_TIMEOUT_NS);
         for (int id = 1; id < S2A_COOP_HOST_MAX_PLAYERS; id++) {

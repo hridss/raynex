@@ -107,7 +107,7 @@ typedef enum {
 typedef struct {
     s2a_coop_kind kind;
     s2a_coop_state state;   // kind == S2A_COOP_KIND_STATE
-    uint64_t cookie;        // kind == S2A_COOP_KIND_CHALLENGE
+    uint64_t cookie, challenge_session;   // CHALLENGE 回显访客本次会话
     s2a_coop_name name;     // kind == S2A_COOP_KIND_NAME
 } s2a_coop_packet;
 

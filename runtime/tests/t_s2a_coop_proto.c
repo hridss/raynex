@@ -193,11 +193,13 @@ int main(void) {
         memset(buf, 0, sizeof buf);
         put32(buf + 0, S2A_COOP_MAGIC_EVENT);
         buf[4] = (uint8_t)S2A_COOP_VERSION;
+        put64(buf + 8, 0x1112131415161718ull);
         put64(buf + 16, 0x4142434445464748ull);
         tag(&key, buf, S2A_COOP_CHALLENGE_SIZE);
         s2a_coop_packet pkt;
         CHECK(s2a_coop_parse(&key, buf, sizeof buf, &pkt) == S2A_COOP_KIND_CHALLENGE, "解析出 challenge");
         CHECK(pkt.cookie == 0x4142434445464748ull, "challenge cookie");
+        CHECK(pkt.challenge_session == 0x1112131415161718ull, "challenge 回显访客会话");
 
         uint8_t shortpkt[S2A_COOP_CHALLENGE_SIZE - 1 + S2A_COOP_TAG_SIZE];
         memset(shortpkt, 0, sizeof shortpkt);
