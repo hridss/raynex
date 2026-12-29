@@ -435,6 +435,12 @@
       "offset": "0x15e615b",
       "expect": "",
       "op": "data"
+    },
+    {
+      "name": "A_MAPICON_MGR",
+      "offset": "0x1e17ef8",
+      "expect": "",
+      "op": "data-slot"
     }
   ],
   "fixtures": [
@@ -449,11 +455,22 @@
     "avatar",
     "pvp",
     "world",
+    "story",
+    "liveworld",
+    "lwhits",
+    "revive",
+    "respawn",
+    "enemy_hp",
+    "prog",
+    "inv",
+    "rupees",
+    "hostsave",
     "duel"
   ],
   "duel": {
     "enter": "duel=1 (empty peer=host; peer=ip[:port]=guest)",
     "udpPort": 47001,
-    "transport": "RXD1, separate from SW129"
+    "transport": "RXD1, separate from SW129",
+    "remotePort": "47001 regardless of the coop peer port: the co-op address field defaults to :47000 and must not carry the duel port"
   }
 }

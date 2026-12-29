@@ -15,6 +15,7 @@
 #include "s2a_coop_config.h"
 #include "s2a_coop_ping.h"
 #include "s2a_coop_mapview.h"
+#include "visuals.h"
 #include "s2a_coop_roster.h"
 #include "s2a_coop_storyspot.h"
 #include "s2a_coop_leave.h"
@@ -554,6 +555,8 @@ static int actor_name_ok(const char *n) {
     return 0;
 }
 
+#include "cloth.inc"
+
 // 装备句柄槽 1..6：1..3 护甲（头/上身/下身），其余是武器/盾/弓等；按名字分类。
 static int equip_slot_name(uint64_t main, uint64_t pa, int slot, char out[32]) {
     out[0] = 0;
@@ -579,6 +582,10 @@ static int equip_slot_name(uint64_t main, uint64_t pa, int slot, char out[32]) {
         if (in_window(it + 0x1c, 1)) {
             snprintf(out, 32, "%.31s", nm);
             ok = actor_name_ok(out);
+            // 本机只采集原生染色值。队友识别色仅在远端护甲替身上使用。
+            if (ok && slot <= 3 && !strncmp(out, "Armor_", 6) && strncmp(out, "Armor_Default", 13) &&
+                in_window(it, 0x85c) && strlen(out) < S2A_COOP_ARMOR_STAIN)
+                s2a_coop_armor_set_dye(out, (int)ld32(it + 0x858));
         }
     }
     if (getenv("S2A_COOP_EQUIP_LOG"))
@@ -827,11 +834,11 @@ static void read_equipment(uint64_t main, uint64_t pa, s2a_coop_equip *eq) {
     s2a_coop_equip next;
     memset(&next, 0, sizeof next);
     for (int slot = 1; slot <= 6; slot++) {
-        char nm[32];
+        char nm[32] = {0};
         if (!equip_slot_name(main, pa, slot, nm)) continue;
         if (!strncmp(nm, "Armor_", 6)) {
             if (!strncmp(nm, "Armor_Default", 13)) continue;
-            if (slot >= 1 && slot <= 3) snprintf(next.armor[slot - 1], sizeof next.armor[slot - 1], "%s", nm);
+            if (slot >= 1 && slot <= 3) memcpy(next.armor[slot - 1], nm, sizeof nm);
         }
     }
     scan_gear(main, pa, &next);
@@ -1502,6 +1509,13 @@ static void avatar_puppets_tick(uint64_t main) {
             if (p->frames == 6 || p->frames == 120) {
                 g_armor_resync = 1;
                 outfit_apply(main);
+            }
+            if (p->frames >= 6 && (p->frames == 6 || p->frames % 15 == 0)) {
+                int writes = cloth_peer_actor(main, p->actor);
+                if (p->frames == 6 || p->frames % 300 == 0) {
+                    int id = s2a_coop_net_host_mode() ? s2a_coop_net_peer_id() : 0;
+                    LOG("coop cloth: remote=%d slot=%d materials=%d", id, i+1, writes);
+                }
             }
         }
     }
@@ -3626,7 +3640,8 @@ typedef struct {
     char w_name[32], melee_as[32];
     int melee_have_prev;
     float melee_bp[3], melee_tp[3];
-    int spawned, native, remote_seen_now, gone_sent;
+    int spawned, native, gone_sent, matrix_pos;
+    uint64_t dead_ns, retry_ns, born_ns;
     uint64_t remote_seen_ns;
     // B6 生命加成：上次换算用的百分比与基线（raw = 游戏原始生命，base = 换算后的基础）
     uint32_t hp_pct;
@@ -3698,6 +3713,16 @@ static int gdt_get_bool_flag(uint64_t main, const char *name) {
     }
     return 0;
 }
+static void enemy_set_ai_off(uint64_t a, int off);
+static int enemy_attached(const enemy_slot *e) {
+    return proc_alive(e->actor) && ld64(e->actor + PROC_UNIT) == e->unit && ld32(e->actor + PROC_ID) == e->unit_id;
+}
+static void enemy_release_follow(enemy_slot *e) {
+    if (e->following && enemy_attached(e)) enemy_set_ai_off(e->actor, 0);
+    e->following = e->mine = e->matrix_pos = 0;
+    e->body = e->put_ns = 0;
+    e->last_host_as[0] = 0;
+}
 static void w_land_apply_gone(const s2a_coop_gone *g) {
     int flag_ok = g_main_cache ? gdt_set_bool_flag(g_main_cache, g->flag, 1) : 0;
     int matched = 0;
@@ -3707,7 +3732,8 @@ static void w_land_apply_gone(const s2a_coop_gone *g) {
         snprintf(expect, sizeof expect, "MainField_%s_%u", e->name, e->hash);
         if (strcmp(expect, g->flag)) continue;
         matched = 1;
-        if (e->actor && proc_alive(e->actor) && g_main_cache) {
+        if (enemy_attached(e) && g_main_cache) {
+            enemy_release_follow(e);
             fn2_t del = (fn2_t)(uintptr_t)(g_main_cache + A_DELETE_ACTOR);
             del(e->actor, 0);
             LOG("coop GONE 落地：删除本机敌人 %s（旗标 %s）", g->flag, flag_ok ? "已写" : "未写");
@@ -3719,13 +3745,12 @@ static void w_land_apply_gone(const s2a_coop_gone *g) {
     }
     if (!matched) LOG("coop GONE 落地：本机未加载 %s，写世界旗标 %s", g->flag, flag_ok ? "成功" : "失败");
 }
-static int g_enemy_n;
 static uint32_t g_enemy_area;
 static uint64_t g_enemy_scan_ns;
 static uint32_t g_enemy_log_sig;
 static int enemy_slot_by_actor(uint64_t a) {
     for (int i = 0; i < g_enemy_n; i++)
-        if (g_enemies[i].actor == a && g_enemies[i].hash) return i;
+        if (g_enemies[i].actor == a && g_enemies[i].hash && g_enemies[i].unit_id == ld32(a + PROC_ID)) return i;
     return -1;
 }
 static uint32_t enemy_spawn_counter;
@@ -3790,6 +3815,11 @@ static uint32_t enemy_actor_hash(uint64_t main, uint64_t a) {
     uint64_t r = f(mo + 0x28, out, key);
     return (r & 1) ? ld32(out) : 0;
 }
+// SWCE MTXPOS 使用模型足点，不能再按刚体中心减一米。
+#define ENEMY_MTXPOS 128u
+static int enemy_loaded(const enemy_slot *e) {
+    return e->actor && e->base > 0 && !e->dead_ns;
+}
 static float g_enemy_pub_me[3];
 static void enemy_publish(void) {
     s2a_coop_enemy_entry list[S2A_COOP_ENEMY_MAX];
@@ -3805,7 +3835,7 @@ static void enemy_publish(void) {
             float bd = 1e18f;
             for (int i = 0; i < g_enemy_n; i++) {
                 if (used[i] || !g_enemies[i].hash) continue;
-                int loaded = g_enemies[i].actor != 0;
+                int loaded = enemy_loaded(&g_enemies[i]);
                 if (pass == 0 && !loaded) continue;
                 float dx = g_enemies[i].pos[0] - g_enemy_pub_me[0], dy = g_enemies[i].pos[1] - g_enemy_pub_me[1],
                       dz = g_enemies[i].pos[2] - g_enemy_pub_me[2];
@@ -3817,9 +3847,10 @@ static void enemy_publish(void) {
             enemy_slot *es = &g_enemies[best];
             list[n].hash = es->hash;
             list[n].damage = es->own;
-            list[n].flags = es->actor ? S2A_COOP_ENEMY_LOADED : 0;
-            if (es->spawned) list[n].flags |= S2A_COOP_ENEMY_SPAWNED;
-            if (es->mine && es->actor && es->body) {
+            list[n].flags = enemy_loaded(es) ? S2A_COOP_ENEMY_LOADED : 0;
+            if (es->spawned && es->native) list[n].flags |= S2A_COOP_ENEMY_SPAWNED;
+            if (es->mine && enemy_loaded(es) && (es->body || es->matrix_pos)) {
+                if (es->matrix_pos) list[n].flags |= ENEMY_MTXPOS;
                 list[n].flags |= S2A_COOP_ENEMY_POS;
                 memcpy(list[n].pos, es->pos, sizeof list[n].pos);
                 memcpy(list[n].rot, es->rot, sizeof list[n].rot);
@@ -3834,8 +3865,11 @@ static void enemy_publish(void) {
     {
         s2a_coop_spawn_name spn[16];
         int nsp = 0;
-        for (int i = 0; i < g_enemy_n && nsp < 16; i++) {
-            enemy_slot *es = &g_enemies[i];
+        for (int i = 0; i < n; i++) {
+            if (!(list[i].flags & S2A_COOP_ENEMY_SPAWNED)) continue;
+            int k = enemy_find(list[i].hash);
+            if (k < 0) continue;
+            enemy_slot *es = &g_enemies[k];
             if (!es->hash || !es->spawned || !es->native || !es->actor) continue;
             spn[nsp].id = es->hash;
             memset(spn[nsp].name, 0, sizeof spn[nsp].name);
@@ -3973,7 +4007,10 @@ static void enemy_scan_tick(uint64_t main, uint64_t pa, const float me[3]) {
         if (k >= 0) {
             enemy_slot *e = &g_enemies[k];
             if (e->hash != c->hash) memset(e, 0, sizeof *e);
-            if (e->actor != c->actor) {
+            if (e->actor != c->actor || e->unit_id != c->unit_id) {
+                if (e->following) enemy_release_follow(e);
+                e->base = e->mine = e->matrix_pos = 0;
+                e->dead_ns = e->put_ns = 0;
                 e->body = 0;
                 e->following = 0;
                 e->last_host_as[0] = 0;
@@ -3994,45 +4031,14 @@ static void enemy_scan_tick(uint64_t main, uint64_t pa, const float me[3]) {
             e->unit_id = c->unit_id;
             memcpy(e->pos, c->pos, 12);
             e->seen_ns = now;
-            // B6 生命加成：房主设「每多一人加百分之几」，人数取本次会话最多见过的玩家数；只动生命值，保留已受伤害。
-            // 动物不在本表（扫描只收 Enemy_*）；Stal 身体的跟随规则参考里单列，这里未区分，真机核对。
-            {
-                int players = 1 + s2a_coop_net_remote_count();
-                if (players > g_players_max) g_players_max = players;
-                int per = s2a_coop_net_enemy_hp();
-                if (per < 0) per = 0;   // 还没收到房主的设置：保持游戏原始生命
-                uint32_t pct = s2a_coop_enemy_hp_pct(per, g_players_max);
-                if (pct != e->hp_pct && in_window(e->actor + ENEMY_LIFE, 4)) {
-                    int32_t life_now = (int32_t)ld32(e->actor + ENEMY_LIFE);
-                    if (!e->hp_raw && life_now > 0) e->hp_raw = life_now;
-                    int32_t want = s2a_coop_enemy_hp_rescale(e->hp_raw, e->hp_base, life_now,
-                                                             e->hp_pct ? (int)e->hp_pct : 100, (int)pct);
-                    if (want != life_now) {
-                        *(volatile int32_t *)(uintptr_t)(e->actor + ENEMY_LIFE) = want;
-                        LOG("coop 敌人生命：%s hash=%u %d → %d（%u%%，%d 人）", e->name, e->hash, life_now, want, pct,
-                            g_players_max);
-                    }
-                    e->hp_pct = pct;
-                    e->hp_base = want;
-                }
-            }
-            // W2 GONE 发送：放置敌人（非运行时生成）生命 <= 0 时发一次终态旗标 MainField_<name>_<hash>。
-            if (!c->spawned && c->life <= 0 && !e->gone_sent && e->name[0]) {
-                s2a_coop_gone gg;
-                memset(&gg, 0, sizeof gg);
-                snprintf(gg.flag, sizeof gg.flag, "MainField_%s_%u", e->name, e->hash);
-                uint8_t gb[S2A_COOP_GONE_SIZE];
-                if (s2a_coop_gone_ok(&gg) && s2a_coop_gone_encode(&gg, gb) == 1 &&
-                    s2a_coop_net_send_event(S2A_COOP_EV_GONE, gb, sizeof gb)) {
-                    e->gone_sent = 1;
-                    LOG("coop GONE 发送：%s", gg.flag);
-                }
-            }
         }
     }
     for (int i = 0; i < g_enemy_n; i++) {
         enemy_slot *e = &g_enemies[i];
-        if (e->actor && e->seen_ns != now) e->actor = 0, e->unit = 0, e->unit_id = 0;
+        if (!e->actor || e->seen_ns == now) continue;
+        if (e->spawned && !e->native && enemy_attached(e)) continue;
+        enemy_release_follow(e);
+        e->actor = 0, e->unit = 0, e->unit_id = 0;
     }
     (void)seen_enemies;
     {
@@ -4053,33 +4059,76 @@ static void enemy_scan_tick(uint64_t main, uint64_t pa, const float me[3]) {
                 g_enemies[bi].hash, g_enemies[bi].pos[0], g_enemies[bi].pos[1], g_enemies[bi].pos[2], sqrtf(bd));
         }
     }
-    enemy_publish();
+}
+
+// 只在实际掉到零血时通告。扫描到的未初始化对象和可重组的骷髅身体都不能写成永久击杀。
+static void enemy_died(enemy_slot *e, uint64_t now) {
+    enemy_release_follow(e);
+    if (strstr(e->name, "_Bone") && !strstr(e->name, "_Head")) return;
+    if (!e->dead_ns) e->dead_ns = now;
+    if (e->spawned || e->gone_sent || !e->name[0] || strstr(e->name, "_Bone")) return;
+    s2a_coop_gone gg;
+    memset(&gg, 0, sizeof gg);
+    snprintf(gg.flag, sizeof gg.flag, "MainField_%s_%u", e->name, e->hash);
+    uint8_t gb[S2A_COOP_GONE_SIZE];
+    if (s2a_coop_gone_ok(&gg) && s2a_coop_gone_encode(&gg, gb) == 1 &&
+        s2a_coop_net_send_event(S2A_COOP_EV_GONE, gb, sizeof gb)) {
+        e->gone_sent = 1;
+        LOG("coop GONE 发送：%s", gg.flag);
+    }
+}
+
+// 游戏先建立生命为 1 的对象，稍后才设置实际生命和物理体。此时加成会把占位值当作满血。
+static int enemy_prepare_life(enemy_slot *e, uint64_t main, int life, uint32_t pct) {
+    if (life <= 0) return life;
+    if (!e->base && !e->spawned && life == 1 && !enemy_body_find(main, e->actor)) return 0;
+    if (pct == e->hp_pct || strstr(e->name, "_Bone") || (life == 1 && !e->hp_raw)) return life;
+    if (!e->hp_raw) e->hp_raw = life;
+    int want = s2a_coop_enemy_hp_rescale(e->hp_raw, e->hp_base, life, e->hp_pct ? (int)e->hp_pct : 100, (int)pct);
+    e->hp_base = s2a_coop_enemy_hp_rescale(e->hp_raw, 0, e->hp_raw, 100, (int)pct);
+    e->hp_pct = pct;
+    if (want != life) {
+        *(volatile int32_t *)(uintptr_t)(e->actor + ENEMY_LIFE) = want;
+        LOG("coop 敌人生命：%s hash=%u %d → %d（%u%%，%d 人）", e->name, e->hash, life, want, pct, g_players_max);
+        if (e->base) e->base = e->hp_base, e->last = want;
+    }
+    return want;
 }
 static void enemy_life_tick(uint64_t main, uint64_t pa, const float me[3]) {
     (void)pa;
     uint64_t now = coop_mono_ns();
-    int changed = 0;
+    int players = 1 + s2a_coop_net_remote_count();
+    if (players > g_players_max) g_players_max = players;
+    uint32_t pct = s2a_coop_enemy_hp_pct(s2a_coop_net_enemy_hp(), g_players_max);
     for (int i = 0; i < g_enemy_n; i++) {
         enemy_slot *e = &g_enemies[i];
         if (!e->actor) continue;
         uint64_t a = e->actor;
-        if (!proc_alive(a) || ld64(a + PROC_UNIT) != e->unit || ld32(a + PROC_ID) != e->unit_id) {
+        if (!enemy_attached(e)) {
             e->actor = 0;
+            e->retry_ns = now + 2000000000ull;
             continue;
         }
         if (!in_window(a + ENEMY_LIFE, 4)) continue;
         int32_t life = (int32_t)ld32(a + ENEMY_LIFE);
-        {
+        if (life < 0 || life > 100000 || (e->dead_ns && life > 0)) continue;
+        if (life > 0) {
+            life = enemy_prepare_life(e, main, life, pct);
+            if (!life) continue;
+        }
+        if (life > 0) {
             uint32_t rfl = 0;
             int fage = 99;
             int flags_ok = s2a_coop_net_remote_enemy_flags(e->hash, &rfl, &fage);
             int heard = flags_ok && fage >= 0 && fage < 1000;
-            int host_runs = heard && (rfl & S2A_COOP_ENEMY_LOADED) && !(rfl & S2A_COOP_ENEMY_GUEST_RUNS);
+            // 动态怪由生成端运行。固定怪两端都有时房主优先，否则双方会互等位置。
+            int follow = e->spawned ? !e->native : !s2a_coop_net_host_mode() && heard &&
+                (rfl & S2A_COOP_ENEMY_LOADED) && !(rfl & S2A_COOP_ENEMY_GUEST_RUNS);
             float rpos[3], rrot[4];
             char ras[32];
             int page = 99;
             int pos_ok = s2a_coop_net_remote_enemy_pos(e->hash, rpos, rrot, &page, ras, sizeof ras);
-            if (!host_runs) {
+            if (!follow) {
                 if (!e->mine) {
                     e->mine = 1;
                     LOG("coop 敌人：%s hash=%u 由本机运行（AI 开，发送位置；heard=%d flags=%#x）", e->name, e->hash,
@@ -4093,6 +4142,7 @@ static void enemy_life_tick(uint64_t main, uint64_t pa, const float me[3]) {
                     enemy_set_ai_off(a, 0);
                 uint64_t b = enemy_body_find(main, a);
                 e->body = b;
+                e->matrix_pos = 0;
                 if (b) {
                     const float *bp = (const float *)(uintptr_t)(b + 0x1a0);
                     const float *bq = (const float *)(uintptr_t)(b + 0x1d0);
@@ -4103,13 +4153,19 @@ static void enemy_life_tick(uint64_t main, uint64_t pa, const float me[3]) {
                     snprintf(e->pub_as, sizeof e->pub_as, "%s", as0);
                 } else {
                     e->pub_as[0] = 0;
+                    if (e->spawned && (!strncmp(e->name, "Enemy_Keese", 11) || strstr(e->name, "_Bone"))) {
+                        const float *m = (const float *)(uintptr_t)(a + ACTOR_MTX);
+                        e->pos[0] = m[3], e->pos[1] = m[7], e->pos[2] = m[11];
+                        mtx_quat(m, e->rot);
+                        e->matrix_pos = 1;
+                    }
                 }
             } else {
                 if (e->mine) {
                     e->mine = 0;
                     LOG("coop 敌人：%s hash=%u 房主运行（本机跟随）", e->name, e->hash);
                 }
-                int fresh = pos_ok && page >= 0 && page < 1000 && life > 0;
+                int fresh = heard && (rfl & S2A_COOP_ENEMY_LOADED) && pos_ok && page >= 0 && page < 1000;
                 if (fresh) {
                     if (!e->following) {
                         uint64_t b = enemy_body_find(main, a);
@@ -4196,13 +4252,18 @@ static void enemy_life_tick(uint64_t main, uint64_t pa, const float me[3]) {
                 LOG("coop 敌人：%s hash=%u 本机命中 life %d→%d（本机伤害累计 %u）", e->name, e->hash, e->last, life, e->own);
                 e->last = life;
                 e->knock_ns = now;
-                changed = 1;
                 if (life <= 0) LOG("coop 敌人：%s hash=%u 本机击杀（本机伤害累计 %u）", e->name, e->hash, e->own);
             }
         } else if (e->last == 0 && life > 0) {
             e->last = life;
         }
+        if (life <= 0) {
+            enemy_died(e, now);
+            continue;
+        }
         uint32_t rem = 0;
+        // 新副本先由游戏初始化，不能把生成第一帧的临时生命当作结算基线。
+        if (e->born_ns && now - e->born_ns < 1500000000ull) continue;
         if (s2a_coop_net_remote_enemy_damage(e->hash, &rem)) e->remote_known = 1;
         int target = 0;
         if (s2a_coop_enemy_share_target(e->base, e->own, e->own_base, rem, e->remote_base, &target) && target != life &&
@@ -4211,12 +4272,11 @@ static void enemy_life_tick(uint64_t main, uint64_t pa, const float me[3]) {
             LOG("coop 敌人：%s hash=%u 写入共享生命 %d→%d（本机伤害 %u，对端伤害 %u）", e->name, e->hash, life, target,
                 e->own, rem);
             e->last = target;
+            if (!target) enemy_died(e, now);
             e->wrote_ns = now;
             e->knock_ns = now;
-            changed = 1;
         }
     }
-    (void)changed;
     {
         static uint64_t diag_ns;
         if (now - diag_ns > 2000000000ull) {
@@ -4396,9 +4456,35 @@ static void enemy_spawn_copy_tick(uint64_t main, uint64_t pa) {
     int age = -1;
     int have = s2a_coop_net_remote_enemies(&pkt, &age);
     int my_id = s2a_coop_net_my_id();
-    for (int i = 0; i < g_enemy_n; i++)
-        if (g_enemies[i].spawned && !g_enemies[i].native) g_enemies[i].remote_seen_now = 0;
     uint64_t now = coop_mono_ns();
+    // 合并缓存里同一个 id 可以一直存在。看该条目的 LOADED 和年龄，其他敌人的新包不能续命。
+    for (int i = 0; i < g_enemy_n; i++) {
+        enemy_slot *e = &g_enemies[i];
+        if (!e->spawned || e->native || !e->hash) continue;
+        uint32_t flags = 0;
+        int ms = -1;
+        int reported = s2a_coop_net_remote_enemy_flags(e->hash, &flags, &ms) && ms >= 0;
+        if (e->dead_ns && e->actor && now - e->dead_ns < 3000000000ull) continue;
+        if (reported && ms < 3000 && (flags & S2A_COOP_ENEMY_LOADED)) {
+            uint64_t elapsed = (uint64_t)ms * 1000000;
+            e->remote_seen_ns = now > elapsed ? now - elapsed : 0;
+            if (!e->dead_ns || !e->actor) continue;
+        }
+        if (!reported && now - e->remote_seen_ns < 3000000000ull) continue;
+        if (e->actor && enemy_attached(e)) {
+            enemy_release_follow(e);
+            if (now < e->retry_ns) continue;
+            typedef uint64_t (*delete_fn)(uint64_t, uint64_t);
+            if (!(((delete_fn)(uintptr_t)(main + A_DELETE_ACTOR))(e->actor, 0) & 1)) {
+                e->retry_ns = now + 500000000ull;
+                continue;
+            }
+            LOG("coop 敌人：回收副本 %s id=%#x flags=%#x age=%d", e->name, e->hash, flags, ms);
+        }
+        e->actor = 0;
+        if (reported && ms < 3000 && (flags & S2A_COOP_ENEMY_LOADED)) continue;
+        memset(e, 0, sizeof *e);
+    }
     if (have && age >= 0 && age < 1500) {
         for (int i = 0; i < pkt.count && i < S2A_COOP_ENEMY_MAX; i++) {
             const s2a_coop_enemy_entry *r = &pkt.e[i];
@@ -4407,15 +4493,23 @@ static void enemy_spawn_copy_tick(uint64_t main, uint64_t pa) {
             if (origin == my_id) continue;
             int k = enemy_find(r->hash);
             if (k >= 0) {
-                g_enemies[k].remote_seen_now = 1;
-                g_enemies[k].remote_seen_ns = now;
-                continue;
+                enemy_slot *old = &g_enemies[k];
+                if (!old->spawned || old->native || old->actor || old->dead_ns || now < old->retry_ns) continue;
             }
-            if (!(r->flags & S2A_COOP_ENEMY_LOADED) || !(r->flags & S2A_COOP_ENEMY_POS)) continue;
+            uint32_t flags;
+            int ms;
+            if (!s2a_coop_net_remote_enemy_flags(r->hash, &flags, &ms) || ms < 0 || ms >= 1000 ||
+                !(flags & S2A_COOP_ENEMY_LOADED) || !(flags & S2A_COOP_ENEMY_POS)) continue;
+            float dx = r->pos[0] - g_enemy_pub_me[0], dy = r->pos[1] - g_enemy_pub_me[1], dz = r->pos[2] - g_enemy_pub_me[2];
+            if (!(dx*dx + dy*dy + dz*dz < 100.0f*100.0f)) continue;
+            if (k < 0) {
+                for (k = 0; k < g_enemy_n && g_enemies[k].hash; k++) {}
+                if (k >= ENEMY_TABLE) continue;
+            }
             char nmbuf[S2A_COOP_ENEMY_SPAWN_NAME_LEN] = "";
             if (!s2a_coop_net_remote_spawn_name(r->hash, nmbuf, sizeof nmbuf) || strncmp(nmbuf, "Enemy_", 6)) continue;
             const char *name = nmbuf;
-            float at[3] = {r->pos[0], r->pos[1] - ((r->flags & 0x80u) ? 0.0f : 1.0f), r->pos[2]};   // MTXPOS 时是足点
+            float at[3] = {r->pos[0], r->pos[1] - ((r->flags & ENEMY_MTXPOS) ? 0.0f : 1.0f), r->pos[2]};   // MTXPOS 时是足点
             uint64_t a = create_actor_now(main, name, at);
             if (!av_pup_alive(a)) {
                 static unsigned fail_said;
@@ -4423,13 +4517,11 @@ static void enemy_spawn_copy_tick(uint64_t main, uint64_t pa) {
                     LOG("coop 敌人：运行时副本 %s id=%#x 创建失败", name, r->hash);
                 continue;
             }
-            if (g_enemy_n >= ENEMY_TABLE) {
-                fn2_t del = (fn2_t)(uintptr_t)(main + A_DELETE_ACTOR);
-                del(a, 0);
-                continue;
-            }
-            enemy_slot *e = &g_enemies[g_enemy_n++];
+            if (k == g_enemy_n) g_enemy_n++;
+            enemy_slot *e = &g_enemies[k];
+            uint32_t own = e->own;
             memset(e, 0, sizeof *e);
+            e->own = own;
             e->hash = r->hash;
             e->spawned = 1;
             e->native = 0;
@@ -4440,24 +4532,10 @@ static void enemy_spawn_copy_tick(uint64_t main, uint64_t pa) {
             e->unit_id = ld32(a + PROC_ID);
             memcpy(e->pos, at, 12);
             memcpy(e->rot, r->rot, 16);
-            e->seen_ns = now;
-            e->remote_seen_now = 1;
+            e->seen_ns = e->born_ns = now;
             e->remote_seen_ns = now;
             LOG("coop 敌人：创建运行时敌人副本 %s id=%#x at (%.1f,%.1f,%.1f)", name, r->hash, at[0], at[1], at[2]);
         }
-    }
-    for (int i = 0; i < g_enemy_n; i++) {
-        enemy_slot *e = &g_enemies[i];
-        if (!e->spawned || e->native || !e->hash) continue;
-        if (e->remote_seen_now) continue;
-        if (!e->remote_seen_ns) e->remote_seen_ns = now;
-        if (now - e->remote_seen_ns < 3000000000ull) continue;
-        if (e->actor && av_pup_alive(e->actor)) {
-            fn2_t del = (fn2_t)(uintptr_t)(main + A_DELETE_ACTOR);
-            del(e->actor, 0);
-        }
-        LOG("coop 敌人：运行时副本 %s id=%#x 移除（对端不再报告）", e->name, e->hash);
-        memset(e, 0, sizeof *e);
     }
 }
 
@@ -4902,7 +4980,7 @@ static uint64_t find_actor_hash(uint64_t main, uint64_t pa, uint32_t hash) {
 static void chest_shut_apply(uint64_t main, uint64_t pa, const float me[3]);
 
 // E2 染色探针（S2A_COOP_ARMOR_DYE_PROBE=1）：把本机三件护甲的名字与第 30 字节（染色 + 1）落日志，
-// 并按协议规则解出染色值。染色取自游戏护甲对象的哪个字段还没有核对过，所以这里只读已发的槽位、不猜偏移。
+// 这里只读上报的原色。联机临时色单独写入模型，不改变染色字段。
 static void dye_probe_tick(void) {
     static int on = -1;
     if (on < 0) on = getenv("S2A_COOP_ARMOR_DYE_PROBE") != NULL;
@@ -4920,6 +4998,8 @@ static void dye_probe_tick(void) {
     }
     (void)said;
 }
+
+#include "minimap.inc"
 
 // E1 地图探针（S2A_COOP_MAP_PROBE=1）：地图类型/名字每次变化记一行，供人工把「开图 / 关图」与读数对上。
 // 同时给了 S2A_COOP_MAP_MTX（12 个浮点、真机量出的世界→地图面板变换）时，把每个远端位置投影到面板坐标，
@@ -5036,7 +5116,10 @@ static void guest_frame(uint64_t *p) {
     }
     g_main_cache = c->main;
     uint64_t pi = *(volatile uint64_t *)(uintptr_t)(c->main + BOTW_PINFO_OFF);
-    if (!pi || pi < g_wb || pi + BOTW_POS_OFF + 12 > g_wb + g_ws) return;
+    if (!in_window(pi, BOTW_POS_OFF + 12)) {
+        minimap_tick(c->main, NULL, 0, 0);
+        return;
+    }
     float pos[3];
     memcpy(pos, (const void *)(uintptr_t)(pi + BOTW_POS_OFF), sizeof pos);
     if (++g_frames == 1 || g_frames % 60 == 0)
@@ -5166,6 +5249,8 @@ static void guest_frame(uint64_t *p) {
         static int cam_log;
         float eye[3], target[3];
         int have = cam_read(pi, eye, target, NULL);
+        float rotation = have ? 180 - atan2f(target[0]-eye[0], target[2]-eye[2])*57.2957795f : 0;
+        minimap_tick(c->main, pos, yaw, rotation);
         if (have && getenv("S2A_COOP_AIM")) {
             float rem[3], ryaw = 0;
             if (s2a_coop_net_remote(rem, &ryaw)) cam_aim(pi, rem[0], rem[2]);
@@ -6713,14 +6798,15 @@ static void botw_duel_open(const s2a_coop_config *cfg) {
     int port = 0;   // 房主尚无对端，只绑定本地决斗端口
     int role = S2A_DUEL_ENTRY_HOST;
     if (cfg->peer[0]) {
-        port = S2A_DUEL_UDP_PORT;
+        // 合作地址框缺省带着 :47000（SW129 端口）。决斗固定走 47001：把合作端口原样当决斗端口时，RXD1 帧会发到
+        // SW129 房间，对端决斗 socket 一个字节都收不到。只有地址本身合法就够，端口不再取自合作字段。
+        port = (int)S2A_DUEL_UDP_PORT;
         char host[64] = "";
         const char *colon = strchr(cfg->peer, ':');
         size_t n = colon ? (size_t)(colon - cfg->peer) : strlen(cfg->peer);
         if (n >= sizeof host) return;
         memcpy(host, cfg->peer, n);
         host[n] = 0;
-        if (colon && atoi(colon + 1) > 0 && atoi(colon + 1) < 65536) port = atoi(colon + 1);
         if (inet_pton(AF_INET, host, &ip) != 1) return;
         role = S2A_DUEL_ENTRY_GUEST;
     }
@@ -6844,6 +6930,8 @@ static const botw_site g_botw_sites[] = {
     {"A_EVT_CALL", A_EVT_CALL, 0, 1, NULL},
     {"A_EVT_PARAM_STR", A_EVT_PARAM_STR, 0, 1, NULL},
     {"A_EVT_PARAM_BOOL", A_EVT_PARAM_BOOL, 0, 1, NULL},
+    // 小地图（E1）：先借图章面板定位，再找玩家旋转 pane。管理器未创建时指针为 0，安装时只核数据槽 8 字节可读
+    {"A_MAPICON_MGR", A_MAPICON_MGR, 0, 2, NULL},
 };
 
 // 站点结构核对（06 B1「站点的下落」）：actor / 玩家信息这类内部偏移没有独立首字，不能按指令字核。
@@ -7036,6 +7124,8 @@ static int botw_install(const s2a_mod_mem *mem, char *why, size_t cap) {
     g_ctx.main = main;
     g_ctx.back = vfr + 4;
     g_p2_mem = tramp + page;
+    g_p2_spawn_ns = g_avatar_drops_ns = 0;
+    g_avatar_drops = g_avatar_paused = 0;
     g_tramp_live = 0;
     // 注册目标游戏的动画表情表 / 武器名表 / 掉落名前缀（通用层不含这些专用名）
     s2a_coop_face_set_table(BOTW_FACE_AS, (int)(sizeof BOTW_FACE_AS / sizeof BOTW_FACE_AS[0]));
@@ -7059,10 +7149,15 @@ static void botw_uninstall(void) {
         s2a_coop_duel_entry_close(&g_duel);
         g_duel_on = 0;
     }
+    // 先停帧回调（g_ctx.main = 0）再清界面：之后不会再有到端发布，残留的队友箭头也不会跟着游戏窗口留着。
+    g_ctx.main = 0;
+    coop_hud hud;
+    memset(&hud, 0, sizeof hud);
+    coop_hud_publish(&hud);
     drop_reset();
     g_players_max = 1;
     g_botw_installed = 0;
-    g_ctx.main = 0;   // 跳板再被调用也立即返回（页面保持映射，等补丁撤销）
+    // 跳板再被调用也立即返回（页面保持映射，等补丁撤销）：g_ctx.main 已在上面清掉
     s2a_coop_net_stop();
 }
 

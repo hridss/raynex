@@ -1,9 +1,34 @@
 // SPDX-License-Identifier: Apache-2.0
 // 直接执行适配层的参数组装，不绑定玩家使用的真实端口。
+#include <stdint.h>
+#include "../sites.h"
+// 本机装备采集测试用 main=0 和两个模拟句柄函数，不调用游戏代码。
+static uint64_t fixture_equip_get(uint64_t slot, uint64_t buf);
+static void fixture_equip_release(uint64_t buf);
+#undef A_EQUIP_GET
+#undef A_HANDLE_RELEASE
+#define A_EQUIP_GET ((uintptr_t)fixture_equip_get)
+#define A_HANDLE_RELEASE ((uintptr_t)fixture_equip_release)
+static uint64_t fixture_enemy_delete(uint64_t actor, uint64_t reason);
+#undef A_DELETE_ACTOR
+#define A_DELETE_ACTOR ((uintptr_t)fixture_enemy_delete)
+#define s2a_coop_net_remote_enemies fixture_enemies
+#define s2a_coop_net_remote_enemy_flags fixture_enemy_flags
+#define s2a_coop_net_remote_enemy_damage fixture_enemy_damage
+#define s2a_coop_net_remote_enemy_pos fixture_enemy_pos
+#define s2a_coop_net_set_enemies fixture_enemy_publish
+#define s2a_coop_net_host_mode fixture_host
+#define s2a_coop_net_enemy_hp fixture_enemy_hp
+#define s2a_coop_net_remote_count fixture_remote_count
 #define s2a_coop_duel_entry_open capture_open
 #define s2a_coop_net_send_event capture_event
 #define s2a_coop_net_host_revive_hi capture_rules
+#define s2a_coop_net_roster fixture_roster
+#define s2a_coop_net_my_id fixture_self
+#define s2a_coop_net_remote_of fixture_remote
 #include "../adapter.c"
+#include "visuals_fixture.inc"
+#include "enemy_fixture.inc"
 #undef s2a_coop_net_send_event
 #undef s2a_coop_net_host_revive_hi
 #undef s2a_coop_duel_entry_open
@@ -125,15 +150,46 @@ static void test_drop(void) {
     free(mem);
 }
 
+static void test_avatar_recreate(void) {
+    // 与游戏帧顺序一致，先记上一帧替身被回收，再判断本帧能否创建。
+    const uint64_t ms = 1000000ull;
+    int created = 0;
+    for (int frame = 1; frame <= 300; ++frame) {
+        uint64_t now = frame * 16 * ms;
+        if (g_p2_spawn_ns) avatar_recreate_drop(now);
+        if (avatar_recreate_allowed(now)) {
+            g_p2_spawn_ns = now;
+            ++created;
+        }
+    }
+    assert(created == 6 && !avatar_recreate_allowed(7120 * ms - 1));
+    assert(avatar_recreate_allowed(7120 * ms) && !g_avatar_drops);
+    g_p2_spawn_ns = 7120 * ms;
+    avatar_recreate_drop(8120 * ms);
+    assert(avatar_recreate_allowed(8120 * ms) && !g_avatar_drops);
+    puts("ok   替身连续回收 300 帧建 6 次，存活一秒后正常重建");
+}
+
 int main(void) {
     setenv("S2A_COOP_CONFIG", "/dev/null", 1);
     test_drop();
-    s2a_coop_config cfg = {.duel = 1};
+    test_visuals();
+    test_avatar_recreate();
+    test_enemies();
+    s2a_coop_config cfg;
+    memset(&cfg, 0, sizeof cfg);
+    cfg.duel = 1;
     botw_duel_open(&cfg);
-    strcpy(cfg.peer, "127.0.0.1");
-    botw_duel_open(&cfg);
-    if (calls != 2 || failures) return 1;
+    static const char *const peers[] = {"127.0.0.1", "127.0.0.1:47000", "127.0.0.1:47001"};
+    // 启动设置地址框缺省带 :47000；决斗必须仍连 47001（RXD1），否则帧会发进 SW129 房间，对端决斗 socket 收不到。
+    for (unsigned i = 0; i < sizeof peers / sizeof peers[0]; i++) {
+        memset(&cfg, 0, sizeof cfg);
+        cfg.duel = 1;
+        snprintf(cfg.peer, sizeof cfg.peer, "%s", peers[i]);
+        botw_duel_open(&cfg);
+    }
+    if (calls != 4 || failures) return 1;
     puts("ok   丢弃与拾取、同名物品消耗、菜单与过场保护、共享剧情开关和事件顺序");
-    puts("ok   决斗房主等待访客，访客等待房主分配编号");
+    puts("ok   决斗房主等待访客，访客等待房主分配编号，合作地址带任何端口都连决斗 47001");
     return 0;
 }
