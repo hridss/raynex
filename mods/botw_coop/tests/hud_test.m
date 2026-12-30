@@ -2,6 +2,48 @@
 #include "../hud.m"
 #include <assert.h>
 
+// 模拟直连宿主的两个只读接口，测试中切换补丁画幅和上屏源图。
+static double patch_aspect;
+static int source_width = 1280;
+double s2a_cpatch_present_aspect(void) { return patch_aspect; }
+void s2a_direct_out_size(int *w, int *h) { *w = source_width; *h = 720; }
+
+static void check_picture(int w, int h, int backing, CGSize drawable, double aspect,
+                          coop_hud hud, int x, int row, int wrong_x, int wrong_row) {
+    patch_aspect = aspect;
+    NSRect bounds = NSMakeRect(0, 0, (CGFloat)w/backing, (CGFloat)h/backing);
+    NSView *surface = [[NSView alloc] initWithFrame:bounds];
+    CAMetalLayer *layer = [CAMetalLayer layer];
+    surface.layer = layer;
+    surface.wantsLayer = YES;
+    layer.drawableSize = drawable;
+    if (drawable.width != w || drawable.height != h) layer.contentsGravity = kCAGravityResizeAspect;
+    RaynexCoopMapView *view = [[RaynexCoopMapView alloc] initWithFrame:bounds];
+    [surface addSubview:view];
+    view->hud = hud;
+
+    uint8_t *pixels = calloc((size_t)w*h, 4);
+    assert(pixels);
+    CGColorSpaceRef rgb = CGColorSpaceCreateDeviceRGB();
+    CGContextRef ctx = CGBitmapContextCreate(pixels, w, h, 8, w*4, rgb,
+                                              kCGImageAlphaPremultipliedLast | kCGBitmapByteOrder32Big);
+    assert(ctx);
+    CGContextScaleCTM(ctx, backing, backing);
+    [NSGraphicsContext saveGraphicsState];
+    NSGraphicsContext.currentContext = [NSGraphicsContext graphicsContextWithCGContext:ctx flipped:NO];
+    [view drawRect:bounds];
+    [NSGraphicsContext restoreGraphicsState];
+    const uint8_t *p = pixels + 4*(row*w + x);
+    printf("HUD %dx%d @%dx drawable=%.0fx%.0f src=%dx720 aspect=%.3f expected=(%d,%d) blue=%d other=(%d,%d) alpha=%d\n",
+           w, h, backing, drawable.width, drawable.height, source_width, aspect, x, row, p[2],
+           wrong_x, wrong_row, pixels[4*(wrong_row*w+wrong_x)+3]);
+    assert(p[2] > 200 && p[0] < 60);
+    assert(pixels[4*(wrong_row*w+wrong_x)+3] == 0);
+    CGContextRelease(ctx);
+    CGColorSpaceRelease(rgb);
+    free(pixels);
+}
+
 int main(void) {
     // 主线程尚未取帧时连续发布，最后一帧必须完整保留，退出时的空帧也一样。
     dispatch_apply(5000, dispatch_get_global_queue(0, 0), ^(size_t i) {
@@ -53,39 +95,51 @@ int main(void) {
             printf("HUD width=%d near=%d height=%d\n", w, near, height);
             assert(near ? height >= 7 && height <= 9 : height >= 10 && height <= 12);
         }
-        // 大地图随视图平移。宿主的 1280×720 布局铺满实际画布，两轴分别缩放；
+        // 大地图随视图平移。1280×720 布局铺满出图视口，两轴分别缩放；
         // 非 16:9 时仍用 MIN(w/1280, h/720) 会把队友箭头绘制在错误的地图位置。
         CGContextClearRect(ctx, CGRectMake(0, 0, w, 720));
         coop_hud map = {.scale=1, .count=1, .full_map=1, .arrows={{.x=-200, .y=35}}};
+        CGContextSaveGState(ctx);
         draw_arrows(ctx, CGSizeMake(w,720), map);
-        int map_x = w/2 - 200*w/1280;
+        CGContextRestoreGState(ctx);
+        int map_x = w == 1280 ? 440 : 550;
         const uint8_t *mid = pixels + 4*((360-35)*w + map_x);
         assert(mid[2] > 200 && mid[0] < 60 && center[3] == 0);
         assert(mid[3 - 9*w*4] > 200 && mid[3 - 12*w*4] == 0);
-        if (w != 1280) assert(pixels[4*((360-35)*w + w/2-200) + 3] == 0);
+        if (w == 1600) {
+            assert(pixels[4*(325*w + 600) + 3] == 0);
+            // 朝右后尖端应在中心以右 12.5 像素处。仅移动中心、仍等比绘形会漏掉 +11。
+            CGContextClearRect(ctx, CGRectMake(0, 0, w, 720));
+            map.arrows[0].angle = -M_PI_2;
+            draw_arrows(ctx, CGSizeMake(w,720), map);
+            assert(mid[3 + 11*4] > 128 && mid[3 + 14*4] == 0);
+        }
         CGContextRelease(ctx);
         CGColorSpaceRelease(rgb);
         free(pixels);
     }
-    // 反之，比 16:9 更窄的画布也按实际高度缩放纵向坐标，不能沿用宽度算出的等比系数。
-    {
-        enum { W = 1600, H = 960 };
-        uint8_t *pixels = calloc((size_t)W*H, 4);
-        CGColorSpaceRef rgb = CGColorSpaceCreateDeviceRGB();
-        CGContextRef ctx = CGBitmapContextCreate(pixels, W, H, 8, W*4, rgb,
-                                                  kCGImageAlphaPremultipliedLast | kCGBitmapByteOrder32Big);
-        assert(ctx);
+    @autoreleasepool {
         coop_hud map = {.scale=1, .count=1, .full_map=1, .arrows={{.x=-200, .y=300}}};
-        CGContextSaveGState(ctx);
-        draw_arrows(ctx, CGSizeMake(W,H), map);
-        CGContextRestoreGState(ctx);
-        int x = W/2 - 200*W/1280, row = H/2 - 300*H/720;
-        const uint8_t *mid = pixels + 4*(row*W + x);
-        assert(mid[2] > 200 && mid[0] < 60);
-        assert(pixels[4*((H/2 - 300*5/4)*W + x) + 3] == 0);
-        CGContextRelease(ctx);
-        CGColorSpaceRelease(rgb);
-        free(pixels);
+        // 同一面板点。16:9 源左右各留 160 或上下各留 30，画幅匹配时铺满，2:1 则左右各留 80。
+        check_picture(1600,720, 1, CGSizeMake(1600,720), 0, map, 600,60, 550,60);
+        check_picture(1600,720, 1, CGSizeMake(1600,720), 1600./720, map, 550,60, 600,60);
+        check_picture(1600,720, 1, CGSizeMake(1600,720), 2, map, 575,60, 550,60);
+        check_picture(1600,960, 1, CGSizeMake(1600,960), 0, map, 550,105, 550,80);
+        check_picture(1600,960, 1, CGSizeMake(1600,960), 1600./960, map, 550,80, 550,105);
+        // 固定 1280×720 输出由图层等比居中。Retina 的点到像素转换只做一次。
+        check_picture(1600,720, 1, CGSizeMake(1280,720), 0, map, 600,60, 550,60);
+        check_picture(2560,1440, 2, CGSizeMake(2560,1440), 0, map, 880,120, 1080,420);
+        check_picture(2560,1372, 2, CGSizeMake(2560,1372), 2560./1372, map, 880,114, 899,114);
+        // 中心仍在图内，箭头右半部分不能盖到黑边。
+        map.arrows[0] = (coop_arrow){.x=638, .angle=-M_PI_2};
+        check_picture(1600,720, 1, CGSizeMake(1600,720), 0, map, 1438,360, 1442,360);
+        // 源图本身已加宽时，未开画幅补丁也能铺满。
+        source_width = 1600;
+        map.arrows[0] = (coop_arrow){.x=-200, .y=300};
+        check_picture(1600,720, 1, CGSizeMake(1600,720), 0, map, 550,60, 600,60);
+        // 窄画布小地图仍等比，纵向偏移为 240 × 1.25。
+        coop_hud mini = {.cx=510, .cy=-240, .scale=1, .count=1};
+        check_picture(1600,960, 1, CGSizeMake(1600,960), 0, mini, 1437,780, 1437,800);
     }
-    puts("ok   HUD 蓝色队友箭头、常规与近距尺寸、透明背景、宽屏居中");
+    puts("ok   HUD 蓝色队友箭头、常规与近距尺寸、透明背景、大地图铺满与留边、Retina");
 }
