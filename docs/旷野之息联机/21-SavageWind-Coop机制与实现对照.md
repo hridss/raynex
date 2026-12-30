@@ -1,6 +1,6 @@
 # 21　SavageWind-Coop 机制与 Raynex 实现对照
 
-**基准**　2026-12-29，SavageWind-Coop `7f05b79`，`Co-op/VERSION` 为 0.7.7，`runtime/coop_net.c` 为协议 129。Raynex 基线 `1d191b340`，游戏版本为 Switch 1.9.0。本文记录代码行为和对齐条件。设备验收另见《联机完成情况》。
+**基准**　2026-12-29 对照 SavageWind-Coop `7f05b79`，`Co-op/VERSION` 为 0.7.7，`runtime/coop_net.c` 为协议 129。Raynex 基线 `9c7ce77fd`，游戏版本为 Switch 1.9.0。2026-12-30 更新[第 5.1 节](#coop-map)的 Mac 大地图视口换算。验证范围见《联机完成情况》第十四节，实机验收条件见[待办 M9](22-SavageWind-Coop未实现与遗漏待办.md#coop-map-focus)。
 
 **范围**　涵盖参考库 `runtime/coop/` 的 87 个实现片段和 1 个共用头文件，以及外层调度、传输、菜单、启动器、资源生成、分屏与语音。第 4–9 节每一行对应一个文件，文件名链接到固定提交，省略 `.inc`，头文件保留后缀。第 10 节按事件号复核发送路径。第 11 节提供验收顺序与开关索引。属于模块级静态分析，未逐个执行开发开关、每种怪物、每种装备或每个任务。只看到校验器、队列、缓存或配置时，表中明确停在哪一步。
 
@@ -160,9 +160,13 @@
 
 - **开图和遮挡**　暂停状态为 2 时，`full_map_transform` 从屏幕管理器核对 AppMap 虚表、地图页和平板页的活动状态。背包、对话框、图章编辑、足迹模式或面板无效时隐藏箭头，避免在右下角误画小地图箭头。
 - **位置和朝向**　每帧只读 AppMap 的平移、缩放和两轴比例，交给[投影函数](../../runtime/src/s2a_coop_mapview.c)。面板中心为原点，世界 X 向右、Z 向下，平移量已含缩放。大地图朝北，箭头取队友朝向，中心超出横向 ±640 或纵向 ±340 时隐藏。关图后恢复小地图的旋转、近距缩小和贴边。
+- **直连实际出图视口**　移动焦点框时底图会平移。旧 HUD 沿用小地图的 `MIN` 等比倍率，在非 16:9 铺满时箭头相对地标漂移。首版 `86565acff` 改按整个 drawable 分轴缩放，仍会把黑边算进地图。Codex 在 `4d5bc1b03` 给 [hud.m](../../mods/botw_coop/hud.m) 增加 `full_map_rect`。大地图的 `drawRect:` 先取补丁画幅，未指定时取源图尺寸，复用直连的 [pf_viewport](../../graphics/nvn/gfx/nvn/nvn_present_fit.h) 在 drawable 内等比居中。固定输出还要计入 `CAMetalLayer` 自身的居中留边。
+- **换算和裁剪**　将视口从 Metal 像素换成 AppKit 点坐标，按视口裁剪并平移原点。箭头中心和轮廓随视口宽度 / 1280、高度 / 720 分轴缩放，铺满时沿用双轴倍率。小地图仍走原等比路径。旧宿主若无法提供有效画幅或源尺寸，只能按整个 drawable 估算，无法识别内部黑边。
 - **绘制和清理**　[visuals.h](../../mods/botw_coop/visuals.h) 定义帧数据与蓝色箭头样式。[hud.m](../../mods/botw_coop/hud.m) 在 Mac AppKit 主线程绘制最新帧。最后一人离开可见范围时发布空帧，[插件卸载](../../mods/botw_coop/adapter.c)时等帧回调退出后也发空帧隐藏图层。大地图无需已有图章，不创建原生标记，不写地图存档。
 
-[visuals_fixture.inc](../../mods/botw_coop/tests/visuals_fixture.inc)覆盖无图章、缩放、平移、出界、清空与关图恢复。[hud_test.m](../../mods/botw_coop/tests/hud_test.m)离屏核对绘制尺寸，[sites_verify_fixture.c](../../mods/botw_coop/tests/sites_verify_fixture.c)核对屏幕管理器和 AppMap 虚表。《联机完成情况》第十三节记录了 Mac 同机两进程的同区大地图画面。独立双机、iPhone、Android 和鸿蒙画面待验。
+[visuals_fixture.inc](../../mods/botw_coop/tests/visuals_fixture.inc)覆盖无图章、缩放、平移、出界、清空与关图恢复。[sites_verify_fixture.c](../../mods/botw_coop/tests/sites_verify_fixture.c)核对屏幕管理器和 AppMap 虚表。[hud_test.m](../../mods/botw_coop/tests/hud_test.m)模拟宿主读数，使用真实 `NSView`、`CAMetalLayer` 和 `drawRect:` 核对离屏位图。11/11 场景通过，覆盖 16:9 和非 16:9 铺满、宽窄窗口留边、补丁画幅、固定输出、Retina、边界裁剪及小地图反例。`8cfcb1082` 仅重命名测试变量，消除扫描误报。
+
+**代码已修复，待新整局/实机确认**　《联机完成情况》第十三节保留 `1d191b340` 的 Mac 同机画面。第十四节记录最终修正与开发包 14060 / `v0.1.0-dev+9c7ce77` 的核验范围。须按[待办 M9](22-SavageWind-Coop未实现与遗漏待办.md#coop-map-focus)在新游戏局中移动焦点框、缩放到边缘，确认箭头与地标对齐。独立双机、iPhone、Android 和鸿蒙画面待验。
 
 ## 6　敌人、战斗、友伤与倒地
 
