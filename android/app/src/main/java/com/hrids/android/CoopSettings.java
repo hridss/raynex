@@ -12,6 +12,7 @@ import android.system.Os;
 import android.util.Log;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
 
@@ -27,6 +28,8 @@ import android.widget.TextView;
 final class CoopSettings {
     private static final String PREFS = "coop";
     private static final String KEY_ENABLED = "enabled", KEY_PEER = "peer", KEY_CODE = "code", KEY_NAME = "name";
+    private static final String KEY_HUD = "hud";
+    private static final String EXTRA_HUD = "com.hrids.android.COOP_HUD";
     static final String EXTRA_ENABLED = "com.hrids.android.COOP_ENABLED";
     static final String EXTRA_PEER = "com.hrids.android.COOP_PEER";
     static final String EXTRA_CODE = "com.hrids.android.COOP_CODE";
@@ -55,10 +58,21 @@ final class CoopSettings {
         return v == null ? "" : v.trim();
     }
 
-    private static void save(Context context, String titleId, boolean enabled, String peer, String code, String name) {
+    private static boolean showArrows(Context context, String titleId) {
+        return preferences(context).getBoolean(key(titleId, KEY_HUD), false);
+    }
+
+    static boolean hudEnabled(Intent intent) {
+        return intent != null && intent.getBooleanExtra(EXTRA_ENABLED, false)
+            && intent.getBooleanExtra(EXTRA_HUD, false);
+    }
+
+    private static void save(Context context, String titleId, boolean enabled, boolean hud,
+            String peer, String code, String name) {
         String id = titleId.toUpperCase(java.util.Locale.ROOT);
         preferences(context).edit()
             .putBoolean(key(id, KEY_ENABLED), enabled)
+            .putBoolean(key(id, KEY_HUD), hud)
             .putString(key(id, KEY_PEER), peer.trim()).putString(key(id, KEY_CODE), code.trim()).putString(key(id, KEY_NAME), name.trim()).apply();
         Log.i("S2Arm", "Co-op for " + id + ": " + (enabled ? "on" : "off"));
     }
@@ -68,6 +82,7 @@ final class CoopSettings {
         String peer = value(context, titleId, KEY_PEER);
         if (peer.isEmpty()) return;
         intent.putExtra(EXTRA_ENABLED, true);
+        intent.putExtra(EXTRA_HUD, showArrows(context, titleId));
         intent.putExtra(EXTRA_PEER, peer);
         String code = value(context, titleId, KEY_CODE), name = value(context, titleId, KEY_NAME);
         if (!code.isEmpty()) intent.putExtra(EXTRA_CODE, code);
@@ -108,6 +123,11 @@ final class CoopSettings {
         content.addView(toggle);
         content.addView(note(activity, R.string.coop_enabled_note));
 
+        Switch arrows = new Switch(activity);
+        arrows.setText(R.string.coop_arrows);
+        arrows.setChecked(showArrows(context, titleId));
+        content.addView(arrows);
+
         EditText peer = field(activity, R.string.coop_peer, R.string.coop_peer_hint, value(context, titleId, KEY_PEER));
         EditText code = field(activity, R.string.coop_code, R.string.coop_code_hint, value(context, titleId, KEY_CODE));
         EditText name = field(activity, R.string.coop_name, R.string.coop_name_hint, value(context, titleId, KEY_NAME));
@@ -115,8 +135,10 @@ final class CoopSettings {
         content.addView(code);
         content.addView(name);
 
-        new AlertDialog.Builder(activity).setTitle(R.string.coop_title).setView(content)
-            .setPositiveButton(android.R.string.ok, (dialog, which) -> save(context, titleId, toggle.isChecked(),
+        ScrollView scroll = new ScrollView(activity);
+        scroll.addView(content);
+        new AlertDialog.Builder(activity).setTitle(R.string.coop_title).setView(scroll)
+            .setPositiveButton(android.R.string.ok, (dialog, which) -> save(context, titleId, toggle.isChecked(), arrows.isChecked(),
                 peer.getText().toString(), code.getText().toString(), name.getText().toString()))
             .setNegativeButton(android.R.string.cancel, null).show();
     }

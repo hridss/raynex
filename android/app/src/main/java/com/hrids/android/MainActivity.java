@@ -23,6 +23,7 @@ public class MainActivity extends Activity
     private final GamepadState gamepad = new GamepadState();
     private SurfaceView surface;
     private FrameLayout root;
+    private volatile CoopHudView coopHud;
     private TextView status;
     private LinearLayout panel;   // diagnostic text over the surface
     // 调试面板只给诊断应用和调试构建（玩家包是正式构建）；游戏局起局时玩家看加载页（同 iOS ios/loadpage.m：游戏名 + 正在启动），失败在上面说玩家句
@@ -253,6 +254,11 @@ public class MainActivity extends Activity
         surface = new SurfaceView(this);
         if (runtimeLoaded) surface.getHolder().addCallback(this);   // rejected: no surface callbacks reach native
         root.addView(surface);
+        if (gameMode && runtimeLoaded && CoopSettings.hudEnabled(getIntent())) {
+            coopHud = new CoopHudView(this);
+            root.addView(coopHud, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        }
         panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
         int pad = Math.round(24 * getResources().getDisplayMetrics().density);
@@ -819,6 +825,11 @@ public class MainActivity extends Activity
     private void stopGame(String why, boolean normal, boolean cleanEnd) {
         if (!gameMode || gameStopping) return;
         gameStopping = true;
+        if (coopHud != null) {
+            coopHud.frames.destroy();
+            root.removeView(coopHud);
+            coopHud = null;
+        }
         GameSessionService.end();
         if (cleanEnd && host != 0) sessionMark(LastSession.ENDING);
         if (frameRate != null) frameRate.setResumed(false);
@@ -910,6 +921,7 @@ public class MainActivity extends Activity
         legacyTextInput.resume();
         dguardNotice.resume();
         frameRate.setResumed(!gameStopping);
+        if (coopHud != null) coopHud.frames.setActive(surfaceWidth > 0 && surfaceHeight > 0);
         current = this;
         applyGameWindow();
         library.scanImports();   // report the library; imports require an explicit staging target
@@ -939,6 +951,7 @@ public class MainActivity extends Activity
     }
     @Override protected void onPause() {
         resumed = false;
+        if (coopHud != null) coopHud.frames.setActive(false);
         backExitGuard.reset();
         if (backExitToast != null) { backExitToast.cancel(); backExitToast = null; }
         markSession(false);
@@ -1934,9 +1947,11 @@ public class MainActivity extends Activity
     @Override public void surfaceChanged(SurfaceHolder holder, int format, int w, int h) {
         touchPad.revokeGameViewport();
         surfaceWidth = w; surfaceHeight = h;
+        if (coopHud != null) coopHud.frames.setActive(resumed && w > 0 && h > 0);
         publishSurface();
     }
     @Override public void surfaceDestroyed(SurfaceHolder holder) {
+        if (coopHud != null) coopHud.frames.setActive(false);
         if (systemTuning != null) systemTuning.detach();   // Surface 退出清票
         touchPad.retireGameViewport();
         surfaceWidth = surfaceHeight = 0;
@@ -2133,6 +2148,13 @@ public class MainActivity extends Activity
             }
         }
         return total;
+    }
+
+    /** 宿主在入房时调用一次，之后向该 Room 发布地图帧，离房时调 leave。未开启时返回 null。 */
+    public static CoopHud.Room openCoopHudRoom() {
+        MainActivity activity = current;
+        CoopHudView view = activity == null ? null : activity.coopHud;
+        return view == null ? null : view.frames.openRoom();
     }
 
     /**

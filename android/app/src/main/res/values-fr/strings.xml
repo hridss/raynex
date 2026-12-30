@@ -572,6 +572,7 @@
     <string name="coop_title">Coopération</string>
     <string name="coop_enabled">Coopération</string>
     <string name="coop_enabled_note">Activez pour rejoindre la salle. L’autre machine doit faire tourner Savage Wind Co-op 0.7.7 (protocole 129).</string>
+    <string name="coop_arrows">Afficher les flèches des coéquipiers sur la carte</string>
     <string name="coop_peer">Adresse de l’autre joueur</string>
     <string name="coop_peer_hint">p. ex. 192.168.1.20:47000</string>
     <string name="coop_code">Code de salle</string>

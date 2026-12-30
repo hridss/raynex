@@ -592,6 +592,7 @@
     <string name="coop_title">Co-op</string>
     <string name="coop_enabled">Co-op</string>
     <string name="coop_enabled_note">Turn on to join the room. The other machine must run Savage Wind Co-op 0.7.7 (protocol 129).</string>
+    <string name="coop_arrows">Show teammate arrows on maps</string>
     <string name="coop_peer">Peer address</string>
     <string name="coop_peer_hint">e.g. 192.168.1.20:47000</string>
     <string name="coop_code">Room code</string>

@@ -572,6 +572,7 @@
     <string name="coop_title">協力プレイ</string>
     <string name="coop_enabled">協力プレイ</string>
     <string name="coop_enabled_note">オンにするとルームに参加します。相手は Savage Wind Co-op 0.7.7（プロトコル 129）が必要です。</string>
+    <string name="coop_arrows">マップに仲間の矢印を表示</string>
     <string name="coop_peer">相手のアドレス</string>
     <string name="coop_peer_hint">例 192.168.1.20:47000</string>
     <string name="coop_code">ルームコード</string>
