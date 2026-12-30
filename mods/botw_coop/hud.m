@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 #import <AppKit/AppKit.h>
 #import <QuartzCore/QuartzCore.h>
+#include <dlfcn.h>
 #include <os/lock.h>
+#include "../../graphics/nvn/gfx/nvn/nvn_present_fit.h"
 #include "visuals.h"
 
 @interface RaynexCoopMapView : NSView {
@@ -14,9 +16,37 @@
 - (BOOL)isFlipped { return NO; }
 - (BOOL)isAccessibilityElement { return NO; }
 
+// 直连 present_blit 按补丁画幅或实际源图等比居中。先在 drawable 像素中算视口，
+// 再把 Metal 左上原点换成 HUD 左下原点的点坐标。固定输出时图层自身还会留边。
+static CGRect full_map_rect(CAMetalLayer *layer, CGSize size) {
+    CGSize d = layer.drawableSize;
+    if (d.width <= 0 || d.height <= 0) return (CGRect){CGPointZero, size};
+
+    // 只查询宿主已有的画幅和 HUD 读数。没有这些导出的宿主仍可独立装载插件。
+    static double (*aspect)(void);
+    static void (*out_size)(int *, int *);
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        aspect = dlsym(RTLD_MAIN_ONLY, "s2a_cpatch_present_aspect");
+        out_size = dlsym(RTLD_MAIN_ONLY, "s2a_direct_out_size");
+    });
+    double a = aspect ? aspect() : 0;
+    int w = 0, h = 0;
+    if (a <= 0 && out_size) out_size(&w, &h);
+    pf_vp v = {0, 0, d.width, d.height};
+    if (a > 0) v = pf_viewport(d.width, d.height, a, 1);
+    else if (w > 0 && h > 0) v = pf_viewport(d.width, d.height, w, h);
+
+    CGFloat sx = size.width/d.width, sy = size.height/d.height;
+    if ([layer.contentsGravity isEqualToString:kCAGravityResizeAspect]) sx = sy = MIN(sx, sy);
+    return CGRectMake((size.width - d.width*sx)/2 + v.x*sx,
+                      (size.height - d.height*sy)/2 + (d.height - v.y - v.h)*sy,
+                      v.w*sx, v.h*sy);
+}
+
 static void draw_arrows(CGContextRef ctx, CGSize size, coop_hud hud) {
     CGFloat k = MIN(size.width/1280., size.height/720.);
-    // 大地图坐标按画布两轴各自铺满，不能沿用常规 HUD 的等比适应。否则宽高比不是
+    // 大地图坐标按出图视口两轴各自铺满，不能沿用常规 HUD 的等比适应。否则宽高比不是
     // 16:9 时，焦点框横移会让底图和箭头以不同倍率移动，队友标记相对地标持续漂移。
     CGFloat sx = hud.full_map ? size.width/1280. : k;
     CGFloat sy = hud.full_map ? size.height/720. : k;
@@ -49,7 +79,14 @@ static void draw_arrows(CGContextRef ctx, CGSize size, coop_hud hud) {
 - (void)drawRect:(NSRect)rect {
     CGContextRef ctx = NSGraphicsContext.currentContext.CGContext;
     CGContextClearRect(ctx, rect);
-    draw_arrows(ctx, self.bounds.size, hud);
+    CGSize size = self.bounds.size;
+    if (hud.full_map && [self.superview.layer isKindOfClass:CAMetalLayer.class]) {
+        CGRect picture = full_map_rect((CAMetalLayer *)self.superview.layer, size);
+        CGContextClipToRect(ctx, picture);
+        CGContextTranslateCTM(ctx, picture.origin.x, picture.origin.y);
+        size = picture.size;
+    }
+    draw_arrows(ctx, size, hud);
 }
 @end
 
