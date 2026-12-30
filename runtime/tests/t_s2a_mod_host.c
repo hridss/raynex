@@ -16,6 +16,7 @@ static int fails;
 int main(void) {
     static s2a_mod_mem mem;
     s2a_mod_host_reset();
+    CHECK(s2a_mod_host_buttons(0x100000001ull) == 0x100000001ull, "无模块时保留主手柄全部按键");
     s2a_synth_reset();
 
     // 0) 宿主启动：没有模块路径 / 路径无效时零装载、零回调

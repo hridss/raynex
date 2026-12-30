@@ -55,6 +55,10 @@ uint32_t s2a_mod_host_generation(void);        // 每次成功装载递增
 uint64_t s2a_mod_host_frame_no(void);          // 实际派发的帧通知计数（没有模块时为 0）
 void s2a_mod_host_frame(void);                 // 帧通知：只派发给当前运行态模块
 uint64_t s2a_mod_host_call3(const char *id, uint64_t a, uint64_t b, uint64_t c);
+// API v2 的可选扩展。动态模块可导出 s2a_mod_filter_buttons_v1，输入线程在
+// 一号手柄合并后调用。仅处理 ControllerKeys 位图，不能从这里访问游戏对象。
+typedef uint64_t (*s2a_mod_button_filter)(uint64_t buttons);
+uint64_t s2a_mod_host_buttons(uint64_t buttons);
 const char *s2a_mod_host_last_why(void);
 
 // D1 平台库后缀：Apple 用 .dylib，其余 POSIX（Linux / Android）用 .so；测试可用 -DS2A_MOD_LIB_SUFFIX 覆盖。

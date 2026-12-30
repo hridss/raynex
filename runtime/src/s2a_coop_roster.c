@@ -22,6 +22,7 @@ int s2a_coop_roster_join(s2a_coop_roster *r, uint8_t id, uint64_t session, const
         p->used = 1;
         p->id = id;
         p->session = session;
+        p->joined_ns = now_ns;
         p->last_ns = now_ns;
         if (name) {
             snprintf(p->name, sizeof p->name, "%s", name);

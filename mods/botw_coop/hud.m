@@ -4,7 +4,7 @@
 #include <dlfcn.h>
 #include <os/lock.h>
 #include "../../graphics/nvn/gfx/nvn/nvn_present_fit.h"
-#include "visuals.h"
+#include "buddy_input.h"
 
 @interface RaynexCoopMapView : NSView {
 @public coop_hud hud;
@@ -76,6 +76,40 @@ static void draw_arrows(CGContextRef ctx, CGSize size, coop_hud hud) {
     }
 }
 
+static NSString *map_tip(const coop_hud *h) {
+    if (!h->full_map || !h->choice || h->choice > h->count) return nil;
+    const coop_arrow *a = &h->arrows[h->choice-1];
+    NSString *name = [NSString stringWithUTF8String:a->seat.name];
+    if (!name.length) name = [NSString stringWithFormat:@"队友 %d", a->id];
+    return [NSString stringWithFormat:@"%@   A 传送", name];
+}
+
+static void draw_buddy_ui(CGSize size, const coop_hud *h) {
+    NSString *text = map_tip(h);
+    CGFloat x = 640, y = 100;
+    if (text) {
+        const coop_arrow *a = &h->arrows[h->choice-1];
+        x += a->x;
+        y = 360 + a->y + (a->y > 285 ? -44 : 44);
+    } else if (h->menu == 2) {
+        text = h->disabled ? @"联机房间    X 开启队友传送    B 返回" :
+            @"联机房间    A 传送到队友（同区最近）    X 关闭传送    B 返回";
+        y = 360;
+    } else if (h->menu) text = @"ZL + ZR    联机房间";
+    else if (h->notice[0]) text = [NSString stringWithUTF8String:h->notice];
+    if (!text.length) return;
+    CGContextRef ctx = NSGraphicsContext.currentContext.CGContext;
+    CGContextScaleCTM(ctx, size.width/1280., size.height/720.);
+    NSDictionary *style = @{ NSFontAttributeName: [NSFont systemFontOfSize:18 weight:NSFontWeightSemibold],
+                            NSForegroundColorAttributeName: NSColor.whiteColor };
+    NSSize s = [text sizeWithAttributes:style];
+    CGFloat w = MIN(1240, ceil(s.width)+32);
+    NSRect box = NSMakeRect(MAX(12, MIN(x-w/2, 1268-w)), y-19, w, 38);
+    [[NSColor colorWithCalibratedWhite:.06 alpha:.9] setFill];
+    [[NSBezierPath bezierPathWithRoundedRect:box xRadius:9 yRadius:9] fill];
+    [text drawAtPoint:NSMakePoint(box.origin.x+16, y-s.height/2) withAttributes:style];
+}
+
 - (void)drawRect:(NSRect)rect {
     CGContextRef ctx = NSGraphicsContext.currentContext.CGContext;
     CGContextClearRect(ctx, rect);
@@ -86,7 +120,11 @@ static void draw_arrows(CGContextRef ctx, CGSize size, coop_hud hud) {
         CGContextTranslateCTM(ctx, picture.origin.x, picture.origin.y);
         size = picture.size;
     }
+    CGContextSaveGState(ctx);
     draw_arrows(ctx, size, hud);
+    CGContextRestoreGState(ctx);
+    draw_buddy_ui(size, &hud);
+    coop_buddy_drawn(&hud);
 }
 @end
 
@@ -99,10 +137,62 @@ static int g_hud_pending;   // 1 = 已有一条主线程任务在排队
 
 static RaynexCoopMapView *g_hud_view;
 
+// AppMap 在同一次入队后可以回调多次。第一次仍是这张底图的坐标，后续回调
+// 已在移动下一张图。按直连的入队序号保存首份快照，绘制时再看哪张真正上了屏。
+// 只对大地图保留短历史，队列深度随宿主变化，不按固定帧数延迟。
+enum { MAP_HISTORY = 16 };
+static struct { uint64_t ticket; coop_hud hud; } g_map_history[MAP_HISTORY];
+static uint64_t g_map_ticket;
+static double (*map_presented_time)(uint64_t);
+
+static uint64_t map_queue_ticket(void) {
+    static void (*progress)(uint64_t *);
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        progress = dlsym(RTLD_MAIN_ONLY, "nvn_be_present_progress");
+        map_presented_time = dlsym(RTLD_MAIN_ONLY, "nvn_be_presented_time");
+    });
+    if (!progress || !map_presented_time) return 0;
+    uint64_t out[6] = {0};
+    progress(out);
+    return out[0];
+}
+
+// 与 g_hud_latest 同锁。关图、清空、换人或序号回退都不能重放上一批箭头。
+static void map_remember(uint64_t ticket, const coop_hud *frame) {
+    if (!ticket) {
+        g_map_ticket = 0;
+        return;
+    }
+    int reset = !g_map_ticket || ticket < g_map_ticket || frame->count != g_hud_latest.count ||
+                frame->room != g_hud_latest.room || frame->area != g_hud_latest.area ||
+                frame->owner != g_hud_latest.owner;
+    for (int i = 0; !reset && i < frame->count; ++i) {
+        const coop_arrow *a = &frame->arrows[i], *b = &g_hud_latest.arrows[i];
+        reset = a->id != b->id || a->seat.session != b->seat.session ||
+                a->seat.joined_ns != b->seat.joined_ns;
+    }
+    if (reset) memset(g_map_history, 0, sizeof g_map_history);
+    else if (ticket == g_map_ticket) return;
+    g_map_ticket = ticket;
+    g_map_history[ticket % MAP_HISTORY].ticket = ticket;
+    g_map_history[ticket % MAP_HISTORY].hud = *frame;
+}
+
 // 快照和排队状态一起交接。仅原子修改 pending 时，下一次写入可能覆盖主线程正在复制的箭头。
 static coop_hud coop_hud_take(void) {
     os_unfair_lock_lock(&g_hud_lock);
     coop_hud snapshot = g_hud_latest;
+    if (g_map_ticket) snapshot.choice = 0; // 尚无已上屏底图时不能按未来帧选人
+    for (uint64_t i = 0; i < MAP_HISTORY && i < g_map_ticket; ++i) {
+        uint64_t ticket = g_map_ticket - i;
+        if (g_map_history[ticket % MAP_HISTORY].ticket != ticket) continue;
+        // 直连返回 0 表示尚未上屏，负值表示该帧已被丢弃。
+        if (map_presented_time(ticket) > 0) {
+            snapshot = g_map_history[ticket % MAP_HISTORY].hud;
+            break;
+        }
+    }
     g_hud_pending = 0;
     os_unfair_lock_unlock(&g_hud_lock);
     return snapshot;
@@ -110,7 +200,7 @@ static coop_hud coop_hud_take(void) {
 
 static void coop_hud_main(void) {
     coop_hud snapshot = coop_hud_take();
-    if (!snapshot.count) {
+    if (!snapshot.count && !snapshot.menu && !snapshot.notice[0]) {
         if (g_hud_view) g_hud_view.hidden = YES;
         return;
     }
@@ -136,7 +226,9 @@ static void coop_hud_main(void) {
 
 void coop_hud_publish(const coop_hud *frame) {
     if (!frame) return;
+    uint64_t ticket = frame->full_map && frame->count ? map_queue_ticket() : 0;
     os_unfair_lock_lock(&g_hud_lock);
+    map_remember(ticket, frame);
     g_hud_latest = *frame;
     int pending = g_hud_pending;
     g_hud_pending = 1;

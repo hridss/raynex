@@ -15,7 +15,11 @@ if grep -q '^_s2a_' "$OUT/imports"; then
     echo "FAIL: 插件仍依赖 $(grep -c '^_s2a_' "$OUT/imports") 个宿主符号" >&2
     exit 1
 fi
-test "$(nm -gjU "$lib")" = _s2a_mod_module_desc
+test "$(nm -gjU "$lib" | LC_ALL=C sort)" = "_s2a_mod_filter_buttons_v1
+_s2a_mod_module_desc"
+buttons="$R/mods/botw_coop/buddy_input.c"
+xcrun clang -Wall -Wextra -Werror -o "$OUT/buddy_input" "$buttons" "$R/mods/botw_coop/tests/buddy_input_test.c"
+"$OUT/buddy_input"
 xcrun clang -O1 -o "$OUT/sites_verify_fixture" -I"$R/runtime/src" -I"$R/mods/botw_coop" \
     "$R/mods/botw_coop/tests/sites_verify_fixture.c"
 "$OUT/sites_verify_fixture" "$OUT/botw_coop.dylib" "$R/mods/botw_coop/manifest.json"
@@ -23,18 +27,18 @@ xcrun clang -O1 -o "$OUT/sites_verify_fixture" -I"$R/runtime/src" -I"$R/mods/bot
 "$OUT/sites_verify_fixture" "$OUT/botw_coop.dylib" "$R/mods/botw_coop/manifest.json" install
 
 xcrun clang -O1 -o "$OUT/gameplay_fixture" -I"$R/runtime/src" -I"$R/runtime/include" -I"$R/platform" \
-    -I"$R/runtime/third_party" "$R/mods/botw_coop/tests/gameplay_fixture.c" "$R"/runtime/src/s2a_coop_*.c "$R/runtime/src/s2a_mod_abi.c"
+    -I"$R/runtime/third_party" "$R/mods/botw_coop/tests/gameplay_fixture.c" "$R"/runtime/src/s2a_coop_*.c "$R/runtime/src/s2a_mod_abi.c" "$buttons"
 "$OUT/gameplay_fixture"
 
 xcrun clang -O1 -o "$OUT/pose_fixture" -I"$R/runtime/src" -I"$R/runtime/include" -I"$R/platform" \
-    -I"$R/runtime/third_party" "$R/mods/botw_coop/tests/pose_fixture.c" "$R"/runtime/src/s2a_coop_*.c "$R/runtime/src/s2a_mod_abi.c"
+    -I"$R/runtime/third_party" "$R/mods/botw_coop/tests/pose_fixture.c" "$R"/runtime/src/s2a_coop_*.c "$R/runtime/src/s2a_mod_abi.c" "$buttons"
 "$OUT/pose_fixture"
 
 xcrun clang -O1 -o "$OUT/lifecycle_fixture" -I"$R/runtime/src" -I"$R/runtime/include" -I"$R/platform" \
-    -I"$R/runtime/third_party" "$R/mods/botw_coop/tests/lifecycle_fixture.c" "$R"/runtime/src/s2a_coop_*.c "$R/runtime/src/s2a_mod_abi.c"
+    -I"$R/runtime/third_party" "$R/mods/botw_coop/tests/lifecycle_fixture.c" "$R"/runtime/src/s2a_coop_*.c "$R/runtime/src/s2a_mod_abi.c" "$buttons"
 "$OUT/lifecycle_fixture"
 
 xcrun clang -O1 -o "$OUT/visuals_test" "$R/mods/botw_coop/tests/visuals_test.c"
 "$OUT/visuals_test"
-xcrun clang -fobjc-arc -framework AppKit -framework QuartzCore -o "$OUT/hud_test" "$R/mods/botw_coop/tests/hud_test.m"
+xcrun clang -fobjc-arc -framework AppKit -framework QuartzCore -o "$OUT/hud_test" "$R/mods/botw_coop/tests/hud_test.m" "$buttons"
 "$OUT/hud_test"

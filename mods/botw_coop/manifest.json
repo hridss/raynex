@@ -449,6 +449,54 @@
       "op": "data-slot"
     },
     {
+      "name": "A_MAP_PANE",
+      "offset": "0xf6f800",
+      "expect": "",
+      "op": "exec-readable"
+    },
+    {
+      "name": "A_RAY_CTOR",
+      "offset": "0x1306b24",
+      "expect": "",
+      "op": "exec-readable"
+    },
+    {
+      "name": "A_RAY_LAYERS_WORLD",
+      "offset": "0x12164b0",
+      "expect": "",
+      "op": "exec-readable"
+    },
+    {
+      "name": "A_RAY_SET_SEG",
+      "offset": "0x13054d0",
+      "expect": "",
+      "op": "exec-readable"
+    },
+    {
+      "name": "A_RAY_CAST",
+      "offset": "0x1306b80",
+      "expect": "",
+      "op": "exec-readable"
+    },
+    {
+      "name": "A_RAY_HIT_POS",
+      "offset": "0x13060b4",
+      "expect": "",
+      "op": "exec-readable"
+    },
+    {
+      "name": "A_RAY_DTOR",
+      "offset": "0x1305278",
+      "expect": "",
+      "op": "exec-readable"
+    },
+    {
+      "name": "A_WARP_EVENT",
+      "offset": "0xe81a30",
+      "expect": "",
+      "op": "exec-readable"
+    },
+    {
       "name": "A_APP_MAP_VT",
       "offset": "0x1ce8298",
       "expect": "",

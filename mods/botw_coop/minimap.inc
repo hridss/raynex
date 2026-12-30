@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 // 只读原生地图视图与已有图标布局，不放图章，不改存档。
+#include "buddy_input.h"
+
+static fn3_t map_find_pane;
+static void buddy_notice(coop_hud *h);
 static uint64_t map_ptr(uint64_t address) {
     uint64_t p;
     return in_window(address, 8) && safe64(address, &p) && in_window(p, 8) ? p : 0;
@@ -15,17 +19,18 @@ static int map_screen_active(uint64_t screen) {
 
 // 1.9.0 的 AppMap 与小地图共用屏幕 0x2a。暂停页还要核对平板页、背包和遮挡窗口。
 // 直接读当前视图（参考 SavageWind collectibles_map_view），没有图章的存档也能定位。
-static int full_map_transform(uint64_t main, float matrix[12]) {
+static uint64_t full_map_transform(uint64_t main, float matrix[12], int *inventory) {
     enum { APP_MAP = 0x2a, SLATE = 0x2c, INVENTORY = 0x2f, DIALOG = 0x39, EDIT_STAMP = 0x3e };
     uint64_t mgr = map_ptr(main + A_SCREEN_MGR);
     uint32_t count;
     if (!mgr || !map_read(mgr + 0x28, &count, sizeof count) || count <= EDIT_STAMP) return 0;
     uint64_t list = map_ptr(mgr + 0x30), screens[EDIT_STAMP + 1];
     if (!list || !map_read(list, screens, sizeof screens)) return 0;
+    if (map_screen_active(screens[DIALOG]) || map_screen_active(screens[EDIT_STAMP])) return 0;
+    *inventory = map_screen_active(screens[INVENTORY]);
     uint64_t map = screens[APP_MAP];
     if (screens[INVENTORY] || !map_screen_active(map) || map_ptr(map) != main + A_APP_MAP_VT ||
-        !map_screen_active(screens[SLATE]) || map_screen_active(screens[DIALOG]) ||
-        map_screen_active(screens[EDIT_STAMP])) return 0;
+        !map_screen_active(screens[SLATE])) return 0;
 
     uint64_t model = map_ptr(map + 0x3628);
     uint64_t data = model ? map_ptr(model + 0x8d8) : 0;
@@ -41,7 +46,19 @@ static int full_map_transform(uint64_t main, float matrix[12]) {
     matrix[3] = view[0];
     matrix[6] = -scale[1] * view[2];
     matrix[7] = view[1];
-    return 1;
+    return map;
+}
+
+static int map_choice(uint64_t map, const coop_hud *hud) {
+    if (!map_find_pane) return 0;
+    uint64_t pane = map_find_pane(map, (uintptr_t)"Pa_Cursor_00", 0);
+    float m[12];
+    if (!pane || !map_read(pane + 0x70, m, sizeof m) ||
+        !(fabsf(m[3]) < 700 && fabsf(m[7]) < 400)) return 0;
+    int choice = coop_map_hit(hud, m[3], m[7]);
+    if (g_frames % 60 == 0 && getenv("S2A_COOP_MAP_PROBE"))
+        LOG("coop M4 光标=(%.2f,%.2f) 命中=%d", m[3], m[7], choice ? hud->arrows[choice-1].id : -1);
+    return choice;
 }
 
 static int full_map_arrow(coop_arrow *a, int id, const float matrix[12], const float pos[3], float yaw) {
@@ -121,12 +138,23 @@ static int map_layout(uint64_t main, float yaw, coop_hud *hud, float *rotation) 
 
 const s2a_coop_roster *s2a_coop_net_roster(void);
 static void minimap_tick(uint64_t main, const float me[3], float yaw, float rotation) {
-    static int shown, was_full;
+    static int shown, was_full, had_ui;
     coop_hud hud = {.cx = 510, .cy = -240, .scale = 1};
     const s2a_coop_roster *r = s2a_coop_net_roster();
     int live = me && finite3h(me) && fabsf(me[0])+fabsf(me[1])+fabsf(me[2]) > 1;
-    int layout = 0, ready = 0;
+    int layout = 0, ready = 0, inventory = 0;
     float matrix[12];
+    uint64_t map = 0;
+    if (live && r) {
+        hud.room = r->host_session;
+        hud.area = g_area_hash;
+        hud.owner = map_ptr(main + BOTW_PINFO_OFF);
+        if (in_window(main + A_PAUSE_STATE, 4) && ld32(main + A_PAUSE_STATE) == 2) {
+            map = full_map_transform(main, matrix, &inventory);
+            if (map) hud.full_map = 1, hud.cx = hud.cy = 0;
+            else live = 0;
+        }
+    }
     for (int i = 0; live && r && i < S2A_COOP_ROSTER_MAX; i++) {
         const s2a_coop_roster_player *p = &r->p[i];
         // 名册按空位插入，网络状态和队色按玩家编号索引。房主的第 0 格通常是首位访客。
@@ -136,17 +164,23 @@ static void minimap_tick(uint64_t main, const float me[3], float yaw, float rota
         if (!s2a_coop_net_remote_of(p->id, remote, &heading, &age) ||
             !s2a_coop_avatar_visible(live, 1, age, p->in_world, remote, g_area_hash, p->area)) continue;
         if (!ready) {
-            if (in_window(main + A_PAUSE_STATE, 4) && ld32(main + A_PAUSE_STATE) == 2) {
-                if (!full_map_transform(main, matrix)) break;
-                hud = (coop_hud){.scale = 1, .full_map = 1};
-            } else if ((layout = map_layout(main, yaw, &hud, &rotation)) < 0) break;
+            if (!map && (layout = map_layout(main, yaw, &hud, &rotation)) < 0) break;
             ready = 1;
         }
         coop_arrow *a = &hud.arrows[hud.count];
-        if (hud.full_map ? full_map_arrow(a, p->id, matrix, remote, heading)
-                         : coop_project(a, p->id, remote[0]-me[0], remote[2]-me[2], heading, rotation)) hud.count++;
+        if (map) {
+            if (!full_map_arrow(a, p->id, matrix, remote, heading)) continue;
+            a->seat = (coop_seat){.session=p->session, .joined_ns=p->joined_ns};
+            snprintf(a->seat.name, sizeof a->seat.name, "%s", p->name);
+        } else if (!coop_project(a, p->id, remote[0]-me[0], remote[2]-me[2], heading, rotation)) continue;
+        hud.count++;
     }
-    if (!hud.count && !shown) return;
+    if (map && hud.count) hud.choice = map_choice(map, &hud);
+    coop_buddy_sync(&hud, inventory);
+    buddy_notice(&hud);
+    int has_ui = hud.menu || hud.notice[0];
+    if (!hud.count && !shown && !has_ui && !had_ui) return;
+    had_ui = has_ui;
     if (hud.full_map && hud.count && (!was_full || g_frames % 60 == 0) && getenv("S2A_COOP_MAP_PROBE")) {
         const coop_arrow *a = &hud.arrows[0];
         LOG("coop 地图探针：大地图 玩家=%d 面板=(%.2f,%.2f) 比例=(%.3f,%.3f) 平移=(%.2f,%.2f)",

@@ -48,6 +48,15 @@
 #define A_MAPICON_MGR 0x1e17ef8ull
 #define A_SCREEN_MGR 0x1e374b8ull
 #define A_APP_MAP_VT 0x1ce8298ull
+// 1.9.0 AppMap 布局、世界碰撞与同区旅行。见参考 mapmark / footik / tpbuddy。
+#define A_MAP_PANE 0xf6f800ull
+#define A_RAY_CTOR 0x1306b24ull
+#define A_RAY_LAYERS_WORLD 0x12164b0ull
+#define A_RAY_SET_SEG 0x13054d0ull
+#define A_RAY_CAST 0x1306b80ull
+#define A_RAY_HIT_POS 0x13060b4ull
+#define A_RAY_DTOR 0x1305278ull
+#define A_WARP_EVENT 0xe81a30ull
 #define A_MAP_TYPE 0x1dae3a0ull
 #define A_MAP_NAME 0x1dae3d8ull
 #define A_RB_SET_TRANSFORM 0x12d3d24ull
