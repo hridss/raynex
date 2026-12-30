@@ -9,6 +9,9 @@ BOOL S2APlayFoldBandWanted(S2APlayLayout l) { return l.split && !CGRectIsNull(l.
 #if TARGET_OS_IPHONE
 #import <QuartzCore/QuartzCore.h>
 #import <objc/runtime.h>
+#if TARGET_OS_IOS && !defined(S2A_INPUT_LAB)
+#import "coop_overlay.h"
+#endif
 
 // The game layer sits alone in a plain container, under a solid dark band over the fold while split.
 // 11-17：下区的倒影（第二个 CAMetalLayer，渲染器每次上屏同画一份，上面盖模糊与渐暗）连同模糊 / 渐暗一起去掉，玩家觉得下半屏多一份画面干扰；
@@ -60,5 +63,8 @@ void s2a_ios_attach_game_layer(UIView *root, CALayer *game) {
     }
     background.game=game;
     S2APlayBackgroundLayout(root,s2a_ios_play_layout());
+#if TARGET_OS_IOS && !defined(S2A_INPUT_LAB)
+    s2a_ios_coop_overlay_attach(background, game);
+#endif
 }
 #endif
