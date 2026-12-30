@@ -6,6 +6,8 @@
 #define s2a_coop_net_remote_anim fixture_peer_anim
 #define s2a_coop_net_remote_astree fixture_peer_tree
 #define s2a_coop_net_remote_equip fixture_peer_equip
+#define s2a_coop_net_prepare fixture_prepare
+#define s2a_coop_net_stop fixture_net_stop
 static uint64_t fixture_string_vt;
 static void fixture_play(uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, float, float);
 static uint64_t fixture_stop(uint64_t, uint64_t, uint64_t, uint64_t);
@@ -21,12 +23,15 @@ static uint64_t fixture_sync(uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, u
 #include "../adapter.c"
 
 void coop_hud_publish(const coop_hud *frame) { (void)frame; }
+void fixture_prepare(void) {}
+void fixture_net_stop(void) {}
 
 // 模拟同步创建后可读的 AS 槽表。只有收到播放调用才有实例，层同步本身不能创建实例。
 static s2a_coop_as_tree peer_tree;
 static s2a_coop_equip peer_equip;
 static int tree_age;
 static int starts[2][S2A_COOP_ASTREE_N], blends[2][S2A_COOP_ASTREE_N], locks[S2A_COOP_ASTREE_N];
+static int move_start_weapon[2];
 
 int fixture_peer_anim(int *anim, int *seq, int *upper, int *useq, int *face) {
     *anim = COOP_ANIM_WAIT;
@@ -52,10 +57,14 @@ static void pose_controller(uint64_t actor) {
     memset((void *)(uintptr_t)actor, 0, 0x2000);
     *(uint8_t *)(uintptr_t)(actor + PROC_STATE) = 1;
     st64(actor + ACTOR_AS, as);
-    st64(as + 0xe0, 1);
+    st64(as + 0xe0, 2);
     st64(as + 0xe8, as + 0x180);
     memset((void *)(uintptr_t)(as + ASIN_MAP), 0xff, ASIN_KINDS);
     *(uint8_t *)(uintptr_t)(as + ASIN_MAP) = 0;
+    *(uint8_t *)(uintptr_t)(as + ASIN_MAP + 44) = 1;
+    st64(as + 0x188, as + 0x190);
+    st64(as + 0x198, as + 0x1b0);
+    st64(as + 0x1a0, 48);
     st64(as + 0xb8, S2A_COOP_AS_SLOTS);
     st64(as + 0xc0, slots);
     for (unsigned i = 0; i < S2A_COOP_AS_SLOTS; ++i) {
@@ -65,6 +74,12 @@ static void pose_controller(uint64_t actor) {
     *upper_weight(actor) = 1.0f;
 }
 
+static void set_instance(uint64_t rec, const char *name) {
+    st64(rec, rec + 0x20);
+    st64(rec + 0x18, rec + 0x40);
+    st64(rec + 0x30, rec + 0x50);
+    snprintf((char *)(uintptr_t)(rec + 0x50), 64, "%s", name);
+}
 static void fixture_play(uint64_t as, uint64_t name, uint64_t slot, uint64_t layer,
                          uint64_t morph, float a, float b) {
     uint64_t actor = as - 0x800, rec = as_layer_rec(actor, slot, layer);
@@ -72,10 +87,9 @@ static void fixture_play(uint64_t as, uint64_t name, uint64_t slot, uint64_t lay
     int k = actor != g_p2_actor, i = slot * S2A_COOP_AS_LAYERS + layer;
     starts[k][i]++;
     blends[k][i] = (int)morph;
-    st64(rec, rec + 0x20);
-    st64(rec + 0x18, rec + 0x40);
-    st64(rec + 0x30, rec + 0x50);
-    snprintf((char *)(uintptr_t)(rec + 0x50), 64, "%s", (char *)(uintptr_t)ld64(name + 8));
+    set_instance(rec, (const char *)(uintptr_t)ld64(name + 8));
+    if (i == 4 && !strcmp(as_layer_name(rec), "MoveUpper"))
+        move_start_weapon[k] = s2a_coop_astree_index_string(asin_str(asin_slot(as, 44)));
 }
 static uint64_t fixture_stop(uint64_t as, uint64_t slot, uint64_t layer, uint64_t fade) {
     assert(fade == 1);
@@ -97,15 +111,219 @@ static void pose_tick(void) {
     s2a_coop_as_tree tree;
     const char *upper;
     bool use_tree = avatar_anim_tick(0, &tree, &upper);
-    g_pup_gap_ns = coop_mono_ns();   // 只挂测试指定的上衣
+    g_pup_gap_ns = coop_mono_ns();   // 只挂测试指定的护甲
     avatar_puppets_tick(0, use_tree ? &tree : NULL, upper);
     ++g_frames;
 }
 
+// 合成 1.9.0 的 NPC 输入更新。原函数每次把 Weapon 清空，执行完才读取移动变体。
+static unsigned npc_calls;
+static uint64_t npc_clear_weapon(uint64_t actor) {
+    ++npc_calls;
+    asin_set_str(asin_slot(asin_holder(actor), 44), "");
+    return actor + 17;
+}
+
+static int contains(const s2a_mod_mem *m, uint64_t p, size_t n) {
+    return p >= m->win_base && p + n > p && p + n <= m->win_base + m->win_size;
+}
+static int read_mem(const s2a_mod_mem *m, uint64_t p, void *out, size_t n) {
+    assert(contains(m, p, n));
+    memcpy(out, (void *)p, n);
+    return 1;
+}
+static int write_mem(const s2a_mod_mem *m, uint64_t p, const void *data, size_t n) {
+    assert(contains(m, p, n));
+    memcpy((void *)p, data, n);
+    return 1;
+}
+
+typedef uint64_t (*npc_update)(uint64_t);
+static int post_weapon(npc_update update, uint64_t actor) {
+    unsigned before = npc_calls;
+    assert(update(actor) == actor + 17 && npc_calls == before + 1);
+    const char *name = asin_str(asin_slot(asin_holder(actor), 44));
+    int index = s2a_coop_astree_index_string(name);
+    assert(index || !*name);
+    return index;
+}
+
+static void moving_grip(void) {
+    const size_t size = 0x1800000;
+    void *map = mmap(NULL, size, PROT_READ | PROT_WRITE, MAP_ANON | MAP_PRIVATE, -1, 0);
+    assert(map != MAP_FAILED);
+    uint64_t base = (uintptr_t)map, main = base + 0x20000;
+    s2a_mod_mem mem = {.main_base=main, .main_size=size-0x20000, .win_base=base, .win_size=size,
+                       .workspace=base, .workspace_size=0x8000, .text_size=BOTW_VFR_OFF+8,
+                       .in_window=contains, .read=read_mem, .write=write_mem};
+    *(uint32_t *)(main + BOTW_VFR_OFF) = BOTW_VFR_ORIG;
+    // sub sp,sp,#80 / add sp,sp,#80 / ldr x16, .+8 / br x16
+    uint32_t code[] = {0xd10143ff, 0x910143ff, 0x58000050, 0xd61f0200};
+    uint64_t entry = main + 0x585a3c;
+    memcpy((void *)entry, code, sizeof code);
+    uint64_t fn = (uintptr_t)npc_clear_weapon;
+    memcpy((void *)(entry + sizeof code), &fn, sizeof fn);
+    setenv("S2A_COOP_CONFIG", "/dev/null", 1);
+    setenv("S2A_COOP_PEER", "127.0.0.1:47000", 1);
+    setenv("S2A_COOP_CODE", "fixture", 1);
+    char why[160];
+    assert(!botw_install(&mem, why, sizeof why));
+    assert(!mprotect((void *)main, mem.main_size, PROT_READ | PROT_EXEC));
+    npc_update update = (void *)entry;
+    uint64_t body = base + 0x8000, coat = base + 0xa000, player = base + 0xc000;
+    g_p2_actor = body;
+    g_armor_pup[1] = (av_pup){.actor=coat, .name="Dm_CoopA_Armor_Default_Upper"};
+    pose_controller(body);
+    pose_controller(coat);
+    pose_controller(player);
+    set_instance(as_layer_rec(player, 0, 0), "Move");
+    set_instance(as_layer_rec(player, 1, 0), "Move");
+    set_instance(as_layer_rec(player, 1, 1), "MoveUpper");
+    asin_set_str(asin_slot(asin_holder(player), 44), "WeaponSpear");
+    peer_equip = (s2a_coop_equip){.gear={{.name="Weapon_Spear_Test", .bone=1}}};
+    tree_age = 0;
+    s2a_coop_as_tree_packet tx = {0}, rx;
+    s2a_coop_key key = {0};
+    uint8_t packet[S2A_COOP_ASTREE_WIRE];
+    assert(local_astree_build(0, player, &tx.t));
+    assert(tx.t.as[0] == 257 && tx.t.as[3] == 257 && tx.t.as[4] == 261 && tx.t.str[0] == 125);
+    assert(s2a_coop_astree_build(&key, &tx, packet) == sizeof packet);
+    assert(s2a_coop_astree_parse(&key, packet, sizeof packet, &rx));
+    assert(!memcmp(&tx.t, &rx.t, sizeof tx.t));
+    peer_tree = rx.t;
+    pose_tick();
+    assert(move_start_weapon[0] == 125 && move_start_weapon[1] == 125);
+    assert(*upper_weight(body) == 0 && *upper_weight(coat) == 0);
+    assert(update(body) == body + 17 && update(coat) == coat + 17 && npc_calls == 2);
+    const char *bw = asin_str(asin_slot(asin_holder(body), 44)), *cw = asin_str(asin_slot(asin_holder(coat), 44));
+    fprintf(stderr, "Move/Move/MoveUpper kind44 tx=%u rx=%u play=%d/%d w10=%.0f/%.0f postNPC=%d/%d\n",
+            tx.t.str[0], rx.t.str[0], move_start_weapon[0], move_start_weapon[1],
+            *upper_weight(body), *upper_weight(coat), s2a_coop_astree_index_string(bw), s2a_coop_astree_index_string(cw));
+    assert(!strcmp(bw, "WeaponSpear") && !strcmp(cw, "WeaponSpear"));
+
+    // 本机同样在播 MoveUpper。非目标、VFR 在途、控制器更换均不能补写。
+    assert(!post_weapon(update, player));
+    g_in_frame = 1;
+    assert(!post_weapon(update, body));
+    g_in_frame = 0;
+    assert(post_weapon(update, body) == 125);
+    uint64_t holder = asin_holder(body);
+    st64(body + ACTOR_AS, asin_holder(player));
+    assert(!post_weapon(update, body));
+    st64(body + ACTOR_AS, holder);
+    uint64_t upper = as_layer_rec(coat, 1, 1);
+    st64(upper + 0x18, 0);
+    assert(!post_weapon(update, coat));
+    set_instance(upper, "MoveUpper");
+
+    // 动作不重启，头、下装晚到一帧，每件分别恢复进入前的权重。
+    uint64_t head = base + 0xe000, legs = base + 0x10000;
+    pose_controller(head);
+    pose_controller(legs);
+    *upper_weight(head) = 0.5f;
+    *upper_weight(legs) = 0.75f;
+    g_armor_pup[0] = (av_pup){.actor=head, .name="Dm_CoopA_Armor_Default_Head"};
+    g_armor_pup[2] = (av_pup){.actor=legs, .name="Dm_CoopA_Armor_Default_Lower"};
+    int body_starts = starts[0][4], armor_starts = starts[1][4];
+    static const struct { const char *name, *gear; int bone, index; } variants[] = {
+        {"WeaponSmallSword", "Weapon_Sword_Test", 1, 124},
+        {"WeaponLargeSword", "Weapon_Lsword_Test", 7, 122},
+        {"WeaponSpear", "Weapon_Spear_Test", 1, 125},
+    };
+    for (size_t i = 0; i < sizeof variants / sizeof variants[0]; i++) {
+        strcpy(peer_equip.gear[0].name, variants[i].gear);
+        peer_equip.gear[0].bone = variants[i].bone;
+        asin_set_str(asin_slot(asin_holder(player), 44), variants[i].name);
+        assert(local_astree_build(0, player, &tx.t));
+        assert(s2a_coop_astree_build(&key, &tx, packet) == sizeof packet);
+        assert(s2a_coop_astree_parse(&key, packet, sizeof packet, &rx));
+        assert(rx.t.str[0] == variants[i].index && rx.t.seq[4] == peer_tree.seq[4]);
+        peer_tree = rx.t;
+        pose_tick();
+        int b = post_weapon(update, body), h = post_weapon(update, head);
+        int c = post_weapon(update, coat), l = post_weapon(update, legs);
+        fprintf(stderr, "MoveUpper seq=%u rx=%u postNPC body/head/coat/legs=%d/%d/%d/%d\n",
+                rx.t.seq[4], rx.t.str[0], b, h, c, l);
+        assert(b == variants[i].index && h == b && c == b && l == b);
+        assert(starts[0][4] == body_starts && starts[1][4] == armor_starts + 2);
+        assert(!*upper_weight(body) && !*upper_weight(head) && !*upper_weight(coat) && !*upper_weight(legs));
+    }
+    // 保持手持挂点，SWCA 为空时不能猜武器。收刀后也不沿用滞后的 SWCA。
+    peer_tree.str[0] = 0;
+    pose_tick();
+    assert(!post_weapon(update, body) && !post_weapon(update, coat));
+    peer_tree.str[0] = 125;
+    peer_equip.gear[0].bone = 5;
+    pose_tick();
+    assert(!post_weapon(update, body) && !post_weapon(update, head));
+    assert(*upper_weight(body) == 1 && *upper_weight(coat) == 1);
+    assert(*upper_weight(head) == 0.5f && *upper_weight(legs) == 0.75f);
+    peer_equip.gear[2] = (s2a_coop_gear){.name="Weapon_Bow_Test", .bone=2};
+    peer_tree.str[0] = 118;
+    pose_tick();
+    assert(!post_weapon(update, body) && !*upper_weight(body));
+    peer_equip.gear[2] = (s2a_coop_gear){0};
+    peer_equip.gear[0].bone = 1;
+    peer_tree.str[0] = 125;
+    pose_tick();
+    assert(post_weapon(update, coat) == 125);
+    // 旧护甲删除到同址新件起姿之间，即便 AS 名和地址都相同也不能写。
+    *(uint8_t *)(coat + PROC_STATE) = 3;
+    assert(!post_weapon(update, coat));
+    *(uint8_t *)(coat + PROC_STATE) = 1;
+    *(uint32_t *)(coat + PROC_ID) = 23;
+    assert(!post_weapon(update, coat));
+    *(uint8_t *)(coat + PROC_STATE) = 3;
+    av_pup_drop(0, &g_armor_pup[1]);
+    *(uint8_t *)(coat + PROC_STATE) = 1;
+    assert(!post_weapon(update, coat));
+    g_armor_pup[1] = (av_pup){.actor=coat, .name="Dm_CoopA_Armor_Default_Upper"};
+    pose_tick();
+    assert(post_weapon(update, coat) == 125);
+    tree_age = 1000;
+    pose_tick();
+    assert(!post_weapon(update, body) && !post_weapon(update, coat));
+    assert(*upper_weight(body) == 1 && *upper_weight(legs) == 0.75f);
+    tree_age = 0;
+    pose_tick();
+    assert(post_weapon(update, body) == 125);
+    avatar_forget(0, "移动持握结束", 0);
+    assert(!post_weapon(update, body) && !post_weapon(update, coat));
+    botw_uninstall();
+
+    // 第二局使用新的代码页，保留上一局的入口。NPC 首字冲突不能覆盖，
+    // 旧入口即使收到本局同址的持枪替身，也只能调用原函数。
+    mem.workspace = base + 0x14000;
+    mem.main_base += 0x4000;
+    mem.main_size -= 0x4000;
+    assert(!mprotect((void *)mem.main_base, mem.main_size, PROT_READ | PROT_WRITE));
+    *(uint32_t *)(mem.main_base + BOTW_VFR_OFF) = BOTW_VFR_ORIG;
+    uint32_t *other = (void *)(mem.main_base + 0x585a3c);
+    *other = 0xd65f03c0;   // ret
+    assert(!botw_install(&mem, why, sizeof why));
+    assert(*other == 0xd65f03c0);
+    assert(!mprotect((void *)mem.main_base, mem.main_size, PROT_READ | PROT_EXEC));
+    g_p2_actor = body;
+    pose_controller(body);
+    pose_tick();
+    assert(!strcmp(asin_str(asin_slot(asin_holder(body), 44)), "WeaponSpear"));
+    assert(!post_weapon(update, body));
+    fprintf(stderr, "NPC original calls=%u, conflicting entry unchanged, old generation ignored\n", npc_calls);
+    botw_uninstall();
+    assert(!munmap(map, size));
+}
+
 int main(void) {
-    static char names[1024] = "SWASTREE1\n\nIdle\nTop\nWaitUpper\nMoveUpper\nBowCharge\nSquatWaitUpper\n";
+    static char names[1024] = "SWASTREE1\n\nIdle\nTop\nWaitUpper\n\nBowCharge\nSquatWaitUpper\n";
     size_t n = strlen(names);
-    for (unsigned i = 7; i < S2A_COOP_AS_NAME_COUNT + S2A_COOP_AS_STRING_COUNT; i++) names[n++] = '\n';
+    // 只填本例用到的 1.9.0 SWASTREE1 索引，其余仍为空行。
+    static const char *const extra[S2A_COOP_AS_NAME_COUNT + S2A_COOP_AS_STRING_COUNT] = {
+        [257]="Move", [261]="MoveUpper", [S2A_COOP_AS_NAME_COUNT+118]="WeaponBow",
+        [S2A_COOP_AS_NAME_COUNT+122]="WeaponLargeSword", [S2A_COOP_AS_NAME_COUNT+124]="WeaponSmallSword",
+        [S2A_COOP_AS_NAME_COUNT+125]="WeaponSpear",
+    };
+    for (unsigned i = 7; i < sizeof extra / sizeof extra[0]; i++)
+        n += snprintf(names + n, sizeof names - n, "%s\n", extra[i] ? extra[i] : "");
     assert(s2a_coop_astree_load_text(names, n, 0));
     s2a_coop_anim_set_policy(&g_botw_anim_policy);
     g_ws = 0x5000;
@@ -177,7 +395,7 @@ int main(void) {
     peer_tree.as[4] = 0;
     pose_tick();
     assert(*upper_weight(body) == 1 && *upper_weight(coat) == 1);
-    peer_tree.as[4] = 4;
+    peer_tree.as[4] = 261;
     peer_equip.gear[0] = (s2a_coop_gear){0};
     peer_equip.gear[2] = (s2a_coop_gear){.name="Weapon_Bow_Test", .bone=2};
     pose_tick();
@@ -236,6 +454,7 @@ int main(void) {
     free((void *)(uintptr_t)g_wb);
     g_wb = g_ws = g_p2_mem = g_pup_gap_ns = 0;
     g_frames = g_p2_frame = 0;
+    moving_grip();
     puts("ok   替身和护甲首帧动作、持握层与权重恢复、同招重启、同址复用和分类回退");
     return 0;
 }
