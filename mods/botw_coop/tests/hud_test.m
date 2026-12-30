@@ -138,8 +138,8 @@ int main(void) {
         map.arrows[0] = (coop_arrow){.x=-200, .y=300};
         check_picture(1600,720, 1, CGSizeMake(1600,720), 0, map, 550,60, 600,60);
         // 窄画布小地图仍等比，纵向偏移为 240 × 1.25。
-        coop_hud mini = {.cx=510, .cy=-240, .scale=1, .count=1};
-        check_picture(1600,960, 1, CGSizeMake(1600,960), 0, mini, 1437,780, 1437,800);
+        coop_hud small_map = {.cx=510, .cy=-240, .scale=1, .count=1};
+        check_picture(1600,960, 1, CGSizeMake(1600,960), 0, small_map, 1437,780, 1437,800);
     }
     puts("ok   HUD 蓝色队友箭头、常规与近距尺寸、透明背景、大地图铺满与留边、Retina");
 }
