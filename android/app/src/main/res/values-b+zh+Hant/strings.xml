@@ -572,6 +572,7 @@
     <string name="coop_title">合作連線</string>
     <string name="coop_enabled">合作連線</string>
     <string name="coop_enabled_note">開啟後加入房間；對端要跑 Savage Wind Co-op 0.7.7（協定 129）。</string>
+    <string name="coop_arrows">在地圖上顯示隊友箭頭</string>
     <string name="coop_peer">對端位址</string>
     <string name="coop_peer_hint">如 192.168.1.20:47000</string>
     <string name="coop_code">房間碼</string>

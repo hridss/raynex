@@ -590,6 +590,7 @@
     <string name="coop_title">合作联机</string>
     <string name="coop_enabled">合作联机</string>
     <string name="coop_enabled_note">打开后加入房间；对端要跑 Savage Wind Co-op 0.7.7（协议 129）。</string>
+    <string name="coop_arrows">在地图上显示队友箭头</string>
     <string name="coop_peer">对端地址</string>
     <string name="coop_peer_hint">如 192.168.1.20:47000</string>
     <string name="coop_code">房间码</string>
