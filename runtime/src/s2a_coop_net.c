@@ -428,7 +428,7 @@ static int chunk_mode(void) {
 
 // 发送一个正文（含自身 8 字节 tag 的完整报文）。S2A_COOP_CHUNK=0 关、=1 强制；
 // 默认自动（参考 mtu_want_chunk）：2.5 s 收不到全尺寸包或中途停收 → 切 <=1200 B 分片。
-static void send_built_to(const uint8_t *buf, size_t n, const struct sockaddr_in *to) {
+static int send_built_to(const uint8_t *buf, size_t n, const struct sockaddr_in *to) {
     size_t body_len = n > S2A_COOP_CHUNK_TAG ? n - S2A_COOP_CHUNK_TAG : 0;
     int say = 0;
     int want = s2a_coop_mtu_want(&g_mtu, (int)body_len, chunk_mode(), mono_ns(), &say);
@@ -437,16 +437,24 @@ static void send_built_to(const uint8_t *buf, size_t n, const struct sockaddr_in
             say == 2 ? "2.5 秒未收到全尺寸包" : "2.5 秒内未收到全尺寸包");
     if (want && body_len > S2A_COOP_CHUNK_PAYLOAD) {
         uint32_t mid = ++g_chunk_msg;
+        int sent = 1;
         uint8_t part[16 + S2A_COOP_CHUNK_PAYLOAD + 8];
         for (int i = 0; i < 2; i++) {
             size_t pn = s2a_coop_chunk_build(&g_key, buf, body_len, mid, i, part, sizeof part);
-            if (pn && sendto(g_fd, part, pn, 0, (const struct sockaddr *)to, sizeof *to) < 0 && ++g_tx_fail <= 3)
-                LOG("coop：SWCK sendto 失败（errno=%d）", errno);
+            if (!pn) {
+                sent = 0;
+            } else if (sendto(g_fd, part, pn, 0, (const struct sockaddr *)to, sizeof *to) < 0) {
+                if (++g_tx_fail <= 3) LOG("coop：SWCK sendto 失败（errno=%d）", errno);
+                sent = 0;
+            }
         }
-        return;
+        return sent;
     }
-    if (sendto(g_fd, buf, n, 0, (const struct sockaddr *)to, sizeof *to) < 0 && ++g_tx_fail <= 3)
-        LOG("coop：sendto 失败（errno=%d）", errno);
+    if (sendto(g_fd, buf, n, 0, (const struct sockaddr *)to, sizeof *to) < 0) {
+        if (++g_tx_fail <= 3) LOG("coop：sendto 失败（errno=%d）", errno);
+        return 0;
+    }
+    return 1;
 }
 
 static void send_built(const uint8_t *buf, size_t n) {
@@ -547,16 +555,21 @@ static void host_broadcast_state(const s2a_coop_state *st) {
     if (!g_host_mode) return;
     uint32_t mask = host_players_mask();
     for (int i = 0; i < S2A_COOP_HOST_MAX_PLAYERS; i++) {
-        const s2a_coop_host_peer *p = &g_host_sm.peers[i];
-        if (!p->used || !p->id || !p->session || same_peer_addr(&g_peer, p)) continue;
+        s2a_coop_host_peer *p = &g_host_sm.peers[i];
+        // 预留席位只接收分配给自己的 SWCO。重复发送，直到访客回显房主会话或超时。
+        uint8_t id = p->id ? p->id : p->pending_id;
+        if (!p->used || !id || !p->session) continue;
+        // send_built 已单发给主访客。主访客离开后 g_peer 仍保留旧地址，不能据此跳过新预留。
+        if (p->id && g_peer_session_known && p->session == g_peer_session) continue;
         s2a_coop_state c = *st;
         c.echo = p->session;
-        c.your_id = p->id;
-        c.players = mask;
+        c.your_id = id;
+        c.players = mask | (1u << id);
         uint8_t buf[S2A_COOP_STATE_SIZE + S2A_COOP_TAG_SIZE];
         size_t n = s2a_coop_build_state(&g_key, &c, buf);
         struct sockaddr_in to = peer_addr_of(p);
-        send_built_to(buf, n, &to);
+        if (!n || !send_built_to(buf, n, &to)) continue;
+        if (p->pending_id) p->echo = c.session;
     }
 }
 
@@ -702,6 +715,7 @@ static void send_state(const float pos[3], float yaw, float speed,
     // 旧房主若只是单向断流，恢复发包时仍可沿用原链和未确认事件。
     int probe = !g_host_mode && g_have_host && !g_remotes[0].used;
     st.echo = probe ? g_session : local_echo();
+    if (!g_host_mode && !g_my_id) st.echo = 0;   // SW129 未编号时还没有可回显的房主会话。
     st.origin = g_host_mode ? 0u : (uint32_t)g_my_id;
     st.your_id = g_host_mode ? (uint32_t)g_peer_id : 0u;
     st.role = g_host_mode ? 3u : 0u;
@@ -1078,6 +1092,7 @@ static int guest_state_newer(const s2a_coop_state *st) {
 // 只在首次见到新房主时记录一次，重新握手可沿用当前房主，退出联机后释放历史。
 static int accept_host_state(const s2a_coop_state *st) {
     if (st->your_id >= S2A_COOP_ROSTER_MAX || !state_newer(0, st)) return 0;
+    if (!g_my_id && !st->your_id) return 0;
     if (!g_host_visits || g_host_visits->session != st->session) {
         for (host_visit *v = g_host_visits; v; v = v->previous)
             if (v->session == st->session) return 0;
@@ -1094,6 +1109,8 @@ static int accept_host_state(const s2a_coop_state *st) {
         }
     }
     g_host_session = st->session;
+    // 未编号访客收到有效分配才消耗一次性挑战，丢包期间仍可重发。带初始编号的链路逐包保留 cookie。
+    if (!g_my_id) g_cookie = 0;
     if (st->your_id) g_my_id = (int)st->your_id;
     if (st->players & 1u) g_guest_players = (uint8_t)st->players;
     // 中继包只携带房主会话。房主撤下席位时先清空名字和序号，不能等下一人覆盖位置。
@@ -1265,7 +1282,8 @@ static void recv_state(void) {
         if (kind == S2A_COOP_KIND_NONE) continue;
         if (kind == S2A_COOP_KIND_CHALLENGE) {
             if (g_host_mode || !same_from(&from, &g_peer) || pkt.challenge_session != g_session || !pkt.cookie) continue;
-            if (g_have_host && !g_remotes[0].used) {
+            if (peer_confirmed()) continue;   // 迟到的挑战不能改写已确认链路的 cookie。
+            if (g_have_host) {
                 clear_room_view();
                 s2a_coop_chunk_rx_reset(&g_chunk_rx);
                 g_have_host = 0;
@@ -1326,9 +1344,11 @@ static void recv_state(void) {
         if (!g_host_mode && (!same_from(&from, &g_peer) || st->echo != g_session)) continue;
         int slot = -1;   // 远端玩家编号：0 = 房主，1..7 = 访客
         if (g_host_mode) {
-            if (st->origin == 0 || !guest_state_newer(st)) continue;
+            // 未编号的访客也用 origin=0，但不会声明房主分配的编号、房规和在线名单。
+            if (!st->origin && (st->your_id || st->role || st->players)) continue;
+            if (!guest_state_newer(st)) continue;
             s2a_coop_host_reply rep = s2a_coop_host_rx_state(&g_host_sm, from.sin_addr.s_addr, ntohs(from.sin_port),
-                                                             st->session, st->echo, st->cookie, mono_ns());
+                                                             st->session, st->echo, st->cookie, st->origin, mono_ns());
             if (rep.status == 1) {
                 send_challenge_to(&from, st->session, rep.cookie);
                 if (g_host_chal_said++ < 3) LOG("coop：开房：收到访客请求，已发 challenge");

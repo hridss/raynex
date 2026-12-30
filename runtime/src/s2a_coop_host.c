@@ -14,7 +14,7 @@ void s2a_coop_host_init(s2a_coop_host *h, uint64_t host_session) {
 static s2a_coop_host_peer *find_addr(s2a_coop_host *h, uint32_t ip, uint16_t port) {
     for (int i = 0; i < S2A_COOP_HOST_MAX_PLAYERS; i++) {
         s2a_coop_host_peer *p = &h->peers[i];
-        if (p->used && p->id != 0 && p->ip == ip && p->port == port) return p;
+        if (p->used && p->ip == ip && p->port == port) return p;
     }
     return NULL;
 }
@@ -22,7 +22,7 @@ static s2a_coop_host_peer *find_session(s2a_coop_host *h, uint64_t session) {
     if (!session) return NULL;
     for (int i = 0; i < S2A_COOP_HOST_MAX_PLAYERS; i++) {
         s2a_coop_host_peer *p = &h->peers[i];
-        if (p->used && p->id != 0 && p->session == session) return p;
+        if (p->used && p->session == session) return p;
     }
     return NULL;
 }
@@ -30,7 +30,7 @@ static uint8_t alloc_id(s2a_coop_host *h) {
     for (uint8_t id = 1; id < S2A_COOP_HOST_MAX_PLAYERS; id++) {
         int used = 0;
         for (int i = 0; i < S2A_COOP_HOST_MAX_PLAYERS; i++)
-            if (h->peers[i].used && h->peers[i].id == id) used = 1;
+            if (h->peers[i].used && (h->peers[i].id == id || h->peers[i].pending_id == id)) used = 1;
         if (!used) return id;
     }
     return 0;
@@ -41,78 +41,74 @@ static s2a_coop_host_peer *alloc_slot(s2a_coop_host *h) {
     return NULL;
 }
 
+static int expired_challenge(const s2a_coop_host *h, uint32_t ip, uint16_t port, uint64_t session, uint64_t cookie) {
+    for (int i = 0; i < S2A_COOP_HOST_MAX_PLAYERS; i++) {
+        const s2a_coop_host_expired *e = &h->expired[i];
+        if (e->ip == ip && e->port == port && e->session == session &&
+            (e->issued == cookie || e->returned == cookie)) return 1;
+    }
+    return 0;
+}
+
 s2a_coop_host_reply s2a_coop_host_rx_state(s2a_coop_host *h, uint32_t ip, uint16_t port, uint64_t guest_session,
-                                           uint64_t guest_echo, uint64_t cookie, uint64_t now_ns) {
-    s2a_coop_host_reply r;
-    memset(&r, 0, sizeof r);
-    if (!h || !guest_session) return r;
-    // 已被超时回收的会话不在此处检查，由调用方按 timeout 定期 expire
+                                           uint64_t guest_echo, uint64_t cookie, uint32_t origin, uint64_t now_ns) {
+    s2a_coop_host_reply r = {0};
+    if (!h || !guest_session || guest_session == h->host_session || origin >= S2A_COOP_HOST_MAX_PLAYERS) return r;
+    if (!origin && guest_echo) return r;
+    if (guest_echo && guest_echo != guest_session && guest_echo != h->host_session) return r;
+
+    // 挑战、预留和确认共用同一个端点绑定。收包先于每帧的超时回收，过期包不能续期。
     s2a_coop_host_peer *p = find_session(h, guest_session);
     if (!p) p = find_addr(h, ip, port);
-    if (!p) {
-        for (int i = 0; i < S2A_COOP_HOST_MAX_PLAYERS; i++) {
-            s2a_coop_host_peer *q = &h->peers[i];
-            if (q->used && q->id == 0 && q->ip == ip && q->port == port) { p = q; break; }
-        }
-    }
-    if (p) {
-        if (p->session && p->session != guest_session) {
-            // 同地址换新 session：视为新连接，释放旧会话
-            if (p->id == 0) { memset(p, 0, sizeof *p); }
-            else if (p->echo && guest_echo != p->echo) { /* 仍按旧会话校验 */ }
-            else if (guest_session != p->session) {
-                // 旧会话已确认但地址复用且 cookie 对不上：拒绝，防止顶号
-                if (cookie != p->cookie) return r;
-                memset(p, 0, sizeof *p);
-            }
-        }
-    }
-    if (p && p->id != 0) {
-        if (p->session != guest_session || guest_echo != h->host_session || cookie != p->cookie) return r;
-        p->last_ns = now_ns;
-        r.status = 2;
-        r.id = p->id;
-        return r;
-    }
-    if (!p) {
-        p = alloc_slot(h);
+    if (p && (p->ip != ip || p->port != port)) return r;
+    if (p && now_ns > p->last_ns && now_ns - p->last_ns > S2A_COOP_HOST_TIMEOUT_NS) return r;
+    // 分配包全丢时，未编号访客只知道旧挑战。明确回收后可重发新挑战，不能凭旧值进入预留。
+    int retry = !origin && cookie && expired_challenge(h, ip, port, guest_session, cookie);
+    if (!p || p->session != guest_session) {
+        if (p && (cookie || p->id || p->pending_id)) return r;
+        if (cookie && !retry) return r;
+        if (!p) p = alloc_slot(h);
         if (!p) return r;
-        memset(p, 0, sizeof *p);
+        *p = (s2a_coop_host_peer){.used = 1, .ip = ip, .port = port, .session = guest_session,
+                                  .unnumbered = !origin, .last_ns = now_ns};
+        p->cookie = 0x9e3779b97f4a7c15ull * (++h->cookie_seq) ^ h->host_session;
+        if (!p->cookie) p->cookie = 1;
     }
-    // 未确认或挑战中：校验/发放 cookie 挑战
-    if (p->id == 0) {
-        if (p->cookie && cookie == 0 && p->session == guest_session) {
-            p->last_ns = now_ns;
+
+    if (p->id) {
+        if (origin != p->id || guest_echo != h->host_session || cookie != p->cookie) return r;
+    } else if (p->pending_id) {
+        // 首次分配和重发都沿用同一编号。访客收到 SWCO 后清掉一次性挑战，回显房主会话。
+        if (origin != p->pending_id || cookie || !p->echo || guest_echo != p->echo) return r;
+        p->id = p->pending_id;
+        p->pending_id = 0;
+        p->returned_cookie = 0;
+    } else {
+        if (p->unnumbered != (origin == 0)) return r;
+        if (!cookie || retry) {
+            if (retry) p->returned_cookie = cookie;
             r.status = 1;
             r.cookie = p->cookie;
             return r;
         }
-        if (!p->cookie || cookie != p->cookie) {
-            if (cookie != 0) return r;   // 带着错误 cookie 的新请求拒绝
-            p->used = 1;
-            p->ip = ip, p->port = port;
-            p->session = guest_session;
-            p->cookie = 0x9e3779b97f4a7c15ull * (++h->cookie_seq) ^ h->host_session;
-            if (!p->cookie) p->cookie = 1;
-            p->last_ns = now_ns;
-            r.status = 1;
-            r.cookie = p->cookie;
-            return r;
-        }
-        // 带正确 cookie 回来：访客尚未知房主 session 时 echo=自己的 session（或已知的 host_session）都接受
-        if (guest_echo != h->host_session && guest_echo != guest_session) return r;
+        if (cookie != p->cookie || (origin && !guest_echo)) return r;
         uint8_t id = alloc_id(h);
         if (!id) return r;
-        p->used = 1;
-        p->ip = ip, p->port = port;
+        if (!origin) {
+            p->pending_id = id;
+            p->returned_cookie = p->cookie;
+            p->cookie = 0;
+            p->last_ns = now_ns;
+            r.status = 3;
+            return r;
+        }
+        // Raynex 初始编号可能与他人相同，只使用房主分配的编号，后续逐包核对。
         p->id = id;
-        p->session = guest_session;
         p->echo = h->host_session;
-        p->last_ns = now_ns;
-        r.status = 2;
-        r.id = id;
-        return r;
     }
+    p->last_ns = now_ns;
+    r.status = 2;
+    r.id = p->id;
     return r;
 }
 
@@ -139,6 +135,12 @@ int s2a_coop_host_expire(s2a_coop_host *h, uint64_t now_ns, uint64_t timeout_ns)
         s2a_coop_host_peer *p = &h->peers[i];
         if (!p->used) continue;
         if (now_ns > p->last_ns && now_ns - p->last_ns > timeout_ns) {
+            if (p->unnumbered && !p->id) {
+                // 新挑战也可能未送达，同时记下发的值和访客实际回传的值。两者都只能换新挑战。
+                h->expired[h->expired_next] = (s2a_coop_host_expired){
+                    .ip = p->ip, .port = p->port, .session = p->session, .issued = p->cookie, .returned = p->returned_cookie};
+                h->expired_next = (h->expired_next + 1) % S2A_COOP_HOST_MAX_PLAYERS;
+            }
             memset(p, 0, sizeof *p);
             n++;
         }
