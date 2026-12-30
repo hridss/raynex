@@ -16,9 +16,13 @@
 
 static void draw_arrows(CGContextRef ctx, CGSize size, coop_hud hud) {
     CGFloat k = MIN(size.width/1280., size.height/720.);
+    // 大地图坐标按画布两轴各自铺满，不能沿用常规 HUD 的等比适应。否则宽高比不是
+    // 16:9 时，焦点框横移会让底图和箭头以不同倍率移动，队友标记相对地标持续漂移。
+    CGFloat sx = hud.full_map ? size.width/1280. : k;
+    CGFloat sy = hud.full_map ? size.height/720. : k;
 
-    CGContextTranslateCTM(ctx, size.width/2 + k*hud.cx, size.height/2 + k*hud.cy);
-    CGContextScaleCTM(ctx, k*hud.scale, k*hud.scale);
+    CGContextTranslateCTM(ctx, size.width/2 + sx*hud.cx, size.height/2 + sy*hud.cy);
+    CGContextScaleCTM(ctx, sx*hud.scale, sy*hud.scale);
     for (int i = 0; i < hud.count; ++i) {
         coop_arrow a = hud.arrows[i];
         CGContextSaveGState(ctx);
