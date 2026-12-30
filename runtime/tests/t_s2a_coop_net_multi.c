@@ -73,7 +73,8 @@ static void sleep_ms(int ms) {
     nanosleep(&ts, NULL);
 }
 
-static int run_guest(int local_port, int peer_port, const float mypos[3], const float want[3], int is_sender) {
+static int run_guest(int local_port, int peer_port, const float mypos[3], const float want[3], int ready_fd) {
+    const int is_sender = ready_fd >= 0;
     char path[128];
     snprintf(path, sizeof path, "/tmp/s2a-multi-%d-g%d.ini", (int)getpid(), local_port);
     FILE *f = fopen(path, "w");
@@ -103,6 +104,11 @@ static int run_guest(int local_port, int peer_port, const float mypos[3], const 
         int have = s2a_coop_net_remote(rem, NULL);
         if (have && age >= 0 && age < 100 && rem[0] == want[0] && rem[1] == want[1] && rem[2] == want[2])
             matched = 1;
+        if (matched && ready_fd >= 0) {
+            if (write(ready_fd, "1", 1) != 1) break;
+            close(ready_fd);
+            ready_fd = -1;
+        }
         if (have && age >= 0) {
             if (age < 15 && !fresh) fresh = 1, arrivals++;
             else if (age > 25) fresh = 0;
@@ -201,10 +207,26 @@ int main(void) {
     int hp = 45000 + (int)(getpid() % 8000) * 2;
     int g1 = hp + 1, g2 = hp + 2;
     const float host_pos[3] = {1, 2, 3}, p1[3] = {-4, 5, 6}, p2[3] = {7, 8, 9};
+    // 名册、位置和中继来源都按 First 为 1 号验收。分进程延时不能保证确认顺序，
+    // 等 First 读到房主位置后再让 Second 入房。两个访客仍各自跑完整的收发循环。
+    int ready[2];
+    if (pipe(ready) != 0) return 2;
     pid_t c1 = fork();
-    if (c1 == 0) { sleep_ms(150); _exit(run_guest(g1, hp, p1, host_pos, 1)); }
+    if (c1 == 0) {
+        close(ready[0]);
+        sleep_ms(150);
+        _exit(run_guest(g1, hp, p1, host_pos, ready[1]));
+    }
     pid_t c2 = fork();
-    if (c2 == 0) { sleep_ms(300); _exit(run_guest(g2, hp, p2, host_pos, 0)); }
+    if (c2 == 0) {
+        close(ready[1]);
+        char signal;
+        if (read(ready[0], &signal, 1) != 1) _exit(2);
+        close(ready[0]);
+        _exit(run_guest(g2, hp, p2, host_pos, -1));
+    }
+    close(ready[0]);
+    close(ready[1]);
 
     char path[128];
     snprintf(path, sizeof path, "/tmp/s2a-multi-%d-host.ini", (int)getpid());

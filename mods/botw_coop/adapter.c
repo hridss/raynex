@@ -112,6 +112,8 @@ void s2a_coop_net_set_astree(const s2a_coop_as_tree *t);
 int s2a_coop_net_remote_astree(s2a_coop_as_tree *out, int *age_ms);
 static uint64_t coop_mono_ns(void);
 void s2a_coop_net_set_aim(int pitch, int yaw, int flags);
+int s2a_coop_net_remote_aim(int *pitch, int *yaw, int *flags);
+int s2a_coop_net_remote_prev_yaw(int *yaw);
 void s2a_coop_net_set_local_flags(uint32_t extra);
 int s2a_coop_net_remote_age_ms(void);
 void s2a_coop_net_prepare(void);
@@ -1414,8 +1416,23 @@ static void astree_write_inputs(uint64_t actor, const s2a_coop_as_tree *t) {
 
 // 对端替身的本体 / 装备 / 护甲替身（V2/V3）：装备 actor 名按参考 avatar.inc gear_puppet/armor_puppet；
 // 武器/盾/弓/希卡石按对端发来的骨骼 + 相对矩阵摆到本体骨骼上；护甲替身跟本体同矩阵、同动作并隐藏本体被挡住的部分。
-typedef struct { uint64_t actor; char name[48]; int frames; bool pose_ready; } av_pup;
+typedef struct { uint64_t holder; uint32_t id; uint64_t generation; } pose_identity;
+typedef struct {
+    uint64_t actor;
+    char name[48];
+    int frames;
+    bool pose_ready;
+    float upper_saved, lower_saved;
+    pose_identity pose;
+} av_pup;
 static av_pup g_gear_pup[6], g_armor_pup[3], g_held_pup[S2A_COOP_HELD_ITEMS];
+static float g_upper_saved, g_lower_saved;
+static pose_identity g_body_pose;
+typedef struct {
+    const char *weapon;
+    bool turn;
+} grip_input;
+static grip_input g_grip;
 static uint64_t g_pup_gap_ns;
 static char g_outfit_key[256];
 
@@ -1490,17 +1507,195 @@ static bool avatar_as_ready(uint64_t actor) {
 static bool armor_animating(int i) {
     return g_armor_pup[i].pose_ready && av_pup_alive(g_armor_pup[i].actor);
 }
-static void armor_start_pose(uint64_t main, av_pup *p, const s2a_coop_as_tree *tree);
 
-static void avatar_puppets_tick(uint64_t main, const s2a_coop_as_tree *tree) {
+static bool pose_layer_is(uint64_t actor, int slot, int layer, const char *expected) {
+    const char *name = as_layer_name(as_layer_rec(actor, slot, layer));
+    size_t n = strlen(expected) + 1;
+    return in_window((uintptr_t)name, n) && !memcmp(name, expected, n);
+}
+
+static bool bow_layers(uint64_t actor) {
+    uint64_t rec = as_layer_rec(actor, 0, 1);
+    return pose_layer_is(actor, 1, 1, "BowCharge") && pose_layer_is(actor, 0, 0, "WaitAttention") &&
+           (g_grip.turn ? pose_layer_is(actor, 0, 1, "TurnAttention") : rec && !ld64(rec + 0x18));
+}
+
+// 1.9.0 通用骨骼修饰器（aim.inc）。动画结束后由游戏应用，每个 actor 有自己的链表。
+// 使用装载器参数页的 [0x1000,0x4000)，名字和 SafeString 与节点同寿命。
+#ifndef A_BMOD_CTOR
+#define A_BMOD_CTOR 0x10966ccull
+#define A_BMOD_NAME 0x1096be4ull
+#define A_BMOD_ADD  0x1533770ull
+#define A_BMOD_DEL  0x1096e48ull
+#endif
+typedef struct {
+    uint64_t actor, node;
+    pose_identity pose;
+} bow_binding;
+static bow_binding g_bow[4];
+static unsigned g_bow_used;
+
+static bool bow_owner(uint64_t actor, const pose_identity *pose) {
+    return pose->generation == g_generation && avatar_as_ready(actor) &&
+           ld32(actor + PROC_ID) == pose->id && asin_holder(actor) == pose->holder;
+}
+
+// 同址换人或场景已回收，不能对新对象摘链。仅中和自己的节点，旧链可能仍持有它。
+static void bow_abandon(bow_binding *b) {
+    if (!b->actor) return;
+    const float identity[12] = {1,0,0,0, 0,1,0,0, 0,0,1,0};
+    memcpy((void *)(uintptr_t)(b->node + 0x68), identity, sizeof identity);
+    *b = (bow_binding){0};
+}
+
+static void bow_remove(uint64_t main, bow_binding *b) {
+    if (!b->actor) return;
+    if (bow_owner(b->actor, &b->pose)) {
+        ((fn2_t)(uintptr_t)(main + A_BMOD_DEL))(b->node, b->actor + 0x4d8);
+        b->actor = 0;
+    } else bow_abandon(b);
+}
+
+static void bow_clear(uint64_t main) {
+    for (int i = 0; i < 4; i++) bow_remove(main, &g_bow[i]);
+}
+
+static bool bow_bind(uint64_t main, bow_binding *b, uint64_t actor, const pose_identity *pose) {
+    if (b->actor && (b->actor != actor || !bow_owner(actor, &b->pose))) bow_remove(main, b);
+    if (!bow_owner(actor, pose) || !bow_layers(actor)) {
+        bow_remove(main, b);
+        return false;
+    }
+    if (b->actor) return true;
+    if (!b->node) {
+        if (!g_p2_mem || g_bow_used >= 0x3000 / 0x140) return false;
+        uint64_t n = g_p2_mem + 0x1000 + 0x140 * g_bow_used;
+        if (!in_window(n, 0x140)) return false;
+        ++g_bow_used;
+        memset((void *)(uintptr_t)n, 0, 0x140);
+        ((void (*)(uint64_t))(uintptr_t)(main + A_BMOD_CTOR))(n);
+        memcpy((void *)(uintptr_t)(n + 0x110), "Spine_1", sizeof "Spine_1");
+        st64(n + 0x100, ld64(main + A_SAFESTRING_VT_SLOT) + 0x10);
+        st64(n + 0x108, n + 0x110);
+        ((fn2_t)(uintptr_t)(main + A_BMOD_NAME))(n, n + 0x100);
+        b->node = n;
+    }
+    ((fn3_t)(uintptr_t)(main + A_BMOD_ADD))(actor, b->node, 0);
+    if (!*(volatile uint8_t *)(uintptr_t)(b->node + 8)) return false;
+    b->actor = actor;
+    b->pose = *pose;
+    return true;
+}
+
+// SWCO 传从躯干指向目标的整度角。1.9.0 站立满弓发端各 38 包，目标 0° / -9° 时
+// look 节点俯仰中位 0.902° / -6.762°，偏航符号与目标相反。两点线性估计，仅在这两档量过。
+// look 的 D 对应前一帧节点的 Ry(yaw) Rx(-pitch)。通用节点右乘，需换到 Spine_1 局部基。
+static bool bow_rotation(uint64_t main, int pitch, int yaw, int flags, float out[12]) {
+    float bone[12], inv[12], basis[12], raw[12];
+    if (!read_bone_matrix(main, g_p2_actor, "Spine_1", bone) ||
+        !mtx_inv((const float *)(uintptr_t)(g_p2_actor + ACTOR_MTX), inv)) return false;
+    mtx_mul(inv, bone, basis);
+    if (g_bow[0].actor) {
+        // 读回已经含上帧的修饰。先撤销，避免反馈到下一帧。
+        if (!mtx_inv((const float *)(uintptr_t)(g_bow[0].node + 0x68), inv)) return false;
+        mtx_mul(basis, inv, raw);
+    } else memcpy(raw, basis, sizeof raw);
+    if (!mtx_inv(raw, inv)) return false;
+    const float rad = 0.01745329252f;
+    float p = flags & 2 ? fmaxf(-70, fminf(50, 0.8515f * pitch + 0.902f)) * rad : 0;
+    // 转身时目标在相邻整度间摆动。用两档的共同边界估算这一包，稳定或跨档即用原值。
+    // 1.9.0 五局发端的十段满弓，逐段对照前帧 look 节点，偏航均方根误差均降低。
+    float heading = (float)yaw;
+    int previous;
+    if ((flags & 4) && g_grip.turn && g_bow[0].actor == g_p2_actor &&
+        s2a_coop_net_remote_prev_yaw(&previous) && abs(previous - yaw) == 1)
+        heading = 0.5f * (previous + yaw);
+    float y = flags & 4 ? fmaxf(-45, fminf(45, -heading)) * rad : 0;
+    float cp = cosf(p), sp = sinf(p), cy = cosf(y), sy = sinf(y);
+    float turn[12] = {cy,-sy*sp,sy*cp,0, 0,cp,sp,0, -sy,-cy*sp,cy*cp,0};
+    float tmp[12], local[12], q[4];
+    mtx_mul(inv, turn, tmp);
+    mtx_mul(tmp, raw, local);
+    mtx_quat(local, q);
+    quat_to_mtx(q, (float[3]){0}, out);   // 只转方向，骨骼原点与缩放不动
+    return true;
+}
+
+static void bow_tick(uint64_t main) {
+    int pitch, yaw, flags;
+    float d[12];
+    if (!g_pose_started || !g_grip.weapon || strcmp(g_grip.weapon, "WeaponBow") ||
+        !s2a_coop_net_remote_aim(&pitch, &yaw, &flags) || !(flags & 1) || !(flags & 6) ||
+        !bow_owner(g_p2_actor, &g_body_pose) || !bow_layers(g_p2_actor) ||
+        !bow_rotation(main, pitch, yaw, flags, d) ||
+        !bow_bind(main, &g_bow[0], g_p2_actor, &g_body_pose)) {
+        bow_clear(main);
+        return;
+    }
+    memcpy((void *)(uintptr_t)(g_bow[0].node + 0x68), d, sizeof d);
+    for (int i = 0; i < 3; i++) {
+        bow_binding *b = &g_bow[1 + i];
+        av_pup *a = &g_armor_pup[i];
+        if (armor_animating(i) && bow_bind(main, b, a->actor, &a->pose))
+            memcpy((void *)(uintptr_t)(b->node + 0x68), d, sizeof d);
+        else bow_remove(main, b);
+    }
+}
+
+// 1.9.0 的 NPC 输入更新会清空 Weapon。只在原函数返回后补当前持握动作的
+// kind 44，不重播动作。身份在首次起姿时记录，不能随帧重新认领同址的其他 actor。
+static void npc_inputs_updated(uint64_t generation, uint64_t actor) {
+    pthread_mutex_lock(&g_frame_lock);
+    if (generation == g_active && !g_in_frame && g_grip.weapon && g_pose_started && actor) {
+        const pose_identity *pose = actor == g_p2_actor ? &g_body_pose : NULL;
+        for (int i = 0; !pose && i < 3; i++)
+            if (g_armor_pup[i].actor == actor && g_armor_pup[i].pose_ready)
+                pose = &g_armor_pup[i].pose;
+        if (pose && avatar_as_ready(actor) && ld32(actor + PROC_ID) == pose->id &&
+            asin_holder(actor) == pose->holder) {
+            bool match;
+            if (!strcmp(g_grip.weapon, "WeaponBow")) {
+                match = bow_layers(actor);
+            } else {
+                match = pose_layer_is(actor, 1, 1, "MoveUpper");
+            }
+            if (match)
+                asin_set_str(asin_slot(pose->holder, 44), g_grip.weapon);
+        }
+    }
+    pthread_mutex_unlock(&g_frame_lock);
+}
+
+static void armor_start_pose(uint64_t main, av_pup *p, const s2a_coop_as_tree *tree);
+static void pose_weights(uint64_t actor, const char *upper, bool turn, float *upper_saved, float *lower_saved);
+
+static void avatar_puppets_tick(uint64_t main, const s2a_coop_as_tree *tree, const char *upper_as) {
+    g_grip = (grip_input){0};
     if (!g_p2_actor || !av_pup_alive(g_p2_actor)) {
+        bow_clear(main);
         for (int k = 0; k < 6; k++) av_pup_drop(main, &g_gear_pup[k]);
         for (int i = 0; i < 3; i++) av_pup_drop(main, &g_armor_pup[i]);
         for (int i = 0; i < (int)S2A_COOP_HELD_ITEMS; i++) av_pup_drop(main, &g_held_pup[i]);
         return;
     }
     s2a_coop_equip eq;
-    if (!s2a_coop_net_remote_equip(&eq)) return;
+    if (!s2a_coop_net_remote_equip(&eq)) {
+        bow_clear(main);
+        return;
+    }
+    // 装备只判定手持。变体取本帧 SWCA，即使 AS 序号没变也不沿用上一把。
+    // 满弓转身跨周期时 0.1 短暂为空，玩家仍用 WeaponBow 的 36 帧 WaitAttention。
+    // 此时只恢复 0.0 的权重。中断 Weapon 回写会切到 48 帧的空手动作。
+    if (tree && upper_as && !strcmp(upper_as, "BowCharge") && eq.gear[2].bone == 2 &&
+        !strcmp(s2a_coop_astree_string(tree->str[0]), "WeaponBow") &&
+        !strcmp(s2a_coop_astree_name(tree->as[0]), "WaitAttention") &&
+        (!tree->as[1] || !strcmp(s2a_coop_astree_name(tree->as[1]), "TurnAttention"))) {
+        g_grip = (grip_input){"WeaponBow", tree->as[1] != 0};
+    } else if (tree && upper_as && !strcmp(upper_as, "MoveUpper") && (eq.gear[0].bone == 1 || eq.gear[0].bone == 7)) {
+        const char *weapon = s2a_coop_astree_string(tree->str[0]);
+        if (!strcmp(weapon, "WeaponSmallSword") || !strcmp(weapon, "WeaponLargeSword") || !strcmp(weapon, "WeaponSpear"))
+            g_grip.weapon = weapon;
+    }
     int anim = 0, seq = 0, upper = 0, useq = 0, face = 0;
     s2a_coop_net_remote_anim(&anim, &seq, &upper, &useq, &face);
     const float *am = (const float *)(uintptr_t)(g_p2_actor + ACTOR_MTX);
@@ -1515,7 +1710,10 @@ static void avatar_puppets_tick(uint64_t main, const s2a_coop_as_tree *tree) {
                                                "Dm_CoopA_Armor_Default_Lower"};
             snprintf(want, sizeof want, "%s", def[i]);
         }
-        if (p->actor && strcmp(p->name, want)) av_pup_drop(main, p);
+        if (p->actor && strcmp(p->name, want)) {
+            bow_remove(main, &g_bow[1 + i]);
+            av_pup_drop(main, p);
+        }
         if (!want[0]) continue;
         if (!p->actor) {
             if (gap || (g_pup_gap_ns && coop_mono_ns() - g_pup_gap_ns < 150000000ull)) continue;
@@ -1541,6 +1739,12 @@ static void avatar_puppets_tick(uint64_t main, const s2a_coop_as_tree *tree) {
             }
         }
     }
+    bow_tick(main);
+    pose_weights(g_p2_actor, upper_as, g_grip.turn, &g_upper_saved, &g_lower_saved);
+    for (int i = 0; i < 3; i++)
+        if (armor_animating(i))
+            pose_weights(g_armor_pup[i].actor, upper_as, g_grip.turn,
+                         &g_armor_pup[i].upper_saved, &g_armor_pup[i].lower_saved);
     for (int k = 0; k < 6; k++) {
         if (k == 4) continue;   // 持物/搬运物暂不做
         av_pup *p = &g_gear_pup[k];
@@ -1674,6 +1878,7 @@ static void armor_start_pose(uint64_t main, av_pup *p, const s2a_coop_as_tree *t
                 as_sync_layer(main, p->actor, g_p2_actor, s, s, l, l);
         }
     }
+    p->pose = (pose_identity){asin_holder(p->actor), ld32(p->actor + PROC_ID), g_generation};
     p->pose_ready = true;
 }
 
@@ -1682,6 +1887,63 @@ static int astree_upper_loop(const char *n) {
     return k > 5 && !strcmp(n + k - 5, "Upper") &&
            (!strncmp(n, "Move", 4) || !strncmp(n, "Wait", 4) || !strncmp(n, "Squat", 5));
 }
+
+#define AS_REC_WEIGHT 0x10ull
+// 1.9.0 持剑待机和拉弓时玩家的 1.0 权重为 0。替身即使已播放 1.1，权重仍为 1 的
+// Wait 会遮住持握姿势。逐件检查实际播放层，只恢复本对象上由我们改成 0 的值。
+static void base_layer_weight(uint64_t actor, int slot_index, const char *overlay, float *saved) {
+    if (!overlay && !*saved) return;
+    uint64_t base = as_layer_rec(actor, slot_index, 0);
+    if (!base) return;
+    bool show = overlay && *as_layer_name(base) && pose_layer_is(actor, slot_index, 1, overlay);
+    void *slot = (void *)(uintptr_t)(base + AS_REC_WEIGHT);
+    float weight;
+    memcpy(&weight, slot, sizeof weight);
+    if (show) {
+        if (weight != 0) {
+            *saved = weight;
+            weight = 0;
+            memcpy(slot, &weight, sizeof weight);
+        }
+    } else if (*saved) {
+        if (weight == 0) memcpy(slot, saved, sizeof weight);
+        *saved = 0;
+    }
+}
+
+// 1.9.0 站立拉弓且正在转身时玩家 0.0 WaitAttention 和 1.0 的权重都为 0。
+// WeaponBow 选中弓的变体后仍须去掉 0.0 的混合，逐件检查 0.1 和 1.1 的实际播放状态。
+static void pose_weights(uint64_t actor, const char *upper, bool turn, float *upper_saved, float *lower_saved) {
+    base_layer_weight(actor, 1, upper, upper_saved);
+    if (!turn && !*lower_saved) return;
+    bool drawing = turn && pose_layer_is(actor, 1, 1, "BowCharge") && pose_layer_is(actor, 0, 0, "WaitAttention");
+    base_layer_weight(actor, 0, drawing ? "TurnAttention" : NULL, lower_saved);
+}
+
+// 在替身上写入 WeaponSmallSword 后，下一次更新读回的 Weapon 为空，WaitUpper
+// 因而仍是空手。按实际挂点选联机资源中独立的持握动作，背上的武器不参与。
+static const char *armed_idle_as(void) {
+    s2a_coop_equip eq;
+    if (!s2a_coop_net_remote_equip(&eq)) return NULL;
+    const s2a_coop_gear *weapon = &eq.gear[0], *bow = &eq.gear[2];
+    if (weapon->bone == 1 || weapon->bone == 7) {
+        if (!strncmp(weapon->name, "Weapon_Lsword_", 14)) return "CoopArmLsword";
+        if (!strncmp(weapon->name, "Weapon_Spear_", 13)) return "CoopArmSpear";
+        if (!strncmp(weapon->name, "Weapon_Sword_", 13)) return "CoopArmSword";
+    }
+    return bow->bone == 2 && !strncmp(bow->name, "Weapon_Bow_", 11) ? "CoopArmBow" : NULL;
+}
+
+#define UPPER_LAYER (S2A_COOP_AS_LAYERS + 1)
+static const char *tree_upper_as(const s2a_coop_as_tree *tree) {
+    const char *name = s2a_coop_astree_name(tree->as[UPPER_LAYER]);
+    if (!strcmp(name, "WaitUpper")) return armed_idle_as();
+    if (!strcmp(name, "MoveUpper")) return armed_idle_as() ? name : NULL;
+    if (!strcmp(name, "WaitAttentionUpper") || !strcmp(name, "MoveAttentionUpper") ||
+        !strncmp(name, "Bow", 3)) return name;
+    return NULL;
+}
+
 static void astree_phase_lock(uint64_t main) {
     if (!g_p2_actor) return;
     const char *n00 = as_layer_name(as_layer_rec(g_p2_actor, 0, 0));
@@ -1704,7 +1966,6 @@ static void astree_phase_lock(uint64_t main) {
 // 树模式细节（参考 astree.inc astree_horse_aim / charge_fx）：
 //  - charge_lv 在蓄力保持中上升时，触发替身 Weapon_R 上的 "ChargeLvUp"（XLink 事件 0x159f00c）；
 //  - 骑射 AimHorseLower* 在层 0.1：用对端帧号设置层帧，并把 0.0/0.1 权重改成 0/1，结束后恢复。
-#define AS_REC_WEIGHT 0x10ull
 typedef void (*fn5f_t)(uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, float);
 static void as_set_frame(uint64_t main, uint64_t actor, int slot, int layer, float frame) {
     uint64_t as = in_window(actor + ACTOR_AS, 8) ? ld64(actor + ACTOR_AS) : 0;
@@ -1925,8 +2186,9 @@ static void avatar_ended_guard(uint64_t main, const s2a_coop_as_tree *t) {
 
 // 树模式接收：把对端动作树写进替身的输入表，并按表里的 AS 名逐槽/层播放（槽 0..4，层 0..2）。
 // 返回 1 表示本帧由树模式接管；树失效或没有 VALID 标志时回退分类路径。
-static int avatar_tree_apply(uint64_t main, const s2a_coop_as_tree *t, int *active) {
+static int avatar_tree_apply(uint64_t main, const s2a_coop_as_tree *t, int *active, const char **upper) {
     static uint32_t last_as[S2A_COOP_ASTREE_N];
+    static const char *last_upper;
     static uint8_t last_seq[S2A_COOP_ASTREE_N];
     static uint64_t last_actor;
     static int have;
@@ -1957,10 +2219,14 @@ static int avatar_tree_apply(uint64_t main, const s2a_coop_as_tree *t, int *acti
             have = 0;
         }
     }
+    // 装备和动作树分包到达。即使序号不变，持握动作变化也要单独更新 1.1。
+    *upper = tree_upper_as(t);
+    bool changed = have && strcmp(last_upper ? last_upper : "", *upper ? *upper : "");
+    last_upper = *upper;
     for (unsigned i = 0; i < S2A_COOP_ASTREE_N; i++) {
         uint16_t a = t->as[i];
         uint8_t sq = t->seq[i];
-        if (!have || a != last_as[i] || (a && sq != last_seq[i])) {
+        if (!have || a != last_as[i] || (a && sq != last_seq[i]) || (i == UPPER_LAYER && changed)) {
             const char *nm = a ? s2a_coop_astree_name(a) : "";
             int s = (int)(i / S2A_COOP_AS_LAYERS), l = (int)(i % S2A_COOP_AS_LAYERS);
             if (!a && have && last_as[i]) {
@@ -1970,7 +2236,7 @@ static int avatar_tree_apply(uint64_t main, const s2a_coop_as_tree *t, int *acti
                         stop_as(main, g_armor_pup[k].actor, s, l);
             } else if (nm && *nm) {
                 char alias[80];
-                const char *play = nm;
+                const char *play = (i == UPPER_LAYER && *upper) ? *upper : nm;
                 if (!strncmp(nm, "Face", 4) || !strncmp(nm, "Voice", 5)) {
                     snprintf(alias, sizeof alias, "CoopX%.70s", nm);
                     play = alias;
@@ -2008,12 +2274,14 @@ static void avatar_face_tick(uint64_t main, int face) {
 }
 
 // 本帧采用的树同时交给稍后创建的护甲，分类路径不带过期输入。
-static bool avatar_anim_tick(uint64_t main, s2a_coop_as_tree *tr) {
+static bool avatar_anim_tick(uint64_t main, s2a_coop_as_tree *tr, const char **upper_as) {
+    *upper_as = NULL;
     static int last_anim = -1, last_seq, last_upper, last_useq;
     static char as0[48], as1[48];
     static int tree_active;
     if (!g_pose_started) {
         if (!avatar_as_ready(g_p2_actor)) return false;
+        g_body_pose = (pose_identity){asin_holder(g_p2_actor), ld32(g_p2_actor + PROC_ID), g_generation};
         memset(&g_end_guard, 0, sizeof g_end_guard);
         last_anim = -1, last_seq = 0, last_upper = 0, last_useq = 0;
         as0[0] = as1[0] = 0;
@@ -2029,13 +2297,14 @@ static bool avatar_anim_tick(uint64_t main, s2a_coop_as_tree *tr) {
         const char *n0 = s2a_coop_astree_name(tr->as[0]);
         if (strncmp(n0, "Dead", 4) && strncmp(n0, "Die", 3)) tree_use = 1;
     }
-    if (tree_use && avatar_tree_apply(main, tr, &tree_active)) {
+    if (tree_use && avatar_tree_apply(main, tr, &tree_active, upper_as)) {
         avatar_face_tick(main, face);
         g_pose_started = true;
         return true;
     }
     if (tree_active) {   // 树失效：回到分类路径，强制重播当前分类状态
         tree_active = 0;
+        avatar_stop_layer_all(main, 1, 1);
         avatar_horse_aim(main, &(s2a_coop_as_tree){0});
         g_tree_charge_armed = 0, g_tree_charge_last = 0;
         avatar_champ_reset(main);
@@ -2047,7 +2316,9 @@ static bool avatar_anim_tick(uint64_t main, s2a_coop_as_tree *tr) {
     const char *as = s2a_coop_anim_as(anim);
     int action = s2a_coop_anim_is_action(anim);
     bool upper_on = upper > 0 && upper < COOP_ANIM_UPPER_COUNT && s2a_coop_anim_upper_as(upper)[0];
-    const char *asu = upper_on ? s2a_coop_anim_upper_as(upper) : as;
+    const char *held = !upper_on && anim == COOP_ANIM_WAIT ? armed_idle_as() : NULL;
+    const char *asu = upper_on ? s2a_coop_anim_upper_as(upper) : (held ? held : as);
+    upper_on = upper_on || held;
     int uaction = s2a_coop_anim_upper_is_action(upper);
     int play0 = anim != last_anim || strcmp(as, as0) != 0 || (action && seq != last_seq);
     int play1 = strcmp(asu, as1) != 0 || (uaction && useq != last_useq) || (!upper_on && play0);
@@ -3575,6 +3846,9 @@ static void area_tick(uint64_t main) {
 
 // W1：对端替身生命周期（参考 avatar.inc avatar_frame）。区域不同 / 对端离线 / 不在世界内 / 状态过期 → 删除替身并清旧状态。
 static void avatar_forget(uint64_t main, const char *why, int delete_pups) {
+    for (int i = 0; i < 4; i++) bow_abandon(&g_bow[i]);
+    g_grip = (grip_input){0};
+    g_body_pose = (pose_identity){0};
     if (!g_p2_actor) return;
     LOG("coop avatar drop: %s（actor=%#llx，areas 替身 %08x / 本机 %08x）", why, (unsigned long long)g_p2_actor,
         g_p2_area, g_area_hash);
@@ -3594,6 +3868,7 @@ static void avatar_forget(uint64_t main, const char *why, int delete_pups) {
     g_ctx.av_track_actor = 0;
     g_outfit_key[0] = 0;
     g_pose_started = false;
+    g_upper_saved = g_lower_saved = 0;
     g_pvp_rec.actor = 0;
     g_pvp_rec.have_prev = 0;
     s2a_coop_pvp_reset(&g_pvp_rec.rx, 1);
@@ -3676,6 +3951,7 @@ static void avatar_lifecycle_tick(uint64_t main, const float pos[3]) {
     }
     int area_changed = g_p2_area && g_area_hash != g_p2_area;
     if (!area_changed) {
+        bow_clear(main);
         fn2_t del = (fn2_t)(uintptr_t)(main + A_DELETE_ACTOR);
         del(g_p2_actor, 0);
         avatar_forget(main, why, 1);
@@ -5227,6 +5503,7 @@ static void dish_tick(uint64_t main, const float me[3]) {
 }
 
 static void guest_frame_tick(coop_ctx *c) {
+    g_grip = (grip_input){0};   // 玩家数据尚不可用时也要撤销上帧的回写
     if (!g_tramp_live) {
         g_tramp_live = 1;
         LOG("coop：首次进入游戏帧回调，等待玩家数据");
@@ -5234,6 +5511,7 @@ static void guest_frame_tick(coop_ctx *c) {
     g_main_cache = c->main;
     uint64_t pi = *(volatile uint64_t *)(uintptr_t)(c->main + BOTW_PINFO_OFF);
     if (!in_window(pi, BOTW_POS_OFF + 12)) {
+        for (int i = 0; i < 4; i++) bow_abandon(&g_bow[i]);
         minimap_tick(c->main, NULL, 0, 0);
         return;
     }
@@ -5384,6 +5662,7 @@ static void guest_frame_tick(coop_ctx *c) {
     }
     s2a_coop_as_tree tree;
     bool use_tree = false;
+    const char *upper_as = NULL;
     if (g_p2_actor) {
         float rem[3], yaw = 0;
         if (s2a_coop_net_remote(rem, &yaw) && in_window(g_p2_actor + ACTOR_MTX2, 0x30)) {
@@ -5396,7 +5675,7 @@ static void guest_frame_tick(coop_ctx *c) {
             write_mtx(g_p2_actor + ACTOR_MTX, out, oy);
             write_mtx(g_p2_actor + ACTOR_MTX2, out, oy);
         }
-        use_tree = avatar_anim_tick(c->main, &tree);
+        use_tree = avatar_anim_tick(c->main, &tree, &upper_as);
         if (g_duel_on || coop_feature_on(COOP_F_PVP)) pvp_record_tick(c->main, pa, pos);
         if (!g_duel_on && coop_feature_on(COOP_F_PVP)) pvp_wind_tick(c->main, pa, pos);
     }
@@ -5429,7 +5708,7 @@ static void guest_frame_tick(coop_ctx *c) {
         objects_tick(c->main, pa);
         foe_melee_tick(c->main, pa, pos);
     }
-    avatar_puppets_tick(c->main, use_tree ? &tree : NULL);
+    avatar_puppets_tick(c->main, use_tree ? &tree : NULL, upper_as);
     if (g_p2_actor && !g_p2_anim_done && g_frames >= g_p2_frame + 10) {
         const char *anim = getenv("S2A_COOP_ANIM");
         if (anim && *anim) {
@@ -5478,7 +5757,7 @@ static void guest_frame_tick(coop_ctx *c) {
 
 static void guest_frame(uint64_t generation) {
     pthread_mutex_lock(&g_frame_lock);
-    // Mac 的 VFR 会在宿主线程间轮换。只在当前 VFR 栈上读写游戏对象，拒绝重入和过期入口。
+    // Mac 的 VFR 会在宿主线程间轮换。g_in_frame 期间 NPC 回调不读正在变更的目标。
     if (!g_active || generation != g_active || g_in_frame) {
         pthread_mutex_unlock(&g_frame_lock);
         return;
@@ -7206,6 +7485,35 @@ static int botw_sites_verify(const s2a_mod_mem *mem, char *why, size_t cap) {
     return 0;
 }
 
+// 1.9.0 NPC::更新 AS 输入（astree.inc A_NPC_AS_INPUTS），x0 是 actor。
+// 在同一独占代码页内先调用原函数，再用通用 ABI 保存原返回现场并回调插件。
+#define NPC_INPUTS_OFF 0x585a3cull
+static bool build_npc_inputs(const s2a_mod_mem *mem, uint64_t dst, size_t cap, uint32_t *branch) {
+    struct npc_bridge {
+        uint32_t call[4], post[S2A_MOD_ABI_WORDS], done[3];
+    } *b = (void *)(uintptr_t)dst;
+    uint64_t entry = mem->main_base + NPC_INPUTS_OFF;
+    uint32_t orig, back;
+    if (cap < sizeof *b || mem->text_size < NPC_INPUTS_OFF + 8 ||
+        !mem->read(mem, entry, &orig, sizeof orig) || orig != 0xd10143ffu ||
+        !s2a_mod_abi_branch(entry, dst, branch) ||
+        !s2a_mod_abi_branch((uintptr_t)&b->call[2], entry + 4, &back)) return false;
+    s2a_mod_abi_blob post;
+    // 原函数返回后把 x1 另存一层，ldr x1,[sp,#16] 取回 actor，x0 由 ABI 保护。
+    if (!s2a_mod_abi_build(0xf9400be1u, g_generation, (uintptr_t)&npc_inputs_updated,
+                           (uintptr_t)b->done, S2A_MOD_ABI_DEFAULT, &post)) return false;
+    b->call[0] = 0xa9bf7be0u;        // stp x0,x30,[sp,#-16]!
+    b->call[1] = orig;               // sub sp,sp,#80
+    b->call[2] = back | 0x80000000u; // bl entry+4
+    b->call[3] = 0xf81f0fe1u;        // str x1,[sp,#-16]!
+    memcpy(b->post, post.w, post.n * sizeof(uint32_t));
+    b->done[0] = 0xf84107e1u;        // ldr x1,[sp],#16
+    b->done[1] = 0xa8c17bffu;        // ldp xzr,x30,[sp],#16
+    b->done[2] = 0xd65f03c0u;        // ret
+    s2a_mod_abi_flush(b, sizeof *b);
+    return true;
+}
+
 static int install_frame(const s2a_mod_mem *mem, char *why, size_t cap) {
     s2a_coop_config_reset();
     // 只对 BOTW 1.9.0 与「有联机配置」的局装跳板：环境变量 / coop.ini 任一存在
@@ -7240,6 +7548,8 @@ static int install_frame(const s2a_mod_mem *mem, char *why, size_t cap) {
     void *m = (void *)(uintptr_t)tramp;
     s2a_mod_abi_blob tb;
     if (!++g_generation) ++g_generation;
+    uint32_t npc_branch;
+    bool npc = build_npc_inputs(mem, tramp + sizeof tb.w, page - sizeof tb.w, &npc_branch);
     if (!s2a_mod_abi_build(now, g_generation, (uintptr_t)&guest_frame, vfr + 4,
                            S2A_MOD_ABI_DEFAULT, &tb) ||
         !s2a_mod_abi_write(&tb, m, page) || mprotect(m, page, PROT_READ | PROT_EXEC)) {
@@ -7251,6 +7561,11 @@ static int install_frame(const s2a_mod_mem *mem, char *why, size_t cap) {
         return 1;
     }
     s2a_mod_abi_flush((void *)(uintptr_t)vfr, sizeof branch);
+    uint64_t inputs = main + NPC_INPUTS_OFF;
+    if (npc && mem->write(mem, inputs, &npc_branch, sizeof npc_branch))
+        s2a_mod_abi_flush((void *)(uintptr_t)inputs, sizeof npc_branch);
+    else
+        LOG("coop：NPC 输入入口核对或写入失败，保留原路径，移动持握仅在帧回调写入");
     g_wb = mem->win_base;
     g_ws = mem->win_size;
     g_ctx = (coop_ctx){.main = main};
@@ -7286,6 +7601,10 @@ static int botw_install(const s2a_mod_mem *mem, char *why, size_t cap) {
 
 // 映像可能已经失效，只丢弃引用。不能在卸载线程调用游戏的删除函数或写回上一帧的命中状态。
 static void forget_world(void) {
+    memset(g_bow, 0, sizeof g_bow);
+    g_bow_used = 0;
+    g_grip = (grip_input){0};
+    g_body_pose = (pose_identity){0};
     g_ctx = (coop_ctx){0};
     g_main_cache = g_wb = g_ws = 0;
     g_frames = g_tramp_live = g_last_rx_frame = 0;
@@ -7295,6 +7614,7 @@ static void forget_world(void) {
     g_p2_mem = g_p2_actor = g_champ_actor = g_hit_restore_r = 0;
     g_p2_state = g_p2_frame = g_p2_anim_done = g_p2_as_check = 0;
     g_pose_started = false;
+    g_upper_saved = g_lower_saved = 0;
     g_anim_n = g_anim_idx = g_avatar_show = g_hit_restore_frames = 0;
     g_outfit_key[0] = 0;
     memset(g_gear_pup, 0, sizeof g_gear_pup);

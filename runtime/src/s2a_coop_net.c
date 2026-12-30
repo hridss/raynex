@@ -80,6 +80,9 @@ typedef struct {
     uint32_t area, flags, seq;
     float pos[3], yaw;
     int anim, anim_seq, anim_upper, anim_upper_seq, face;
+    int8_t aim_pitch, aim_yaw, prev_aim_yaw;
+    uint8_t aim_flags;
+    uint64_t prev_aim_ns;
     s2a_coop_equip equip;
     uint64_t rx_ns, session, name_ns;
 } coop_remote_slot;
@@ -98,6 +101,7 @@ static s2a_coop_as_tree g_astree_local, g_astree_remote;
 static int g_astree_has_local, g_astree_have_remote;
 static uint32_t g_astree_seq, g_astree_rseq;
 static uint64_t g_astree_rx_ns;
+static uint64_t g_aim_tree_session, g_aim_state_session;
 static s2a_coop_chunk_rx g_chunk_rx;
 static uint32_t g_chunk_msg;
 static s2a_coop_event_link g_ev_link;
@@ -428,7 +432,7 @@ static int chunk_mode(void) {
 
 // 发送一个正文（含自身 8 字节 tag 的完整报文）。S2A_COOP_CHUNK=0 关、=1 强制；
 // 默认自动（参考 mtu_want_chunk）：2.5 s 收不到全尺寸包或中途停收 → 切 <=1200 B 分片。
-static void send_built_to(const uint8_t *buf, size_t n, const struct sockaddr_in *to) {
+static int send_built_to(const uint8_t *buf, size_t n, const struct sockaddr_in *to) {
     size_t body_len = n > S2A_COOP_CHUNK_TAG ? n - S2A_COOP_CHUNK_TAG : 0;
     int say = 0;
     int want = s2a_coop_mtu_want(&g_mtu, (int)body_len, chunk_mode(), mono_ns(), &say);
@@ -437,16 +441,24 @@ static void send_built_to(const uint8_t *buf, size_t n, const struct sockaddr_in
             say == 2 ? "2.5 秒未收到全尺寸包" : "2.5 秒内未收到全尺寸包");
     if (want && body_len > S2A_COOP_CHUNK_PAYLOAD) {
         uint32_t mid = ++g_chunk_msg;
+        int sent = 1;
         uint8_t part[16 + S2A_COOP_CHUNK_PAYLOAD + 8];
         for (int i = 0; i < 2; i++) {
             size_t pn = s2a_coop_chunk_build(&g_key, buf, body_len, mid, i, part, sizeof part);
-            if (pn && sendto(g_fd, part, pn, 0, (const struct sockaddr *)to, sizeof *to) < 0 && ++g_tx_fail <= 3)
-                LOG("coop：SWCK sendto 失败（errno=%d）", errno);
+            if (!pn) {
+                sent = 0;
+            } else if (sendto(g_fd, part, pn, 0, (const struct sockaddr *)to, sizeof *to) < 0) {
+                if (++g_tx_fail <= 3) LOG("coop：SWCK sendto 失败（errno=%d）", errno);
+                sent = 0;
+            }
         }
-        return;
+        return sent;
     }
-    if (sendto(g_fd, buf, n, 0, (const struct sockaddr *)to, sizeof *to) < 0 && ++g_tx_fail <= 3)
-        LOG("coop：sendto 失败（errno=%d）", errno);
+    if (sendto(g_fd, buf, n, 0, (const struct sockaddr *)to, sizeof *to) < 0) {
+        if (++g_tx_fail <= 3) LOG("coop：sendto 失败（errno=%d）", errno);
+        return 0;
+    }
+    return 1;
 }
 
 static void send_built(const uint8_t *buf, size_t n) {
@@ -547,16 +559,21 @@ static void host_broadcast_state(const s2a_coop_state *st) {
     if (!g_host_mode) return;
     uint32_t mask = host_players_mask();
     for (int i = 0; i < S2A_COOP_HOST_MAX_PLAYERS; i++) {
-        const s2a_coop_host_peer *p = &g_host_sm.peers[i];
-        if (!p->used || !p->id || !p->session || same_peer_addr(&g_peer, p)) continue;
+        s2a_coop_host_peer *p = &g_host_sm.peers[i];
+        // 预留席位只接收分配给自己的 SWCO。重复发送，直到访客回显房主会话或超时。
+        uint8_t id = p->id ? p->id : p->pending_id;
+        if (!p->used || !id || !p->session) continue;
+        // send_built 已单发给主访客。主访客离开后 g_peer 仍保留旧地址，不能据此跳过新预留。
+        if (p->id && g_peer_session_known && p->session == g_peer_session) continue;
         s2a_coop_state c = *st;
         c.echo = p->session;
-        c.your_id = p->id;
-        c.players = mask;
+        c.your_id = id;
+        c.players = mask | (1u << id);
         uint8_t buf[S2A_COOP_STATE_SIZE + S2A_COOP_TAG_SIZE];
         size_t n = s2a_coop_build_state(&g_key, &c, buf);
         struct sockaddr_in to = peer_addr_of(p);
-        send_built_to(buf, n, &to);
+        if (!n || !send_built_to(buf, n, &to)) continue;
+        if (p->pending_id) p->echo = c.session;
     }
 }
 
@@ -702,6 +719,7 @@ static void send_state(const float pos[3], float yaw, float speed,
     // 旧房主若只是单向断流，恢复发包时仍可沿用原链和未确认事件。
     int probe = !g_host_mode && g_have_host && !g_remotes[0].used;
     st.echo = probe ? g_session : local_echo();
+    if (!g_host_mode && !g_my_id) st.echo = 0;   // SW129 未编号时还没有可回显的房主会话。
     st.origin = g_host_mode ? 0u : (uint32_t)g_my_id;
     st.your_id = g_host_mode ? (uint32_t)g_peer_id : 0u;
     st.role = g_host_mode ? 3u : 0u;
@@ -1045,6 +1063,7 @@ static void clear_room_view(void) {
     reset_enemies(0);
     g_have_objs = g_have_sinv = g_have_dish = g_have_vitals = 0;
     g_astree_have_remote = 0;
+    g_aim_tree_session = g_aim_state_session = 0;
     g_remote_hour = -1.0f;
     g_objs_rx_ns = g_hour_rx_ns = g_astree_rx_ns = 0;
     memset(&g_remote_objs, 0, sizeof g_remote_objs);
@@ -1078,6 +1097,7 @@ static int guest_state_newer(const s2a_coop_state *st) {
 // 只在首次见到新房主时记录一次，重新握手可沿用当前房主，退出联机后释放历史。
 static int accept_host_state(const s2a_coop_state *st) {
     if (st->your_id >= S2A_COOP_ROSTER_MAX || !state_newer(0, st)) return 0;
+    if (!g_my_id && !st->your_id) return 0;
     if (!g_host_visits || g_host_visits->session != st->session) {
         for (host_visit *v = g_host_visits; v; v = v->previous)
             if (v->session == st->session) return 0;
@@ -1094,6 +1114,8 @@ static int accept_host_state(const s2a_coop_state *st) {
         }
     }
     g_host_session = st->session;
+    // 未编号访客收到有效分配才消耗一次性挑战，丢包期间仍可重发。带初始编号的链路逐包保留 cookie。
+    if (!g_my_id) g_cookie = 0;
     if (st->your_id) g_my_id = (int)st->your_id;
     if (st->players & 1u) g_guest_players = (uint8_t)st->players;
     // 中继包只携带房主会话。房主撤下席位时先清空名字和序号，不能等下一人覆盖位置。
@@ -1173,6 +1195,9 @@ static void recv_state(void) {
                     uint64_t now = mono_ns();
                     if (!g_astree_have_remote || (int32_t)(ap.seq - g_astree_rseq) > 0 || now - g_astree_rx_ns > 1000000000ull) {
                         g_astree_remote = ap.t;
+                        // 中继的树也带房主会话。仅记录本次播放的树能否与主替身配对，不改变收发规则。
+                        g_aim_tree_session = same_from(&from, &g_peer) && (!ap.echo || ap.echo == g_session) &&
+                            ap.origin == (g_host_mode ? g_peer_id : 0) ? ap.session : 0;
                         g_astree_rseq = ap.seq;
                         g_astree_rx_ns = now;
                         if (!g_astree_have_remote)
@@ -1265,7 +1290,8 @@ static void recv_state(void) {
         if (kind == S2A_COOP_KIND_NONE) continue;
         if (kind == S2A_COOP_KIND_CHALLENGE) {
             if (g_host_mode || !same_from(&from, &g_peer) || pkt.challenge_session != g_session || !pkt.cookie) continue;
-            if (g_have_host && !g_remotes[0].used) {
+            if (peer_confirmed()) continue;   // 迟到的挑战不能改写已确认链路的 cookie。
+            if (g_have_host) {
                 clear_room_view();
                 s2a_coop_chunk_rx_reset(&g_chunk_rx);
                 g_have_host = 0;
@@ -1326,9 +1352,11 @@ static void recv_state(void) {
         if (!g_host_mode && (!same_from(&from, &g_peer) || st->echo != g_session)) continue;
         int slot = -1;   // 远端玩家编号：0 = 房主，1..7 = 访客
         if (g_host_mode) {
-            if (st->origin == 0 || !guest_state_newer(st)) continue;
+            // 未编号的访客也用 origin=0，但不会声明房主分配的编号、房规和在线名单。
+            if (!st->origin && (st->your_id || st->role || st->players)) continue;
+            if (!guest_state_newer(st)) continue;
             s2a_coop_host_reply rep = s2a_coop_host_rx_state(&g_host_sm, from.sin_addr.s_addr, ntohs(from.sin_port),
-                                                             st->session, st->echo, st->cookie, mono_ns());
+                                                             st->session, st->echo, st->cookie, st->origin, mono_ns());
             if (rep.status == 1) {
                 send_challenge_to(&from, st->session, rep.cookie);
                 if (g_host_chal_said++ < 3) LOG("coop：开房：收到访客请求，已发 challenge");
@@ -1369,6 +1397,15 @@ static void recv_state(void) {
         coop_remote_slot *rs = &g_remotes[slot];
         if ((g_host_mode || !slot) && rs->used && rs->area && st->area && rs->area != st->area)
             s2a_coop_enemy_bind(&g_enemy_world, slot, 0);
+        // 只留同一动作相邻两包的方位。按收包推进，渲染线程多次读一包不重复采样。
+        rs->prev_aim_ns = 0;
+        if (rs->used && rs->session == st->session && st->seq == rs->seq + 1u &&
+            rs->area == st->area && (rs->flags & st->flags & S2A_COOP_FLAG_IN_WORLD) &&
+            rs->anim_upper == st->anim_upper && rs->anim_upper_seq == st->anim_upper_seq &&
+            rs->aim_flags == st->aim_flags && (rs->aim_flags & 5) == 5) {
+            rs->prev_aim_yaw = rs->aim_yaw;
+            rs->prev_aim_ns = rs->rx_ns;
+        }
         if (rs->session != st->session) rs->name_ns = 0;
         rs->session = st->session;
         rs->seq = st->seq;
@@ -1382,6 +1419,9 @@ static void recv_state(void) {
         rs->anim_upper = st->anim_upper;
         rs->anim_upper_seq = st->anim_upper_seq;
         rs->face = st->face;
+        rs->aim_pitch = st->aim_pitch;
+        rs->aim_yaw = st->aim_yaw;
+        rs->aim_flags = st->aim_flags;
         memset(&rs->equip, 0, sizeof rs->equip);
         memcpy(rs->equip.weapon, st->weapon, sizeof rs->equip.weapon);
         memcpy(rs->equip.gear, st->gear, sizeof rs->equip.gear);
@@ -1421,6 +1461,7 @@ static void recv_state(void) {
         g_remote_flags = st->flags;
         memcpy(&g_remote_equip, &rs->equip, sizeof g_remote_equip);
         g_rx_ns = rs->rx_ns;
+        g_aim_state_session = rs->session;
         s2a_mod_set_remote(st->pos);
         if (g_rx <= 3 || g_rx % 60 == 0)
             LOG("coop：收到对端 seq=%u pos=(%.2f, %.2f, %.2f) yaw=%.1f（第 %d 个）",
@@ -1708,6 +1749,35 @@ void s2a_coop_net_set_area(uint32_t area) {
 int s2a_coop_net_same_area(void) {
     if (!g_local_area || !g_remote_area) return 1;
     return g_local_area == g_remote_area;
+}
+
+// 主替身只消费同一已确认来源的状态、装备与动作树。主访客刚改选时，旧镜像可能仍在。
+int s2a_coop_net_remote_aim(int *pitch, int *yaw, int *flags) {
+    *pitch = *yaw = *flags = 0;
+    if (!peer_confirmed() || !g_have_remote || !g_astree_have_remote || !s2a_coop_net_same_area()) return 0;
+    const coop_remote_slot *r = &g_remotes[g_host_mode ? g_peer_id : 0];
+    if (!r->used || !r->session || r->session != (g_host_mode ? g_peer_session : g_host_session) ||
+        r->session != g_aim_state_session || r->session != g_aim_tree_session || r->rx_ns != g_rx_ns ||
+        !(r->flags & S2A_COOP_FLAG_IN_WORLD) || !(r->aim_flags & 1) || !(g_astree_remote.flags & S2A_COOP_ASTREE_VALID))
+        return 0;
+    // 20 Hz 下连续三次没更新就撤销，不能用新树给旧角度续期，反之亦然。
+    uint64_t now = mono_ns();
+    if (!now || now - r->rx_ns >= 150000000ull || now - g_astree_rx_ns >= 150000000ull) return 0;
+    *pitch = r->aim_pitch;
+    *yaw = r->aim_yaw;
+    *flags = r->aim_flags;
+    return 1;
+}
+
+// 与当前角共用主替身及树的归属检查。新包不能给上一包续期。
+int s2a_coop_net_remote_prev_yaw(int *yaw) {
+    int pitch, current, flags;
+    *yaw = 0;
+    if (!s2a_coop_net_remote_aim(&pitch, &current, &flags)) return 0;
+    const coop_remote_slot *r = &g_remotes[g_host_mode ? g_peer_id : 0];
+    if (!r->prev_aim_ns || mono_ns() - r->prev_aim_ns >= 150000000ull) return 0;
+    *yaw = r->prev_aim_yaw;
+    return 1;
 }
 
 // 本机要带在 state.flags 里的额外位（元素状态 LINK_FIRE/ICE/SHOCK 等；bit0 IN_WORLD 由世界位置决定）。
