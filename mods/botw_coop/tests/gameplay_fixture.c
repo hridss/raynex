@@ -33,6 +33,7 @@ static uint64_t fixture_enemy_delete(uint64_t actor, uint64_t reason);
 #include "../adapter.c"
 #include "visuals_fixture.inc"
 #include "enemy_fixture.inc"
+#include "buddy_fixture.inc"
 #undef s2a_coop_net_send_event
 #undef s2a_coop_net_host_revive_hi
 #undef s2a_coop_duel_entry_open
@@ -151,6 +152,27 @@ static void test_drop(void) {
         fprintf(stderr, "FAIL 剧情事件顺序 %d %d\n", story_order[0], story_order[1]);
         failures++;
     }
+    story_n = 0;
+    strcpy((char *)(uintptr_t)(base + 0x8000), "Demo005_0");
+    story_tick(base, pa, me);
+    if (story_n) { fprintf(stderr, "FAIL M4 个人传送向队友发送了 %d 个剧情事件\n", story_n); failures++; }
+    const char *travel[] = {"Demo005_1", "Demo025_0", "Demo318_0"};
+    for (int off = 0; off <= 1; ++off) {
+        rules_hi = S2A_COOP_HOST_OPT2_KNOWN | (off ? S2A_COOP_HOST_OPT2_STORY_OFF : 0);
+        story_n = 0;
+        for (unsigned i = 0; i < 3; ++i) {
+            strcpy((char *)(base + 0x8000), travel[i]);
+            story_tick(base, pa, me);
+            assert(!story_n);
+        }
+        strcpy((char *)(base + 0x8000), "Demo100_0");
+        strcpy((char *)(base + 0x8100), off ? "Off" : "On");
+        story_tick(base, pa, me);
+        story_tick(base, pa, me);
+        assert(story_n == (off ? 0 : 2));
+        printf("ok   M4 G3 story=%d 个人过场 3 个发送 0，共享过场重复采样发送 %d 个事件\n", !off, story_n);
+    }
+    rules_hi = S2A_COOP_HOST_OPT2_KNOWN;
     free(mem);
 }
 
@@ -271,6 +293,7 @@ int main(void) {
     setenv("S2A_COOP_CONFIG", "/dev/null", 1);
     test_drop();
     test_visuals();
+    test_buddy();
     test_avatar_reload();
     test_avatar_recreate();
     test_enemies();

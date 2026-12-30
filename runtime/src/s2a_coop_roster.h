@@ -21,6 +21,8 @@ typedef struct {
     int downed;
     float pos[3];
     char name[S2A_COOP_ROSTER_NAME];
+    uint64_t joined_ns;       // 本地入席时刻，中继复用同一房主 session 时区分已观察到的换人
+    int anim;
     uint64_t last_ns;
 } s2a_coop_roster_player;
 

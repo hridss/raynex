@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 S2Arm contributors
 #include "s2a_coop_net_fixture.h"
+#include "../src/s2a_coop_anim.h"
 
 static void state(uint64_t host, uint8_t src, uint32_t seq, float x, uint8_t me, uint8_t mask) {
     s2a_coop_state st = {.session = host, .echo = g_session, .seq = seq, .origin = src, .your_id = me,
-                         .players = mask, .flags = 1, .area = 42, .pos = {x, 20, 30}, .yaw = x};
+                         .players = mask, .flags = 1, .area = 42, .pos = {x, 20, 30}, .yaw = x, .anim = src + 1};
     deliver(g_peer, s2a_coop_build_state(&g_key, &st, incoming.data));
 }
 
@@ -23,6 +24,7 @@ static void check(uint8_t id, float x, int age, const char *name) {
     printf("player=%u x=%.0f age=%d want=%.0f/%d\n", id, pos[0], ms, x, age);
     REQUIRE(pos[0] == x && yaw == x && ms == age);
     REQUIRE(p && p->in_world && p->area == 42 && p->pos[0] == x && !strcmp(p->name, name));
+    REQUIRE(p->anim == id + 1);
 }
 
 static void absent(uint8_t id) {
@@ -43,6 +45,7 @@ static void as_guest(void) {
     names(100, 10, "First");
     REQUIRE(s2a_coop_net_remote_count() == 3);
     check(2, 20, 0, "First");
+    uint64_t first_join = s2a_coop_roster_find(s2a_coop_net_roster(), 2)->joined_ns;
 
     // 每名玩家的包序独立。迟到、重复和发给另一席的中继都不能让位置重新变新。
     test_ns += 200000000;
@@ -67,6 +70,7 @@ static void as_guest(void) {
     state(100, 2, 1, 42, 1, 15);
     names(100, 10, "First");
     check(2, 42, 0, "");
+    REQUIRE(s2a_coop_roster_find(s2a_coop_net_roster(), 2)->joined_ns > first_join);
     names(100, 15, "Next");
     names(100, 11, "First");
     check(2, 42, 0, "Next");
@@ -124,25 +128,32 @@ static void as_host(void) {
     s2a_coop_host_peer *a = &g_host_sm.peers[0];
     a->cookie = 71;
     s2a_coop_state st = {.session = a->session, .echo = g_session, .cookie = a->cookie,
-                         .origin = 1, .flags = 1, .seq = 7, .area = 42, .pos = {70, 20, 30}, .yaw = 70};
+                         .origin = 1, .flags = 1, .seq = 7, .area = 42, .pos = {70, 20, 30}, .yaw = 70,
+                         .anim = COOP_ANIM_RUN};
     deliver(g_peer, s2a_coop_build_state(&g_key, &st, incoming.data));
     s2a_coop_packet pkt;
     REQUIRE(sent_count == 1 && ntohs(outgoing[0].addr.sin_port) == 11001);
     REQUIRE(s2a_coop_parse(&g_key, outgoing[0].data, outgoing[0].len, &pkt) == S2A_COOP_KIND_STATE);
     REQUIRE(pkt.state.origin == 1 && pkt.state.your_id == 2 && pkt.state.players == 7);
     REQUIRE(pkt.state.session == 100 && pkt.state.echo == 201 && !pkt.state.cookie);
+    REQUIRE(pkt.state.anim == COOP_ANIM_RUN);
+    uint64_t first_join = s2a_coop_roster_find(s2a_coop_net_roster(), 1)->joined_ns;
     test_ns += 100000000;
     st.seq = 6;
+    st.anim = COOP_ANIM_HORSE_RUN;
     st.pos[0] = 69;
     deliver(g_peer, s2a_coop_build_state(&g_key, &st, incoming.data));
     check(1, 70, 100, "");
+    REQUIRE(s2a_coop_roster_find(s2a_coop_net_roster(), 1)->joined_ns == first_join);
     REQUIRE(sent_count == 1 && a->last_ns == test_ns - 100000000);
     // 新访客沿用 1 号席，序号重新起步。
     st.session = a->session = 300;
+    st.anim = COOP_ANIM_RUN;
     st.seq = 1;
     st.pos[0] = st.yaw = 71;
     deliver(g_peer, s2a_coop_build_state(&g_key, &st, incoming.data));
     check(1, 71, 0, "");
+    REQUIRE(s2a_coop_roster_find(s2a_coop_net_roster(), 1)->joined_ns > first_join);
     REQUIRE(sent_count == 2);
     // 收包先于每帧的超时清理。刚超过边界的重复包也不能续期。
     test_ns += S2A_COOP_HOST_TIMEOUT_NS + 1;

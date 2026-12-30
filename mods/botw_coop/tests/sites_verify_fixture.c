@@ -51,7 +51,8 @@ static void seed_sites(void) {
                             A_POUCH_REMOVE1, A_TREE_AI, A_TREE_FELL, A_BONE_MTX, A_AS_RES_CTX, A_STOP_AS, A_AS_SYNC_LAYER,
                             A_AS_SET_FRAME, A_XLINK_EVENT, A_FX_KILL, A_RB_SET_TRANSFORM, A_GDT_SET_BOOL,
                             A_EVT_META_CTOR, A_EVT_META_NAMES, A_EVT_META_DTOR, A_EVT_CALL, A_EVT_PARAM_STR,
-                            A_EVT_PARAM_BOOL};
+                            A_EVT_PARAM_BOOL, A_MAP_PANE, A_RAY_CTOR, A_RAY_LAYERS_WORLD, A_RAY_SET_SEG,
+                            A_RAY_CAST, A_RAY_HIT_POS, A_RAY_DTOR, A_WARP_EVENT};
     for (unsigned i = 0; i < sizeof fns / sizeof fns[0]; i++) put32(fns[i], 0xd65f03c0u);
     // 数据槽：creator / heap / vtable / 管理器指针——值落窗口内，指针槽指向 main 段内
     put64(BOTW_PINFO_OFF, g_win + WIN_OFF + 0x1000);
@@ -136,7 +137,8 @@ static const struct {
     X(A_PAUSE_STATE) X(A_POUCH_MGR) X(A_POUCH_ADD) X(A_POUCH_REMOVE1) X(A_TREE_AI) X(A_TREE_FELL) X(A_BONE_MTX)
     X(A_AS_RES_CTX) X(A_STOP_AS) X(A_AS_SYNC_LAYER) X(A_AS_SET_FRAME) X(A_AS_SET_FRAME_ARG) X(A_XLINK_EVENT)
     X(A_FX_KILL) X(A_MAPICON_MGR) X(A_MAP_TYPE) X(A_MAP_NAME) X(A_RB_SET_TRANSFORM) X(A_EVENT_MGR) X(A_GDT_MGR) X(A_GDT_SET_BOOL)
-    X(A_SCREEN_MGR) X(A_APP_MAP_VT)
+    X(A_SCREEN_MGR) X(A_APP_MAP_VT) X(A_MAP_PANE) X(A_WARP_EVENT)
+    X(A_RAY_CTOR) X(A_RAY_LAYERS_WORLD) X(A_RAY_SET_SEG) X(A_RAY_CAST) X(A_RAY_HIT_POS) X(A_RAY_DTOR)
     X(A_EVT_META_CTOR) X(A_EVT_META_NAMES) X(A_EVT_META_DTOR) X(A_EVT_CALL) X(A_EVT_PARAM_STR) X(A_EVT_PARAM_BOOL)
     X(A_EMPTY_STR) X(A_PARAMS_VT_SLOT) X(A_SAFESTRING_VT_SLOT) X(A_CREATOR_SLOT) X(A_HEAPS_SLOT)
     X(A_KEY_POS) X(A_MATERIAL_GROUPS_ARG) X(A_FIRE_IGNITE) X(A_FIRE_EXTINGUISH) X(A_SET_OUT_SIGNAL) X(A_RB_SET_LINVEL)
@@ -231,6 +233,11 @@ int main(int argc, char **argv) {
         return 2;
     }
     const s2a_mod_desc *d = desc_of(h);
+    uint64_t (*buttons)(uint64_t) = dlsym(h, "s2a_mod_filter_buttons_v1");
+    if (!buttons || buttons(0x100000001ull) != 0x100000001ull) {
+        fprintf(stderr, "FAIL M4 缺少主手柄输入入口或无目标时误吞按键\n");
+        return 1;
+    }
     if (!d || d->api_version != S2A_MOD_API_VERSION || !d->sites_verify || !d->install || !d->uninstall) {
         fprintf(stderr, "FAIL: module descriptor missing sites_verify/install\n");
         return 1;

@@ -375,6 +375,9 @@ namespace S2A.Services
                 return;
             }
 
+            if (NativeLibrary.TryGetExport(NativeLibrary.GetMainProgramHandle(), "s2a_mod_host_buttons", out nint modButtons)) // 平台例外：动态模块宿主可选扩展，未链接模块装载器的平台及旧宿主没有此入口
+                _modButtons = (delegate* unmanaged<ulong, ulong>)modButtons;
+
             // 自动玩家在宿主里是弱链接：运行时查符号，没链就不并
             if (AutoplayKeys1 == null && NativeLibrary.TryGetExport(NativeLibrary.GetMainProgramHandle(), "s2a_autoplay_keys", out nint p))   // 平台例外：自动玩家只在开发宿主里弱链接、生产包没有这个导出，进不了 Native.Imports 的 DllImport
             {
@@ -523,6 +526,7 @@ namespace S2A.Services
         private static delegate*<ref GamepadInput, void> _vpadHook;
         private static delegate* unmanaged<int*, int> _autoplaySticks;
         private static delegate* unmanaged<byte*> _padrecMark;
+        private static delegate* unmanaged<ulong, ulong> _modButtons;
         private static Switch _device;
         private static ControllerFeedback _feedback;
         private static delegate* unmanaged<ulong> _rumbleSession;
@@ -1057,6 +1061,13 @@ namespace S2A.Services
                 if (web && states.Count > 0) WebPage.Pad((ulong)states[0].Buttons, states[0].LStick.Dx, states[0].LStick.Dy, states[0].RStick.Dx, states[0].RStick.Dy);
                 if (TextInput.Open || web)
                     for (int i = 0; i < states.Count; i++) states[i] = new GamepadInput { PlayerId = states[i].PlayerId };
+                else if (_modButtons != null && (effectiveMask & 1) != 0)
+                {
+                    // 副手柄镜像和系统界面均保留原输入，只有主手柄的最终按键交给模块。
+                    GamepadInput primary = states[0];
+                    primary.Buttons = (ControllerKeys)_modButtons((ulong)primary.Buttons);
+                    states[0] = primary;
+                }
                 if (effectiveMask < 0)
                 {
                     device.Hid.Npads.Update(states);

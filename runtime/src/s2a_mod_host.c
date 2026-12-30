@@ -57,6 +57,8 @@ typedef struct {
 } mod_slot;
 
 static mod_slot g_slots[S2A_MOD_MAX];
+// 输入采样和模块卸载并发。单独发布回调，不让输入线程读取正在拆除的描述符。
+static s2a_mod_button_filter g_buttons[S2A_MOD_MAX];
 static uint32_t g_gen;
 static uint64_t g_frame_no;
 static int g_in_flight;
@@ -95,6 +97,7 @@ void s2a_mod_mem_view_init(s2a_mod_mem *m, uint64_t main_base, uint64_t main_siz
 }
 
 void s2a_mod_host_reset(void) {
+    for (int i = 0; i < S2A_MOD_MAX; i++) __atomic_store_n(&g_buttons[i], NULL, __ATOMIC_SEQ_CST);
     memset(g_slots, 0, sizeof g_slots);
     g_gen = 0;
     g_frame_no = 0;
@@ -175,8 +178,9 @@ int s2a_mod_host_unload(const char *id) {
         return 0;
     }
     const s2a_mod_desc *d = s->d;
+    __atomic_store_n(&g_buttons[s - g_slots], NULL, __ATOMIC_SEQ_CST);
     s->used = 2;   // 停止新回调，等待在途
-    while (__atomic_load_n(&g_in_flight, __ATOMIC_ACQUIRE) > 0) {
+    while (__atomic_load_n(&g_in_flight, __ATOMIC_SEQ_CST) > 0) {
     }
     if (d->uninstall) d->uninstall();
     memset(s, 0, sizeof *s);
@@ -199,6 +203,22 @@ int s2a_mod_host_is_installed(const char *id) {
 
 uint32_t s2a_mod_host_generation(void) { return g_gen; }
 uint64_t s2a_mod_host_frame_no(void) { return g_frame_no; }
+
+__attribute__((visibility("default"), used))
+uint64_t s2a_mod_host_buttons(uint64_t buttons) {
+    for (int i = 0; i < S2A_MOD_MAX; ++i) {
+        if (!__atomic_load_n(&g_buttons[i], __ATOMIC_RELAXED)) continue;
+        __atomic_add_fetch(&g_in_flight, 1, __ATOMIC_SEQ_CST);
+        s2a_mod_button_filter filter = __atomic_load_n(&g_buttons[i], __ATOMIC_SEQ_CST);
+        if (filter) {
+            g_in_cb++;
+            buttons = filter(buttons);
+            g_in_cb--;
+        }
+        __atomic_sub_fetch(&g_in_flight, 1, __ATOMIC_SEQ_CST);
+    }
+    return buttons;
+}
 
 void s2a_mod_host_frame(void) {
     for (int i = 0; i < S2A_MOD_MAX; i++) {
@@ -237,6 +257,8 @@ static int mod_boot_try(const char *path, const char *build_id, const char *prog
         dlclose(h);
         return 0;
     }
+    s2a_mod_button_filter filter = (s2a_mod_button_filter)dlsym(h, "s2a_mod_filter_buttons_v1");
+    if (filter) __atomic_store_n(&g_buttons[find_slot(d->id) - g_slots], filter, __ATOMIC_SEQ_CST);
     return 1;   // 模块已进入运行态：保留 handle
 }
 

@@ -1420,6 +1420,11 @@ static void recv_state(void) {
             s2a_coop_roster_update(&g_roster, (uint8_t)slot, st->session, st->area, st->pos,
                                (st->flags & S2A_COOP_FLAG_IN_WORLD) != 0, 0, rs->rx_ns);
         }
+        for (int i = 0; i < S2A_COOP_ROSTER_MAX; ++i)
+            if (g_roster.p[i].used && g_roster.p[i].id == slot) {
+                g_roster.p[i].anim = st->anim;
+                break;
+            }
         if (st->weather != g_remote_weather || st->moon_day != g_remote_moon || st->bloodmoon != g_remote_bloodmoon) {
             g_remote_weather = st->weather;
             g_remote_moon = st->moon_day;

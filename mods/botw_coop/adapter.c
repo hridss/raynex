@@ -5223,6 +5223,8 @@ static int avatar_wait_for_scene(uint64_t main) {
     return g_ctx.prev_life <= 0 && !g_ctx.sent_downed;
 }
 
+#include "buddy.inc"
+
 // E1 地图探针（S2A_COOP_MAP_PROBE=1）：地图类型/名字每次变化记一行，供人工把「开图 / 关图」与读数对上。
 // 同时给了 S2A_COOP_MAP_MTX（12 个浮点、真机量出的世界→地图面板变换）时，把每个远端位置投影到面板坐标，
 // 并按半宽/半高判区内区外。手动矩阵仅用于诊断，大地图绘制每帧读取 AppMap 当前视图。
@@ -5339,6 +5341,7 @@ static void guest_frame_tick(coop_ctx *c) {
     g_main_cache = c->main;
     uint64_t pi = *(volatile uint64_t *)(uintptr_t)(c->main + BOTW_PINFO_OFF);
     if (!in_window(pi, BOTW_POS_OFF + 12)) {
+        buddy_tick(c->main, 0, 0, NULL, COOP_ANIM_WAIT, coop_mono_ns());
         minimap_tick(c->main, NULL, 0, 0);
         return;
     }
@@ -5462,6 +5465,7 @@ static void guest_frame_tick(coop_ctx *c) {
     teleport_tick(pi);
     warp_step(pi);
     leave_follow_tick(c->main, pi, pa);
+    buddy_tick(c->main, pi, pa, pos, anim, coop_mono_ns());
     dish_tick(c->main, pos);
     ping_tick(pos);
     map_probe_tick(c->main, pos);
@@ -6971,6 +6975,8 @@ static void story_tick(uint64_t main, uint64_t pa, const float me[3]) {
     snprintf(g_story_flow, sizeof g_story_flow, "%s", flow);
     snprintf(g_story_entry, sizeof g_story_entry, "%s", entry);
     if (!flow[0]) return;
+    // 个人传送及加载后的到达过场不能向其他玩家发送起始矩阵或播放请求。
+    if (buddy_personal_flow(flow)) return;
     int cutscene = !strncmp(flow, "Demo", 4) || !strncmp(flow, "SDemo_", 6) || !strncmp(flow, "Npc_King_", 9);
     if (!cutscene) return;
     uint64_t now = coop_mono_ns();
@@ -7174,6 +7180,14 @@ static const botw_site g_botw_sites[] = {
     {"A_MAPICON_MGR", A_MAPICON_MGR, 0, 2, NULL},
     {"A_SCREEN_MGR", A_SCREEN_MGR, 0, 2, NULL},
     {"A_APP_MAP_VT", A_APP_MAP_VT, 0, 2, NULL},
+    {"A_MAP_PANE", A_MAP_PANE, 0, 1, NULL},
+    {"A_RAY_CTOR", A_RAY_CTOR, 0, 1, NULL},
+    {"A_RAY_LAYERS_WORLD", A_RAY_LAYERS_WORLD, 0, 1, NULL},
+    {"A_RAY_SET_SEG", A_RAY_SET_SEG, 0, 1, NULL},
+    {"A_RAY_CAST", A_RAY_CAST, 0, 1, NULL},
+    {"A_RAY_HIT_POS", A_RAY_HIT_POS, 0, 1, NULL},
+    {"A_RAY_DTOR", A_RAY_DTOR, 0, 1, NULL},
+    {"A_WARP_EVENT", A_WARP_EVENT, 0, 1, NULL},
 };
 
 // 站点结构核对（06 B1「站点的下落」）：actor / 玩家信息这类内部偏移没有独立首字，不能按指令字核。
@@ -7398,6 +7412,8 @@ static int install_frame(const s2a_mod_mem *mem, char *why, size_t cap) {
     g_ctx = (coop_ctx){.main = main};
     g_features_ready = 0;
     g_p2_mem = tramp + page;
+    map_find_pane = (fn3_t)(main + A_MAP_PANE);
+    buddy_warp_event = (fn3_t)(main + A_WARP_EVENT);
     avatar_reset_retries();
     g_tramp_live = 0;
     // 注册目标游戏的动画表情表 / 武器名表 / 掉落名前缀（通用层不含这些专用名）
@@ -7428,6 +7444,9 @@ static int botw_install(const s2a_mod_mem *mem, char *why, size_t cap) {
 
 // 映像可能已经失效，只丢弃引用。不能在卸载线程调用游戏的删除函数或写回上一帧的命中状态。
 static void forget_world(void) {
+    buddy_reset();
+    map_find_pane = NULL;
+    buddy_warp_event = NULL;
     g_move_weapon = NULL;
     g_body_pose = (pose_identity){0};
     g_ctx = (coop_ctx){0};
