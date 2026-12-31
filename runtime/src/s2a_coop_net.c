@@ -80,6 +80,9 @@ typedef struct {
     uint32_t area, flags, seq;
     float pos[3], yaw;
     int anim, anim_seq, anim_upper, anim_upper_seq, face;
+    int8_t aim_pitch, aim_yaw, prev_aim_yaw;
+    uint8_t aim_flags;
+    uint64_t prev_aim_ns;
     s2a_coop_equip equip;
     uint64_t rx_ns, session, name_ns;
 } coop_remote_slot;
@@ -98,6 +101,7 @@ static s2a_coop_as_tree g_astree_local, g_astree_remote;
 static int g_astree_has_local, g_astree_have_remote;
 static uint32_t g_astree_seq, g_astree_rseq;
 static uint64_t g_astree_rx_ns;
+static uint64_t g_aim_tree_session, g_aim_state_session;
 static s2a_coop_chunk_rx g_chunk_rx;
 static uint32_t g_chunk_msg;
 static s2a_coop_event_link g_ev_link;
@@ -1059,6 +1063,7 @@ static void clear_room_view(void) {
     reset_enemies(0);
     g_have_objs = g_have_sinv = g_have_dish = g_have_vitals = 0;
     g_astree_have_remote = 0;
+    g_aim_tree_session = g_aim_state_session = 0;
     g_remote_hour = -1.0f;
     g_objs_rx_ns = g_hour_rx_ns = g_astree_rx_ns = 0;
     memset(&g_remote_objs, 0, sizeof g_remote_objs);
@@ -1190,6 +1195,9 @@ static void recv_state(void) {
                     uint64_t now = mono_ns();
                     if (!g_astree_have_remote || (int32_t)(ap.seq - g_astree_rseq) > 0 || now - g_astree_rx_ns > 1000000000ull) {
                         g_astree_remote = ap.t;
+                        // 中继的树也带房主会话。仅记录本次播放的树能否与主替身配对，不改变收发规则。
+                        g_aim_tree_session = same_from(&from, &g_peer) && (!ap.echo || ap.echo == g_session) &&
+                            ap.origin == (g_host_mode ? g_peer_id : 0) ? ap.session : 0;
                         g_astree_rseq = ap.seq;
                         g_astree_rx_ns = now;
                         if (!g_astree_have_remote)
@@ -1389,6 +1397,15 @@ static void recv_state(void) {
         coop_remote_slot *rs = &g_remotes[slot];
         if ((g_host_mode || !slot) && rs->used && rs->area && st->area && rs->area != st->area)
             s2a_coop_enemy_bind(&g_enemy_world, slot, 0);
+        // 只留同一动作相邻两包的方位。按收包推进，渲染线程多次读一包不重复采样。
+        rs->prev_aim_ns = 0;
+        if (rs->used && rs->session == st->session && st->seq == rs->seq + 1u &&
+            rs->area == st->area && (rs->flags & st->flags & S2A_COOP_FLAG_IN_WORLD) &&
+            rs->anim_upper == st->anim_upper && rs->anim_upper_seq == st->anim_upper_seq &&
+            rs->aim_flags == st->aim_flags && (rs->aim_flags & 5) == 5) {
+            rs->prev_aim_yaw = rs->aim_yaw;
+            rs->prev_aim_ns = rs->rx_ns;
+        }
         if (rs->session != st->session) rs->name_ns = 0;
         rs->session = st->session;
         rs->seq = st->seq;
@@ -1402,6 +1419,9 @@ static void recv_state(void) {
         rs->anim_upper = st->anim_upper;
         rs->anim_upper_seq = st->anim_upper_seq;
         rs->face = st->face;
+        rs->aim_pitch = st->aim_pitch;
+        rs->aim_yaw = st->aim_yaw;
+        rs->aim_flags = st->aim_flags;
         memset(&rs->equip, 0, sizeof rs->equip);
         memcpy(rs->equip.weapon, st->weapon, sizeof rs->equip.weapon);
         memcpy(rs->equip.gear, st->gear, sizeof rs->equip.gear);
@@ -1446,6 +1466,7 @@ static void recv_state(void) {
         g_remote_flags = st->flags;
         memcpy(&g_remote_equip, &rs->equip, sizeof g_remote_equip);
         g_rx_ns = rs->rx_ns;
+        g_aim_state_session = rs->session;
         s2a_mod_set_remote(st->pos);
         if (g_rx <= 3 || g_rx % 60 == 0)
             LOG("coop：收到对端 seq=%u pos=(%.2f, %.2f, %.2f) yaw=%.1f（第 %d 个）",
@@ -1733,6 +1754,35 @@ void s2a_coop_net_set_area(uint32_t area) {
 int s2a_coop_net_same_area(void) {
     if (!g_local_area || !g_remote_area) return 1;
     return g_local_area == g_remote_area;
+}
+
+// 主替身只消费同一已确认来源的状态、装备与动作树。主访客刚改选时，旧镜像可能仍在。
+int s2a_coop_net_remote_aim(int *pitch, int *yaw, int *flags) {
+    *pitch = *yaw = *flags = 0;
+    if (!peer_confirmed() || !g_have_remote || !g_astree_have_remote || !s2a_coop_net_same_area()) return 0;
+    const coop_remote_slot *r = &g_remotes[g_host_mode ? g_peer_id : 0];
+    if (!r->used || !r->session || r->session != (g_host_mode ? g_peer_session : g_host_session) ||
+        r->session != g_aim_state_session || r->session != g_aim_tree_session || r->rx_ns != g_rx_ns ||
+        !(r->flags & S2A_COOP_FLAG_IN_WORLD) || !(r->aim_flags & 1) || !(g_astree_remote.flags & S2A_COOP_ASTREE_VALID))
+        return 0;
+    // 20 Hz 下连续三次没更新就撤销，不能用新树给旧角度续期，反之亦然。
+    uint64_t now = mono_ns();
+    if (!now || now - r->rx_ns >= 150000000ull || now - g_astree_rx_ns >= 150000000ull) return 0;
+    *pitch = r->aim_pitch;
+    *yaw = r->aim_yaw;
+    *flags = r->aim_flags;
+    return 1;
+}
+
+// 与当前角共用主替身及树的归属检查。新包不能给上一包续期。
+int s2a_coop_net_remote_prev_yaw(int *yaw) {
+    int pitch, current, flags;
+    *yaw = 0;
+    if (!s2a_coop_net_remote_aim(&pitch, &current, &flags)) return 0;
+    const coop_remote_slot *r = &g_remotes[g_host_mode ? g_peer_id : 0];
+    if (!r->prev_aim_ns || mono_ns() - r->prev_aim_ns >= 150000000ull) return 0;
+    *yaw = r->prev_aim_yaw;
+    return 1;
 }
 
 // 本机要带在 state.flags 里的额外位（元素状态 LINK_FIRE/ICE/SHOCK 等；bit0 IN_WORLD 由世界位置决定）。

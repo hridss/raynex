@@ -10,11 +10,15 @@
 #include <string.h>
 #include <sys/wait.h>
 #include <time.h>
+#include "../src/s2a_coop_astree.h"
 #include "../src/s2a_coop_pvp.h"
 #include "../src/s2a_coop_status.h"
 #include "../src/s2a_coop_inv.h"
 #include <unistd.h>
 
+void s2a_coop_net_set_aim(int pitch, int yaw, int flags);
+int s2a_coop_net_remote_aim(int *pitch, int *yaw, int *flags);
+void s2a_coop_net_set_astree(const s2a_coop_as_tree *t);
 void s2a_coop_net_prepare(void);
 void s2a_coop_net_frame(const float pos[3], float yaw, float speed, int anim, int anim_seq, int anim_upper,
                         int anim_upper_seq);
@@ -71,11 +75,17 @@ static int run_peer(int is_host, int local_port, int peer_port, const float mypo
     setenv("S2A_COOP_PORT", ps, 1);
     double t0 = now_ms();
     s2a_coop_net_prepare();
+    s2a_coop_net_set_aim(is_host ? 12 : -27, is_host ? -4 : 8, is_host ? 7 : 3);
+    s2a_coop_net_set_astree(&(s2a_coop_as_tree){.flags=S2A_COOP_ASTREE_VALID, .as={1}});
+    int got_aim = 0, pitch, aim_yaw, flags;
     int got = 0, frames = 0, sent_events = 0, received_events = 0, ordered = 1;
     double deadline = t0 + 3500.0;
     while (now_ms() < deadline) {
         s2a_coop_net_frame(mypos, 0.0f, 0.0f, 0, 0, 0, 0);
         frames++;
+        if (s2a_coop_net_remote_aim(&pitch, &aim_yaw, &flags) &&
+            pitch == (is_host ? -27 : 12) && aim_yaw == (is_host ? 8 : -4) && flags == (is_host ? 3 : 7))
+            got_aim = 1;
         float rem[3], yaw = 0;
         if (s2a_coop_net_remote(rem, &yaw) && s2a_coop_net_remote_age_ms() >= 0 &&
             s2a_coop_net_remote_age_ms() < 500) {
@@ -93,7 +103,7 @@ static int run_peer(int is_host, int local_port, int peer_port, const float mypo
         int events_done = sent_events == event_count && received_events == event_count &&
                           s2a_coop_net_pending_event_count() == 0;
         // 访客还要等房主的 name 包（2 Hz）把房规带过来，再退出环路；否则会读到未声明的 0。
-        if (got && (is_host || s2a_coop_net_host_revive_hi()) && events_done) break;
+        if (got && got_aim && (is_host || s2a_coop_net_host_revive_hi()) && events_done) break;
         struct timespec ts = {0, 20000000};
         nanosleep(&ts, NULL);
     }
@@ -166,6 +176,10 @@ static int run_peer(int is_host, int local_port, int peer_port, const float mypo
         return 8;
     }
     s2a_coop_net_stop();
+    if (!got_aim || s2a_coop_net_remote_aim(&pitch, &aim_yaw, &flags)) {
+        fprintf(stderr, "loopback %s: missing peer aim or aim retained after stop\n", is_host ? "host" : "guest");
+        return 9;
+    }
     if (s2a_coop_net_remote_count() || s2a_coop_net_host_revive_hi() || s2a_coop_net_share_inv() != -1 ||
         s2a_coop_net_revive_mode() != -1 || s2a_coop_net_enemy_hp() != -1) {
         fprintf(stderr, "退出房间后仍有远端或旧房规\n");
