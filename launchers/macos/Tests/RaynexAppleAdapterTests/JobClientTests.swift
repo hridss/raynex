@@ -3,6 +3,33 @@ import XCTest
 @testable import RaynexAppleAdapter
 
 final class JobClientTests: XCTestCase {
+    func testNextendoUsesPrivateRootWithoutLibrary() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("Nextendo 测试 " + UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        var repo = URL(fileURLWithPath: #filePath)
+        for _ in 0..<5 { repo.deleteLastPathComponent() }
+        let env = JobEnvironment(privateRoot: root, resources: root.appendingPathComponent("resources"),
+                                 engineDir: repo.path, pythonPath: ProcessInfo.processInfo.environment["S2A_PY"])
+        let client = JobClient(environment: env)
+        let initial = try await client.perform("nextendoStatus").result
+        XCTAssertEqual(initial["linked"] as? Bool, false)
+        XCTAssertEqual(initial["enabled"] as? Bool, false)
+        let enabled = try await client.perform("nextendoSetEnabled", extra: ["enabled": true]).result
+        XCTAssertEqual(enabled["enabled"] as? Bool, true)
+        let file = root.appendingPathComponent("nextendo.json")
+        let account = #"{"enabled":true,"generation":3,"pid":42,"nexToken":"synthetic"}"#
+        try account.write(to: file, atomically: true, encoding: .utf8)
+        let linked = try await client.perform("nextendoStatus").result
+        XCTAssertEqual(linked["linked"] as? Bool, true)
+        XCTAssertEqual(linked["generation"] as? Int, 3)
+        XCTAssertNil(linked["nexToken"])
+        let stale = try await client.perform("nextendoSignOut", extra: ["generation": 2]).result
+        XCTAssertEqual(stale["ok"] as? Bool, false)
+        let signedOut = try await client.perform("nextendoSignOut", extra: ["generation": 3]).result
+        XCTAssertEqual(signedOut["linked"] as? Bool, false)
+        XCTAssertEqual(signedOut["enabled"] as? Bool, true)
+    }
+
     func testRequestIsSchema1Private0600AndRunsIsolatedPython() throws {
         let box = try Sandbox(); defer { box.remove() }
         let runner = FakeRunner()

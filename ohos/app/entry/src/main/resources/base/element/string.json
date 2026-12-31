@@ -1,6 +1,54 @@
 {
   "string": [
     {
+      "name": "nextendo_title",
+      "value": "在线联机（Nextendo）"
+    },
+    {
+      "name": "nextendo_in",
+      "value": "已登录"
+    },
+    {
+      "name": "nextendo_out",
+      "value": "未登录"
+    },
+    {
+      "name": "nextendo_login",
+      "value": "登录"
+    },
+    {
+      "name": "nextendo_logout",
+      "value": "退出登录"
+    },
+    {
+      "name": "nextendo_on",
+      "value": "开启"
+    },
+    {
+      "name": "nextendo_off",
+      "value": "关闭"
+    },
+    {
+      "name": "nextendo_enable",
+      "value": "启用在线联机"
+    },
+    {
+      "name": "nextendo_note",
+      "value": "账号保存在本机，换号后请重新启动游戏。"
+    },
+    {
+      "name": "nextendo_wait",
+      "value": "请在浏览器中完成授权，然后返回这里。"
+    },
+    {
+      "name": "nextendo_read_error",
+      "value": "无法读取账号信息，请重新打开设置。"
+    },
+    {
+      "name": "nextendo_browser_error",
+      "value": "无法打开浏览器，请检查默认浏览器后重试。"
+    },
+    {
       "name": "module_desc",
       "value": "S2Arm 鸿蒙开发外壳"
     },

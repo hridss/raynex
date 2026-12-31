@@ -11891,5 +11891,48 @@
   {"source": "settings:settings.coop.footnote", "en": "The address, room code and name are kept in this game's folder and used on every launch; click Done to save", "zh-Hans": "地址、房间码、昵称存在这款游戏文件夹里，之后每次启动都按它联机；点「完成」保存"},
   {"source": "settings:settings.coop.buildUnknown", "en": "The library has no package version for this game: co-op is set up for 1.9.0 and checked against the actual build at launch", "zh-Hans": "库里没有这款的包版本：按 1.9.0 的联机约定配置，起局时按实际构建校验"},
   {"source": "settings:settings.coop.arm", "en": "Enable co-op", "zh-Hans": "启用联机配置"},
-  {"source": "settings:settings.coop.footnote.short", "en": "Per game: applies only to this title", "zh-Hans": "按款保存：只对这款游戏生效"}
+  {"source": "settings:settings.coop.footnote.short", "en": "Per game: applies only to this title", "zh-Hans": "按款保存：只对这款游戏生效"},
+  {"source": "已收到授权，请回到 Raynex 查看登录结果。",
+  "en": "Authorization received. Return to Raynex to check sign-in."
+ },
+ {
+  "source": "登录请求未获授权，请重试。",
+  "en": "Sign-in was not authorized. Please try again."
+ },
+ {
+  "source": "已有登录账号，请先退出再切换账号。",
+  "en": "Sign out before switching accounts."
+ },
+ {
+  "source": "登录服务没有返回账号，请重试。",
+  "en": "The sign-in service did not return an account. Please try again."
+ },
+ {
+  "source": "登录服务返回 HTTP {0}，请稍后重试。",
+  "en": "The sign-in service returned HTTP {0}. Please try again later."
+ },
+ {
+  "source": "无法接收浏览器的登录回调，请重试。",
+  "en": "Could not receive the browser response. Please try signing in again."
+ },
+ {
+  "source": "账号已更改，请重新打开设置。",
+  "en": "The account changed. Reopen settings to see the current account."
+ },
+ {
+  "source": "无法读取 Nextendo 账号配置，请检查或恢复 nextendo.json 后重试。",
+  "en": "Could not read your Nextendo account. Check or restore nextendo.json and try again."
+ },
+ {
+  "source": "无法读写 Nextendo 账号配置，请检查可用空间和目录权限后重试。",
+  "en": "Could not access your Nextendo settings. Check free space and folder permissions, then try again."
+ },
+ {
+  "source": "无法读取登录服务的回复，请稍后重试。",
+  "en": "Could not read the sign-in response. Please try again later."
+ },
+ {
+  "source": "请重新打开 Nextendo 设置，再试一次。",
+  "en": "Reopen Nextendo settings and try again."
+ }
 ]

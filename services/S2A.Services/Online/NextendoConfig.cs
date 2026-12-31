@@ -1,5 +1,7 @@
 using System;
+using System.Globalization;
 using System.IO;
+using System.Threading;
 using System.Text.Json;
 using Ryujinx.Common.Configuration;
 
@@ -85,12 +87,68 @@ namespace S2A.Services.Online
             }
         }
 
-        public static void Save(NextendoConfig config)
+        // 默认独占打开。使用平台原生字节范围锁的宿主在启动时登记实现。
+        public static Func<string, FileStream> OpenWriterLock { private get; set; } =
+            path => new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+
+        private static FileStream AcquireWriter()
+        {
+            for (int retry = 0; ; retry++)
+            {
+                try
+                {
+                    return OpenWriterLock(FilePath + ".lock");
+                }
+                catch (IOException) when (retry < 100)
+                {
+                    Thread.Sleep(10);
+                }
+            }
+        }
+
+        internal static bool SameAccount(NextendoConfig a, NextendoConfig b) =>
+            a.Generation == b.Generation && a.Pid == b.Pid;
+
+        // 游戏只跟随启动时的账号。退出、换号后断开，下一局才接受新身份。
+        internal static void ObserveAccount()
         {
             lock (_lock)
             {
-                _config = config;
-                SaveToDisk(config);
+                if (_config == null || _config.Pid == 0) return;
+                var latest = LoadFromDisk();
+                _config = SameAccount(_config, latest) ? latest : new NextendoConfig();
+            }
+        }
+
+        internal static NextendoConfig Update(NextendoConfig expected, Action<NextendoConfig> mutate)
+        {
+            lock (_lock)
+            {
+                Directory.CreateDirectory(ConfigDirectory);
+                using var mutex = AcquireWriter();
+                // 只用盘上的值合并。环境变量只在读取后生效，不写回用户的开关和端点。
+                NextendoConfig latest;
+                try
+                {
+                    latest = Parse(File.ReadAllText(FilePath));
+                }
+                catch (FileNotFoundException)
+                {
+                    latest = new NextendoConfig();
+                }
+                catch (JsonException error)
+                {
+                    throw new IOException("Invalid Nextendo settings", error);
+                }
+                if (!SameAccount(latest, expected))
+                {
+                    if (_config != null && SameAccount(_config, expected)) _config = new NextendoConfig();
+                    throw new IOException("Nextendo account changed");
+                }
+                mutate(latest);
+                SaveToDisk(latest);
+                ApplyEnvironment(latest);
+                return _config = latest;
             }
         }
 
@@ -108,7 +166,7 @@ namespace S2A.Services.Online
             }
             catch (Exception)
             {
-                // 配置损坏时按未启用处理，不把异常带到游戏线程；下次保存会重写。
+                // 游戏读取失败时按未启用处理。写入时必须在锁内重新读取，不能用这个缺省值覆盖原件。
                 config = null;
             }
 
@@ -161,6 +219,10 @@ namespace S2A.Services.Online
             using JsonDocument document = JsonDocument.Parse(json, new JsonDocumentOptions { MaxDepth = 8 });
 
             JsonElement root = document.RootElement;
+            if (root.ValueKind != JsonValueKind.Object)
+            {
+                throw new JsonException();
+            }
 
             return new NextendoConfig
             {
@@ -179,18 +241,13 @@ namespace S2A.Services.Online
                 FriendCode = Str(root, "friendCode"),
                 BaasUserId = Str(root, "baasUserId"),
                 OnlineBlocked = Bool(root, "onlineBlocked"),
-                Generation = (long)UInt64(root, "generation"),
+                Generation = (long)UInt64(root, "generation", long.MaxValue),
             };
         }
 
         // 手读 JSON：大小写都认（老配置文件 / 人工编辑）。
         private static JsonElement? Find(JsonElement root, string name)
         {
-            if (root.ValueKind != JsonValueKind.Object)
-            {
-                return null;
-            }
-
             if (root.TryGetProperty(name, out JsonElement value))
             {
                 return value;
@@ -215,29 +272,25 @@ namespace S2A.Services.Online
             return value is { ValueKind: JsonValueKind.True };
         }
 
-        private static ulong UInt64(JsonElement root, string name)
+        private static ulong UInt64(JsonElement root, string name, ulong maximum = ulong.MaxValue)
         {
-            JsonElement? value = Find(root, name);
-
-            if (value is { ValueKind: JsonValueKind.Number } && value.Value.TryGetUInt64(out ulong number))
+            // 旧配置可缺字段或用十进制字符串。无效值若也折成 0，会误通过 SameAccount。
+            if (Find(root, name) is not { } value) return 0;
+            ulong number;
+            bool parsed = value.ValueKind switch
             {
-                return number;
-            }
-
-            if (value is { ValueKind: JsonValueKind.String } && ulong.TryParse(value.Value.GetString(), out number))
-            {
-                return number;
-            }
-
-            return 0;
+                JsonValueKind.Number => value.TryGetUInt64(out number),
+                JsonValueKind.String => ulong.TryParse(value.GetString(), NumberStyles.None, CultureInfo.InvariantCulture, out number),
+                _ => throw new JsonException(),
+            };
+            return parsed && number <= maximum ? number : throw new JsonException();
         }
 
         private static void SaveToDisk(NextendoConfig config)
         {
+            string temp = FilePath + "." + Guid.NewGuid().ToString("N") + ".tmp";
             try
             {
-                System.IO.Directory.CreateDirectory(ConfigDirectory);
-
                 using MemoryStream stream = new();
 
                 // NativeAOT：手写 JSON（Utf8JsonWriter 不依赖反射）。
@@ -263,17 +316,19 @@ namespace S2A.Services.Online
                     writer.WriteEndObject();
                 }
 
-                string json = System.Text.Encoding.UTF8.GetString(stream.ToArray());
-
-                string temp = FilePath + ".tmp";
-                File.WriteAllText(temp, json);
-                RestrictPermissions(temp);
+                using (FileStream file = new(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                {
+                    RestrictPermissions(temp);
+                    stream.Position = 0;
+                    stream.CopyTo(file);
+                    file.Flush(flushToDisk: true);
+                }
                 File.Move(temp, FilePath, overwrite: true);
                 RestrictPermissions(FilePath);
             }
-            catch (Exception)
+            finally
             {
-                // 写盘失败不打断游戏；调用方下次登录会再试。
+                File.Delete(temp);
             }
         }
 

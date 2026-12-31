@@ -241,7 +241,7 @@
       "properties": {
         "packageName": {
           "type": "string",
-          "pattern": "^org\\.s2arm\\.game\\.t[0-9a-f]{16}(\\.w2)?(?![\\s\\S])",
+          "pattern": "^com\\.hrids\\.game\\.t[0-9a-f]{16}(\\.w2)?(?![\\s\\S])",
           "description": "Per-game applicationId: com.hrids.game.t + lowercase titleId, optionally suffixed with exactly .w2 for a Debug test install. Structural validity does not authorize execution; the installed app identity and DebugGate must be checked."
         },
         "versionCode": {

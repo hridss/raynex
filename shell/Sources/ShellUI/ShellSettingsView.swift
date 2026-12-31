@@ -1,4 +1,8 @@
+// Raynex 在游戏库设置中接入 Nextendo 账号和系统浏览器。
 import SwiftUI
+#if os(iOS)
+import SafariServices
+#endif
 
 /// The rows of the shell settings, in the game settings' own model so the same controls draw them. The game ID tells
 /// the library that a change belongs to the shell and not to a game.
@@ -197,6 +201,9 @@ struct ShellSettingsView: View {
                                 }.equatable()
                             }
                         }
+                        #if os(iOS)
+                        NextendoSettings()
+                        #endif
                         SettingsGroup(title: ShellStrings.text("Local wireless")) {
                             SettingControl(gameID: ShellSettingsRows.gameID, row: ShellSettingsRows.ldnModeRow(store), targetPrefix: ShellSettingsRows.targetPrefix) {
                                 ShellSettingsRows.apply(ShellSettingsRows.ldnMode, value: $0, to: store)
@@ -333,3 +340,119 @@ struct ShellSettingsView: View {
         #endif
     }
 }
+
+#if os(iOS)
+private struct NextendoBrowser: UIViewControllerRepresentable, Identifiable {
+    let url: URL
+    let id = UUID()
+
+    func makeUIViewController(context: Context) -> SFSafariViewController {
+        SFSafariViewController(url: url)
+    }
+
+    func updateUIViewController(_ controller: SFSafariViewController, context: Context) {}
+}
+
+// 不含服务层的壳仍可打开设置。所有 C 字符串在下一次调用前拷到 Swift。
+private struct NextendoSettings: View {
+    typealias Command = @convention(c) () -> Int32
+    typealias TextResult = @convention(c) () -> UnsafePointer<CChar>?
+    @State private var enabled = false
+    @State private var linked = false
+    @State private var name = ""
+    @State private var busy = false
+    @State private var failure = ""
+    @State private var browser: NextendoBrowser?
+    @State private var available = true
+
+    private func lookup<T>(_ name: String, _: T.Type) -> T? {
+        guard let symbol = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "S2A_Nextendo" + name) else { return nil }
+        return unsafeBitCast(symbol, to: T.self)
+    }
+
+    private func text(_ name: String) -> String {
+        guard let value = lookup(name, TextResult.self)?() else { return "" }
+        return String(cString: value)
+    }
+
+    private var errorMessage: String { ShellStrings.text("Could not update your account. Please try again.") }
+
+    private func refresh() {
+        guard let status = lookup("Status", Command.self) else {
+            available = false
+            failure = errorMessage
+            return
+        }
+        let state = status()
+        let account = try? JSONSerialization.jsonObject(with: Data(text("AccountJson").utf8)) as? [String: Any]
+        if state != 4 { enabled = state != 0 }
+        linked = account != nil
+        name = ["username", "friendCode"].compactMap { account?[$0] as? String }.filter { !$0.isEmpty }.joined(separator: " · ")
+        if state == 4 { failure = text("LastError") }
+        if state != 2 { browser = nil }
+        busy = state == 2
+    }
+
+    private func toggle() {
+        guard !busy else { return }
+        failure = ""
+        let setEnabled = lookup("SetEnabled", (@convention(c) (Int32) -> Int32).self)
+        if setEnabled?(enabled ? 0 : 1) != 1 { failure = errorMessage }
+        refresh()
+    }
+
+    private func changeAccount() {
+        guard !busy else { return }
+        failure = ""
+        let logout = linked
+        guard lookup(logout ? "SignOut" : "SignInStartHeadless", Command.self)?() == (logout ? 0 : 1) else {
+            failure = errorMessage
+            refresh()
+            return
+        }
+        busy = true
+        Task { @MainActor in
+            // 退出先提交本地状态。授权的超时、取消和令牌交换都由共用服务处理。
+            for _ in 0..<3300 {
+                try? await Task.sleep(for: .milliseconds(200))
+                guard let state = lookup("Status", Command.self)?() else { break }
+                if logout ? state != 3 : state != 2 { break }
+                if !logout, browser == nil {
+                    let value = text("SignInUrl")
+                    if let url = URL(string: value), ["https", "http"].contains(url.scheme) {
+                        browser = NextendoBrowser(url: url)
+                    }
+                }
+            }
+            refresh()
+        }
+    }
+
+    var body: some View {
+        SettingsGroup(title: "Nextendo") {
+            SourceRow(symbol: "network", title: ShellStrings.text("Enable online play"),
+                      note: failure.isEmpty ? ShellStrings.text("Restart the game after switching accounts.") : failure) {
+                Button(ShellStrings.text(enabled ? "Turn off" : "Turn on")) { toggle() }
+                    .buttonStyle(ShellButtonStyle(fills: true))
+                    .accessibilityIdentifier("shellSettings.nextendo.enable")
+                    .shellTarget("shs.nextendo.enable") { toggle() }
+            }
+            if enabled {
+                SourceRow(symbol: "person.crop.circle", title: name.isEmpty ? ShellStrings.text(linked ? "Signed in" : "Signed out") : name,
+                          note: "") {
+                    if busy { ProgressView() }
+                    Button(ShellStrings.text(linked ? "Sign out" : "Sign in")) { changeAccount() }
+                        .buttonStyle(ShellButtonStyle(fills: true))
+                        .accessibilityIdentifier("shellSettings.nextendo.account")
+                        .shellTarget("shs.nextendo.account") { changeAccount() }
+                }
+            }
+        }
+        .disabled(busy || !available)
+        .onAppear { refresh() }
+        .sheet(item: $browser, onDismiss: {
+            lookup("CancelSignIn", (@convention(c) () -> Void).self)?()
+        }) { $0.ignoresSafeArea() }
+    }
+}
+#endif

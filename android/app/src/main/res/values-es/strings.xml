@@ -77,6 +77,7 @@
     <string name="nextendo_status_signed_in">Sesión iniciada como %1$s (%2$s)</string>
     <string name="nextendo_waiting">Completa el inicio de sesión en el navegador y vuelve aquí.</string>
     <string name="nextendo_signed_out">Sesión cerrada. Sal por completo de la aplicación y vuelve a abrirla para aplicar los cambios.</string>
+    <string name="nextendo_save_error">No se pudo actualizar la cuenta. Vuelve a abrir esta página e inténtalo de nuevo.</string>
     <string name="nextendo_error">Error al iniciar sesión: %1$s</string>
     <string name="nextendo_help">Inicia sesión con una cuenta de Nextendo para jugar en línea. Todos los jugadores deben usar una versión del juego compatible con Nextendo. Los tokens se guardan en el almacenamiento privado de esta aplicación; el juego los renueva al iniciarse. Sal por completo y vuelve a abrir la aplicación tras los cambios.</string>    <string name="fps_overlay_show">Mostrar FPS, memoria y temperatura (FPS = envíos de fotogramas correctos)</string>
     <string name="quality_high">Alta calidad</string>

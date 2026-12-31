@@ -401,6 +401,7 @@ namespace S2A.Services
 
         internal static void FinishShutdownSession()
         {
+            NextendoHooks.Stop();
             // GPU callbacks 已退出，才清除 guest view、静态服务与设备引用。
             HorizonHost.Reset();
             GuestMemory.ResetSession();
@@ -838,7 +839,7 @@ namespace S2A.Services
                 enableDockedMode: Docked,
                 enablePtc: false,                 // 不用 Ryujinx 的 CPU 翻译缓存
                 ITickSource.RealityTickScalar,
-                enableInternetAccess: false,
+                enableInternetAccess: NextendoHooks.CanUseInternet,
                 IntegrityCheckLevel.None,
                 fsGlobalAccessLogMode: 0,
                 systemTimeOffset: configuration == null ? SystemTimeOffset() : 0,
@@ -878,6 +879,7 @@ namespace S2A.Services
             Ryujinx.HLE.S2AHooks.EncodeScreenshotJpeg = configuration?.ScreenshotEncoder ?? Exports.ScreenshotEncoder;
             StartLdnRelay();
             Device = new Switch(config);
+            NextendoHooks.Sync();
             if (LdnMitmRequested || _lan) ApplyLanSelection();
             Native.Mark("服务：Ryujinx Switch 建（Horizon 服务线程起）\0"u8);
 

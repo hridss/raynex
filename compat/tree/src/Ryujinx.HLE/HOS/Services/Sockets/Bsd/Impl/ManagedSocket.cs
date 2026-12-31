@@ -28,6 +28,7 @@ namespace Ryujinx.HLE.HOS.Services.Sockets.Bsd.Impl
         public IPEndPoint LocalEndPoint => Socket.LocalEndPoint as IPEndPoint;
 
         public ISocketImpl Socket { get; }
+        internal object NextendoNetwork { get; init; }
 
         public ManagedSocket(AddressFamily addressFamily, SocketType socketType, ProtocolType protocolType, string lanInterfaceId, bool offline)
         {
@@ -95,7 +96,7 @@ namespace Ryujinx.HLE.HOS.Services.Sockets.Bsd.Impl
         {
             try
             {
-                newSocket = new ManagedSocket(Socket.Accept());
+                newSocket = new ManagedSocket(Socket.Accept()) { NextendoNetwork = NextendoNetwork };
 
                 IPEndPoint remoteEndPoint = newSocket.RemoteEndPoint;
                 bool isPrivateIp = remoteEndPoint.Address.ToString().StartsWith("192.168.");

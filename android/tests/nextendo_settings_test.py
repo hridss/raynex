@@ -76,9 +76,24 @@ class NextendoSettingsTest(unittest.TestCase):
             return subprocess.run(['java', '-ea', '-cp', tmp, 'com.hrids.android.NextendoSettingsTest'],
                                   capture_output=True, text=True)
 
+    def test_login_feedback_and_commit(self):
+        source = (JAVA / 'AndroidNextendoSettings.java').read_text(encoding='utf-8')
+        self.assertNotIn('登录成功', source)
+        self.assertNotIn('new FileOutputStream(path)', source)
+        self.assertIn('NextendoSettings.setEnabled(', source)
+        self.assertIn('NextendoSettings.signOut(', source)
+        self.assertIn('NextendoSettings.signIn(', source)
+        self.assertIn('R.string.nextendo_save_error', source)
+
     def test_policy(self):
         result = self.run_policy()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_stale_settings_negative_control(self):
+        result = self.run_policy(('latest -> latest.enabled = enabled',
+                                  'latest -> { latest.enabled = enabled; latest.onlineBlocked = false; }'))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('switch must preserve service fields', result.stderr)
 
     def test_sha256_negative_control(self):
         result = self.run_policy(('MessageDigest.getInstance("SHA-256")', 'MessageDigest.getInstance("SHA-1")'))

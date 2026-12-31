@@ -1,0 +1,110 @@
+diff --git a/src/Ryujinx.HLE/HOS/Services/Sockets/Bsd/IClient.cs b/src/Ryujinx.HLE/HOS/Services/Sockets/Bsd/IClient.cs
+index 1c0dd94b99bf19e5ef5a19442bf351f56d3651e6..05b880bd59284245aa87044cfcc987b00a176415 100644
+--- a/src/Ryujinx.HLE/HOS/Services/Sockets/Bsd/IClient.cs
++++ b/src/Ryujinx.HLE/HOS/Services/Sockets/Bsd/IClient.cs
+@@ -153,7 +153,8 @@ namespace Ryujinx.HLE.HOS.Services.Sockets.Bsd
+                 errno = LinuxError.EBADF;
+             }
+
+-            if (exempt)
++            // 新建 UDP socket 尚未连接。对它调用 Disconnect 在 Darwin 上会抛 ENOTCONN。
++            if (exempt && newBsdSocket.Socket.Connected)
+             {
+                 Logger.Info?.Print(LogClass.ServiceBsd, "Disconnecting exempt socket.");
+                 newBsdSocket.Disconnect();
+diff --git a/src/Ryujinx.HLE/HOS/Services/Sockets/Sfdnsres/IResolver.cs b/src/Ryujinx.HLE/HOS/Services/Sockets/Sfdnsres/IResolver.cs
+index c220633a0aed3c2a285f5c59dc53db69202a1ac8..9bc4527f92a8c872501d36c2cfbe4f7b8d4da54d 100644
+--- a/src/Ryujinx.HLE/HOS/Services/Sockets/Sfdnsres/IResolver.cs
++++ b/src/Ryujinx.HLE/HOS/Services/Sockets/Sfdnsres/IResolver.cs
+@@ -409,6 +409,17 @@ namespace Ryujinx.HLE.HOS.Services.Sockets.Sfdnsres
+             return null;
+         }
+
++        private static IPHostEntry ResolveOnline(string host, ulong programId)
++        {
++            if (!DnsBlacklist.IsHostBlocked(host))
++            {
++                return DnsMitmResolver.Instance.ResolveAddress(host, programId);
++            }
++
++            return DnsMitmResolver.ResolveNextendo(host, programId)
++                ?? throw new SocketException((int)SocketError.HostNotFound);
++        }
++
+         private static ResultCode GetHostByNameRequestImpl(
+             ServiceCtx context,
+             ulong inputBufferPosition,
+@@ -461,7 +472,7 @@ namespace Ryujinx.HLE.HOS.Services.Sockets.Sfdnsres
+
+                 string targetHost = host;
+
+-                if (DnsBlacklist.IsHostBlocked(host))
++                if (offline && DnsBlacklist.IsHostBlocked(host))
+                 {
+                     Logger.Info?.Print(LogClass.ServiceSfdnsres, $"DNS Blocked: {host}");
+
+@@ -477,7 +488,7 @@ namespace Ryujinx.HLE.HOS.Services.Sockets.Sfdnsres
+                         // S2Arm: offline, names that need no DNS server are answered here, not by the host's resolver (OfflineHostEntry)
+                         hostEntry = offline
+                             ? OfflineHostEntry(targetHost) ?? throw new SocketException((int)SocketError.HostNotFound)
+-                            : DnsMitmResolver.Instance.ResolveAddress(targetHost, context.Device.Processes.ActiveApplication?.ProgramId ?? 0);
++                            : ResolveOnline(targetHost, context.Device.Processes.ActiveApplication?.ProgramId ?? 0);
+                     }
+                     catch (SocketException exception)
+                     {
+@@ -693,7 +704,7 @@ namespace Ryujinx.HLE.HOS.Services.Sockets.Sfdnsres
+
+                 string targetHost = host;
+
+-                if (DnsBlacklist.IsHostBlocked(host))
++                if (offline && DnsBlacklist.IsHostBlocked(host))
+                 {
+                     Logger.Info?.Print(LogClass.ServiceSfdnsres, $"DNS Blocked: {host}");
+
+@@ -709,7 +720,7 @@ namespace Ryujinx.HLE.HOS.Services.Sockets.Sfdnsres
+                         // S2Arm: offline, names that need no DNS server are answered here, not by the host's resolver (OfflineHostEntry)
+                         hostEntry = offline
+                             ? offlineEntry ?? throw new SocketException((int)SocketError.HostNotFound)
+-                            : DnsMitmResolver.Instance.ResolveAddress(targetHost, context.Device.Processes.ActiveApplication?.ProgramId ?? 0);
++                            : ResolveOnline(targetHost, context.Device.Processes.ActiveApplication?.ProgramId ?? 0);
+                     }
+                     catch (SocketException exception)
+                     {
+diff --git a/src/Ryujinx.HLE/HOS/Services/Sockets/Sfdnsres/Proxy/DnsMitmResolver.cs b/src/Ryujinx.HLE/HOS/Services/Sockets/Sfdnsres/Proxy/DnsMitmResolver.cs
+index 1f7a2a4aaf7bd3f36344f4c7fa07e75476f61996..c6227b1e852eae99ea6f2d6cffebce2f31bcd660 100644
+--- a/src/Ryujinx.HLE/HOS/Services/Sockets/Sfdnsres/Proxy/DnsMitmResolver.cs
++++ b/src/Ryujinx.HLE/HOS/Services/Sockets/Sfdnsres/Proxy/DnsMitmResolver.cs
+@@ -85,6 +85,15 @@ namespace Ryujinx.HLE.HOS.Services.Sockets.Sfdnsres.Proxy
+             }
+         }
+
++        // 屏蔽域名只允许已接管的解析结果，不能回落到 hosts 或系统 DNS。
++        public static IPHostEntry ResolveNextendo(string host, ulong programId)
++        {
++            IPAddress address = S2AHooks.NextendoResolve?.Invoke(host, programId);
++            if (address == null) return null;
++            LastHostForIp[address.ToString()] = host;
++            return Redirected(host, address, "内置规则");
++        }
++
+         // 解析顺序（Nextendo 官方模拟器同一套）：字面 IP → hosts 精确项 → 内置规则 → hosts 通配项（最具体优先）→ 真实 DNS。
+         public IPHostEntry ResolveAddress(string host, ulong programId = 0)
+         {
+@@ -107,15 +116,8 @@ namespace Ryujinx.HLE.HOS.Services.Sockets.Sfdnsres.Proxy
+                 return Redirected(host, exactAddress, "hosts 精确项");
+             }
+
+-            // Nextendo 内置规则（未接 Nextendo 时钩子为空，保持上游行为）。
+-            IPAddress builtinAddress = S2AHooks.NextendoResolve?.Invoke(host, programId);
+-
+-            if (builtinAddress != null)
+-            {
+-                LastHostForIp[builtinAddress.ToString()] = host;
+-
+-                return Redirected(host, builtinAddress, "内置规则");
+-            }
++            IPHostEntry redirected = ResolveNextendo(host, programId);
++            if (redirected != null) return redirected;
+
+             // hosts 通配项：取最具体的匹配，而不是字典枚举到的第一个（枚举顺序不保证）。
+             string bestPattern = null;

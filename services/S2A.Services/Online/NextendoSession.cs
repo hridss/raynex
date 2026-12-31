@@ -54,6 +54,7 @@ namespace S2A.Services.Online
         private static NextendoSignInState _state = NextendoSignInState.SignedOut;
         private static string _lastError = "";
         private static string _signInUrl = "";
+        private static CancellationTokenSource _pendingCallback;
         private static Timer _heartbeat;
         private static int _heartbeatBusy;
         private static DateTime _nextSessionCheck = DateTime.UtcNow;
@@ -122,6 +123,49 @@ namespace S2A.Services.Online
             }
         }
 
+        // 移动端的游戏库早于 Host.Boot，查看设置只读本地快照，不启动心跳。
+        internal static NextendoSignInState SettingsState
+        {
+            get
+            {
+                lock (_lock)
+                {
+                    if (_state is NextendoSignInState.SigningIn or NextendoSignInState.Error) return _state;
+                    if (!NextendoStore.Current.Enabled) return NextendoSignInState.Disabled;
+                    return IsLinked ? NextendoSignInState.SignedIn : NextendoSignInState.SignedOut;
+                }
+            }
+        }
+
+        internal static bool SetEnabled(bool enabled)
+        {
+            try
+            {
+                lock (_lock)
+                {
+                    if (_state == NextendoSignInState.SigningIn) return false;
+                    NextendoStore.Update(NextendoStore.Current, latest => latest.Enabled = enabled);
+                    _state = !enabled ? NextendoSignInState.Disabled :
+                        IsLinked ? NextendoSignInState.SignedIn : NextendoSignInState.SignedOut;
+                    _lastError = "";
+                }
+                if (!enabled) StopHeartbeat();
+                NextendoEvents.RaiseChanged();
+                return true;
+            }
+            catch (Exception)
+            {
+                SetError("无法保存 Nextendo 设置，请检查可用空间后重试。");
+                return false;
+            }
+        }
+
+        // 浏览器关闭只取消尚未收到授权的等待，已在换令牌时由服务端回复决定最终结果。
+        internal static void CancelSignIn()
+        {
+            lock (_lock) _pendingCallback?.Cancel();
+        }
+
         // 启动登录：后台跑完整流程，界面轮询 State / LastError。返回是否真的开始（没配 client id / 已在登录 / 已登录都返回 false）。
         //   openBrowser = false 时只起本地回调监听并给出 SignInUrl，由平台启动器（自定义标签页 / 浏览器控件）打开。
         public static bool StartSignIn(bool openBrowser = true)
@@ -147,22 +191,24 @@ namespace S2A.Services.Online
 
             lock (_lock)
             {
-                if (_state == NextendoSignInState.SigningIn)
+                if (_state == NextendoSignInState.SigningIn || IsLinked)
                 {
                     return false;
                 }
 
+                _signInUrl = "";
+                _pendingCallback = new CancellationTokenSource();
                 _state = NextendoSignInState.SigningIn;
                 _lastError = "";
             }
 
-            _signInUrl = "";
-            _ = Task.Run(() => SignInAsync(openBrowser));
+            var pending = _pendingCallback;
+            _ = Task.Run(() => SignInAsync(config, openBrowser, pending));
 
             return true;
         }
 
-        private static async Task SignInAsync(bool openBrowser)
+        private static async Task SignInAsync(NextendoConfig original, bool openBrowser, CancellationTokenSource pending)
         {
             TcpListener listener = null;
 
@@ -178,7 +224,11 @@ namespace S2A.Services.Online
                 int port = ((IPEndPoint)listener.LocalEndpoint).Port;
                 string redirectUri = $"http://127.0.0.1:{port}/callback";
 
-                NextendoConfig config = NextendoStore.Current;
+                // 回调、账号资料与游戏令牌使用同一份临时会话。只在全部成功后一次提交。
+                var config = new NextendoConfig
+                {
+                    ApiBase = original.ApiBase, ClientId = original.ClientId, Generation = original.Generation,
+                };
                 string url = $"{config.ApiBase}/api/oauth/authorize" +
                              $"?response_type=code&client_id={Uri.EscapeDataString(config.ClientId)}" +
                              $"&redirect_uri={Uri.EscapeDataString(redirectUri)}" +
@@ -197,7 +247,13 @@ namespace S2A.Services.Online
                     return;
                 }
 
-                (string code, string error) = await ReceiveCallbackAsync(listener, state, TimeSpan.FromMinutes(10)).ConfigureAwait(false);
+                (string code, string error) = await ReceiveCallbackAsync(listener, state, pending.Token).ConfigureAwait(false);
+                lock (_lock)
+                {
+                    if (_pendingCallback != pending) return;
+                    _signInUrl = "";
+                    _pendingCallback = null;
+                }
 
                 if (code == null)
                 {
@@ -205,14 +261,14 @@ namespace S2A.Services.Online
                     return;
                 }
 
-                if (!await ExchangeCodeAsync(code, verifier, redirectUri).ConfigureAwait(false))
+                if (!await ExchangeCodeAsync(config, code, verifier, redirectUri).ConfigureAwait(false))
                 {
                     return;
                 }
 
-                await FetchIdentityAsync().ConfigureAwait(false);
+                await FetchIdentityAsync(config).ConfigureAwait(false);
 
-                if (!await FetchNexTokenAsync().ConfigureAwait(false))
+                if (!await FetchNexTokenAsync(config, signingIn: true).ConfigureAwait(false))
                 {
                     return;
                 }
@@ -226,20 +282,38 @@ namespace S2A.Services.Online
                 StartHeartbeat();
                 NextendoEvents.RaiseChanged();
             }
+            catch (OperationCanceledException) when (pending.IsCancellationRequested)
+            {
+                lock (_lock)
+                {
+                    _state = NextendoSignInState.SignedOut;
+                    _lastError = "";
+                }
+            }
             catch (Exception exception)
             {
                 SetError($"登录失败：{exception.GetType().Name}");
             }
             finally
             {
+                lock (_lock)
+                {
+                    if (_pendingCallback == pending)
+                    {
+                        _pendingCallback = null;
+                        _signInUrl = "";
+                    }
+                }
+                pending.Dispose();
                 try { listener?.Stop(); } catch (Exception) { }
             }
         }
 
         // 一次性 code：本地只接受 loopback 回调，state 必须与发起时一致。
-        private static async Task<(string Code, string Error)> ReceiveCallbackAsync(TcpListener listener, string expectedState, TimeSpan timeout)
+        private static async Task<(string Code, string Error)> ReceiveCallbackAsync(TcpListener listener, string expectedState, CancellationToken cancelled)
         {
-            using CancellationTokenSource cts = new(timeout);
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancelled);
+            cts.CancelAfter(TimeSpan.FromMinutes(10));
 
             TcpClient client;
 
@@ -247,7 +321,7 @@ namespace S2A.Services.Online
             {
                 client = await listener.AcceptTcpClientAsync(cts.Token).ConfigureAwait(false);
             }
-            catch (OperationCanceledException)
+            catch (OperationCanceledException) when (!cancelled.IsCancellationRequested)
             {
                 return (null, "登录超时（浏览器里没有完成授权）");
             }
@@ -285,21 +359,21 @@ namespace S2A.Services.Online
                     switch (key)
                     {
                         case "code": code = value; break;
-                        case "error": error = value; break;
+                        case "error": error = "未获授权"; break;
                         case "state": stateOk = value == expectedState; break;
                     }
                 }
             }
 
-            if (!stateOk)
+            if (!stateOk || !requestLine.StartsWith("GET /callback?", StringComparison.Ordinal) || string.IsNullOrWhiteSpace(code))
             {
                 error = "state 缺失或不匹配";
             }
 
             byte[] body = Encoding.UTF8.GetBytes(
                 code != null && error == null
-                    ? "<!doctype html><meta charset=utf-8><title>Nextendo</title><p>登录成功，可以回到 S2Arm 了。"
-                    : "<!doctype html><meta charset=utf-8><title>Nextendo</title><p>登录没有完成，请回到 S2Arm 重试。");
+                    ? "<!doctype html><meta charset=utf-8><title>Nextendo</title><p>已收到授权，请回到 Raynex 查看登录结果。"
+                    : "<!doctype html><meta charset=utf-8><title>Nextendo</title><p>登录没有完成，请回到 Raynex 重试。");
 
             byte[] head = Encoding.ASCII.GetBytes(
                 "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\n" +
@@ -311,9 +385,8 @@ namespace S2A.Services.Online
             return (error == null ? code : null, error);
         }
 
-        private static async Task<bool> ExchangeCodeAsync(string code, string verifier, string redirectUri)
+        private static async Task<bool> ExchangeCodeAsync(NextendoConfig config, string code, string verifier, string redirectUri)
         {
-            NextendoConfig config = NextendoStore.Current;
 
             using HttpRequestMessage request = new(HttpMethod.Post, config.ApiBase + "/api/oauth/token");
             request.Headers.Add("X-Nextendo-Client-Id", config.ClientId);
@@ -346,13 +419,9 @@ namespace S2A.Services.Online
                 return false;
             }
 
-            SaveSession(config =>
-            {
-                config.AccessToken = access;
-                config.RefreshToken = refresh;
-                config.AccessExpiry = Expiry(root, 3600);
-            });
-
+            config.AccessToken = access;
+            config.RefreshToken = refresh;
+            config.AccessExpiry = Expiry(root, 3600);
             return true;
         }
 
@@ -398,14 +467,15 @@ namespace S2A.Services.Online
                     return false;
                 }
 
-                SaveSession(config =>
+                var refreshed = SaveSession(config, latest =>
                 {
-                    config.AccessToken = access;
-                    config.RefreshToken = refresh;
-                    config.AccessExpiry = Expiry(root, 3600);
+                    if (latest.RefreshToken != config.RefreshToken) throw new IOException("Superseded refresh");
+                    latest.AccessToken = access;
+                    latest.RefreshToken = refresh;
+                    latest.AccessExpiry = Expiry(root, 3600);
                 });
 
-                return await FetchNexTokenAsync().ConfigureAwait(false);
+                return await FetchNexTokenAsync(refreshed).ConfigureAwait(false);
             }
             catch (Exception exception)
             {
@@ -415,9 +485,10 @@ namespace S2A.Services.Online
         }
 
         // GET /api/nex-token：nx2 是游戏登录的唯一凭证，24 小时有效。
-        public static async Task<bool> FetchNexTokenAsync()
+        public static Task<bool> FetchNexTokenAsync() => FetchNexTokenAsync(NextendoStore.Current);
+
+        private static async Task<bool> FetchNexTokenAsync(NextendoConfig config, bool signingIn = false)
         {
-            NextendoConfig config = NextendoStore.Current;
 
             try
             {
@@ -445,24 +516,35 @@ namespace S2A.Services.Online
                     return false;
                 }
 
-                SaveSession(config =>
+                SaveSession(config, latest =>
                 {
-                    if (config.Pid != pid)
+                    if (signingIn)
                     {
-                        config.Generation++;
+                        latest.Generation++;
+                        latest.OnlineBlocked = false;
+                        latest.AccessToken = config.AccessToken;
+                        latest.RefreshToken = config.RefreshToken;
+                        latest.AccessExpiry = config.AccessExpiry;
+                        latest.BaasUserId = config.BaasUserId;
+                        latest.Username = config.Username;
+                        latest.FriendCode = config.FriendCode;
                     }
-
-                    config.NexToken = nexToken;
-                    config.NexExpiry = Expiry(root, 86400);
-                    config.Pid = pid;
-                    config.Username = GetString(root, "username") ?? config.Username;
-                    config.FriendCode = GetString(root, "friend_code") ?? config.FriendCode;
+                    else if (latest.Pid != pid || latest.AccessToken != config.AccessToken || latest.NexToken != config.NexToken)
+                    {
+                        throw new IOException("Superseded game session");
+                    }
+                    latest.NexToken = nexToken;
+                    latest.NexExpiry = Expiry(root, 86400);
+                    latest.Pid = pid;
+                    latest.Username = GetString(root, "username") ?? latest.Username;
+                    latest.FriendCode = GetString(root, "friend_code") ?? latest.FriendCode;
                 });
 
                 lock (_lock)
                 {
                     _state = NextendoSignInState.SignedIn;
                 }
+                NextendoEvents.RaiseChanged();
 
                 return true;
             }
@@ -474,9 +556,8 @@ namespace S2A.Services.Online
         }
 
         // GET /api/me：账号身份（pid / 用户名 / 好友码 / 动森要的 BAAS 用户 id）。
-        private static async Task FetchIdentityAsync()
+        private static async Task FetchIdentityAsync(NextendoConfig config)
         {
-            NextendoConfig config = NextendoStore.Current;
 
             try
             {
@@ -498,12 +579,9 @@ namespace S2A.Services.Online
                     return;
                 }
 
-                SaveSession(config =>
-                {
-                    config.Username = GetString(account, "username") ?? config.Username;
-                    config.FriendCode = GetString(account, "friend_code") ?? config.FriendCode;
-                    config.BaasUserId = GetString(account, "nsa") ?? GetString(root, "nsa") ?? config.BaasUserId;
-                });
+                config.Username = GetString(account, "username");
+                config.FriendCode = GetString(account, "friend_code");
+                config.BaasUserId = GetString(account, "nsa") ?? GetString(root, "nsa");
             }
             catch (Exception)
             {
@@ -511,14 +589,48 @@ namespace S2A.Services.Online
             }
         }
 
-        // 退出：先撤刷新令牌（尽力），再清本机会话。撤销失败也清——玩家点了退出就必须退出。
-        public static async Task SignOutAsync()
+        // 先按发起请求时的账号清除本机会话，撤销使用锁内读到的最新刷新令牌。
+        public static Task SignOutAsync() => SignOutAsync(NextendoStore.Current);
+
+        internal static void BeginSignOut()
         {
+            var config = NextendoStore.Current;
+            _ = Task.Run(async () =>
+            {
+                try { await SignOutAsync(config).ConfigureAwait(false); }
+                catch (Exception) { SetError("无法保存退出状态，请检查可用空间后重试。"); }
+            });
+        }
+
+        private static async Task SignOutAsync(NextendoConfig config)
+        {
+            string refresh = null;
+            SaveSession(config, latest =>
+            {
+                refresh = latest.RefreshToken;
+                latest.AccessToken = null;
+                latest.RefreshToken = null;
+                latest.AccessExpiry = null;
+                latest.NexToken = null;
+                latest.NexExpiry = null;
+                latest.Pid = 0;
+                latest.Username = null;
+                latest.FriendCode = null;
+                latest.BaasUserId = null;
+                latest.OnlineBlocked = false;
+                latest.Generation++;
+            });
+
             StopHeartbeat();
+            lock (_lock)
+            {
+                _state = NextendoSignInState.SignedOut;
+                _lastError = "";
+            }
 
-            NextendoConfig config = NextendoStore.Current;
+            NextendoEvents.RaiseChanged();
 
-            if (!string.IsNullOrEmpty(config.RefreshToken) && !string.IsNullOrEmpty(config.ApiBase))
+            if (!string.IsNullOrEmpty(refresh) && !string.IsNullOrEmpty(config.ApiBase))
             {
                 try
                 {
@@ -526,7 +638,7 @@ namespace S2A.Services.Online
                     request.Headers.Add("X-Nextendo-Client-Id", config.ClientId);
                     request.Content = new FormUrlEncodedContent(new Dictionary<string, string>
                     {
-                        ["token"] = config.RefreshToken,
+                        ["token"] = refresh,
                     });
 
                     using HttpResponseMessage response = await _http.SendAsync(request).ConfigureAwait(false);
@@ -536,29 +648,6 @@ namespace S2A.Services.Online
                     // 网络不可用时也必须清本机会话。
                 }
             }
-
-            SaveSession(config =>
-            {
-                config.AccessToken = null;
-                config.RefreshToken = null;
-                config.AccessExpiry = null;
-                config.NexToken = null;
-                config.NexExpiry = null;
-                config.Pid = 0;
-                config.Username = null;
-                config.FriendCode = null;
-                config.BaasUserId = null;
-                config.OnlineBlocked = false;
-                config.Generation++;
-            });
-
-            lock (_lock)
-            {
-                _state = NextendoSignInState.SignedOut;
-                _lastError = "";
-            }
-
-            NextendoEvents.RaiseChanged();
         }
 
         // 90 秒心跳：把模拟器标成在线；令牌快过期时先刷新；每 10 分钟问一次账号状态（撤销 / 在线是否被拒）。
@@ -570,7 +659,7 @@ namespace S2A.Services.Online
             }
         }
 
-        private static void StopHeartbeat()
+        internal static void StopHeartbeat()
         {
             lock (_lock)
             {
@@ -620,9 +709,14 @@ namespace S2A.Services.Online
                     if (response.StatusCode == HttpStatusCode.Unauthorized)
                     {
                         // nx2 失效：重新换一次；还不行就要求重新登录。
-                        if (!await FetchNexTokenAsync().ConfigureAwait(false))
+                        if (!await FetchNexTokenAsync(config).ConfigureAwait(false))
                         {
+                            SaveSession(config, latest =>
+                            {
+                                if (latest.NexToken == config.NexToken) latest.NexExpiry = DateTime.UnixEpoch.ToString("O");
+                            });
                             SetError("游戏令牌已失效，请重新登录");
+                            return;
                         }
                     }
                 }
@@ -630,7 +724,7 @@ namespace S2A.Services.Online
                 if (DateTime.UtcNow >= _nextSessionCheck)
                 {
                     _nextSessionCheck = DateTime.UtcNow + TimeSpan.FromMinutes(10);
-                    await CheckAccountStateAsync().ConfigureAwait(false);
+                    await CheckAccountStateAsync(config).ConfigureAwait(false);
                 }
             }
             catch (Exception)
@@ -640,13 +734,13 @@ namespace S2A.Services.Online
             finally
             {
                 Interlocked.Exchange(ref _heartbeatBusy, 0);
+                NextendoHooks.Sync();
             }
         }
 
         // /api/session-status 与 /api/online-status：玩家从网站撤销会话 / 账号状态变化时同步到本机。
-        private static async Task CheckAccountStateAsync()
+        internal static async Task CheckAccountStateAsync(NextendoConfig config)
         {
-            NextendoConfig config = NextendoStore.Current;
 
             using HttpRequestMessage session = new(HttpMethod.Get, config.ApiBase + "/api/session-status");
             session.Headers.Authorization = new AuthenticationHeaderValue("Bearer", config.NexToken);
@@ -659,7 +753,9 @@ namespace S2A.Services.Online
 
                 if (root.TryGetProperty("revoked", out JsonElement revoked) && revoked.ValueKind == JsonValueKind.True)
                 {
-                    await SignOutAsync().ConfigureAwait(false);
+                    if (NextendoStore.SameAccount(NextendoStore.Current, config) &&
+                        NextendoStore.Current.NexToken == config.NexToken)
+                        await SignOutAsync(config).ConfigureAwait(false);
                     return;
                 }
             }
@@ -681,9 +777,9 @@ namespace S2A.Services.Online
 
             bool changed = config.OnlineBlocked == allow;
 
-            SaveSession(config =>
+            SaveSession(config, latest =>
             {
-                config.OnlineBlocked = !allow;
+                if (latest.NexToken == config.NexToken) latest.OnlineBlocked = !allow;
             });
 
             if (changed)
@@ -774,13 +870,17 @@ namespace S2A.Services.Online
         }
 
         // 所有会话写盘都经由这里：同一把锁里读改写，保存后让 HLE 钩子看到最新状态。
-        private static void SaveSession(Action<NextendoConfig> mutate)
+        private static NextendoConfig SaveSession(NextendoConfig expected, Action<NextendoConfig> mutate)
         {
-            lock (_lock)
+            try
             {
-                NextendoConfig config = NextendoStore.Current;
-                mutate(config);
-                NextendoStore.Save(config);
+                lock (_lock) return NextendoStore.Update(expected, mutate);
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                SetError("未能保存在线账号，请重新打开设置检查登录状态");
+                NextendoEvents.RaiseChanged();
+                throw;
             }
         }
 

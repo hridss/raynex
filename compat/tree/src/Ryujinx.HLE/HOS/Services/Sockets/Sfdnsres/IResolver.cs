@@ -409,6 +409,17 @@ namespace Ryujinx.HLE.HOS.Services.Sockets.Sfdnsres
             return null;
         }
 
+        private static IPHostEntry ResolveOnline(string host, ulong programId)
+        {
+            if (!DnsBlacklist.IsHostBlocked(host))
+            {
+                return DnsMitmResolver.Instance.ResolveAddress(host, programId);
+            }
+
+            return DnsMitmResolver.ResolveNextendo(host, programId)
+                ?? throw new SocketException((int)SocketError.HostNotFound);
+        }
+
         private static ResultCode GetHostByNameRequestImpl(
             ServiceCtx context,
             ulong inputBufferPosition,
@@ -461,7 +472,7 @@ namespace Ryujinx.HLE.HOS.Services.Sockets.Sfdnsres
 
                 string targetHost = host;
 
-                if (DnsBlacklist.IsHostBlocked(host))
+                if (offline && DnsBlacklist.IsHostBlocked(host))
                 {
                     Logger.Info?.Print(LogClass.ServiceSfdnsres, $"DNS Blocked: {host}");
 
@@ -477,7 +488,7 @@ namespace Ryujinx.HLE.HOS.Services.Sockets.Sfdnsres
                         // S2Arm: offline, names that need no DNS server are answered here, not by the host's resolver (OfflineHostEntry)
                         hostEntry = offline
                             ? OfflineHostEntry(targetHost) ?? throw new SocketException((int)SocketError.HostNotFound)
-                            : DnsMitmResolver.Instance.ResolveAddress(targetHost, context.Device.Processes.ActiveApplication?.ProgramId ?? 0);
+                            : ResolveOnline(targetHost, context.Device.Processes.ActiveApplication?.ProgramId ?? 0);
                     }
                     catch (SocketException exception)
                     {
@@ -693,7 +704,7 @@ namespace Ryujinx.HLE.HOS.Services.Sockets.Sfdnsres
 
                 string targetHost = host;
 
-                if (DnsBlacklist.IsHostBlocked(host))
+                if (offline && DnsBlacklist.IsHostBlocked(host))
                 {
                     Logger.Info?.Print(LogClass.ServiceSfdnsres, $"DNS Blocked: {host}");
 
@@ -709,7 +720,7 @@ namespace Ryujinx.HLE.HOS.Services.Sockets.Sfdnsres
                         // S2Arm: offline, names that need no DNS server are answered here, not by the host's resolver (OfflineHostEntry)
                         hostEntry = offline
                             ? offlineEntry ?? throw new SocketException((int)SocketError.HostNotFound)
-                            : DnsMitmResolver.Instance.ResolveAddress(targetHost, context.Device.Processes.ActiveApplication?.ProgramId ?? 0);
+                            : ResolveOnline(targetHost, context.Device.Processes.ActiveApplication?.ProgramId ?? 0);
                     }
                     catch (SocketException exception)
                     {

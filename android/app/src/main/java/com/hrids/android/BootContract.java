@@ -150,7 +150,7 @@ final class BootContract {
     private static final Pattern MODULE_NAME = Pattern.compile("[A-Za-z0-9_]+");
     private static final Pattern HEX64 = Pattern.compile("[0-9a-f]{64}");
     private static final Pattern BUILD_ID = Pattern.compile("[0-9a-f]{32}|[0-9a-f]{40}");
-    private static final Pattern APK_PACKAGE = Pattern.compile("org\\.s2arm\\.game\\.t([0-9a-f]{16})((?:\\.w2)?)");
+    private static final Pattern APK_PACKAGE = Pattern.compile("com\\.hrids\\.game\\.t([0-9a-f]{16})((?:\\.w2)?)");
     private static final Pattern FEATURE_NAME = Pattern.compile("[a-z][a-z0-9_-]*(\\.[a-z][a-z0-9_-]*)+");
     static final String GRAPHICS_FEATURE = "com.hrids.graphics.v1";
     static final String GRAPHICS_MANIFEST = "shaders/vulkan/direct/graphics.v1.json";

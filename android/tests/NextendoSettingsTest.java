@@ -2,6 +2,9 @@
 // Copyright 2026 S2Arm contributors
 package com.hrids.android;
 
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.security.SecureRandom;
 
 /** 纯策略单测：RFC 7636 向量、授权地址、nextendo.json 读写（与 C# 同一份字段）。 */
@@ -10,7 +13,66 @@ public final class NextendoSettingsTest {
         if (!condition) throw new AssertionError(why);
     }
 
-    public static void main(String[] args) {
+    private static void settingsTransactions() throws IOException {
+        File dir = Files.createTempDirectory("nextendo-settings").toFile();
+        File file = new File(dir, "account.json");
+        try {
+            NextendoSettings.State first = NextendoSettings.read(file);
+            NextendoSettings.State account = new NextendoSettings.State();
+            account.pid = 42;
+            account.nexToken = "synthetic";
+            NextendoSettings.State linked = NextendoSettings.signIn(file, account);
+            check(linked.enabled && linked.generation == 1, "login enables persisted account");
+            linked.onlineBlocked = true;
+            Files.writeString(file.toPath(), linked.toJson());
+            NextendoSettings.setEnabled(file, false);
+            NextendoSettings.State latest = NextendoSettings.read(file);
+            check(latest.linked() && !latest.enabled && latest.onlineBlocked && latest.generation == 1,
+                "switch must preserve service fields");
+            try {
+                NextendoSettings.signOut(file, first);
+                throw new AssertionError("stale sign-out should fail");
+            } catch (IOException expected) {
+                check(NextendoSettings.read(file).linked(), "stale window cannot clear a newer account");
+            }
+            NextendoSettings.State cleared = NextendoSettings.signOut(file, latest);
+            check(!cleared.linked() && !cleared.enabled && cleared.generation == 2, "sign-out must persist");
+            try {
+                NextendoSettings.signIn(file, account);
+                throw new AssertionError("late login should fail");
+            } catch (IOException expected) {
+                check(!NextendoSettings.read(file).linked(), "late callback cannot revive an account");
+            }
+            Files.delete(file.toPath());
+            Files.createDirectory(file.toPath());
+            try {
+                NextendoSettings.setEnabled(file, true);
+                throw new AssertionError("settings failure was hidden");
+            } catch (IOException expected) {
+                check(file.isDirectory(), "failed update leaves destination untouched");
+            }
+        } finally {
+            Files.deleteIfExists(file.toPath());
+            Files.deleteIfExists(new File(dir, "account.json.lock").toPath());
+            Files.deleteIfExists(dir.toPath());
+        }
+    }
+
+    public static void main(String[] args) throws Exception {
+        if (args.length == 1) {
+            File file = new File(args[0]);
+            try (var mutex = new java.io.RandomAccessFile(file.getPath() + ".lock", "rw");
+                 var lock = mutex.getChannel().lock(0, 1, false)) {
+                System.out.println("locked");
+                Thread.sleep(250);
+            }
+            for (int i = 0; i < 128; i++) {
+                var state = NextendoSettings.setEnabled(file, i % 2 == 0);
+                check(state.pid == 42 && state.generation == 2, "service account changed");
+            }
+            return;
+        }
+        settingsTransactions();
         // RFC 7636 Appendix B 的 S256 向量
         String verifier = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
         check("E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM".equals(NextendoSettings.codeChallenge(verifier)),

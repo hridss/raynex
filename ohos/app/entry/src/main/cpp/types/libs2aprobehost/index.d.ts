@@ -20,3 +20,5 @@ export const powerSave: (enabled: boolean) => string;
 export const allowTall: (enabled: boolean) => string;
 export const stopFeedback: () => void;
 export const presentCount: () => number;
+export interface NextendoReply { state: number; account: string; url: string; error: string; }
+export const nextendo: (files: string, action: string) => NextendoReply;

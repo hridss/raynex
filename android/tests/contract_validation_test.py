@@ -33,6 +33,7 @@ class ContractValidationTest(unittest.TestCase):
         base = 'com.hrids.game.t0100000000abcdef'
         for suffix in ('', '.w2'):
             self.assertIsNotNone(re.search(pattern, base + suffix))
+            self.assertIsNone(re.search(pattern, 'org.s2arm.game.t0100000000abcdef' + suffix))
         for suffix in ('.foo', '.w2.extra', '.W2', '\n', '.w2\n'):
             self.assertIsNone(re.search(pattern, base + suffix), repr(suffix))
 

@@ -753,3 +753,5 @@
 20261226-1324-gpu-dma-launch-test-visible.patch
 20261226-1353-armeilleure-jitcache-64bit.patch
 20261226-1356-armeilleure-cache-alloc-test-visible.patch
+20261231-0951-nextendo-ipc.patch
+20261231-1014-nextendo-network.patch

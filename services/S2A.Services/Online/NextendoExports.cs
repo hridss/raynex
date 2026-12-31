@@ -19,7 +19,14 @@ namespace S2A.Services.Online
         private static IntPtr _signInUrl;
 
         [UnmanagedCallersOnly(EntryPoint = "S2A_NextendoStatus")]
-        public static int Status() => (int)NextendoSession.State;
+        public static int Status() => (int)NextendoSession.SettingsState;
+
+        // 1 表示读回的开关已持久化，0 表示操作没有完成。
+        [UnmanagedCallersOnly(EntryPoint = "S2A_NextendoSetEnabled")]
+        public static int SetEnabled(int enabled) => NextendoSession.SetEnabled(enabled != 0) ? 1 : 0;
+
+        [UnmanagedCallersOnly(EntryPoint = "S2A_NextendoCancelSignIn")]
+        public static void CancelSignIn() => NextendoSession.CancelSignIn();
 
         [UnmanagedCallersOnly(EntryPoint = "S2A_NextendoSignInStart")]
         public static int SignInStart() => NextendoSession.StartSignIn() ? 1 : 0;
@@ -35,7 +42,7 @@ namespace S2A.Services.Online
         [UnmanagedCallersOnly(EntryPoint = "S2A_NextendoSignOut")]
         public static int SignOut()
         {
-            _ = Task.Run(NextendoSession.SignOutAsync);
+            NextendoSession.BeginSignOut();
 
             return 0;
         }
