@@ -129,11 +129,14 @@ namespace Ryujinx.HLE.HOS.Services.Sockets.Bsd
                 // ldn_mitm assigns each peer a real LAN address and the game exchanges its payload
                 // through ordinary BSD sockets. Keep internet/NIFM semantics off, but do not route
                 // this mode's data sockets into the loopback-only offline network.
-                bool offline = !context.Device.Configuration.EnableInternetAccess &&
-                               context.Device.Configuration.MultiplayerMode != MultiplayerMode.LdnMitm;
+                bool lan = context.Device.Configuration.MultiplayerMode == MultiplayerMode.LdnMitm;
+                bool offline = !context.Device.Configuration.EnableInternetAccess && !lan;
+                object network = lan || offline ? null : S2AHooks.NextendoNetwork;
+                if (!lan && S2AHooks.NextendoResolve != null && network == null) offline = true;
 
                 newBsdSocket = new ManagedSocket(netDomain, (SocketType)type, protocol, context.Device.Configuration.MultiplayerLanInterfaceId, offline)
                 {
+                    NextendoNetwork = network,
                     Blocking = !creationFlags.HasFlag(BsdSocketCreationFlags.NonBlocking),
                 };
             }
@@ -153,7 +156,8 @@ namespace Ryujinx.HLE.HOS.Services.Sockets.Bsd
                 errno = LinuxError.EBADF;
             }
 
-            if (exempt)
+            // 新建 UDP socket 尚未连接。对它调用 Disconnect 在 Darwin 上会抛 ENOTCONN。
+            if (exempt && newBsdSocket.Socket.Connected)
             {
                 Logger.Info?.Print(LogClass.ServiceBsd, "Disconnecting exempt socket.");
                 newBsdSocket.Disconnect();

@@ -85,6 +85,15 @@ namespace Ryujinx.HLE.HOS.Services.Sockets.Sfdnsres.Proxy
             }
         }
 
+        // 屏蔽域名只允许已接管的解析结果，不能回落到 hosts 或系统 DNS。
+        public static IPHostEntry ResolveNextendo(string host, ulong programId)
+        {
+            IPAddress address = S2AHooks.NextendoResolve?.Invoke(host, programId);
+            if (address == null) return null;
+            LastHostForIp[address.ToString()] = host;
+            return Redirected(host, address, "内置规则");
+        }
+
         // 解析顺序（Nextendo 官方模拟器同一套）：字面 IP → hosts 精确项 → 内置规则 → hosts 通配项（最具体优先）→ 真实 DNS。
         public IPHostEntry ResolveAddress(string host, ulong programId = 0)
         {
@@ -107,15 +116,8 @@ namespace Ryujinx.HLE.HOS.Services.Sockets.Sfdnsres.Proxy
                 return Redirected(host, exactAddress, "hosts 精确项");
             }
 
-            // Nextendo 内置规则（未接 Nextendo 时钩子为空，保持上游行为）。
-            IPAddress builtinAddress = S2AHooks.NextendoResolve?.Invoke(host, programId);
-
-            if (builtinAddress != null)
-            {
-                LastHostForIp[builtinAddress.ToString()] = host;
-
-                return Redirected(host, builtinAddress, "内置规则");
-            }
+            IPHostEntry redirected = ResolveNextendo(host, programId);
+            if (redirected != null) return redirected;
 
             // hosts 通配项：取最具体的匹配，而不是字典枚举到的第一个（枚举顺序不保证）。
             string bestPattern = null;

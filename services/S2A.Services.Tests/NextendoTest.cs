@@ -16,7 +16,8 @@ namespace S2A.Services.Tests
     //   规则表、声明表、只锁根不锁叶、通配符只覆盖一个标签。
     public static partial class Program
     {
-        private static readonly string _nextendoConfigPath = Path.Combine(Ryujinx.Common.Configuration.AppDataManager.BaseDirPath, "nextendo.json");
+        // Program 的静态初始化早于 Host.Boot 设置数据目录。只在进入用例后取路径。
+        private static string _nextendoConfigPath => Path.Combine(Ryujinx.Common.Configuration.AppDataManager.BaseDirPath, "nextendo.json");
 
         private static void WithNextendoEnvironment(Action body, params (string Name, string Value)[] environment)
         {

@@ -2,7 +2,15 @@
 // Copyright 2026 S2Arm contributors
 package com.hrids.android;
 
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.RandomAccessFile;
+import java.nio.channels.FileLock;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
@@ -23,6 +31,78 @@ final class NextendoSettings {
     static final String SCOPE = "game.matchmaking identity";
 
     private NextendoSettings() {
+    }
+
+    private interface Change {
+        void apply(State state) throws IOException;
+    }
+
+    static State read(File file) throws IOException {
+        if (Files.notExists(file.toPath())) return new State();
+        try {
+            return State.parse(new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8));
+        } catch (RuntimeException error) {
+            throw new IOException("Unreadable Nextendo settings", error);
+        }
+    }
+
+    // :game 和应用进程共用这把字节范围锁。锁文件不能随 JSON 一起被原子替换。
+    private static synchronized State update(File file, Change change) throws IOException {
+        try (RandomAccessFile mutex = new RandomAccessFile(file.getPath() + ".lock", "rw");
+             FileLock lock = mutex.getChannel().lock(0, 1, false)) {
+            if (!lock.isValid()) throw new IOException("Settings lock unavailable");
+            State latest = read(file);
+            change.apply(latest);
+            Path temp = Files.createTempFile(file.getParentFile().toPath(), "nextendo-", ".tmp");
+            try {
+                try (FileOutputStream output = new FileOutputStream(temp.toFile())) {
+                    output.write(latest.toJson().getBytes(StandardCharsets.UTF_8));
+                    output.getFD().sync();
+                }
+                Files.move(temp, file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            } finally {
+                Files.deleteIfExists(temp);
+            }
+            return latest;
+        }
+    }
+
+    static State setEnabled(File file, boolean enabled) throws IOException {
+        return update(file, latest -> latest.enabled = enabled);
+    }
+
+    static State signIn(File file, State account) throws IOException {
+        return update(file, latest -> {
+            if (latest.generation != account.generation || latest.linked() || !account.linked())
+                throw new IOException("Account changed or incomplete");
+            if (latest.enabled == account.enabled) latest.enabled = true;
+            latest.pid = account.pid;
+            latest.username = account.username;
+            latest.friendCode = account.friendCode;
+            latest.baasUserId = account.baasUserId;
+            latest.accessToken = account.accessToken;
+            latest.accessExpiry = account.accessExpiry;
+            latest.refreshToken = account.refreshToken;
+            latest.nexToken = account.nexToken;
+            latest.nexExpiry = account.nexExpiry;
+            latest.onlineBlocked = false;
+            latest.generation++;
+        });
+    }
+
+    static State signOut(File file, State displayed) throws IOException {
+        return update(file, latest -> {
+            if (latest.generation != displayed.generation || latest.pid != displayed.pid)
+                throw new IOException("Account changed");
+            // 返回刚刚清除的会话供调用方撤销，不能沿用弹窗打开时的旧刷新令牌。
+            displayed.refreshToken = latest.refreshToken;
+            latest.accessToken = latest.refreshToken = latest.nexToken = null;
+            latest.accessExpiry = latest.nexExpiry = null;
+            latest.username = latest.friendCode = latest.baasUserId = null;
+            latest.pid = 0;
+            latest.onlineBlocked = false;
+            latest.generation++;
+        });
     }
 
     static String codeVerifier(SecureRandom random) {

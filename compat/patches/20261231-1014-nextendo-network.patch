@@ -1,0 +1,145 @@
+diff --git a/src/Ryujinx.HLE/HOS/Services/Sockets/Bsd/BsdContext.cs b/src/Ryujinx.HLE/HOS/Services/Sockets/Bsd/BsdContext.cs
+index 19869a53126e5ea748b07bbedbb5c1e892e39bdc..824df9adc909d60bc494a41a3e837dfbf800228f 100644
+--- a/src/Ryujinx.HLE/HOS/Services/Sockets/Bsd/BsdContext.cs
++++ b/src/Ryujinx.HLE/HOS/Services/Sockets/Bsd/BsdContext.cs
+@@ -17,6 +17,24 @@ namespace Ryujinx.HLE.HOS.Services.Sockets.Bsd
+             foreach (ulong pid in _registry.Keys) DeleteContext(pid);
+         }
+
++        // 只移除本次联网创建的宿主套接字。重复描述符共享同一套接字，LDN 和离线回环不受影响。
++        internal static void EndNextendoNetwork(object network)
++        {
++            foreach (var table in _registry.Values)
++            {
++                lock (table._lock)
++                {
++                    for (int fd = 0; fd < table._fds.Count; fd++)
++                    {
++                        if (table._fds[fd] is Impl.ManagedSocket socket && socket.NextendoNetwork == network)
++                        {
++                            table.CloseFileDescriptor(fd);
++                        }
++                    }
++                }
++            }
++        }
++
+         private readonly Lock _lock = new();
+
+         private readonly List<IFileDescriptor> _fds;
+@@ -102,6 +120,13 @@ namespace Ryujinx.HLE.HOS.Services.Sockets.Bsd
+         {
+             lock (_lock)
+             {
++                // 创建或 accept 可能跨过退出登录。旧连接不能登记到新账号。
++                if (file is Impl.ManagedSocket { NextendoNetwork: object network } && network != S2AHooks.NextendoNetwork)
++                {
++                    if (--file.Refcount <= 0) file.Dispose();
++                    return -1;
++                }
++
+                 for (int fd = 0; fd < _fds.Count; fd++)
+                 {
+                     if (_fds[fd] == null)
+@@ -147,26 +172,14 @@ namespace Ryujinx.HLE.HOS.Services.Sockets.Bsd
+
+         public bool CloseFileDescriptor(int fd)
+         {
+-            IFileDescriptor file = RetrieveFileDescriptor(fd);
+-
+-            if (file != null)
++            lock (_lock)
+             {
+-                file.Refcount--;
+-
+-                if (file.Refcount <= 0)
+-                {
+-                    file.Dispose();
+-                }
+-
+-                lock (_lock)
+-                {
+-                    _fds[fd] = null;
+-                }
+-
++                IFileDescriptor file = RetrieveFileDescriptor(fd);
++                if (file == null) return false;
++                _fds[fd] = null;
++                if (--file.Refcount <= 0) file.Dispose();
+                 return true;
+             }
+-
+-            return false;
+         }
+
+         public LinuxError ShutdownAllSockets(BsdSocketShutdownFlags how)
+diff --git a/src/Ryujinx.HLE/HOS/Services/Sockets/Bsd/IClient.cs b/src/Ryujinx.HLE/HOS/Services/Sockets/Bsd/IClient.cs
+index 05b880bd59284245aa87044cfcc987b00a176415..d37647b948af4f0b60f5a78dd6441ae8013fb48e 100644
+--- a/src/Ryujinx.HLE/HOS/Services/Sockets/Bsd/IClient.cs
++++ b/src/Ryujinx.HLE/HOS/Services/Sockets/Bsd/IClient.cs
+@@ -129,11 +129,14 @@ namespace Ryujinx.HLE.HOS.Services.Sockets.Bsd
+                 // ldn_mitm assigns each peer a real LAN address and the game exchanges its payload
+                 // through ordinary BSD sockets. Keep internet/NIFM semantics off, but do not route
+                 // this mode's data sockets into the loopback-only offline network.
+-                bool offline = !context.Device.Configuration.EnableInternetAccess &&
+-                               context.Device.Configuration.MultiplayerMode != MultiplayerMode.LdnMitm;
++                bool lan = context.Device.Configuration.MultiplayerMode == MultiplayerMode.LdnMitm;
++                bool offline = !context.Device.Configuration.EnableInternetAccess && !lan;
++                object network = lan || offline ? null : S2AHooks.NextendoNetwork;
++                if (!lan && S2AHooks.NextendoResolve != null && network == null) offline = true;
+
+                 newBsdSocket = new ManagedSocket(netDomain, (SocketType)type, protocol, context.Device.Configuration.MultiplayerLanInterfaceId, offline)
+                 {
++                    NextendoNetwork = network,
+                     Blocking = !creationFlags.HasFlag(BsdSocketCreationFlags.NonBlocking),
+                 };
+             }
+diff --git a/src/Ryujinx.HLE/HOS/Services/Sockets/Bsd/Impl/ManagedSocket.cs b/src/Ryujinx.HLE/HOS/Services/Sockets/Bsd/Impl/ManagedSocket.cs
+index 5ece35e9e92ff6eb6dfa324a4d4e7615a5e338f9..ca28384a49b585d20ce79d391880d12e03b27744 100644
+--- a/src/Ryujinx.HLE/HOS/Services/Sockets/Bsd/Impl/ManagedSocket.cs
++++ b/src/Ryujinx.HLE/HOS/Services/Sockets/Bsd/Impl/ManagedSocket.cs
+@@ -28,6 +28,7 @@ namespace Ryujinx.HLE.HOS.Services.Sockets.Bsd.Impl
+         public IPEndPoint LocalEndPoint => Socket.LocalEndPoint as IPEndPoint;
+
+         public ISocketImpl Socket { get; }
++        internal object NextendoNetwork { get; init; }
+
+         public ManagedSocket(AddressFamily addressFamily, SocketType socketType, ProtocolType protocolType, string lanInterfaceId, bool offline)
+         {
+@@ -95,7 +96,7 @@ namespace Ryujinx.HLE.HOS.Services.Sockets.Bsd.Impl
+         {
+             try
+             {
+-                newSocket = new ManagedSocket(Socket.Accept());
++                newSocket = new ManagedSocket(Socket.Accept()) { NextendoNetwork = NextendoNetwork };
+
+                 IPEndPoint remoteEndPoint = newSocket.RemoteEndPoint;
+                 bool isPrivateIp = remoteEndPoint.Address.ToString().StartsWith("192.168.");
+diff --git a/src/Ryujinx.HLE/HleConfiguration.cs b/src/Ryujinx.HLE/HleConfiguration.cs
+index ef462da008a32c1b255b3e4a243f512a3ac43a21..b593da0f59d2b7a63351d5c6d7d0e284057c2ddb 100644
+--- a/src/Ryujinx.HLE/HleConfiguration.cs
++++ b/src/Ryujinx.HLE/HleConfiguration.cs
+@@ -112,7 +112,8 @@ namespace Ryujinx.HLE
+         /// <summary>
+         /// Control if the guest application should be told that there is a Internet connection available.
+         /// </summary>
+-        public bool EnableInternetAccess { internal get; set; }
++        private volatile bool _enableInternetAccess;
++        public bool EnableInternetAccess { internal get => _enableInternetAccess; set => _enableInternetAccess = value; }
+
+         /// <summary>
+         /// Control LibHac's integrity check level.
+diff --git a/src/Ryujinx.HLE/S2AHooks.cs b/src/Ryujinx.HLE/S2AHooks.cs
+index 9fe3bf8f8c72a8f18df07b818ec32ff57336fe66..581821c2dd2f1d184e9e9bcd221a802d696015e4 100644
+--- a/src/Ryujinx.HLE/S2AHooks.cs
++++ b/src/Ryujinx.HLE/S2AHooks.cs
+@@ -202,7 +202,8 @@ namespace Ryujinx.HLE
+         // acc 服务的 BAAS id_token（RS256 JWT 的 ASCII 字节）：程序号 + 已安装显示版本 → 令牌；null = 没登录（返回真机的“未注册网络账号”错误）。
+         public static System.Func<ulong, string, byte[]> NextendoIdToken;
+         // 已登录 Nextendo：nsd 环境标识给 lp1、acc 的可用性检查回成功。
+-        public static bool NextendoLinked;
++        internal static volatile object NextendoNetwork;
++        public static bool NextendoLinked => NextendoNetwork != null;
+         // 账号 PID：acc GetAccountId 回给游戏，作为 NEX LoginEx 用户名。
+         public static ulong NextendoPid;
+         public static string NextendoEnvironmentIdentifier = "lp1";

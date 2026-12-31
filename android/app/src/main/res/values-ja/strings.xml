@@ -77,6 +77,7 @@
     <string name="nextendo_status_signed_in">%1$s（%2$s）としてサインイン中</string>
     <string name="nextendo_waiting">ブラウザーでサインインを完了してから、ここに戻ってください。</string>
     <string name="nextendo_signed_out">サインアウトしました。変更を反映するにはアプリを完全に終了して再起動してください。</string>
+    <string name="nextendo_save_error">アカウント設定を更新できませんでした。このページを開き直して再試行してください。</string>
     <string name="nextendo_error">サインインに失敗しました: %1$s</string>
     <string name="nextendo_help">Nextendo アカウントでサインインするとオンラインプレイができます。すべてのプレイヤーは Nextendo が対応するゲームバージョンを使う必要があります。トークンはこのアプリのプライベート領域に保存され、ゲーム起動時に更新されます。変更後はアプリを完全に終了して再起動してください。</string>    <string name="fps_overlay_show">FPS・メモリ・温度を表示（FPS はフレーム提出の成功回数）</string>
     <string name="quality_high">高画質</string>

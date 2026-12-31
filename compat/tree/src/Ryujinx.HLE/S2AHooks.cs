@@ -202,7 +202,8 @@ namespace Ryujinx.HLE
         // acc 服务的 BAAS id_token（RS256 JWT 的 ASCII 字节）：程序号 + 已安装显示版本 → 令牌；null = 没登录（返回真机的“未注册网络账号”错误）。
         public static System.Func<ulong, string, byte[]> NextendoIdToken;
         // 已登录 Nextendo：nsd 环境标识给 lp1、acc 的可用性检查回成功。
-        public static bool NextendoLinked;
+        internal static volatile object NextendoNetwork;
+        public static bool NextendoLinked => NextendoNetwork != null;
         // 账号 PID：acc GetAccountId 回给游戏，作为 NEX LoginEx 用户名。
         public static ulong NextendoPid;
         public static string NextendoEnvironmentIdentifier = "lp1";

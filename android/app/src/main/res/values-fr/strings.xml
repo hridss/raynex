@@ -77,6 +77,7 @@
     <string name="nextendo_status_signed_in">Connecté en tant que %1$s (%2$s)</string>
     <string name="nextendo_waiting">Terminez la connexion dans le navigateur, puis revenez ici.</string>
     <string name="nextendo_signed_out">Déconnecté. Quittez complètement l’application et rouvrez-la pour appliquer.</string>
+    <string name="nextendo_save_error">Mise à jour du compte impossible. Rouvrez cette page et réessayez.</string>
     <string name="nextendo_error">Échec de la connexion : %1$s</string>
     <string name="nextendo_help">Connectez-vous avec un compte Nextendo pour jouer en ligne. Tous les joueurs doivent utiliser une version du jeu prise en charge par Nextendo. Les jetons restent dans le stockage privé de cette application ; le jeu les actualise au démarrage. Quittez complètement et rouvrez l’application après modification.</string>    <string name="fps_overlay_show">Afficher les FPS, la mémoire et la température (FPS = images soumises avec succès)</string>
     <string name="quality_high">Haute qualité</string>

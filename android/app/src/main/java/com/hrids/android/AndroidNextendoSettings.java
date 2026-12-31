@@ -21,8 +21,6 @@ import org.json.JSONObject;
 
 import java.io.BufferedReader;
 import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -64,8 +62,6 @@ final class AndroidNextendoSettings {
     }
 
     static void show(Activity activity) {
-        NextendoSettings.State state = read(activity);
-
         LinearLayout content = new LinearLayout(activity);
         content.setOrientation(LinearLayout.VERTICAL);
         int pad = Math.round(16 * activity.getResources().getDisplayMetrics().density);
@@ -76,27 +72,19 @@ final class AndroidNextendoSettings {
         content.addView(help);
 
         TextView status = new TextView(activity);
-        status.setText(statusText(activity, state));
         status.setPadding(0, pad, 0, pad);
         content.addView(status);
 
         CheckBox enable = new CheckBox(activity);
         enable.setText(R.string.nextendo_enable);
-        enable.setChecked(state.enabled);
-        enable.setOnCheckedChangeListener((button, checked) -> {
-            state.enabled = checked;
-            write(activity, state);
-        });
         content.addView(enable);
 
         Button signIn = new Button(activity);
         signIn.setText(R.string.nextendo_sign_in);
-        signIn.setEnabled(!state.linked());
         content.addView(signIn);
 
         Button signOut = new Button(activity);
         signOut.setText(R.string.nextendo_sign_out);
-        signOut.setEnabled(state.linked());
         content.addView(signOut);
 
         ScrollView scroll = new ScrollView(activity);
@@ -108,9 +96,68 @@ final class AndroidNextendoSettings {
             .setPositiveButton(android.R.string.ok, null)
             .create();
 
-        signIn.setOnClickListener(view -> signIn(activity, state, status, signIn, signOut));
-        signOut.setOnClickListener(view -> signOut(activity, state, status, signIn, signOut));
+        new Panel(activity, status, signIn, signOut, enable);
         dialog.show();
+    }
+
+    private static final class Panel {
+        final Activity activity;
+        final TextView status;
+        final Button signIn;
+        final Button signOut;
+        final CheckBox enable;
+        NextendoSettings.State shown;
+        boolean rendering;
+
+        Panel(Activity activity, TextView status, Button signIn, Button signOut, CheckBox enable) {
+            this.activity = activity;
+            this.status = status;
+            this.signIn = signIn;
+            this.signOut = signOut;
+            this.enable = enable;
+            enable.setOnCheckedChangeListener((button, checked) -> {
+                if (rendering) return;
+                busy();
+                new Thread(() -> {
+                    try {
+                        NextendoSettings.setEnabled(file(activity), checked);
+                        finish(null);
+                    } catch (IOException failure) {
+                        finish(activity.getString(R.string.nextendo_save_error));
+                    }
+                }, "nextendo-switch").start();
+            });
+            signIn.setOnClickListener(view -> signIn(this, NextendoSettings.State.parse(shown.toJson())));
+            signOut.setOnClickListener(view -> signOut(this, NextendoSettings.State.parse(shown.toJson())));
+            render(null);
+        }
+
+        void busy() {
+            enable.setEnabled(false);
+            signIn.setEnabled(false);
+            signOut.setEnabled(false);
+        }
+
+        void finish(String message) {
+            activity.runOnUiThread(() -> render(message));
+        }
+
+        void render(String message) {
+            if (activity.isDestroyed() || activity.isFinishing()) return;
+            try {
+                shown = NextendoSettings.read(file(activity));
+            } catch (IOException failure) {
+                if (shown == null) shown = new NextendoSettings.State();
+                message = activity.getString(R.string.nextendo_save_error);
+            }
+            rendering = true;
+            enable.setChecked(shown.enabled);
+            rendering = false;
+            enable.setEnabled(true);
+            signIn.setEnabled(!shown.linked());
+            signOut.setEnabled(shown.linked());
+            status.setText(message == null ? statusText(activity, shown) : message);
+        }
     }
 
     private static String statusText(Activity activity, NextendoSettings.State state) {
@@ -122,10 +169,10 @@ final class AndroidNextendoSettings {
         return activity.getString(R.string.nextendo_status_signed_out);
     }
 
-    private static void signIn(Activity activity, NextendoSettings.State state, TextView status, Button signIn, Button signOut) {
-        status.setText(R.string.nextendo_waiting);
-        signIn.setEnabled(false);
-        signOut.setEnabled(false);
+    private static void signIn(Panel panel, NextendoSettings.State state) {
+        Activity activity = panel.activity;
+        panel.status.setText(R.string.nextendo_waiting);
+        panel.busy();
         // 切到浏览器后进程会进入后台；冻结/回收后回环回调就没人接。登录期间用前台服务保活。
         NextendoSignInService.start(activity);
 
@@ -181,14 +228,16 @@ final class AndroidNextendoSettings {
                     if (state.pid == 0) state.pid = account.optLong("pid", 0);
                 }
 
-                state.enabled = true;
-                state.generation++;
-                write(activity, state);
+                try {
+                    NextendoSettings.signIn(file(activity), state);
+                } catch (IOException failure) {
+                    error = activity.getString(R.string.nextendo_save_error);
+                }
             } catch (java.net.SocketTimeoutException timeout) {
-                error = activity.getString(R.string.nextendo_error_timeout);
+                error = activity.getString(R.string.nextendo_error, activity.getString(R.string.nextendo_error_timeout));
                 Log.w(LOG_TAG, "Nextendo sign-in timed out waiting for the loopback callback");
             } catch (Exception exception) {
-                error = exception.getMessage() == null ? exception.getClass().getSimpleName() : exception.getMessage();
+                error = activity.getString(R.string.nextendo_error, exception.getClass().getSimpleName());
                 Log.w(LOG_TAG, "Nextendo sign-in failed: " + exception.getClass().getSimpleName());
             } finally {
                 NextendoSignInService.stop(activity.getApplicationContext());
@@ -198,48 +247,29 @@ final class AndroidNextendoSettings {
                 }
             }
 
-            final String failure = error;
-            activity.runOnUiThread(() -> {
-                if (activity.isDestroyed() || activity.isFinishing()) return;
-                signIn.setEnabled(true);
-                signOut.setEnabled(state.linked());
-                status.setText(failure == null ? statusText(activity, state) : activity.getString(R.string.nextendo_error, failure));
-            });
+            panel.finish(error);
         }, "nextendo-sign-in").start();
     }
 
-    private static void signOut(Activity activity, NextendoSettings.State state, TextView status, Button signIn, Button signOut) {
-        signIn.setEnabled(false);
-        signOut.setEnabled(false);
-
+    private static void signOut(Panel panel, NextendoSettings.State state) {
+        Activity activity = panel.activity;
+        panel.busy();
         new Thread(() -> {
+            try {
+                NextendoSettings.signOut(file(activity), state);
+            } catch (IOException failure) {
+                panel.finish(activity.getString(R.string.nextendo_save_error));
+                return;
+            }
+            panel.finish(activity.getString(R.string.nextendo_signed_out));
             try {
                 if (state.refreshToken != null && !state.refreshToken.isEmpty()) {
                     getJson(NextendoSettings.API_BASE + "/api/oauth/revoke", null, state.clientId,
                         "token=" + NextendoSettings.urlEncode(state.refreshToken));
                 }
             } catch (Exception exception) {
-                Log.w(LOG_TAG, "Nextendo revoke failed", exception);
+                Log.w(LOG_TAG, "Nextendo remote revoke failed: " + exception.getClass().getSimpleName());
             }
-
-            state.accessToken = null;
-            state.refreshToken = null;
-            state.accessExpiry = null;
-            state.nexToken = null;
-            state.nexExpiry = null;
-            state.pid = 0;
-            state.username = null;
-            state.friendCode = null;
-            state.baasUserId = null;
-            state.onlineBlocked = false;
-            state.generation++;
-            write(activity, state);
-
-            activity.runOnUiThread(() -> {
-                signIn.setEnabled(true);
-                signOut.setEnabled(false);
-                status.setText(activity.getString(R.string.nextendo_signed_out));
-            });
         }, "nextendo-sign-out").start();
     }
 
@@ -284,7 +314,7 @@ final class AndroidNextendoSettings {
 
             boolean ok = stateOk && error == null && code != null;
             byte[] body = (ok
-                ? "<!doctype html><meta charset=utf-8><title>Nextendo</title><p>登录成功，可以回到 Raynex 了。"
+                ? "<!doctype html><meta charset=utf-8><title>Nextendo</title><p>已收到授权，请回到 Raynex 查看登录结果。"
                 : "<!doctype html><meta charset=utf-8><title>Nextendo</title><p>登录没有完成，请回到 Raynex 重试。")
                 .getBytes(StandardCharsets.UTF_8);
 
@@ -370,28 +400,4 @@ final class AndroidNextendoSettings {
         return text.toString();
     }
 
-    private static NextendoSettings.State read(Context context) {
-        File path = file(context);
-        if (!path.isFile()) {
-            return new NextendoSettings.State();
-        }
-
-        try (FileInputStream in = new FileInputStream(path)) {
-            return NextendoSettings.State.parse(read(in));
-        } catch (IOException | RuntimeException exception) {
-            Log.w(LOG_TAG, "Nextendo config unreadable; starting signed out", exception);
-            return new NextendoSettings.State();
-        }
-    }
-
-    private static void write(Context context, NextendoSettings.State state) {
-        try {
-            File path = file(context);
-            try (FileOutputStream out = new FileOutputStream(path)) {
-                out.write(state.toJson().getBytes(StandardCharsets.UTF_8));
-            }
-        } catch (IOException exception) {
-            Log.w(LOG_TAG, "Cannot write Nextendo config", exception);
-        }
-    }
 }

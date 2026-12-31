@@ -1,5 +1,7 @@
 using System;
 using System.IO;
+using System.Runtime.InteropServices;
+using System.Threading;
 using System.Text.Json;
 using Ryujinx.Common.Configuration;
 
@@ -85,12 +87,85 @@ namespace S2A.Services.Online
             }
         }
 
-        public static void Save(NextendoConfig config)
+        // Linux/Android arm64 的 struct flock。Java 局内设置与 NativeAOT 在同一进程，
+        // 普通 POSIX 记录锁按进程合并。OFD 写锁按打开的文件描述区分，与 FileChannel 的记录锁互斥。
+        [StructLayout(LayoutKind.Sequential)]
+        private struct FileRange
+        {
+            public short Type;
+            public short Whence;
+            public long Start;
+            public long Length;
+            public int Pid;
+        }
+
+        [DllImport("libc", SetLastError = true)]
+        private static extern int fcntl(int fd, int command, ref FileRange range);
+
+        private static FileStream AcquireWriter()
+        {
+            for (int retry = 0; ; retry++)
+            {
+                FileStream stream = null;
+                try
+                {
+                    // Darwin 的 flock 与 fcntl 互斥。独占打开本身就可能因另一个作业持锁而失败。
+                    bool linux = OperatingSystem.IsLinux() || OperatingSystem.IsAndroid();
+                    stream = new FileStream(FilePath + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite,
+                        linux ? FileShare.ReadWrite : FileShare.None);
+                    if (linux)
+                    {
+                        const int OfdSetLock = 37;
+                        var range = new FileRange { Type = 1, Length = 1 }; // F_WRLCK, SEEK_SET
+                        if (fcntl(stream.SafeFileHandle.DangerousGetHandle().ToInt32(), OfdSetLock, ref range) != 0)
+                            throw new IOException($"Nextendo lock failed ({Marshal.GetLastPInvokeError()})");
+                    }
+                    return stream;
+                }
+                catch (IOException) when (retry < 100)
+                {
+                    stream?.Dispose();
+                    Thread.Sleep(10);
+                }
+                catch
+                {
+                    stream?.Dispose();
+                    throw;
+                }
+            }
+        }
+
+        internal static bool SameAccount(NextendoConfig a, NextendoConfig b) =>
+            a.Generation == b.Generation && a.Pid == b.Pid;
+
+        // 游戏只跟随启动时的账号。退出、换号后断开，下一局才接受新身份。
+        internal static void ObserveAccount()
         {
             lock (_lock)
             {
-                _config = config;
-                SaveToDisk(config);
+                if (_config == null || _config.Pid == 0) return;
+                var latest = LoadFromDisk();
+                _config = SameAccount(_config, latest) ? latest : new NextendoConfig();
+            }
+        }
+
+        internal static NextendoConfig Update(NextendoConfig expected, Action<NextendoConfig> mutate)
+        {
+            lock (_lock)
+            {
+                Directory.CreateDirectory(ConfigDirectory);
+                using var mutex = AcquireWriter();
+                // 只用盘上的值合并。环境变量只在读取后生效，不写回用户的开关和端点。
+                var latest = File.Exists(FilePath) ? Parse(File.ReadAllText(FilePath)) : new NextendoConfig();
+                if (!SameAccount(latest, expected))
+                {
+                    if (_config != null && SameAccount(_config, expected)) _config = new NextendoConfig();
+                    throw new IOException("Nextendo account changed");
+                }
+                mutate(latest);
+                SaveToDisk(latest);
+                ApplyEnvironment(latest);
+                return _config = latest;
             }
         }
 
@@ -234,10 +309,9 @@ namespace S2A.Services.Online
 
         private static void SaveToDisk(NextendoConfig config)
         {
+            string temp = FilePath + "." + Guid.NewGuid().ToString("N") + ".tmp";
             try
             {
-                System.IO.Directory.CreateDirectory(ConfigDirectory);
-
                 using MemoryStream stream = new();
 
                 // NativeAOT：手写 JSON（Utf8JsonWriter 不依赖反射）。
@@ -263,17 +337,19 @@ namespace S2A.Services.Online
                     writer.WriteEndObject();
                 }
 
-                string json = System.Text.Encoding.UTF8.GetString(stream.ToArray());
-
-                string temp = FilePath + ".tmp";
-                File.WriteAllText(temp, json);
-                RestrictPermissions(temp);
+                using (FileStream file = new(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                {
+                    RestrictPermissions(temp);
+                    stream.Position = 0;
+                    stream.CopyTo(file);
+                    file.Flush(flushToDisk: true);
+                }
                 File.Move(temp, FilePath, overwrite: true);
                 RestrictPermissions(FilePath);
             }
-            catch (Exception)
+            finally
             {
-                // 写盘失败不打断游戏；调用方下次登录会再试。
+                File.Delete(temp);
             }
         }
 

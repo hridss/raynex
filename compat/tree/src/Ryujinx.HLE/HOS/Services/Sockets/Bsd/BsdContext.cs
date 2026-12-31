@@ -17,6 +17,24 @@ namespace Ryujinx.HLE.HOS.Services.Sockets.Bsd
             foreach (ulong pid in _registry.Keys) DeleteContext(pid);
         }
 
+        // 只移除本次联网创建的宿主套接字。重复描述符共享同一套接字，LDN 和离线回环不受影响。
+        internal static void EndNextendoNetwork(object network)
+        {
+            foreach (var table in _registry.Values)
+            {
+                lock (table._lock)
+                {
+                    for (int fd = 0; fd < table._fds.Count; fd++)
+                    {
+                        if (table._fds[fd] is Impl.ManagedSocket socket && socket.NextendoNetwork == network)
+                        {
+                            table.CloseFileDescriptor(fd);
+                        }
+                    }
+                }
+            }
+        }
+
         private readonly Lock _lock = new();
 
         private readonly List<IFileDescriptor> _fds;
@@ -102,6 +120,13 @@ namespace Ryujinx.HLE.HOS.Services.Sockets.Bsd
         {
             lock (_lock)
             {
+                // 创建或 accept 可能跨过退出登录。旧连接不能登记到新账号。
+                if (file is Impl.ManagedSocket { NextendoNetwork: object network } && network != S2AHooks.NextendoNetwork)
+                {
+                    if (--file.Refcount <= 0) file.Dispose();
+                    return -1;
+                }
+
                 for (int fd = 0; fd < _fds.Count; fd++)
                 {
                     if (_fds[fd] == null)
@@ -147,26 +172,14 @@ namespace Ryujinx.HLE.HOS.Services.Sockets.Bsd
 
         public bool CloseFileDescriptor(int fd)
         {
-            IFileDescriptor file = RetrieveFileDescriptor(fd);
-
-            if (file != null)
+            lock (_lock)
             {
-                file.Refcount--;
-
-                if (file.Refcount <= 0)
-                {
-                    file.Dispose();
-                }
-
-                lock (_lock)
-                {
-                    _fds[fd] = null;
-                }
-
+                IFileDescriptor file = RetrieveFileDescriptor(fd);
+                if (file == null) return false;
+                _fds[fd] = null;
+                if (--file.Refcount <= 0) file.Dispose();
                 return true;
             }
-
-            return false;
         }
 
         public LinuxError ShutdownAllSockets(BsdSocketShutdownFlags how)

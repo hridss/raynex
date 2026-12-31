@@ -89,6 +89,7 @@
     <string name="nextendo_status_signed_in">Signed in as %1$s (%2$s)</string>
     <string name="nextendo_waiting">Complete sign-in in the browser, then return here.</string>
     <string name="nextendo_signed_out">Signed out. Fully exit the app and reopen to apply.</string>
+    <string name="nextendo_save_error">Could not update your account settings. Reopen this page and try again.</string>
     <string name="nextendo_error">Sign-in failed: %1$s</string>
     <string name="nextendo_error_timeout">the browser did not complete sign-in. If Authorize does nothing, open nextendo.network in the browser, sign in there again, then retry.</string>
     <string name="nextendo_sign_in_channel">Nextendo sign-in</string>

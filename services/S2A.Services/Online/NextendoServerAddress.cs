@@ -8,7 +8,7 @@ namespace S2A.Services.Online
     // Nextendo 两个服务器角色的地址：NEX 服务器（所有被重定向的任天堂主机名）与 NAT 检测应答器（nncs）。
     //
     // 公开源里不写死任何基础设施地址：缺省按公开 DNS 名解析（nex.nextendo.network / nat.nextendo.network），
-    //   缓存 10 分钟，解析失败时保留上次的好地址（30 秒后重试），都不行才回 127.0.0.1（离线机行为不变）。
+    //   缓存 10 分钟，解析失败时保留上次的好地址（30 秒后重试），没有可用地址时报解析失败。
     // 自建 / 本地测试：NEXTENDO_SERVER_IP / NEXTENDO_NAT_IP 直接给地址；NEXTENDO_SERVER_HOST / NEXTENDO_NAT_HOST 改名字。
     public static class NextendoServerAddress
     {
@@ -17,7 +17,6 @@ namespace S2A.Services.Online
         public const string ServerHostEnvVar = "NEXTENDO_SERVER_HOST";
         public const string NatHostEnvVar = "NEXTENDO_NAT_HOST";
 
-        private const string Fallback = "127.0.0.1";
         private static readonly TimeSpan _ttl = TimeSpan.FromMinutes(10);
         private static readonly TimeSpan _retryAfterFailure = TimeSpan.FromSeconds(30);
         private static readonly TimeSpan _lookupTimeout = TimeSpan.FromSeconds(3);
@@ -60,7 +59,7 @@ namespace S2A.Services.Online
 
             if (entry != null && entry.Expires > DateTime.UtcNow)
             {
-                return entry.Address;
+                return entry.Address ?? throw new SocketException((int)SocketError.HostNotFound);
             }
 
             IPAddress resolved = Lookup(host);
@@ -72,7 +71,7 @@ namespace S2A.Services.Online
                 return resolved;
             }
 
-            IPAddress kept = entry?.FromDns == true ? entry.Address : IPAddress.Parse(Fallback);
+            IPAddress kept = entry?.FromDns == true ? entry.Address : null;
 
             _cache[host] = new Entry
             {
@@ -81,7 +80,7 @@ namespace S2A.Services.Online
                 FromDns = entry?.FromDns == true,
             };
 
-            return kept;
+            return kept ?? throw new SocketException((int)SocketError.HostNotFound);
         }
 
         private static IPAddress Lookup(string host)

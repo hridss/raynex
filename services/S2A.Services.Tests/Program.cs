@@ -258,6 +258,7 @@ namespace S2A.Services.Tests
             Ryujinx.HLE.S2AHooks.LdnPort = FreeTcpPort(System.Net.IPAddress.Any);
 
             string data = Path.Combine(Path.GetTempPath(), $"s2a_svc_test_{Environment.ProcessId}");
+            if (args is ["--nextendo-cold"]) PrepareNextendoColdBoot(data);
             Host.Boot(new StubRenderer(), new DummyHardwareDeviceDriver(), data);
             Exports.Register();
             if (args is ["--apple-shutdown-thread"])

@@ -112,7 +112,8 @@ namespace Ryujinx.HLE
         /// <summary>
         /// Control if the guest application should be told that there is a Internet connection available.
         /// </summary>
-        public bool EnableInternetAccess { internal get; set; }
+        private volatile bool _enableInternetAccess;
+        public bool EnableInternetAccess { internal get => _enableInternetAccess; set => _enableInternetAccess = value; }
 
         /// <summary>
         /// Control LibHac's integrity check level.

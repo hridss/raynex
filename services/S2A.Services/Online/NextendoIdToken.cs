@@ -56,7 +56,7 @@ namespace S2A.Services.Online
         // 返回 null 表示没有登录 Nextendo（离线行为不变）。
         public static byte[] Get(ulong programId, string installedVersion)
         {
-            if (!NextendoSession.IsLinked)
+            if (!NextendoHooks.CanUseInternet)
             {
                 return null;
             }
