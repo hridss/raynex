@@ -1,6 +1,5 @@
 using System;
 using System.IO;
-using System.Runtime.InteropServices;
 using System.Threading;
 using System.Text.Json;
 using Ryujinx.Common.Configuration;
@@ -87,50 +86,21 @@ namespace S2A.Services.Online
             }
         }
 
-        // Linux/Android arm64 的 struct flock。Java 局内设置与 NativeAOT 在同一进程，
-        // 普通 POSIX 记录锁按进程合并。OFD 写锁按打开的文件描述区分，与 FileChannel 的记录锁互斥。
-        [StructLayout(LayoutKind.Sequential)]
-        private struct FileRange
-        {
-            public short Type;
-            public short Whence;
-            public long Start;
-            public long Length;
-            public int Pid;
-        }
-
-        [DllImport("libc", SetLastError = true)]
-        private static extern int fcntl(int fd, int command, ref FileRange range);
+        // 默认独占打开。使用平台原生字节范围锁的宿主在启动时登记实现。
+        public static Func<string, FileStream> OpenWriterLock { private get; set; } =
+            path => new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
 
         private static FileStream AcquireWriter()
         {
             for (int retry = 0; ; retry++)
             {
-                FileStream stream = null;
                 try
                 {
-                    // Darwin 的 flock 与 fcntl 互斥。独占打开本身就可能因另一个作业持锁而失败。
-                    bool linux = OperatingSystem.IsLinux() || OperatingSystem.IsAndroid();
-                    stream = new FileStream(FilePath + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite,
-                        linux ? FileShare.ReadWrite : FileShare.None);
-                    if (linux)
-                    {
-                        const int OfdSetLock = 37;
-                        var range = new FileRange { Type = 1, Length = 1 }; // F_WRLCK, SEEK_SET
-                        if (fcntl(stream.SafeFileHandle.DangerousGetHandle().ToInt32(), OfdSetLock, ref range) != 0)
-                            throw new IOException($"Nextendo lock failed ({Marshal.GetLastPInvokeError()})");
-                    }
-                    return stream;
+                    return OpenWriterLock(FilePath + ".lock");
                 }
                 catch (IOException) when (retry < 100)
                 {
-                    stream?.Dispose();
                     Thread.Sleep(10);
-                }
-                catch
-                {
-                    stream?.Dispose();
-                    throw;
                 }
             }
         }
