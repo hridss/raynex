@@ -1,6 +1,7 @@
 # 方案：在线联机（Nextendo）
 
 > 状态：PR 1（核心 + HLE 接线）待评审；PR 2（安卓启动器 UI）已实现，基于 PR 1 的分支。
+> 当前基线 9b5ba3c18 的实现与多端验收缺口见 [Nextendo 实现审核与多端验收报告](Nextendo在线联机审核报告.md)；本方案保留原始范围和设计依据。
 > 集成依据：Nextendo 开发者文档 `https://wiki.nextendo.network/developers` 与 `/integration`。
 > 许可证边界：只按公开文档实现，不复制 Nextendo 源码（PolyForm Shield 1.0.0，见 `compat/nextendo/README.md`）。
 

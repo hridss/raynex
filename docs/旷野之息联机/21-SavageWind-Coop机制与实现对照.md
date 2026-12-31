@@ -1,12 +1,14 @@
 # 21　SavageWind-Coop 机制与 Raynex 实现对照
 
-**基准**　2026-12-29 对照 SavageWind-Coop `7f05b79`，`Co-op/VERSION` 为 0.7.7，`runtime/coop_net.c` 为协议 129。Raynex 基线 `9c7ce77fd`，游戏版本为 Switch 1.9.0。2026-12-30 更新[第 5.1 节](#coop-map)的 Mac 大地图视口换算。验证范围见《联机完成情况》第十四节，实机验收条件见[待办 M9](22-SavageWind-Coop未实现与遗漏待办.md#coop-map-focus)。
+**基准**　2026-12-30 核对 SavageWind-Coop `7f05b79`（0.7.7，SW129）与 Raynex `9b5ba3c18` 工作区（含已有的 Mac HUD 帧同步改动），游戏版本 Switch 1.9.0。下文区分参考行为、代码调用和已记录的实测。
 
 **范围**　涵盖参考库 `runtime/coop/` 的 87 个实现片段和 1 个共用头文件，以及外层调度、传输、菜单、启动器、资源生成、分屏与语音。第 4–9 节每一行对应一个文件，文件名链接到固定提交，省略 `.inc`，头文件保留后缀。第 10 节按事件号复核发送路径。第 11 节提供验收顺序与开关索引。属于模块级静态分析，未逐个执行开发开关、每种怪物、每种装备或每个任务。只看到校验器、队列、缓存或配置时，表中明确停在哪一步。
 
 - **查一端有怪或死亡残影**，先看第 3 节，再看第 6 节中的敌人武器、掉落和布娃娃。
 - **查一个功能为何没生效**，先查第 4–9 节对应模块，再用第 10 节反查线上事件。位置、动作、敌人等连续状态另走第 2 节的快照。
 - **准备实现**，从触发条件、对象身份、主控权、落地调用、释放条件五处逐个验证。参考文件路径相对 SavageWind-Coop 根目录。Raynex 主要入口是[适配层](../../mods/botw_coop/adapter.c)、[网络层](../../runtime/src/s2a_coop_net.c)、[事件桥](../../runtime/src/s2a_coop_w_bridge.c)、[设置页](../../launchers/macos/frontend/Sources/NX2Apple/LaunchSettingsSheet.swift)和[会话配置](../../pack/jobs/coop_save.py)。
+
+**本轮人工测试**　大地图能看到队友箭头，选中后传送到队友附近的功能缺失。详见[地图与暂停菜单两条入口](#coop-map-teleport)、[菜单逐页核查](#coop-menu)及[可靠事件执行情况](#coop-event-gaps)。
 
 [移植边界](#coop-port) · [会话与传输](#coop-wire) · [敌人缺失与残影](#coop-enemy) · [模块清单](#coop-modules) · [事件索引](#coop-events) · [验收与开关](#coop-check)
 
@@ -51,7 +53,7 @@
 | SWCV | 地址确认与可靠事件共用标识，按包结构区分。事件有序号、确认、重发和去重。参考队列 128 项，每包最多 8 项 | 有分派、中继和若干落地路径。传输确认、应用成功、玩家看到结果是三项不同证据 |
 | SWCK | 大包不能正常到达时拆分，参考单段负载上限 1160 字节，重组后再按原消息解析 | 有分片收发。验证乱序、重复、缺一片、跨会话旧片和短包继续到达 |
 | SWCR / SWCD | 玩家与敌人布娃娃姿态分别传送，按对象匹配，在正常动画恢复时释放骨骼控制 | 未找到等价的两条完整收发与骨骼播放链。单个倒地动作无法表达每根骨骼 |
-| SWCF | 房主向访客发送附近生态快照，配合轮询、名册和移除事件 | 有 fauna 数据处理，未确认从采样到实体创建、删除的全链路 |
+| SWCF | 房主向访客发送附近生态快照，配合轮询、名册和移除事件 | 有编解码，未见网络层调用。小型随机动物默认各端独立，见第 9 节 |
 | SWCS | 可选邻近语音，`coop_voice.c` 管采集、传输和播放。玩家距离规则与角色配音分开 | 未定位对应实时语音管线。名册能传昵称不表示麦克风已接通 |
 
 **接入分支。** `coop_steam.c`、`coop_steam_proc.inc` 处理可选 Steam 接入，`coop_upnp.cpp` 和 `coop_upnp_logic.c` 处理端口映射，`coop_split.cpp`、`coop_split_linux.inc` 管本地多实例。验证直连时把这些路径分别记账。Raynex 的 RXD1 独立决斗使用 47001，属于额外功能，不能用于证明普通房间战斗兼容。
@@ -70,6 +72,37 @@
 | HUD 缩放 | 每人选择自己的整体与分组比例。参考整体可至 200%，分组可按整体的 50%–200% 或隐藏 | 原生游戏元素与宿主叠加图层坐标分开核对，验小地图旋转、宽屏、隐藏与窗口重建 |
 | 语音 | 每人自选是否启用，默认关闭，可按键说话或开麦检测。房主选择 15、30、60 米或全域，默认 30 米。分屏只用首位玩家的音频设备 | 验权限、静音、麦克风释放、跨区、距离衰减和说话指示。默认关闭时不应打开麦克风 |
 | 资源与 Mod 组合 | 参考版的设置脚本生成覆盖层，运行时文件服务装载，外观编号依赖对应资源表 | 分别记录游戏版本、联机代码、覆盖层和外观清单。相同数字在两端必须指向同一模型与动作 |
+
+<a id="coop-menu"></a>
+
+### 2.1　玩家能从哪里操作
+
+2026-12-30 按参考版 [`k_rows`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/ui/coop_menu.mm#L85-L332) 核对 9 页共 142 行。去掉 12 行子页导航，页内合并设置与局内的同名行（`_L`），8 个玩家席位合为一行，得到 **84 个菜单项**。房间码在联机页填写、在房间页复制，分开计。按键操作和后台机制另查，例如大地图的 A 键不在这 84 项里。下表按入口盘点，数量不代表独立功能数或通过率。
+
+| 参考页 | 项数 | Raynex 已接路径 | 未实现或仍需核对的玩家行为 |
+|---|---:|---|---|
+| SETUP 启动 | 6 | Mac 按款启用联机、选择主客、填写昵称并起局。[本地合作档](../../pack/jobs/coop_save.py)按用户和世界分代 | 参考版可选择、切换或新建合作档。未见 Mac 联机页对应的三个操作，切换前应说明未保存进度的影响 |
+| ONLINE 联机 | 6 | 直连、访客地址和端口、房间码。房主监听端口有 `S2A_COOP_PORT` | 缺房主端口输入、自动端口映射与释放、Steam 连接方式和好友房主选择 |
+| LOBBY 房间 | 8 | 网络层维护成员和状态 | 缺局内房间状态、路由器状态、局域网地址与房间码复制、成员列表、刷新、离房返回标题和[传送到队友](#coop-map-teleport) |
+| PLAYER 个人 | 11 | 队友衣料固定蓝色，地图按窗口换算 | 缺个人颜色、外观选择及应用、传送开关、HUD 总比例和心、体力、小地图、方向键与能力、传感器与天气、操作提示六组独立缩放或隐藏 |
+| MARKS 标记 | 12 | 有自动箭头、昵称和生命体力数据 | 缺头顶名字与字号、队伍面板、屏外箭头模式与大小、描边色、距离、头顶箭头、角色轮廓模式与粗细、倒地倒计时位置、图钉与印章共享档位 |
+| OPTS 房规 | 13 | Mac 提供其中 10 项，见下表 | 缺复活点选择、休息方式、额外敌人数。已有选项仍需验证实际效果 |
+| DISH 料理 | 2 | 能收请求并回拒收 | 缺选菜和赠送。还要核对背包内赠送入口、收件人及结果。共享料理差量另走事件 42 |
+| VOICE 语音 | 6 | 未见 SWCS 游戏语音链 | 缺启用、按键或开麦、房主选范围、音量、麦克风增益和设备选择 |
+| SPLIT 分屏 | 20 | 有多人网络名册，Mac 同机多窗口测试用独立进程 | 缺添加与移除席位、布局、窗口或显示器、手柄分配、三人地图缩放、共享配置，以及第 2–4 人各自的名字、声音、设备、音乐 |
+
+**房规从界面到游戏**　[Mac 设置页](../../launchers/macos/frontend/Sources/NX2Apple/LaunchSettingsSheet.swift#L653)有 9 个布尔开关和 2 个选择或数值控件。其中 `world` 是 Raynex 自己的世界同步开关，故与参考页重合 10 项。[配置](../../pack/jobs/coop_save.py#L415)还保留 `respawn`，共 12 个字段。以下按[房规打包](../../runtime/src/s2a_coop_pvp.c#L183)、[名册收发](../../runtime/src/s2a_coop_net.c#L825)和[游戏帧调用](../../mods/botw_coop/adapter.c#L5460)分开判断。
+
+| 参考房规 | 当前代码能做到什么 | 缺口与验收 |
+|---|---|---|
+| 玩家伤害、共享剧情、敌人生命 | 有房主选项、受击判定、剧情启动和按人数调整生命的调用 | 分别测关闭友伤后的敌弹、个人剧情例外和离队再加入时敌人生命。敌人生命加成不改变数量 |
+| 菜单继续运行、菜单受击 | `hit_protected` 读取两项，用于受击资格 | 缺持续模拟、被击关菜单及松键后才重开。分别测地图、装备轮盘、新物品弹窗和读档 |
+| 共享背包 | `coop_inv_shared` 要求世界和背包均开启，普通物品差量能调用增减 | 缺首次按较高数量对账、装备槽、升级、暂停中反馈、满包恢复和共享料理 |
+| 共享进度、共享卢比、房主统一存读档 | 房主能发选项，网络层提供 `share_prog`、`share_rupees`、`hostsave` 读取函数，适配层未调用这三项 | 分别验远处开塔与奖励、背包共享关闭时的收支、按同一保存时刻读回各自的档 |
+| 死亡处理、复活点 | 有死亡通告。复活点能编码解码，未见访客按选项执行复活 | [参考枚举](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop_net.h#L317-L322)中 1 为限时救援失败全队死亡，2 为共同命运，3 为限时救援失败仅本人死亡。[Mac 中文兜底](../../launchers/macos/frontend/Sources/NX2Apple/LaunchSettingsSheet.swift#L919-L924)把失败一起倒下写在 3，1 没写失败范围。须核对显示、发包与实际结果 |
+| 休息方式、额外敌人数 | 休息只有事件校验。未见额外敌人选项 | [休息模式位](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop_net.c#L951)未接。额外敌人是参考版实验选项，按 2、3、4 倍普通怪验收，大型敌人与首领保持原数 |
+
+[共享标记](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop/mapmark.inc#L650-L696)是个人设置。第一次扫描只登记已有标记，后续按设置发送新增和删除。[同色图钉保护](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop/mapmark.inc#L619-L627)保留本人的图钉。语音距离与休息方式由房主决定。Raynex 现有 `share_opts` 组包未写入语音距离与休息模式，[竞技场等级位](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop_net.h#L352-L353)也未在 `revive` 高字节填入。分别用不同语音距离、仅房主休息、不同竞技场进度做主客对照。
 
 <a id="coop-enemy"></a>
 
@@ -130,7 +163,7 @@
 | [`astree`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop/astree.inc) | 采集动画输入、动作名、层和播放状态，远端重放并清理旧输入 | 有采样和应用。验原地连续挥击、移动拉弓、上下层切换与断线重入 |
 | [`faces`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop/faces.inc) | 表情动作名与传输编号对应 | 有面部动作路径，核同一套表及未知编号回到中性 |
 | [`aim`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop/aim.inc) | 用骨骼修正瞄准方向，使身体、上下身和装备指向目标 | 有瞄准采集与部分应用，验仰俯角和转身时弓箭方向一致 |
-| [`grip`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop/grip.inc) | 在动画基础上修正持双手武器时手部与握把的位置 | 未确认专门修正。验大锤、收刀与换武器后手指不残留偏移 |
+| [`grip`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop/grip.inc) | 在动画基础上修正持双手武器时手部与握把的位置 | 已有基础持握与移动时的武器回写。双手握把反向修正、拉弓及收刀分别验，不能据此判定全部姿势对齐 |
 | [`footik`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop/footik.inc) | 根据地形单独调整替身脚和装备骨骼，离开时释放 | 未确认全链路。验斜坡、台阶、腾空和落地 |
 | [`ragdoll`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop/ragdoll.inc) | 传递失控倒地时的骨骼姿态，再恢复正常动画 | 缺 SWCR 播放闭环。验爆炸、坠落和起身时无双重骨骼控制 |
 | [`eat`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop/eat.inc) | 采集菜单里的进食饮水动作，在替身上显示对应动作 | 有 `avatar_eat_tick`。验吃完、取消、关菜单后恢复上一动作 |
@@ -146,9 +179,9 @@
 | [`outline`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop/outline.inc) | 根据可见性和身体位置提示被遮挡的队友 | 未确认轮廓绘制，验遮挡、出屏、跨区时隐藏 |
 | [`party`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop/party.inc) | 整理队友生命、体力和状态供队伍界面使用 | VITALS 有收发，缺完整队伍面板与席位回收 |
 | [`mapicon`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop/mapicon.inc) | 通过游戏地图图标对象维护队友标记和生命周期 | Mac HUD 在小地图和大地图叠加自动队友箭头。原生临时图标的创建、编号和回收未接 |
-| [`mapmark`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop/mapmark.inc) | 投影、边缘箭头、玩家色、地图标注共享与传送提示 | Mac HUD 的小地图箭头贴边，大地图箭头随平移和缩放更新，出界隐藏。手放图钉和印章的共享范围、增删和补发待补 |
-| [`ping`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop/ping.inc) | 望远镜指点位置、署名、更新与撤除 | 有数据和接收路径。验输入、位置、归属、超时和取消 |
-| [`tpbuddy`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop/tpbuddy.inc) | 选择伙伴、目标区域、落脚点与传送阶段，跨场景需等待加载 | 有传送逻辑。验目标离线、临水、高差、神庙内外与失败恢复 |
+| [`mapmark`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop/mapmark.inc) | 投影、边缘箭头、玩家色、图钉和印章增删、传送提示 | Mac 大小地图已有箭头。缺共享标记、同色图钉保护和[光标命中](#coop-map-teleport) |
+| [`ping`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop/ping.inc) | 望远镜 ZL 指点位置、署名、更新与撤除 | 有接收、缓存和过期日志，未见主动发送、地图或世界绘制 |
+| [`tpbuddy`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop/tpbuddy.inc) | 大地图按 A 前往指定玩家，暂停菜单前往最近合适玩家 | **玩家入口均未实现**。调试移动和出口跟随分别见[第 5.2 节](#coop-map-teleport) |
 | [`splithud`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop/splithud.inc) | 多实例共享 HUD 数据，三人分屏时余下区域显示地图和玩家信息 | 未接相同的分屏合成。多人网络名册只提供部分输入 |
 | [`splitaudio`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop/splitaudio.inc) | 同机共享扬声器时按距离调整第二实例音量，减少重复音源 | 未确认多实例混音，验同地与分开时的听感 |
 
@@ -162,11 +195,38 @@
 - **位置和朝向**　每帧只读 AppMap 的平移、缩放和两轴比例，交给[投影函数](../../runtime/src/s2a_coop_mapview.c)。面板中心为原点，世界 X 向右、Z 向下，平移量已含缩放。大地图朝北，箭头取队友朝向，中心超出横向 ±640 或纵向 ±340 时隐藏。关图后恢复小地图的旋转、近距缩小和贴边。
 - **直连实际出图视口**　移动焦点框时底图会平移。旧 HUD 沿用小地图的 `MIN` 等比倍率，在非 16:9 铺满时箭头相对地标漂移。首版 `86565acff` 改按整个 drawable 分轴缩放，仍会把黑边算进地图。Codex 在 `4d5bc1b03` 给 [hud.m](../../mods/botw_coop/hud.m) 增加 `full_map_rect`。大地图的 `drawRect:` 先取补丁画幅，未指定时取源图尺寸，复用直连的 [pf_viewport](../../graphics/nvn/gfx/nvn/nvn_present_fit.h) 在 drawable 内等比居中。固定输出还要计入 `CAMetalLayer` 自身的居中留边。
 - **换算和裁剪**　将视口从 Metal 像素换成 AppKit 点坐标，按视口裁剪并平移原点。箭头中心和轮廓随视口宽度 / 1280、高度 / 720 分轴缩放，铺满时沿用双轴倍率。小地图仍走原等比路径。旧宿主若无法提供有效画幅或源尺寸，只能按整个 drawable 估算，无法识别内部黑边。
-- **绘制和清理**　[visuals.h](../../mods/botw_coop/visuals.h) 定义帧数据与蓝色箭头样式。[hud.m](../../mods/botw_coop/hud.m) 在 Mac AppKit 主线程绘制最新帧。最后一人离开可见范围时发布空帧，[插件卸载](../../mods/botw_coop/adapter.c)时等帧回调退出后也发空帧隐藏图层。大地图无需已有图章，不创建原生标记，不写地图存档。
+- **大地图帧同步**　焦点绕行时，游戏回调读到的地图位置可能领先底图数帧。[hud.m](../../mods/botw_coop/hud.m) 用 [直连宿主](../../graphics/nvn/gfx/nvn/nvn_mtl.m) 的 `nvn_be_present_progress` 取得入队序号，在 16 个槽位中按序号保留首次采样。AppKit 主线程取帧时，由新到旧查 `nvn_be_presented_time`，选取最近一次实际显示的快照。未显示或已丢弃的帧不参与选择。接口或已显示快照不可用时，仍绘制最新位置。
+- **绘制和清理**　[visuals.h](../../mods/botw_coop/visuals.h) 定义帧数据与蓝色箭头样式。小地图沿用最新帧，关图、可见队友变更或序号回退时废弃大地图历史。最后一人离开可见范围时立即发布空帧，[插件卸载](../../mods/botw_coop/adapter.c)时等帧回调退出后也发空帧隐藏图层。大地图无需已有图章，不创建原生标记，不写地图存档。
 
 [visuals_fixture.inc](../../mods/botw_coop/tests/visuals_fixture.inc)覆盖无图章、缩放、平移、出界、清空与关图恢复。[sites_verify_fixture.c](../../mods/botw_coop/tests/sites_verify_fixture.c)核对屏幕管理器和 AppMap 虚表。[hud_test.m](../../mods/botw_coop/tests/hud_test.m)模拟宿主读数，使用真实 `NSView`、`CAMetalLayer` 和 `drawRect:` 核对离屏位图。11/11 场景通过，覆盖 16:9 和非 16:9 铺满、宽窄窗口留边、补丁画幅、固定输出、Retina、边界裁剪及小地图反例。`8cfcb1082` 仅重命名测试变量，消除扫描误报。
 
-**代码已修复，待新整局/实机确认**　《联机完成情况》第十三节保留 `1d191b340` 的 Mac 同机画面。第十四节记录最终修正与开发包 14060 / `v0.1.0-dev+9c7ce77` 的核验范围。须按[待办 M9](22-SavageWind-Coop未实现与遗漏待办.md#coop-map-focus)在新游戏局中移动焦点框、缩放到边缘，确认箭头与地标对齐。独立双机、iPhone、Android 和鸿蒙画面待验。
+**小地图仍缺距离文字**　参考版在[贴边箭头内侧](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/ui/menu.mm#L3140-L3152)显示到伙伴的水平距离，按米或公里格式化。当前 [`coop_arrow`](../../mods/botw_coop/visuals.h) 只有编号、贴边和近距标志、坐标与角度。[`draw_arrows`](../../mods/botw_coop/hud.m#L47)画箭头，未绘制距离。此项与屏外人物方向提示、望远镜指点距离分别验收。
+
+**动态验证**　[联机完成情况 M9](../旷野之息联机完成情况.md#mac-map-motion) 记录 14062 宿主本机双端复测。修前 16:9 移动中最大单轴误差 81.42 px，修后 16:9、非 16:9 留边、非 16:9 铺满三局各 25 组，分别为 0.71、0.90 和 0.63 px。连续摇杆画圆和独立双机仍待复测，详见[待办 M9](22-SavageWind-Coop未实现与遗漏待办.md#coop-map-focus)。iPhone、Android 和鸿蒙画面待验。
+
+<a id="coop-map-teleport"></a>
+
+### 5.2　大地图选中队友后传送（M4，玩家功能未实现）
+
+**人工复测报告**　2026-12-30，玩家已能在大地图定位队友，无法继续传送到队友附近。本次报告未附设备、包号或局数。下表按固定版本源码核对，未新增游戏实测。自动箭头的定位、[M9 的跟随精度](#coop-map)和按 A 传送分别验收。
+
+| 操作 | SavageWind-Coop 0.7.7 | Raynex 工作区 |
+|---|---|---|
+| 光标移到队友箭头上 | [读取地图光标](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop/mapmark.inc#L178-L197)，在 1280×720 布局坐标中，选[距离小于 20 且不透明度大于 0.3 的最近箭头](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop/mapmark.inc#L497-L514)。[原生提示](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop/mapmark.inc#L749-L804)显示姓名与“传送”，缺提示控件时由 [HUD](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/ui/menu.mm#L3153) 补画，移开后恢复 | [大地图投影](../../mods/botw_coop/minimap.inc#L123)带玩家号和位置，[HUD 帧](../../mods/botw_coop/visuals.h)只有绘制数据。未找到光标命中、选中对象或传送提示 |
+| 按 A 前往指定队友 | [输入汇合处](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/hle/input.c#L1786)调用 [`coop_maptp_buttons`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop/mapmark.inc#L254-L276)。首次按下 A 时锁定玩家号，松开前不再把这次按键交给原生地图。请求入队成功后用约 0.2 秒的 B 关图，解除暂停后由游戏线程执行 | 未找到 A 键处理、按玩家号排队、关图和执行链。小地图贴边箭头、图钉、印章和望远镜指点都没有这项作用 |
+| 暂停菜单前往最近队友 | [个人开关](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/settings.c#L59)默认开。[房间菜单](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/ui/coop_menu.mm#L1444)提交 `-1`，关菜单后按三维距离选最近的合适队友。地图入口传具体编号 | 未见个人开关或局内“传送到队友”操作。启动设置里的联机开关只控制起局 |
+| 到达与恢复控制 | [`tpbuddy_frame`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop/tpbuddy.inc#L366-L484)跟踪加载、二次探地、提示和结束。只有发起者移动，队友留在原地 | [`teleport_tick`](../../mods/botw_coop/adapter.c#L430)需环境变量 `S2A_COOP_TP`，`peer` 分支取[单个远端位置](../../runtime/src/s2a_coop_net.c#L1468)并沿世界 X 加 2 米。没有选中玩家号。[出口跟随](../../mods/botw_coop/adapter.c#L5099)由 `GATE_LEAVE` 触发，目标是出口或升降机 |
+
+**参考机制的边界**　以下数字用于设计对照用例。Raynex 尚未实现这些规则。
+
+- [目标选择](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop/tpbuddy.inc#L67-L102)会重新取小于 2 秒的在场状态，检查区域和着地动作。当前 Mac 箭头的显示窗口为 3 秒，存在能看见箭头但参考传送不会采用该位置的时段。指定目标失效时不能换成别人。参考版对三维距离 ≤10 米、过场、加载、倒地、骑乘和冷却等情况给出原因，成功后冷却 10 秒。
+- [近处与远处](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop/tpbuddy.inc#L292-L364)按**水平距离**分支。默认小于 300 米直接尝试落位，复用[复活落点探测](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop/gate.inc#L2932)，检查地面和头顶空间，更新坠落高度。未探到地面时有临时落点及后续复查。
+- 达到 300 米后，参考版[挑选中转点](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop/tpbuddy.inc#L230-L265)。最近可用点离队友小于 1,200 米且比直达少走超过 200 米，才尝试先到神庙出口或塔，再向原目标移动。无合适点时走远距加载。远距直达完成后约 0.7 秒重新取目标、探地并视距离微调。玩家说明的“约一公里”不宜用作唯一分界。
+- 同一大世界内的中转与[跨场景](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop/tpbuddy.inc#L266-L290)分开。后者需显式开启 `TPSTAGE=1`，仅有特定方向的入口或返程分支。参考版在中转、远距直达和遮罩上分别设有超时。落点复查时若队友已离开，参考代码仍可能返回 `TP_DONE`。验收需查看实际落点、可操作性和对端观察。
+
+**与共享剧情的交互**　参考版将[传送等个人过场](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop/story.inc#L201-L220)和[个人教程、神兽终端操作](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop/story.inc#L280-L294)排除在共同播放之外。当前 [`story_tick`](../../mods/botw_coop/adapter.c#L6960-L6985)按流程名前缀、回传时间和房规决定发送，[事件桥](../../runtime/src/s2a_coop_w_bridge.c#L84-L125)做去重与编解码，未见同等的个人过场筛选。接入远距中转时须在共享剧情开启和关闭两种情况下验证，发起者旅行时其余玩家能继续操作。这里记录的是代码差异，尚无对端被带走的实测记录。
+
+**验收入口**　见[交互规格](16-界面设置与文案规格.md#coop-map-teleport)与[M4 分步验收](22-SavageWind-Coop未实现与遗漏待办.md#coop-map-teleport)。关闭全部调试传送变量，三人同区时分别选中远处队友和使用菜单前往近处队友。两次都须核对姓名、玩家号、实际落点和恢复操作。参考版使用已有队友位置执行本地传送，不借用 `MAPMARK` 或 `PING` 事件。
 
 ## 6　敌人、战斗、友伤与倒地
 
@@ -214,9 +274,9 @@
 | 文件 | 参考行为与依赖 | Raynex 对照与验收 |
 |---|---|---|
 | [`world`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop/world.inc) | 以房主时间为基准，筛选可同步旗标、任务阶段、奖励和区域。区分附近与全图共享 | 有部分世界事件，通用进度键尚无完整写回。验同区、跨区、开关切换和奖励只发一次 |
-| [`gate`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop/gate.inc) | 塔、神庙、升降机、入口门、传送点与相关奖励。共享进度开启后普通塔可远距共享，初始塔仍需集合 | 有乘梯与离开路径。验单人乘梯、双方同乘、错开进入、远处开塔和全员集合 |
+| [`gate`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop/gate.inc) | 塔、神庙、升降机、门、传送点、菜单期间暂存的奖励及地图小钥匙 | 有乘梯、出口跟随和关箱路径。缺远距开塔与初始塔集合区分、[延后发奖](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop/gate.inc#L646-L683)及[小钥匙计数](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop/gate.inc#L369-L406) |
 | [`orbcatch`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop/orbcatch.inc) | 补齐加入前已完成神庙对应的试练通过证，避免只设完成旗标却失去奖励 | 待补神庙完成记录与奖励对应。重复加入不得多领 |
-| [`story`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop/story.inc) | 选择可共同播放的流程和入口，对齐起始矩阵并回报启动结果，保留个人剧情例外 | 已接 STORYREQ、STORY、STORY_ACK。验忙碌时未启动、不同镜头位置、跳过与正常结束 |
+| [`story`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop/story.inc) | 共同播放前对齐起始矩阵，保留个人过场、教程和神兽终端例外 | 有 STORYREQ、STORY、STORY_ACK，缺[个人过场筛选](#coop-map-teleport)。应答仅记录，待验忙碌、距离、区域、跳过和重入 |
 | [`memories`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop/memories.inc) | 将回忆地点标签、具体流程入口及播放完成状态关联 | 未确认各回忆点的实际触发和完成旗标，验重复到访 |
 | [`beast`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop/beast.inc) | 神兽内部独立区域，终端、旋转、宝箱、沉睡与加入阶段相关联 | 有部分事件数据。验神兽内远距同步、不在同一神兽时隔离、晚加入恢复 |
 | [`beastwp`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop/beastwp.inc) | 同步最终战弱点的出现、命中、关闭和眼部阶段 | BEAST_WP 有解析，未确认游戏调用。验同一弱点只结算一次 |
@@ -224,7 +284,7 @@
 | [`fairy`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop/fairy.inc) | 大妖精与马神解锁关联复活旗标、数量和后续费用阶段 | 待补数量型状态与开启旗标一起更新，验下一处费用正确 |
 | [`sword`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop/sword.inc) | 大师之剑拔取和授予按玩家独立处理，避免另一人的场景消耗本人的物品 | 验先后拔剑、共享背包开关和读档后都能独立持有 |
 | [`korok`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop/korok.inc) | 同步发现阶段、附近出现与种子，控制重复发现的奖励 | 有事件数据。需验证谜题完成、实体出现与种子增量不会重复 |
-| [`rest`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop/rest.inc) | 篝火或旅馆由全员在 15 秒内投票，或限定房主决定。取消与超时不能推进时间 | 有房规和事件数据，缺投票界面和时钟执行。验一人拒绝、超时与跨夜 |
+| [`rest`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop/rest.inc) | 全员在 15 秒内投票，或仅房主决定。投票通过后可集合到发起人身边，失败返还符合条件的住宿费 | 有 REST 校验，未见休息房规接入、投票、时钟执行、集合和退款 |
 | [`hostsave`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop/hostsave.inc) | 开启时由房主发起，大家分别保存各自的档并按同一次保存匹配读档，缺匹配档时取本机最新档 | 当前有[本机存档隔离](13-存档隔离设计.md)。尚缺房主存读档时刻、对应槽位与访客实际加载。先用可丢弃测试档 |
 
 ## 9　物品、生态与 NPC
@@ -235,12 +295,12 @@
 | [`weaponbonus`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop/weaponbonus.inc) | 跟踪武器附加属性，让丢弃和转移保留对应属性 | 未确认全属性恢复。验同名不同词条、耐久、交换后再拾起 |
 | [`sharedinv`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop/sharedinv.inc) | 按房规同步材料、箭、装备、成长等。首次对账取较高已有进度或数量，之后处理增减，卢比单独受控 | 有普通物品差量。需补首次对账、装备槽、升级、卢比、满包失败恢复以及反馈去重 |
 | [`armorswap`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop/armorswap.inc) | 强化已穿护甲时处理旧件仍穿在身上的情况，配对旧件移除与新件获得 | 未确认成对换件，验双方都穿着同款时不会多出一件旧甲 |
-| [`dishinv`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop/dishinv.inc) | 在料理背包中接入赠送动作和附近收件人判断 | 缺玩家主动入口与收件人选择，验离开范围时取消 |
+| [`dishinv`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop/dishinv.inc) | 料理背包提供赠送动作，按同区、10 米内最近伙伴确定收件人，打开窗口后固定目标 | 未见主动赠送入口，验背包和联机菜单两条入口、原目标离开与多人换位 |
 | [`dishgive`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop/dishgive.inc) | 料理携带属性、玩家和会话标识，接收方检查空间，回结果后处理发送方物品 | `dish_tick` 当前明确拒收。需补双方实际增减、满包拒绝、重发和断线不丢不重 |
 | [`npc`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop/npc.inc) | 对齐城镇 NPC 所处位置与动作，避免对话期间被强拉 | 未确认全链路。验一端对话时另一端接近、离开与恢复行走 |
 | [`roadnpc`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop/roadnpc.inc) | 房主同步道路旅客、驴和随行关系，处理靠近、远离和重建 | 当前敌人副本仅接收 `Enemy_`，道路角色需要独立入口和释放规则 |
 | [`critters`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop/critters.inc) | 地图放置的小生物被捕获或死亡后通知对方移除 | 有 CRITTER 数据。验捕获、重入与奖励归属 |
-| [`fauna`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop/fauna.inc) | 处理附近鸟、鱼、昆虫等的观察、快照与消失 | 存在协议实现。参考玩家说明仍将部分随机生态列为本机独立，需核实际开关和种类 |
+| [`fauna`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop/fauna.inc) | 默认小型随机动物各端独立。关闭 `FAUNALOCAL` 且启用 `FAUNA`、`WILDLIFE` 时可共享附近生态 | 有 [SWCF 编解码](../../runtime/src/s2a_coop_fauna.c)，未见正式网络收发与实体调用。可选共享与默认行为分开验 |
 | [`wildlife`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop/wildlife.inc) | 访客轮询附近生态，房主返回名册，捕获须能关联已提供的条目 | 有 WILD_POLL、WILD_ROSTER 相关数据，需验名册更新、旧编号、重复捕获与离区清理 |
 
 <a id="coop-events"></a>
@@ -261,7 +321,7 @@
 | 6 | [`SWITCH_HIT`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop/gate.inc#L296) | [事件桥](../../runtime/src/s2a_coop_w_bridge.c#L81) | [进度](../../runtime/src/s2a_coop_progev.c#L186) | 击打开关只切换一次 |
 | 7 | [`STORY`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop/story.inc#L182) | [事件桥](../../runtime/src/s2a_coop_w_bridge.c#L111) | [进度](../../runtime/src/s2a_coop_progev.c#L187) | 可共享剧情实际开始播放 |
 | 8 | [`OBJ`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop/objects.inc#L565) | — | [物体](../../runtime/src/s2a_coop_obj_events.c#L197) | 释放物体后恢复物理，消失后不重建旧对象 |
-| 9 | [`AREAFX`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop_net.h#L608) | [适配层](../../mods/botw_coop/adapter.c#L2646) | [直达](../../runtime/src/s2a_coop_net.c#L955) | 箭、投掷和爆炸按来源造伤，重包不重复扣血 |
+| 9 | [`AREAFX`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop_net.h#L608) | [适配层](../../mods/botw_coop/adapter.c#L2785) | [直达](../../runtime/src/s2a_coop_net.c#L889) | 箭、投掷和爆炸按来源造伤，重包不重复扣血 |
 | 10 | [`DROP`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop_net.h#L630) | [事件桥](../../runtime/src/s2a_coop_w_bridge.c#L263) | [物体](../../runtime/src/s2a_coop_obj_events.c#L198) | 物品在正确位置出现，属性保留 |
 | 11 | [`DROP_GONE`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop_net.h#L631) | [事件桥](../../runtime/src/s2a_coop_w_bridge.c#L280) | [物体](../../runtime/src/s2a_coop_obj_events.c#L199) | 被捡走的地面副本及时回收 |
 | 12 | [`BEAST_ROT`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop_net.h#L634) | — | [进度](../../runtime/src/s2a_coop_progev.c#L190) | 神兽机关角度与可行走状态一致 |
@@ -272,7 +332,7 @@
 | 19 | [`CRITTER`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop_net.h#L749) | — | [杂项](../../runtime/src/s2a_coop_misc_events.c#L205) | 捕捉后对应小生物消失 |
 | 20 | [`TRUNK`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop_net.h#L735) | — | [物体](../../runtime/src/s2a_coop_obj_events.c#L202) | 树干落地和再次砍伐结果一致 |
 | 21 | [`TREE_HIT`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop_net.h#L682) | [事件桥](../../runtime/src/s2a_coop_w_bridge.c#L227) | [物体](../../runtime/src/s2a_coop_obj_events.c#L203) | 树木生命与受击表现各触发一次 |
-| 22 | [`ARROW_FLY`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop_net.h#L719) | [适配层](../../mods/botw_coop/adapter.c#L2437) | [直达](../../runtime/src/s2a_coop_net.c#L1054) | 飞行、插入和消失可见，命中另验 9 |
+| 22 | [`ARROW_FLY`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop_net.h#L719) | [适配层](../../mods/botw_coop/adapter.c#L2576) | [直达](../../runtime/src/s2a_coop_net.c#L994) | 飞行、插入和消失可见，命中另验 9 |
 | 23 | [`CHEST_SHUT`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop_net.h#L758) | [事件桥](../../runtime/src/s2a_coop_w_bridge.c#L162) | [进度](../../runtime/src/s2a_coop_progev.c#L192) | 关箱后能按规则再次交互 |
 | 24 | [`WILD_POLL`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop_net.h#L766) | — | [杂项](../../runtime/src/s2a_coop_misc_events.c#L206) | 访客按自身附近范围请求生态 |
 | 25 | [`WILD_ROSTER`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop_net.h#L767) | — | [杂项](../../runtime/src/s2a_coop_misc_events.c#L207) | 只按当前名册生成和认领 |
@@ -283,27 +343,42 @@
 | 30 | [`LIGHTNING`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop_net.h#L1054) | — | [杂项](../../runtime/src/s2a_coop_misc_events.c#L209) | 雷击时刻和目标位置一致 |
 | 33 | [`BEAM`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop_net.h#L872) | — | [杂项](../../runtime/src/s2a_coop_misc_events.c#L210) | 瞄准、发射、命中与盾反各只执行一次 |
 | 34 | [`MAPMARK`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop_net.h#L1035) | — | [进度](../../runtime/src/s2a_coop_progev.c#L197) | 仅校验手放图钉和印章的增删消息。共享范围、落地和补发待接。[自动队友箭头](#coop-map)走玩家状态与名册 |
-| 35 | [`DISH`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop_net.h#L1206) | — | [直达](../../runtime/src/s2a_coop_net.c#L964) | 正确的收件人看到带完整属性的料理 |
-| 36 | [`DISH_RESULT`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop_net.h#L1207) | [适配层](../../mods/botw_coop/adapter.c#L5132) | [直达](../../runtime/src/s2a_coop_net.c#L973) | 收下或拒收后双方数量守恒 |
+| 35 | [`DISH`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop_net.h#L1206) | — | [直达](../../runtime/src/s2a_coop_net.c#L899) | 正确的收件人看到带完整属性的料理 |
+| 36 | [`DISH_RESULT`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop_net.h#L1207) | [适配层](../../mods/botw_coop/adapter.c#L5324) | [直达](../../runtime/src/s2a_coop_net.c#L908) | 收下或拒收后双方数量守恒 |
 | 37 | [`SHRINE_RIDE`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop_net.h#L1189) | — | [进度](../../runtime/src/s2a_coop_progev.c#L194) | 神庙乘梯先后顺序正确 |
 | 38 | [`SHRINE_DOOR`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop_net.h#L1190) | — | [进度](../../runtime/src/s2a_coop_progev.c#L195) | 入口开门后伙伴可实际通过 |
-| 39 | [`REVIVE`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop_net.h#L895) | [适配层](../../mods/botw_coop/adapter.c#L5191) | [杂项](../../runtime/src/s2a_coop_misc_events.c#L211) | 倒地、救援、超时和恢复各自一致 |
-| 40 | [`SHAREDINV`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop_net.h#L907) | [事件桥](../../runtime/src/s2a_coop_w_bridge.c#L291) | [直达](../../runtime/src/s2a_coop_net.c#L982) | 背包差量只落一次，关闭共享后不写 |
+| 39 | [`REVIVE`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop_net.h#L895) | [适配层](../../mods/botw_coop/adapter.c#L5382) | [杂项](../../runtime/src/s2a_coop_misc_events.c#L211) | 倒地、救援、超时和恢复各自一致 |
+| 40 | [`SHAREDINV`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop_net.h#L907) | [事件桥](../../runtime/src/s2a_coop_w_bridge.c#L291) | [直达](../../runtime/src/s2a_coop_net.c#L916) | 背包差量只落一次，关闭共享后不写 |
 | 41 | [`REST`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop_net.h#L1045) | — | [杂项](../../runtime/src/s2a_coop_misc_events.c#L212) | 全员同意才推进时间，取消保留原时钟 |
-| 42 | [`SHAREDINV_DISH`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop_net.h#L1218) | — | [直达](../../runtime/src/s2a_coop_net.c#L993) | 料理属性和数量随规则对齐 |
+| 42 | [`SHAREDINV_DISH`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop_net.h#L1218) | — | [直达](../../runtime/src/s2a_coop_net.c#L928) | 料理属性和数量随规则对齐 |
 | 43 | [`KOROK`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop_net.h#L1227) | — | [进度](../../runtime/src/s2a_coop_progev.c#L196) | 克洛格出现与种子奖励不重复 |
 | 44 | [`BULLET`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop_net.h#L1240) | — | [杂项](../../runtime/src/s2a_coop_misc_events.c#L213) | 近距慢动作同步，离开后恢复倍率 |
-| 45 | [`VITALS`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop_net.h#L1251) | [适配层](../../mods/botw_coop/adapter.c#L4909) | [直达](../../runtime/src/s2a_coop_net.c#L1003) | 各玩家心数与体力显示在正确席位 |
-| 46 | [`GONE`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop_net.h#L933) | [适配层](../../mods/botw_coop/adapter.c#L4105) | [直达](../../runtime/src/s2a_coop_net.c#L1019) | 正确的放置对象消失，不误删同名其他对象 |
-| 47 | [`ENEMY_WEAPON`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop_net.h#L942) | — | [直达](../../runtime/src/s2a_coop_net.c#L1029) | 敌人手里武器和槽位一致 |
+| 45 | [`VITALS`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop_net.h#L1251) | [适配层](../../mods/botw_coop/adapter.c#L5076) | [直达](../../runtime/src/s2a_coop_net.c#L938) | 各玩家心数与体力显示在正确席位 |
+| 46 | [`GONE`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop_net.h#L933) | [适配层](../../mods/botw_coop/adapter.c#L4265) | [直达](../../runtime/src/s2a_coop_net.c#L952) | 正确的放置对象消失，不误删同名其他对象 |
+| 47 | [`ENEMY_WEAPON`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop_net.h#L942) | — | [直达](../../runtime/src/s2a_coop_net.c#L964) | 敌人手里武器和槽位一致 |
 | 48 | [`HOSTSAVE`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop_net.h#L981) | — | [杂项](../../runtime/src/s2a_coop_misc_events.c#L214) | 每名玩家读回同一时刻自己的存档 |
 | 49 | [`DROPBOLT`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop_net.h#L992) | — | [杂项](../../runtime/src/s2a_coop_misc_events.c#L215) | 地面武器落雷警告与打击一致 |
 | 50 | [`PING`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop_net.h#L1014) | — | [进度](../../runtime/src/s2a_coop_progev.c#L198) | 指点的署名、位置、撤销和超时正确 |
 | 51 | [`STORYREQ`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop_net.h#L1005) | [事件桥](../../runtime/src/s2a_coop_w_bridge.c#L125) | [进度](../../runtime/src/s2a_coop_progev.c#L189) | 播放前对齐剧情起始矩阵与朝向 |
 | 52 | [`TREE_LIVE`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop_net.h#L693) | — | [物体](../../runtime/src/s2a_coop_obj_events.c#L206) | 晚加入仍能看到受损或已砍的树 |
 | 54 | [`FRUIT`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop_net.h#L704) | — | [物体](../../runtime/src/s2a_coop_obj_events.c#L207) | 果实离树和拾取只结算一次 |
-| 55 | [`ENEMY_WEAPON_REST`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop_net.h#L955) | — | [直达](../../runtime/src/s2a_coop_net.c#L1037) | 敌人武器落地、静止或被重新持有 |
+| 55 | [`ENEMY_WEAPON_REST`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop_net.h#L955) | — | [直达](../../runtime/src/s2a_coop_net.c#L973) | 敌人武器落地、静止或被重新持有 |
 | 56 | [`BEAST_WP`](https://github.com/Jaumjvrs/SavageWind-Coop/blob/7f05b79b961f969de8baf21cb751ddd09622430c/runtime/coop_net.h#L967) | — | [进度](../../runtime/src/s2a_coop_progev.c#L199) | 最终战弱点开闭和命中阶段一致 |
+
+<a id="coop-event-gaps"></a>
+
+### 10.1　从接收识别追到游戏结果
+
+按上表 51 行复核。[网络层](../../runtime/src/s2a_coop_net.c#L889)有 10 种专门分支，另外 41 种经过进度、物体、杂项三个校验器。发送端从 [`adapter.c`](../../mods/botw_coop/adapter.c) 追到 6 种直接调用（含数字 9）和 14 种[事件桥](../../runtime/src/s2a_coop_w_bridge.c)调用。再查[适配层消费](../../mods/botw_coop/adapter.c#L3449)和[事件应用](../../runtime/src/s2a_coop_events_apply.c#L45)。下表每个编号只出现一次，按能到达的代码位置分类。
+
+| 本机发送 | 接收后能追到哪里 | 数量 | 事件编号 |
+|---|---|---:|---|
+| 有 | 游戏对象、受击、剧情、背包或视觉效果有调用，范围与结果仍待验 | 16 | 3、4、5、6、7、9、10、11、18、21、22、23、27、40、46、51 |
+| 有 | 剧情应答只记日志，赠送结果固定拒收，倒地只有通告与状态，生命体力只有缓存 | 4 | 13、36、39、45 |
+| 未找到 | 有日志、缓存、状态模型或拒收回复，未见对应的完整游戏结果 | 17 | 8、17、19、20、26、30、33、35、37、38、42、43、47、49、50、54、55 |
+| 未找到 | 校验入队后，在适配层与事件应用函数未见该类型的处理分支 | 14 | 1、2、12、15、24、25、28、29、34、41、44、48、52、56 |
+
+**如何复核缺口**　例如 `MAPMARK 34` 能通过进度事件校验，但不会在游戏里放置标记。`PING 50` 到达 [`g_pings`](../../mods/botw_coop/adapter.c#L3555) 后能过期和打印距离，缺主动发送与绘制。`DISH 35` 有 [`dish_tick`](../../mods/botw_coop/adapter.c#L5298) 回 36，`accepted` 固定为 0。[进度键读取](../../mods/botw_coop/adapter.c#L3437)只统计数量，不能证明旗标已写回。传输确认、游戏执行、玩家看到结果须逐项记录。31 种未找到本机发送调用的事件见[待办分组](22-SavageWind-Coop未实现与遗漏待办.md#coop-event-plan)。
 
 <a id="coop-check"></a>
 
@@ -313,6 +388,7 @@
 
 | 批次 | 先解决的依赖 | 正向场景 | 对照场景与失败信号 |
 |---|---|---|---|
+| M4　队友传送 | 大地图光标、带玩家号的请求、游戏线程落位 | 指定远处队友与菜单最近队友分别成功，落地后能移动 | 移开光标、按住 A、切区、换人和加载超时，原生操作保留，旧请求不生效 |
 | 1　敌人的一生 | 稳定编号、活动判定、唯一主控与回收 | 同一营地轮流攻击，半途加入，夜间蝙蝠与骷髅，死亡后拍摄 3 秒以上 | 一端暂不加载、丢包、离线再回。不能出现双 AI、早死、副本复活、重复装备和残影 |
 | 2　主控与战利品 | 交接、击杀归属、掉落物和背包关联 | 玩家换位拉仇恨，击飞后落地，先后拾取 | 默认各得与双人单一世界分测。满包、丢弃和同时拾取不得复制或吞物 |
 | 3　多人表示 | 所有状态按玩家号与会话隔离，补来源转发 | 三人分别换装、上马、拉弓、指点，访客之间互见 | 一人离开后复用其编号。不能继承旧模型、旧颜色、箭或赠送请求 |

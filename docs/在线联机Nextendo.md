@@ -1,6 +1,6 @@
 # 在线联机（Nextendo）
 
-把 Switch 游戏的**在线对战**接到 [Nextendo Network](https://nextendo.network)（社区运营的任天堂在线服务替代实现）。和本地无线的「公网 LDN 中继」（`docs/公网LDN中继.md`）是两条独立的线：本地无线是同一个房间里的几台机器，在线联机是游戏自己的 NEX / NPLN 登录、匹配、好友与排行榜。
+把 Switch 游戏的**在线对战**接到 [Nextendo Network](https://nextendo.network)（社区运营的任天堂在线服务替代实现）。和本地无线的「公网 LDN 中继」（`docs/公网LDN中继.md`，`feat/ldn-mitm-relay` 分支）是两条独立的线：本地无线是同一个房间里的几台机器，在线联机是游戏自己的 NEX / NPLN 登录、匹配、好友与排行榜。
 
 集成依据是 Nextendo 的开发者文档（`https://wiki.nextendo.network/developers` 与 `/integration`）。所有协议细节、域名、证书指纹都按那份文档实现；**没有把 Nextendo 的源码拷进仓库**（PolyForm Shield 1.0.0，见 `compat/nextendo/README.md`）。
 
@@ -46,6 +46,8 @@
 账号信息：`S2A_NextendoAccountJson()`（`pid` / `username` / `friendCode` / `onlineBlocked`）；退出：`S2A_NextendoSignOut()`。
 
 > 启动器 UI：安卓已有「在线联机（Nextendo）…」页（登录 / 退出 / 账号展示）；Mac / iOS / 鸿蒙待接。
+
+> **实现限制：旧版 Mac 回退启动器已有设置面板，默认发版前端未接；共用 HLE 联网、DNS 路由和配置写回存在阻断。** 当前版本与多端验证状态见 [Nextendo 在线联机实现审核与多端验收报告](Nextendo在线联机审核报告.md)，不能据此文中的设计目标或接口存在认定为端到端验收通过。
 
 ## 已经实现的行为（对着 wiki 手写）
 
