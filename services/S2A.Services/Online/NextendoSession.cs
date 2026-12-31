@@ -54,6 +54,7 @@ namespace S2A.Services.Online
         private static NextendoSignInState _state = NextendoSignInState.SignedOut;
         private static string _lastError = "";
         private static string _signInUrl = "";
+        private static CancellationTokenSource _pendingCallback;
         private static Timer _heartbeat;
         private static int _heartbeatBusy;
         private static DateTime _nextSessionCheck = DateTime.UtcNow;
@@ -122,6 +123,49 @@ namespace S2A.Services.Online
             }
         }
 
+        // 移动端的游戏库早于 Host.Boot，查看设置只读本地快照，不启动心跳。
+        internal static NextendoSignInState SettingsState
+        {
+            get
+            {
+                lock (_lock)
+                {
+                    if (_state is NextendoSignInState.SigningIn or NextendoSignInState.Error) return _state;
+                    if (!NextendoStore.Current.Enabled) return NextendoSignInState.Disabled;
+                    return IsLinked ? NextendoSignInState.SignedIn : NextendoSignInState.SignedOut;
+                }
+            }
+        }
+
+        internal static bool SetEnabled(bool enabled)
+        {
+            try
+            {
+                lock (_lock)
+                {
+                    if (_state == NextendoSignInState.SigningIn) return false;
+                    NextendoStore.Update(NextendoStore.Current, latest => latest.Enabled = enabled);
+                    _state = !enabled ? NextendoSignInState.Disabled :
+                        IsLinked ? NextendoSignInState.SignedIn : NextendoSignInState.SignedOut;
+                    _lastError = "";
+                }
+                if (!enabled) StopHeartbeat();
+                NextendoEvents.RaiseChanged();
+                return true;
+            }
+            catch (Exception)
+            {
+                SetError("无法保存 Nextendo 设置，请检查可用空间后重试。");
+                return false;
+            }
+        }
+
+        // 浏览器关闭只取消尚未收到授权的等待，已在换令牌时由服务端回复决定最终结果。
+        internal static void CancelSignIn()
+        {
+            lock (_lock) _pendingCallback?.Cancel();
+        }
+
         // 启动登录：后台跑完整流程，界面轮询 State / LastError。返回是否真的开始（没配 client id / 已在登录 / 已登录都返回 false）。
         //   openBrowser = false 时只起本地回调监听并给出 SignInUrl，由平台启动器（自定义标签页 / 浏览器控件）打开。
         public static bool StartSignIn(bool openBrowser = true)
@@ -153,16 +197,18 @@ namespace S2A.Services.Online
                 }
 
                 _signInUrl = "";
+                _pendingCallback = new CancellationTokenSource();
                 _state = NextendoSignInState.SigningIn;
                 _lastError = "";
             }
 
-            _ = Task.Run(() => SignInAsync(config, openBrowser));
+            var pending = _pendingCallback;
+            _ = Task.Run(() => SignInAsync(config, openBrowser, pending));
 
             return true;
         }
 
-        private static async Task SignInAsync(NextendoConfig original, bool openBrowser)
+        private static async Task SignInAsync(NextendoConfig original, bool openBrowser, CancellationTokenSource pending)
         {
             TcpListener listener = null;
 
@@ -201,7 +247,13 @@ namespace S2A.Services.Online
                     return;
                 }
 
-                (string code, string error) = await ReceiveCallbackAsync(listener, state, TimeSpan.FromMinutes(10)).ConfigureAwait(false);
+                (string code, string error) = await ReceiveCallbackAsync(listener, state, pending.Token).ConfigureAwait(false);
+                lock (_lock)
+                {
+                    if (_pendingCallback != pending) return;
+                    _signInUrl = "";
+                    _pendingCallback = null;
+                }
 
                 if (code == null)
                 {
@@ -230,21 +282,38 @@ namespace S2A.Services.Online
                 StartHeartbeat();
                 NextendoEvents.RaiseChanged();
             }
+            catch (OperationCanceledException) when (pending.IsCancellationRequested)
+            {
+                lock (_lock)
+                {
+                    _state = NextendoSignInState.SignedOut;
+                    _lastError = "";
+                }
+            }
             catch (Exception exception)
             {
                 SetError($"登录失败：{exception.GetType().Name}");
             }
             finally
             {
-                lock (_lock) _signInUrl = "";
+                lock (_lock)
+                {
+                    if (_pendingCallback == pending)
+                    {
+                        _pendingCallback = null;
+                        _signInUrl = "";
+                    }
+                }
+                pending.Dispose();
                 try { listener?.Stop(); } catch (Exception) { }
             }
         }
 
         // 一次性 code：本地只接受 loopback 回调，state 必须与发起时一致。
-        private static async Task<(string Code, string Error)> ReceiveCallbackAsync(TcpListener listener, string expectedState, TimeSpan timeout)
+        private static async Task<(string Code, string Error)> ReceiveCallbackAsync(TcpListener listener, string expectedState, CancellationToken cancelled)
         {
-            using CancellationTokenSource cts = new(timeout);
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancelled);
+            cts.CancelAfter(TimeSpan.FromMinutes(10));
 
             TcpClient client;
 
@@ -252,7 +321,7 @@ namespace S2A.Services.Online
             {
                 client = await listener.AcceptTcpClientAsync(cts.Token).ConfigureAwait(false);
             }
-            catch (OperationCanceledException)
+            catch (OperationCanceledException) when (!cancelled.IsCancellationRequested)
             {
                 return (null, "登录超时（浏览器里没有完成授权）");
             }
@@ -290,7 +359,7 @@ namespace S2A.Services.Online
                     switch (key)
                     {
                         case "code": code = value; break;
-                        case "error": error = value; break;
+                        case "error": error = "未获授权"; break;
                         case "state": stateOk = value == expectedState; break;
                     }
                 }
@@ -304,7 +373,7 @@ namespace S2A.Services.Online
             byte[] body = Encoding.UTF8.GetBytes(
                 code != null && error == null
                     ? "<!doctype html><meta charset=utf-8><title>Nextendo</title><p>已收到授权，请回到 Raynex 查看登录结果。"
-                    : "<!doctype html><meta charset=utf-8><title>Nextendo</title><p>登录没有完成，请回到 S2Arm 重试。");
+                    : "<!doctype html><meta charset=utf-8><title>Nextendo</title><p>登录没有完成，请回到 Raynex 重试。");
 
             byte[] head = Encoding.ASCII.GetBytes(
                 "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\n" +
@@ -522,6 +591,16 @@ namespace S2A.Services.Online
 
         // 先按发起请求时的账号清除本机会话，撤销使用锁内读到的最新刷新令牌。
         public static Task SignOutAsync() => SignOutAsync(NextendoStore.Current);
+
+        internal static void BeginSignOut()
+        {
+            var config = NextendoStore.Current;
+            _ = Task.Run(async () =>
+            {
+                try { await SignOutAsync(config).ConfigureAwait(false); }
+                catch (Exception) { SetError("无法保存退出状态，请检查可用空间后重试。"); }
+            });
+        }
 
         private static async Task SignOutAsync(NextendoConfig config)
         {

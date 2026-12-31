@@ -41,38 +41,25 @@ struct NextendoPanel: View {
     }
 
     private func apply(_ result: [String: Any]) {
-        status = result
-        if result["ok"] as? Bool == false {
+        if result["ok"] as? Bool != true {
             store.error = result["error"] as? String ?? L("登录失败，请重试。")
-        }
+        } else { status = result }
     }
 
-    private func refresh() {
-        store.worker("nextendoStatus", visible: false) { result in
-            DispatchQueue.main.async { status = result }
-        }
-    }
-
-    private func setEnabled(_ on: Bool) {
-        var optimistic = status
-        optimistic["enabled"] = on
-        status = optimistic
-        store.worker("nextendoSetEnabled", extra: ["enabled": on], visible: false) { result in
-            DispatchQueue.main.async { apply(result) }
-        }
-    }
-
-    private func signIn() {
+    private func request(_ operation: String, extra: [String: Any] = [:]) {
+        guard !busy else { return }
         busy = true
-        store.worker("nextendoSignIn") { result in
-            DispatchQueue.main.async { busy = false; apply(result) }
+        store.worker(operation, extra: extra, visible: operation == "nextendoSignIn") { result in
+            DispatchQueue.main.async {
+                busy = false
+                apply(result)
+                if operation != "nextendoStatus", result["ok"] as? Bool != true { refresh() }
+            }
         }
     }
 
-    private func signOut() {
-        busy = true
-        store.worker("nextendoSignOut", visible: false) { result in
-            DispatchQueue.main.async { busy = false; apply(result) }
-        }
-    }
+    private func refresh() { request("nextendoStatus") }
+    private func setEnabled(_ on: Bool) { request("nextendoSetEnabled", extra: ["enabled": on]) }
+    private func signIn() { request("nextendoSignIn") }
+    private func signOut() { request("nextendoSignOut", extra: ["generation": status["generation"] ?? 0]) }
 }

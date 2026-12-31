@@ -11,6 +11,7 @@ import tempfile
 import threading
 import time
 import unittest
+from unittest import mock
 import urllib.parse
 import urllib.request
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -95,7 +96,11 @@ class NextendoTest(unittest.TestCase):
             seen["params"] = params
             redirect = params["redirect_uri"][0]
             suffix = "?code=%s&state=%s" % (query.get("code", CODE), query.get("state", params["state"][0]))
-            threading.Thread(target=lambda: urllib.request.urlopen(redirect + suffix, timeout=5), daemon=True).start()
+            def callback():
+                with urllib.request.urlopen(redirect + suffix, timeout=5) as reply:
+                    seen["page"] = reply.read().decode("utf-8")
+            seen["thread"] = threading.Thread(target=callback, daemon=True)
+            seen["thread"].start()
             return True
 
         nextendo.webbrowser.open = open_
@@ -149,6 +154,73 @@ class NextendoTest(unittest.TestCase):
         self.assertFalse(result["ok"])
         self.assertIn("令牌", result["error"])
         self.assertFalse((self.t / "nextendo.json").exists())
+
+    def test_browser_acknowledges_callback_only(self):
+        seen = self.browser({})
+        self.assertTrue(nextendo.sign_in(self.c)["ok"])
+        seen["thread"].join(3)
+        self.assertIn("已收到授权", seen["page"])
+        self.assertNotIn("Signed in.", seen["page"])
+
+    def test_account_replaced_while_browser_was_open(self):
+        self.browser({})
+        open_browser = nextendo.webbrowser.open
+        def replace(url):
+            nextendo.write(self.c, dict(nextendo.DEFAULTS, pid=77, generation=2, nexToken="replacement"))
+            return open_browser(url)
+        nextendo.webbrowser.open = replace
+        self.assertFalse(nextendo.sign_in(self.c)["ok"])
+        self.assertEqual(self.config()["pid"], 77)
+
+    def test_disable_during_login_survives(self):
+        nextendo.write(self.c, dict(nextendo.DEFAULTS, enabled=True))
+        self.browser({})
+        open_browser = nextendo.webbrowser.open
+        def disable(url):
+            nextendo.write(self.c, dict(nextendo.DEFAULTS, enabled=False, custom="kept"))
+            return open_browser(url)
+        nextendo.webbrowser.open = disable
+        result = nextendo.sign_in(self.c)
+        self.assertTrue(result["ok"] and result["linked"])
+        self.assertFalse(result["enabled"])
+        self.assertEqual(self.config()["custom"], "kept")
+
+    def test_invalid_settings_are_never_replaced_by_defaults(self):
+        file = nextendo.path(self.c)
+        self.c.r = {"enabled": True}
+        for damaged in ("{", "[]", '{"generation":"invalid"}'):
+            file.write_text(damaged, encoding="utf-8")
+            for action in (nextendo.status, nextendo.set_enabled, nextendo.sign_out):
+                with self.subTest(damaged=damaged, action=action.__name__):
+                    self.assertFalse(action(self.c)["ok"])
+                    self.assertEqual(file.read_text(encoding="utf-8"), damaged)
+
+    def test_failed_replace_leaves_account_and_no_pending_file(self):
+        nextendo.write(self.c, dict(nextendo.DEFAULTS, generation=4, pid=42, nexToken="synthetic"))
+        self.c.r = {"generation": 4}
+        with mock.patch.object(nextendo.os, "replace", side_effect=OSError("disk full")):
+            self.assertFalse(nextendo.sign_out(self.c)["ok"])
+        self.assertEqual(self.config()["pid"], 42)
+        self.assertEqual(list(self.t.glob("*.tmp")), [])
+        self.assertEqual(Api.seen, [])
+
+    def test_stale_sign_out_does_not_revoke_new_account(self):
+        nextendo.write(self.c, dict(nextendo.DEFAULTS, generation=5, pid=77, nexToken="replacement", refreshToken=REFRESH))
+        self.c.r = {"generation": 4}
+        self.assertFalse(nextendo.sign_out(self.c)["ok"])
+        self.assertEqual(self.config()["pid"], 77)
+        self.assertEqual(Api.seen, [])
+
+    def test_api_errors_do_not_echo_response_body(self):
+        def rejected(handler):
+            handler._json(400, {"detail": "synthetic-response-marker"})
+
+        self.browser({})
+        with mock.patch.object(Api, "do_POST", rejected):
+            result = nextendo.sign_in(self.c)
+        self.assertFalse(result["ok"])
+        self.assertIn("400", result["error"])
+        self.assertNotIn("synthetic-response-marker", result["error"])
 
     def test_status_and_enable(self):
         self.assertEqual(nextendo.status(self.c), {"ok": True, "enabled": False, "linked": False, "username": "", "friendCode": ""})

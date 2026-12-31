@@ -142,6 +142,7 @@ struct EnvironmentView: View {
             }
         }
         // 存放位置（社区贡献者补丁 #10）：游戏库、iPhone 包、磁盘空间集中在这一处；单款游戏放在哪看出包页的「存放位置」
+        NextendoSettingsCard(client: model.provider.client)
         CardGroup(s("settings.locations")) {
             let library = model.provider.client.environment.library
             CardRow(s("settings.locations.library"), detail: loc.t("s2arm.env.library.detail"), detail2: library, stacked: true) {
@@ -477,5 +478,65 @@ enum LibraryPanel {
         panel.allowsMultipleSelection = false
         guard LauncherWindowPresenter.current.runPanel(panel) == .OK else { return nil }
         return panel.url
+    }
+}
+
+private struct NextendoSettingsCard: View {
+    let client: JobClient
+    @EnvironmentObject private var loc: Localizer
+    @State private var status: [String: Any] = [:]
+    @State private var pending: String?
+    @State private var failure: String?
+
+    private var linked: Bool { status["linked"] as? Bool == true }
+    private var account: String {
+        guard linked else { return loc.t("nextendo.out") }
+        let parts = ["username", "friendCode"].compactMap { status[$0] as? String }.filter { !$0.isEmpty }
+        return parts.isEmpty ? loc.t("nextendo.in") : parts.joined(separator: " · ")
+    }
+
+    var body: some View {
+        CardGroup("Nextendo") {
+            CardRow(loc.t("nextendo.enable"), detail: loc.t("nextendo.note")) {
+                Toggle(loc.t("nextendo.enable"), isOn: Binding(
+                    get: { status["enabled"] as? Bool == true },
+                    set: { request("nextendoSetEnabled", ["enabled": $0]) }
+                )).labelsHidden().toggleStyle(.switch).controllerID("nextendo.toggle")
+            }
+            CardDivider()
+            CardRow(account, detail: failure ?? (pending == "nextendoSignIn" ? loc.t("nextendo.wait") : "")) {
+                if pending != nil { ProgressView().controlSize(.small) }
+                Button(loc.t(linked ? "nextendo.logout" : "nextendo.login")) {
+                    if linked { request("nextendoSignOut", ["generation": status["generation"] ?? 0]) }
+                    else { request("nextendoSignIn") }
+                }
+                .controllerButtonStyle(LauncherSecondaryButtonStyle())
+                .controllerID("nextendo.account")
+            }
+        }
+        .disabled(pending != nil)
+        .onAppear { request("nextendoStatus") }
+    }
+
+    private func request(_ operation: String, _ extra: [String: Any] = [:]) {
+        guard pending == nil else { return }
+        pending = operation
+        failure = nil
+        Task { @MainActor in
+            defer { pending = nil }
+            do {
+                let result = try await client.perform(operation, extra: extra).result
+                if result["ok"] as? Bool == true {
+                    status = result
+                    return
+                }
+                failure = loc.backend(result["error"] as? String ?? loc.t("nextendo.error"))
+            } catch {
+                failure = loc.backend(error.localizedDescription)
+            }
+            if operation != "nextendoStatus",
+               let refreshed = try? await client.perform("nextendoStatus").result,
+               refreshed["ok"] as? Bool == true { status = refreshed }
+        }
     }
 }

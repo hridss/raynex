@@ -2,6 +2,29 @@ import XCTest
 @testable import RaynexLauncher
 
 @MainActor final class WorkerIntegrationTests: XCTestCase {
+    func testNextendoFailureCompletesOnce() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let engine = root.appendingPathComponent("Engine")
+        let jobs = engine.appendingPathComponent("pack/jobs")
+        try FileManager.default.createDirectory(at: jobs, withIntermediateDirectories: true)
+        try "raise SystemExit(2)".write(to: jobs.appendingPathComponent("main.py"), atomically: true, encoding: .utf8)
+        let store = Store(privateRoot: root.appendingPathComponent("private"), resources: root.appendingPathComponent("resources"))
+        store.preferences.engineDir = engine.path
+        for python in ["/nonexistent-python", "/usr/bin/python3"] {
+            store.preferences.pythonPath = python
+            let done = expectation(description: "Nextendo worker failure")
+            done.assertForOverFulfill = true
+            store.worker("nextendoStatus", visible: false) { result in
+                XCTAssertEqual(result["ok"] as? Bool, false)
+                XCTAssertFalse((result["error"] as? String ?? "").isEmpty)
+                done.fulfill()
+            }
+            await fulfillment(of: [done], timeout: 10)
+        }
+        store.terminate()
+    }
+
     func testRealWorkerDrainsFastResultsAndCanReadItsLibrary() async throws {
         let root=FileManager.default.temporaryDirectory.appendingPathComponent("s2arm-worker-"+UUID().uuidString)
         defer {try? FileManager.default.removeItem(at:root)}

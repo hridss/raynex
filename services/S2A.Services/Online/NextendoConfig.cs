@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.IO;
 using System.Threading;
 using System.Text.Json;
@@ -126,7 +127,19 @@ namespace S2A.Services.Online
                 Directory.CreateDirectory(ConfigDirectory);
                 using var mutex = AcquireWriter();
                 // 只用盘上的值合并。环境变量只在读取后生效，不写回用户的开关和端点。
-                var latest = File.Exists(FilePath) ? Parse(File.ReadAllText(FilePath)) : new NextendoConfig();
+                NextendoConfig latest;
+                try
+                {
+                    latest = Parse(File.ReadAllText(FilePath));
+                }
+                catch (FileNotFoundException)
+                {
+                    latest = new NextendoConfig();
+                }
+                catch (JsonException error)
+                {
+                    throw new IOException("Invalid Nextendo settings", error);
+                }
                 if (!SameAccount(latest, expected))
                 {
                     if (_config != null && SameAccount(_config, expected)) _config = new NextendoConfig();
@@ -153,7 +166,7 @@ namespace S2A.Services.Online
             }
             catch (Exception)
             {
-                // 配置损坏时按未启用处理，不把异常带到游戏线程；下次保存会重写。
+                // 游戏读取失败时按未启用处理。写入时必须在锁内重新读取，不能用这个缺省值覆盖原件。
                 config = null;
             }
 
@@ -206,6 +219,10 @@ namespace S2A.Services.Online
             using JsonDocument document = JsonDocument.Parse(json, new JsonDocumentOptions { MaxDepth = 8 });
 
             JsonElement root = document.RootElement;
+            if (root.ValueKind != JsonValueKind.Object)
+            {
+                throw new JsonException();
+            }
 
             return new NextendoConfig
             {
@@ -224,18 +241,13 @@ namespace S2A.Services.Online
                 FriendCode = Str(root, "friendCode"),
                 BaasUserId = Str(root, "baasUserId"),
                 OnlineBlocked = Bool(root, "onlineBlocked"),
-                Generation = (long)UInt64(root, "generation"),
+                Generation = (long)UInt64(root, "generation", long.MaxValue),
             };
         }
 
         // 手读 JSON：大小写都认（老配置文件 / 人工编辑）。
         private static JsonElement? Find(JsonElement root, string name)
         {
-            if (root.ValueKind != JsonValueKind.Object)
-            {
-                return null;
-            }
-
             if (root.TryGetProperty(name, out JsonElement value))
             {
                 return value;
@@ -260,21 +272,18 @@ namespace S2A.Services.Online
             return value is { ValueKind: JsonValueKind.True };
         }
 
-        private static ulong UInt64(JsonElement root, string name)
+        private static ulong UInt64(JsonElement root, string name, ulong maximum = ulong.MaxValue)
         {
-            JsonElement? value = Find(root, name);
-
-            if (value is { ValueKind: JsonValueKind.Number } && value.Value.TryGetUInt64(out ulong number))
+            // 旧配置可缺字段或用十进制字符串。无效值若也折成 0，会误通过 SameAccount。
+            if (Find(root, name) is not { } value) return 0;
+            ulong number;
+            bool parsed = value.ValueKind switch
             {
-                return number;
-            }
-
-            if (value is { ValueKind: JsonValueKind.String } && ulong.TryParse(value.Value.GetString(), out number))
-            {
-                return number;
-            }
-
-            return 0;
+                JsonValueKind.Number => value.TryGetUInt64(out number),
+                JsonValueKind.String => ulong.TryParse(value.GetString(), NumberStyles.None, CultureInfo.InvariantCulture, out number),
+                _ => throw new JsonException(),
+            };
+            return parsed && number <= maximum ? number : throw new JsonException();
         }
 
         private static void SaveToDisk(NextendoConfig config)

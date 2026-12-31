@@ -31,6 +31,7 @@ interface KeyboardRequest {
 }
 
 interface LaunchRequest { requestId: string; key: string; }
+interface NextendoAccount { username: string; friendCode: string; }
 interface LaunchResult { requestId: string; key: string; status: string; message: string; }
 
 interface PendingImport { key: string; directory: string; }
@@ -97,6 +98,13 @@ struct Index {
   @State ready: boolean = false;
   @State resolutionScale: string = '1';
   @State scalingFilter: string = 'Bilinear';
+  @State nextendoVisible: boolean = false;
+  @State nextendoState: number = 0;
+  @State nextendoLabel: string = '';
+  @State nextendoLinked: boolean = false;
+  @State nextendoError: string = '';
+  @State signingOut: boolean = false;
+  private browserOpened: boolean = false;
   @State displaySettingsVisible: boolean = false;
   @State widenMode: string = 'experimental';
   @State leftX: number = 0;
@@ -167,6 +175,7 @@ struct Index {
     this.initializeStore();
     this.pollController();
     this.poller = setInterval(() => {
+      if (this.nextendoVisible && (this.nextendoState === 2 || this.signingOut)) this.nextendo('status');
       this.pollLaunchRequests();
       if ((this.statusTick++ % 4) === 0 && AppStorage.get<boolean>('s2armForeground')) this.pollController();
       if (!this.playing) return;
@@ -685,6 +694,66 @@ struct Index {
       Blank()
     }.width('100%').margin({ bottom: 4 })
   }
+  private nextendo(action: string): void {
+    const result = engine.nextendo(this.files, action);
+    this.nextendoState = result.state;
+    this.nextendoError = result.error;
+    this.nextendoLinked = result.account.length > 0;
+    this.signingOut = (this.signingOut || action === 'logout') && result.state === 3 && !result.error;
+    this.nextendoLabel = str(this.nextendoLinked ? $r('app.string.nextendo_in') : $r('app.string.nextendo_out'));
+    if (this.nextendoLinked) {
+      try {
+        const identity = JSON.parse(result.account) as NextendoAccount;
+        this.nextendoLabel = ((identity.username || '') + ' ' + (identity.friendCode || '')).trim() || this.nextendoLabel;
+      } catch (_) {
+        this.nextendoError = str($r('app.string.nextendo_read_error'));
+      }
+    }
+    if (result.state !== 2) this.browserOpened = false;
+    if (result.state === 2 && result.url.length > 0 && !this.browserOpened) {
+      this.browserOpened = true;
+      const context = getContext(this) as common.UIAbilityContext;
+      context.startAbility({
+        action: 'ohos.want.action.viewData', entities: ['entity.system.browsable'], uri: result.url
+      }).catch(() => {
+        this.nextendo('cancel');
+        this.toast($r('app.string.nextendo_browser_error'));
+      });
+    }
+  }
+
+  private closeNextendo(): void {
+    if (this.nextendoState === 2) this.nextendo('cancel');
+    this.nextendoVisible = false;
+  }
+
+  @Builder nextendoSheet() {
+    Column({ space: 18 }) {
+      this.sheet($r('app.string.nextendo_title'))
+      if (this.nextendoError.length > 0) Text(this.nextendoError).fontSize(14).fontColor('#FFB4A8')
+      if (this.nextendoState === 2) {
+        Text($r('app.string.nextendo_wait')).fontColor(INK)
+        this.option($r('app.string.cancel'), false, () => { this.nextendo('cancel'); })
+      } else if (this.signingOut) {
+        LoadingProgress().width(32).height(32)
+      } else if (this.nextendoState >= 0) {
+        Row({ space: 8 }) {
+          this.settingRow($r('app.string.nextendo_enable'), str($r('app.string.nextendo_note')))
+          this.option(this.nextendoState === 0 ? $r('app.string.nextendo_on') : $r('app.string.nextendo_off'),
+            false, () => { this.nextendo(this.nextendoState === 0 ? 'enable' : 'disable'); })
+        }.width('100%')
+        if (this.nextendoState !== 0) {
+          Row({ space: 8 }) {
+            this.settingRow(this.nextendoLabel, '')
+            this.option(this.nextendoLinked ? $r('app.string.nextendo_logout') : $r('app.string.nextendo_login'),
+              true, () => { this.nextendo(this.nextendoLinked ? 'logout' : 'login'); })
+          }.width('100%')
+        }
+      }
+      this.option($r('app.string.done'), false, () => { this.closeNextendo(); })
+    }.width('100%').padding(24)
+  }
+
   @Builder displaySettingsDialog() {
     Scroll() {
       Column({ space: 16 }) {
@@ -749,6 +818,7 @@ struct Index {
       }, onStart: (): void => { this.start(); }, onImport: () => this.importGuide = true,
       onSettings: () => this.playerSettingsVisible = true,
       onDisplay: () => this.displaySettingsVisible = true,
+      onNextendo: () => { this.nextendoVisible = true; this.nextendo('status'); },
       onControls: () => this.editPreview = true,
       onFavorite: () => this.toggleFavorite() })
   }
@@ -920,6 +990,11 @@ struct Index {
 
       if (this.exitConfirm) Stack() { this.exitDialog() }.width('100%').height('100%').backgroundColor('#AA000000')
       if (this.keyboardVisible) this.keyboardDialog()
+      Column().width(0).height(0).bindSheet($$this.nextendoVisible, this.nextendoSheet, {
+        height: SheetSize.MEDIUM, dragBar: true, backgroundColor: IMMERSIVE ? Color.Transparent : PANEL,
+        systemMaterial: Glass.sheet,
+        onDisappear: () => { this.closeNextendo(); }
+      })
       Column().width(0).height(0).bindSheet($$this.displaySettingsVisible, this.displaySettingsDialog, {
         height: SheetSize.MEDIUM, dragBar: true, backgroundColor: IMMERSIVE ? Color.Transparent : PANEL,
         systemMaterial: Glass.sheet,

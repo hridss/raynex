@@ -177,6 +177,56 @@ static std::string apply_display_settings() {
     return {};
 }
 
+// 登录和游戏必须在首次访问 NativeAOT 服务前选定同一个应用私有路径。
+static bool nextendo_path(const std::string &files) {
+    return !files.empty() && files.front() == '/' &&
+        setenv("NEXTENDO_CONFIG", (files + "/nextendo.json").c_str(), 0) == 0;
+}
+
+static napi_value nextendo(napi_env env, napi_callback_info info) {
+    size_t count = 2;
+    napi_value args[2], out, code;
+    napi_create_object(env, &out);
+    auto result = [&](int state, const char *account, const char *url, const char *error) {
+        napi_create_int32(env, state, &code);
+        napi_set_named_property(env, out, "state", code);
+        napi_set_named_property(env, out, "account", str(env, account ? account : ""));
+        napi_set_named_property(env, out, "url", str(env, url ? url : ""));
+        napi_set_named_property(env, out, "error", str(env, error ? error : ""));
+        return out;
+    };
+    if (napi_get_cb_info(env, info, &count, args, nullptr, nullptr) != napi_ok || count != 2 ||
+        !nextendo_path(argstr(env, args[0])))
+        return result(-1, nullptr, nullptr, "无法打开账号目录，请重启应用后重试。");
+
+    // g.owner 用来标记画面配置已冻结。查看账号只取服务入口，不初始化显示和游戏会话。
+    static void *library = nullptr;
+    if (!library) library = dlopen("libS2AEngine.so", RTLD_NOW | RTLD_LOCAL);
+    if (!library) return result(-1, nullptr, nullptr, "无法加载联机服务，请安装完整版后重试。");
+    using Command = int (*)();
+    using Text = const char *(*)();
+    auto query = reinterpret_cast<Command>(dlsym(library, "S2A_NextendoStatus"));
+    auto enable = reinterpret_cast<int (*)(int)>(dlsym(library, "S2A_NextendoSetEnabled"));
+    auto login = reinterpret_cast<Command>(dlsym(library, "S2A_NextendoSignInStartHeadless"));
+    auto cancel = reinterpret_cast<void (*)()>(dlsym(library, "S2A_NextendoCancelSignIn"));
+    auto logout = reinterpret_cast<Command>(dlsym(library, "S2A_NextendoSignOut"));
+    auto getAccount = reinterpret_cast<Text>(dlsym(library, "S2A_NextendoAccountJson"));
+    auto getUrl = reinterpret_cast<Text>(dlsym(library, "S2A_NextendoSignInUrl"));
+    auto getError = reinterpret_cast<Text>(dlsym(library, "S2A_NextendoLastError"));
+    if (!query || !enable || !login || !logout || !cancel || !getAccount || !getUrl || !getError)
+        return result(-1, nullptr, nullptr, "联机组件版本不一致，请更新应用。");
+    std::string action = argstr(env, args[1], 16);
+    bool ok = true;
+    if (action == "enable" || action == "disable") ok = enable(action == "enable") == 1;
+    else if (action == "login") ok = login() == 1;
+    else if (action == "logout") ok = logout() == 0;
+    else if (action == "cancel") cancel();
+    else if (action != "status") ok = false;
+    int state = query();
+    return result(state, getAccount(), state == 2 ? getUrl() : nullptr,
+        state == 4 ? getError() : ok ? "" : "未能更新账号，请重新打开设置。");
+}
+
 static napi_value configure(napi_env env,napi_callback_info info) {
     size_t n=5; napi_value a[5]; napi_get_cb_info(env,info,&n,a,nullptr,nullptr);
     if(n!=5) return str(env,"缺少系统语言或窗口信息");
@@ -184,6 +234,7 @@ static napi_value configure(napi_env env,napi_callback_info info) {
     if(!g_log_ready) {
         std::string files=argstr(env,a[4]);
         if(files.empty() || files.front()!='/') return str(env,"无效日志目录");
+        if (!nextendo_path(files)) fprintf(stderr, "[Nextendo] 无法设置账号目录，错误码 %d\n", errno);
         auto diagnostics = load_diagnostics(files);
         if (!diagnostics.empty()) return str(env,diagnostics);
         std::string path=files+"/runtime-"+std::to_string(time(nullptr))+"-"+std::to_string(getpid())+".log";
@@ -372,6 +423,7 @@ static napi_value init(napi_env env,napi_value exports) {
         {"input",nullptr,input,nullptr,nullptr,nullptr,napi_default,nullptr},
         {"foreground",nullptr,foreground,nullptr,nullptr,nullptr,napi_default,nullptr},
         {"stop",nullptr,stop,nullptr,nullptr,nullptr,napi_default,nullptr},
+        {"nextendo",nullptr,nextendo,nullptr,nullptr,nullptr,napi_default,nullptr},
         {"controllerStatus",nullptr,controller_status,nullptr,nullptr,nullptr,napi_default,nullptr},
         {"inputBlocked",nullptr,input_blocked,nullptr,nullptr,nullptr,napi_default,nullptr},
         {"gameFeedback",nullptr,game_feedback,nullptr,nullptr,nullptr,napi_default,nullptr},

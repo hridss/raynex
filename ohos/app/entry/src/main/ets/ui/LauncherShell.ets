@@ -27,6 +27,7 @@ export struct LauncherShell {
   onStart: () => void = () => {};
   onImport: () => void = () => {};
   onSettings: () => void = () => {};
+  onNextendo: () => void = () => {};
   onDisplay: () => void = () => {};
   onControls: () => void = () => {};
   onFavorite: () => void = () => {};
@@ -282,6 +283,8 @@ export struct LauncherShell {
         Column() {
           this.settingsRow($r('sys.symbol.gamecontroller'), $r('app.string.controls_feedback'),
             this.controller.length > 0 ? this.controller : str($r('app.string.touchscreen')), 's2arm-settings-input', this.onSettings)
+          Divider().color(C.separator).margin({ left: 50 })
+          this.settingsRow($r('sys.symbol.person_2'), $r('app.string.nextendo_title'), '', 's2arm-settings-nextendo', this.onNextendo)
           if (this.games.length > 0) {
             Divider().color(C.separator).margin({ left: 50 })
             this.settingsRow($r('sys.symbol.square_grid_2x2'), $r('app.string.touch_layout'), this.touchValue, 's2arm-settings-touch', this.onControls)

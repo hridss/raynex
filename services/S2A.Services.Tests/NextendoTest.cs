@@ -164,14 +164,16 @@ namespace S2A.Services.Tests
             CertificateRequest rootRequest = new("CN=S2Arm Test Root", rootKey, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
             rootRequest.CertificateExtensions.Add(new X509BasicConstraintsExtension(true, false, 0, true));
             rootRequest.CertificateExtensions.Add(new X509KeyUsageExtension(X509KeyUsageFlags.KeyCertSign | X509KeyUsageFlags.CrlSign, true));
-            using X509Certificate2 root = rootRequest.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddYears(1));
+            // 两次取时之间生成密钥可能跨秒，子证书不能晚于签发者到期。
+            var now = DateTimeOffset.UtcNow;
+            using X509Certificate2 root = rootRequest.CreateSelfSigned(now.AddDays(-1), now.AddYears(1));
 
             using RSA leafKey = RSA.Create(2048);
             CertificateRequest leafRequest = new("CN=*.nintendo.net", leafKey, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
             SubjectAlternativeNameBuilder san = new();
             san.AddDnsName("*.nintendo.net");
             leafRequest.CertificateExtensions.Add(san.Build());
-            using X509Certificate2 leaf = leafRequest.Create(root, DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddYears(1), [1, 2, 3, 4]);
+            using X509Certificate2 leaf = leafRequest.Create(root, now.AddDays(-1), now.AddYears(1), [1, 2, 3, 4]);
 
             File.WriteAllText(rootPath, root.ExportCertificatePem());
 

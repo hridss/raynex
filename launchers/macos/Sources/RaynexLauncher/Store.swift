@@ -670,6 +670,9 @@ final class WorkerOutput: @unchecked Sendable {
                         }
                         if operation == "preflight" { self.failEnvironmentBootstrap(output.errorText.isEmpty ? "工作进程已退出。可重试并验证完成阶段。" : output.errorText) }
                     }
+                    if operation.hasPrefix("nextendo"), let callback = self.callbacks.removeValue(forKey: id) {
+                        callback(["ok": false, "error": "工作进程已退出。可重试并验证完成阶段。"])
+                    }
                     self.callbacks[id] = nil
                     if self.executionTask == id {
                         self.executionTask = nil
@@ -701,6 +704,7 @@ final class WorkerOutput: @unchecked Sendable {
             if operation == "preflight" {lastWorkerEvent[id]=Date();watchEnvironmentWorker(id)}
         } catch {
             if operation=="catalog" {catalogWorkers=max(0,catalogWorkers-1)}
+            if operation.hasPrefix("nextendo") { completion?(["ok": false, "error": error.localizedDescription]) }
             self.error = "无法启动本地组件：\(error.localizedDescription)"; processes[id] = nil; callbacks[id] = nil
             let diagnostic=nativeDiagnostic(code:"worker_start_failed",summary:self.error ?? "",detail:error.localizedDescription)
             self.errorDiagnostic=diagnostic

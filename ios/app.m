@@ -872,6 +872,11 @@ void s2a_mic_notice(int reason) {
 #endif
 - (BOOL)application:(UIApplication *)app didFinishLaunchingWithOptions:(NSDictionary *)opts {
     display_focus_publish(app.applicationState == UIApplicationStateActive);
+#if !TARGET_OS_TV
+    // 游戏库先于 Host.Boot 打开。账号跟随本应用，不放进单款游戏的可导出数据目录。
+    NSURL *support = [NSFileManager.defaultManager URLsForDirectory:NSApplicationSupportDirectory inDomains:NSUserDomainMask].firstObject;
+    if (support) setenv("NEXTENDO_CONFIG", [support URLByAppendingPathComponent:@"nextendo.json"].fileSystemRepresentation, 0);
+#endif
     // 壳号进起局日志（冒烟与真机局据此核「跑的是不是本版壳」：机上 App 包的 Info.plist 外部读不到，devicectl 只给版本号）
     NSDictionary *info = NSBundle.mainBundle.infoDictionary;
     LOG("iOS 壳：壳号 %s、包号 %s、版本 %s（%s）", [info[@"S2AShellId"] ?: @"无" UTF8String], [info[@"S2ABuildID"] ?: @"无" UTF8String],

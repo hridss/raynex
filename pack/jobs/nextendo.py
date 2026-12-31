@@ -10,11 +10,14 @@
 from __future__ import annotations
 
 import base64
+import contextlib
+import functools
 import hashlib
 import http.server
 import json
 import os
 import secrets
+import tempfile
 import time
 import urllib.error
 import urllib.parse
@@ -22,7 +25,7 @@ import urllib.request
 import webbrowser
 from datetime import datetime, timedelta, timezone
 
-from core import Failure, atomic
+from core import Failure, make_dirs
 
 CLIENT_ID = "nxc_j007IruuShJL"
 API_BASE = "https://nextendo.network"
@@ -30,8 +33,8 @@ SERVER_HOST = "nex.nextendo.network"
 NAT_HOST = "nat.nextendo.network"
 SCOPE = "game.matchmaking identity"
 CALLBACK_TIMEOUT_S = 300
-SIGNED_IN_ZH = "登录成功，可以回到 Raynex 了。"
-SIGNED_IN_EN = "Signed in. You can return to Raynex."
+CALLBACK_ZH = "已收到授权，请回到 Raynex 查看登录结果。"
+CALLBACK_EN = "Authorization received. Return to Raynex to check sign-in."
 NOT_DONE_ZH = "登录没有完成，请回到 Raynex 重试。"
 NOT_DONE_EN = "Sign-in did not finish. Return to Raynex and try again."
 
@@ -59,26 +62,74 @@ def path(c):
     return c.private / "nextendo.json"
 
 
+class _InvalidSettings(Exception):
+    pass
+
+
 def load(c):
-    state = dict(DEFAULTS)
-    file = path(c)
-    if file.is_file():
-        try:
-            saved = json.loads(file.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            saved = {}
-        if isinstance(saved, dict):   # 保留玩家手改过的字段（未知键也原样留着）
-            state.update(saved)
+    try:
+        saved = json.loads(path(c).read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return dict(DEFAULTS)
+    except ValueError as error:
+        raise _InvalidSettings from error
+
+    # 只有首次使用才从缺省值开始。读盘失败时不能以空账号覆盖旧会话。
+    if not isinstance(saved, dict):
+        raise _InvalidSettings
+    state = {**DEFAULTS, **saved}
+    for key in ("generation", "pid"):
+        value = state[key]
+        if isinstance(value, str) and len(value) <= 20 and value.isascii() and value.isdecimal():
+            value = int(value)
+        if type(value) is not int or not 0 <= value < (1 << (64 if key == "pid" else 63)):
+            raise _InvalidSettings
+        state[key] = value
     return state
+
+
+def _settings_job(action):
+    @functools.wraps(action)
+    def run(c):
+        try:
+            return action(c)
+        except _InvalidSettings:
+            return _failure("无法读取 Nextendo 账号配置，请检查或恢复 nextendo.json 后重试。")
+        except OSError:
+            return _failure("无法读写 Nextendo 账号配置，请检查可用空间和目录权限后重试。")
+
+    return run
+
+
+@contextlib.contextmanager
+def _transaction(c):
+    file = path(c)
+    make_dirs(file.parent, mode=0o700)
+    with open(str(file) + ".lock", "a+b") as lock:
+        if os.name == "nt":
+            import msvcrt
+            lock.seek(0)
+            msvcrt.locking(lock.fileno(), msvcrt.LK_LOCK, 1)
+        else:
+            import fcntl
+            fcntl.lockf(lock, fcntl.LOCK_EX, 1)
+        yield load(c)
 
 
 def write(c, state):
     file = path(c)
-    atomic(file, state)
+    make_dirs(file.parent, mode=0o700)
+    # 令牌在原子替换之前也只允许属主读写。
+    fd, tmp = tempfile.mkstemp(dir=file.parent, prefix="nextendo-", suffix=".tmp")
     try:
-        os.chmod(file, 0o600)   # 令牌只归本用户
-    except OSError:
-        pass
+        with os.fdopen(fd, "w", encoding="utf-8") as output:
+            json.dump(state, output, ensure_ascii=False)
+            output.flush()
+            os.fsync(output.fileno())
+        os.replace(tmp, file)
+    finally:
+        with contextlib.suppress(FileNotFoundError):
+            os.unlink(tmp)
     return file
 
 
@@ -91,6 +142,7 @@ def _status(state):
         "ok": True,
         "enabled": bool(state.get("enabled")),
         "linked": linked(state),
+        **({"generation": state["generation"]} if linked(state) else {}),
         "username": state.get("username") or "",
         "friendCode": state.get("friendCode") or "",
     }
@@ -113,8 +165,9 @@ def _http(url, *, bearer=None, client_id=None, form=None, timeout=15):
         with urllib.request.urlopen(request, timeout=timeout) as answer:
             body = answer.read().decode("utf-8", "replace")
     except urllib.error.HTTPError as error:
-        detail = error.read().decode("utf-8", "replace")
-        raise OSError(f"HTTP {error.code}" + (": " + detail if detail else "")) from error
+        # 作业结果会存进本地历史，服务端响应正文可能带有账号信息。
+        error.close()
+        raise OSError(f"登录服务返回 HTTP {error.code}，请稍后重试。") from error
     except (urllib.error.URLError, TimeoutError) as error:
         raise OSError(str(getattr(error, "reason", error))) from error
     try:
@@ -156,10 +209,15 @@ class _Callback(http.server.BaseHTTPRequestHandler):
     result = None
 
     def do_GET(self):   # noqa: N802（BaseHTTPRequestHandler 的约定名）
-        query = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+        url = urllib.parse.urlparse(self.path)
+        if url.path != "/callback":
+            self.send_error(404)
+            return
+        query = urllib.parse.parse_qs(url.query)
         self.server.result = {key: values[0] for key, values in query.items() if values}
-        ok = bool(self.server.result.get("code")) and not self.server.result.get("error")
-        sentence = f"<p>{SIGNED_IN_ZH}<br>{SIGNED_IN_EN}</p>" if ok else f"<p>{NOT_DONE_ZH}<br>{NOT_DONE_EN}</p>"
+        ok = (bool(self.server.result.get("code")) and not self.server.result.get("error")
+              and self.server.result.get("state") == self.server.expected_state)
+        sentence = f"<p>{CALLBACK_ZH}<br>{CALLBACK_EN}</p>" if ok else f"<p>{NOT_DONE_ZH}<br>{NOT_DONE_EN}</p>"
         body = f"<!doctype html><meta charset=utf-8><title>Nextendo</title>{sentence}".encode("utf-8")
         self.send_response(200)
         self.send_header("Content-Type", "text/html; charset=utf-8")
@@ -174,6 +232,7 @@ class _Callback(http.server.BaseHTTPRequestHandler):
 
 def _wait_callback(server, expected_state):
     """等一次回环回调（最长 CALLBACK_TIMEOUT_S）；校验 state，返回授权码。"""
+    server.expected_state = expected_state
     server.timeout = CALLBACK_TIMEOUT_S
     server.result = None
     deadline = time.monotonic() + CALLBACK_TIMEOUT_S
@@ -184,7 +243,7 @@ def _wait_callback(server, expected_state):
     if not result:
         raise OSError("登录没有完成（等浏览器回调超时）。")
     if result.get("error"):
-        raise OSError(f"登录被拒绝：{result['error']}")
+        raise OSError("登录请求未获授权，请重试。")
     if result.get("state") != expected_state:
         raise OSError("登录回调和本次请求对不上，请重试。")
     if not result.get("code"):
@@ -192,25 +251,34 @@ def _wait_callback(server, expected_state):
     return result["code"]
 
 
+@_settings_job
 def status(c):
     return _status(load(c))
 
 
+@_settings_job
 def set_enabled(c):
     enabled = c.r.get("enabled")
     if not isinstance(enabled, bool):
         raise Failure("nextendoSetEnabled 需要布尔值 enabled。", code="nextendo_bad_request")   # 非玩家句
-    state = load(c)
-    state["enabled"] = enabled
-    write(c, state)
-    return _status(state)
+    with _transaction(c) as state:
+        state["enabled"] = enabled
+        write(c, state)
+        return _status(state)
 
 
+@_settings_job
 def sign_in(c):
     state = load(c)
+    original_pid = state["pid"]
+    if linked(state):
+        return _failure("已有登录账号，请先退出再切换账号。")
     verifier, expected = _verifier(), _b64(secrets.token_bytes(24))
     challenge, redirect = _challenge(verifier), None
-    server = http.server.HTTPServer(("127.0.0.1", 0), _Callback)
+    try:
+        server = http.server.HTTPServer(("127.0.0.1", 0), _Callback)
+    except OSError:
+        return _failure("无法接收浏览器的登录回调，请重试。")
     try:
         redirect = f"http://127.0.0.1:{server.server_port}/callback"
         url = _authorize_url(state.get("clientId") or CLIENT_ID, redirect, challenge, expected)
@@ -253,27 +321,45 @@ def sign_in(c):
                 state["pid"] = int(account.get("pid") or 0)
         except OSError as error:
             return _failure(str(error))
+        except (ValueError, TypeError, OverflowError, AttributeError):
+            return _failure("无法读取登录服务的回复，请稍后重试。")
     finally:
         server.server_close()
 
-    state["enabled"] = True
-    state["generation"] = int(state.get("generation") or 0) + 1
-    write(c, state)
-    return _status(state)
+    if not 0 < state["pid"] < (1 << 64):
+        return _failure("登录服务没有返回账号，请重试。")
+    with _transaction(c) as latest:
+        if latest["generation"] != state["generation"] or latest["pid"] != original_pid or linked(latest):
+            return _failure("账号已更改，请重新打开设置。")
+        if latest["enabled"] == state["enabled"]:
+            latest["enabled"] = True
+        for key in _SESSION_KEYS:
+            latest[key] = state[key]
+        latest["pid"] = state["pid"]
+        latest["onlineBlocked"] = False
+        latest["generation"] += 1
+        write(c, latest)
+        return _status(latest)
 
 
+_SESSION_KEYS = ("accessToken", "refreshToken", "accessExpiry", "nexToken", "nexExpiry", "username", "friendCode", "baasUserId")
+
+
+@_settings_job
 def sign_out(c):
-    state = load(c)
-    refresh = state.get("refreshToken") or ""
+    with _transaction(c) as state:
+        if c.r.get("generation", state["generation"]) != state["generation"]:
+            return _failure("账号已更改，请重新打开设置。")
+        refresh = state.get("refreshToken") or ""
+        for key in _SESSION_KEYS:
+            state[key] = ""
+        state["pid"] = 0
+        state["onlineBlocked"] = False
+        state["generation"] += 1
+        write(c, state)
     if refresh:
         try:
             _http(API_BASE + "/api/oauth/revoke", client_id=state.get("clientId") or CLIENT_ID, form={"token": refresh})
         except OSError:
-            pass   # 服务端撤回失败不挡住本地退出：令牌照清
-    for key in ("accessToken", "refreshToken", "accessExpiry", "nexToken", "nexExpiry", "username", "friendCode", "baasUserId"):
-        state[key] = ""
-    state["pid"] = 0
-    state["onlineBlocked"] = False
-    state["generation"] = int(state.get("generation") or 0) + 1
-    write(c, state)
-    return _status(state)
+            pass   # 服务端撤回失败不挡住本地退出
+    return status(c)
